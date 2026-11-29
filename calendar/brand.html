@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Brand guide</title>
+<meta name="color-scheme" content="light">
+<link rel="icon" href="mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--panel:#faf7f8;--line:#ece4e7;--ink:#2b1b26;--mute:#7d6b74;--rose:#e2505f;--rose2:#fde6ec}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,system-ui,sans-serif}
+a{color:inherit}
+button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 16px;min-height:42px;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.pri{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+header{display:flex;align-items:center;gap:14px;padding:12px clamp(14px,4vw,40px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header .mk{width:34px;height:34px}header nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+header nav a{font-weight:600;font-size:14px;padding:7px 12px;border-radius:999px;text-decoration:none}header nav a[aria-current]{background:var(--rose2)}
+main{max-width:1000px;margin:0 auto;padding:28px clamp(14px,4vw,40px) 80px}
+.cover{border-radius:22px;padding:clamp(28px,6vw,64px);display:grid;gap:22px;justify-items:start;margin-bottom:28px}
+.cover img{max-width:min(320px,70%);max-height:160px;object-fit:contain}
+.cover h1{font-size:clamp(34px,6vw,60px);line-height:1.05;margin:0}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:-8px 0 30px}
+section{margin:0 0 40px;break-inside:avoid}
+h2{font:600 22px/1.3 Figtree,sans-serif;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.logo{border:1px solid var(--line);border-radius:16px;overflow:hidden;display:grid}
+.logo .im{aspect-ratio:4/3;display:grid;place-items:center;padding:22px;background:var(--panel)}
+.logo .im.dk{background:#1d1a1b}
+.logo img{max-width:100%;max-height:100%;object-fit:contain}
+.logo .m{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;font-size:14px}
+.logo .m b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.color{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.color .sw{height:120px}
+.color .m{padding:12px;display:grid;gap:2px;font-size:14px}
+.color button{all:unset;cursor:pointer;font-family:ui-monospace,Menlo,monospace;font-size:13.5px;color:var(--mute)}
+.color button:hover{color:var(--ink)}
+.font{border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:12px;display:grid;gap:4px}
+.font .smp{font-size:clamp(30px,5vw,46px);line-height:1.15}
+.font .m{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:14px}
+.note{color:var(--mute);font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:600}
+@media print{header,.tools,.toast,.noprint{display:none!important}main{padding:0;max-width:none}.cover{border-radius:0;break-after:page;min-height:90vh;align-content:center}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.logo .m a{display:none}@page{margin:14mm}}
+</style>
+</head>
+<body>
+<header>
+  <img class="mk" src="mark.png" alt="Crescent Butterfly">
+  <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand" aria-current="page">Brand guide</a><a href="/cdn-cgi/access/logout">Sign out</a></nav>
+</header>
+<main id="main"><p class="note">Loading…</p></main>
+<script src="templates.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api=async p=>{const r=await fetch(p);if(!r.ok)throw new Error('Error '+r.status);return r.json()};
+const rgb=h=>{const m=h.replace('#','');const n=parseInt(m.length===3?m.replace(/./g,'$&$&'):m,16);return [(n>>16)&255,(n>>8)&255,n&255]};
+const cmyk=h=>{const [r,g,b]=rgb(h).map(v=>v/255),k=1-Math.max(r,g,b);if(k>=1)return '0 0 0 100';return [r,g,b].map(v=>Math.round((1-v-k)/(1-k)*100)).concat(Math.round(k*100)).join(' ')};
+const dark=h=>{const [r,g,b]=rgb(h);return (r*299+g*587+b*114)/1000<140};
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2200)}
+(async()=>{
+  const me=await api('api/me'),cid=me.designer?new URLSearchParams(location.search).get('client'):me.clientId;
+  const q=me.designer?'?client='+encodeURIComponent(cid):'';$('#nHome').href='home.html'+q;$('#nMake').href='make.html'+q;$('#nCal').href='./#'+encodeURIComponent(cid||'');
+  const d=await api('api/docs?since=0');let b,c;for(const r of d.docs){if(r.path==='brand/'+cid)b=r.data;if(r.path==='clients/'+cid)c=r.data}
+  if(!c){$('#main').innerHTML='<p>No client picked.</p>';return}
+  b=b||{colors:[],fonts:[],files:[]};const nm=b.name||c.client;document.title=nm+' · Brand guide';
+  await cbLoadBrandFonts(b);
+  const P=cbPalette(b,'bold'),fonts=(b.fonts||[]).filter(f=>f.name),head=(fonts[0]||{}).name;
+  const files=(b.files||[]).length?b.files:(b.logo?[{name:'Logo',url:b.logo,type:'image/png',logo:true}]:[]);
+  const imgs=files.filter(f=>/^image\//.test(f.type)||/\.svg$/i.test(f.name)),fontFiles=files.filter(f=>/\.(otf|ttf|woff2?)$/i.test(f.name));
+  $('#main').innerHTML=`
+  <div class="cover" style="background:${esc(P.bg)};color:${esc(P.ink)}">${b.logo?`<img src="${esc(b.logo)}" alt="${esc(nm)} logo">`:''}<h1 style="font-family:'${esc(head||'Young Serif')}',Georgia,serif">${esc(nm)} brand guide</h1>${b.website?`<span>${esc(b.website.replace(/^https?:\/\//,''))}</span>`:''}</div>
+  <div class="tools"><button class="pri" id="pdf">Download PDF</button><button id="share">Share</button><span class="note" style="align-self:center">The PDF works for printers, partners and anyone who needs your brand.</span></div>
+  ${imgs.length?`<section><h2>Logos</h2><div class="logos">${imgs.map(f=>`<div class="logo"><div class="im">${`<img src="${esc(f.url)}" alt="${esc(f.name)}" loading="lazy">`}</div><div class="m"><b>${esc(f.name)}</b><a class="btn" style="min-height:34px;padding:5px 12px" href="${esc(f.url)}" download="${esc(f.name)}">Download</a></div></div>`).join('')}</div>
+   <p class="note">Give the logo room to breathe, and don’t stretch, recolor or add effects to it.</p></section>`:''}
+  ${(b.colors||[]).length?`<section><h2>Colors</h2><div class="colors">${b.colors.map(k=>`<div class="color"><div class="sw" style="background:${esc(k.hex)}"></div><div class="m"><b>${esc(k.name||'Color')}</b><button data-copy="${esc(k.hex.toUpperCase())}">HEX ${esc(k.hex.toUpperCase())}</button><button data-copy="${rgb(k.hex).join(', ')}">RGB ${rgb(k.hex).join(' ')}</button><button data-copy="${cmyk(k.hex)}">CMYK ${cmyk(k.hex)}</button></div></div>`).join('')}</div><p class="note noprint">Tap a code to copy it.</p></section>`:''}
+  ${fonts.length?`<section><h2>Typography</h2>${fonts.map(f=>`<div class="font"><div class="smp" style="font-family:'${esc(f.name)}',serif">${esc(nm)} — Aa Bb Cc 123</div><div class="m"><span><b style="color:var(--ink)">${esc(f.name)}</b>${f.use?' · '+esc(f.use):''}</span><a class="noprint" href="https://fonts.google.com/?query=${encodeURIComponent(f.name)}" target="_blank" rel="noopener">Find this font ↗</a></div></div>`).join('')}
+   ${fontFiles.length?`<p class="noprint">${fontFiles.map(f=>`<a class="btn" href="${esc(f.url)}" download="${esc(f.name)}">Download ${esc(f.name)}</a>`).join(' ')}</p>`:''}</section>`:''}
+  ${!imgs.length&&!(b.colors||[]).length&&!fonts.length?'<p class="note">Your designer is still putting your brand guide together.</p>':''}
+  <p class="note">Brand guide by Crescent Butterfly Graphic Design.</p>`;
+  document.addEventListener('click',async e=>{const x=e.target.closest('[data-copy]');if(x){try{await navigator.clipboard.writeText(x.dataset.copy);toast('Copied '+x.dataset.copy)}catch(err){}}});
+  $('#pdf').onclick=()=>{toast('Choose “Save as PDF” in the print window.');setTimeout(()=>print(),400)};
+  $('#share').onclick=async()=>{const t=`${nm} brand colors:\n`+(b.colors||[]).map(k=>`${k.name||'Color'} — ${k.hex.toUpperCase()}`).join('\n')+(fonts.length?`\n\nFonts: ${fonts.map(f=>f.name+(f.use?' ('+f.use+')':'')).join(', ')}`:'');
+    if(navigator.share){try{await navigator.share({title:nm+' brand guide',text:t})}catch(err){}}else{await navigator.clipboard.writeText(t);toast('Colors and fonts copied — paste them anywhere. For the full guide, use Download PDF.')}};
+})();
+</script>
+</body>
+</html>
