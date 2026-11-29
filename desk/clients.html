@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>Clients · Studio · Crescent Butterfly</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script>if (/github\.io$/.test(location.hostname)) location.replace("https://my-work.crescentbutterfly23.workers.dev/desk/clients.html");</script>
+<style>
+:root{--paper:#f4ece2;--paper-2:#e9dccb;--ink:#14100f;--ink-2:#6b5f57;--blush:#f9c4d6;--coral:#f15b6b;--crimson:#ba132f;--maroon:#1a0f12;--line:rgba(20,16,15,.18);--ease:cubic-bezier(.22,1,.36,1)}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{font-family:Inter,"Avenir Next","Segoe UI",sans-serif;background:var(--paper);color:var(--maroon);line-height:1.5;overflow-x:clip;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(rgba(20,16,15,.12) 1px,transparent 1.1px);background-size:9px 9px}
+a{color:inherit}
+h1,h2,h3{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;letter-spacing:-.03em;line-height:.92;text-transform:uppercase;color:var(--ink)}
+button,input,textarea,select{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:30px clamp(16px,4vw,40px) 80px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.top h1{font-size:clamp(40px,6vw,72px)}
+.top p{color:var(--ink-2);margin-top:10px}
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:"Space Mono",monospace;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;text-decoration:none;padding:11px 15px;border:3px solid var(--ink);background:#fff;box-shadow:4px 4px 0 var(--ink);cursor:pointer;color:var(--ink);transition:transform .15s var(--ease),box-shadow .15s var(--ease)}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.btn.hot{background:var(--crimson);color:#fff}
+.btn.sm{padding:7px 10px;font-size:11px;box-shadow:3px 3px 0 var(--ink)}
+.btn.del{background:#fff;color:var(--crimson);border-color:var(--crimson);box-shadow:3px 3px 0 var(--crimson)}
+.search{width:100%;max-width:360px;padding:12px 14px;border:3px solid var(--ink);background:#fff}
+.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;align-items:start}
+.layout>*{min-width:0}
+.list{display:flex;flex-direction:column;gap:12px;position:sticky;top:70px}
+.ci{display:flex;gap:12px;align-items:center;padding:12px;background:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);text-align:left;cursor:pointer;width:100%}
+.ci[aria-current=true]{background:var(--blush);transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.ci .lg{width:48px;height:48px;flex:none;border:2px solid var(--ink);background:var(--paper-2) center/contain no-repeat;display:grid;place-items:center;font-family:"Archivo Black";font-size:20px}
+.ci b{display:block;font-size:15px;color:var(--ink)}
+.ci span{font-size:12px;color:var(--ink-2)}
+.sw{display:flex;gap:3px;margin-top:5px}.sw i{width:14px;height:14px;border:1px solid rgba(0,0,0,.25);border-radius:3px}
+.empty{padding:20px;border:3px dashed var(--ink);background:#fff;color:var(--ink-2)}
+.card{background:#fff;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:22px}
+.card + .card{margin-top:22px}
+.card h2{font-size:28px;margin-bottom:14px}
+.head{display:flex;gap:18px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.head .lg{width:84px;height:84px;border:3px solid var(--ink);background:var(--paper-2) center/contain no-repeat;display:grid;place-items:center;font-family:"Archivo Black";font-size:34px;flex:none}
+.head input{font-family:"Archivo Black";text-transform:uppercase;font-size:clamp(24px,3vw,34px);letter-spacing:-.02em;border:0;border-bottom:3px solid var(--ink);background:transparent;padding:4px 0;width:100%;min-width:0}
+.head .grow{flex:1;min-width:220px}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.f{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 16px}
+label{display:block;font-weight:600;font-size:13px;margin-bottom:4px;color:var(--ink)}
+.f input,.f textarea,.f select{width:100%;padding:10px 12px;border:2px solid var(--ink);background:var(--paper);border-radius:0}
+.f .full{grid-column:1/-1}
+textarea{min-height:96px;resize:vertical}
+.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.color{border:3px solid var(--ink);background:#fff;display:flex;flex-direction:column}
+.color .chip{height:96px;border-bottom:3px solid var(--ink);position:relative}
+.color .chip input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.color .meta{padding:8px 10px;display:grid;gap:6px}
+.color .meta input{border:0;border-bottom:1px solid var(--line);padding:3px 0;background:transparent;width:100%}
+.color .meta .hex{font-family:"Space Mono",monospace;font-size:13px;text-transform:uppercase}
+.color .x{align-self:flex-end;margin:0 8px 8px;background:none;border:0;color:var(--crimson);font-weight:700;font-size:12px;cursor:pointer}
+.add{border:3px dashed var(--ink);background:transparent;min-height:150px;display:grid;place-items:center;font-weight:700;cursor:pointer}
+.fonts{display:grid;gap:10px}
+.font{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center}
+.font input{padding:10px 12px;border:2px solid var(--ink);background:var(--paper)}
+.font .x{background:none;border:0;color:var(--crimson);font-weight:700;cursor:pointer}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.file{border:3px solid var(--ink);background:#fff;display:flex;flex-direction:column}
+.file .pv{height:120px;border-bottom:3px solid var(--ink);background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;display:grid;place-items:center;overflow:hidden}
+.file .pv img{max-width:90%;max-height:100px;object-fit:contain}
+.file .pv b{font-family:"Space Mono";font-size:13px}
+.file .meta{padding:8px 10px;display:grid;gap:6px}
+.file .meta input{border:0;border-bottom:1px solid var(--line);padding:3px 0;background:transparent;width:100%;font-weight:600}
+.file .acts{display:flex;flex-wrap:wrap;gap:8px;font-size:12px}
+.file .acts a,.file .acts button{background:none;border:0;padding:0;font-weight:700;text-decoration:underline;cursor:pointer;color:var(--ink)}
+.file .acts .x{color:var(--crimson)}
+.drop{border:3px dashed var(--ink);background:transparent;min-height:160px;display:grid;place-items:center;text-align:center;padding:12px;font-weight:700;cursor:pointer}
+.drop.on{background:var(--blush)}
+.bar{position:sticky;bottom:0;margin-top:22px;display:flex;gap:12px;align-items:center;justify-content:flex-end;padding:14px 0;background:linear-gradient(transparent,var(--paper) 30%)}
+.status{margin-right:auto;font-size:13px;color:var(--ink-2)}
+.status.err{color:var(--crimson);font-weight:600}
+.note{font-size:13px;color:var(--ink-2);margin-top:6px}
+.private{display:inline-block;font-family:"Space Mono";font-size:11px;font-weight:700;background:var(--ink);color:var(--paper);padding:3px 8px;margin-left:8px;vertical-align:middle;letter-spacing:0;text-transform:none}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}.card{padding:16px;box-shadow:4px 4px 0 var(--ink)}.head .grow{min-width:0}.list{position:static}.f{grid-template-columns:1fr}.font{grid-template-columns:1fr auto}.font input:nth-child(2){grid-column:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Clients</h1><p>Contacts, notes and brand assets for every client, in one place.</p></div>
+    <button class="btn hot" id="new">+ New client</button>
+  </div>
+  <div class="layout">
+    <div>
+      <input class="search" id="q" type="search" placeholder="Search clients" aria-label="Search clients" />
+      <div class="list" id="list" style="margin-top:14px"></div>
+    </div>
+    <div id="detail"></div>
+  </div>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const API = "../calendar/api/";
+const uid = () => "c-" + Math.random().toString(36).slice(2, 10);
+const url = (u) => !u ? "" : /^https?:|^\/|^data:/.test(u) ? u : "../calendar/" + u;
+const HEX = /^#[0-9a-f]{6}$/i;
+
+let clients = {}, info = {}, cur = new URLSearchParams(location.search).get("c") || location.hash.slice(1), q = "", dirty = false;
+
+async function api(path, opt = {}) {
+  const r = await fetch(API + path, { credentials: "same-origin", cache: "no-store", ...opt });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "Server error " + r.status);
+  return d;
+}
+async function load() {
+  const { docs } = await api("docs?since=0");
+  clients = {}; info = {};
+  for (const d of docs) {
+    if (!d.data) continue;
+    const [col, id] = d.path.split("/");
+    if (col === "clients") clients[id] = d.data;
+    if (col === "cinfo") info[id] = d.data;
+  }
+  if (!clients[cur]) cur = Object.keys(clients).sort((a, b) => name(a).localeCompare(name(b)))[0] || "";
+  renderList(); renderDetail();
+}
+const name = (id) => (clients[id] && clients[id].client) || "Untitled client";
+const logoOf = (id) => { const i = info[id] || {}; const l = (i.files || []).find((f) => f.logo) || (i.files || []).find((f) => /^image\//.test(f.type || "")); return (l && url(l.url)) || url((clients[id] || {}).avatar); };
+const blank = () => ({ contact: { name: "", email: "", phone: "" }, website: "", industry: "", since: "", notes: "", colors: [], fonts: [], files: [], links: [] });
+
+function renderList() {
+  const ids = Object.keys(clients).filter((id) => !q || (name(id) + " " + ((info[id] || {}).industry || "")).toLowerCase().includes(q)).sort((a, b) => name(a).localeCompare(name(b)));
+  $("#list").innerHTML = ids.length ? ids.map((id) => {
+    const i = info[id] || {}, lg = logoOf(id);
+    return `<button class="ci" data-id="${esc(id)}" aria-current="${id === cur}">
+      <span class="lg" style="${lg ? `background-image:url('${esc(lg)}');color:transparent` : ""}">${esc(name(id)[0] || "?")}</span>
+      <span><b>${esc(name(id))}</b><span>${esc(i.industry || (i.contact && i.contact.name) || "No details yet")}</span>
+      ${(i.colors || []).length ? `<span class="sw">${i.colors.slice(0, 6).map((c) => `<i style="background:${esc(c.hex)}"></i>`).join("")}</span>` : ""}</span></button>`;
+  }).join("") : `<div class="empty">${q ? "No clients match." : "No clients yet. Add your first one."}</div>`;
+}
+
+function renderDetail() {
+  const d = $("#detail");
+  if (!cur) { d.innerHTML = '<div class="empty">Pick a client, or add a new one.</div>'; return; }
+  const c = clients[cur] || {}, i = { ...blank(), ...(info[cur] || {}) }; i.contact = { ...blank().contact, ...(i.contact || {}) };
+  const lg = logoOf(cur);
+  d.innerHTML = `
+  <div class="card">
+    <div class="head">
+      <span class="lg" style="${lg ? `background-image:url('${esc(lg)}');color:transparent` : ""}">${esc(name(cur)[0] || "?")}</span>
+      <div class="grow"><input id="f-name" value="${esc(c.client || "")}" placeholder="Client name" aria-label="Client name" />
+        <div class="links"><a class="btn sm" href="../calendar/#${encodeURIComponent(cur)}">Open in calendar</a>${i.website ? `<a class="btn sm" href="${esc(i.website)}" target="_blank" rel="noopener">Website ↗</a>` : ""}</div></div>
+    </div>
+    <div class="f">
+      <div><label for="f-ind">Industry</label><input id="f-ind" value="${esc(i.industry)}" placeholder="Perfume, retail, food…" /></div>
+      <div><label for="f-since">Client since</label><input id="f-since" type="month" value="${esc(i.since)}" /></div>
+      <div><label for="f-cn">Contact person</label><input id="f-cn" value="${esc(i.contact.name)}" /></div>
+      <div><label for="f-ce">Email</label><input id="f-ce" type="email" value="${esc(i.contact.email)}" /></div>
+      <div><label for="f-cp">Phone / WhatsApp</label><input id="f-cp" type="tel" value="${esc(i.contact.phone)}" /></div>
+      <div><label for="f-web">Website</label><input id="f-web" type="url" value="${esc(i.website)}" placeholder="https://" /></div>
+      <div class="full"><label for="f-notes">Notes <span class="private">Only you</span></label><textarea id="f-notes" placeholder="Scope, preferences, what they loved, what to avoid…">${esc(i.notes)}</textarea></div>
+    </div>
+  </div>
+
+  <div class="card"><h2>Brand colors</h2>
+    <div class="colors" id="colors">${i.colors.map((k, n) => `
+      <div class="color" data-n="${n}"><div class="chip" style="background:${esc(k.hex)}"><input type="color" value="${esc(HEX.test(k.hex) ? k.hex : "#000000")}" data-k="pick" aria-label="Pick color" /></div>
+      <div class="meta"><input data-k="name" value="${esc(k.name || "")}" placeholder="Name" aria-label="Color name" /><input class="hex" data-k="hex" value="${esc(k.hex)}" aria-label="Hex code" /></div>
+      <button class="x" data-k="del">Remove</button></div>`).join("")}
+      <button class="add" id="addColor">+ Add color</button></div>
+    <p class="note">Tap a swatch to pick a color, or type the hex code. Tap the hex code to copy it.</p>
+  </div>
+
+  <div class="card"><h2>Typography</h2>
+    <div class="fonts" id="fonts">${i.fonts.map((k, n) => `
+      <div class="font" data-n="${n}"><input data-k="name" value="${esc(k.name || "")}" placeholder="Font, e.g. Cinzel" aria-label="Font name" /><input data-k="use" value="${esc(k.use || "")}" placeholder="Used for, e.g. headlines" aria-label="Used for" /><button class="x" data-k="del">Remove</button></div>`).join("")}
+    </div>
+    <button class="btn sm" id="addFont" style="margin-top:12px">+ Add font</button>
+  </div>
+
+  <div class="card"><h2>Logos &amp; files</h2>
+    <div class="files" id="files">${i.files.map((k, n) => `
+      <div class="file" data-n="${n}"><div class="pv">${/^image\//.test(k.type || "") ? `<img src="${esc(url(k.url))}" alt="" loading="lazy" />` : `<b>${esc((k.name.split(".").pop() || "file").toUpperCase())}</b>`}</div>
+      <div class="meta"><input data-k="name" value="${esc(k.name)}" aria-label="File name" />
+      <div class="acts"><a href="${esc(url(k.url))}" download="${esc(k.name)}" target="_blank" rel="noopener">Download</a>${/^image\//.test(k.type || "") ? `<button data-k="logo">${k.logo ? "★ Main logo" : "Set as main logo"}</button><button data-k="avatar">Use as calendar picture</button>` : ""}<button class="x" data-k="del">Remove</button></div></div></div>`).join("")}
+      <label class="drop" id="drop" for="up">+ Add logos, fonts, PDFs or images<br /><span class="note">Up to 50 MB each</span></label>
+    </div>
+    <input id="up" type="file" multiple hidden />
+  </div>
+
+  <div class="card"><h2>Links</h2>
+    <div class="fonts" id="links">${i.links.map((k, n) => `
+      <div class="font" data-n="${n}"><input data-k="name" value="${esc(k.name || "")}" placeholder="What it is, e.g. Brand kit" aria-label="Link name" /><input data-k="url" type="url" value="${esc(k.url || "")}" placeholder="https://" aria-label="Link address" /><button class="x" data-k="del">Remove</button></div>`).join("")}
+    </div>
+    <button class="btn sm" id="addLink" style="margin-top:12px">+ Add link</button>
+  </div>
+
+  <div class="bar"><span class="status" id="st"></span><button class="btn del" id="del">Delete client</button><button class="btn hot" id="save">Save</button></div>`;
+
+  // ---- wiring
+  const D = info[cur] = i;
+  const mark = () => { dirty = true; $("#st").textContent = "Unsaved changes"; $("#st").className = "status"; };
+  d.querySelectorAll(".f input,.f textarea,#f-name").forEach((el) => el.addEventListener("input", mark));
+  const rows = (sel, arr, on) => d.querySelectorAll(sel + " [data-n]").forEach((row) => row.addEventListener("input", (e) => { const k = e.target.dataset.k, it = arr[+row.dataset.n]; on(k, it, e.target, row); mark(); }));
+  rows("#colors", D.colors, (k, it, el, row) => {
+    if (k === "pick") { it.hex = el.value.toUpperCase(); row.querySelector(".hex").value = it.hex; }
+    if (k === "hex") { const v = el.value.trim(); const h = v.startsWith("#") ? v : "#" + v; if (HEX.test(h)) { it.hex = h.toUpperCase(); row.querySelector("input[type=color]").value = h; } }
+    if (k === "name") it.name = el.value;
+    row.querySelector(".chip").style.background = it.hex;
+  });
+  rows("#fonts", D.fonts, (k, it, el) => { it[k] = el.value; });
+  rows("#links", D.links, (k, it, el) => { it[k] = el.value; });
+  d.querySelectorAll(".file [data-n] input, .file input[data-k=name]").forEach((el) => el.addEventListener("input", (e) => { D.files[+e.target.closest(".file").dataset.n].name = e.target.value; mark(); }));
+  d.addEventListener("click", async (e) => {
+    const k = e.target.dataset.k, row = e.target.closest("[data-n]");
+    if (e.target.classList.contains("hex") ) { try { await navigator.clipboard.writeText(e.target.value); $("#st").textContent = "Copied " + e.target.value; } catch (x) {} }
+    if (!k || !row) return;
+    const n = +row.dataset.n, list = row.closest("#colors") ? D.colors : row.closest("#fonts") ? D.fonts : row.closest("#links") ? D.links : D.files;
+    if (k === "del") { grab(); list.splice(n, 1); dirty = true; renderDetail(); mark(); }
+    if (k === "logo") { grab(); D.files.forEach((f, j) => f.logo = j === n ? !f.logo : false); renderDetail(); mark(); renderList(); }
+    if (k === "avatar") { grab(); clients[cur] = { ...(clients[cur] || {}), avatar: D.files[n].url }; renderDetail(); mark(); }
+  });
+  $("#addColor").onclick = () => { grab(); D.colors.push({ name: "", hex: "#BA132F" }); renderDetail(); mark(); };
+  $("#addFont").onclick = () => { grab(); D.fonts.push({ name: "", use: "" }); renderDetail(); mark(); };
+  $("#addLink").onclick = () => { grab(); D.links.push({ name: "", url: "" }); renderDetail(); mark(); };
+  const up = async (files) => {
+    grab();
+    for (const f of files) {
+      if (f.size > 50 * 1024 * 1024) { $("#st").textContent = f.name + " is over 50 MB"; $("#st").className = "status err"; continue; }
+      $("#st").textContent = "Uploading " + f.name + "…"; $("#st").className = "status";
+      try { const r = await api("upload", { method: "POST", headers: { "content-type": f.type || "application/octet-stream" }, body: f }); D.files.push({ name: f.name, url: r.url, type: f.type || "", size: f.size, logo: !D.files.some((x) => x.logo) && /^image\//.test(f.type) }); }
+      catch (x) { $("#st").textContent = "Upload failed: " + x.message; $("#st").className = "status err"; return; }
+    }
+    renderDetail(); mark(); renderList(); $("#st").textContent = "Uploaded — tap Save to keep it.";
+  };
+  $("#up").onchange = (e) => up([...e.target.files]);
+  const dz = $("#drop");
+  ["dragenter", "dragover"].forEach((t) => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.add("on"); }));
+  ["dragleave", "drop"].forEach((t) => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.remove("on"); }));
+  dz.addEventListener("drop", (e) => up([...e.dataTransfer.files]));
+  $("#save").onclick = save;
+  const del = $("#del"); del.onclick = async () => {
+    if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = "Tap again: delete " + name(cur) + "?"; return; }
+    try { await api("docs/cinfo/" + cur, { method: "DELETE" }); await api("docs/clients/" + cur, { method: "DELETE" }); delete clients[cur]; delete info[cur]; cur = ""; dirty = false; await load(); }
+    catch (x) { $("#st").textContent = "Couldn’t delete: " + x.message; $("#st").className = "status err"; }
+  };
+}
+function grab() {
+  if (!cur || !$("#f-name")) return;
+  const D = info[cur];
+  clients[cur] = { ...(clients[cur] || {}), client: $("#f-name").value.trim() };
+  D.industry = $("#f-ind").value.trim(); D.since = $("#f-since").value; D.website = $("#f-web").value.trim(); D.notes = $("#f-notes").value;
+  D.contact = { name: $("#f-cn").value.trim(), email: $("#f-ce").value.trim(), phone: $("#f-cp").value.trim() };
+}
+async function save() {
+  grab();
+  const st = $("#st"); st.textContent = "Saving…"; st.className = "status";
+  try {
+    await api("docs/clients/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(clients[cur]) });
+    await api("docs/cinfo/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(info[cur]) });
+    dirty = false; st.textContent = "Saved ✓"; renderList();
+  } catch (x) { st.textContent = "Couldn’t save: " + x.message; st.className = "status err"; }
+}
+$("#list").addEventListener("click", (e) => {
+  const b = e.target.closest(".ci"); if (!b) return;
+  if (dirty && !confirm("You have unsaved changes. Leave without saving?")) return;
+  dirty = false; cur = b.dataset.id; history.replaceState(null, "", "#" + cur); renderList(); renderDetail();
+  if (innerWidth < 860) $("#detail").scrollIntoView({ behavior: "smooth" });
+});
+$("#q").oninput = (e) => { q = e.target.value.toLowerCase(); renderList(); };
+$("#new").onclick = () => {
+  if (dirty && !confirm("You have unsaved changes. Leave without saving?")) return;
+  cur = uid(); clients[cur] = { client: "", handles: {}, pillars: [], profiles: {} }; info[cur] = blank(); dirty = true;
+  renderList(); renderDetail(); $("#f-name").focus(); $("#st").textContent = "New client — add a name and tap Save.";
+};
+addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+load().catch((x) => { $("#detail").innerHTML = `<div class="empty">Couldn’t load clients: ${esc(x.message)}. Open the calendar to sign in again, then come back.</div>`; });
+</script>
+</body>
+</html>

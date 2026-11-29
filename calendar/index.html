@@ -196,6 +196,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 .cd{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#0b6b3a;background:#e3f4ea;border-radius:999px;padding:2px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}.cd::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;animation:cdp 2s ease-in-out infinite}@keyframes cdp{50%{opacity:.3}}.cd.late{color:#b3261e;background:#fbe4e2}.cd.late::before{animation:none}
 .tile .cd.on-tile{position:absolute;left:6px;bottom:6px;font-size:10px;padding:2px 6px;background:rgba(255,255,255,.94)}.tile .cd.on-tile.late{background:#fbe4e2}.sthumb .cd{position:absolute;left:4px;right:4px;top:auto;bottom:22px;font-size:8.5px;padding:1px 4px;justify-content:center}.sthumb .cd::before{display:none}
 .det .cd.big{font-size:13px;padding:6px 12px;margin:8px 0 2px}.dt .cd{display:flex;width:max-content;margin-top:3px}
+.studio-link{display:inline-block;font-size:12px;font-weight:700;color:inherit;margin:2px 0}
 .ftag{font-size:10px;font-weight:700;background:#fbe7f0;color:#8a2d5a;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px}
 .pvt{position:relative;background:#000;color:#fff}.vgrad{position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(transparent,#000c);pointer-events:none}
 .vrail{position:absolute;right:8px;bottom:70px;display:grid;gap:18px;justify-items:center}.vrail .pi2{width:30px;height:30px;stroke-width:2;filter:drop-shadow(0 1px 2px #0008)}.vrail .av.sm{width:42px;height:42px;border:2px solid #fff}
@@ -237,7 +238,7 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
 <header>
   <div class="brand">
     <img class="mk" src="mark.png" alt="Crescent Butterfly">
-    <div><img class="wm" src="wordmark.png" alt="Crescent Butterfly Graphic Design"><h1>Content calendar</h1><div class="sub" id="who"></div></div>
+    <div><img class="wm" src="wordmark.png" alt="Crescent Butterfly Graphic Design"><h1>Content calendar</h1><a class="studio-link" href="../desk/" hidden>← Studio</a><div class="sub" id="who"></div></div>
   </div>
   <div class="hbtn">
     <button id="instBtn" hidden>Install desktop app</button>

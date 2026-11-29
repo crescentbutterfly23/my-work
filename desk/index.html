@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>Studio · Crescent Butterfly</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script>
+  // The studio only runs on Cloudflare (it needs the sign-in and the live data).
+  if (/github\.io$/.test(location.hostname)) location.replace("https://my-work.crescentbutterfly23.workers.dev/desk/");
+</script>
+<style>
+:root{--paper:#f4ece2;--paper-2:#e9dccb;--ink:#14100f;--ink-2:#6b5f57;--blush:#f9c4d6;--rose:#e6b1c3;--coral:#f15b6b;--crimson:#ba132f;--maroon:#1a0f12;--line:rgba(20,16,15,.18);--ease:cubic-bezier(.22,1,.36,1)}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{font-family:Inter,"Avenir Next","Segoe UI",sans-serif;background:var(--paper);color:var(--maroon);line-height:1.5;overflow-x:clip;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(rgba(20,16,15,.12) 1px,transparent 1.1px);background-size:9px 9px}
+a{color:inherit}
+h1,h2,h3{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;letter-spacing:-.03em;line-height:.92;text-transform:uppercase;color:var(--ink)}
+.mono{font-family:"Space Mono",ui-monospace,monospace}
+.hand{font-family:Caveat,cursive;font-weight:700}
+
+/* ---------- frame ---------- */
+.shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.side{position:sticky;top:48px;height:calc(100vh - 48px);padding:22px 18px;border-right:3px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;gap:22px}
+.lock{display:flex;align-items:center;gap:10px;text-decoration:none}
+.lock img{width:46px;height:auto}
+.lock b{font-family:"Archivo Black";font-size:22px;letter-spacing:-.02em;text-transform:uppercase;color:var(--ink)}
+.nav{display:flex;flex-direction:column;gap:6px}
+.nav a{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border:2px solid transparent;border-radius:10px}
+.nav a:hover,.nav a:focus-visible{border-color:var(--ink);background:#fff;outline:none}
+.nav a[aria-current]{background:var(--ink);color:var(--paper)}
+.nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.side .me{margin-top:auto;font-size:12px;color:var(--ink-2);word-break:break-all}
+.side .me a{display:inline-block;margin-top:8px;font-weight:600;color:var(--ink)}
+main{padding:34px clamp(18px,4vw,48px) 90px;max-width:1240px;width:100%}
+
+/* ---------- hello ---------- */
+.hello{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end;margin-bottom:28px}
+.hello h1{font-size:clamp(40px,6vw,76px)}
+.hello h1 em{font-style:normal;color:var(--crimson)}
+.hello .date{margin-top:12px;font-size:15px;color:var(--ink-2)}
+.quick{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:"Space Mono",monospace;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;text-decoration:none;padding:12px 16px;border:3px solid var(--ink);background:#fff;box-shadow:4px 4px 0 var(--ink);transition:transform .15s var(--ease),box-shadow .15s var(--ease);cursor:pointer;color:var(--ink)}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.btn.hot{background:var(--crimson);color:#fff;border-color:var(--ink)}
+
+/* ---------- tiles ---------- */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:34px}
+.tile{position:relative;background:#fff;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:18px 18px 16px;text-decoration:none;display:flex;flex-direction:column;gap:6px;min-height:150px;transition:transform .15s var(--ease)}
+.tile:hover{transform:rotate(-.6deg) translateY(-2px)}
+.tile .n{font-family:"Archivo Black";font-size:54px;line-height:.9;color:var(--ink)}
+.tile .n small{font-size:20px;color:var(--ink-2)}
+.tile .l{font-weight:700;font-size:15px;color:var(--ink)}
+.tile .s{font-size:13px;color:var(--ink-2);margin-top:auto}
+.tile.blush{background:var(--blush)}
+.tile.ink{background:var(--ink);color:var(--paper)}.tile.ink .n,.tile.ink .l{color:var(--paper)}.tile.ink .s{color:#cbbfb5}
+.tile.alert .n{color:var(--crimson)}
+.tile .cd{font-family:"Space Mono";font-size:20px;font-weight:700;line-height:1.1;color:var(--paper)}
+.tape{position:absolute;top:-12px;left:50%;width:78px;height:22px;transform:translateX(-50%) rotate(-3deg);background:rgba(249,196,214,.85);border:1px dashed rgba(20,16,15,.25)}
+
+/* ---------- sections ---------- */
+section{margin-bottom:44px;scroll-margin-top:20px}
+.sh{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-bottom:16px;border-bottom:3px solid var(--ink);padding-bottom:10px}
+.sh h2{font-size:clamp(28px,3.4vw,40px)}
+.sh a{font-weight:700;font-size:14px;white-space:nowrap}
+.two{display:grid;grid-template-columns:1.35fr 1fr;gap:20px}
+.panel{background:#fff;border:3px solid var(--ink);padding:6px 18px}
+.panel h3{font-size:20px;padding:12px 0 8px}
+.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);text-decoration:none}
+.row:first-of-type{border-top:0}
+.row .th{width:46px;height:56px;flex:none;object-fit:cover;border:2px solid var(--ink);background:var(--paper-2)}
+.row .tx{flex:1;min-width:0}
+.row .tx b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.row .tx span{font-size:13px;color:var(--ink-2)}
+.pill{flex:none;font-family:"Space Mono";font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;background:#e3f4ea;color:#0b6b3a;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill.warn{background:#fbe4e2;color:#b3261e}.pill.wait{background:#fff1d6;color:#8a5a00}
+.empty{padding:18px 0;color:var(--ink-2);font-size:14px}
+
+/* portfolio */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px}
+.card{position:relative;text-decoration:none;background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);display:flex;flex-direction:column;transition:transform .15s var(--ease)}
+.card:hover{transform:translateY(-3px) rotate(.4deg)}
+.card img,.card .ph{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;border-bottom:3px solid var(--ink);background:var(--paper-2)}
+.card .tx{padding:10px 12px 12px}
+.card b{display:block;font-size:14px;color:var(--ink);line-height:1.2}
+.card span{font-size:12px;color:var(--ink-2)}
+.badges{position:absolute;top:8px;left:8px;display:flex;gap:6px}
+.badge{font-family:"Space Mono";font-size:11px;font-weight:700;background:#fff;border:2px solid var(--ink);padding:2px 7px}
+.badge.star{background:var(--blush)}
+.cl .lg{width:100%;aspect-ratio:1;border-bottom:3px solid var(--ink);background:var(--paper-2) center/62% no-repeat;display:grid;place-items:center;font-family:"Archivo Black";font-size:46px;color:var(--ink)}
+.cl .sw{display:flex;gap:3px;margin-top:6px}.cl .sw i{flex:1;height:12px;border:1px solid rgba(0,0,0,.2)}
+.cl.add .lg{background:transparent;border-bottom-style:dashed;font-size:40px}.badge.lock{background:var(--ink);color:var(--paper)}
+
+/* tools */
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.tool{text-decoration:none;background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:18px;display:flex;gap:14px;align-items:flex-start;transition:transform .15s var(--ease)}
+.tool:hover{transform:translateY(-3px)}
+.tool:nth-child(3n+2){background:var(--blush)}
+.tool .ic{width:46px;height:46px;flex:none;display:grid;place-items:center;border:2px solid var(--ink);background:var(--paper);border-radius:12px}
+.tool .ic svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tool b{display:block;font-family:"Archivo Black";text-transform:uppercase;font-size:17px;letter-spacing:-.01em;line-height:1;color:var(--ink);margin:2px 0 6px}
+.tool span{font-size:13px;color:var(--ink-2);line-height:1.4}
+
+.foot{display:flex;flex-wrap:wrap;gap:10px}
+.note{font-size:13px;color:var(--ink-2)}
+
+/* mobile */
+.tabs{display:none}
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .side{position:static;height:auto;border-right:0;border-bottom:3px solid var(--ink);padding:14px 18px;flex-direction:row;align-items:center;justify-content:space-between}
+  .side .nav,.side .me{display:none}
+  .side .site{font-weight:700;font-size:13px}
+  main{padding:22px 16px 110px}
+  .hello{grid-template-columns:1fr}
+  .quick{justify-content:flex-start}
+  .tiles{grid-template-columns:1fr 1fr;gap:12px}
+  .tile{min-height:128px;padding:14px;box-shadow:4px 4px 0 var(--ink)}
+  .tile .n{font-size:42px}
+  .two{grid-template-columns:1fr}
+  .grid{grid-template-columns:repeat(2,1fr);gap:12px}
+  .tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--paper);border-top:3px solid var(--ink);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;text-decoration:none;padding:4px 0}
+  .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+}
+@media (min-width:901px){.side .site{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14 6a4 4 0 0 0 5 5l-9 9-3-3 9-9a4 4 0 0 1-2-2z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></symbol>
+  <symbol id="i-type" viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="side">
+    <a class="lock" href="./" aria-label="Studio home"><img src="../assets/mark_embossed.png" alt="" /><b>Studio</b></a>
+    <nav class="nav" aria-label="Studio">
+      <a href="#today" aria-current="page"><svg><use href="#i-home"/></svg>Today</a>
+      <a href="#social"><svg><use href="#i-cal"/></svg>Social</a>
+      <a href="#clients"><svg><use href="#i-user"/></svg>Clients</a>
+      <a href="#portfolio"><svg><use href="#i-grid"/></svg>Portfolio</a>
+      <a href="#make"><svg><use href="#i-tool"/></svg>Make</a>
+      <a href="#kits"><svg><use href="#i-book"/></svg>Brand kits</a>
+      <a href="#site"><svg><use href="#i-globe"/></svg>Site &amp; inbox</a>
+    </nav>
+    <div class="me"><span id="me"></span><br /><a href="../">View public site ↗</a></div>
+    <a class="site" href="../">Public site ↗</a>
+  </aside>
+
+  <main>
+    <section id="today">
+      <div class="hello">
+        <div>
+          <h1 id="greet">Hello, <em>Natalie.</em></h1>
+          <p class="date" id="date"></p>
+        </div>
+        <div class="quick">
+          <a class="btn hot" href="../calendar/">+ New post</a>
+          <a class="btn" href="../admin.html">+ New project</a>
+        </div>
+      </div>
+
+      <div class="tiles">
+        <a class="tile" href="../admin.html"><span class="n" id="t-proj">–</span><span class="l">Portfolio pieces</span><span class="s" id="t-proj-s">Loading…</span></a>
+        <a class="tile blush" href="../calendar/"><span class="n" id="t-rev">–</span><span class="l">Waiting on clients</span><span class="s" id="t-rev-s">Posts out for approval</span></a>
+        <a class="tile alert" href="../calendar/"><span class="n" id="t-chg">–</span><span class="l">Changes requested</span><span class="s" id="t-chg-s">Posts and profile requests</span></a>
+        <a class="tile ink" href="../calendar/" id="t-next"><span class="tape"></span><span class="l">Next post</span><span class="cd" id="t-next-cd">–</span><span class="s" id="t-next-s">Nothing approved yet</span></a>
+      </div>
+    </section>
+
+    <section id="social">
+      <div class="sh"><h2>Social</h2><a href="../calendar/">Open the calendar →</a></div>
+      <div class="two">
+        <div class="panel"><h3>Up next</h3><div id="upnext"><p class="empty">Loading the calendar…</p></div></div>
+        <div class="panel"><h3>Needs you</h3><div id="needs"><p class="empty">Loading…</p></div></div>
+      </div>
+    </section>
+
+    <section id="clients">
+      <div class="sh"><h2>Clients</h2><a href="clients.html">All clients →</a></div>
+      <div class="grid" id="clientgrid"><p class="empty">Loading…</p></div>
+    </section>
+
+    <section id="portfolio">
+      <div class="sh"><h2>Portfolio</h2><a href="../admin.html">Manage projects →</a></div>
+      <div class="grid" id="projects"></div>
+      <p class="note" style="margin-top:14px">Starred pieces show on the home page. Locked pieces are client previews with a passcode.</p>
+    </section>
+
+    <section id="make">
+      <div class="sh"><h2>Make</h2></div>
+      <div class="tools">
+        <a class="tool" href="../assets/projects/typography-tool.html"><span class="ic"><svg><use href="#i-type"/></svg></span><div><b>Typography tool</b><span>Kerning, alternates and optical baseline, then download the .ttf.</span></div></a>
+        <a class="tool" href="../assets/projects/mold-box-studio.html"><span class="ic"><svg><use href="#i-box"/></svg></span><div><b>Mold Box Studio</b><span>Split, clamp and reuse mold boxes: flanges, pins, keys and lids.</span></div></a>
+        <a class="tool" href="../mockups/"><span class="ic"><svg><use href="#i-img"/></svg></span><div><b>Mockup library</b><span>1,000 free, commercial-use mockups to filter by category and style.</span></div></a>
+        <a class="tool" href="../calendar/"><span class="ic"><svg><use href="#i-cal"/></svg></span><div><b>Content calendar</b><span>Plan, approve and post for every client, one feed per platform.</span></div></a>
+        <a class="tool" href="../admin.html"><span class="ic"><svg><use href="#i-pen"/></svg></span><div><b>Project editor</b><span>Edit pieces, star them for the home page and set client passcodes.</span></div></a>
+      </div>
+    </section>
+
+    <section id="kits">
+      <div class="sh"><h2>Brand kits</h2></div>
+      <div class="tools">
+        <a class="tool" href="../assets/projects/Velum/velum-brand-kit-web.html"><span class="ic"><svg><use href="#i-book"/></svg></span><div><b>Velum</b><span>Group identity: star, palette, type, textures and guidelines.</span></div></a>
+        <a class="tool" href="../assets/projects/Velum/analopez-brand-kit-web.html"><span class="ic"><svg><use href="#i-book"/></svg></span><div><b>AnaLopez</b><span>Perfume house: logotype, lockups, palette and illustration.</span></div></a>
+        <a class="tool" href="../assets/projects/Casa%20Croqueta/Website/brand.html"><span class="ic"><svg><use href="#i-book"/></svg></span><div><b>Casa Croqueta</b><span>Brand page and the launch website.</span></div></a>
+      </div>
+    </section>
+
+    <section id="site">
+      <div class="sh"><h2>Site &amp; inbox</h2></div>
+      <div class="tools">
+        <a class="tool" href="https://formspree.io/forms/mgogkale/submissions" target="_blank" rel="noopener"><span class="ic"><svg><use href="#i-mail"/></svg></span><div><b>Project briefs</b><span>New briefs from the Start a project form, in Formspree.</span></div></a>
+        <a class="tool" href="../"><span class="ic"><svg><use href="#i-globe"/></svg></span><div><b>Public site</b><span>Home, work and services as visitors see them.</span></div></a>
+        <a class="tool" href="https://github.com/crescentbutterfly23/my-work" target="_blank" rel="noopener"><span class="ic"><svg><use href="#i-grid"/></svg></span><div><b>GitHub repo</b><span>Every file of the site, with its history.</span></div></a>
+        <a class="tool" href="https://dash.cloudflare.com/" target="_blank" rel="noopener"><span class="ic"><svg><use href="#i-lock"/></svg></span><div><b>Cloudflare</b><span>Deploys, sign-in, secrets and the database.</span></div></a>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav class="tabs" aria-label="Studio">
+  <a href="#today"><svg><use href="#i-home"/></svg>Today</a>
+  <a href="#social"><svg><use href="#i-cal"/></svg>Social</a>
+  <a href="#clients"><svg><use href="#i-user"/></svg>Clients</a>
+  <a href="#make"><svg><use href="#i-tool"/></svg>Make</a>
+  <a href="#portfolio"><svg><use href="#i-grid"/></svg>Portfolio</a>
+</nav>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const asset = (u) => !u ? "" : /^https?:|^\/|^data:/.test(u) ? u : "../" + u;
+const calAsset = (u) => !u ? "" : /^https?:|^\/|^data:/.test(u) ? u : "../calendar/" + u;
+
+/* greeting */
+const now = new Date(), h = now.getHours();
+$("#greet").innerHTML = `${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}, <em>Natalie.</em>`;
+$("#date").textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+
+/* countdown */
+function left(d) {
+  const t = new Date(d) - Date.now(); if (isNaN(t)) return "";
+  if (t <= 0) return t > -36e5 ? "Posting now" : "Past due";
+  const s = Math.floor(t / 1e3), D = Math.floor(s / 86400), H = Math.floor(s % 86400 / 3600), M = Math.floor(s % 3600 / 60);
+  return "In " + (D ? `${D}d ${H}h` : H ? `${H}h ${M}m` : `${M}m ${String(s % 60).padStart(2, "0")}s`);
+}
+setInterval(() => document.querySelectorAll("[data-cd]").forEach((e) => { e.textContent = left(e.dataset.cd); }), 1000);
+const when = (d) => new Date(d).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+/* portfolio */
+fetch("../data/projects.json", { cache: "no-store" }).then((r) => r.json()).then((list) => {
+  const feat = list.filter((p) => p.featured).length, priv = list.filter((p) => p.passcodeHash || p.unlisted).length;
+  $("#t-proj").textContent = list.length;
+  $("#t-proj-s").textContent = `${feat} on the home page · ${priv} client preview${priv === 1 ? "" : "s"}`;
+  $("#projects").innerHTML = list.map((p) => `
+    <a class="card" href="../project-edit.html?id=${encodeURIComponent(p.id)}">
+      <span class="badges">${p.featured ? '<span class="badge star">★ Home</span>' : ""}${p.passcodeHash || p.unlisted ? '<span class="badge lock">Preview</span>' : ""}</span>
+      ${p.image ? `<img src="${esc(asset(p.image))}" alt="" loading="lazy" />` : '<span class="ph"></span>'}
+      <span class="tx"><b>${esc(p.title)}</b><span>${esc(p.category || "")}${p.year ? " · " + esc(p.year) : ""}</span></span>
+    </a>`).join("");
+}).catch(() => { $("#t-proj-s").textContent = "Couldn't load projects.json"; });
+
+/* calendar */
+fetch("../calendar/api/me", { credentials: "same-origin", cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((me) => { if (me) $("#me").textContent = me.email; }).catch(() => {});
+fetch("../calendar/api/docs?since=0", { credentials: "same-origin", cache: "no-store" }).then((r) => { if (!r.ok) throw r.status; return r.json(); }).then(({ docs }) => {
+  const by = (c) => docs.filter((d) => d.data && d.path.startsWith(c + "/")).map((d) => ({ ...d.data, id: d.path.split("/")[1] }));
+  const clients = Object.fromEntries(by("clients").map((c) => [c.id, c])), posts = by("posts"), notes = by("pnotes").filter((n) => !n.done);
+  const cname = (id) => (clients[id] && clients[id].client) || "Client";
+  const thumb = (p) => { const m = (p.media || [])[0]; const u = m && (m.kind === "video" ? m.poster : m.url); return u ? `<img class="th" src="${esc(calAsset(u))}" alt="" loading="lazy" />` : '<span class="th"></span>'; };
+  const info = Object.fromEntries(by("cinfo").map((c) => [c.id, c]));
+  const logo = (id) => { const i = info[id] || {}; const f = (i.files || []).find((x) => x.logo) || (i.files || []).find((x) => /^image\//.test(x.type || "")); return calAsset((f && f.url) || (clients[id] || {}).avatar); };
+  $("#clientgrid").innerHTML = Object.keys(clients).sort((a, b) => cname(a).localeCompare(cname(b))).map((id) => { const i = info[id] || {}, lg = logo(id), n = posts.filter((p) => p.clientId === id && !["Published"].includes(p.status)).length;
+    return `<a class="card cl" href="clients.html#${encodeURIComponent(id)}"><span class="lg" style="${lg ? `background-image:url('${esc(lg)}');color:transparent` : ""}">${esc(cname(id)[0] || "?")}</span><span class="tx"><b>${esc(cname(id))}</b><span>${esc(i.industry || "")}${i.industry ? " · " : ""}${n} post${n === 1 ? "" : "s"} in progress</span>${(i.colors || []).length ? `<span class="sw">${i.colors.slice(0, 6).map((c) => `<i style="background:${esc(c.hex)}"></i>`).join("")}</span>` : ""}</span></a>`; }).join("")
+    + `<a class="card cl add" href="clients.html"><span class="lg">+</span><span class="tx"><b>Add a client</b><span>Contacts, colors, logos and files</span></span></a>`;
+  const review = posts.filter((p) => p.status === "For review"), changes = posts.filter((p) => p.status === "Changes requested");
+  const upcoming = posts.filter((p) => ["Approved", "Scheduled"].includes(p.status) && p.date && new Date(p.date) > Date.now() - 36e5).sort((a, b) => new Date(a.date) - new Date(b.date));
+  $("#t-rev").textContent = review.length;
+  $("#t-rev-s").textContent = `${Object.keys(clients).length} client${Object.keys(clients).length === 1 ? "" : "s"} on the calendar`;
+  $("#t-chg").textContent = changes.length + notes.length;
+  $("#t-chg-s").textContent = `${changes.length} post${changes.length === 1 ? "" : "s"} · ${notes.length} profile request${notes.length === 1 ? "" : "s"}`;
+  if (upcoming[0]) {
+    const n = upcoming[0];
+    $("#t-next-cd").dataset.cd = n.date; $("#t-next-cd").textContent = left(n.date);
+    $("#t-next-s").textContent = `${n.title || "Untitled"} · ${cname(n.clientId)}`;
+  }
+  $("#upnext").innerHTML = upcoming.length ? upcoming.slice(0, 6).map((p) => `
+    <a class="row" href="../calendar/#${encodeURIComponent(p.clientId)}">${thumb(p)}<span class="tx"><b>${esc(p.title || "Untitled")}</b><span>${esc(cname(p.clientId))} · ${esc(when(p.date))}${p.fmt === "story" ? " · Story" : ""}</span></span><span class="pill" data-cd="${esc(p.date)}">${left(p.date)}</span></a>`).join("")
+    : '<p class="empty">Nothing approved and scheduled yet.</p>';
+  const need = [
+    ...changes.map((p) => `<a class="row" href="../calendar/#${encodeURIComponent(p.clientId)}">${thumb(p)}<span class="tx"><b>${esc(p.title || "Untitled")}</b><span>${esc(cname(p.clientId))} · ${esc(((p.feedback || []).slice(-1)[0] || {}).text || "Changes requested")}</span></span><span class="pill warn">Changes</span></a>`),
+    ...notes.map((n) => `<a class="row" href="../calendar/#${encodeURIComponent(n.clientId)}"><span class="th"></span><span class="tx"><b>Profile request</b><span>${esc(cname(n.clientId))} · ${esc(n.text || "")}</span></span><span class="pill warn">Profile</span></a>`),
+    ...review.slice(0, 4).map((p) => `<a class="row" href="../calendar/#${encodeURIComponent(p.clientId)}">${thumb(p)}<span class="tx"><b>${esc(p.title || "Untitled")}</b><span>${esc(cname(p.clientId))} · waiting for approval</span></span><span class="pill wait">Review</span></a>`)
+  ];
+  $("#needs").innerHTML = need.length ? need.join("") : '<p class="empty">Nothing waiting on you.</p>';
+}).catch(() => {
+  $("#upnext").innerHTML = $("#needs").innerHTML = $("#clientgrid").innerHTML = '<p class="empty">Couldn\'t reach the calendar. Reload, or open the calendar to sign in again.</p>';
+});
+
+/* highlight the section you're on */
+const links = [...document.querySelectorAll(".nav a")];
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((a) => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-40% 0px -55% 0px" });
+document.querySelectorAll("main section").forEach((s) => io.observe(s));
+</script>
+</body>
+</html>
