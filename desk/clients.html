@@ -202,10 +202,10 @@ function renderDetail() {
   ${(inbox[cur] || []).length ? `<div class="card"><h2>From ${esc(name(cur))}</h2><div class="inb">${inbox[cur].sort((a, b) => String(b.at).localeCompare(String(a.at))).map((x) => `<div class="ib"><b>${x.kind === "note" ? "Wording" : esc(x.name)}</b><span class="note">${esc(new Date(x.at).toLocaleString())} · ${esc(x.by || "")}</span>${x.kind === "note" ? `<p>${esc(x.text)}</p>` : `${x.text ? `<p>${esc(x.text)}</p>` : ""}<span>${x.url ? `<a class="btn sm" href="${esc(url(x.url))}" download>Download</a>` : ""}${x.drive ? ` <span class="note">In your Google Drive</span>` : ""}</span>`}</div>`).join("")}</div></div>` : ""}
 
   <div class="card"><h2>Client templates</h2>
-    <p class="note" style="margin-top:0">Posts ${esc(name(cur))} can make on their own, built from the colors, fonts and main logo above. They only fill in short text and a photo; the layout stays yours.</p>
-    <div class="tpls">${TPL_LIST.map((t) => `<label class="tp"><input type="checkbox" data-tpl="${t.id}"${(i.templates || TPL_LIST.map((x) => x.id)).includes(t.id) ? " checked" : ""} /> <span><b>${esc(t.name)}</b><span class="note">${esc(t.desc)}</span></span></label>`).join("")}</div>
+    <p class="note" style="margin-top:0">${esc(name(cur))}’s own templates are made in <a href="templates.html?client=${encodeURIComponent(cur)}">Templates</a>. The basic layouts below are off unless you switch them on.</p>
+    <div class="tpls">${TPL_LIST.map((t) => `<label class="tp"><input type="checkbox" data-tpl="${t.id}"${(i.templates || []).includes(t.id) ? " checked" : ""} /> <span><b>${esc(t.name)}</b><span class="note">${esc(t.desc)}</span></span></label>`).join("")}</div>
     <label class="tp" style="margin-top:12px"><input type="checkbox" id="f-self"${c.selfPost === false ? "" : " checked"} /> <span><b>Their posts go out without my review</b><span class="note">Off: everything they make comes to you as “For review” first.</span></span></label>
-    <div class="links" style="margin-top:12px"><a class="btn sm" href="../calendar/make.html?client=${encodeURIComponent(cur)}">Try the template builder</a></div>
+    <div class="links" style="margin-top:12px"><a class="btn sm" href="templates.html?client=${encodeURIComponent(cur)}">Edit their templates</a><a class="btn sm" href="../calendar/make.html?client=${encodeURIComponent(cur)}">See it as the client</a></div>
     <div class="drive" id="drive"></div>
   </div>
 
@@ -279,7 +279,7 @@ function grab() {
 }
 // What a client may read about their own brand (cinfo itself stays private to you).
 const brandOf = (id) => { const i = info[id] || {}, l = (i.files || []).find((f) => f.logo) || (i.files || []).find((f) => /^image\//.test(f.type || ""));
-  return { name: name(id), website: i.website || "", colors: i.colors || [], fonts: i.fonts || [], logo: l ? l.url : ((clients[id] || {}).avatar || ""), templates: i.templates || TPL_LIST.map((x) => x.id),
+  return { name: name(id), website: i.website || "", colors: i.colors || [], fonts: i.fonts || [], logo: l ? l.url : ((clients[id] || {}).avatar || ""), templates: i.templates || [],
     // brand guide downloads: images (logos, marks) and font files only — PDFs and other files stay private
     files: (i.files || []).filter((f) => f.share !== false && (/^image\//.test(f.type || "") || /\.(otf|ttf|woff2?|svg)$/i.test(f.name || ""))).map((f) => ({ name: f.name, url: f.url, type: f.type || "", logo: !!f.logo })) }; };
 async function paintDrive() {

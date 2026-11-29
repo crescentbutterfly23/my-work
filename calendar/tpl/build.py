@@ -55,11 +55,33 @@ def P(label, x, y, w, h, **kw):
     b = dict(id='p%d' % _n[0], type='photo', x=x / W, y=y / H, w=w / W, h=h / H, label=label, req=True); b.update(kw); return b
 
 LIB = []
+_V = ROOT + 'assets/projects/Velum/07_Photography/References/'
+_A = '/home/claude/gh/analopezcosmetics_analopezcosmetics/site/assets/img/'
+_C = '/home/claude/des/cut/'
+SAMPLES = {
+    'cb-project': ROOT + 'assets/projects/casa-croqueta/cover-mrurcigw.jpg',
+    'vl-story': _V + 'velum-foto-07-properties-esquina-hormigon.jpg', 'vl-horizon': _V + 'velum-foto-05-mobility-camioneta-horizonte.jpg', 'vl-event': _V + 'velum-foto-14-aire-figura-llanura.jpg',
+    'al-chapter': _A + 'jasmine-wall-1408.jpg', 'al-fragrance': _A + 'p-bottle-900.jpg', 'al-quote': _A + 'leaf-shadow-1408.jpg',
+    'mc-producto': _C + 'combo.png', 'mc-sorteo': _C + 'fregasuelos.png', 'mc-oferta': _C + 'desinfectante.png',
+    'md-producto': _C + 'colonia.png', 'md-lista': _C + 'brisa.png',
+    'cc-special': ROOT + 'assets/projects/Casa Croqueta/Website/assets/img/app-openbox.jpg',
+}
 def brand(key, name, colors, fonts, logo_src, tpls):
     os.makedirs(OUT + key, exist_ok=True)
     im = Image.open(logo_src).convert('RGBA'); im.thumbnail((900, 900)); im.save(OUT + key + '/logo.png', optimize=True)
     out = []
     for t in tpls:
+        for b in t['boxes']:  # placeholders name the field ("Headline", "Description"), not sample copy
+            if b['type'] == 'text' and not b.get('fixed'): b['sample'] = b['ph']; b['ph'] = b['label']  # sample = on-brand copy for previews
+        sp = SAMPLES.get(t['id'])  # on-brand placeholder photo for previews
+        if sp:
+            for b in t['boxes']:
+                if b['type'] == 'photo':
+                    im = Image.open(sp); cut = im.mode in ('RGBA', 'LA', 'P') and sp.endswith('.png')
+                    im = im.convert('RGBA' if cut else 'RGB'); im.thumbnail((1100, 1400))
+                    fn = f'sample-{t["id"]}.' + ('png' if cut else 'jpg')
+                    im.save(OUT + key + '/' + fn, **({'optimize': True} if cut else {'quality': 80, 'optimize': True}))
+                    b['samplePhoto'] = f'/calendar/tpl/{key}/{fn}'
         first = next((b for b in t['boxes'] if b['type'] == 'text' and not b.get('fixed')), None)
         if first: first['req'] = True
         open(OUT + f'{key}/{t["id"]}.svg', 'w').write(t.pop('svg'))
@@ -86,7 +108,7 @@ brand('crescent-butterfly', 'Crescent Butterfly',
          boxes=[T('Headline', 60, 90, 880, 210, HF, 92, INK, 'Casa Croqueta', 28, case='upper', valign='bottom', lh=.98),
                 P('Project photo', 110, 330, 860, 600),
                 T('Note', 600, 990, 420, 70, CF, 52, CRIM, 'mascot, bags & all ↓', 30, align='right'),
-                T('Short description', 60, 1000, 520, 200, BF, 30, INK, 'Brand identity, packaging and a mascot for a Miami café.', 110, lh=1.35),
+                T('Description', 60, 1000, 520, 200, BF, 30, INK, 'Brand identity, packaging and a mascot for a Miami café.', 110, lh=1.35),
                 F('CRESCENTBUTTERFLY · DESIGN', 560, 1272, 460, 30, MF, 18, INK, align='right', weight=700, ls=8)]),
     dict(id='cb-quote', name='Quote', desc='A short thought on a pink card.', fill=BLUSH,
          svg=svg(rect(0, 0, W, H, BLUSH), rect(0, 0, W, H, 'url(#dt)'), rect(126, 166, 850, 960, INK), rect(100, 140, 850, 960, PAPER, stroke=INK, sw=5),
@@ -100,7 +122,7 @@ brand('crescent-butterfly', 'Crescent Butterfly',
          svg=svg(rect(0, 0, W, H, CRIM), rect(88, 968, 470, 96, INK), rect(80, 960, 470, 96, PAPER, stroke=INK, sw=4),
                  img(CBM, 760, 1000, w=260, op=.95), rect(60, 1236, 960, 2, PAPER, op=.6)),
          boxes=[T('Headline', 60, 100, 960, 520, HF, 140, '#FFFFFF', 'Let’s make something loud.', 44, case='upper', lh=.95, valign='bottom'),
-                T('Details', 60, 660, 820, 240, BF, 38, '#FFFFFF', 'Launching a brand, refreshing your look, or need a designer in your corner? Tell me about it.', 160, lh=1.35),
+                T('Description', 60, 660, 820, 240, BF, 38, '#FFFFFF', 'Launching a brand, refreshing your look, or need a designer in your corner? Tell me about it.', 160, lh=1.35),
                 T('Button', 96, 976, 438, 64, MF, 30, INK, 'Start a project', 24, align='center', valign='middle', weight=700),
                 T('Small note', 60, 1100, 640, 70, CF, 48, BLUSH, 'I reply to every single one — promise.', 50),
                 F('DM OR LINK IN BIO', 60, 1262, 600, 30, MF, 18, PAPER, weight=700, ls=8)]),
@@ -129,7 +151,7 @@ brand('velum', 'Velum', [('Velum Blue', NAVY), ('Velum Gold', GOLD), ('Bone Whit
                 T('Footer line', 60, 1268, 960, 30, MS, 17, NAVY, 'Velum Properties · Inmuebles y turismo', 60, case='upper', ls=24, weight=600, opacity=.7)]),
     dict(id='vl-statement', name='Statement', desc='Words only, centred on Velum blue.', fill=NAVY,
          svg=svg(rect(0, 0, W, H, NAVY), rect(44, 44, W - 88, H - 88, 'none', stroke=GOLD, sw=1.5, op=.35), sparkle(540, 140, 13, GOLD), img(VL_DARK, 430, 1140, w=220)),
-         boxes=[T('Message', 150, 260, 780, 560, CZ, 40, BONE, 'Un viaje puede convertirse en una experiencia. Un aroma, en un recuerdo.', 160, case='upper', ls=6, lh=1.45, align='center', valign='middle', lines=True, weight=500),
+         boxes=[T('Description', 150, 260, 780, 560, CZ, 40, BONE, 'Un viaje puede convertirse en una experiencia. Un aroma, en un recuerdo.', 160, case='upper', ls=6, lh=1.45, align='center', valign='middle', lines=True, weight=500),
                 T('Gold line', 150, 860, 780, 160, CZ, 40, GOLD, 'Más allá de lo visible.', 50, case='upper', ls=6, lh=1.4, align='center', weight=500)]),
     dict(id='vl-horizon', name='Full photo', desc='One big photo with a two-part headline.', fill=NAVY,
          svg=svg(rect(0, 0, W, 560, 'url(#g1)'), rect(0, 900, W, 450, 'url(#g2)'), rect(60, 1220, 960, 1, BONE, op=.35), img(VL_DARK, 830, 1240, w=190), sparkle(1010, 70, 11, GOLD),
@@ -141,7 +163,7 @@ brand('velum', 'Velum', [('Velum Blue', NAVY), ('Velum Gold', GOLD), ('Bone Whit
     dict(id='vl-event', name='Event', desc='Date, place and a photo.', fill=BONE,
          svg=svg(hole_bg(BONE, [(60, 60, 960, 560)]), rect(0, 900, W, 450, NAVY), sparkle(78, 680, 11, GOLD), img(VL_DARK, 830, 1236, w=190)),
          boxes=[P('Photo', 60, 60, 960, 560),
-                T('Event name', 60, 720, 960, 160, CZ, 54, NAVY, 'Una noche bajo el cielo', 40, case='upper', ls=4, lh=1.15, weight=500),
+                T('Headline', 60, 720, 960, 160, CZ, 54, NAVY, 'Una noche bajo el cielo', 40, case='upper', ls=4, lh=1.15, weight=500),
                 T('Date', 60, 950, 960, 100, CZ, 76, GOLD, '12 · Diciembre', 22, case='upper', ls=6, weight=500),
                 T('Time and place', 60, 1070, 720, 120, MS, 30, BONE, '8:00 PM · Hotel Nacional, La Habana', 70, lh=1.4),
                 T('Footer line', 60, 1262, 700, 30, MS, 17, BONE, 'Por invitación', 40, case='upper', ls=24, weight=600, opacity=.75)]),
@@ -157,15 +179,15 @@ brand('analopez', 'AnaLopez', [('Black', AK), ('Deep Green', AG), ('Olive', AO),
     dict(id='al-chapter', name='Chapter', desc='A story post: photo, title and a few lines.', fill=AB,
          svg=svg(hole_bg(AB, [(60, 120, 960, 620)]), img(AL_DARK, 880, 46, w=140), foot(AK)),
          boxes=[P('Photo', 60, 120, 960, 620),
-                T('Title', 60, 790, 960, 96, BD, 66, AK, 'Cada mañana olía a', 34, weight=400),
+                T('Headline', 60, 790, 960, 96, BD, 66, AK, 'Cada mañana olía a', 34, weight=400),
                 T('Italic line', 60, 880, 960, 100, BD, 66, AA, 'jazmín.', 30, italic=True, weight=400),
-                T('Story', 60, 1000, 800, 200, PP, 25, AK, 'En La Habana, junto al cuarto donde dormía de niño el fundador de la casa, crecía una planta de jazmín.', 200, weight=300, lh=1.5, opacity=.85),
+                T('Description', 60, 1000, 800, 200, PP, 25, AK, 'En La Habana, junto al cuarto donde dormía de niño el fundador de la casa, crecía una planta de jazmín.', 200, weight=300, lh=1.5, opacity=.85),
                 T('Collection', 60, 1264, 520, 30, PP, 16, AA, 'El Jardín · Jazmín y azahar', 40, case='upper', ls=20, weight=500),
                 T('Next chapter', 560, 1264, 460, 30, PP, 16, AK, 'Continúa · Ana', 40, case='upper', ls=20, weight=500, align='right', opacity=.75)]),
     dict(id='al-fragrance', name='Fragrance', desc='A product with its notes.', fill=AG,
          svg=svg(hole_bg(AG, [(600, 120, 420, 560)]), img(AL_LIGHT, 880, 46, w=140), *[rect(60, 832 + i * 66, 960, 1, AS, op=.18) for i in range(3)], foot(AA)),
          boxes=[P('Product photo', 600, 120, 420, 560),
-                T('Name', 60, 120, 500, 100, BD, 70, AB, 'El Jardín', 24, weight=400),
+                T('Product name', 60, 120, 500, 100, BD, 70, AB, 'El Jardín', 24, weight=400),
                 T('Italic line', 60, 215, 500, 200, BD, 60, AA, 'Eau de Parfum', 34, italic=True, weight=400, lh=1.1),
                 T('Description', 60, 450, 480, 220, PP, 23, AB, 'No huele a Cuba en abstracto: huele a un jardín concreto, a una hora concreta de la mañana.', 150, weight=300, lh=1.55, opacity=.8),
                 *[F(lbl, 60, 790 + i * 66, 160, 36, PP, 15, AB, case='upper', ls=24, weight=500, valign='middle', opacity=.6) for i, lbl in enumerate(['Salida', 'Corazón', 'Fondo'])],
@@ -177,7 +199,7 @@ brand('analopez', 'AnaLopez', [('Black', AK), ('Deep Green', AG), ('Olive', AO),
          boxes=[P('Background photo', 0, 0, W, H, req=False),
                 T('Quote', 100, 300, 880, 400, BD, 78, AB, '“Cada mañana olía a jazmín.”', 70, align='center', valign='middle', weight=400, lh=1.15),
                 T('Place', 100, 730, 880, 30, PP, 15, AB, 'La Habana', 30, case='upper', ls=30, align='center', weight=500, opacity=.75),
-                T('Story', 160, 800, 760, 160, PP, 25, AB, 'Un día la planta desapareció. Pero su aroma se quedó en la memoria.', 160, align='center', weight=300, lh=1.55, opacity=.85),
+                T('Description', 160, 800, 760, 160, PP, 25, AB, 'Un día la planta desapareció. Pero su aroma se quedó en la memoria.', 160, align='center', weight=300, lh=1.55, opacity=.85),
                 T('Product line', 100, 1150, 880, 30, PP, 16, AA, 'Crema corporal El Jardín · Jazmín y ámbar suave', 60, case='upper', ls=20, align='center', weight=500)]),
     dict(id='al-launch', name='Launch', desc='An announcement with a call to action.', fill=AB,
          svg=svg(rect(0, 0, W, 820, AB), rect(0, 820, W, 530, AO), img(AL_DARK, 290, 150, w=500), rect(290, 640, 500, 66, 'none', stroke=AK, sw=1.5),
@@ -220,7 +242,7 @@ brand('mister-compras', 'Mister Compras', [('Azul Mister', MB), ('Amarillo', MY)
          svg=svg(rect(0, 0, W, H, MB), f'<path d="M0 0H{W}V700L0 800Z" fill="{MY}"/>', frame(MB), img(MC, 760, 920, w=260)),
          boxes=[T('Titular', 60, 110, 960, 520, size=128, color=MB, ph='Pregúntale a Mister Compras', mx=40, valign='bottom', **H1),
                 T('Destacado', 60, 880, 660, 90, RB, 56, MY, 'Este viernes', 24, weight=800, italic=True),
-                T('Detalle', 60, 975, 660, 170, RB, 32, ML, 'Respuestas en vivo. Déjanos tu pregunta en los comentarios.', 110, weight=600, lh=1.3),
+                T('Descripción', 60, 975, 660, 170, RB, 32, ML, 'Respuestas en vivo. Déjanos tu pregunta en los comentarios.', 110, weight=600, lh=1.3),
                 T('Usuario', 60, 1220, 500, 44, RB, 26, MY, '@mister_compras', 30, weight=700)]),
     dict(id='mc-oferta', name='Oferta', desc='Descuento con fecha límite.', fill=MB, photoLayer='over',
          svg=svg(rect(0, 0, W, H, MB), frame(), rect(60, 760, 420, 86, MY, rx=43), band(), img(MC, 60, 56, w=250)),
@@ -262,8 +284,48 @@ brand('mister-damian', 'Mister Damián', [('Azul noche', MD_BG), ('Azul Mister',
          svg=svg(rect(0, 0, W, H, 'url(#rg)'), frame(MY), rect(60, 800, 140, 10, MY, rx=5), img(MD, 60, 60, w=250), defs=rg),
          boxes=[T('Titular', 60, 280, 960, 400, size=116, color='#FFFFFF', ph='Nuevo aroma en camino', mx=36, valign='bottom', **H1),
                 T('Destacado', 60, 690, 960, 100, size=84, color=MY, ph='Lavanda', mx=20, **H1),
-                T('Detalle', 60, 850, 820, 220, RB, 34, ML, 'Llega a Mister Compras la próxima semana. Cuéntanos cuál quieres primero.', 140, weight=600, lh=1.35),
+                T('Descripción', 60, 850, 820, 220, RB, 34, ML, 'Llega a Mister Compras la próxima semana. Cuéntanos cuál quieres primero.', 140, weight=600, lh=1.35),
                 T('Usuario', 60, 1240, 600, 40, RB, 26, MY, '@misterdamian', 30, weight=700)]),
+])
+
+# ======================= CASA CROQUETA =======================
+CK, CW, CG, CGB, CKR, CBU, CI = '#181716', '#F4F0E8', '#A98245', '#C9A25E', '#A96C3A', '#461419', '#23201D'
+CCA = ROOT + 'assets/projects/Casa Croqueta/Website/assets/'
+CC_V, CC_SEAL, CC_MONO, CC_BADGE = CCA + 'logo/logo-vertical-light.png', CCA + 'logo/seal-mascot-color.png', CCA + 'logo/seal-monogram-gold.png', CCA + 'logo/badge-oval-gold.png'
+CC_BODY, CC_WINK = CCA + 'mascot/fullbody-color.png', CCA + 'mascot/expr-wink.png'
+CO, MR = 'Cormorant Garamond', 'Manrope'
+star = lambda cx, cy, r, f: '<path d="' + ' '.join(('M' if i == 0 else 'L') + f'{cx + (r if i % 2 == 0 else r * .45) * __import__("math").sin(i * 3.14159 / 5):.1f} {cy - (r if i % 2 == 0 else r * .45) * __import__("math").cos(i * 3.14159 / 5):.1f}' for i in range(10)) + f'Z" fill="{f}"/>'
+brand('casa-croqueta', 'Casa Croqueta', [('Casa Black', CK), ('Warm White', CW), ('Gold', CG), ('Bright Gold', CGB), ('Kraft', CKR), ('Burgundy', CBU)],
+      [(CO, 'Headlines (italic for accents)'), (MR, 'Body and small labels')], CC_V, [
+    dict(id='cc-special', name='Today’s special', desc='A dish with its name and price.', fill=CK,
+         svg=svg(hole_bg(CK, [(60, 150, 960, 720)]), rect(76, 166, 928, 688, 'none', stroke=CGB, sw=1.5, op=.7), img(CC_MONO, 60, 40, w=96),
+                 rect(60, 1236, 960, 1, CGB, op=.3), img(CC_BADGE, 952, 1196, w=68)),
+         boxes=[P('Dish photo', 60, 150, 960, 720),
+                T('Headline', 60, 910, 960, 110, CO, 84, CW, 'Croquetas de jamón', 32, weight=600, lh=1.0),
+                T('Italic line', 60, 1015, 960, 80, CO, 54, CGB, 'like abuela made them', 40, italic=True, weight=500),
+                T('Price or detail', 60, 1120, 700, 50, MR, 28, CW, '6 for $9 · Today only', 40, weight=600, case='upper', ls=10, opacity=.9),
+                T('Footer', 60, 1258, 700, 30, MR, 17, CGB, 'Casa Croqueta · Miami', 40, case='upper', ls=24, weight=600)]),
+    dict(id='cc-news', name='News from the casa', desc='An announcement with the mascot.', fill=CW,
+         svg=svg(rect(0, 0, W, H, CW), rect(40, 40, W - 80, H - 80, 'none', stroke=CI, sw=1, op=.14), img(CC_MONO, 60, 70, w=110),
+                 img(CC_BODY, 660, 330, w=420), rect(60, 980, 430, 84, CK)),
+         boxes=[T('Headline', 60, 230, 620, 430, CO, 104, CK, 'Now open on Sundays', 40, weight=600, lh=.95, valign='bottom'),
+                T('Italic line', 60, 670, 600, 90, CO, 56, CKR, 'brunch is served', 30, italic=True, weight=500),
+                T('Description', 60, 780, 560, 170, MR, 30, CI, 'Pastelitos, croquetas and café con leche from 9 to 2.', 120, weight=400, lh=1.45),
+                T('Button', 70, 992, 410, 60, MR, 22, CGB, 'Order ahead · link in bio', 32, case='upper', ls=12, weight=700, align='center', valign='middle'),
+                T('Footer', 60, 1240, 700, 30, MR, 17, CI, 'From our table to yours', 40, case='upper', ls=24, weight=600, opacity=.75)]),
+    dict(id='cc-hours', name='Hours', desc='Opening hours or a closure notice.', fill=CK,
+         svg=svg(rect(0, 0, W, H, CK), rect(40, 40, W - 80, H - 80, 'none', stroke=CGB, sw=1.5, op=.6), rect(56, 56, W - 112, H - 112, 'none', stroke=CGB, sw=1, op=.3),
+                 img(CC_V, 400, 110, w=280), *[rect(470, 760 + i * 110, 140, 1, CGB, op=.45) for i in range(2)]),
+         boxes=[T('Headline', 100, 520, 880, 110, CO, 80, CW, 'Holiday hours', 30, weight=600, align='center', valign='middle'),
+                *[T(f'Line {i + 1}', 100, 670 + i * 110, 880, 70, MR, 34, CW, v, 40, weight=500, align='center', valign='middle') for i, v in enumerate(['Dec 24 · 8am – 2pm', 'Dec 25 · Closed', 'Dec 31 · 8am – 6pm'])],
+                T('Italic note', 100, 1040, 880, 80, CO, 50, CGB, 'Feliz Navidad, familia', 40, italic=True, weight=500, align='center'),
+                T('Address', 100, 1200, 880, 34, MR, 18, CGB, 'Calle Ocho · Miami', 50, case='upper', ls=24, weight=600, align='center')]),
+    dict(id='cc-review', name='Review', desc='A kind word from a customer.', fill=CKR,
+         svg=svg(rect(0, 0, W, H, CKR), rect(70, 150, 940, 960, CW, rx=6), f'<path d="M150 330c0-70 40-110 100-118v34c-34 8-50 32-50 60h50v84h-100zM290 330c0-70 40-110 100-118v34c-34 8-50 32-50 60h50v84h-100z" fill="{CG}"/>',
+                 *[star(560 + i * 64, 270, 24, CG) for i in range(5)], img(CC_WINK, 690, 840, w=270), img(CC_MONO, 488, 1170, w=104)),
+         boxes=[T('Review', 140, 430, 780, 380, CO, 66, CK, 'The croquetas taste like my grandma’s kitchen in Havana.', 140, italic=True, weight=500, lh=1.12, valign='middle'),
+                T('Name', 140, 860, 540, 44, MR, 26, CK, 'Maria G.', 30, case='upper', ls=16, weight=700),
+                T('Where from', 140, 906, 540, 40, MR, 22, CI, 'Google review', 40, weight=500, opacity=.7)]),
 ])
 
 json.dump(dict(version=1, brands=LIB), open(OUT + 'library.json', 'w'), ensure_ascii=False, indent=1)

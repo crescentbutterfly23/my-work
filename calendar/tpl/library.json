@@ -60,7 +60,7 @@
        "w": 0.8148148148148148,
        "h": 0.15555555555555556,
        "label": "Headline",
-       "ph": "Casa Croqueta",
+       "ph": "Headline",
        "max": 28,
        "font": "Archivo Black",
        "size": 92,
@@ -70,6 +70,7 @@
        "case": "upper",
        "valign": "bottom",
        "lh": 0.98,
+       "sample": "Casa Croqueta",
        "req": true
       },
       {
@@ -80,7 +81,8 @@
        "w": 0.7962962962962963,
        "h": 0.4444444444444444,
        "label": "Project photo",
-       "req": true
+       "req": true,
+       "samplePhoto": "/calendar/tpl/crescent-butterfly/sample-cb-project.jpg"
       },
       {
        "id": "f3",
@@ -90,13 +92,14 @@
        "w": 0.3888888888888889,
        "h": 0.05185185185185185,
        "label": "Note",
-       "ph": "mascot, bags & all ↓",
+       "ph": "Note",
        "max": 30,
        "font": "Caveat",
        "size": 52,
        "color": "#BA132F",
        "align": "right",
-       "resize": "fixed"
+       "resize": "fixed",
+       "sample": "mascot, bags & all ↓"
       },
       {
        "id": "f4",
@@ -105,15 +108,16 @@
        "y": 0.7407407407407407,
        "w": 0.48148148148148145,
        "h": 0.14814814814814814,
-       "label": "Short description",
-       "ph": "Brand identity, packaging and a mascot for a Miami café.",
+       "label": "Description",
+       "ph": "Description",
        "max": 110,
        "font": "Inter",
        "size": 30,
        "color": "#14110F",
        "align": "left",
        "resize": "fixed",
-       "lh": 1.35
+       "lh": 1.35,
+       "sample": "Brand identity, packaging and a mascot for a Miami café."
       },
       {
        "id": "f5",
@@ -155,7 +159,7 @@
        "w": 0.6759259259259259,
        "h": 0.24444444444444444,
        "label": "First line",
-       "ph": "Good design is quiet precision.",
+       "ph": "First line",
        "max": 60,
        "font": "Archivo Black",
        "size": 80,
@@ -164,6 +168,7 @@
        "resize": "fixed",
        "case": "upper",
        "lh": 1.0,
+       "sample": "Good design is quiet precision.",
        "req": true
       },
       {
@@ -174,7 +179,7 @@
        "w": 0.6759259259259259,
        "h": 0.24444444444444444,
        "label": "Second line",
-       "ph": "Great design also has a little wonder in it.",
+       "ph": "Second line",
        "max": 70,
        "font": "Archivo Black",
        "size": 80,
@@ -182,7 +187,8 @@
        "align": "left",
        "resize": "fixed",
        "case": "upper",
-       "lh": 1.0
+       "lh": 1.0,
+       "sample": "Great design also has a little wonder in it."
       },
       {
        "id": "f8",
@@ -192,13 +198,14 @@
        "w": 0.5185185185185185,
        "h": 0.05925925925925926,
        "label": "Signature",
-       "ph": "— Natalie",
+       "ph": "Signature",
        "max": 30,
        "font": "Caveat",
        "size": 58,
        "color": "#14110F",
        "align": "left",
-       "resize": "fixed"
+       "resize": "fixed",
+       "sample": "— Natalie"
       },
       {
        "id": "f9",
@@ -241,7 +248,7 @@
        "w": 0.8888888888888888,
        "h": 0.3851851851851852,
        "label": "Headline",
-       "ph": "Let’s make something loud.",
+       "ph": "Headline",
        "max": 44,
        "font": "Archivo Black",
        "size": 140,
@@ -251,6 +258,7 @@
        "case": "upper",
        "lh": 0.95,
        "valign": "bottom",
+       "sample": "Let’s make something loud.",
        "req": true
       },
       {
@@ -260,15 +268,16 @@
        "y": 0.4888888888888889,
        "w": 0.7592592592592593,
        "h": 0.17777777777777778,
-       "label": "Details",
-       "ph": "Launching a brand, refreshing your look, or need a designer in your corner? Tell me about it.",
+       "label": "Description",
+       "ph": "Description",
        "max": 160,
        "font": "Inter",
        "size": 38,
        "color": "#FFFFFF",
        "align": "left",
        "resize": "fixed",
-       "lh": 1.35
+       "lh": 1.35,
+       "sample": "Launching a brand, refreshing your look, or need a designer in your corner? Tell me about it."
       },
       {
        "id": "f12",
@@ -278,7 +287,7 @@
        "w": 0.40555555555555556,
        "h": 0.047407407407407405,
        "label": "Button",
-       "ph": "Start a project",
+       "ph": "Button",
        "max": 24,
        "font": "Space Mono",
        "size": 30,
@@ -286,7 +295,8 @@
        "align": "center",
        "resize": "fixed",
        "valign": "middle",
-       "weight": 700
+       "weight": 700,
+       "sample": "Start a project"
       },
       {
        "id": "f13",
@@ -296,13 +306,14 @@
        "w": 0.5925925925925926,
        "h": 0.05185185185185185,
        "label": "Small note",
-       "ph": "I reply to every single one — promise.",
+       "ph": "Small note",
        "max": 50,
        "font": "Caveat",
        "size": 48,
        "color": "#F9C4D6",
        "align": "left",
-       "resize": "fixed"
+       "resize": "fixed",
+       "sample": "I reply to every single one — promise."
       },
       {
        "id": "f14",
@@ -343,7 +354,7 @@
        "w": 0.8333333333333334,
        "h": 0.24444444444444444,
        "label": "Headline",
-       "ph": "How a project flies",
+       "ph": "Headline",
        "max": 30,
        "font": "Archivo Black",
        "size": 104,
@@ -353,6 +364,7 @@
        "case": "upper",
        "lh": 0.95,
        "valign": "bottom",
+       "sample": "How a project flies",
        "req": true
       },
       {
@@ -417,7 +429,7 @@
        "w": 0.7777777777777778,
        "h": 0.056296296296296296,
        "label": "Step 1",
-       "ph": "Listen",
+       "ph": "Step 1",
        "max": 22,
        "font": "Archivo Black",
        "size": 50,
@@ -425,7 +437,8 @@
        "align": "left",
        "resize": "fixed",
        "case": "upper",
-       "valign": "middle"
+       "valign": "middle",
+       "sample": "Listen"
       },
       {
        "id": "f20",
@@ -435,7 +448,7 @@
        "w": 0.7777777777777778,
        "h": 0.056296296296296296,
        "label": "Step 2",
-       "ph": "Sketch",
+       "ph": "Step 2",
        "max": 22,
        "font": "Archivo Black",
        "size": 50,
@@ -443,7 +456,8 @@
        "align": "left",
        "resize": "fixed",
        "case": "upper",
-       "valign": "middle"
+       "valign": "middle",
+       "sample": "Sketch"
       },
       {
        "id": "f21",
@@ -453,7 +467,7 @@
        "w": 0.7777777777777778,
        "h": 0.056296296296296296,
        "label": "Step 3",
-       "ph": "Refine",
+       "ph": "Step 3",
        "max": 22,
        "font": "Archivo Black",
        "size": 50,
@@ -461,7 +475,8 @@
        "align": "left",
        "resize": "fixed",
        "case": "upper",
-       "valign": "middle"
+       "valign": "middle",
+       "sample": "Refine"
       },
       {
        "id": "f22",
@@ -471,14 +486,15 @@
        "w": 0.7407407407407407,
        "h": 0.1111111111111111,
        "label": "Closing line",
-       "ph": "Final files in every format you need, organized so they’re a joy to use.",
+       "ph": "Closing line",
        "max": 110,
        "font": "Inter",
        "size": 32,
        "color": "#14110F",
        "align": "left",
        "resize": "fixed",
-       "lh": 1.35
+       "lh": 1.35,
+       "sample": "Final files in every format you need, organized so they’re a joy to use."
       },
       {
        "id": "f23",
@@ -559,7 +575,8 @@
        "w": 0.8888888888888888,
        "h": 0.562962962962963,
        "label": "Photo",
-       "req": true
+       "req": true,
+       "samplePhoto": "/calendar/tpl/velum/sample-vl-story.jpg"
       },
       {
        "id": "f25",
@@ -569,7 +586,7 @@
        "w": 0.8888888888888888,
        "h": 0.14074074074074075,
        "label": "Headline",
-       "ph": "Un espacio bien concebido no se habita: se descubre",
+       "ph": "Headline",
        "max": 70,
        "font": "Cinzel",
        "size": 50,
@@ -580,6 +597,7 @@
        "ls": 4,
        "lh": 1.2,
        "weight": 500,
+       "sample": "Un espacio bien concebido no se habita: se descubre",
        "req": true
       },
       {
@@ -590,7 +608,7 @@
        "w": 0.8888888888888888,
        "h": 0.022222222222222223,
        "label": "Footer line",
-       "ph": "Velum Properties · Inmuebles y turismo",
+       "ph": "Footer line",
        "max": 60,
        "font": "Montserrat",
        "size": 17,
@@ -600,7 +618,8 @@
        "case": "upper",
        "ls": 24,
        "weight": 600,
-       "opacity": 0.7
+       "opacity": 0.7,
+       "sample": "Velum Properties · Inmuebles y turismo"
       }
      ],
      "bg": "/calendar/tpl/velum/vl-story.svg",
@@ -622,8 +641,8 @@
        "y": 0.1925925925925926,
        "w": 0.7222222222222222,
        "h": 0.4148148148148148,
-       "label": "Message",
-       "ph": "Un viaje puede convertirse en una experiencia. Un aroma, en un recuerdo.",
+       "label": "Description",
+       "ph": "Description",
        "max": 160,
        "font": "Cinzel",
        "size": 40,
@@ -636,6 +655,7 @@
        "valign": "middle",
        "lines": true,
        "weight": 500,
+       "sample": "Un viaje puede convertirse en una experiencia. Un aroma, en un recuerdo.",
        "req": true
       },
       {
@@ -646,7 +666,7 @@
        "w": 0.7222222222222222,
        "h": 0.11851851851851852,
        "label": "Gold line",
-       "ph": "Más allá de lo visible.",
+       "ph": "Gold line",
        "max": 50,
        "font": "Cinzel",
        "size": 40,
@@ -656,7 +676,8 @@
        "case": "upper",
        "ls": 6,
        "lh": 1.4,
-       "weight": 500
+       "weight": 500,
+       "sample": "Más allá de lo visible."
       }
      ],
      "bg": "/calendar/tpl/velum/vl-statement.svg",
@@ -679,7 +700,8 @@
        "w": 1.0,
        "h": 1.0,
        "label": "Photo",
-       "req": true
+       "req": true,
+       "samplePhoto": "/calendar/tpl/velum/sample-vl-horizon.jpg"
       },
       {
        "id": "f30",
@@ -689,7 +711,7 @@
        "w": 0.8333333333333334,
        "h": 0.1925925925925926,
        "label": "Headline",
-       "ph": "El horizonte ya no es un límite.",
+       "ph": "Headline",
        "max": 50,
        "font": "Cinzel",
        "size": 60,
@@ -700,6 +722,7 @@
        "ls": 4,
        "lh": 1.12,
        "weight": 500,
+       "sample": "El horizonte ya no es un límite.",
        "req": true
       },
       {
@@ -710,7 +733,7 @@
        "w": 0.8333333333333334,
        "h": 0.1111111111111111,
        "label": "Gold line",
-       "ph": "Es una dirección.",
+       "ph": "Gold line",
        "max": 34,
        "font": "Cinzel",
        "size": 60,
@@ -720,7 +743,8 @@
        "case": "upper",
        "ls": 4,
        "lh": 1.12,
-       "weight": 500
+       "weight": 500,
+       "sample": "Es una dirección."
       },
       {
        "id": "f32",
@@ -730,7 +754,7 @@
        "w": 0.6481481481481481,
        "h": 0.022222222222222223,
        "label": "Footer line",
-       "ph": "Velum Mobility · Movilidad eléctrica",
+       "ph": "Footer line",
        "max": 60,
        "font": "Montserrat",
        "size": 17,
@@ -740,7 +764,8 @@
        "case": "upper",
        "ls": 24,
        "weight": 600,
-       "opacity": 0.8
+       "opacity": 0.8,
+       "sample": "Velum Mobility · Movilidad eléctrica"
       }
      ],
      "bg": "/calendar/tpl/velum/vl-horizon.svg",
@@ -763,7 +788,8 @@
        "w": 0.8888888888888888,
        "h": 0.4148148148148148,
        "label": "Photo",
-       "req": true
+       "req": true,
+       "samplePhoto": "/calendar/tpl/velum/sample-vl-event.jpg"
       },
       {
        "id": "f34",
@@ -772,8 +798,8 @@
        "y": 0.5333333333333333,
        "w": 0.8888888888888888,
        "h": 0.11851851851851852,
-       "label": "Event name",
-       "ph": "Una noche bajo el cielo",
+       "label": "Headline",
+       "ph": "Headline",
        "max": 40,
        "font": "Cinzel",
        "size": 54,
@@ -784,6 +810,7 @@
        "ls": 4,
        "lh": 1.15,
        "weight": 500,
+       "sample": "Una noche bajo el cielo",
        "req": true
       },
       {
@@ -794,7 +821,7 @@
        "w": 0.8888888888888888,
        "h": 0.07407407407407407,
        "label": "Date",
-       "ph": "12 · Diciembre",
+       "ph": "Date",
        "max": 22,
        "font": "Cinzel",
        "size": 76,
@@ -803,7 +830,8 @@
        "resize": "fixed",
        "case": "upper",
        "ls": 6,
-       "weight": 500
+       "weight": 500,
+       "sample": "12 · Diciembre"
       },
       {
        "id": "f36",
@@ -813,14 +841,15 @@
        "w": 0.6666666666666666,
        "h": 0.08888888888888889,
        "label": "Time and place",
-       "ph": "8:00 PM · Hotel Nacional, La Habana",
+       "ph": "Time and place",
        "max": 70,
        "font": "Montserrat",
        "size": 30,
        "color": "#F4F0EE",
        "align": "left",
        "resize": "fixed",
-       "lh": 1.4
+       "lh": 1.4,
+       "sample": "8:00 PM · Hotel Nacional, La Habana"
       },
       {
        "id": "f37",
@@ -830,7 +859,7 @@
        "w": 0.6481481481481481,
        "h": 0.022222222222222223,
        "label": "Footer line",
-       "ph": "Por invitación",
+       "ph": "Footer line",
        "max": 40,
        "font": "Montserrat",
        "size": 17,
@@ -840,7 +869,8 @@
        "case": "upper",
        "ls": 24,
        "weight": 600,
-       "opacity": 0.75
+       "opacity": 0.75,
+       "sample": "Por invitación"
       }
      ],
      "bg": "/calendar/tpl/velum/vl-event.svg",
@@ -910,7 +940,8 @@
        "w": 0.8888888888888888,
        "h": 0.45925925925925926,
        "label": "Photo",
-       "req": true
+       "req": true,
+       "samplePhoto": "/calendar/tpl/analopez/sample-al-chapter.jpg"
       },
       {
        "id": "f39",
@@ -919,8 +950,8 @@
        "y": 0.5851851851851851,
        "w": 0.8888888888888888,
        "h": 0.07111111111111111,
-       "label": "Title",
-       "ph": "Cada mañana olía a",
+       "label": "Headline",
+       "ph": "Headline",
        "max": 34,
        "font": "Bodoni Moda",
        "size": 66,
@@ -928,6 +959,7 @@
        "align": "left",
        "resize": "fixed",
        "weight": 400,
+       "sample": "Cada mañana olía a",
        "req": true
       },
       {
@@ -938,7 +970,7 @@
        "w": 0.8888888888888888,
        "h": 0.07407407407407407,
        "label": "Italic line",
-       "ph": "jazmín.",
+       "ph": "Italic line",
        "max": 30,
        "font": "Bodoni Moda",
        "size": 66,
@@ -946,7 +978,8 @@
        "align": "left",
        "resize": "fixed",
        "italic": true,
-       "weight": 400
+       "weight": 400,
+       "sample": "jazmín."
       },
       {
        "id": "f41",
@@ -955,8 +988,8 @@
        "y": 0.7407407407407407,
        "w": 0.7407407407407407,
        "h": 0.14814814814814814,
-       "label": "Story",
-       "ph": "En La Habana, junto al cuarto donde dormía de niño el fundador de la casa, crecía una planta de jazmín.",
+       "label": "Description",
+       "ph": "Description",
        "max": 200,
        "font": "Poppins",
        "size": 25,
@@ -965,7 +998,8 @@
        "resize": "fixed",
        "weight": 300,
        "lh": 1.5,
-       "opacity": 0.85
+       "opacity": 0.85,
+       "sample": "En La Habana, junto al cuarto donde dormía de niño el fundador de la casa, crecía una planta de jazmín."
       },
       {
        "id": "f42",
@@ -975,7 +1009,7 @@
        "w": 0.48148148148148145,
        "h": 0.022222222222222223,
        "label": "Collection",
-       "ph": "El Jardín · Jazmín y azahar",
+       "ph": "Collection",
        "max": 40,
        "font": "Poppins",
        "size": 16,
@@ -984,7 +1018,8 @@
        "resize": "fixed",
        "case": "upper",
        "ls": 20,
-       "weight": 500
+       "weight": 500,
+       "sample": "El Jardín · Jazmín y azahar"
       },
       {
        "id": "f43",
@@ -994,7 +1029,7 @@
        "w": 0.42592592592592593,
        "h": 0.022222222222222223,
        "label": "Next chapter",
-       "ph": "Continúa · Ana",
+       "ph": "Next chapter",
        "max": 40,
        "font": "Poppins",
        "size": 16,
@@ -1004,7 +1039,8 @@
        "case": "upper",
        "ls": 20,
        "weight": 500,
-       "opacity": 0.75
+       "opacity": 0.75,
+       "sample": "Continúa · Ana"
       }
      ],
      "bg": "/calendar/tpl/analopez/al-chapter.svg",
@@ -1027,7 +1063,8 @@
        "w": 0.3888888888888889,
        "h": 0.4148148148148148,
        "label": "Product photo",
-       "req": true
+       "req": true,
+       "samplePhoto": "/calendar/tpl/analopez/sample-al-fragrance.jpg"
       },
       {
        "id": "f45",
@@ -1036,8 +1073,8 @@
        "y": 0.08888888888888889,
        "w": 0.46296296296296297,
        "h": 0.07407407407407407,
-       "label": "Name",
-       "ph": "El Jardín",
+       "label": "Product name",
+       "ph": "Product name",
        "max": 24,
        "font": "Bodoni Moda",
        "size": 70,
@@ -1045,6 +1082,7 @@
        "align": "left",
        "resize": "fixed",
        "weight": 400,
+       "sample": "El Jardín",
        "req": true
       },
       {
@@ -1055,7 +1093,7 @@
        "w": 0.46296296296296297,
        "h": 0.14814814814814814,
        "label": "Italic line",
-       "ph": "Eau de Parfum",
+       "ph": "Italic line",
        "max": 34,
        "font": "Bodoni Moda",
        "size": 60,
@@ -1064,7 +1102,8 @@
        "resize": "fixed",
        "italic": true,
        "weight": 400,
-       "lh": 1.1
+       "lh": 1.1,
+       "sample": "Eau de Parfum"
       },
       {
        "id": "f47",
@@ -1074,7 +1113,7 @@
        "w": 0.4444444444444444,
        "h": 0.16296296296296298,
        "label": "Description",
-       "ph": "No huele a Cuba en abstracto: huele a un jardín concreto, a una hora concreta de la mañana.",
+       "ph": "Description",
        "max": 150,
        "font": "Poppins",
        "size": 23,
@@ -1083,7 +1122,8 @@
        "resize": "fixed",
        "weight": 300,
        "lh": 1.55,
-       "opacity": 0.8
+       "opacity": 0.8,
+       "sample": "No huele a Cuba en abstracto: huele a un jardín concreto, a una hora concreta de la mañana."
       },
       {
        "id": "f48",
@@ -1159,7 +1199,7 @@
        "w": 0.7314814814814815,
        "h": 0.03259259259259259,
        "label": "Top notes",
-       "ph": "hoja verde, bergamota",
+       "ph": "Top notes",
        "max": 40,
        "font": "Bodoni Moda",
        "size": 30,
@@ -1168,7 +1208,8 @@
        "resize": "fixed",
        "italic": true,
        "valign": "middle",
-       "weight": 400
+       "weight": 400,
+       "sample": "hoja verde, bergamota"
       },
       {
        "id": "f52",
@@ -1178,7 +1219,7 @@
        "w": 0.7314814814814815,
        "h": 0.03259259259259259,
        "label": "Heart notes",
-       "ph": "jazmín, azahar",
+       "ph": "Heart notes",
        "max": 40,
        "font": "Bodoni Moda",
        "size": 30,
@@ -1187,7 +1228,8 @@
        "resize": "fixed",
        "italic": true,
        "valign": "middle",
-       "weight": 400
+       "weight": 400,
+       "sample": "jazmín, azahar"
       },
       {
        "id": "f53",
@@ -1197,7 +1239,7 @@
        "w": 0.7314814814814815,
        "h": 0.03259259259259259,
        "label": "Base notes",
-       "ph": "ámbar, maderas suaves, almizcle",
+       "ph": "Base notes",
        "max": 40,
        "font": "Bodoni Moda",
        "size": 30,
@@ -1206,7 +1248,8 @@
        "resize": "fixed",
        "italic": true,
        "valign": "middle",
-       "weight": 400
+       "weight": 400,
+       "sample": "ámbar, maderas suaves, almizcle"
       },
       {
        "id": "f54",
@@ -1216,7 +1259,7 @@
        "w": 0.48148148148148145,
        "h": 0.022222222222222223,
        "label": "Collection",
-       "ph": "El corazón de la casa",
+       "ph": "Collection",
        "max": 40,
        "font": "Poppins",
        "size": 16,
@@ -1225,7 +1268,8 @@
        "resize": "fixed",
        "case": "upper",
        "ls": 20,
-       "weight": 500
+       "weight": 500,
+       "sample": "El corazón de la casa"
       },
       {
        "id": "f55",
@@ -1235,7 +1279,7 @@
        "w": 0.42592592592592593,
        "h": 0.022222222222222223,
        "label": "Next chapter",
-       "ph": "Continúa · Las mañanas",
+       "ph": "Next chapter",
        "max": 40,
        "font": "Poppins",
        "size": 16,
@@ -1245,7 +1289,8 @@
        "case": "upper",
        "ls": 20,
        "weight": 500,
-       "opacity": 0.7
+       "opacity": 0.7,
+       "sample": "Continúa · Las mañanas"
       }
      ],
      "bg": "/calendar/tpl/analopez/al-fragrance.svg",
@@ -1268,7 +1313,8 @@
        "w": 1.0,
        "h": 1.0,
        "label": "Background photo",
-       "req": false
+       "req": false,
+       "samplePhoto": "/calendar/tpl/analopez/sample-al-quote.jpg"
       },
       {
        "id": "f57",
@@ -1278,7 +1324,7 @@
        "w": 0.8148148148148148,
        "h": 0.2962962962962963,
        "label": "Quote",
-       "ph": "“Cada mañana olía a jazmín.”",
+       "ph": "Quote",
        "max": 70,
        "font": "Bodoni Moda",
        "size": 78,
@@ -1288,6 +1334,7 @@
        "valign": "middle",
        "weight": 400,
        "lh": 1.15,
+       "sample": "“Cada mañana olía a jazmín.”",
        "req": true
       },
       {
@@ -1298,7 +1345,7 @@
        "w": 0.8148148148148148,
        "h": 0.022222222222222223,
        "label": "Place",
-       "ph": "La Habana",
+       "ph": "Place",
        "max": 30,
        "font": "Poppins",
        "size": 15,
@@ -1308,7 +1355,8 @@
        "case": "upper",
        "ls": 30,
        "weight": 500,
-       "opacity": 0.75
+       "opacity": 0.75,
+       "sample": "La Habana"
       },
       {
        "id": "f59",
@@ -1317,8 +1365,8 @@
        "y": 0.5925925925925926,
        "w": 0.7037037037037037,
        "h": 0.11851851851851852,
-       "label": "Story",
-       "ph": "Un día la planta desapareció. Pero su aroma se quedó en la memoria.",
+       "label": "Description",
+       "ph": "Description",
        "max": 160,
        "font": "Poppins",
        "size": 25,
@@ -1327,7 +1375,8 @@
        "resize": "fixed",
        "weight": 300,
        "lh": 1.55,
-       "opacity": 0.85
+       "opacity": 0.85,
+       "sample": "Un día la planta desapareció. Pero su aroma se quedó en la memoria."
       },
       {
        "id": "f60",
@@ -1337,7 +1386,7 @@
        "w": 0.8148148148148148,
        "h": 0.022222222222222223,
        "label": "Product line",
-       "ph": "Crema corporal El Jardín · Jazmín y ámbar suave",
+       "ph": "Product line",
        "max": 60,
        "font": "Poppins",
        "size": 16,
@@ -1346,7 +1395,8 @@
        "resize": "fixed",
        "case": "upper",
        "ls": 20,
-       "weight": 500
+       "weight": 500,
+       "sample": "Crema corporal El Jardín · Jazmín y ámbar suave"
       }
      ],
      "bg": "/calendar/tpl/analopez/al-quote.svg",
@@ -1369,7 +1419,7 @@
        "w": 0.8148148148148148,
        "h": 0.06666666666666667,
        "label": "Headline",
-       "ph": "La historia empezó con una planta.",
+       "ph": "Headline",
        "max": 50,
        "font": "Bodoni Moda",
        "size": 54,
@@ -1378,6 +1428,7 @@
        "resize": "fixed",
        "valign": "middle",
        "weight": 400,
+       "sample": "La historia empezó con una planta.",
        "req": true
       },
       {
@@ -1388,7 +1439,7 @@
        "w": 0.8148148148148148,
        "h": 0.07407407407407407,
        "label": "Italic line",
-       "ph": "Ahora continúa contigo.",
+       "ph": "Italic line",
        "max": 40,
        "font": "Bodoni Moda",
        "size": 54,
@@ -1397,7 +1448,8 @@
        "resize": "fixed",
        "valign": "middle",
        "italic": true,
-       "weight": 400
+       "weight": 400,
+       "sample": "Ahora continúa contigo."
       },
       {
        "id": "f63",
@@ -1407,7 +1459,7 @@
        "w": 0.4444444444444444,
        "h": 0.037037037037037035,
        "label": "Button",
-       "ph": "Lista de lanzamiento · enlace en la bio",
+       "ph": "Button",
        "max": 44,
        "font": "Poppins",
        "size": 16,
@@ -1417,7 +1469,8 @@
        "case": "upper",
        "ls": 18,
        "valign": "middle",
-       "weight": 500
+       "weight": 500,
+       "sample": "Lista de lanzamiento · enlace en la bio"
       },
       {
        "id": "f64",
@@ -1427,7 +1480,7 @@
        "w": 0.5555555555555556,
        "h": 0.022222222222222223,
        "label": "Bottom line",
-       "ph": "El Jardín · Habana",
+       "ph": "Bottom line",
        "max": 40,
        "font": "Poppins",
        "size": 16,
@@ -1437,7 +1490,8 @@
        "case": "upper",
        "ls": 20,
        "weight": 500,
-       "opacity": 0.85
+       "opacity": 0.85,
+       "sample": "El Jardín · Habana"
       }
      ],
      "bg": "/calendar/tpl/analopez/al-launch.svg",
@@ -1492,7 +1546,7 @@
        "w": 0.5925925925925926,
        "h": 0.2,
        "label": "Titular",
-       "ph": "Todo para tu casa",
+       "ph": "Titular",
        "max": 30,
        "font": "Rubik",
        "size": 112,
@@ -1503,6 +1557,7 @@
        "italic": true,
        "case": "upper",
        "lh": 0.9,
+       "sample": "Todo para tu casa",
        "req": true
       },
       {
@@ -1513,7 +1568,7 @@
        "w": 0.5925925925925926,
        "h": 0.06666666666666667,
        "label": "Subtítulo",
-       "ph": "en un solo combo",
+       "ph": "Subtítulo",
        "max": 30,
        "font": "Rubik",
        "size": 54,
@@ -1521,7 +1576,8 @@
        "align": "left",
        "resize": "fixed",
        "weight": 800,
-       "italic": true
+       "italic": true,
+       "sample": "en un solo combo"
       },
       {
        "id": "f67",
@@ -1531,7 +1587,7 @@
        "w": 0.37962962962962965,
        "h": 0.1037037037037037,
        "label": "Pregunta",
-       "ph": "¿Qué es lo primero que limpias al llegar a casa?",
+       "ph": "Pregunta",
        "max": 80,
        "font": "Rubik",
        "size": 32,
@@ -1540,7 +1596,8 @@
        "resize": "fixed",
        "weight": 700,
        "lh": 1.2,
-       "valign": "middle"
+       "valign": "middle",
+       "sample": "¿Qué es lo primero que limpias al llegar a casa?"
       },
       {
        "id": "p68",
@@ -1551,7 +1608,8 @@
        "h": 0.4,
        "label": "Producto (PNG sin fondo)",
        "req": true,
-       "fit": "contain"
+       "fit": "contain",
+       "samplePhoto": "/calendar/tpl/mister-compras/sample-mc-producto.png"
       },
       {
        "id": "f69",
@@ -1561,14 +1619,15 @@
        "w": 0.4444444444444444,
        "h": 0.03259259259259259,
        "label": "Web",
-       "ph": "mistercompra.com",
+       "ph": "Web",
        "max": 30,
        "font": "Rubik",
        "size": 28,
        "color": "#F4EC1E",
        "align": "left",
        "resize": "fixed",
-       "weight": 700
+       "weight": 700,
+       "sample": "mistercompra.com"
       },
       {
        "id": "f70",
@@ -1578,14 +1637,15 @@
        "w": 0.4444444444444444,
        "h": 0.03259259259259259,
        "label": "Detalle",
-       "ph": "Envíos en La Habana",
+       "ph": "Detalle",
        "max": 34,
        "font": "Rubik",
        "size": 26,
        "color": "#FFFFFF",
        "align": "right",
        "resize": "fixed",
-       "weight": 700
+       "weight": 700,
+       "sample": "Envíos en La Habana"
       }
      ],
      "bg": "/calendar/tpl/mister-compras/mc-producto.svg",
@@ -1628,7 +1688,7 @@
        "w": 0.7037037037037037,
        "h": 0.15555555555555556,
        "label": "Titular",
-       "ph": "Sorteo",
+       "ph": "Titular",
        "max": 14,
        "font": "Rubik",
        "size": 190,
@@ -1639,6 +1699,7 @@
        "italic": true,
        "case": "upper",
        "lh": 0.9,
+       "sample": "Sorteo",
        "req": true
       },
       {
@@ -1649,7 +1710,7 @@
        "w": 0.7037037037037037,
        "h": 0.07407407407407407,
        "label": "Subtítulo",
-       "ph": "de Navidad",
+       "ph": "Subtítulo",
        "max": 24,
        "font": "Rubik",
        "size": 84,
@@ -1657,7 +1718,8 @@
        "align": "left",
        "resize": "fixed",
        "weight": 900,
-       "italic": true
+       "italic": true,
+       "sample": "de Navidad"
       },
       {
        "id": "f74",
@@ -1727,7 +1789,7 @@
        "w": 0.3888888888888889,
        "h": 0.05333333333333334,
        "label": "Paso 1",
-       "ph": "Sigue a @mister_compras",
+       "ph": "Paso 1",
        "max": 50,
        "font": "Rubik",
        "size": 30,
@@ -1736,7 +1798,8 @@
        "resize": "fixed",
        "weight": 700,
        "valign": "middle",
-       "lh": 1.15
+       "lh": 1.15,
+       "sample": "Sigue a @mister_compras"
       },
       {
        "id": "f78",
@@ -1746,7 +1809,7 @@
        "w": 0.3888888888888889,
        "h": 0.05333333333333334,
        "label": "Paso 2",
-       "ph": "Etiqueta a 2 amigos",
+       "ph": "Paso 2",
        "max": 50,
        "font": "Rubik",
        "size": 30,
@@ -1755,7 +1818,8 @@
        "resize": "fixed",
        "weight": 700,
        "valign": "middle",
-       "lh": 1.15
+       "lh": 1.15,
+       "sample": "Etiqueta a 2 amigos"
       },
       {
        "id": "f79",
@@ -1765,7 +1829,7 @@
        "w": 0.3888888888888889,
        "h": 0.05333333333333334,
        "label": "Paso 3",
-       "ph": "Dinos de qué municipio eres",
+       "ph": "Paso 3",
        "max": 50,
        "font": "Rubik",
        "size": 30,
@@ -1774,7 +1838,8 @@
        "resize": "fixed",
        "weight": 700,
        "valign": "middle",
-       "lh": 1.15
+       "lh": 1.15,
+       "sample": "Dinos de qué municipio eres"
       },
       {
        "id": "p80",
@@ -1785,7 +1850,8 @@
        "h": 0.4148148148148148,
        "label": "Premio (PNG sin fondo)",
        "req": true,
-       "fit": "contain"
+       "fit": "contain",
+       "samplePhoto": "/calendar/tpl/mister-compras/sample-mc-sorteo.png"
       },
       {
        "id": "f81",
@@ -1795,14 +1861,15 @@
        "w": 0.48148148148148145,
        "h": 0.03259259259259259,
        "label": "Premio",
-       "ph": "Premio: Combo Limpieza Completa",
+       "ph": "Premio",
        "max": 44,
        "font": "Rubik",
        "size": 26,
        "color": "#FFFFFF",
        "align": "left",
        "resize": "fixed",
-       "weight": 700
+       "weight": 700,
+       "sample": "Premio: Combo Limpieza Completa"
       }
      ],
      "bg": "/calendar/tpl/mister-compras/mc-sorteo.svg",
@@ -1824,7 +1891,7 @@
        "w": 0.8888888888888888,
        "h": 0.3851851851851852,
        "label": "Titular",
-       "ph": "Pregúntale a Mister Compras",
+       "ph": "Titular",
        "max": 40,
        "font": "Rubik",
        "size": 128,
@@ -1836,6 +1903,7 @@
        "italic": true,
        "case": "upper",
        "lh": 0.9,
+       "sample": "Pregúntale a Mister Compras",
        "req": true
       },
       {
@@ -1846,7 +1914,7 @@
        "w": 0.6111111111111112,
        "h": 0.06666666666666667,
        "label": "Destacado",
-       "ph": "Este viernes",
+       "ph": "Destacado",
        "max": 24,
        "font": "Rubik",
        "size": 56,
@@ -1854,7 +1922,8 @@
        "align": "left",
        "resize": "fixed",
        "weight": 800,
-       "italic": true
+       "italic": true,
+       "sample": "Este viernes"
       },
       {
        "id": "f84",
@@ -1863,8 +1932,8 @@
        "y": 0.7222222222222222,
        "w": 0.6111111111111112,
        "h": 0.1259259259259259,
-       "label": "Detalle",
-       "ph": "Respuestas en vivo. Déjanos tu pregunta en los comentarios.",
+       "label": "Descripción",
+       "ph": "Descripción",
        "max": 110,
        "font": "Rubik",
        "size": 32,
@@ -1872,7 +1941,8 @@
        "align": "left",
        "resize": "fixed",
        "weight": 600,
-       "lh": 1.3
+       "lh": 1.3,
+       "sample": "Respuestas en vivo. Déjanos tu pregunta en los comentarios."
       },
       {
        "id": "f85",
@@ -1882,14 +1952,15 @@
        "w": 0.46296296296296297,
        "h": 0.03259259259259259,
        "label": "Usuario",
-       "ph": "@mister_compras",
+       "ph": "Usuario",
        "max": 30,
        "font": "Rubik",
        "size": 26,
        "color": "#F4EC1E",
        "align": "left",
        "resize": "fixed",
-       "weight": 700
+       "weight": 700,
+       "sample": "@mister_compras"
       }
      ],
      "bg": "/calendar/tpl/mister-compras/mc-aviso.svg",
@@ -1913,7 +1984,7 @@
        "w": 0.8888888888888888,
        "h": 0.21481481481481482,
        "label": "Oferta",
-       "ph": "-20%",
+       "ph": "Oferta",
        "max": 10,
        "font": "Rubik",
        "size": 250,
@@ -1924,6 +1995,7 @@
        "italic": true,
        "case": "upper",
        "lh": 0.9,
+       "sample": "-20%",
        "req": true
       },
       {
@@ -1934,7 +2006,7 @@
        "w": 0.5185185185185185,
        "h": 0.14074074074074075,
        "label": "Producto",
-       "ph": "en todos los combos de limpieza",
+       "ph": "Producto",
        "max": 50,
        "font": "Rubik",
        "size": 58,
@@ -1943,7 +2015,8 @@
        "resize": "fixed",
        "weight": 800,
        "italic": true,
-       "lh": 1.05
+       "lh": 1.05,
+       "sample": "en todos los combos de limpieza"
       },
       {
        "id": "f88",
@@ -1953,7 +2026,7 @@
        "w": 0.35185185185185186,
        "h": 0.05185185185185185,
        "label": "Hasta",
-       "ph": "Solo esta semana",
+       "ph": "Hasta",
        "max": 22,
        "font": "Rubik",
        "size": 32,
@@ -1963,7 +2036,8 @@
        "weight": 900,
        "italic": true,
        "case": "upper",
-       "valign": "middle"
+       "valign": "middle",
+       "sample": "Solo esta semana"
       },
       {
        "id": "p89",
@@ -1974,7 +2048,8 @@
        "h": 0.42962962962962964,
        "label": "Producto (PNG sin fondo)",
        "req": true,
-       "fit": "contain"
+       "fit": "contain",
+       "samplePhoto": "/calendar/tpl/mister-compras/sample-mc-oferta.png"
       },
       {
        "id": "f90",
@@ -1984,14 +2059,15 @@
        "w": 0.4444444444444444,
        "h": 0.03259259259259259,
        "label": "Web",
-       "ph": "mistercompra.com",
+       "ph": "Web",
        "max": 30,
        "font": "Rubik",
        "size": 28,
        "color": "#F4EC1E",
        "align": "left",
        "resize": "fixed",
-       "weight": 700
+       "weight": 700,
+       "sample": "mistercompra.com"
       }
      ],
      "bg": "/calendar/tpl/mister-compras/mc-oferta.svg",
@@ -2045,7 +2121,7 @@
        "w": 0.48148148148148145,
        "h": 0.17037037037037037,
        "label": "Titular",
-       "ph": "Huele como un",
+       "ph": "Titular",
        "max": 26,
        "font": "Rubik",
        "size": 92,
@@ -2057,6 +2133,7 @@
        "italic": true,
        "case": "upper",
        "lh": 0.9,
+       "sample": "Huele como un",
        "req": true
       },
       {
@@ -2067,7 +2144,7 @@
        "w": 0.48148148148148145,
        "h": 0.0962962962962963,
        "label": "Palabra en amarillo",
-       "ph": "Mister",
+       "ph": "Palabra en amarillo",
        "max": 12,
        "font": "Rubik",
        "size": 120,
@@ -2077,7 +2154,8 @@
        "weight": 900,
        "italic": true,
        "case": "upper",
-       "lh": 0.9
+       "lh": 0.9,
+       "sample": "Mister"
       },
       {
        "id": "f93",
@@ -2087,7 +2165,7 @@
        "w": 0.37962962962962965,
        "h": 0.0962962962962963,
        "label": "Texto en tarjeta",
-       "ph": "A ese Mister que siempre llega oliendo bien.",
+       "ph": "Texto en tarjeta",
        "max": 80,
        "font": "Rubik",
        "size": 30,
@@ -2096,7 +2174,8 @@
        "resize": "fixed",
        "weight": 700,
        "lh": 1.2,
-       "valign": "middle"
+       "valign": "middle",
+       "sample": "A ese Mister que siempre llega oliendo bien."
       },
       {
        "id": "p94",
@@ -2107,7 +2186,8 @@
        "h": 0.4148148148148148,
        "label": "Producto (PNG sin fondo)",
        "req": true,
-       "fit": "contain"
+       "fit": "contain",
+       "samplePhoto": "/calendar/tpl/mister-damian/sample-md-producto.png"
       },
       {
        "id": "f95",
@@ -2117,14 +2197,15 @@
        "w": 0.5185185185185185,
        "h": 0.02962962962962963,
        "label": "Detalle",
-       "ph": "250 ml · en Mister Compras",
+       "ph": "Detalle",
        "max": 40,
        "font": "Rubik",
        "size": 24,
        "color": "#DCE1FF",
        "align": "left",
        "resize": "fixed",
-       "weight": 600
+       "weight": 600,
+       "sample": "250 ml · en Mister Compras"
       },
       {
        "id": "f96",
@@ -2134,14 +2215,15 @@
        "w": 0.37037037037037035,
        "h": 0.02962962962962963,
        "label": "Usuario",
-       "ph": "@misterdamian",
+       "ph": "Usuario",
        "max": 30,
        "font": "Rubik",
        "size": 24,
        "color": "#F4EC1E",
        "align": "right",
        "resize": "fixed",
-       "weight": 700
+       "weight": 700,
+       "sample": "@misterdamian"
       }
      ],
      "bg": "/calendar/tpl/mister-damian/md-producto.svg",
@@ -2163,7 +2245,7 @@
        "w": 0.8333333333333334,
        "h": 0.3851851851851852,
        "label": "Frase",
-       "ph": "Mi abuela siempre decía que una casa limpia es una casa feliz.",
+       "ph": "Frase",
        "max": 110,
        "font": "Rubik",
        "size": 64,
@@ -2174,6 +2256,7 @@
        "italic": true,
        "lh": 1.15,
        "valign": "middle",
+       "sample": "Mi abuela siempre decía que una casa limpia es una casa feliz.",
        "req": true
       },
       {
@@ -2184,14 +2267,15 @@
        "w": 0.7592592592592593,
        "h": 0.03259259259259259,
        "label": "Quién",
-       "ph": "Familia de Centro Habana",
+       "ph": "Quién",
        "max": 40,
        "font": "Rubik",
        "size": 32,
        "color": "#0B1A8C",
        "align": "left",
        "resize": "fixed",
-       "weight": 800
+       "weight": 800,
+       "sample": "Familia de Centro Habana"
       },
       {
        "id": "f99",
@@ -2201,7 +2285,7 @@
        "w": 0.7592592592592593,
        "h": 0.02666666666666667,
        "label": "Detalle",
-       "ph": "Comunidad Mister Damián",
+       "ph": "Detalle",
        "max": 40,
        "font": "Rubik",
        "size": 24,
@@ -2209,7 +2293,8 @@
        "align": "left",
        "resize": "fixed",
        "weight": 600,
-       "opacity": 0.7
+       "opacity": 0.7,
+       "sample": "Comunidad Mister Damián"
       },
       {
        "id": "f100",
@@ -2219,7 +2304,7 @@
        "w": 0.8888888888888888,
        "h": 0.037037037037037035,
        "label": "Llamada",
-       "ph": "¿Quieres contar tu historia? Escríbenos por DM.",
+       "ph": "Llamada",
        "max": 60,
        "font": "Rubik",
        "size": 28,
@@ -2227,7 +2312,8 @@
        "align": "left",
        "resize": "fixed",
        "weight": 700,
-       "valign": "middle"
+       "valign": "middle",
+       "sample": "¿Quieres contar tu historia? Escríbenos por DM."
       }
      ],
      "bg": "/calendar/tpl/mister-damian/md-historia.svg",
@@ -2251,7 +2337,7 @@
        "w": 0.8888888888888888,
        "h": 0.18518518518518517,
        "label": "Titular",
-       "ph": "Limpieza de fin de año",
+       "ph": "Titular",
        "max": 34,
        "font": "Rubik",
        "size": 100,
@@ -2263,6 +2349,7 @@
        "italic": true,
        "case": "upper",
        "lh": 0.9,
+       "sample": "Limpieza de fin de año",
        "req": true
       },
       {
@@ -2273,7 +2360,7 @@
        "w": 0.4537037037037037,
        "h": 0.04,
        "label": "Punto 1",
-       "ph": "Ventanas y persianas",
+       "ph": "Punto 1",
        "max": 34,
        "font": "Rubik",
        "size": 30,
@@ -2281,7 +2368,8 @@
        "align": "left",
        "resize": "fixed",
        "weight": 700,
-       "valign": "middle"
+       "valign": "middle",
+       "sample": "Ventanas y persianas"
       },
       {
        "id": "f103",
@@ -2291,7 +2379,7 @@
        "w": 0.4537037037037037,
        "h": 0.04,
        "label": "Punto 2",
-       "ph": "Pisos con Fregasuelos",
+       "ph": "Punto 2",
        "max": 34,
        "font": "Rubik",
        "size": 30,
@@ -2299,7 +2387,8 @@
        "align": "left",
        "resize": "fixed",
        "weight": 700,
-       "valign": "middle"
+       "valign": "middle",
+       "sample": "Pisos con Fregasuelos"
       },
       {
        "id": "f104",
@@ -2309,7 +2398,7 @@
        "w": 0.4537037037037037,
        "h": 0.04,
        "label": "Punto 3",
-       "ph": "Cocina y meseta",
+       "ph": "Punto 3",
        "max": 34,
        "font": "Rubik",
        "size": 30,
@@ -2317,7 +2406,8 @@
        "align": "left",
        "resize": "fixed",
        "weight": 700,
-       "valign": "middle"
+       "valign": "middle",
+       "sample": "Cocina y meseta"
       },
       {
        "id": "f105",
@@ -2327,7 +2417,7 @@
        "w": 0.4537037037037037,
        "h": 0.04,
        "label": "Punto 4",
-       "ph": "Baño reluciente",
+       "ph": "Punto 4",
        "max": 34,
        "font": "Rubik",
        "size": 30,
@@ -2335,7 +2425,8 @@
        "align": "left",
        "resize": "fixed",
        "weight": 700,
-       "valign": "middle"
+       "valign": "middle",
+       "sample": "Baño reluciente"
       },
       {
        "id": "f106",
@@ -2345,7 +2436,7 @@
        "w": 0.4537037037037037,
        "h": 0.04,
        "label": "Punto 5",
-       "ph": "El cubo de agua a medianoche",
+       "ph": "Punto 5",
        "max": 34,
        "font": "Rubik",
        "size": 30,
@@ -2353,7 +2444,8 @@
        "align": "left",
        "resize": "fixed",
        "weight": 700,
-       "valign": "middle"
+       "valign": "middle",
+       "sample": "El cubo de agua a medianoche"
       },
       {
        "id": "p107",
@@ -2364,7 +2456,8 @@
        "h": 0.35555555555555557,
        "label": "Producto (PNG sin fondo)",
        "req": true,
-       "fit": "contain"
+       "fit": "contain",
+       "samplePhoto": "/calendar/tpl/mister-damian/sample-md-lista.png"
       },
       {
        "id": "f108",
@@ -2374,14 +2467,15 @@
        "w": 0.5555555555555556,
        "h": 0.02962962962962963,
        "label": "Pregunta",
-       "ph": "Guarda la lista · ¿tú también tiras el cubo?",
+       "ph": "Pregunta",
        "max": 60,
        "font": "Rubik",
        "size": 24,
        "color": "#DCE1FF",
        "align": "left",
        "resize": "fixed",
-       "weight": 600
+       "weight": 600,
+       "sample": "Guarda la lista · ¿tú también tiras el cubo?"
       },
       {
        "id": "f109",
@@ -2391,14 +2485,15 @@
        "w": 0.3333333333333333,
        "h": 0.02962962962962963,
        "label": "Usuario",
-       "ph": "@misterdamian",
+       "ph": "Usuario",
        "max": 30,
        "font": "Rubik",
        "size": 24,
        "color": "#F4EC1E",
        "align": "right",
        "resize": "fixed",
-       "weight": 700
+       "weight": 700,
+       "sample": "@misterdamian"
       }
      ],
      "bg": "/calendar/tpl/mister-damian/md-lista.svg",
@@ -2420,7 +2515,7 @@
        "w": 0.8888888888888888,
        "h": 0.2962962962962963,
        "label": "Titular",
-       "ph": "Nuevo aroma en camino",
+       "ph": "Titular",
        "max": 36,
        "font": "Rubik",
        "size": 116,
@@ -2432,6 +2527,7 @@
        "italic": true,
        "case": "upper",
        "lh": 0.9,
+       "sample": "Nuevo aroma en camino",
        "req": true
       },
       {
@@ -2442,7 +2538,7 @@
        "w": 0.8888888888888888,
        "h": 0.07407407407407407,
        "label": "Destacado",
-       "ph": "Lavanda",
+       "ph": "Destacado",
        "max": 20,
        "font": "Rubik",
        "size": 84,
@@ -2452,7 +2548,8 @@
        "weight": 900,
        "italic": true,
        "case": "upper",
-       "lh": 0.9
+       "lh": 0.9,
+       "sample": "Lavanda"
       },
       {
        "id": "f112",
@@ -2461,8 +2558,8 @@
        "y": 0.6296296296296297,
        "w": 0.7592592592592593,
        "h": 0.16296296296296298,
-       "label": "Detalle",
-       "ph": "Llega a Mister Compras la próxima semana. Cuéntanos cuál quieres primero.",
+       "label": "Descripción",
+       "ph": "Descripción",
        "max": 140,
        "font": "Rubik",
        "size": 34,
@@ -2470,7 +2567,8 @@
        "align": "left",
        "resize": "fixed",
        "weight": 600,
-       "lh": 1.35
+       "lh": 1.35,
+       "sample": "Llega a Mister Compras la próxima semana. Cuéntanos cuál quieres primero."
       },
       {
        "id": "f113",
@@ -2480,17 +2578,482 @@
        "w": 0.5555555555555556,
        "h": 0.02962962962962963,
        "label": "Usuario",
-       "ph": "@misterdamian",
+       "ph": "Usuario",
        "max": 30,
        "font": "Rubik",
        "size": 26,
        "color": "#F4EC1E",
        "align": "left",
        "resize": "fixed",
-       "weight": 700
+       "weight": 700,
+       "sample": "@misterdamian"
       }
      ],
      "bg": "/calendar/tpl/mister-damian/md-aviso.svg",
+     "w": 1080,
+     "h": 1350,
+     "photoLayer": "under",
+     "on": true
+    }
+   ]
+  },
+  {
+   "key": "casa-croqueta",
+   "name": "Casa Croqueta",
+   "colors": [
+    {
+     "name": "Casa Black",
+     "hex": "#181716"
+    },
+    {
+     "name": "Warm White",
+     "hex": "#F4F0E8"
+    },
+    {
+     "name": "Gold",
+     "hex": "#A98245"
+    },
+    {
+     "name": "Bright Gold",
+     "hex": "#C9A25E"
+    },
+    {
+     "name": "Kraft",
+     "hex": "#A96C3A"
+    },
+    {
+     "name": "Burgundy",
+     "hex": "#461419"
+    }
+   ],
+   "fonts": [
+    {
+     "name": "Cormorant Garamond",
+     "use": "Headlines (italic for accents)"
+    },
+    {
+     "name": "Manrope",
+     "use": "Body and small labels"
+    }
+   ],
+   "logo": "/calendar/tpl/casa-croqueta/logo.png",
+   "templates": [
+    {
+     "id": "cc-special",
+     "name": "Today’s special",
+     "desc": "A dish with its name and price.",
+     "fill": "#181716",
+     "boxes": [
+      {
+       "id": "p114",
+       "type": "photo",
+       "x": 0.05555555555555555,
+       "y": 0.1111111111111111,
+       "w": 0.8888888888888888,
+       "h": 0.5333333333333333,
+       "label": "Dish photo",
+       "req": true,
+       "samplePhoto": "/calendar/tpl/casa-croqueta/sample-cc-special.jpg"
+      },
+      {
+       "id": "f115",
+       "type": "text",
+       "x": 0.05555555555555555,
+       "y": 0.674074074074074,
+       "w": 0.8888888888888888,
+       "h": 0.08148148148148149,
+       "label": "Headline",
+       "ph": "Headline",
+       "max": 32,
+       "font": "Cormorant Garamond",
+       "size": 84,
+       "color": "#F4F0E8",
+       "align": "left",
+       "resize": "fixed",
+       "weight": 600,
+       "lh": 1.0,
+       "sample": "Croquetas de jamón",
+       "req": true
+      },
+      {
+       "id": "f116",
+       "type": "text",
+       "x": 0.05555555555555555,
+       "y": 0.7518518518518519,
+       "w": 0.8888888888888888,
+       "h": 0.05925925925925926,
+       "label": "Italic line",
+       "ph": "Italic line",
+       "max": 40,
+       "font": "Cormorant Garamond",
+       "size": 54,
+       "color": "#C9A25E",
+       "align": "left",
+       "resize": "fixed",
+       "italic": true,
+       "weight": 500,
+       "sample": "like abuela made them"
+      },
+      {
+       "id": "f117",
+       "type": "text",
+       "x": 0.05555555555555555,
+       "y": 0.8296296296296296,
+       "w": 0.6481481481481481,
+       "h": 0.037037037037037035,
+       "label": "Price or detail",
+       "ph": "Price or detail",
+       "max": 40,
+       "font": "Manrope",
+       "size": 28,
+       "color": "#F4F0E8",
+       "align": "left",
+       "resize": "fixed",
+       "weight": 600,
+       "case": "upper",
+       "ls": 10,
+       "opacity": 0.9,
+       "sample": "6 for $9 · Today only"
+      },
+      {
+       "id": "f118",
+       "type": "text",
+       "x": 0.05555555555555555,
+       "y": 0.9318518518518518,
+       "w": 0.6481481481481481,
+       "h": 0.022222222222222223,
+       "label": "Footer",
+       "ph": "Footer",
+       "max": 40,
+       "font": "Manrope",
+       "size": 17,
+       "color": "#C9A25E",
+       "align": "left",
+       "resize": "fixed",
+       "case": "upper",
+       "ls": 24,
+       "weight": 600,
+       "sample": "Casa Croqueta · Miami"
+      }
+     ],
+     "bg": "/calendar/tpl/casa-croqueta/cc-special.svg",
+     "w": 1080,
+     "h": 1350,
+     "photoLayer": "under",
+     "on": true
+    },
+    {
+     "id": "cc-news",
+     "name": "News from the casa",
+     "desc": "An announcement with the mascot.",
+     "fill": "#F4F0E8",
+     "boxes": [
+      {
+       "id": "f119",
+       "type": "text",
+       "x": 0.05555555555555555,
+       "y": 0.17037037037037037,
+       "w": 0.5740740740740741,
+       "h": 0.31851851851851853,
+       "label": "Headline",
+       "ph": "Headline",
+       "max": 40,
+       "font": "Cormorant Garamond",
+       "size": 104,
+       "color": "#181716",
+       "align": "left",
+       "resize": "fixed",
+       "weight": 600,
+       "lh": 0.95,
+       "valign": "bottom",
+       "sample": "Now open on Sundays",
+       "req": true
+      },
+      {
+       "id": "f120",
+       "type": "text",
+       "x": 0.05555555555555555,
+       "y": 0.4962962962962963,
+       "w": 0.5555555555555556,
+       "h": 0.06666666666666667,
+       "label": "Italic line",
+       "ph": "Italic line",
+       "max": 30,
+       "font": "Cormorant Garamond",
+       "size": 56,
+       "color": "#A96C3A",
+       "align": "left",
+       "resize": "fixed",
+       "italic": true,
+       "weight": 500,
+       "sample": "brunch is served"
+      },
+      {
+       "id": "f121",
+       "type": "text",
+       "x": 0.05555555555555555,
+       "y": 0.5777777777777777,
+       "w": 0.5185185185185185,
+       "h": 0.1259259259259259,
+       "label": "Description",
+       "ph": "Description",
+       "max": 120,
+       "font": "Manrope",
+       "size": 30,
+       "color": "#23201D",
+       "align": "left",
+       "resize": "fixed",
+       "weight": 400,
+       "lh": 1.45,
+       "sample": "Pastelitos, croquetas and café con leche from 9 to 2."
+      },
+      {
+       "id": "f122",
+       "type": "text",
+       "x": 0.06481481481481481,
+       "y": 0.7348148148148148,
+       "w": 0.37962962962962965,
+       "h": 0.044444444444444446,
+       "label": "Button",
+       "ph": "Button",
+       "max": 32,
+       "font": "Manrope",
+       "size": 22,
+       "color": "#C9A25E",
+       "align": "center",
+       "resize": "fixed",
+       "case": "upper",
+       "ls": 12,
+       "weight": 700,
+       "valign": "middle",
+       "sample": "Order ahead · link in bio"
+      },
+      {
+       "id": "f123",
+       "type": "text",
+       "x": 0.05555555555555555,
+       "y": 0.9185185185185185,
+       "w": 0.6481481481481481,
+       "h": 0.022222222222222223,
+       "label": "Footer",
+       "ph": "Footer",
+       "max": 40,
+       "font": "Manrope",
+       "size": 17,
+       "color": "#23201D",
+       "align": "left",
+       "resize": "fixed",
+       "case": "upper",
+       "ls": 24,
+       "weight": 600,
+       "opacity": 0.75,
+       "sample": "From our table to yours"
+      }
+     ],
+     "bg": "/calendar/tpl/casa-croqueta/cc-news.svg",
+     "w": 1080,
+     "h": 1350,
+     "photoLayer": "under",
+     "on": true
+    },
+    {
+     "id": "cc-hours",
+     "name": "Hours",
+     "desc": "Opening hours or a closure notice.",
+     "fill": "#181716",
+     "boxes": [
+      {
+       "id": "f124",
+       "type": "text",
+       "x": 0.09259259259259259,
+       "y": 0.3851851851851852,
+       "w": 0.8148148148148148,
+       "h": 0.08148148148148149,
+       "label": "Headline",
+       "ph": "Headline",
+       "max": 30,
+       "font": "Cormorant Garamond",
+       "size": 80,
+       "color": "#F4F0E8",
+       "align": "center",
+       "resize": "fixed",
+       "weight": 600,
+       "valign": "middle",
+       "sample": "Holiday hours",
+       "req": true
+      },
+      {
+       "id": "f125",
+       "type": "text",
+       "x": 0.09259259259259259,
+       "y": 0.4962962962962963,
+       "w": 0.8148148148148148,
+       "h": 0.05185185185185185,
+       "label": "Line 1",
+       "ph": "Line 1",
+       "max": 40,
+       "font": "Manrope",
+       "size": 34,
+       "color": "#F4F0E8",
+       "align": "center",
+       "resize": "fixed",
+       "weight": 500,
+       "valign": "middle",
+       "sample": "Dec 24 · 8am – 2pm"
+      },
+      {
+       "id": "f126",
+       "type": "text",
+       "x": 0.09259259259259259,
+       "y": 0.5777777777777777,
+       "w": 0.8148148148148148,
+       "h": 0.05185185185185185,
+       "label": "Line 2",
+       "ph": "Line 2",
+       "max": 40,
+       "font": "Manrope",
+       "size": 34,
+       "color": "#F4F0E8",
+       "align": "center",
+       "resize": "fixed",
+       "weight": 500,
+       "valign": "middle",
+       "sample": "Dec 25 · Closed"
+      },
+      {
+       "id": "f127",
+       "type": "text",
+       "x": 0.09259259259259259,
+       "y": 0.6592592592592592,
+       "w": 0.8148148148148148,
+       "h": 0.05185185185185185,
+       "label": "Line 3",
+       "ph": "Line 3",
+       "max": 40,
+       "font": "Manrope",
+       "size": 34,
+       "color": "#F4F0E8",
+       "align": "center",
+       "resize": "fixed",
+       "weight": 500,
+       "valign": "middle",
+       "sample": "Dec 31 · 8am – 6pm"
+      },
+      {
+       "id": "f128",
+       "type": "text",
+       "x": 0.09259259259259259,
+       "y": 0.7703703703703704,
+       "w": 0.8148148148148148,
+       "h": 0.05925925925925926,
+       "label": "Italic note",
+       "ph": "Italic note",
+       "max": 40,
+       "font": "Cormorant Garamond",
+       "size": 50,
+       "color": "#C9A25E",
+       "align": "center",
+       "resize": "fixed",
+       "italic": true,
+       "weight": 500,
+       "sample": "Feliz Navidad, familia"
+      },
+      {
+       "id": "f129",
+       "type": "text",
+       "x": 0.09259259259259259,
+       "y": 0.8888888888888888,
+       "w": 0.8148148148148148,
+       "h": 0.025185185185185185,
+       "label": "Address",
+       "ph": "Address",
+       "max": 50,
+       "font": "Manrope",
+       "size": 18,
+       "color": "#C9A25E",
+       "align": "center",
+       "resize": "fixed",
+       "case": "upper",
+       "ls": 24,
+       "weight": 600,
+       "sample": "Calle Ocho · Miami"
+      }
+     ],
+     "bg": "/calendar/tpl/casa-croqueta/cc-hours.svg",
+     "w": 1080,
+     "h": 1350,
+     "photoLayer": "under",
+     "on": true
+    },
+    {
+     "id": "cc-review",
+     "name": "Review",
+     "desc": "A kind word from a customer.",
+     "fill": "#A96C3A",
+     "boxes": [
+      {
+       "id": "f130",
+       "type": "text",
+       "x": 0.12962962962962962,
+       "y": 0.31851851851851853,
+       "w": 0.7222222222222222,
+       "h": 0.2814814814814815,
+       "label": "Review",
+       "ph": "Review",
+       "max": 140,
+       "font": "Cormorant Garamond",
+       "size": 66,
+       "color": "#181716",
+       "align": "left",
+       "resize": "fixed",
+       "italic": true,
+       "weight": 500,
+       "lh": 1.12,
+       "valign": "middle",
+       "sample": "The croquetas taste like my grandma’s kitchen in Havana.",
+       "req": true
+      },
+      {
+       "id": "f131",
+       "type": "text",
+       "x": 0.12962962962962962,
+       "y": 0.6370370370370371,
+       "w": 0.5,
+       "h": 0.03259259259259259,
+       "label": "Name",
+       "ph": "Name",
+       "max": 30,
+       "font": "Manrope",
+       "size": 26,
+       "color": "#181716",
+       "align": "left",
+       "resize": "fixed",
+       "case": "upper",
+       "ls": 16,
+       "weight": 700,
+       "sample": "Maria G."
+      },
+      {
+       "id": "f132",
+       "type": "text",
+       "x": 0.12962962962962962,
+       "y": 0.6711111111111111,
+       "w": 0.5,
+       "h": 0.02962962962962963,
+       "label": "Where from",
+       "ph": "Where from",
+       "max": 40,
+       "font": "Manrope",
+       "size": 22,
+       "color": "#23201D",
+       "align": "left",
+       "resize": "fixed",
+       "weight": 500,
+       "opacity": 0.7,
+       "sample": "Google review"
+      }
+     ],
+     "bg": "/calendar/tpl/casa-croqueta/cc-review.svg",
      "w": 1080,
      "h": 1350,
      "photoLayer": "under",
