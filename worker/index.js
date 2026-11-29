@@ -35,8 +35,11 @@ async function delDoc(env, path) { await env.DB.prepare("UPDATE docs SET deleted
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), c => c.charCodeAt(0));
 let certs = null, certsAt = 0;
 async function accessEmail(req, env) {
-  if (!env.ACCESS_AUD || !env.ACCESS_TEAM) return env.DEV_EMAIL ? lc(env.DEV_EMAIL) : null; // local dev only
-  const tok = req.headers.get('cf-access-jwt-assertion'); if (!tok) return null;
+  if (!env.ACCESS_TEAM) return env.DEV_EMAIL ? lc(env.DEV_EMAIL) : null; // local dev only
+  // Access adds this header on the protected path (calendar/*). Elsewhere on the
+  // site (the desk) we read the same signed token from Access's cookie.
+  const cookie = (req.headers.get('cookie') || '').match(/(?:^|;\s*)CF_Authorization=([^;]+)/);
+  const tok = req.headers.get('cf-access-jwt-assertion') || (cookie && cookie[1]); if (!tok) return null;
   const [h, p, s] = tok.split('.'); if (!s) return null;
   const hdr = JSON.parse(new TextDecoder().decode(b64u(h))), pl = JSON.parse(new TextDecoder().decode(b64u(p)));
   const team = env.ACCESS_TEAM.includes('.') ? env.ACCESS_TEAM : env.ACCESS_TEAM + '.cloudflareaccess.com';
@@ -44,8 +47,10 @@ async function accessEmail(req, env) {
   const jwk = certs.find(k => k.kid === hdr.kid); if (!jwk) return null;
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(s), new TextEncoder().encode(h + '.' + p));
+  // Signed by this team's own keys and issued by this team. ACCESS_AUD, if set,
+  // additionally pins the token to one Access application.
   const aud = [].concat(pl.aud || []);
-  if (!ok || !aud.includes(env.ACCESS_AUD) || (pl.exp && pl.exp * 1000 < now())) return null;
+  if (!ok || pl.iss !== 'https://' + team || (env.ACCESS_AUD && !aud.includes(env.ACCESS_AUD)) || !pl.exp || pl.exp * 1000 < now()) return null;
   return lc(pl.email);
 }
 async function whoami(req, env) {
@@ -93,7 +98,7 @@ async function publicUrl(env, origin, url) {
   const u = new URL(url, origin + '/calendar/'); if (u.origin !== origin) return u.href;
   const p = u.pathname.replace(/^\/calendar\//, ''); if (!/^(m\/[\w.-]+|media\/[\w.-]+)$/.test(p)) return u.href;
   const ext = (p.match(/\.\w+$/) || [''])[0];
-  return `${origin}/calendar/pub/${b64e(p)}.${await sign(env, p)}${ext}`;
+  return `${origin}/p/${b64e(p)}.${await sign(env, p)}${ext}`;
 }
 async function servePub(req, env, rest) {
   const m = rest.match(/^([\w-]+)\.([0-9a-f]{40})(\.\w+)?$/); if (!m) return err(404, 'Not found');
@@ -194,6 +199,7 @@ const DESK_PAGES = ['/admin', '/admin.html', '/project-edit', '/project-edit.htm
 async function desk(req, env, url) {
   const email = await accessEmail(req, env);
   const designers = String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean);
+  if (!email && !url.pathname.startsWith('/desk/api/')) return Response.redirect(url.origin + '/calendar/signin?to=' + encodeURIComponent(url.pathname + url.search), 302);
   if (!email || !designers.includes(email)) return new Response('The studio desk is only for the designer. Sign in with your studio email.', { status: email ? 403 : 401 });
   if (url.pathname === '/desk/api/me') return json({ email, github: !!env.GITHUB_TOKEN });
   if (url.pathname === '/desk/api/github' && req.method === 'POST') {
@@ -216,6 +222,9 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/calendar') return Response.redirect(url.origin + '/calendar/' + url.search, 301);
+    // Signed, unguessable image links Buffer fetches when posting. Outside /calendar
+    // on purpose, so the one sign-in application on calendar/ never blocks them.
+    if (url.pathname.startsWith('/p/')) return servePub(req, env, url.pathname.slice(3));
     if (DESK_PAGES.includes(url.pathname) || url.pathname.startsWith('/desk/')) return desk(req, env, url);
     if (!url.pathname.startsWith('/calendar/')) {
       const r = await env.ASSETS.fetch(req); // the public site
@@ -223,11 +232,14 @@ export default {
       if (r.status === 404 && /\.pdf$/i.test(url.pathname)) return Response.redirect('https://crescentbutterfly23.github.io/my-work' + url.pathname, 302);
       return r;
     }
-    const path = url.pathname.slice('/calendar'.length); // "/", "/api/…", "/m/…", "/pub/…"
-    if (path.startsWith('/pub/')) return servePub(req, env, path.slice(5)); // Buffer's fetcher — no sign-in
+    const path = url.pathname.slice('/calendar'.length); // "/", "/api/…", "/m/…"
     await init(env);
     const me = await whoami(req, env);
     if (!me) return new Response('Sign in to use the calendar.', { status: 401 });
+    if (path === '/signin') { // after signing in through the calendar, go back where you were headed
+      const to = url.searchParams.get('to') || '/calendar/';
+      return Response.redirect(url.origin + (/^\/(?!\/)/.test(to) ? to : '/calendar/'), 302);
+    }
     if (!path.startsWith('/api/') && !path.startsWith('/m/')) {
       if (!me.designer && !me.clientId) return new Response(`You're signed in as ${me.email}, but this calendar hasn't been shared with that address yet. Ask your designer to add it.`, { status: 403 });
       return env.ASSETS.fetch(req);
