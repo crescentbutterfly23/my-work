@@ -52,6 +52,11 @@ main{padding:34px clamp(18px,4vw,48px) 90px;max-width:1240px;width:100%}
 .btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
 .btn.hot{background:var(--crimson);color:#fff;border-color:var(--ink)}
 
+/* ---------- storage meter ---------- */
+.store{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 14px;margin:-18px 0 30px;padding:12px 16px;background:#fff;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);color:var(--ink);text-decoration:none}
+.store[hidden]{display:none}.store .sl{font:700 12px "Space Mono",monospace;text-transform:uppercase}.store .bar{height:10px;background:#efe6dc;border:1.5px solid var(--ink);position:relative;overflow:hidden}
+.store .bar i{position:absolute;inset:0 auto 0 0;background:var(--crimson);width:0}.store.ok .bar i{background:#2f7a4a}.store.warn .bar i{background:#d98a00}
+.store .sv{font:700 14px Inter,system-ui,sans-serif;white-space:nowrap}.store .sd{grid-column:1/-1;font-size:13px;color:#5b5049}
 /* ---------- tiles ---------- */
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:34px}
 .tile{position:relative;background:#fff;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:18px 18px 16px;text-decoration:none;display:flex;flex-direction:column;gap:6px;min-height:150px;transition:transform .15s var(--ease)}
@@ -165,6 +170,7 @@ section{margin-bottom:44px;scroll-margin-top:20px}
         <a class="tile" href="messages.html"><span class="n" id="t-msg">–</span><span class="l">Unread messages</span><span class="s" id="t-msg-s">From your clients</span></a>
         <a class="tile ink" href="../calendar/" id="t-next"><span class="tape"></span><span class="l">Next post</span><span class="cd" id="t-next-cd">–</span><span class="s" id="t-next-s">Nothing approved yet</span></a>
       </div>
+      <div class="store" id="store" role="group" hidden><span class="sl">Storage</span><span class="bar" aria-hidden="true"><i id="st-bar"></i></span><span class="sv" id="st-v"></span><span class="sd" id="st-d"></span></div>
     </section>
 
     <section id="social">
@@ -206,6 +212,15 @@ const when = (d) => new Date(d).toLocaleString(undefined, { weekday: "short", mo
 
 /* calendar */
 
+// storage: the free plan gives 500 MB per database; photos and videos take most of it
+fetch("../calendar/api/storage", { credentials: "same-origin", cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((s) => { if (!s || !s.limit) return;
+  const mb = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.max(0, Math.round(b / 1e6)) + " MB", pct = Math.min(100, s.used / s.limit * 100), m = s.media || {};
+  const el = $("#store"); el.hidden = false; el.classList.add(pct < 60 ? "ok" : pct < 85 ? "warn" : "full");
+  $("#st-bar").style.width = Math.max(1.5, pct).toFixed(1) + "%"; $("#st-v").textContent = `${mb(s.used)} used of ${mb(s.limit)}`;
+  const part = (k, n) => m[k] && m[k].count ? `${n}: ${mb(m[k].bytes)} (${m[k].count})` : "";
+  $("#st-d").textContent = [part("images", "Photos"), part("videos", "Videos"), part("other", "Other files")].filter(Boolean).join(" · ") + (pct >= 85 ? " — almost full: clear old video copies" : "");
+  el.setAttribute("aria-label", `Storage: ${Math.round(pct)}% used, ${mb(s.used)} of ${mb(s.limit)}`);
+}).catch(() => {});
 fetch("../calendar/api/docs?since=0", { credentials: "same-origin", cache: "no-store" }).then((r) => { if (!r.ok) throw r.status; return r.json(); }).then(({ docs }) => {
   const by = (c) => docs.filter((d) => d.data && d.path.startsWith(c + "/")).map((d) => ({ ...d.data, id: d.path.split("/")[1] }));
   const clients = Object.fromEntries(by("clients").map((c) => [c.id, c])), posts = by("posts"), notes = by("pnotes").filter((n) => !n.done);

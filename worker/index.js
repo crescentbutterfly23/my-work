@@ -492,6 +492,13 @@ export default {
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
       if (dm && req.method === 'PUT') return write(env, me, dm[1], await req.json());
       if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); await delDoc(env, dm[1]); return json({ ok: true }); }
+      if (path === '/api/storage' && req.method === 'GET') { // how full the free-plan database is (500 MB per database)
+        if (!me.designer) return err(403, 'Designer only');
+        const probe = await env.DB.prepare('SELECT 1').run();
+        const { results } = await env.DB.prepare("SELECT CASE WHEN type LIKE 'video/%' THEN 'videos' WHEN type LIKE 'image/%' THEN 'images' ELSE 'other' END k, COUNT(*) n, SUM(size) b FROM media WHERE part=0 GROUP BY k").all();
+        const media = {}; for (const r of results) media[r.k] = { count: r.n, bytes: r.b || 0 };
+        return json({ used: (probe.meta && probe.meta.size_after) || 0, limit: 500 * 1000 * 1000, media });
+      }
       if (path === '/api/drive' && req.method === 'GET') { if (!me.designer) return err(403, 'Designer only'); const c = await getConn(env, '_studio', 'gdrive').catch(() => null); return json({ available: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), connected: !!c, at: c && c.info.at, email: c && c.info.email }); }
       if (path === '/api/drive' && req.method === 'DELETE') { if (!me.designer) return err(403, 'Designer only'); await env.DB.prepare("DELETE FROM connections WHERE client_id='_studio' AND platform='gdrive'").run(); return json({ ok: true }); }
       if (path === '/api/drive/start') return driveStart(env, me);
