@@ -80,7 +80,13 @@
     const c = canvas.getContext('2d'), { head, body } = fontsOf(brand); F = F || {}; photos = photos || {};
     c.fillStyle = t.fill || '#ffffff'; c.fillRect(0, 0, W2, H2);
     const px = b => [b.x * W2, b.y * H2, b.w * W2, b.h * H2];
-    const drawPhotos = () => (t.boxes || []).filter(b => b.type === 'photo').forEach(b => { const [x, y, w, h] = px(b), im = photos[b.id] || (t.preview && b.sampleImg); if (im) (b.fit === 'contain' ? contain : cover)(c, im, x, y, w, h); else if (t.preview) { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(0,0,0,.45)'; c.font = '600 32px Helvetica'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.label || 'Photo', x + w / 2, y + h / 2); } });
+    // what the client left empty: text with nothing typed, photo spots with no photo
+    // (t.emptyOptional previews that state in the editor: optional fields left blank)
+    const valOf = b => b.fixed ? (b.ph || '') : F[b.id] != null && F[b.id] !== '' ? F[b.id] : (t.preview && !(t.emptyOptional && !b.req) ? (b.sample || b.ph || b.label || 'Text') : '');
+    const imgOf = b => photos[b.id] || (t.preview && !(t.emptyOptional && !b.req) && b.sampleImg) || null;
+    const isEmpty = b => b.type === 'text' ? !valOf(b) : b.type === 'photo' ? !imgOf(b) && !(t.preview && !t.emptyOptional) : false;
+    t = { ...t, boxes: cbAutoLayout(t, isEmpty) };
+    const drawPhotos = () => (t.boxes || []).filter(b => b.type === 'photo' && !b._gone).forEach(b => { const [x, y, w, h] = px(b), im = imgOf(b); if (im) (b.fit === 'contain' ? contain : cover)(c, im, x, y, w, h); else if (t.preview) { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(0,0,0,.45)'; c.font = '600 32px Helvetica'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.label || 'Photo', x + w / 2, y + h / 2); } });
     if (t.photoLayer !== 'over') drawPhotos();
     if (t.bgImg) c.drawImage(t.bgImg, 0, 0, W2, H2);
     if (t.photoLayer === 'over') drawPhotos();
@@ -88,7 +94,8 @@
       const [x, y, w, h] = px(b);
       if (b.type === 'logo') { logo(c, logoImg, b.align === 'left' ? x : b.align === 'right' ? x + w : x + w / 2, y + h / 2, w, h, b.align || 'center'); continue; }
       if (b.type !== 'text') continue;
-      let v = b.fixed ? (b.ph || '') : F[b.id] != null && F[b.id] !== '' ? F[b.id] : (t.preview ? (b.sample || b.ph || b.label || 'Text') : '');
+      if (b._gone) continue;
+      let v = valOf(b);
       if (!v) continue;
       const fam = b.font === 'head' ? head : b.font === 'body' ? body : (b.font || body);
       c.fillStyle = b.color || '#000'; c.globalAlpha = b.opacity != null ? b.opacity : 1;
@@ -97,6 +104,27 @@
     return canvas;
   };
   window.cbFit = fit;
+  /* Auto layout: when a field is left empty, the boxes below it (same column) move up to close the gap,
+     like Figma auto layout. Boxes marked "Stay in place" (pin), logos and footer boxes (bottom 10%) never move.
+     Photo spots only collapse when there's no background design with a cut-out waiting for them.
+     Returns a moved copy of the boxes; the saved template is unchanged. */
+  window.cbAutoLayout = (t, isEmpty) => {
+    const B = (t.boxes || []).map(b => ({ ...b }));
+    Object.keys(t.boxes || []).forEach(i => { const s = t.boxes[i]; if (s.sampleImg) Object.defineProperty(B[i], 'sampleImg', { value: s.sampleImg, enumerable: false, configurable: true, writable: true }); });
+    if (t.autoLayout === false) return B;
+    const pinned = b => b.pin === true || b.type === 'logo' || (b.pin == null && b.y + b.h >= 0.9);
+    const over = (a, b) => a.x < b.x + b.w - 0.005 && b.x < a.x + a.w - 0.005;
+    const empt = B.filter(b => !b.fixed && !pinned(b) && (b.type === 'text' || (b.type === 'photo' && !(t.bg && t.photoLayer !== 'over'))) && isEmpty(b)).sort((a, b) => a.y - b.y);
+    for (const e of empt) {
+      e._gone = true;
+      const below = B.filter(b => b !== e && !b._gone && over(e, b) && b.y >= e.y + e.h - 0.01);
+      if (!below.length) continue;
+      const next = Math.min(...below.map(b => b.y)), shift = next - e.y;
+      if (shift <= 0) continue;
+      for (const b of below) if (!pinned(b)) { b.y -= shift; b._moved = true; }
+    }
+    return B;
+  };
   // load each template's background and on-brand placeholder photos (kept off the saved data)
   window.cbPrepTemplate = async (t, load) => {
     if (t.bg && !t.bgImg) t.bgImg = await load(t.bg);
