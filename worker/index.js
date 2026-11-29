@@ -1,5 +1,6 @@
-// Crescent Butterfly content calendar — Cloudflare Worker
-// Serves the app (public/), keeps data in D1, media in R2, checks every
+// Crescent Butterfly — my-work site on Cloudflare.
+// The public site is plain static files (served without this Worker).
+// This Worker only runs for /calendar/: it serves the calendar app, keeps data in D1, media in R2, checks every
 // request's Cloudflare Access login, proxies Buffer with a server-side key,
 // and (when AUTO_POST is "on") posts approved posts to Buffer when they're due.
 
@@ -88,16 +89,16 @@ const b64e = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/,
 // A public, non-expiring, unguessable link Buffer can fetch (only for /m/ uploads and /media/ seed files).
 async function publicUrl(env, origin, url) {
   if (!env.MEDIA_SECRET) throw new Error('MEDIA_SECRET is not set');
-  const u = new URL(url, origin); if (u.origin !== origin) return u.href;
-  const p = u.pathname.replace(/^\//, ''); if (!/^(m\/[\w.-]+|media\/[\w.-]+)$/.test(p)) return u.href;
+  const u = new URL(url, origin + '/calendar/'); if (u.origin !== origin) return u.href;
+  const p = u.pathname.replace(/^\/calendar\//, ''); if (!/^(m\/[\w.-]+|media\/[\w.-]+)$/.test(p)) return u.href;
   const ext = (p.match(/\.\w+$/) || [''])[0];
-  return `${origin}/pub/${b64e(p)}.${await sign(env, p)}${ext}`;
+  return `${origin}/calendar/pub/${b64e(p)}.${await sign(env, p)}${ext}`;
 }
 async function servePub(req, env, rest) {
   const m = rest.match(/^([\w-]+)\.([0-9a-f]{40})(\.\w+)?$/); if (!m) return err(404, 'Not found');
   const p = new TextDecoder().decode(b64u(m[1]));
   if (await sign(env, p) !== m[2]) return err(404, 'Not found');
-  return p.startsWith('m/') ? serveR2(env, p.slice(2)) : env.ASSETS.fetch(new Request(new URL('/' + p, req.url)));
+  return p.startsWith('m/') ? serveR2(env, p.slice(2)) : env.ASSETS.fetch(new Request(new URL('/calendar/' + p, req.url)));
 }
 async function serveR2(env, key) {
   const o = await env.MEDIA.get(key); if (!o) return err(404, 'Not found');
@@ -177,14 +178,45 @@ async function autopost(env) {
   }
 }
 
+/* ---------- the studio desk (admin.html, project-edit.html) ---------- */
+const DESK_PAGES = ['/admin', '/admin.html', '/project-edit', '/project-edit.html'];
+async function desk(req, env, url) {
+  const email = await accessEmail(req, env);
+  const designers = String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean);
+  if (!email || !designers.includes(email)) return new Response('The studio desk is only for the designer. Sign in with your studio email.', { status: email ? 403 : 401 });
+  if (url.pathname === '/desk/api/me') return json({ email, github: !!env.GITHUB_TOKEN });
+  if (url.pathname === '/desk/api/github' && req.method === 'POST') {
+    if (!env.GITHUB_TOKEN) return err(503, 'GITHUB_TOKEN is not set on the server');
+    const { method = 'GET', url: target, body } = await req.json();
+    const repo = 'https://api.github.com/repos/' + (env.GITHUB_REPO || 'crescentbutterfly23/my-work');
+    const t = new URL(target);
+    // Only this repo, only its metadata and file contents.
+    if (t.origin !== 'https://api.github.com' || !(t.href === repo || t.href.startsWith(repo + '/contents/') || t.href.startsWith(repo + '?')) || t.pathname.includes('..')) return err(400, 'Not allowed');
+    if (!['GET', 'PUT'].includes(method)) return err(400, 'Not allowed');
+    const r = await fetch(t.href, { method, headers: { authorization: 'Bearer ' + env.GITHUB_TOKEN, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'crescent-butterfly-desk' }, body: body ? JSON.stringify(body) : undefined });
+    return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  }
+  if (url.pathname.startsWith('/desk/')) return err(404, 'Not found');
+  return env.ASSETS.fetch(req);
+}
+
 /* ---------- routes ---------- */
 export default {
   async fetch(req, env) {
-    const url = new URL(req.url), path = url.pathname;
-    if (path.startsWith('/pub/')) return servePub(req, env, path.slice(5)); // Buffer's fetcher — no login
+    const url = new URL(req.url);
+    if (url.pathname === '/calendar') return Response.redirect(url.origin + '/calendar/' + url.search, 301);
+    if (DESK_PAGES.includes(url.pathname) || url.pathname.startsWith('/desk/')) return desk(req, env, url);
+    if (!url.pathname.startsWith('/calendar/')) {
+      const r = await env.ASSETS.fetch(req); // the public site
+      // Files too big for Cloudflare (over 25 MB) still live on GitHub Pages.
+      if (r.status === 404 && /\.pdf$/i.test(url.pathname)) return Response.redirect('https://crescentbutterfly23.github.io/my-work' + url.pathname, 302);
+      return r;
+    }
+    const path = url.pathname.slice('/calendar'.length); // "/", "/api/…", "/m/…", "/pub/…"
+    if (path.startsWith('/pub/')) return servePub(req, env, path.slice(5)); // Buffer's fetcher — no sign-in
     await init(env);
     const me = await whoami(req, env);
-    if (!me) return err(401, 'Sign in through Cloudflare Access to use the calendar.');
+    if (!me) return new Response('Sign in to use the calendar.', { status: 401 });
     if (!path.startsWith('/api/') && !path.startsWith('/m/')) {
       if (!me.designer && !me.clientId) return new Response(`You're signed in as ${me.email}, but this calendar hasn't been shared with that address yet. Ask your designer to add it.`, { status: 403 });
       return env.ASSETS.fetch(req);
@@ -206,7 +238,7 @@ export default {
         const ext = ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'video/quicktime': '.mov' })[type] || '';
         const key = hex(crypto.getRandomValues(new Uint8Array(16))) + ext;
         await env.MEDIA.put(key, req.body, { httpMetadata: { contentType: type } });
-        return json({ id: key, url: '/m/' + key, contentType: type });
+        return json({ id: key, url: '/calendar/m/' + key, contentType: type });
       }
       if (path === '/api/buffer' && req.method === 'POST') {
         if (!me.designer) return err(403, 'Only the designer can use Buffer');

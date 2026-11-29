@@ -274,12 +274,12 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
 </nav>
 <div class="ov" id="ov"><div class="mod" id="mod" role="dialog" aria-modal="true"></div></div>
 
-<script src="local-store.js"></script>
+<script src="local-store.js"></script><script src="cloud-store.js"></script><script src="store.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safeUrl=u=>typeof u==='string'&&(u.startsWith('media/')||u.startsWith('data:image/')||u.startsWith('data:video/')||u.startsWith('https://'))?u:'';
+const safeUrl=u=>typeof u==='string'&&(u.startsWith('media/')||u.startsWith('/calendar/m/')||u.startsWith('data:image/')||u.startsWith('data:video/')||u.startsWith('https://'))?u:'';
 const PL={
  instagram:{n:'Instagram',b:'IG',feed:'grid',r:'4/5',c:'#c13584',lim:2200,svc:['instagram']},
  tiktok:{n:'TikTok',b:'TT',feed:'grid',r:'9/16',c:'#111111',lim:2200,svc:['tiktok']},
@@ -305,7 +305,7 @@ function pick(id,user){if(!clients.some(c=>c.id===id)||(locked&&id!==locked))ret
 let plat='instagram',detail=null,db=null,assets=null,mcp=null,me='',live=false,q='',fs='';
 let isDes=true,asClient=false,myId=null,user=null,desk=null,view=innerWidth<900?'feed':'table',names={};
 const des=()=>isDes&&!asClient;
-const LINK=location.origin+location.pathname+'?client';
+const LINK=()=>window.CB_CLOUD?location.origin+'/calendar/':location.origin+location.pathname+'?client';
 const need=()=>posts.filter(p=>p.status==='For review');
 try{plat=localStorage.getItem('cc.plat')||plat;me=localStorage.getItem('cc.me')||''}catch(e){}
 if(!PL[plat])plat='instagram';
@@ -447,7 +447,7 @@ function detailHtml(p){
  const lim=isStory(p)?1e9:L.lim,len=(p.caption||'').length;
  return `<div class="det"><div class="bar"><button data-back aria-label="Back to feed">‹</button><b>${esc(L.n)}</b></div>
  ${isStory(p)?storyHtml(p,plat,1):postHtml(p,plat)}
- <div class="meta">${isStory(p)?'Story · ':''}${fmt(p.date)} · ${chip(p.status||'Idea')}${len>lim?` · <b style="color:#b3261e">caption ${len-lim} over ${L.n}’s limit</b>`:''}</div>${cdh(p,'big')}
+ <div class="meta">${isStory(p)?'Story · ':''}${fmt(p.date)} · ${chip(p.status||'Idea')}${len>lim?` · <b style="color:#b3261e">caption ${len-lim} over ${L.n}’s limit</b>`:''}</div>${cdh(p,'big')}${p.autoErrors&&Object.keys(p.autoErrors).length?`<div class="note" style="color:#b3261e;margin-top:6px">Auto-post problem: ${Object.entries(p.autoErrors).map(([k,v])=>esc((PL[k]||{n:k}).n+' — '+v.msg)).join(' · ')}</div>`:''}
  ${fb}
  <div class="decide">${p.status==='Approved'?`<button data-undo>Undo approval</button>${des()?`<button class="pri" data-edit="${esc(p.id)}">Edit post</button>`:''}`:des()&&p.status!=='For review'?`<button data-send>Send for review</button><button class="pri" data-edit="${esc(p.id)}">Edit post</button>`:`<button data-req>Request changes</button><button class="rose" data-ok>Approve</button>`}</div></div>`;
 }
@@ -509,7 +509,7 @@ function bindIns(){
 }
 const say2=(t,c)=>{const m=$('#insMsg');if(m){m.className='msg '+(c||'');m.textContent=t}};
 async function refreshInsights(btn){
- if(!mcp){say2('Las estadísticas vienen de Buffer: abre esta página en claude.ai con Buffer conectado.','err');return}
+ if(!mcp){say2('Las estadísticas vienen de Buffer: usa la versión de Cloudflare.','err');return}
  const b=BF(),map=b.map||{},chs=Object.entries(map).filter(([,id])=>id);
  if(!chs.length){say2('Elige los canales de Buffer de este cliente en Ajustes primero.','err');return}
  btn.disabled=true;say2('Leyendo estadísticas de Buffer…');
@@ -656,7 +656,7 @@ function editor(p,fmt0){
 /* ---------- Buffer publishing ---------- */
 function publishBox(p){
  const b=BF(),ks=(p.platforms||[]);
- if(!mcp)return `<div class="box"><h3>Publish</h3><p class="note">Publishing runs through the Buffer connector. Posting through Buffer works in the Claude version of this calendar. This test copy saves everything in this browser only.</p></div>`;
+ if(!mcp)return `<div class="box"><h3>Publish</h3><p class="note">Publishing runs through the Buffer connector. Posting through Buffer needs the Cloudflare version of this calendar. This copy saves everything in this browser only.</p></div>`;
  if(!(b.channels||[]).length)return `<div class="box"><h3>Publish</h3><p class="note">Connect Buffer first (button at the top), then come back to send this post.</p></div>`;
  const pub=p.published||{};
  return `<div class="box"><h3>Publish with Buffer</h3>
@@ -666,14 +666,14 @@ function publishBox(p){
  <p class="note">Instagram and TikTok need a photo or video. Buffer downloads media from its link — if a post fails on media, paste a public link under the image.</p>
  <button class="rose" id="pubGo" style="margin-top:10px">Send to Buffer</button><div id="pubMsg"></div></div>`;
 }
-const ERR={server_not_connected:'Buffer isn’t connected. Add it in claude.ai Settings → Connectors, then try again.',needs_reauth:'Buffer signed out. Reconnect it in claude.ai Settings → Connectors.',approval_required:'Buffer needs your OK — open this page on claude.ai and allow it when asked.',not_in_manifest:'Buffer is turned off for this page. Allow it when the page asks.',blocked_by_policy:'Your organization blocks this Buffer action.',selection_required:'You have more than one Buffer connector — pick one when claude.ai asks.'};
+const ERR={server_not_connected:'Buffer isn’t connected. Add BUFFER_TOKEN in Cloudflare (Worker → Settings → Variables and secrets).',needs_reauth:'Buffer signed out. Check BUFFER_TOKEN in Cloudflare.',approval_required:'Buffer needs your OK — open this page on claude.ai and allow it when asked.',not_in_manifest:'Buffer is turned off for this page. Allow it when the page asks.',blocked_by_policy:'Your organization blocks this Buffer action.',selection_required:'You have more than one Buffer connector — pick one when claude.ai asks.'};
 const errText=(e,write)=>ERR[e&&e.code]||(e&&e.code==='tool_error'?'Buffer said: '+(e.message||'error'):(write&&['server_unavailable','upstream_error','cancelled'].includes(e&&e.code))?'Buffer didn’t answer. Check your Buffer queue before sending again — it may have gone through.':(e&&e.message)||String(e));
 function findKey(o,key,d=0){if(!o||typeof o!=='object'||d>6)return null;if(Array.isArray(o[key]))return o[key];for(const k in o){const r=findKey(o[k],key,d+1);if(r)return r}return null}
 function findArr(o,t,d=0){if(!o||typeof o!=='object'||d>6)return null;if(Array.isArray(o)&&o.length&&o.every(x=>x&&typeof x==='object')&&t(o))return o;for(const k in o){const r=findArr(o[k],t,d+1);if(r)return r}return null}
 let schema=null;
 async function connectBuffer(btn){
  const m=$('#bufMsg');const say=(t,c)=>{if(m){m.className='msg '+(c||'');m.textContent=t}};
- if(!mcp){say('The Buffer connector can only be reached when this page is open on claude.ai.','err');return}
+ if(!mcp){say('Posting needs the Cloudflare version, signed in as the designer.','err');return}
  btn.disabled=true;say('Talking to Buffer…');
  try{
   const acc=(await mcp.callTool('Buffer','get_account',{})).payload;
@@ -741,7 +741,9 @@ function settings(){
  <div class="box"><h3>Buffer connection</h3><p class="note">Buffer posts for you on Instagram, TikTok, Facebook, LinkedIn, X, Threads, Pinterest and YouTube. Connect your client’s accounts inside Buffer once, then load them here.</p>
  ${(b.channels||[]).length?`<p class="note">${esc(b.orgName||'Buffer')}: ${b.channels.map(c=>esc(c.name+' ('+c.service+')')).join(', ')}</p>`:''}
  <button class="rose" id="s-buf">${(b.channels||[]).length?'Refresh channels':'Connect Buffer'}</button><div id="bufMsg"></div></div>
- <div class="box"><h3>Share with this client</h3><p class="note">This link opens straight to ${esc(S.client||'this client')}'s calendar in client view. Share the page with them as an Editor, then send this link.</p><input id="s-link" readonly value="${esc(LINK+'#'+cur)}" aria-label="Client link"><button id="s-copy" style="margin-top:8px">Copy link</button></div>
+ ${window.CB_CLOUD?`<div class="box"><h3>Client sign-in</h3><p class="note">Emails that can sign in as ${esc(S.client||'this client')}. They only ever see this client’s calendar. Add the same emails to the Cloudflare Access policy.</p><textarea id="s-lg" placeholder="client@example.com, team@example.com">${esc((S.logins||[]).join(', '))}</textarea>
+ <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="s-ap" ${S.autopost?'checked':''} style="width:auto"> Post approved posts automatically at their scheduled time</label><p class="note">Uses the Buffer channels picked below. Leave off while testing.</p></div>`:''}
+ <div class="box"><h3>Share with this client</h3><p class="note">${window.CB_CLOUD?`Send this link to ${esc(S.client||'this client')}. They sign in with one of the emails above.`:'Test copy: this link opens the client view in this browser only.'}</p><input id="s-link" readonly value="${esc(LINK()+'#'+cur)}" aria-label="Client link"><button id="s-copy" style="margin-top:8px">Copy link</button></div>
  <div class="foot"><button class="del" id="s-del">Delete client</button><button data-x>Close</button><button class="pri" id="s-save">Save</button></div>`);
  $('#s-copy').onclick=async e=>{try{await navigator.clipboard.writeText($('#s-link').value);e.target.textContent='Copied'}catch(x){$('#s-link').select();e.target.textContent='Select and copy the link above'}};
  const sd=$('#s-del');sd.onclick=()=>{if(!sd.dataset.sure){sd.dataset.sure=1;sd.textContent='Tap again: deletes this client and all their posts';return}
@@ -751,7 +753,7 @@ function settings(){
  $('#s-buf').onclick=e=>connectBuffer(e.currentTarget);
  const a=$('#s-a');if(a)a.onchange=async()=>{try{const r=await assets.upload(a.files[0]);S.avatar=r.url||('/_blob/'+r.id);saveSettings()}catch(e){flash('Upload failed: '+(e&&e.message||e))}};
  $('#s-save').onclick=()=>{S.client=$('#s-c').value.trim();S.bio=$('#s-b').value.trim();mod.querySelectorAll('[data-h]').forEach(i=>S.handles[i.dataset.h]=i.value.trim().replace(/^@/,''));
-  S.pillars=$('#s-p').value.split(',').map(s=>s.trim()).filter(Boolean);S.imgStyle=$('#s-is').value.trim();saveSettings();close()};
+  S.pillars=$('#s-p').value.split(',').map(s=>s.trim()).filter(Boolean);S.imgStyle=$('#s-is').value.trim();if($('#s-lg')){S.logins=$('#s-lg').value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>x.includes('@'));S.autopost=$('#s-ap').checked}saveSettings();close()};
 }
 
 /* ---------- events ---------- */
@@ -806,13 +808,13 @@ async function setupDesktop(k){
 
 /* ---------- boot ---------- */
 (async()=>{
- const cl=window.claude;if(!cl||!cl.use){flash('Preview mode — changes won’t be saved. Open this page on claude.ai to save and publish.');return}
+ const cl=window.claude;if(!cl||!cl.use){flash('Couldn’t start the calendar. Reload the page.');return}
  const [d,a,m,u,k]=await Promise.all(['db','assets','mcp','user','desktop'].map(n=>cl.use(n).catch(()=>null)));
  db=d;assets=a;mcp=m;user=u;
  if(u){isDes=!!(await u.isOwner());myId=await u.id();if(!me){const n=await u.name();if(n)me=n}}
  view=innerWidth<900?(isDes?'feed':(need().length?'review':'feed')):(isDes?'table':'review');
  setupDesktop(k);
- if(!db){flash('Sign in on claude.ai to save your calendar — right now changes stay on this screen only.');render();return}
+ if(!db){flash('Couldn’t reach your calendar — sign in again and reload.');render();return}
  const t=setTimeout(()=>flash('Still loading your calendar…'),10000);
  let first=true;db.collection('posts').onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(t);$('#banner').hidden=true}allPosts=s.docs.map(x=>({...x.data(),id:x.id}));scope();
   if(first&&!s.metadata.fromCache){first=false;if(!isDes&&need().length)view='review'}render();loadNames()},e=>{clearTimeout(t);flash('Couldn’t load posts: '+(e&&e.message||e.code))});

@@ -16,24 +16,24 @@ Pushing to `main` publishes the site. GitHub Pages is configured under
 The site is served from the `/my-work/` subpath, so **every path must stay
 relative** (`assets/…`, not `/assets/…`) or it will 404 once deployed.
 
-## Content calendar (test copy)
+## Cloudflare (site + studio tools)
 
-`calendar/` is a test copy of the studio's content-approval calendar, loaded with
-the Crescent Butterfly account only. Open it at
-**crescentbutterfly23.github.io/my-work/calendar/** (add `?client` to the address
-to preview what a client sees).
+The same repo also deploys to Cloudflare Workers (`wrangler.jsonc`, `worker/index.js`).
+There the public site is served as plain static files, and three paths go through
+the Worker first:
 
-- Everything is saved in the browser you use it in (IndexedDB). Nothing syncs
-  between devices and nothing is sent anywhere.
-- To start over, open the browser console and run `cbResetCalendar()`.
-- Posting through Buffer only works in the Claude version of the calendar.
+- `/calendar/` — the client content calendar. Signed-in designer and clients only;
+  each client sees only their own posts. Data in D1, uploads in R2, posting through
+  Buffer with a server-side key, optional auto-posting every 5 minutes.
+- `/admin.html`, `/project-edit.html` — the studio desk, designer only. **Save to
+  site** commits through the server's `GITHUB_TOKEN`, so no token in the browser.
 
-```
-calendar/index.html       the app
-calendar/local-store.js   browser storage that stands in for the Claude runtime
-calendar/seed.json        Crescent Butterfly client + posts, loaded on first visit
-calendar/media/           post images, story stills, reel, highlight covers
-```
+Sign-in is Cloudflare Access on those paths. Secrets (`MEDIA_SECRET`,
+`BUFFER_TOKEN`, `GITHUB_TOKEN`) are set in the Cloudflare dashboard — never in
+this public repo.
+
+On GitHub Pages the calendar still works as a browser-only test copy, and the desk
+uses the browser token as before.
 
 ## Running locally
 

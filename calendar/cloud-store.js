@@ -1,7 +1,7 @@
-/* Connects the calendar app to its Cloudflare server (src/worker.js).
+/* Connects the calendar app to its Cloudflare server (worker/index.js).
    Same interface the app expects (db, assets, user, mcp), backed by /api. */
-(function () {
-  let docs = {}, since = 0, me = null;
+window.cbCloudStore = function (meFirst) {
+  let docs = {}, since = 0, me = meFirst;
   const listeners = [];
   const api = async (path, opt = {}) => {
     const r = await fetch(path, { credentials: 'same-origin', ...opt });
@@ -15,19 +15,18 @@
   const notify = cols => listeners.forEach(l => { if (l.kind === 'col' && cols.has(l.key)) l.fn(snapCol(l.key)); if (l.kind === 'doc' && cols.has(l.key.split('/')[0])) l.fn(snapDoc(l.key)); });
 
   async function pull() {
-    const r = await api('/api/docs?since=' + Math.max(0, since - 2000));
+    const r = await api('api/docs?since=' + Math.max(0, since - 2000));
     const changed = new Set();
     for (const d of r.docs) { const [c] = d.path.split('/'); if (d.data === null) delete docs[d.path]; else docs[d.path] = d.data; changed.add(c); }
     since = r.now; if (changed.size) notify(changed);
   }
   const ready = (async () => {
-    me = await api('/api/me');
     await pull();
     // First visit by the designer: load the starter account (seed.json).
     if (me.designer && !Object.keys(docs).some(p => p.startsWith('clients/'))) {
       try {
         const seed = await fetch('seed.json').then(r => r.json());
-        for (const [col, items] of Object.entries(seed)) for (const [id, d] of Object.entries(items)) await api('/api/docs/' + col + '/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) });
+        for (const [col, items] of Object.entries(seed)) for (const [id, d] of Object.entries(items)) await api('api/docs/' + col + '/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) });
         await pull();
       } catch (e) { console.warn('Seed import skipped', e); }
     }
@@ -40,15 +39,15 @@
     collection: c => ({ onSnapshot(fn, onErr) { const l = { kind: 'col', key: c, fn }; listeners.push(l); ready.then(() => fn(snapCol(c)), e => onErr && onErr(e)); return () => listeners.splice(listeners.indexOf(l), 1); } }),
     doc: p => ({
       onSnapshot(fn, onErr) { const l = { kind: 'doc', key: p, fn }; listeners.push(l); ready.then(() => fn(snapDoc(p)), e => onErr && onErr(e)); return () => listeners.splice(listeners.indexOf(l), 1); },
-      async set(d) { await ready; const body = withDue(p.split('/')[0], clone(d)); await api('/api/docs/' + p, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); docs[p] = body; await pull(); },
-      async delete() { await ready; await api('/api/docs/' + p, { method: 'DELETE' }); delete docs[p]; notify(new Set([p.split('/')[0]])); }
+      async set(d) { await ready; const body = withDue(p.split('/')[0], clone(d)); await api('api/docs/' + p, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); docs[p] = body; await pull(); },
+      async delete() { await ready; await api('api/docs/' + p, { method: 'DELETE' }); delete docs[p]; notify(new Set([p.split('/')[0]])); }
     })
   };
-  const assets = { async upload(f) { return api('/api/upload', { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f }); } };
+  const assets = { async upload(f) { return api('api/upload', { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f }); } };
   const user = { isOwner: async () => (await ready, me.designer), id: async () => (await ready, me.email), name: async () => (await ready, me.email.split('@')[0]), profiles: async () => ({}) };
   const mcp = {
-    async callTool(_server, tool, args) { const r = await api('/api/buffer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tool, args }) }); return { payload: r.payload }; },
+    async callTool(_server, tool, args) { const r = await api('api/buffer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tool, args }) }); return { payload: r.payload }; },
     async describeTool() { return { inputSchema: { properties: { assets: { type: 'array', items: { properties: {} } } } } }; }
   };
-  window.claude = { use: async n => { await ready; if (n === 'mcp') { if (!me.designer) throw new Error('designer only'); return mcp; } const s = { db, assets, user }[n]; if (!s) throw new Error(n + ' not available'); return s; } };
-})();
+  return { use: async n => { await ready; if (n === 'mcp') { if (!me.designer) throw new Error('designer only'); return mcp; } const s = { db, assets, user }[n]; if (!s) throw new Error(n + ' not available'); return s; } };
+};
