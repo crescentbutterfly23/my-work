@@ -25,7 +25,9 @@ h1,h2,h3{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;letter-sp
 .hand{font-family:Caveat,cursive;font-weight:700}
 
 /* ---------- frame ---------- */
-.shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.shell{max-width:1200px;margin:0 auto}
+.shell>main{padding:28px clamp(14px,3vw,36px) 60px}
+.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.mini .card.cl{box-shadow:3px 3px 0 var(--ink)}.mini .card.cl .lg{aspect-ratio:16/10;background-size:56%}.mini .card.cl .tx>span{display:none}.mini .card.cl.add{display:none}
 .side{position:sticky;top:48px;height:calc(100vh - 48px);padding:22px 18px;border-right:3px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;gap:22px}
 .lock{display:flex;align-items:center;gap:10px;text-decoration:none}
 .lock img{width:46px;height:auto}
@@ -41,7 +43,7 @@ main{padding:34px clamp(18px,4vw,48px) 90px;max-width:1240px;width:100%}
 
 /* ---------- hello ---------- */
 .hello{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end;margin-bottom:28px}
-.hello h1{font-size:clamp(40px,6vw,76px)}
+.hello h1{font-size:clamp(32px,4.5vw,56px)}
 .hello h1 em{font-style:normal;color:var(--crimson)}
 .hello .date{margin-top:12px;font-size:15px;color:var(--ink-2)}
 .quick{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
@@ -151,101 +153,32 @@ section{margin-bottom:44px;scroll-margin-top:20px}
 </svg>
 
 <div class="shell">
-  <aside class="side">
-    <a class="lock" href="./" aria-label="Studio home"><img src="../assets/mark_embossed.png" alt="" /><b>Studio</b></a>
-    <nav class="nav" aria-label="Studio">
-      <a href="#today" aria-current="page"><svg><use href="#i-home"/></svg>Today</a>
-      <a href="#social"><svg><use href="#i-cal"/></svg>Social</a>
-      <a href="#clients"><svg><use href="#i-user"/></svg>Clients</a>
-      <a href="#portfolio"><svg><use href="#i-grid"/></svg>Portfolio</a>
-      <a href="#make"><svg><use href="#i-tool"/></svg>Make</a>
-      <a href="#kits"><svg><use href="#i-book"/></svg>Brand kits</a>
-      <a href="#site"><svg><use href="#i-globe"/></svg>Site &amp; inbox</a>
-    </nav>
-    <div class="me"><span id="me"></span><br /><a href="../">View public site ↗</a></div>
-    <a class="site" href="../">Public site ↗</a>
-  </aside>
-
   <main>
     <section id="today">
       <div class="hello">
-        <div>
-          <h1 id="greet">Hello, <em>Natalie.</em></h1>
-          <p class="date" id="date"></p>
-        </div>
-        <div class="quick">
-          <a class="btn hot" href="../calendar/">+ New post</a>
-          <a class="btn" href="../admin.html">+ New project</a>
-        </div>
+        <div><h1 id="greet">Hello, <em>Natalie.</em></h1><p class="date" id="date"></p></div>
+        <div class="quick"><a class="btn hot" href="../calendar/">+ New post</a><a class="btn" href="messages.html">Messages</a></div>
       </div>
-
       <div class="tiles">
-        <a class="tile" href="../admin.html"><span class="n" id="t-proj">–</span><span class="l">Portfolio pieces</span><span class="s" id="t-proj-s">Loading…</span></a>
         <a class="tile blush" href="../calendar/"><span class="n" id="t-rev">–</span><span class="l">Waiting on clients</span><span class="s" id="t-rev-s">Posts out for approval</span></a>
         <a class="tile alert" href="../calendar/"><span class="n" id="t-chg">–</span><span class="l">Changes requested</span><span class="s" id="t-chg-s">Posts and profile requests</span></a>
+        <a class="tile" href="messages.html"><span class="n" id="t-msg">–</span><span class="l">Unread messages</span><span class="s" id="t-msg-s">From your clients</span></a>
         <a class="tile ink" href="../calendar/" id="t-next"><span class="tape"></span><span class="l">Next post</span><span class="cd" id="t-next-cd">–</span><span class="s" id="t-next-s">Nothing approved yet</span></a>
       </div>
     </section>
 
     <section id="social">
-      <div class="sh"><h2>Social</h2><a href="../calendar/">Open the calendar →</a></div>
       <div class="two">
-        <div class="panel"><h3>Up next</h3><div id="upnext"><p class="empty">Loading the calendar…</p></div></div>
         <div class="panel"><h3>Needs you</h3><div id="needs"><p class="empty">Loading…</p></div></div>
+        <div class="panel"><h3>Up next</h3><div id="upnext"><p class="empty">Loading the calendar…</p></div></div>
       </div>
-    </section>
-
-    <section id="clients">
-      <div class="sh"><h2>Clients</h2><a href="clients.html">All clients →</a></div>
-      <div class="grid" id="clientgrid"><p class="empty">Loading…</p></div>
-    </section>
-
-    <section id="portfolio">
-      <div class="sh"><h2>Portfolio</h2><a href="../admin.html">Manage projects →</a></div>
-      <div class="grid" id="projects"></div>
-      <p class="note" style="margin-top:14px">Starred pieces show on the home page. Locked pieces are client previews with a passcode.</p>
-    </section>
-
-    <section id="make">
-      <div class="sh"><h2>Make</h2></div>
-      <div class="tools">
-        <a class="tool" href="../assets/projects/typography-tool.html"><span class="ic"><svg><use href="#i-type"/></svg></span><div><b>Typography tool</b><span>Kerning, alternates and optical baseline, then download the .ttf.</span></div></a>
-        <a class="tool" href="../assets/projects/mold-box-studio.html"><span class="ic"><svg><use href="#i-box"/></svg></span><div><b>Mold Box Studio</b><span>Split, clamp and reuse mold boxes: flanges, pins, keys and lids.</span></div></a>
-        <a class="tool" href="templates.html"><span class="ic"><svg><use href="#i-img"/></svg></span><div><b>Client templates</b><span>Import an SVG or PNG and set what each client can fill in.</span></div></a>
-        <a class="tool" href="../mockups/"><span class="ic"><svg><use href="#i-img"/></svg></span><div><b>Mockup library</b><span>1,000 free, commercial-use mockups to filter by category and style.</span></div></a>
-        <a class="tool" href="../calendar/"><span class="ic"><svg><use href="#i-cal"/></svg></span><div><b>Content calendar</b><span>Plan, approve and post for every client, one feed per platform.</span></div></a>
-        <a class="tool" href="../admin.html"><span class="ic"><svg><use href="#i-pen"/></svg></span><div><b>Project editor</b><span>Edit pieces, star them for the home page and set client passcodes.</span></div></a>
-      </div>
-    </section>
-
-    <section id="kits">
-      <div class="sh"><h2>Brand kits</h2></div>
-      <div class="tools">
-        <a class="tool" href="../assets/projects/Velum/velum-brand-kit-web.html"><span class="ic"><svg><use href="#i-book"/></svg></span><div><b>Velum</b><span>Group identity: star, palette, type, textures and guidelines.</span></div></a>
-        <a class="tool" href="../assets/projects/Velum/analopez-brand-kit-web.html"><span class="ic"><svg><use href="#i-book"/></svg></span><div><b>AnaLopez</b><span>Perfume house: logotype, lockups, palette and illustration.</span></div></a>
-        <a class="tool" href="../assets/projects/Casa%20Croqueta/Website/brand.html"><span class="ic"><svg><use href="#i-book"/></svg></span><div><b>Casa Croqueta</b><span>Brand page and the launch website.</span></div></a>
-      </div>
-    </section>
-
-    <section id="site">
-      <div class="sh"><h2>Site &amp; inbox</h2></div>
-      <div class="tools">
-        <a class="tool" href="https://formspree.io/forms/mgogkale/submissions" target="_blank" rel="noopener"><span class="ic"><svg><use href="#i-mail"/></svg></span><div><b>Project briefs</b><span>New briefs from the Start a project form, in Formspree.</span></div></a>
-        <a class="tool" href="../"><span class="ic"><svg><use href="#i-globe"/></svg></span><div><b>Public site</b><span>Home, work and services as visitors see them.</span></div></a>
-        <a class="tool" href="https://github.com/crescentbutterfly23/my-work" target="_blank" rel="noopener"><span class="ic"><svg><use href="#i-grid"/></svg></span><div><b>GitHub repo</b><span>Every file of the site, with its history.</span></div></a>
-        <a class="tool" href="https://dash.cloudflare.com/" target="_blank" rel="noopener"><span class="ic"><svg><use href="#i-lock"/></svg></span><div><b>Cloudflare</b><span>Deploys, sign-in, secrets and the database.</span></div></a>
+      <div class="two" style="margin-top:16px">
+        <div class="panel"><h3>From clients</h3><div id="fromcl"><p class="empty">Loading…</p></div></div>
+        <div class="panel"><h3>Clients</h3><div class="mini" id="clientgrid"><p class="empty">Loading…</p></div></div>
       </div>
     </section>
   </main>
 </div>
-
-<nav class="tabs" aria-label="Studio">
-  <a href="#today"><svg><use href="#i-home"/></svg>Today</a>
-  <a href="#social"><svg><use href="#i-cal"/></svg>Social</a>
-  <a href="#clients"><svg><use href="#i-user"/></svg>Clients</a>
-  <a href="#make"><svg><use href="#i-tool"/></svg>Make</a>
-  <a href="#portfolio"><svg><use href="#i-grid"/></svg>Portfolio</a>
-</nav>
 
 <script>
 const $ = (s) => document.querySelector(s);
@@ -269,30 +202,30 @@ setInterval(() => document.querySelectorAll("[data-cd]").forEach((e) => { e.text
 const when = (d) => new Date(d).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 /* portfolio */
-fetch("../data/projects.json", { cache: "no-store" }).then((r) => r.json()).then((list) => {
-  const feat = list.filter((p) => p.featured).length, priv = list.filter((p) => p.passcodeHash || p.unlisted).length;
-  $("#t-proj").textContent = list.length;
-  $("#t-proj-s").textContent = `${feat} on the home page · ${priv} client preview${priv === 1 ? "" : "s"}`;
-  $("#projects").innerHTML = list.map((p) => `
-    <a class="card" href="../project-edit.html?id=${encodeURIComponent(p.id)}">
-      <span class="badges">${p.featured ? '<span class="badge star">★ Home</span>' : ""}${p.passcodeHash || p.unlisted ? '<span class="badge lock">Preview</span>' : ""}</span>
-      ${p.image ? `<img src="${esc(asset(p.image))}" alt="" loading="lazy" />` : '<span class="ph"></span>'}
-      <span class="tx"><b>${esc(p.title)}</b><span>${esc(p.category || "")}${p.year ? " · " + esc(p.year) : ""}</span></span>
-    </a>`).join("");
-}).catch(() => { $("#t-proj-s").textContent = "Couldn't load projects.json"; });
+
 
 /* calendar */
-fetch("../calendar/api/me", { credentials: "same-origin", cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((me) => { if (me) $("#me").textContent = me.email; }).catch(() => {});
+
 fetch("../calendar/api/docs?since=0", { credentials: "same-origin", cache: "no-store" }).then((r) => { if (!r.ok) throw r.status; return r.json(); }).then(({ docs }) => {
   const by = (c) => docs.filter((d) => d.data && d.path.startsWith(c + "/")).map((d) => ({ ...d.data, id: d.path.split("/")[1] }));
   const clients = Object.fromEntries(by("clients").map((c) => [c.id, c])), posts = by("posts"), notes = by("pnotes").filter((n) => !n.done);
   const cname = (id) => (clients[id] && clients[id].client) || "Client";
   const thumb = (p) => { const m = (p.media || [])[0]; const u = m && (m.kind === "video" ? m.poster : m.url); return u ? `<img class="th" src="${esc(calAsset(u))}" alt="" loading="lazy" />` : '<span class="th"></span>'; };
   const info = Object.fromEntries(by("cinfo").map((c) => [c.id, c]));
+  const brands = Object.fromEntries(by("brand").map((b) => [b.id, b]));
+  const pair = (id) => { const g = (brands[id] || {}).guide; const l = g && (g.logos || [])[0]; return l ? { url: calAsset(l.url), bg: l.bg } : { url: logo(id), bg: "" }; };
+  const tile = (id) => { const p = pair(id); return `${p.bg ? `background-color:${esc(p.bg)};` : ""}${p.url ? `background-image:url('${esc(p.url)}');color:transparent` : ""}`; };
   const logo = (id) => { const i = info[id] || {}; const f = (i.files || []).find((x) => x.logo) || (i.files || []).find((x) => /^image\//.test(x.type || "")); return calAsset((f && f.url) || (clients[id] || {}).avatar); };
   $("#clientgrid").innerHTML = Object.keys(clients).sort((a, b) => cname(a).localeCompare(cname(b))).map((id) => { const i = info[id] || {}, lg = logo(id), n = posts.filter((p) => p.clientId === id && !["Published"].includes(p.status)).length;
-    return `<a class="card cl" href="clients.html#${encodeURIComponent(id)}"><span class="lg" style="${lg ? `background-image:url('${esc(lg)}');color:transparent` : ""}">${esc(cname(id)[0] || "?")}</span><span class="tx"><b>${esc(cname(id))}</b><span>${esc(i.industry || "")}${i.industry ? " · " : ""}${n} post${n === 1 ? "" : "s"} in progress</span>${(i.colors || []).length ? `<span class="sw">${i.colors.slice(0, 6).map((c) => `<i style="background:${esc(c.hex)}"></i>`).join("")}</span>` : ""}</span></a>`; }).join("")
+    return `<a class="card cl" href="clients.html#${encodeURIComponent(id)}"><span class="lg" style="${tile(id)}">${esc(cname(id)[0] || "?")}</span><span class="tx"><b>${esc(cname(id))}</b><span>${esc(i.industry || "")}${i.industry ? " · " : ""}${n} post${n === 1 ? "" : "s"} in progress</span>${(i.colors || []).length ? `<span class="sw">${i.colors.slice(0, 6).map((c) => `<i style="background:${esc(c.hex)}"></i>`).join("")}</span>` : ""}</span></a>`; }).join("")
     + `<a class="card cl add" href="clients.html"><span class="lg">+</span><span class="tx"><b>Add a client</b><span>Contacts, colors, logos and files</span></span></a>`;
+  const msgs = by("msgs"), mr = Object.fromEntries(by("mread").map((r) => [r.id, r.at]));
+  const unreadBy = Object.keys(clients).filter((id) => msgs.some((m) => m.clientId === id && m.from === "client" && (!mr[id + "-designer"] || m.at > mr[id + "-designer"])));
+  $("#t-msg").textContent = unreadBy.length; $("#t-msg-s").textContent = unreadBy.length ? unreadBy.map(cname).join(", ") : "All caught up";
+  const inbox = by("inbox").sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  if ($("#kitgrid")) $("#kitgrid").innerHTML = Object.keys(clients).sort((a, b) => cname(a).localeCompare(cname(b))).map((id) => { const b = brands[id] || {}, g = b.guide || {};
+    return `<a class="card cl" href="../calendar/brand.html?client=${encodeURIComponent(id)}" target="_blank" rel="noopener"><span class="lg" style="${tile(id)}">${esc(cname(id)[0] || "?")}</span><span class="tx"><b>${esc(cname(id))}</b><span>${esc(g.tagline || ((b.colors || []).length ? (b.colors || []).length + " colors" : "No brand info yet"))}</span></span></a>`; }).join("") || '<p class="empty">No clients yet.</p>';
+  $("#fromcl").innerHTML = inbox.length ? inbox.slice(0, 6).map((x) => `<a class="row" href="clients.html#${encodeURIComponent(x.clientId)}"><span class="th"></span><span class="tx"><b>${esc(x.kind === "note" ? "New wording" : x.name)}</b><span>${esc(cname(x.clientId))} · ${esc(new Date(x.at).toLocaleDateString())}${x.text ? " · " + esc(x.text.slice(0, 60)) : ""}</span></span></a>`).join("") : '<p class="empty">No files or wording from clients yet.</p>';
   const review = posts.filter((p) => p.status === "For review"), changes = posts.filter((p) => p.status === "Changes requested");
   const upcoming = posts.filter((p) => ["Approved", "Scheduled"].includes(p.status) && p.date && new Date(p.date) > Date.now() - 36e5).sort((a, b) => new Date(a.date) - new Date(b.date));
   $("#t-rev").textContent = review.length;
@@ -314,7 +247,7 @@ fetch("../calendar/api/docs?since=0", { credentials: "same-origin", cache: "no-s
   ];
   $("#needs").innerHTML = need.length ? need.join("") : '<p class="empty">Nothing waiting on you.</p>';
 }).catch(() => {
-  $("#upnext").innerHTML = $("#needs").innerHTML = $("#clientgrid").innerHTML = '<p class="empty">Couldn\'t reach the calendar. Reload, or open the calendar to sign in again.</p>';
+  $("#upnext").innerHTML = $("#needs").innerHTML = $("#clientgrid").innerHTML = $("#fromcl").innerHTML = '<p class="empty">Couldn\'t reach the calendar. Reload, or open the calendar to sign in again.</p>';
 });
 
 /* highlight the section you're on */

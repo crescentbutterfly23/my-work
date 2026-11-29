@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Brand kits · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="studio.css" />
+<style>
+.kits{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.kit{background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);display:grid}
+.kit .lg{height:150px;display:grid;place-items:center;padding:22px;border-bottom:3px solid var(--ink)}
+.kit .lg img{max-width:80%;max-height:100%;object-fit:contain}
+.kit .bd{padding:14px;display:grid;gap:10px}
+.kit h2{font-size:22px}
+.kit .tag{color:var(--ink-2);font-size:14px;min-height:20px}
+.sw{display:flex;gap:4px}.sw i{flex:1;height:22px;border:1px solid rgba(0,0,0,.15)}
+.kit .row{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>Brand kits</h1><p>Every client’s brand in one place. Open a full guide the way the client sees it, or edit their colors, fonts and logo.</p></div></div>
+  <div class="kits" id="kits"><p class="note">Loading…</p></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const U = (u) => !u ? "" : /^(https?:|\/|data:)/.test(u) ? u : "../calendar/" + u;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+(async () => {
+  try {
+    const r = await fetch("../calendar/api/docs?since=0"); if (!r.ok) throw new Error("Sign in again from the calendar.");
+    const { docs } = await r.json(), clients = {}, brands = {};
+    for (const d of docs) { if (!d.data) continue; const [c, id] = d.path.split("/"); if (c === "clients") clients[id] = d.data; if (c === "brand") brands[id] = d.data; }
+    const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
+    $("#kits").innerHTML = ids.map((id) => { const c = clients[id], b = brands[id] || {}, g = b.guide || {}, lg = (g.logos || [])[0] || { url: b.logo || c.avatar, bg: "#f6f6f5" };
+      return `<article class="kit"><div class="lg" style="background:${esc(lg.bg || "#f6f6f5")}">${lg.url ? `<img src="${esc(U(lg.url))}" alt="${esc(c.client)} logo">` : ""}</div>
+        <div class="bd"><h2>${esc(c.client)}</h2><p class="tag">${esc(g.tagline || ((b.colors || []).length ? "" : "No brand info yet"))}</p>
+        <div class="sw">${(b.colors || []).map((k) => `<i style="background:${esc(k.hex)}" title="${esc(k.name)} ${esc(k.hex)}"></i>`).join("")}</div>
+        <div class="row"><a class="btn sm hot" href="../calendar/brand.html?client=${encodeURIComponent(id)}" target="_blank" rel="noopener">${g.tagline ? "Open brand guide" : "Open brand page"}</a>
+        <a class="btn sm" href="clients.html#${encodeURIComponent(id)}">Edit brand</a><a class="btn sm" href="templates.html?client=${encodeURIComponent(id)}">Templates</a></div></div></article>`; }).join("") || '<p class="note">No clients yet.</p>';
+  } catch (e) { $("#kits").innerHTML = `<p class="note">${esc(e.message)}</p>`; }
+})();
+</script>
+</body>
+</html>

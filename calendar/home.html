@@ -83,6 +83,7 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(-
     <a href="make.html" id="navMake">Make a post</a>
     <a href="./" id="navCal">Content calendar</a>
     <a href="brand.html" id="navBrand">Brand guide</a>
+    <a href="messages.html" id="navMsg">Messages</a>
     <a href="/cdn-cgi/access/logout">Sign out</a>
   </nav>
 </header>
@@ -114,7 +115,7 @@ async function boot(){
   cid=me.designer?(ME_Q.get('client')||(clients[0]||{}).id):me.clientId;
   if(me.designer){$('#pv').hidden=false;$('#pvSel').innerHTML=clients.map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc(c.client)}</option>`).join('');
     $('#pvSel').onchange=e=>{const u=new URL(location);u.searchParams.set('client',e.target.value);u.searchParams.delete('accounts');location=u}}
-  $('#navCal').href='./#'+encodeURIComponent(cid||'');const qq=me.designer?'?client='+encodeURIComponent(cid):'';$('#navMake').href='make.html'+qq;$('#navBrand').href='brand.html'+qq;
+  $('#navCal').href='./#'+encodeURIComponent(cid||'');const qq=me.designer?'?client='+encodeURIComponent(cid):'';$('#navMake').href='make.html'+qq;$('#navBrand').href='brand.html'+qq;$('#navMsg').href='messages.html'+qq;
   const msg=ME_Q.get('accounts');
   if(msg){const m={connected:'Connected! Your posts can now go straight to Instagram and Facebook.',cancelled:'No changes — the connection was cancelled.','no-pages':'Facebook didn’t share any Pages. Try again and tick your business Page (and its Instagram account) when Facebook asks.'}[msg]||('Something went wrong: '+msg.replace(/^error:/,''));toast(m);
     const u=new URL(location);u.searchParams.delete('accounts');history.replaceState(0,'',u)}

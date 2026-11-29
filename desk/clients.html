@@ -129,6 +129,7 @@ async function load() {
     const [col, id] = d.path.split("/");
     if (col === "clients") clients[id] = d.data;
     if (col === "cinfo") info[id] = d.data;
+    if (col === "brand") brandDocs[id] = d.data;
     if (col === "inbox") (inbox[d.data.clientId] = inbox[d.data.clientId] || []).push({ id, ...d.data });
   }
   if (!clients[cur]) cur = Object.keys(clients).sort((a, b) => name(a).localeCompare(name(b)))[0] || "";
@@ -136,6 +137,9 @@ async function load() {
 }
 var inbox = {};
 const name = (id) => (clients[id] && clients[id].client) || "Untitled client";
+var brandDocs = {};
+// logo tile in the brand's own colours: primary logo on its own background
+const tileOf = (id) => { const g = (brandDocs[id] || {}).guide, l = g && (g.logos || [])[0], u = l ? url(l.url) : logoOf(id); return `${l && l.bg ? `background-color:${esc(l.bg)};` : ""}${u ? `background-image:url('${esc(u)}');color:transparent` : ""}`; };
 const logoOf = (id) => { const i = info[id] || {}; const l = (i.files || []).find((f) => f.logo) || (i.files || []).find((f) => /^image\//.test(f.type || "")); return (l && url(l.url)) || url((clients[id] || {}).avatar); };
 const blank = () => ({ contact: { name: "", email: "", phone: "" }, website: "", industry: "", since: "", notes: "", colors: [], fonts: [], files: [], links: [] });
 
@@ -144,7 +148,7 @@ function renderList() {
   $("#list").innerHTML = ids.length ? ids.map((id) => {
     const i = info[id] || {}, lg = logoOf(id);
     return `<button class="ci" data-id="${esc(id)}" aria-current="${id === cur}">
-      <span class="lg" style="${lg ? `background-image:url('${esc(lg)}');color:transparent` : ""}">${esc(name(id)[0] || "?")}</span>
+      <span class="lg" style="${tileOf(id)}">${esc(name(id)[0] || "?")}</span>
       <span><b>${esc(name(id))}</b><span>${esc(i.industry || (i.contact && i.contact.name) || "No details yet")}</span>
       ${(i.colors || []).length ? `<span class="sw">${i.colors.slice(0, 6).map((c) => `<i style="background:${esc(c.hex)}"></i>`).join("")}</span>` : ""}</span></button>`;
   }).join("") : `<div class="empty">${q ? "No clients match." : "No clients yet. Add your first one."}</div>`;
@@ -158,7 +162,7 @@ function renderDetail() {
   d.innerHTML = `
   <div class="card">
     <div class="head">
-      <span class="lg" style="${lg ? `background-image:url('${esc(lg)}');color:transparent` : ""}">${esc(name(cur)[0] || "?")}</span>
+      <span class="lg" style="${tileOf(cur)}">${esc(name(cur)[0] || "?")}</span>
       <div class="grow"><input id="f-name" value="${esc(c.client || "")}" placeholder="Client name" aria-label="Client name" />
         <div class="links"><a class="btn sm" href="../calendar/#${encodeURIComponent(cur)}">Open in calendar</a><a class="btn sm" href="../calendar/home.html?client=${encodeURIComponent(cur)}" target="_blank" rel="noopener">Their dashboard</a>${i.website ? `<a class="btn sm" href="${esc(i.website)}" target="_blank" rel="noopener">Website ↗</a>` : ""}</div></div>
     </div>
@@ -220,9 +224,9 @@ function renderDetail() {
 
   // ---- wiring
   const D = info[cur] = i;
-  d.querySelectorAll("[data-tpl],#f-self").forEach((el) => el.addEventListener("change", mark));
   paintDrive();
   const mark = () => { dirty = true; $("#st").textContent = "Unsaved changes"; $("#st").className = "status"; };
+  d.querySelectorAll("[data-tpl],#f-self").forEach((el) => el.addEventListener("change", mark));
   d.querySelectorAll(".f input,.f textarea,#f-name").forEach((el) => el.addEventListener("input", mark));
   const rows = (sel, arr, on) => d.querySelectorAll(sel + " [data-n]").forEach((row) => row.addEventListener("input", (e) => { const k = e.target.dataset.k, it = arr[+row.dataset.n]; on(k, it, e.target, row); mark(); }));
   rows("#colors", D.colors, (k, it, el, row) => {

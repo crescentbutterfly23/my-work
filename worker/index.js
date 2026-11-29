@@ -24,7 +24,7 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' ? id : col === 'posts' || col === 'pnotes' || col === 'inbox' || col === 'tmpl' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' ? id : col === 'posts' || col === 'pnotes' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' ? String(d.clientId || '') : null;
 async function getDoc(env, path) { const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -66,7 +66,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'posts', 'pnotes', 'insights', 'settings']; // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings']; // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 
@@ -91,6 +91,17 @@ async function write(env, me, path, body) {
     if (CLIENT_STATUS.includes(body.status)) next.status = body.status;
     if (Array.isArray(body.feedback)) next.feedback = body.feedback.slice(-200).map(f => ({ ...f, byId: f.byId || me.email }));
     return json({ updated: await putDoc(env, path, next) });
+  }
+  if (col === 'msgs') { // message board: a client can send in their own thread, never edit
+    if (await getDoc(env, path)) return err(403, 'Already sent');
+    const next = { clientId: me.clientId, from: 'client', by: me.email, at: new Date().toISOString(), channel: 'web', text: String(body.text || '').slice(0, 4000),
+      files: (Array.isArray(body.files) ? body.files : []).slice(0, 10).map(f => ({ name: String(f.name || '').slice(0, 200), url: String(f.url || '').slice(0, 300), type: String(f.type || '').slice(0, 100) })) };
+    if (!next.text.trim() && !next.files.length) return err(400, 'Empty message');
+    return json({ updated: await putDoc(env, path, next) });
+  }
+  if (col === 'mread') { // "read up to" marker, one per client and side
+    if (id !== me.clientId + '-client') return err(403, 'Not yours');
+    return json({ updated: await putDoc(env, path, { clientId: me.clientId, at: new Date().toISOString() }) });
   }
   if (col === 'inbox') { // files & wording a client sends the studio — they can add, not change
     if (await getDoc(env, path)) return err(403, 'Already sent');

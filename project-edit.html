@@ -158,7 +158,7 @@
 <body>
 
 <div class="bar">
-  <a class="back" href="admin.html">← Desk</a>
+  <a class="back" href="admin.html">← All projects</a>
   <span class="who" id="who">…</span>
   <button class="star" id="star" title="Show on the home page">☆</button>
   <span class="spacer"></span>
@@ -547,7 +547,7 @@ deskLoad().then((d) => {
   p = projects.find((x) => x.id === id);
   if (!p) {
     document.querySelector(".sheet").innerHTML =
-      `<div class="empty-note">No project with id "<b>${esc(id)}</b>".<br><br><a class="btn ghost" href="admin.html">← Back to the desk</a></div>`;
+      `<div class="empty-note">No project with id "<b>${esc(id)}</b>".<br><br><a class="btn ghost" href="admin.html">← All projects</a></div>`;
     document.querySelector(".addbar").remove();
     return;
   }

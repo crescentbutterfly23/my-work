@@ -64,7 +64,7 @@ table.scale{border-collapse:collapse;width:100%;font-size:14px}table.scale th,ta
 <body>
 <header>
   <img class="mk" alt="" hidden><b class="hubname"></b>
-  <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand" aria-current="page">Brand guide</a><a href="/cdn-cgi/access/logout">Sign out</a></nav>
+  <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand" aria-current="page">Brand guide</a><a href="messages.html" id="nMsg">Messages</a><a href="/cdn-cgi/access/logout">Sign out</a></nav>
 </header>
 <main id="main"><p class="note">Loading…</p></main>
 <script src="templates.js"></script><script src="hub.js"></script>
@@ -78,7 +78,7 @@ const dark=h=>{const [r,g,b]=rgb(h);return (r*299+g*587+b*114)/1000<140};
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2200)}
 (async()=>{
   const me=await api('api/me'),cid=me.designer?new URLSearchParams(location.search).get('client'):me.clientId;
-  const q=me.designer?'?client='+encodeURIComponent(cid):'';$('#nHome').href='home.html'+q;$('#nMake').href='make.html'+q;$('#nCal').href='./#'+encodeURIComponent(cid||'');
+  const q=me.designer?'?client='+encodeURIComponent(cid):'';$('#nHome').href='home.html'+q;$('#nMake').href='make.html'+q;$('#nMsg').href='messages.html'+q;$('#nCal').href='./#'+encodeURIComponent(cid||'');
   const d=await api('api/docs?since=0');let b,c;for(const r of d.docs){if(r.path==='brand/'+cid)b=r.data;if(r.path==='clients/'+cid)c=r.data}
   if(!c){$('#main').innerHTML='<p>No client picked.</p>';return}
   b=b||{colors:[],fonts:[],files:[]};const nm=b.name||c.client;document.title='Brand guide';cbApplyHub(b,c);
