@@ -153,7 +153,7 @@ function renderDetail() {
     <div class="head">
       <span class="lg" style="${lg ? `background-image:url('${esc(lg)}');color:transparent` : ""}">${esc(name(cur)[0] || "?")}</span>
       <div class="grow"><input id="f-name" value="${esc(c.client || "")}" placeholder="Client name" aria-label="Client name" />
-        <div class="links"><a class="btn sm" href="../calendar/#${encodeURIComponent(cur)}">Open in calendar</a>${i.website ? `<a class="btn sm" href="${esc(i.website)}" target="_blank" rel="noopener">Website ↗</a>` : ""}</div></div>
+        <div class="links"><a class="btn sm" href="../calendar/#${encodeURIComponent(cur)}">Open in calendar</a><a class="btn sm" href="../calendar/home.html?client=${encodeURIComponent(cur)}">Their dashboard</a>${i.website ? `<a class="btn sm" href="${esc(i.website)}" target="_blank" rel="noopener">Website ↗</a>` : ""}</div></div>
     </div>
     <div class="f">
       <div><label for="f-ind">Industry</label><input id="f-ind" value="${esc(i.industry)}" placeholder="Perfume, retail, food…" /></div>

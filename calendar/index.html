@@ -238,7 +238,7 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
 <header>
   <div class="brand">
     <img class="mk" src="mark.png" alt="Crescent Butterfly">
-    <div><img class="wm" src="wordmark.png" alt="Crescent Butterfly Graphic Design"><h1>Content calendar</h1><a class="studio-link" href="../desk/" hidden>← Studio</a><div class="sub" id="who"></div></div>
+    <div><img class="wm" src="wordmark.png" alt="Crescent Butterfly Graphic Design"><h1>Content calendar</h1><a class="studio-link" href="../desk/" hidden>← Studio</a> <a class="studio-link dash-link" href="home.html" hidden>Dashboard</a><div class="sub" id="who"></div></div>
   </div>
   <div class="hbtn">
     <button id="instBtn" hidden>Install desktop app</button>
@@ -628,7 +628,7 @@ function editor(p,fmt0){
   <p class="note" id="upm"></p>
   <button type="button" id="e-ai" style="margin-top:6px">✦ Make AI image prompt</button><div id="aiBox" hidden><textarea id="aiTxt" readonly style="min-height:150px;margin-top:8px;font-size:14px"></textarea><div class="pick" style="margin-top:6px"><button type="button" id="aiCopy">Copy prompt</button><a class="lkb" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini ↗</a><a class="lkb" href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT ↗</a></div><p class="note">Paste it in, download the image, then upload it here with the media button.</p></div>
   ${(p.feedback||[]).length?`<label>Feedback</label>${p.feedback.map(f=>`<div class="fb" style="margin:6px 0">${esc(f.text)}<small>${esc(byName(f))} · ${fmt(f.at)}</small></div>`).join('')}`:''}
-  ${publishBox(p)}
+  ${directBox(p)}${publishBox(p)}
   <div class="foot">${isNew?'':'<button class="del" id="e-del">Delete</button>'}<button data-x>Cancel</button><button class="pri" id="e-save">Save</button></div>`);
   const grab=()=>{p.title=$('#e-t').value.trim();p.status=$('#e-s').value;p.date=$('#e-d').value;p.pillar=$('#e-p').value;p.caption=$('#e-c').value;
    p.platforms=[...mod.querySelectorAll('.pick input:checked')].map(i=>i.value);
@@ -655,6 +655,19 @@ function editor(p,fmt0){
 }
 
 /* ---------- Buffer publishing ---------- */
+function directBox(p){
+ if(!window.CB_CLOUD||!(p.platforms||[]).some(k=>k==='instagram'||k==='facebook'))return '';
+ const ks=p.platforms.filter(k=>k==='instagram'||k==='facebook'),pub=p.published||{};
+ return `<div class="box"><h3>Post directly</h3><p class="note">Goes straight to the client's connected Instagram / Facebook — no Buffer needed. Approved posts also go out by themselves at their time when automatic posting is on.</p>
+ ${ks.map(k=>`<p class="note">${PL[k].n}: ${pub[k]?`sent ${fmt(pub[k].at)}`:'not posted yet'}</p>`).join('')}
+ <button class="rose" data-direct="${esc(p.id)}">Post now to ${ks.map(k=>PL[k].n).join(' & ')}</button> <a class="note" href="home.html?client=${encodeURIComponent(p.clientId)}#accounts">Accounts</a><p class="note" id="dres" role="status"></p></div>`;
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-direct]');if(!b)return;
+ const p=allPosts.find(x=>x.id===b.dataset.direct)||posts.find(x=>x.id===b.dataset.direct)||{};if(!confirm('Post this now? It goes live right away.'))return;
+ b.disabled=true;$('#dres').textContent='Posting…';
+ try{const r=await fetch('api/publish',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:b.dataset.direct,platforms:(p.platforms||[]).filter(k=>k==='instagram'||k==='facebook')})}).then(r=>r.json());
+  $('#dres').textContent=Object.entries(r.results||{}).map(([k,v])=>`${PL[k].n}: ${v.ok?'posted ✓':v.error}`).join(' · ')||r.error||'Done';}
+ catch(err){$('#dres').textContent=String(err.message||err)}b.disabled=false});
 function publishBox(p){
  const b=BF(),ks=(p.platforms||[]);
  if(!mcp)return `<div class="box"><h3>Publish</h3><p class="note">Publishing runs through the Buffer connector. Posting through Buffer needs the Cloudflare version of this calendar. This copy saves everything in this browser only.</p></div>`;
