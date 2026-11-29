@@ -41,6 +41,8 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 .stagewrap{background:var(--paper-2);border:3px solid var(--ink);padding:14px;display:grid;place-items:center;position:sticky;top:64px}
 .stage{position:relative;width:100%;max-width:560px;touch-action:none;user-select:none}
 .stage canvas{width:100%;display:block;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.vbar{display:flex;gap:0;margin:0 auto 12px;width:max-content;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);background:#fff}.vbar button{all:unset;cursor:pointer;padding:8px 14px;font:700 11.5px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.04em}.vbar button+button{border-left:2px solid var(--ink)}.vbar button[aria-pressed="true"]{background:var(--ink);color:#fff}.vbar button:focus-visible{outline:3px solid var(--crimson);outline-offset:2px}
+#bxs[hidden]{display:none}
 .bx{position:absolute;border:2px dashed rgba(186,19,47,.75);cursor:move}
 .bx.sel{border:2px solid var(--crimson);background:rgba(186,19,47,.06)}
 .bx .tag{position:absolute;left:-2px;top:-22px;background:var(--crimson);color:#fff;font:700 10.5px "Space Mono";padding:2px 6px;white-space:nowrap;text-transform:uppercase}
@@ -66,7 +68,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 <body>
 <div class="wrap">
   <div class="top"><div><h1>Templates</h1><p>Make the templates your clients fill in. Design the background anywhere — Figma, Illustrator, Canva — export it as SVG, PNG or JPG, and set what they’re allowed to change.</p></div></div>
-  <div class="bar"><label for="cl" class="st">Client</label><select id="cl"></select><button class="btn sm" id="libBtn">Import client package</button><input type="file" id="pkgf" accept=".json,application/json" hidden /><span class="note" id="cnote"></span></div>
+  <div class="bar"><label for="cl" class="st">Client</label><select id="cl"></select><button class="btn sm" id="libBtn">Import client package</button><input type="file" id="pkgf" multiple accept=".json,application/json" hidden /><span class="note" id="cnote"></span></div>
   <div class="pane" id="lib" hidden style="margin-bottom:18px"></div>
   <div class="tlist" id="tl"></div>
   <div id="ed"></div>
@@ -115,7 +117,11 @@ function paintList() {
               { id: uid(), type: "logo", x: .62, y: .86, w: .3, h: .09, align: "right" }] };
     sel = T.boxes[0].id; dirty = true; paintList(); paintEd(); };
 }
-function render() { const cv = $("#cv"); if (cv) cbRenderCustom(cv, { ...T, preview: 1 }, brand(), {}, {}, logoImg); paintBoxes(); }
+let view = "edit"; // edit: boxes and labels · preview: the finished post · empty: optional fields left blank (shows auto layout)
+function render() { const cv = $("#cv"); if (cv) cbRenderCustom(cv, { ...T, preview: 1, emptyOptional: view === "empty" ? 1 : 0 }, brand(), {}, {}, logoImg);
+  const bx = $("#bxs"); if (bx) bx.hidden = view !== "edit";
+  document.querySelectorAll("[data-view]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.view === view)));
+  paintBoxes(); }
 function paintEd() {
   const ed = $("#ed");
   if (!T) { ed.innerHTML = `<div class="pane empty">No templates for ${esc((clients[cid] || {}).client || "this client")} yet. Tap <b>+ New template</b>.</div>`; return; }
@@ -131,11 +137,12 @@ function paintEd() {
     <div class="sw">${cs.map((h) => `<button style="background:${esc(h)}" data-fill="${esc(h)}" aria-label="Use ${esc(h)}"></button>`).join("")}<input type="color" id="t-fill" value="${esc(/^#[0-9a-f]{6}$/i.test(T.fill) ? T.fill : "#ffffff")}" aria-label="Custom background color" style="width:40px;height:30px;padding:0;border:2px solid var(--ink)" /></div>
     <label>Client photos sit <select id="t-layer"><option value="under"${T.photoLayer !== "over" ? " selected" : ""}>Behind the design (use a PNG/SVG with see-through spots)</option><option value="over"${T.photoLayer === "over" ? " selected" : ""}>On top of the design</option></select></label>
     <label class="chk"><input type="checkbox" id="t-on"${T.on === false ? "" : " checked"} /> Client can use this template</label>
+    <label class="chk"><input type="checkbox" id="t-auto"${T.autoLayout === false ? "" : " checked"} /> Auto layout <span class="note">Close the gap when the client leaves an optional field empty</span></label>
     <h2 style="margin-top:6px">Layers</h2>
     <div class="row"><button class="btn sm" data-add="text">+ Text</button><button class="btn sm" data-add="photo">+ Photo</button><button class="btn sm" data-add="logo">+ Logo</button></div>
     <div class="layers" id="layers"></div>
    </div>
-   <div class="stagewrap"><div class="stage" id="stage"><canvas id="cv"></canvas><div id="bxs"></div></div></div>
+   <div class="stagewrap"><div class="vbar" role="group" aria-label="View"><button type="button" data-view="edit">Edit</button><button type="button" data-view="preview">Preview</button><button type="button" data-view="empty">Preview with empty fields</button></div><div class="stage" id="stage"><canvas id="cv"></canvas><div id="bxs"></div></div></div>
    <div class="pane" id="props"></div>
   </div>
   <div class="row" style="margin-top:18px;justify-content:flex-end;flex:none"><span class="st" id="st" style="flex:1"></span>
@@ -148,6 +155,8 @@ function paintEd() {
   ed.querySelectorAll("[data-fill]").forEach((x) => x.onclick = () => { T.fill = x.dataset.fill; mark(); render(); });
   $("#t-layer").onchange = (e) => { T.photoLayer = e.target.value; mark(); render(); };
   $("#t-on").onchange = (e) => { T.on = e.target.checked; mark(); };
+  $("#t-auto").onchange = (e) => { T.autoLayout = e.target.checked; mark(); render(); };
+  ed.querySelectorAll("[data-view]").forEach((x) => x.onclick = () => { view = x.dataset.view; render(); });
   $("#t-bg").onclick = () => $("#bgf").click();
   const bx = $("#t-bgx"); if (bx) bx.onclick = () => { T.bg = ""; T.bgImg = null; mark(); paintEd(); };
   ed.querySelectorAll("[data-add]").forEach((x) => x.onclick = () => {
@@ -193,6 +202,7 @@ function paintProps() {
     <label>Placeholder <span class="note">Shown in the empty field, e.g. “Headline”</span><input type="text" data-p="ph" value="${esc(b.ph || "")}" maxlength="60" /></label>
     <label>Sample text <span class="note">On-brand copy for previews</span><textarea data-p="sample" rows="2" maxlength="400">${esc(b.sample || "")}</textarea></label>
     <div class="row"><label>Max characters <input type="number" data-p="max" min="1" max="400" value="${b.max || 40}" /></label><label class="chk" style="margin-top:18px"><input type="checkbox" data-p="req"${b.req ? " checked" : ""} /> Required</label></div>
+    <label class="chk"><input type="checkbox" data-p="pin"${b.pin === true || (b.pin == null && b.y + b.h >= 0.9) ? " checked" : ""} /> Stay in place <span class="note">when a field above is left empty</span></label>
     <label class="chk"><input type="checkbox" data-p="lines"${b.lines ? " checked" : ""} /> Let them add line breaks</label>
     <label class="chk"><input type="checkbox" data-p="fixed"${b.fixed ? " checked" : ""} /> Fixed text — part of the design, the client can’t change it</label>
     <div class="typo">
@@ -218,6 +228,7 @@ function paintProps() {
   : b.type === "photo" ? `<h2>Photo spot</h2>
     <label>What the client sees <input type="text" data-p="label" value="${esc(b.label)}" maxlength="40" /></label>
     <label class="chk"><input type="checkbox" data-p="req"${b.req ? " checked" : ""} /> Required</label>
+    <label class="chk"><input type="checkbox" data-p="pin"${b.pin === true || (b.pin == null && b.y + b.h >= 0.9) ? " checked" : ""} /> Stay in place <span class="note">when a field above is left empty</span></label>
     <label>Photo fit <select data-p="fit"><option value="cover">Fill the box (crops edges)</option><option value="contain"${b.fit === "contain" ? " selected" : ""}>Whole photo, sitting on the bottom (product cut-outs)</option></select></label>
     <p class="note">Their photo fills this box and is cropped to fit. ${T.photoLayer !== "over" ? "It sits behind your design, so leave this area see-through in your PNG or SVG." : "It sits on top of your design."}</p>
     <button class="btn sm del" id="rm">Remove photo spot</button>`
@@ -293,9 +304,17 @@ addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.ret
    The package file is kept off GitHub; importing uploads its files into your own database. */
 $("#libBtn").onclick = () => $("#pkgf").click();
 $("#pkgf").onchange = async (ev) => {
-  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  const fl = [...ev.target.files]; ev.target.value = ""; if (!fl.length) return;
   const el = $("#lib"); el.hidden = false; const say = (t) => { el.innerHTML = `<h2>Client package</h2><p class="note">${t}</p>`; };
-  let pkg; try { say("Reading…"); pkg = JSON.parse(await f.text()); if (pkg.kind !== "crescent-butterfly-client-package") throw new Error("not a client package"); } catch (x) { say("That file isn’t a client package (" + esc(x.message) + ")."); return; }
+  // one package, or an export split into parts ("calendar-export-1-of-5…"): pick all the parts together
+  let pkg; try { say("Reading…"); const all = [];
+    for (const f of fl) { const p = JSON.parse(await f.text()); if (p.kind !== "crescent-butterfly-client-package") throw new Error(f.name + " is not a client package"); all.push(p); }
+    const parted = all.filter((p) => p.part);
+    if (parted.length) { const n = parted[0].part.n, id = parted[0].part.id, got = new Set(parted.filter((p) => p.part.id === id).map((p) => p.part.i));
+      if (got.size < n) { const missing = [...Array(n).keys()].map((i) => i + 1).filter((i) => !got.has(i)); say(`This export has ${n} files; part${missing.length > 1 ? "s" : ""} ${missing.join(", ")} ${missing.length > 1 ? "are" : "is"} missing. Tap Import client package again and select all ${n} files together.`); return; } }
+    pkg = all[0]; for (const p of all.slice(1)) { pkg.files = { ...(pkg.files || {}), ...(p.files || {}) }; if (p.calendar) pkg.calendar = p.calendar; if ((p.clients || []).length) pkg.clients = (pkg.clients || []).concat(p.clients); }
+    pkg.files = pkg.files || {};
+  } catch (x) { say("That file isn’t a client package (" + esc(x.message) + ")."); return; }
   const put = (p, d) => api("docs/" + p, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) });
   try {
     const keys = Object.keys(pkg.files), url = {};
@@ -308,7 +327,9 @@ $("#pkgf").onchange = async (ev) => {
     const clientsIn = swap(pkg.clients || []);
     const done = [];
     if (pkg.calendar) { // export from the original Claude calendar: profiles, posts, notes, insights
-      const cal = swap(pkg.calendar), have = new Set(Object.keys((await api("docs?since=0")).docs.reduce((o, d) => (d.data && (o[d.path] = 1), o), {})));
+      const cal = swap(pkg.calendar), cur = (await api("docs?since=0")).docs.reduce((o, d) => (d.data && (o[d.path] = d.data), o), {}), have = new Set(Object.keys(cur));
+      // an existing post whose pictures don't load (old sample copies) is replaced by the real one
+      const broken = async (d) => { for (const m of (d && d.media) || []) { if (!m.url) return true; // a picture that never arrived try { const r = await fetch(new URL(m.url, location.origin + "/calendar/"), { method: "HEAD" }); if (!r.ok) return true; } catch (e) { return true; } } return false; };
       const skip = (id) => id === "c-luna";
       let nc = 0, np = 0, nn = 0, ni = 0;
       for (const c of cal.clients || []) { if (skip(c.id)) continue; say(`Updating ${esc(c.client)}…`);
@@ -316,9 +337,14 @@ $("#pkgf").onchange = async (ev) => {
         clients[c.id] = { ...rest, ...curC, id: c.id, client: curC.client || c.client, bio: c.bio || curC.bio, handles: { ...(c.handles || {}), ...(curC.handles || {}) }, profiles: c.profiles || curC.profiles || {}, pillars: c.pillars || curC.pillars || [], imgStyle: c.imgStyle || curC.imgStyle, avatar: c.avatar || curC.avatar, logins: curC.logins || c.logins };
         await put("clients/" + c.id, clients[c.id]); nc++; }
       for (const [col, list] of [["posts", cal.posts], ["pnotes", cal.pnotes], ["insights", cal.insights]])
-        for (const [i, d] of (list || []).entries()) { if (skip(d.clientId || d.id) || have.has(col + "/" + d.id)) continue; say(`Adding ${col === "posts" ? "posts" : col === "pnotes" ? "notes" : "insights"}… ${i + 1} of ${list.length}`);
-          const { id, ...data } = d; await put(col + "/" + id, data); if (col === "posts") np++; else if (col === "pnotes") nn++; else ni++; }
-      done.push(`From the Claude calendar: ${nc} client profiles, ${np} posts, ${nn} notes, ${ni} insights`);
+        for (const [i, d] of (list || []).entries()) { if (skip(d.clientId || d.id)) continue;
+          if (have.has(col + "/" + d.id) && !(col === "posts" && await broken(cur[col + "/" + d.id]))) continue;
+          say(`Adding ${col === "posts" ? "posts" : col === "pnotes" ? "notes" : "insights"}… ${i + 1} of ${list.length}`);
+          const { id, ...data } = d;
+          // posts arrive as drafts, so nothing goes out or asks clients for approval until you've looked at it
+          if (col === "posts") { if (data.status && data.status !== "Draft") data.fromStatus = data.status; data.status = "Draft"; data.published = {}; }
+          await put(col + "/" + id, data); if (col === "posts") np++; else if (col === "pnotes") nn++; else ni++; }
+      done.push(`From the Claude calendar: ${nc} client profiles, ${np} posts (all saved as drafts), ${nn} notes, ${ni} insights`);
     }
     for (const c of clientsIn) {
       say(`Adding ${esc(c.name)}…`);
