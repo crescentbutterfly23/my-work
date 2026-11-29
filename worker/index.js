@@ -1,6 +1,6 @@
 // Crescent Butterfly — my-work site on Cloudflare.
 // The public site is plain static files (served without this Worker).
-// This Worker only runs for /calendar/: it serves the calendar app, keeps data in D1, media in R2, checks every
+// This Worker only runs for /calendar/: it serves the calendar app, keeps data and uploads in D1, checks every
 // request's Cloudflare Access login, proxies Buffer with a server-side key,
 // and (when AUTO_POST is "on") posts approved posts to Buffer when they're due.
 
@@ -16,7 +16,8 @@ async function init(env) {
   await env.DB.batch([
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, col TEXT NOT NULL, client_id TEXT, data TEXT NOT NULL, updated INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)`),
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS docs_sync ON docs (updated)`),
-    env.DB.prepare(`CREATE INDEX IF NOT EXISTS docs_col ON docs (col, client_id)`)
+    env.DB.prepare(`CREATE INDEX IF NOT EXISTS docs_col ON docs (col, client_id)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS media (key TEXT NOT NULL, part INTEGER NOT NULL, type TEXT, size INTEGER, data BLOB NOT NULL, PRIMARY KEY (key, part))`)
   ]);
   ready = true;
 }
@@ -98,12 +99,22 @@ async function servePub(req, env, rest) {
   const m = rest.match(/^([\w-]+)\.([0-9a-f]{40})(\.\w+)?$/); if (!m) return err(404, 'Not found');
   const p = new TextDecoder().decode(b64u(m[1]));
   if (await sign(env, p) !== m[2]) return err(404, 'Not found');
-  return p.startsWith('m/') ? serveR2(env, p.slice(2)) : env.ASSETS.fetch(new Request(new URL('/calendar/' + p, req.url)));
+  return p.startsWith('m/') ? serveMedia(env, p.slice(2)) : env.ASSETS.fetch(new Request(new URL('/calendar/' + p, req.url)));
 }
-async function serveR2(env, key) {
-  const o = await env.MEDIA.get(key); if (!o) return err(404, 'Not found');
-  const h = new Headers(); o.writeHttpMetadata(h); h.set('cache-control', 'private, max-age=86400'); h.set('etag', o.httpEtag);
-  return new Response(o.body, { headers: h });
+// Uploads live in the database itself (no separate storage service needed),
+// split into parts because one database row holds at most 2 MB.
+const PART = 1900000, MAX_UPLOAD = 50 * 1024 * 1024;
+async function putMedia(env, key, type, buf) {
+  const bytes = new Uint8Array(buf), stmts = [];
+  for (let i = 0, n = 0; i < bytes.length || n === 0; i += PART, n++) stmts.push(env.DB.prepare('INSERT INTO media (key, part, type, size, data) VALUES (?,?,?,?,?)').bind(key, n, type, bytes.length, bytes.slice(i, i + PART)));
+  for (let i = 0; i < stmts.length; i += 10) await env.DB.batch(stmts.slice(i, i + 10));
+}
+async function serveMedia(env, key) {
+  const { results } = await env.DB.prepare('SELECT part, type, data FROM media WHERE key=? ORDER BY part').bind(key).all();
+  if (!results.length) return err(404, 'Not found');
+  const parts = results.map(r => new Uint8Array(r.data)), size = parts.reduce((a, b) => a + b.length, 0), out = new Uint8Array(size);
+  let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+  return new Response(out, { headers: { 'content-type': results[0].type || 'application/octet-stream', 'cache-control': 'private, max-age=86400', 'content-length': String(size) } });
 }
 
 /* ---------- Buffer ---------- */
@@ -222,7 +233,7 @@ export default {
       return env.ASSETS.fetch(req);
     }
     try {
-      if (path.startsWith('/m/') && req.method === 'GET') return serveR2(env, path.slice(3));
+      if (path.startsWith('/m/') && req.method === 'GET') return serveMedia(env, path.slice(3));
       if (path === '/api/me') return json(me);
       if (path === '/api/docs' && req.method === 'GET') {
         const since = Number(url.searchParams.get('since') || 0);
@@ -237,7 +248,9 @@ export default {
         const type = req.headers.get('content-type') || 'application/octet-stream';
         const ext = ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'video/quicktime': '.mov' })[type] || '';
         const key = hex(crypto.getRandomValues(new Uint8Array(16))) + ext;
-        await env.MEDIA.put(key, req.body, { httpMetadata: { contentType: type } });
+        const buf = await req.arrayBuffer();
+        if (buf.byteLength > MAX_UPLOAD) return err(413, 'That file is over 50 MB. Export a smaller version and try again.');
+        await putMedia(env, key, type, buf);
         return json({ id: key, url: '/calendar/m/' + key, contentType: type });
       }
       if (path === '/api/buffer' && req.method === 'POST') {
