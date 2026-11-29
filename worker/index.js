@@ -7,16 +7,7 @@
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-import SEED_CLIENTS from './seed-clients.json';
-/* One-time import of the studio's clients (profiles, brand, starter templates).
-   Adds only what doesn't exist yet, so nothing you've edited is ever overwritten. */
-async function seedOnce(env) {
-  if (await env.DB.prepare("SELECT 1 FROM docs WHERE path='settings/seed-clients-v1'").first()) return;
-  const t = now();
-  const stmts = SEED_CLIENTS.map(r => env.DB.prepare('INSERT INTO docs (path,col,client_id,data,updated,deleted) VALUES (?,?,?,?,?,0) ON CONFLICT(path) DO NOTHING').bind(r.path, r.col, r.client_id, JSON.stringify(r.data), t));
-  stmts.push(env.DB.prepare("INSERT INTO docs (path,col,client_id,data,updated,deleted) VALUES ('settings/seed-clients-v1','settings',NULL,?,?,0) ON CONFLICT(path) DO NOTHING").bind(JSON.stringify({ at: new Date(t).toISOString(), rows: SEED_CLIENTS.length }), t));
-  await env.DB.batch(stmts);
-}
+
 const lc = s => String(s || '').trim().toLowerCase();
 
 /* ---------- database ---------- */
@@ -474,7 +465,6 @@ export default {
     }
     try {
       if (path.startsWith('/m/') && req.method === 'GET') return serveMedia(env, path.slice(3));
-      if (me.designer) await seedOnce(env).catch(e => console.log('seed failed', e.message));
       if (path === '/api/me') { // aud: which Access application this sign-in came through (for pinning ACCESS_AUD)
         const tok = req.headers.get('cf-access-jwt-assertion') || ''; let aud = null;
         try { aud = JSON.parse(new TextDecoder().decode(b64u(tok.split('.')[1]))).aud; } catch (e) {}
