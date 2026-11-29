@@ -455,12 +455,11 @@ export default {
     const me = await whoami(req, env);
     if (!me) return new Response('Sign in to use the calendar.', { status: 401 });
     if (path === '/signin') { // after signing in through the calendar, go back where you were headed
-      const to = url.searchParams.get('to') || '/calendar/';
+      const to = url.searchParams.get('to') || (me.designer ? '/calendar/' : '/calendar/home.html'); // clients land on their dashboard
       return Response.redirect(url.origin + (/^\/(?!\/)/.test(to) ? to : '/calendar/'), 302);
     }
     if (!path.startsWith('/api/') && !path.startsWith('/m/')) {
       if (!me.designer && !me.clientId) return new Response(`You're signed in as ${me.email}, but this calendar hasn't been shared with that address yet. Ask your designer to add it.`, { status: 403 });
-      if (!me.designer && path === '/') return Response.redirect(url.origin + '/calendar/home.html', 302); // clients land on their dashboard
       return me.designer ? withBar(req, env, await env.ASSETS.fetch(req)) : env.ASSETS.fetch(req);
     }
     try {

@@ -3,18 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Your dashboard · Crescent Butterfly</title>
+<title>Your dashboard</title>
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="mark.png">
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#fff,#17111a);--panel:light-dark(#faf7f8,#211823);--line:light-dark(#ece4e7,#3a2d3a);
---ink:light-dark(#2b1b26,#f4ecef);--mute:light-dark(#7d6b74,#b9a7b0);--rose:light-dark(#e2505f,#f06b7a);
---rose2:light-dark(#fde6ec,#3a2430);--ok:light-dark(#1f7a4d,#6fd39f);--ok2:light-dark(#e3f5ec,#18352a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--panel:light-dark(#f6f6f5,#1c1c1c);--line:light-dark(#e6e6e4,#2e2e2e);
+--ink:light-dark(#161616,#f2f2f2);--mute:light-dark(#6b6b6b,#a3a3a3);--accent:#1a1a1a;--rose:var(--accent);--rose2:light-dark(#efefef,#262626);--ok:light-dark(#1f7a4d,#6fd39f);--ok2:light-dark(#e8f3ec,#18302a)}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif}
 a{color:inherit}
 button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 16px;min-height:40px;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
 .pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
@@ -22,27 +20,27 @@ button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,.btn:focus-visible,select:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 header{display:flex;align-items:center;gap:14px;padding:14px clamp(16px,4vw,40px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
-header .mk{width:34px;height:34px}
+header .mk{height:34px;width:auto;max-width:140px;object-fit:contain}.hubname{font-weight:700;font-size:16px}header .mk:not([hidden])+.hubname{display:none}
 header nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 header nav a{font-weight:600;font-size:14px;padding:7px 12px;border-radius:999px;text-decoration:none}
-header nav a[aria-current]{background:var(--rose2)}
+header nav a[aria-current]{background:var(--rose2);box-shadow:inset 0 -2px 0 var(--accent)}
 .preview{background:var(--ink);color:var(--bg);padding:8px clamp(16px,4vw,40px);font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .preview select{font:inherit;border-radius:8px;padding:4px 8px}
 main{max-width:1120px;margin:0 auto;padding:28px clamp(16px,4vw,40px) 80px}
 .hello{display:flex;align-items:center;gap:18px;margin-bottom:26px}
 .hello img{width:72px;height:72px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--panel)}
-h1{font:400 clamp(28px,4vw,40px)/1.1 "Young Serif",Georgia,serif;margin:0}
-h2{font:600 19px/1.3 Figtree,sans-serif;margin:0 0 12px}
+h1{font:650 clamp(26px,3.6vw,36px)/1.15 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+h2{font:600 19px/1.3 Inter,system-ui,sans-serif;margin:0 0 12px}
 .sub{color:var(--mute);margin:4px 0 0}
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;min-width:0}
 .s12{grid-column:span 12}.s8{grid-column:span 8}.s6{grid-column:span 6}.s4{grid-column:span 4}.s3{grid-column:span 3}
 @media(max-width:860px){.s8,.s6,.s4{grid-column:span 12}.s3{grid-column:span 6}}
-.tile b{display:block;font:400 34px/1.1 "Young Serif",Georgia,serif}
+.tile b{display:block;font:650 32px/1.1 Inter,system-ui,sans-serif;letter-spacing:-.02em}
 .tile span{color:var(--mute);font-size:14px}
 .steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .steps li{display:flex;gap:14px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px}
-.steps .n{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--rose2);color:var(--rose)}
+.steps .n{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--panel);border:1px solid var(--line);color:var(--ink)}
 .steps li.done .n{background:var(--ok2);color:var(--ok)}
 .steps .t{flex:1;min-width:0}.steps .t b{display:block}.steps .t small{color:var(--mute)}
 .bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:4px 0 16px}.bar i{display:block;height:100%;background:var(--rose);border-radius:8px}
@@ -52,7 +50,7 @@ h2{font:600 19px/1.3 Figtree,sans-serif;margin:0 0 12px}
 .post img,.post .ph{flex:none;width:56px;height:56px;border-radius:10px;object-fit:cover;background:var(--rose2)}
 .post .t{flex:1;min-width:0}.post .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .post .t small{color:var(--mute)}
-.pill{font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--rose2);color:var(--rose);white-space:nowrap}
+.pill{font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--rose2);color:var(--ink);white-space:nowrap}
 .pill.ok{background:var(--ok2);color:var(--ok)}
 .empty{color:var(--mute);padding:8px 0}
 .pw{display:grid;gap:0;background:var(--bg);border:1px solid var(--line);border-radius:14px;min-width:0}.pw .post{border:0}.pw .cb-save{padding:0 10px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pw .cb-save button{min-height:34px;padding:5px 12px;font-size:13.5px}.cb-save-msg{font-size:13px;color:var(--mute)}
@@ -66,7 +64,7 @@ h2{font:600 19px/1.3 Figtree,sans-serif;margin:0 0 12px}
 .ig img{width:100%;height:100%;object-fit:cover}
 .ig span{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;border-radius:999px;padding:2px 8px}
 .hub{display:grid;gap:6px;text-decoration:none;transition:transform .15s}.hub:hover{transform:translateY(-2px)}.hub b{font-size:17px}.hub span:last-child{color:var(--mute);font-size:14px}
-.hub .hi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--rose2);color:var(--rose);font-size:20px;font-weight:700}
+.hub .hi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-size:20px;font-weight:700}
 .drop2{display:grid;gap:4px;place-items:center;text-align:center;border:2px dashed var(--line);border-radius:16px;padding:26px;cursor:pointer;background:var(--bg)}
 #sn{font:inherit;color:var(--ink);background:var(--bg);width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;z-index:20;max-width:90vw}
@@ -79,7 +77,7 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(-
 </head>
 <body>
 <header>
-  <img class="mk" src="mark.png" alt="Crescent Butterfly">
+  <img class="mk" alt="" hidden><b class="hubname"></b>
   <nav aria-label="Main">
     <a href="home.html" aria-current="page" id="navHome">Dashboard</a>
     <a href="make.html" id="navMake">Make a post</a>
@@ -95,7 +93,7 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(-
 </div>
 <main id="main"><p class="empty">Loading your dashboard…</p></main>
 
-<script src="save.js"></script>
+<script src="save.js"></script><script src="hub.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -106,12 +104,12 @@ const when=d=>new Date(d).toLocaleString(undefined,{weekday:'short',month:'short
 function left(d){const ms=new Date(d)-Date.now();if(ms<=0)return 'going out now';const h=Math.floor(ms/36e5),dd=Math.floor(h/24);return dd?`in ${dd}d ${h%24}h`:h?`in ${h}h ${Math.floor(ms/6e4)%60}m`:`in ${Math.max(1,Math.floor(ms/6e4))}m`}
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),5000)}
 const ME_Q=new URLSearchParams(location.search);
-let me,clients=[],posts=[],inbox=[],cid;
+let me,clients=[],posts=[],inbox=[],brands={},cid;
 
 async function boot(){
   try{me=await api('api/me')}catch(e){$('#main').innerHTML=`<p class="empty">${esc(e.message)} — <a href="signin?to=/calendar/home.html">sign in</a>.</p>`;return}
   const d=await api('api/docs?since=0');
-  for(const r of d.docs){if(!r.data)continue;const [col]=r.path.split('/');if(col==='clients')clients.push(r.data);if(col==='posts')posts.push(r.data);if(col==='inbox')inbox.push(r.data)}
+  for(const r of d.docs){if(!r.data)continue;const [col]=r.path.split('/');if(col==='clients')clients.push(r.data);if(col==='posts')posts.push(r.data);if(col==='inbox')inbox.push(r.data);if(col==='brand')brands[r.path.split('/')[1]]=r.data}
   clients.sort((a,b)=>String(a.client).localeCompare(b.client));
   cid=me.designer?(ME_Q.get('client')||(clients[0]||{}).id):me.clientId;
   if(me.designer){$('#pv').hidden=false;$('#pvSel').innerHTML=clients.map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc(c.client)}</option>`).join('');
@@ -126,7 +124,7 @@ async function boot(){
 async function render(){
   const c=clients.find(x=>x.id===cid);
   if(!c){$('#main').innerHTML='<p class="empty">No client found.</p>';return}
-  document.title=c.client+' · Dashboard';
+  document.title='Dashboard';cbApplyHub(brands[cid],c);
   const mine=posts.filter(p=>p.clientId===cid);const sent=inbox.filter(x=>x.clientId===cid).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   const due=p=>p.dueAt||p.date;
   const review=mine.filter(p=>p.status==='For review');
@@ -170,7 +168,7 @@ async function render(){
         ${conn.available?`<a class="btn rose" href="api/connect/meta/start?client=${encodeURIComponent(cid)}">Connect Instagram &amp; Facebook</a>`:`<button class="rose" disabled aria-describedby="soon">Connect Instagram &amp; Facebook</button><p id="soon" class="sub">Almost ready — your designer is finishing the connection setup.</p>`}
         <p class="sub" style="font-size:14px">You’ll need an Instagram <b>Business or Creator</b> account linked to a Facebook Page.</p>`}
       <div class="lock"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      <div>You sign in on Facebook’s own page — your password never comes here, and your designer never sees it. Facebook gives this dashboard a key that can only post and read insights, stored locked on the server. Disconnect here any time, or remove “Crescent Butterfly” under Business Integrations in your Facebook settings. <a href="/privacy.html">Privacy policy</a></div></div>
+      <div>You sign in on Facebook’s own page — your password never comes here, and your designer never sees it. Facebook gives this dashboard a key that can only post and read insights, stored locked on the server. Disconnect here any time, or remove the app under Business Integrations in your Facebook settings. <a href="/privacy.html">Privacy policy</a></div></div>
     </section>
     <section class="card s12" id="send"><h2>Send us files</h2>
       <p style="margin-top:0">Share anything for upcoming posts — videos and footage, new product photos, or new wording. It goes straight to your designer.</p>

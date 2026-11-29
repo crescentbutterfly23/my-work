@@ -3,28 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Make a post · Crescent Butterfly</title>
+<title>Make a post</title>
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="mark.png">
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#17111a);--panel:light-dark(#faf7f8,#211823);--line:light-dark(#ece4e7,#3a2d3a);
---ink:light-dark(#2b1b26,#f4ecef);--mute:light-dark(#7d6b74,#b9a7b0);--rose:light-dark(#e2505f,#f06b7a);--rose2:light-dark(#fde6ec,#3a2430);--ok:light-dark(#1f7a4d,#6fd39f)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--panel:light-dark(#f6f6f5,#1c1c1c);--line:light-dark(#e6e6e4,#2e2e2e);
+--ink:light-dark(#161616,#f2f2f2);--mute:light-dark(#6b6b6b,#a3a3a3);--accent:#1a1a1a;--rose:var(--accent);--rose2:light-dark(#efefef,#262626);--ok:light-dark(#1f7a4d,#6fd39f);--ok2:light-dark(#e8f3ec,#18302a)}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif}
 a{color:inherit}
 button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 16px;min-height:42px;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
 button:disabled{opacity:.45;cursor:not-allowed}
 .pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}.rose{background:var(--rose);border-color:var(--rose);color:#fff;font-weight:600}
 :focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 header{display:flex;align-items:center;gap:14px;padding:12px clamp(14px,4vw,40px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
-header .mk{width:34px;height:34px}header nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+header .mk{height:34px;width:auto;max-width:140px;object-fit:contain}.hubname{font-weight:700;font-size:16px}header .mk:not([hidden])+.hubname{display:none}header nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
 header nav a{font-weight:600;font-size:14px;padding:7px 12px;border-radius:999px;text-decoration:none}header nav a[aria-current]{background:var(--rose2)}
 .preview{background:var(--ink);color:var(--bg);padding:8px clamp(14px,4vw,40px);font-size:14px}
 main{max-width:1120px;margin:0 auto;padding:24px clamp(14px,4vw,40px) 80px}
-h1{font:400 clamp(28px,4vw,38px)/1.1 "Young Serif",Georgia,serif;margin:0 0 6px}
-h2{font:600 18px/1.3 Figtree,sans-serif;margin:0 0 12px}
+h1{font:650 clamp(26px,3.6vw,34px)/1.15 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+h2{font:600 18px/1.3 Inter,system-ui,sans-serif;margin:0 0 12px}
 .sub{color:var(--mute);margin:0 0 20px}
 .tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-bottom:26px}
 .tpl{display:grid;gap:8px;padding:10px;border-radius:16px;text-align:left;border:2px solid var(--line);background:var(--panel)}
@@ -51,13 +51,13 @@ textarea{min-height:96px;resize:vertical}
 </head>
 <body>
 <header>
-  <img class="mk" src="mark.png" alt="Crescent Butterfly">
+  <img class="mk" alt="" hidden><b class="hubname"></b>
   <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" aria-current="page" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand">Brand guide</a><a href="/cdn-cgi/access/logout">Sign out</a></nav>
 </header>
 <div class="preview" id="pv" hidden>Previewing the template builder as this client sees it. Anything you post here is marked as made by the client.</div>
 <main id="main"><p class="sub">Loading…</p></main>
 
-<script src="templates.js"></script>
+<script src="templates.js"></script><script src="hub.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -75,6 +75,7 @@ async function boot(){
   for(const r of d.docs){if(!r.data)continue;if(r.path==='clients/'+cid)client=r.data;if(r.path==='brand/'+cid)brand=r.data;if(r.path.startsWith('tmpl/')&&r.data.clientId===cid&&r.data.on!==false&&(r.data.bg||(r.data.boxes||[]).length))customs.push(r.data)}
   if(!client){$('#main').innerHTML='<p>No client picked.</p>';return}
   brand=brand||{colors:[],fonts:[],logo:client.avatar,templates:TPL_LIST.map(t=>t.id)};
+  cbApplyHub(brand,client);
   try{conn=(await api('api/connections/'+encodeURIComponent(cid))).meta}catch(e){conn={}}
   await cbLoadBrandFonts(brand);logoImg=await loadImg(brand.logo||client.avatar);
   for(const t of customs)t.bgImg=await loadImg(t.bg);
