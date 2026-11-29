@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Templates · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script>if (/github\.io$/.test(location.hostname)) location.replace("https://my-work.crescentbutterfly23.workers.dev/desk/templates.html");</script>
+<style>
+:root{--paper:#f4ece2;--paper-2:#e9dccb;--ink:#14100f;--ink-2:#6b5f57;--blush:#f9c4d6;--crimson:#ba132f;--maroon:#1a0f12;--line:rgba(20,16,15,.18)}
+*{margin:0;padding:0;box-sizing:border-box}[hidden]{display:none!important}
+body{font-family:Inter,"Segoe UI",sans-serif;background:var(--paper);color:var(--maroon);line-height:1.5;min-height:100vh}
+h1,h2{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;letter-spacing:-.03em;line-height:.95;text-transform:uppercase;color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1320px;margin:0 auto;padding:26px clamp(14px,3vw,36px) 80px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.top h1{font-size:clamp(38px,5.5vw,64px)}.top p{color:var(--ink-2);margin-top:8px;max-width:640px}
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:"Space Mono",monospace;font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;text-decoration:none;padding:10px 14px;background:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);cursor:pointer;color:var(--ink)}
+.btn:hover{transform:translate(-1px,-1px)}.btn.hot{background:var(--crimson);color:#fff}.btn.sm{padding:6px 9px;font-size:11px;box-shadow:2px 2px 0 var(--ink);border-width:2px}
+.btn.del{color:var(--crimson);border-color:var(--crimson);box-shadow:2px 2px 0 var(--crimson)}
+:focus-visible{outline:3px solid var(--crimson);outline-offset:2px}
+select,input[type=text],input[type=number],textarea{background:#fff;border:2px solid var(--ink);padding:8px 10px;width:100%;min-width:0}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.bar select{width:auto}
+.tlist{display:flex;gap:12px;overflow-x:auto;padding:4px 4px 12px;margin-bottom:12px}
+.tc{flex:none;width:150px;background:#fff;border:3px solid var(--ink);padding:6px;cursor:pointer;text-align:left;box-shadow:3px 3px 0 var(--ink)}
+.tc[aria-current=true]{background:var(--blush)}.tc canvas{width:100%;display:block;border:1px solid var(--line)}.tc b{display:block;font-size:13px;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tc small{font-size:11px;color:var(--ink-2)}
+.tc.new{display:grid;place-items:center;min-height:200px;font-family:"Space Mono";font-weight:700;font-size:12px;text-transform:uppercase}
+.ed{display:grid;grid-template-columns:260px minmax(0,1fr) 300px;gap:18px;align-items:start}
+@media(max-width:1100px){.ed{grid-template-columns:minmax(0,1fr) 300px}.ed .side{grid-column:1/-1}}
+@media(max-width:760px){.ed{grid-template-columns:minmax(0,1fr)}}
+.pane{background:#fff;border:3px solid var(--ink);padding:14px;display:grid;gap:10px}
+.pane h2{font-size:18px}
+.pane label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.chk{display:flex!important;grid-template-columns:none!important;gap:8px!important;align-items:center;font-weight:500!important}.chk input{width:18px;height:18px}
+.note{font-size:12.5px;color:var(--ink-2);font-weight:400}
+.stagewrap{background:var(--paper-2);border:3px solid var(--ink);padding:14px;display:grid;place-items:center;position:sticky;top:64px}
+.stage{position:relative;width:100%;max-width:560px;touch-action:none;user-select:none}
+.stage canvas{width:100%;display:block;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.bx{position:absolute;border:2px dashed rgba(186,19,47,.75);cursor:move}
+.bx.sel{border:2px solid var(--crimson);background:rgba(186,19,47,.06)}
+.bx .tag{position:absolute;left:-2px;top:-22px;background:var(--crimson);color:#fff;font:700 10.5px "Space Mono";padding:2px 6px;white-space:nowrap;text-transform:uppercase}
+.bx .h{position:absolute;right:-8px;bottom:-8px;width:16px;height:16px;background:#fff;border:2px solid var(--crimson);cursor:nwse-resize}
+.sw{display:flex;gap:6px;flex-wrap:wrap}.sw button{width:28px;height:28px;border:2px solid var(--ink);cursor:pointer}
+.layers{display:grid;gap:6px}.layers button{text-align:left;background:var(--paper);border:2px solid var(--ink);padding:6px 8px;cursor:pointer;font-size:13px}.layers button[aria-current=true]{background:var(--blush)}
+.typo{background:#1d1e22;color:#e9e9ec;border-radius:12px;padding:14px;display:grid;gap:10px}
+.typo h3{font:700 12px "Space Mono";letter-spacing:.12em;text-transform:uppercase;color:#9a9aa2}
+.typo label{color:#9a9aa2;font-weight:500}
+.typo select,.typo input[type=text],.typo input[type=number]{background:#121316;color:#e9e9ec;border:1px solid #33343a;border-radius:8px;padding:8px 10px}
+.typo .ico{display:flex;align-items:center;gap:8px;background:#121316;border:1px solid #33343a;border-radius:8px;padding:0 10px}.typo .ico>span{color:#9a9aa2;font-size:12px;flex:none}.typo .ico select,.typo .ico input{border:0;padding:8px 0;background:transparent}
+.typo .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.typo hr{border:0;border-top:1px solid #33343a}
+.typo .kv{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#9a9aa2;font-size:13.5px}
+.seg{display:flex;background:#121316;border:1px solid #33343a;border-radius:8px;overflow:hidden}.seg button{flex:1;min-width:30px;height:32px;background:transparent;border:0;color:#cfcfd6;cursor:pointer;display:grid;place-items:center;font-size:13px}
+.seg button[aria-pressed=true]{background:#33343a;color:#fff}.seg svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.hexin{display:flex;align-items:center;gap:6px;background:#121316;border:1px solid #33343a;border-radius:8px;padding:4px 8px}.hexin input[type=color]{width:26px;height:22px;border:0;padding:0;background:none}.hexin input[type=text]{border:0;width:84px;padding:4px;font-family:"Space Mono"}
+.typo .sw button{width:24px;height:24px;border:1px solid #33343a;border-radius:6px}
+.st{font-family:"Space Mono";font-size:12px;font-weight:700}
+.empty{padding:40px;text-align:center;color:var(--ink-2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>Templates</h1><p>Make the templates your clients fill in. Design the background anywhere — Figma, Illustrator, Canva — export it as SVG, PNG or JPG, and set what they’re allowed to change.</p></div>
+    <a class="btn" href="clients.html">← Clients</a></div>
+  <div class="bar"><label for="cl" class="st">Client</label><select id="cl"></select><span class="note" id="cnote"></span></div>
+  <div class="tlist" id="tl"></div>
+  <div id="ed"></div>
+</div>
+<input type="file" id="bgf" accept="image/svg+xml,image/png,image/jpeg,image/webp" hidden />
+<script src="../calendar/templates.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const API = "../calendar/api/";
+const api = async (p, o) => { const r = await fetch(API + p, o); if (!r.ok) { let m = ""; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || "Error " + r.status); } return r.json(); };
+const loadImg = (src) => new Promise((r) => { if (!src) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+const SIZES = [["1080x1350", "Portrait post · 1080×1350"], ["1080x1080", "Square post · 1080×1080"], ["1080x1920", "Story / reel cover · 1080×1920"], ["1200x630", "Facebook / LinkedIn link · 1200×630"]];
+let clients = {}, brands = {}, tmpls = {}, cid = "", T = null, sel = null, logoImg = null, dirty = false;
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+async function load() {
+  const { docs } = await api("docs?since=0");
+  for (const d of docs) { if (!d.data) continue; const [col, id] = d.path.split("/");
+    if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "tmpl") tmpls[id] = d.data; }
+  const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
+  cid = new URLSearchParams(location.search).get("client") || ids[0] || "";
+  $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
+  $("#cl").onchange = (e) => { if (dirty && !confirm("Leave without saving?")) { e.target.value = cid; return; } cid = e.target.value; T = null; dirty = false; history.replaceState(null, "", "?client=" + encodeURIComponent(cid)); openClient(); };
+  openClient();
+}
+const brand = () => brands[cid] || { colors: [], fonts: [] };
+async function openClient() {
+  const b = brand(); $("#cnote").textContent = (b.colors || []).length ? "" : "Tip: add this client’s colors, fonts and logo on the Clients page first.";
+  await cbLoadBrandFonts(b); logoImg = await loadImg(b.logo || (clients[cid] || {}).avatar);
+  for (const t of Object.values(tmpls)) if (t.bg && !t.bgImg) t.bgImg = await loadImg(t.bg);
+  paintList(); const first = Object.values(tmpls).find((t) => t.clientId === cid); if (!T) T = first ? clone(first) : null; paintEd();
+}
+const clone = (t) => { const c = JSON.parse(JSON.stringify({ ...t, bgImg: undefined })); c.bgImg = t.bgImg; return c; };
+function paintList() {
+  const mine = Object.values(tmpls).filter((t) => t.clientId === cid);
+  $("#tl").innerHTML = mine.map((t) => `<button class="tc" data-id="${esc(t.id)}" aria-current="${T && T.id === t.id}"><canvas></canvas><b>${esc(t.name || "Untitled")}</b><small>${t.on === false ? "Hidden from client" : "Client can use"}</small></button>`).join("") + `<button class="tc new" id="newT">+ New template</button>`;
+  $("#tl").querySelectorAll(".tc[data-id]").forEach((b) => { const t = tmpls[b.dataset.id]; cbRenderCustom(b.querySelector("canvas"), { ...t, preview: 1 }, brand(), {}, {}, logoImg);
+    b.onclick = () => { if (dirty && !confirm("Leave without saving?")) return; T = clone(t); sel = null; dirty = false; paintList(); paintEd(); }; });
+  $("#newT").onclick = () => { if (dirty && !confirm("Leave without saving?")) return;
+    const b = brand(), cs = (b.colors || []).map((c) => c.hex);
+    T = { id: "t" + Date.now().toString(36), clientId: cid, name: "New template", desc: "", w: 1080, h: 1350, fill: cs[0] || "#ffffff", bg: "", photoLayer: "under", on: true,
+      boxes: [{ id: uid(), type: "text", x: .08, y: .62, w: .84, h: .16, label: "Headline", ph: "Your headline here", max: 40, req: true, font: "head", size: 96, color: cs[1] || "#14100f", align: "left" },
+              { id: uid(), type: "logo", x: .62, y: .86, w: .3, h: .09, align: "right" }] };
+    sel = T.boxes[0].id; dirty = true; paintList(); paintEd(); };
+}
+function render() { const cv = $("#cv"); if (cv) cbRenderCustom(cv, { ...T, preview: 1 }, brand(), {}, {}, logoImg); paintBoxes(); }
+function paintEd() {
+  const ed = $("#ed");
+  if (!T) { ed.innerHTML = `<div class="pane empty">No templates for ${esc((clients[cid] || {}).client || "this client")} yet. Tap <b>+ New template</b>.</div>`; return; }
+  const b = brand(), cs = (b.colors || []).map((c) => c.hex);
+  ed.innerHTML = `<div class="ed">
+   <div class="pane side"><h2>Template</h2>
+    <label>Name <input type="text" id="t-name" value="${esc(T.name)}" maxlength="40" /></label>
+    <label>What it’s for <span class="note">Shown to the client</span><input type="text" id="t-desc" value="${esc(T.desc || "")}" maxlength="80" placeholder="New arrivals, with a photo" /></label>
+    <label>Size <select id="t-size">${SIZES.map(([v, n]) => `<option value="${v}"${v === T.w + "x" + T.h ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+    <label>Background design <span class="note">SVG keeps text editable; PNG/JPG work too</span></label>
+    <div class="row"><button class="btn sm" id="t-bg">${T.bg ? "Replace" : "Import"} design</button>${T.bg ? `<button class="btn sm del" id="t-bgx">Remove</button>` : ""}</div>
+    <label>Background color <span class="note">Shows behind and around the design</span></label>
+    <div class="sw">${cs.map((h) => `<button style="background:${esc(h)}" data-fill="${esc(h)}" aria-label="Use ${esc(h)}"></button>`).join("")}<input type="color" id="t-fill" value="${esc(/^#[0-9a-f]{6}$/i.test(T.fill) ? T.fill : "#ffffff")}" aria-label="Custom background color" style="width:40px;height:30px;padding:0;border:2px solid var(--ink)" /></div>
+    <label>Client photos sit <select id="t-layer"><option value="under"${T.photoLayer !== "over" ? " selected" : ""}>Behind the design (use a PNG/SVG with see-through spots)</option><option value="over"${T.photoLayer === "over" ? " selected" : ""}>On top of the design</option></select></label>
+    <label class="chk"><input type="checkbox" id="t-on"${T.on === false ? "" : " checked"} /> Client can use this template</label>
+    <h2 style="margin-top:6px">Layers</h2>
+    <div class="row"><button class="btn sm" data-add="text">+ Text</button><button class="btn sm" data-add="photo">+ Photo</button><button class="btn sm" data-add="logo">+ Logo</button></div>
+    <div class="layers" id="layers"></div>
+   </div>
+   <div class="stagewrap"><div class="stage" id="stage"><canvas id="cv"></canvas><div id="bxs"></div></div></div>
+   <div class="pane" id="props"></div>
+  </div>
+  <div class="row" style="margin-top:18px;justify-content:flex-end;flex:none"><span class="st" id="st" style="flex:1"></span>
+   <select id="dupTo" style="flex:0 1 220px"><option value="">Copy to another client…</option>${Object.keys(clients).filter((x) => x !== cid).map((x) => `<option value="${esc(x)}">${esc(clients[x].client)}</option>`).join("")}</select>
+   <button class="btn sm del" id="t-del" style="flex:none">Delete</button><a class="btn sm" style="flex:none" href="../calendar/make.html?client=${encodeURIComponent(cid)}" target="_blank" rel="noopener">See it as the client</a><button class="btn hot" id="t-save" style="flex:none">Save template</button></div>`;
+  const mark = () => { dirty = true; $("#st").textContent = "Unsaved changes"; };
+  $("#t-name").oninput = (e) => { T.name = e.target.value; mark(); };
+  $("#t-desc").oninput = (e) => { T.desc = e.target.value; mark(); };
+  $("#t-size").onchange = (e) => { const [w, h] = e.target.value.split("x").map(Number); T.w = w; T.h = h; mark(); render(); };
+  $("#t-fill").oninput = (e) => { T.fill = e.target.value; mark(); render(); };
+  ed.querySelectorAll("[data-fill]").forEach((x) => x.onclick = () => { T.fill = x.dataset.fill; mark(); render(); });
+  $("#t-layer").onchange = (e) => { T.photoLayer = e.target.value; mark(); render(); };
+  $("#t-on").onchange = (e) => { T.on = e.target.checked; mark(); };
+  $("#t-bg").onclick = () => $("#bgf").click();
+  const bx = $("#t-bgx"); if (bx) bx.onclick = () => { T.bg = ""; T.bgImg = null; mark(); paintEd(); };
+  ed.querySelectorAll("[data-add]").forEach((x) => x.onclick = () => {
+    const k = x.dataset.add, n = T.boxes.filter((q) => q.type === k).length + 1;
+    const box = k === "text" ? { id: uid(), type: "text", x: .1, y: .4, w: .8, h: .1, label: "Text " + n, ph: "Sample text", max: 40, font: "body", size: 54, color: cs[1] || "#14100f", align: "left" }
+      : k === "photo" ? { id: uid(), type: "photo", x: 0, y: 0, w: 1, h: .55, label: n > 1 ? "Photo " + n : "Photo", req: true } : { id: uid(), type: "logo", x: .35, y: .05, w: .3, h: .1, align: "center" };
+    T.boxes.push(box); sel = box.id; mark(); render(); paintProps(); });
+  $("#t-save").onclick = save; $("#t-del").onclick = del;
+  $("#dupTo").onchange = async (e) => { const to = e.target.value; if (!to) return; const c = { ...clone(T), id: "t" + Date.now().toString(36), clientId: to, bgImg: undefined };
+    try { await api("docs/tmpl/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(c) }); c.bgImg = T.bgImg; tmpls[c.id] = c; $("#st").textContent = "Copied to " + clients[to].client + " ✓ (fonts and colors stay as set here — adjust them there)"; } catch (x) { $("#st").textContent = x.message; } e.target.value = ""; };
+  render(); paintProps();
+}
+function paintBoxes() {
+  const st = $("#stage"); if (!st) return;
+  $("#bxs").innerHTML = T.boxes.map((b) => `<div class="bx${b.id === sel ? " sel" : ""}" data-b="${b.id}" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%"><span class="tag">${esc(b.type === "logo" ? "Logo" : b.label || b.type)}</span><span class="h" data-h></span></div>`).join("");
+  $("#layers").innerHTML = T.boxes.map((b) => `<button data-l="${b.id}" aria-current="${b.id === sel}">${b.type === "text" ? "T" : b.type === "photo" ? "▣" : "◎"} ${esc(b.type === "logo" ? "Logo" : b.label)}</button>`).join("");
+  $("#layers").querySelectorAll("[data-l]").forEach((x) => x.onclick = () => { sel = x.dataset.l; paintBoxes(); paintProps(); });
+}
+// drag to move, drag the corner to resize
+document.addEventListener("pointerdown", (e) => {
+  const el = e.target.closest(".bx"); if (!el) return; e.preventDefault();
+  const b = T.boxes.find((q) => q.id === el.dataset.b); sel = b.id; const st = $("#stage").getBoundingClientRect(), resize = !!e.target.closest("[data-h]");
+  const sx = e.clientX, sy = e.clientY, o = { ...b }; paintBoxes(); paintProps();
+  const mv = (ev) => { const dx = (ev.clientX - sx) / st.width, dy = (ev.clientY - sy) / st.height, cl = (v, a, z) => Math.min(z, Math.max(a, v));
+    if (resize) { b.w = cl(o.w + dx, .03, 1 - b.x); b.h = cl(o.h + dy, .02, 1 - b.y); } else { b.x = cl(o.x + dx, 0, 1 - b.w); b.y = cl(o.y + dy, 0, 1 - b.h); }
+    dirty = true; $("#st").textContent = "Unsaved changes"; render(); };
+  const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); };
+  addEventListener("pointermove", mv); addEventListener("pointerup", up);
+});
+function paintProps() {
+  const P = $("#props"), b = T.boxes.find((q) => q.id === sel);
+  if (!b) { P.innerHTML = `<h2>Layer</h2><p class="note">Tap a box on the design, or add one. Drag to move it, and drag its corner to resize.</p>`; return; }
+  const cs = (brand().colors || []).map((c) => c.hex), fonts = (brand().fonts || []).filter((f) => f.name);
+  const fontOpt = b.font === "head" || b.font === "body" ? b.font : "custom";
+  const seg = (k, opts, cur) => `<div class="seg" role="group" aria-label="${k}">${opts.map(([v, ic, n]) => `<button type="button" data-seg="${k}" data-v="${v}" aria-pressed="${String(cur) === String(v)}" title="${n}" aria-label="${n}">${ic}</button>`).join("")}</div>`;
+  const I = { l: "<svg viewBox='0 0 20 20'><path d='M3 5h14M3 9h9M3 13h14M3 17h9'/></svg>", c: "<svg viewBox='0 0 20 20'><path d='M3 5h14M6 9h8M3 13h14M6 17h8'/></svg>", r: "<svg viewBox='0 0 20 20'><path d='M3 5h14M8 9h9M3 13h14M8 17h9'/></svg>", j: "<svg viewBox='0 0 20 20'><path d='M3 5h14M3 9h14M3 13h14M3 17h14'/></svg>",
+    t: "<svg viewBox='0 0 20 20'><path d='M4 3h12M10 17V7M6 10l4-4 4 4'/></svg>", m: "<svg viewBox='0 0 20 20'><path d='M3 10h14M10 2v5M7 5l3 3 3-3M10 18v-5M7 15l3-3 3 3'/></svg>", bt: "<svg viewBox='0 0 20 20'><path d='M4 17h12M10 3v10M6 10l4 4 4-4'/></svg>",
+    aw: "<svg viewBox='0 0 20 20'><path d='M2 10h16M5 7l-3 3 3 3M15 7l3 3-3 3'/></svg>", ah: "<svg viewBox='0 0 20 20'><path d='M10 2v16M7 5l3-3 3 3M7 15l3 3 3-3'/></svg>", fx: "<svg viewBox='0 0 20 20'><rect x='4' y='4' width='12' height='12'/></svg>" };
+  const WEIGHTS = [[300, "Light"], [400, "Regular"], [500, "Medium"], [600, "Semibold"], [700, "Bold"], [800, "Extra bold"], [900, "Black"]];
+  const wt = +(b.weight || (b.font === "head" ? 700 : 400)), cs2 = b.case || (b.upper ? "upper" : "none");
+  P.innerHTML = b.type === "text" ? `<h2>Text field</h2>
+    <label>What the client sees <input type="text" data-p="label" value="${esc(b.label)}" maxlength="40" placeholder="Product name" /></label>
+    <label>Example text <textarea data-p="ph" rows="2" maxlength="400">${esc(b.ph || "")}</textarea></label>
+    <div class="row"><label>Max characters <input type="number" data-p="max" min="1" max="400" value="${b.max || 40}" /></label><label class="chk" style="margin-top:18px"><input type="checkbox" data-p="req"${b.req ? " checked" : ""} /> Required</label></div>
+    <label class="chk"><input type="checkbox" data-p="lines"${b.lines ? " checked" : ""} /> Let them add line breaks</label>
+    <div class="typo">
+     <h3>Typography</h3>
+     <label class="ico"><span aria-hidden="true">T</span><select data-p="font" aria-label="Font"><option value="head"${fontOpt === "head" ? " selected" : ""}>Brand headline${fonts[0] ? " · " + esc(fonts[0].name) : ""}</option><option value="body"${fontOpt === "body" ? " selected" : ""}>Brand body${fonts[1] ? " · " + esc(fonts[1].name) : ""}</option>${fonts.slice(2).map((f) => `<option value="${esc(f.name)}"${b.font === f.name ? " selected" : ""}>${esc(f.name)}</option>`).join("")}<option value="custom"${fontOpt === "custom" && !fonts.slice(2).some((f) => f.name === b.font) ? " selected" : ""}>Any Google font…</option></select></label>
+     ${fontOpt === "custom" && !fonts.slice(2).some((f) => f.name === b.font) ? `<input type="text" data-p="fontname" value="${esc(b.font)}" placeholder="Google font name, e.g. Archivo" aria-label="Google font name" />` : ""}
+     <div class="two"><select data-p="weight" aria-label="Weight">${WEIGHTS.map(([v, n]) => `<option value="${v}"${wt === v ? " selected" : ""}>${n}</option>`).join("")}</select><input type="number" data-p="size" min="8" max="600" value="${b.size || 60}" aria-label="Font size" title="Font size (px)" /></div>
+     <div class="two"><label>Line height<span class="ico"><span aria-hidden="true">↕</span><input type="number" data-p="lhPx" min="0" max="800" value="${b.lhPx || 0}" title="Line height in px. 0 = auto" /></span></label><label>Letter spacing<span class="ico"><span aria-hidden="true">|A|</span><input type="number" data-p="ls" min="-20" max="100" step=".5" value="${b.ls || 0}" title="Letter spacing in %" /><span aria-hidden="true">%</span></span></label></div>
+     <label>Alignment</label>
+     <div class="two">${seg("align", [["left", I.l, "Align left"], ["center", I.c, "Align center"], ["right", I.r, "Align right"], ["justify", I.j, "Justify"]], b.align || "left")}${seg("valign", [["top", I.t, "Top"], ["middle", I.m, "Middle"], ["bottom", I.bt, "Bottom"]], b.valign || "top")}</div>
+     <hr />
+     <div class="kv"><span>Decoration</span>${seg("deco", [["", "—", "None"], ["underline", "<u>U</u>", "Underline"], ["strike", "<s>S</s>", "Strikethrough"]], b.deco || "")}</div>
+     <div class="kv"><span>Case</span>${seg("case", [["none", "—", "As typed"], ["upper", "AG", "Uppercase"], ["lower", "ag", "Lowercase"], ["title", "Ag", "Title Case"]], cs2)}</div>
+     <div class="kv"><span>Resizing</span>${seg("resize", [["width", I.aw, "Auto width: one line, shrinks to fit"], ["height", I.ah, "Auto height: wraps and grows down"], ["fixed", I.fx, "Fixed box: shrinks text to fit"]], b.resize || "fixed")}</div>
+     <div class="kv"><span>Paragraph spacing</span><input type="number" data-p="para" min="0" max="400" value="${b.para || 0}" style="max-width:100px" aria-label="Paragraph spacing" /></div>
+     <div class="kv"><span>Colour</span><span class="hexin"><input type="color" data-p="color" value="${esc(/^#[0-9a-f]{6}$/i.test(b.color) ? b.color : "#000000")}" aria-label="Pick colour" /><input type="text" data-p="hex" value="${esc(b.color || "#000000")}" maxlength="7" aria-label="Hex colour" /></span></div>
+     ${cs.length ? `<div class="sw" aria-label="Brand colours">${cs.map((h) => `<button style="background:${esc(h)}" data-col="${esc(h)}" aria-label="Use ${esc(h)}" title="${esc(h)}"></button>`).join("")}</div>` : ""}
+     <div class="kv"><span>Opacity</span><input type="range" data-p="opacity" min="0.1" max="1" step="0.05" value="${b.opacity != null ? b.opacity : 1}" aria-label="Opacity" style="max-width:150px" /></div>
+    </div>
+    <p class="note">Fixed and auto-width boxes shrink long text to fit, down to 40% of the size.</p>
+    <button class="btn sm del" id="rm">Remove field</button>`
+  : b.type === "photo" ? `<h2>Photo spot</h2>
+    <label>What the client sees <input type="text" data-p="label" value="${esc(b.label)}" maxlength="40" /></label>
+    <label class="chk"><input type="checkbox" data-p="req"${b.req ? " checked" : ""} /> Required</label>
+    <p class="note">Their photo fills this box and is cropped to fit. ${T.photoLayer !== "over" ? "It sits behind your design, so leave this area see-through in your PNG or SVG." : "It sits on top of your design."}</p>
+    <button class="btn sm del" id="rm">Remove photo spot</button>`
+  : `<h2>Logo</h2><p class="note">Uses the client’s main logo from their Clients page.</p>
+    <label>Align <select data-p="align">${["left", "center", "right"].map((v) => `<option${(b.align || "center") === v ? " selected" : ""}>${v}</option>`).join("")}</select></label>
+    <button class="btn sm del" id="rm">Remove logo</button>`;
+  const set = (k, v) => { b[k] = v; dirty = true; $("#st").textContent = "Unsaved changes"; };
+  P.querySelectorAll("[data-p]").forEach((i) => i.addEventListener(i.type === "checkbox" || i.tagName === "SELECT" ? "change" : "input", async () => {
+    let k = i.dataset.p, v = i.type === "checkbox" ? i.checked : i.type === "number" || i.type === "range" ? +i.value : i.value;
+    if (k === "font" && v === "custom") v = "Archivo";
+    if (k === "fontname") { k = "font"; v = v.trim(); if (!v) return; }
+    if (k === "hex") { if (!/^#[0-9a-f]{6}$/i.test(v)) return; k = "color"; }
+    if (k === "weight") v = +v; set(k, v); if (k === "upper") delete b.upper;
+    if (k === "font" && v !== "head" && v !== "body") await cbLoadBrandFonts({ fonts: [{ name: v }] });
+    render(); if ((i.tagName === "SELECT" && k === "font") || i.dataset.p === "color" || i.dataset.p === "hex") { const h = P.querySelector('[data-p="hex"]'), c = P.querySelector('[data-p="color"]'); if (h && i.dataset.p !== "hex") h.value = b.color; if (c && i.dataset.p === "hex") c.value = b.color; if (i.tagName === "SELECT") paintProps(); } if (k === "label") paintBoxes(); }));
+  P.querySelectorAll("[data-col]").forEach((x) => x.onclick = () => { set("color", x.dataset.col); render(); paintProps(); });
+  P.querySelectorAll("[data-seg]").forEach((x) => x.onclick = () => { set(x.dataset.seg, x.dataset.v); if (x.dataset.seg === "case") delete b.upper; render(); paintProps(); });
+  $("#rm").onclick = () => { T.boxes = T.boxes.filter((q) => q !== b); sel = null; dirty = true; render(); paintProps(); };
+}
+/* Import: an SVG's text layers become editable fields; everything else is the background. */
+$("#bgf").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return; $("#st").textContent = "Importing…";
+  try {
+    let blob = f, type = f.type || "image/png", added = 0;
+    if (/svg/.test(type) || /\.svg$/i.test(f.name)) {
+      type = "image/svg+xml";
+      const doc = new DOMParser().parseFromString(await f.text(), "image/svg+xml"), svg = doc.documentElement;
+      if (svg.nodeName !== "svg") throw new Error("That file isn’t a readable SVG.");
+      doc.querySelectorAll("script,foreignObject").forEach((n) => n.remove());
+      doc.querySelectorAll("*").forEach((n) => [...n.attributes].forEach((a) => { if (/^on/i.test(a.name) || (/href$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) n.removeAttribute(a.name); }));
+      const vb = (svg.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number), vw = vb[2] || parseFloat(svg.getAttribute("width")) || 1080, vh = vb[3] || parseFloat(svg.getAttribute("height")) || 1350;
+      // match the closest size preset
+      const ratio = vw / vh, best = SIZES.map(([v]) => v.split("x").map(Number)).sort((a, b) => Math.abs(a[0] / a[1] - ratio) - Math.abs(b[0] / b[1] - ratio))[0]; T.w = best[0]; T.h = best[1];
+      // measure text layers in a hidden copy
+      const host = document.createElement("div"); host.style.cssText = `position:fixed;left:-99999px;top:0;width:${T.w}px;height:${T.h}px`;
+      const live = document.importNode(svg, true); live.setAttribute("width", T.w); live.setAttribute("height", T.h); live.setAttribute("preserveAspectRatio", "none"); host.append(live); document.body.append(host);
+      const R = live.getBoundingClientRect(), texts = [...live.querySelectorAll("text")], orig = [...svg.querySelectorAll("text")];
+      const cs = (brand().colors || []).map((c) => c.hex);
+      texts.forEach((t, n) => {
+        const txt = (t.textContent || "").replace(/\s+/g, " ").trim(); if (!txt) return;
+        const r = t.getBoundingClientRect(), s = getComputedStyle(t), fsz = parseFloat(s.fontSize) * (R.height / T.h) || 40;
+        const anchor = t.getAttribute("text-anchor") || s.textAnchor, fam = (s.fontFamily || "").split(",")[0].replace(/["']/g, "").trim();
+        const fill = t.getAttribute("fill") || s.fill || "#000"; const hex = /^rgb/.test(fill) ? "#" + fill.match(/\d+/g).slice(0, 3).map((v) => (+v).toString(16).padStart(2, "0")).join("") : fill;
+        const pad = .02;
+        T.boxes.push({ id: uid(), type: "text", x: Math.max(0, (r.left - R.left) / R.width - pad), y: Math.max(0, (r.top - R.top) / R.height - pad / 2), w: Math.min(1, r.width / R.width + pad * 2), h: Math.min(1, r.height / R.height + pad),
+          label: txt.split(" ").slice(0, 3).join(" ").slice(0, 30), ph: txt, max: Math.max(12, Math.round(txt.length * 1.4)), req: n === 0, font: fam && !/^(sans-serif|serif)$/i.test(fam) ? fam : (n === 0 ? "head" : "body"),
+          weight: +s.fontWeight >= 600 ? 700 : 400, size: Math.round(fsz), color: /^#[0-9a-f]{3,6}$/i.test(hex) ? hex : (cs[1] || "#000"), align: anchor === "middle" ? "center" : anchor === "end" ? "right" : "left" });
+        added++; orig[n] && orig[n].remove();
+      });
+      host.remove();
+      const fams = [...new Set(T.boxes.filter((b) => b.type === "text" && b.font !== "head" && b.font !== "body").map((b) => b.font))]; if (fams.length) await cbLoadBrandFonts({ fonts: fams.map((n) => ({ name: n })) });
+      blob = new Blob([new XMLSerializer().serializeToString(doc)], { type });
+    }
+    const up = await api("upload?name=" + encodeURIComponent(f.name), { method: "POST", headers: { "content-type": type }, body: blob });
+    T.bg = up.url; T.bgImg = await loadImg(up.url); dirty = true; paintEd();
+    $("#st").textContent = added ? `Imported ✓ — ${added} text layer${added > 1 ? "s" : ""} became fields. Check each one’s limits.` : "Imported ✓ — now add text boxes and a photo spot on top.";
+  } catch (x) { $("#st").textContent = "Couldn’t import: " + x.message; }
+};
+async function save() {
+  if (!T.bg && !T.boxes.length) { $("#st").textContent = "Add a design or a box first."; return; }
+  $("#st").textContent = "Saving…";
+  try { const out = { ...T }; delete out.bgImg; await api("docs/tmpl/" + T.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(out) });
+    tmpls[T.id] = clone(T); dirty = false; paintList(); $("#st").textContent = "Saved ✓ " + (T.on === false ? "(hidden from the client)" : "— it’s in their Make a post now."); }
+  catch (x) { $("#st").textContent = "Couldn’t save: " + x.message; }
+}
+async function del() {
+  if (!tmpls[T.id]) { T = null; dirty = false; paintEd(); return; }
+  if (!confirm("Delete this template? Posts already made with it stay.")) return;
+  await api("docs/tmpl/" + T.id, { method: "DELETE" }); delete tmpls[T.id]; T = null; dirty = false; openClient();
+}
+addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+load().catch((e) => { $("#ed").innerHTML = `<div class="pane empty">${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>

@@ -32,8 +32,10 @@
     "AUTO_POST": "off",
     // Instagram & Facebook direct posting — your Meta app (not secret). Secret: META_APP_SECRET
     "META_APP_ID": "",
-    "META_CONFIG_ID": ""
+    "META_CONFIG_ID": "",
+    // Google Drive backup of client uploads — your Google OAuth client (not secret). Secret: GOOGLE_CLIENT_SECRET
+    "GOOGLE_CLIENT_ID": ""
   }
   // Secrets — add in the Cloudflare dashboard, never in this public repo:
-  //   MEDIA_SECRET, GITHUB_TOKEN, META_APP_SECRET, BUFFER_TOKEN (optional)
+  //   MEDIA_SECRET, GITHUB_TOKEN, META_APP_SECRET, GOOGLE_CLIENT_SECRET, BUFFER_TOKEN (optional)
 }

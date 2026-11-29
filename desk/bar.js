@@ -11,6 +11,7 @@
     ["Portfolio", "/admin.html", (p) => /^\/(admin|project-edit)/.test(p)],
     ["Typography", "/assets/projects/typography-tool.html", (p) => p.includes("typography-tool")],
     ["Mold Box", "/assets/projects/mold-box-studio.html", (p) => p.includes("mold-box-studio")],
+    ["Templates", "/desk/templates.html", (p) => p.startsWith("/desk/templates")],
     ["Mockups", "/mockups/", (p) => p.startsWith("/mockups")],
     ["Brand kits", "/desk/#kits", (p) => /brand-kit|\/Website\//.test(p)],
   ];

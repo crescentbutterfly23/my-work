@@ -23,7 +23,7 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'clients' || col === 'insights' ? id : col === 'posts' || col === 'pnotes' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' ? id : col === 'posts' || col === 'pnotes' || col === 'inbox' || col === 'tmpl' ? String(d.clientId || '') : null;
 async function getDoc(env, path) { const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -65,7 +65,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['clients', 'cinfo', 'posts', 'pnotes', 'insights', 'settings']; // cinfo = private client notes & brand assets (designer only)
+const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'posts', 'pnotes', 'insights', 'settings']; // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 
@@ -74,12 +74,26 @@ async function write(env, me, path, body) {
   if (!COLS.includes(col) || !id || path.split('/').length !== 2) return err(400, 'Bad path');
   if (me.designer) return json({ updated: await putDoc(env, path, body) });
   if (!me.clientId) return err(403, 'Not linked to a client');
-  if (col === 'posts') { // clients may only approve / request changes / comment
+  if (col === 'posts') { // clients may only approve / request changes / comment — or make their own posts from templates
     const cur = await getDoc(env, path);
+    const own = (!cur && body && body.by === 'client') || (cur && cur.client_id === me.clientId && cur.data.by === 'client' && !Object.keys(cur.data.published || {}).length);
+    if (own) {
+      const c = await getDoc(env, 'clients/' + me.clientId);
+      const self = !(c && c.data.selfPost === false); // the designer can switch this off per client
+      const next = { ...body, id, clientId: me.clientId, by: 'client', madeBy: me.email, published: cur ? cur.data.published || {} : {}, feedback: Array.isArray(body.feedback) ? body.feedback.slice(-200) : [] };
+      if (!['Draft', 'For review', 'Approved', 'Changes requested'].includes(next.status)) next.status = 'Draft';
+      if (next.status === 'Approved' && !self) next.status = 'For review';
+      return json({ updated: await putDoc(env, path, next) });
+    }
     if (!cur || cur.client_id !== me.clientId) return err(403, 'Not your post');
     const next = { ...cur.data };
     if (CLIENT_STATUS.includes(body.status)) next.status = body.status;
     if (Array.isArray(body.feedback)) next.feedback = body.feedback.slice(-200).map(f => ({ ...f, byId: f.byId || me.email }));
+    return json({ updated: await putDoc(env, path, next) });
+  }
+  if (col === 'inbox') { // files & wording a client sends the studio — they can add, not change
+    if (await getDoc(env, path)) return err(403, 'Already sent');
+    const next = { kind: body.kind === 'note' ? 'note' : 'file', clientId: me.clientId, by: me.email, at: new Date().toISOString(), name: String(body.name || '').slice(0, 200), text: String(body.text || '').slice(0, 5000), url: String(body.url || '').slice(0, 300), drive: String(body.drive || '').slice(0, 300), type: String(body.type || '').slice(0, 100), size: Number(body.size) || 0 };
     return json({ updated: await putDoc(env, path, next) });
   }
   if (col === 'pnotes') {
@@ -121,7 +135,8 @@ async function serveMedia(env, key) {
   if (!results.length) return err(404, 'Not found');
   const parts = results.map(r => new Uint8Array(r.data)), size = parts.reduce((a, b) => a + b.length, 0), out = new Uint8Array(size);
   let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
-  return new Response(out, { headers: { 'content-type': results[0].type || 'application/octet-stream', 'cache-control': 'private, max-age=86400', 'content-length': String(size) } });
+  // uploads never run scripts, even an SVG opened on its own
+  return new Response(out, { headers: { 'content-type': results[0].type || 'application/octet-stream', 'cache-control': 'private, max-age=86400', 'content-length': String(size), 'content-security-policy': "default-src 'none'; img-src data: blob: 'self'; style-src 'unsafe-inline'; font-src data:; sandbox", 'x-content-type-options': 'nosniff' } });
 }
 
 /* ---------- Buffer ---------- */
@@ -287,6 +302,59 @@ async function metaStats(env, clientId) {
   return { account: acc, media: media.data || [] };
 }
 
+/* ---------- Google Drive backup (the studio's own Drive) ----------
+   Scope drive.file: the app can only see files and folders it created itself. */
+async function driveStart(env, me) {
+  if (!me.designer) return err(403, 'Designer only');
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return err(503, 'Google Drive isn’t set up yet (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).');
+  const q = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: env.PUBLIC_ORIGIN + '/calendar/api/drive/callback', response_type: 'code', access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true',
+    scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email', state: await signState(env, { e: me.email, exp: now() + 15 * 60e3 }) });
+  return Response.redirect('https://accounts.google.com/o/oauth2/v2/auth?' + q, 302);
+}
+async function driveCallback(env, me, url) {
+  const st = await readState(env, url.searchParams.get('state'));
+  const back = m => Response.redirect(env.PUBLIC_ORIGIN + '/desk/clients.html?drive=' + encodeURIComponent(m), 302);
+  if (!st || st.e !== me.email || !me.designer) return new Response('This link expired. Go back to Clients and try again.', { status: 400 });
+  if (url.searchParams.get('error')) return back('cancelled');
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ code: url.searchParams.get('code'), client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: env.PUBLIC_ORIGIN + '/calendar/api/drive/callback', grant_type: 'authorization_code' }) });
+  const t = await r.json(); if (!t.refresh_token) return back('error:' + (t.error_description || t.error || 'no refresh key'));
+  let email = ''; try { email = (await (await fetch('https://www.googleapis.com/oauth2/v2/userinfo', { headers: { authorization: 'Bearer ' + t.access_token } })).json()).email || ''; } catch (e) {}
+  await putConn(env, '_studio', 'gdrive', { at: new Date().toISOString(), email, folders: {} }, { refresh: t.refresh_token });
+  return back('connected');
+}
+async function driveToken(env, c) {
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: c.secret.refresh, grant_type: 'refresh_token' }) });
+  const t = await r.json(); if (!t.access_token) throw new Error(t.error_description || 'Google Drive refused the key'); return t.access_token;
+}
+async function driveFolder(tok, name, parent) {
+  const H = { authorization: 'Bearer ' + tok };
+  const q = `name='${name.replace(/'/g, "\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false and '${parent || 'root'}' in parents`;
+  const f = await (await fetch('https://www.googleapis.com/drive/v3/files?fields=files(id)&q=' + encodeURIComponent(q), { headers: H })).json();
+  if (f.files && f.files[0]) return f.files[0].id;
+  const c = await (await fetch('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', parents: [parent || 'root'] }) })).json();
+  if (!c.id) throw new Error('Couldn’t make Drive folder ' + name); return c.id;
+}
+async function driveFolderFor(env, c, tok, clientId, sub) {
+  const cl = await getDoc(env, 'clients/' + clientId), cname = ((cl && cl.data.client) || clientId).replace(/[\/\\]/g, '-');
+  const k = cname + '/' + sub; let folder = (c.info.folders || {})[k];
+  if (!folder) { const root = await driveFolder(tok, 'Crescent Butterfly'), all = await driveFolder(tok, 'Clients', root), one = await driveFolder(tok, cname, all); folder = await driveFolder(tok, sub, one); c.info.folders = { ...(c.info.folders || {}), [k]: folder }; await putConn(env, '_studio', 'gdrive', c.info, c.secret); }
+  return folder;
+}
+async function driveSession(env, clientId, sub, name, type, size, origin) {
+  const c = env.GOOGLE_CLIENT_ID && await getConn(env, '_studio', 'gdrive'); if (!c) throw new Error('drive-off');
+  const tok = await driveToken(env, c), folder = await driveFolderFor(env, c, tok, clientId, sub);
+  const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,webViewLink', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json', 'x-upload-content-type': type, ...(size ? { 'x-upload-content-length': String(size) } : {}), origin }, body: JSON.stringify({ name: new Date().toISOString().slice(0, 10) + ' ' + name, parents: [folder] }) });
+  const loc = r.headers.get('location'); if (!loc) throw new Error('Google Drive didn’t accept the upload (' + r.status + ')'); return { upload: loc };
+}
+async function driveBackup(env, clientId, sub, name, type, buf) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return;
+  const c = await getConn(env, '_studio', 'gdrive'); if (!c) return;
+  const tok = await driveToken(env, c), folder = await driveFolderFor(env, c, tok, clientId, sub);
+  const init = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json', 'x-upload-content-type': type }, body: JSON.stringify({ name: new Date().toISOString().slice(0, 10) + ' ' + name, parents: [folder] }) });
+  const loc = init.headers.get('location'); if (!loc) throw new Error('Drive upload didn’t start (' + init.status + ')');
+  const up = await fetch(loc, { method: 'PUT', headers: { 'content-type': type }, body: buf }); if (!up.ok) throw new Error('Drive upload failed (' + up.status + ')');
+}
+
 /* ---------- auto-posting (cron) ---------- */
 function metaFor(p, svc) {
   const vid = (p.media || []).some(m => m.kind === 'video'), one = (p.media || []).length === 1, st = p.fmt === 'story';
@@ -368,7 +436,7 @@ async function desk(req, env, url) {
 
 /* ---------- routes ---------- */
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/calendar') return Response.redirect(url.origin + '/calendar/' + url.search, 301);
     // Signed, unguessable image links Buffer fetches when posting. Outside /calendar
@@ -387,12 +455,11 @@ export default {
     const me = await whoami(req, env);
     if (!me) return new Response('Sign in to use the calendar.', { status: 401 });
     if (path === '/signin') { // after signing in through the calendar, go back where you were headed
-      const to = url.searchParams.get('to') || '/calendar/';
+      const to = url.searchParams.get('to') || (me.designer ? '/calendar/' : '/calendar/home.html'); // clients land on their dashboard
       return Response.redirect(url.origin + (/^\/(?!\/)/.test(to) ? to : '/calendar/'), 302);
     }
     if (!path.startsWith('/api/') && !path.startsWith('/m/')) {
       if (!me.designer && !me.clientId) return new Response(`You're signed in as ${me.email}, but this calendar hasn't been shared with that address yet. Ask your designer to add it.`, { status: 403 });
-      if (!me.designer && path === '/') return Response.redirect(url.origin + '/calendar/home.html', 302); // clients land on their dashboard
       return me.designer ? withBar(req, env, await env.ASSETS.fetch(req)) : env.ASSETS.fetch(req);
     }
     try {
@@ -410,14 +477,26 @@ export default {
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
       if (dm && req.method === 'PUT') return write(env, me, dm[1], await req.json());
       if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); await delDoc(env, dm[1]); return json({ ok: true }); }
+      if (path === '/api/drive' && req.method === 'GET') { if (!me.designer) return err(403, 'Designer only'); const c = await getConn(env, '_studio', 'gdrive').catch(() => null); return json({ available: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), connected: !!c, at: c && c.info.at, email: c && c.info.email }); }
+      if (path === '/api/drive' && req.method === 'DELETE') { if (!me.designer) return err(403, 'Designer only'); await env.DB.prepare("DELETE FROM connections WHERE client_id='_studio' AND platform='gdrive'").run(); return json({ ok: true }); }
+      if (path === '/api/drive/start') return driveStart(env, me);
+      if (path === '/api/drive/session' && req.method === 'POST') { // big files (footage) go from the browser straight into the studio's Drive
+        const cid = me.designer ? url.searchParams.get('client') : me.clientId; if (!cid) return err(403, 'Not linked to a client');
+        const b = await req.json(); try { return json(await driveSession(env, cid, 'Uploads', String(b.name || 'file'), String(b.type || 'application/octet-stream'), Number(b.size) || 0, req.headers.get('origin') || env.PUBLIC_ORIGIN)); } catch (e) { return err(503, String(e.message || e)); }
+      }
+      if (path === '/api/drive/callback') return driveCallback(env, me, url);
       if (path === '/api/upload' && req.method === 'POST') {
-        if (!me.designer) return err(403, 'Only the designer can upload');
+        if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
         const type = req.headers.get('content-type') || 'application/octet-stream';
-        const ext = ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'video/quicktime': '.mov' })[type] || '';
+        const ext = ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'video/quicktime': '.mov', 'image/svg+xml': '.svg', 'application/pdf': '.pdf' })[type] || '';
         const key = hex(crypto.getRandomValues(new Uint8Array(16))) + ext;
         const buf = await req.arrayBuffer();
         if (buf.byteLength > MAX_UPLOAD) return err(413, 'That file is over 50 MB. Export a smaller version and try again.');
+        if (!me.designer && buf.byteLength > 25 * 1024 * 1024) return err(413, 'That file is over 25 MB. Try a smaller photo or video.');
         await putMedia(env, key, type, buf);
+        // Client uploads and template-made graphics are also backed up to the studio's Google Drive.
+        const forClient = me.designer ? url.searchParams.get('client') : me.clientId;
+        if (forClient && ctx) ctx.waitUntil(driveBackup(env, forClient, url.searchParams.get('kind') === 'made' ? 'Made with templates' : 'Uploads', decodeURIComponent(url.searchParams.get('name') || key), type, buf).catch(e => console.log('drive backup failed', e.message)));
         return json({ id: key, url: '/calendar/m/' + key, contentType: type });
       }
       if (path === '/api/connect/meta/start') return metaStart(env, me, url);
@@ -436,8 +515,11 @@ export default {
       const sm = path.match(/^\/api\/stats\/([\w-]+)$/);
       if (sm && req.method === 'GET') { if (!canUseClient(me, sm[1])) return err(403, 'Not your client'); try { return json({ stats: await metaStats(env, sm[1]) }); } catch (e) { return json({ error: String(e.message || e) }, 502); } }
       if (path === '/api/publish' && req.method === 'POST') { // "Post now" straight to Instagram / Facebook
-        if (!me.designer) return err(403, 'Only the designer can post');
         const { id, platforms } = await req.json(); const d = await getDoc(env, 'posts/' + id); if (!d) return err(404, 'Post not found');
+        if (!me.designer) { // a client may post their own template posts, if the designer allows it
+          const c = await getDoc(env, 'clients/' + me.clientId);
+          if (d.client_id !== me.clientId || d.data.by !== 'client' || (c && c.data.selfPost === false)) return err(403, 'Your designer posts this one');
+        }
         const p = d.data, out = {}; p.published = p.published || {};
         for (const k of platforms || []) {
           try { const r = await postDirect(env, url.origin, p.clientId, k, p); if (!r) { out[k] = { error: 'Not connected — use Buffer or connect it in Accounts' }; continue; } p.published[k] = { at: new Date().toISOString(), mode: 'direct', id: r }; out[k] = { ok: true, id: r }; }

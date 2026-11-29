@@ -17,6 +17,10 @@
 --bg:light-dark(#ffffff,#17111a);--panel:light-dark(#faf7f8,#211823);--line:light-dark(#ece4e7,#3a2d3a);
 --ink:light-dark(#2b1b26,#f4ecef);--mute:light-dark(#7d6b74,#b9a7b0);--rose:light-dark(#e2505f,#f06b7a);
 --rose2:light-dark(#fde6ec,#3a2430);--lav:light-dark(#f8c3d3,#4a2a36);--phone:light-dark(#fff,#0f0b10);--frame:light-dark(#2b1b26,#000)}
+:root.hubview{--bg:light-dark(#ffffff,#141414);--panel:light-dark(#f6f6f5,#1c1c1c);--line:light-dark(#e6e6e4,#2e2e2e);--ink:light-dark(#161616,#f2f2f2);--mute:light-dark(#6b6b6b,#a3a3a3);
+ --rose:#1a1a1a;--rose2:light-dark(#efefef,#262626);--lav:light-dark(#e6e6e4,#2e2e2e);--phone:light-dark(#fff,#0f0f0f);--frame:light-dark(#161616,#000)}
+:root.hubview body{font-family:Inter,system-ui,-apple-system,sans-serif}:root.hubview h1{font-family:Inter,system-ui,sans-serif;font-weight:650;letter-spacing:-.02em}
+:root.hubview .brand .mk{width:auto;max-width:120px;height:34px;object-fit:contain}:root.hubview .brand .mk[src="mark.png"],:root.hubview .brand .mk:not([src]),:root.hubview .brand .mk[hidden]{display:none}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{overflow-x:clip;max-width:100%}
@@ -196,6 +200,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 .cd{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#0b6b3a;background:#e3f4ea;border-radius:999px;padding:2px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}.cd::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;animation:cdp 2s ease-in-out infinite}@keyframes cdp{50%{opacity:.3}}.cd.late{color:#b3261e;background:#fbe4e2}.cd.late::before{animation:none}
 .tile .cd.on-tile{position:absolute;left:6px;bottom:6px;font-size:10px;padding:2px 6px;background:rgba(255,255,255,.94)}.tile .cd.on-tile.late{background:#fbe4e2}.sthumb .cd{position:absolute;left:4px;right:4px;top:auto;bottom:22px;font-size:8.5px;padding:1px 4px;justify-content:center}.sthumb .cd::before{display:none}
 .det .cd.big{font-size:13px;padding:6px 12px;margin:8px 0 2px}.dt .cd{display:flex;width:max-content;margin-top:3px}
+.cb-save{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.cb-save-msg{font-size:13px;color:var(--mute)}
+.studio-link[hidden]{display:none!important}
 .studio-link{display:inline-block;font-size:12px;font-weight:700;color:inherit;margin:2px 0}
 .ftag{font-size:10px;font-weight:700;background:#fbe7f0;color:#8a2d5a;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px}
 .pvt{position:relative;background:#000;color:#fff}.vgrad{position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(transparent,#000c);pointer-events:none}
@@ -237,7 +243,7 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
 <div class="stripe" aria-hidden="true"></div>
 <header>
   <div class="brand">
-    <img class="mk" src="mark.png" alt="Crescent Butterfly">
+    <img class="mk" src="mark.png" alt="Crescent Butterfly" onerror="this.hidden=true">
     <div><img class="wm" src="wordmark.png" alt="Crescent Butterfly Graphic Design"><h1>Content calendar</h1><a class="studio-link" href="../desk/" hidden>← Studio</a> <a class="studio-link dash-link" href="home.html" hidden>Dashboard</a><div class="sub" id="who"></div></div>
   </div>
   <div class="hbtn">
@@ -275,7 +281,7 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
 </nav>
 <div class="ov" id="ov"><div class="mod" id="mod" role="dialog" aria-modal="true"></div></div>
 
-<script src="local-store.js"></script><script src="cloud-store.js"></script><script src="store.js"></script>
+<script src="local-store.js"></script><script src="cloud-store.js"></script><script src="store.js"></script><script src="save.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -306,7 +312,7 @@ function pick(id,user){if(!clients.some(c=>c.id===id)||(locked&&id!==locked))ret
 let plat='instagram',detail=null,db=null,assets=null,mcp=null,me='',live=false,q='',fs='';
 let isDes=true,asClient=false,myId=null,user=null,desk=null,view=innerWidth<900?'feed':'table',names={};
 const des=()=>isDes&&!asClient;
-const LINK=()=>window.CB_CLOUD?location.origin+'/calendar/':location.origin+location.pathname+'?client';
+const LINK=()=>window.CB_CLOUD?location.origin+'/calendar/home.html':location.origin+location.pathname+'?client';
 const need=()=>posts.filter(p=>p.status==='For review');
 try{plat=localStorage.getItem('cc.plat')||plat;me=localStorage.getItem('cc.me')||''}catch(e){}
 if(!PL[plat])plat='instagram';
@@ -449,6 +455,7 @@ function detailHtml(p){
  return `<div class="det"><div class="bar"><button data-back aria-label="Back to feed">‹</button><b>${esc(L.n)}</b></div>
  ${isStory(p)?storyHtml(p,plat,1):postHtml(p,plat)}
  <div class="meta">${isStory(p)?'Story · ':''}${fmt(p.date)} · ${chip(p.status||'Idea')}${len>lim?` · <b style="color:#b3261e">caption ${len-lim} over ${L.n}’s limit</b>`:''}</div>${cdh(p,'big')}${p.autoErrors&&Object.keys(p.autoErrors).length?`<div class="note" style="color:#b3261e;margin-top:6px">Auto-post problem: ${Object.entries(p.autoErrors).map(([k,v])=>esc((PL[k]||{n:k}).n+' — '+v.msg)).join(' · ')}</div>`:''}
+ ${window.cbSaveButtons?cbSaveButtons(p):''}
  ${fb}
  <div class="decide">${p.status==='Approved'?`<button data-undo>Undo approval</button>${des()?`<button class="pri" data-edit="${esc(p.id)}">Edit post</button>`:''}`:des()&&p.status!=='For review'?`<button data-send>Send for review</button><button class="pri" data-edit="${esc(p.id)}">Edit post</button>`:`<button data-req>Request changes</button><button class="rose" data-ok>Approve</button>`}</div></div>`;
 }
@@ -628,7 +635,7 @@ function editor(p,fmt0){
   <p class="note" id="upm"></p>
   <button type="button" id="e-ai" style="margin-top:6px">✦ Make AI image prompt</button><div id="aiBox" hidden><textarea id="aiTxt" readonly style="min-height:150px;margin-top:8px;font-size:14px"></textarea><div class="pick" style="margin-top:6px"><button type="button" id="aiCopy">Copy prompt</button><a class="lkb" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini ↗</a><a class="lkb" href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT ↗</a></div><p class="note">Paste it in, download the image, then upload it here with the media button.</p></div>
   ${(p.feedback||[]).length?`<label>Feedback</label>${p.feedback.map(f=>`<div class="fb" style="margin:6px 0">${esc(f.text)}<small>${esc(byName(f))} · ${fmt(f.at)}</small></div>`).join('')}`:''}
-  ${directBox(p)}${publishBox(p)}
+  ${window.cbSaveButtons&&!isNew?`<div class="box"><h3>Post by hand</h3><p class="note">Backup if an account can’t be connected: save the graphics, copy the caption, and post in the app.</p>${cbSaveButtons(p)}</div>`:''}${directBox(p)}${publishBox(p)}
   <div class="foot">${isNew?'':'<button class="del" id="e-del">Delete</button>'}<button data-x>Cancel</button><button class="pri" id="e-save">Save</button></div>`);
   const grab=()=>{p.title=$('#e-t').value.trim();p.status=$('#e-s').value;p.date=$('#e-d').value;p.pillar=$('#e-p').value;p.caption=$('#e-c').value;
    p.platforms=[...mod.querySelectorAll('.pick input:checked')].map(i=>i.value);
@@ -655,6 +662,7 @@ function editor(p,fmt0){
 }
 
 /* ---------- Buffer publishing ---------- */
+window.cbSaveWire&&cbSaveWire(id=>allPosts.find(x=>x.id===id)||posts.find(x=>x.id===id));
 function directBox(p){
  if(!window.CB_CLOUD||!(p.platforms||[]).some(k=>k==='instagram'||k==='facebook'))return '';
  const ks=p.platforms.filter(k=>k==='instagram'||k==='facebook'),pub=p.published||{};
@@ -757,7 +765,7 @@ function settings(){
  <button class="rose" id="s-buf">${(b.channels||[]).length?'Refresh channels':'Connect Buffer'}</button><div id="bufMsg"></div></div>
  ${window.CB_CLOUD?`<div class="box"><h3>Client sign-in</h3><p class="note">Emails that can sign in as ${esc(S.client||'this client')}. They only ever see this client’s calendar. Add the same emails to the Cloudflare Access policy.</p><textarea id="s-lg" placeholder="client@example.com, team@example.com">${esc((S.logins||[]).join(', '))}</textarea>
  <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="s-ap" ${S.autopost?'checked':''} style="width:auto"> Post approved posts automatically at their scheduled time</label><p class="note">Uses the Buffer channels picked below. Leave off while testing.</p></div>`:''}
- <div class="box"><h3>Share with this client</h3><p class="note">${window.CB_CLOUD?`Send this link to ${esc(S.client||'this client')}. They sign in with one of the emails above.`:'Test copy: this link opens the client view in this browser only.'}</p><input id="s-link" readonly value="${esc(LINK()+'#'+cur)}" aria-label="Client link"><button id="s-copy" style="margin-top:8px">Copy link</button></div>
+ <div class="box"><h3>Share with this client</h3><p class="note">${window.CB_CLOUD?`Send this link to ${esc(S.client||'this client')}. They sign in with one of the emails above.`:'Test copy: this link opens the client view in this browser only.'}</p><input id="s-link" readonly value="${esc(window.CB_CLOUD?LINK():LINK()+'#'+cur)}" aria-label="Client link"><button id="s-copy" style="margin-top:8px">Copy link</button></div>
  <div class="foot"><button class="del" id="s-del">Delete client</button><button data-x>Close</button><button class="pri" id="s-save">Save</button></div>`);
  $('#s-copy').onclick=async e=>{try{await navigator.clipboard.writeText($('#s-link').value);e.target.textContent='Copied'}catch(x){$('#s-link').select();e.target.textContent='Select and copy the link above'}};
  const sd=$('#s-del');sd.onclick=()=>{if(!sd.dataset.sure){sd.dataset.sure=1;sd.textContent='Tap again: deletes this client and all their posts';return}

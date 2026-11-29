@@ -83,6 +83,10 @@ textarea{min-height:96px;resize:vertical}
 .note{font-size:13px;color:var(--ink-2);margin-top:6px}
 .private{display:inline-block;font-family:"Space Mono";font-size:11px;font-weight:700;background:var(--ink);color:var(--paper);padding:3px 8px;margin-left:8px;vertical-align:middle;letter-spacing:0;text-transform:none}
 @media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}.card{padding:16px;box-shadow:4px 4px 0 var(--ink)}.head .grow{min-width:0}.list{position:static}.f{grid-template-columns:1fr}.font{grid-template-columns:1fr auto}.font input:nth-child(2){grid-column:1}}
+.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.tp{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line,#e5dde0);border-radius:12px;padding:12px;cursor:pointer}.tp input{margin-top:4px;width:18px;height:18px;flex:none}.tp>span{display:grid;gap:2px}
+.drive{margin-top:14px}
+.inb{display:grid;gap:10px}.ib{border:1px solid var(--line,#e5dde0);border-radius:12px;padding:12px;display:grid;gap:4px}.ib p{margin:4px 0;white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -100,6 +104,7 @@ textarea{min-height:96px;resize:vertical}
   </div>
 </div>
 
+<script src="../calendar/templates.js"></script>
 <script>
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -118,16 +123,18 @@ async function api(path, opt = {}) {
 }
 async function load() {
   const { docs } = await api("docs?since=0");
-  clients = {}; info = {};
+  clients = {}; info = {}; inbox = {};
   for (const d of docs) {
     if (!d.data) continue;
     const [col, id] = d.path.split("/");
     if (col === "clients") clients[id] = d.data;
     if (col === "cinfo") info[id] = d.data;
+    if (col === "inbox") (inbox[d.data.clientId] = inbox[d.data.clientId] || []).push({ id, ...d.data });
   }
   if (!clients[cur]) cur = Object.keys(clients).sort((a, b) => name(a).localeCompare(name(b)))[0] || "";
   renderList(); renderDetail();
 }
+var inbox = {};
 const name = (id) => (clients[id] && clients[id].client) || "Untitled client";
 const logoOf = (id) => { const i = info[id] || {}; const l = (i.files || []).find((f) => f.logo) || (i.files || []).find((f) => /^image\//.test(f.type || "")); return (l && url(l.url)) || url((clients[id] || {}).avatar); };
 const blank = () => ({ contact: { name: "", email: "", phone: "" }, website: "", industry: "", since: "", notes: "", colors: [], fonts: [], files: [], links: [] });
@@ -192,6 +199,16 @@ function renderDetail() {
     <input id="up" type="file" multiple hidden />
   </div>
 
+  ${(inbox[cur] || []).length ? `<div class="card"><h2>From ${esc(name(cur))}</h2><div class="inb">${inbox[cur].sort((a, b) => String(b.at).localeCompare(String(a.at))).map((x) => `<div class="ib"><b>${x.kind === "note" ? "Wording" : esc(x.name)}</b><span class="note">${esc(new Date(x.at).toLocaleString())} · ${esc(x.by || "")}</span>${x.kind === "note" ? `<p>${esc(x.text)}</p>` : `${x.text ? `<p>${esc(x.text)}</p>` : ""}<span>${x.url ? `<a class="btn sm" href="${esc(url(x.url))}" download>Download</a>` : ""}${x.drive ? ` <span class="note">In your Google Drive</span>` : ""}</span>`}</div>`).join("")}</div></div>` : ""}
+
+  <div class="card"><h2>Client templates</h2>
+    <p class="note" style="margin-top:0">Posts ${esc(name(cur))} can make on their own, built from the colors, fonts and main logo above. They only fill in short text and a photo; the layout stays yours.</p>
+    <div class="tpls">${TPL_LIST.map((t) => `<label class="tp"><input type="checkbox" data-tpl="${t.id}"${(i.templates || TPL_LIST.map((x) => x.id)).includes(t.id) ? " checked" : ""} /> <span><b>${esc(t.name)}</b><span class="note">${esc(t.desc)}</span></span></label>`).join("")}</div>
+    <label class="tp" style="margin-top:12px"><input type="checkbox" id="f-self"${c.selfPost === false ? "" : " checked"} /> <span><b>Their posts go out without my review</b><span class="note">Off: everything they make comes to you as “For review” first.</span></span></label>
+    <div class="links" style="margin-top:12px"><a class="btn sm" href="../calendar/make.html?client=${encodeURIComponent(cur)}">Try the template builder</a></div>
+    <div class="drive" id="drive"></div>
+  </div>
+
   <div class="card"><h2>Links</h2>
     <div class="fonts" id="links">${i.links.map((k, n) => `
       <div class="font" data-n="${n}"><input data-k="name" value="${esc(k.name || "")}" placeholder="What it is, e.g. Brand kit" aria-label="Link name" /><input data-k="url" type="url" value="${esc(k.url || "")}" placeholder="https://" aria-label="Link address" /><button class="x" data-k="del">Remove</button></div>`).join("")}
@@ -203,6 +220,8 @@ function renderDetail() {
 
   // ---- wiring
   const D = info[cur] = i;
+  d.querySelectorAll("[data-tpl],#f-self").forEach((el) => el.addEventListener("change", mark));
+  paintDrive();
   const mark = () => { dirty = true; $("#st").textContent = "Unsaved changes"; $("#st").className = "status"; };
   d.querySelectorAll(".f input,.f textarea,#f-name").forEach((el) => el.addEventListener("input", mark));
   const rows = (sel, arr, on) => d.querySelectorAll(sel + " [data-n]").forEach((row) => row.addEventListener("input", (e) => { const k = e.target.dataset.k, it = arr[+row.dataset.n]; on(k, it, e.target, row); mark(); }));
@@ -255,13 +274,30 @@ function grab() {
   clients[cur] = { ...(clients[cur] || {}), client: $("#f-name").value.trim() };
   D.industry = $("#f-ind").value.trim(); D.since = $("#f-since").value; D.website = $("#f-web").value.trim(); D.notes = $("#f-notes").value;
   D.contact = { name: $("#f-cn").value.trim(), email: $("#f-ce").value.trim(), phone: $("#f-cp").value.trim() };
+  D.templates = [...document.querySelectorAll("[data-tpl]:checked")].map((x) => x.dataset.tpl);
+  clients[cur].selfPost = $("#f-self").checked;
 }
+// What a client may read about their own brand (cinfo itself stays private to you).
+const brandOf = (id) => { const i = info[id] || {}, l = (i.files || []).find((f) => f.logo) || (i.files || []).find((f) => /^image\//.test(f.type || ""));
+  return { name: name(id), website: i.website || "", colors: i.colors || [], fonts: i.fonts || [], logo: l ? l.url : ((clients[id] || {}).avatar || ""), templates: i.templates || TPL_LIST.map((x) => x.id),
+    // brand guide downloads: images (logos, marks) and font files only — PDFs and other files stay private
+    files: (i.files || []).filter((f) => f.share !== false && (/^image\//.test(f.type || "") || /\.(otf|ttf|woff2?|svg)$/i.test(f.name || ""))).map((f) => ({ name: f.name, url: f.url, type: f.type || "", logo: !!f.logo })) }; };
+async function paintDrive() {
+  const el = $("#drive"); if (!el) return;
+  let s = {}; try { s = await api("drive"); } catch (e) { return; }
+  el.innerHTML = s.connected ? `<p class="note">✓ Their uploads and finished posts are backed up to your Google Drive${s.email ? ` (${esc(s.email)})` : ""} in <b>Crescent Butterfly / Clients / ${esc(name(cur))}</b>. <button class="btn sm" id="dDisc">Disconnect Drive</button></p>`
+    : s.available ? `<p class="note">Back up what clients upload to your Google Drive. <a class="btn sm" href="../calendar/api/drive/start">Connect Google Drive</a></p>`
+    : `<p class="note">Google Drive backup turns on once GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are added in Cloudflare.</p>`;
+  const b = $("#dDisc"); if (b) b.onclick = async () => { if (confirm("Stop backing up to Google Drive? Files already there stay.")) { await api("drive", { method: "DELETE" }); paintDrive(); } };
+}
+{ const m = new URLSearchParams(location.search).get("drive"); if (m) { setTimeout(() => alert(m === "connected" ? "Google Drive connected. Client uploads will be backed up there." : m === "cancelled" ? "Google Drive wasn’t connected." : "Google Drive: " + m.replace(/^error:/, "")), 300); history.replaceState(null, "", location.pathname + location.hash); } }
 async function save() {
   grab();
   const st = $("#st"); st.textContent = "Saving…"; st.className = "status";
   try {
     await api("docs/clients/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(clients[cur]) });
     await api("docs/cinfo/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(info[cur]) });
+    await api("docs/brand/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(brandOf(cur)) });
     dirty = false; st.textContent = "Saved ✓"; renderList();
   } catch (x) { st.textContent = "Couldn’t save: " + x.message; st.className = "status err"; }
 }
