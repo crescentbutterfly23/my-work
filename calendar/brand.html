@@ -59,6 +59,16 @@ h3{font-size:15px;margin:18px 0 8px}ul.no li::marker{content:'× '}ul.rules{padd
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chips span{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600;font-size:14px}
 table.scale{border-collapse:collapse;width:100%;font-size:14px}table.scale th,table.scale td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
 @media print{.gwrap{display:block}section{break-inside:auto}}
+.gmain.kit{background:var(--k-paper);color:var(--k-ink);padding:clamp(18px,3.4vw,44px);border-radius:var(--k-r);font-family:var(--k-body);--ink:var(--k-ink);--line:var(--k-line);--mute:color-mix(in srgb,var(--k-ink) 62%,var(--k-paper));--panel:color-mix(in srgb,var(--k-ink) 5%,var(--k-paper))}
+.kit h2{font-family:var(--k-head);font-weight:var(--k-hw);font-style:var(--k-hs);text-transform:var(--k-case);letter-spacing:var(--k-ls);font-size:clamp(24px,3.2vw,38px);line-height:1.08;border-bottom:var(--k-bw) solid var(--k-ink);padding-bottom:12px;margin-bottom:18px}
+.kit h3{font-family:var(--k-body);color:var(--k-accent)}
+.kit .cover{border-radius:var(--k-r)}
+.kit .val,.kit .logo,.kit .color,.kit .font,.kit .chips span,.kit .imgs img{border:var(--k-bw) solid var(--k-line);border-radius:var(--k-r)}
+.kit .logo .im{border-radius:0}
+.kit .tools .pri{background:var(--k-accent);border-color:var(--k-accent);color:#fff;border-radius:var(--k-r)}.kit .tools button{border-radius:var(--k-r)}
+.kit .val b{font-family:var(--k-head);font-weight:var(--k-hw);font-style:var(--k-hs);text-transform:var(--k-case);letter-spacing:var(--k-ls);font-size:17px}
+.kit ul.no li::marker{color:var(--k-accent)}
+.kit table.scale th{font-family:var(--k-head);font-weight:var(--k-hw)}
 </style>
 </head>
 <body>
@@ -82,7 +92,7 @@ function toast(t){const e=document.createElement('div');e.className='toast';e.te
   const d=await api('api/docs?since=0');let b,c;for(const r of d.docs){if(r.path==='brand/'+cid)b=r.data;if(r.path==='clients/'+cid)c=r.data}
   if(!c){$('#main').innerHTML='<p>No client picked.</p>';return}
   b=b||{colors:[],fonts:[],files:[]};const nm=b.name||c.client;document.title='Brand guide';cbApplyHub(b,c);
-  await cbLoadBrandFonts(b);
+  await cbLoadBrandFonts(b,((b.guide||{}).type||[]).map(t=>t.name));
   const P=cbPalette(b,'bold'),fonts=(b.fonts||[]).filter(f=>f.name),head=(fonts[0]||{}).name;
   const files=(b.files||[]).length?b.files:(b.logo?[{name:'Logo',url:b.logo,type:'image/png',logo:true}]:[]);
   const imgs=files.filter(f=>/^image\//.test(f.type)||/\.svg$/i.test(f.name)),fontFiles=files.filter(f=>/\.(otf|ttf|woff2?)$/i.test(f.name));
@@ -107,11 +117,25 @@ function wire(b,nm,fontNames){
 
 const L={es:{story:'La marca',logos:'Logotipo',colors:'Color',type:'Tipografía',photo:'Fotografía',voice:'Voz',dl:'Descargas',never:'Nunca',is:'Sí es',isnt:'No es',do:'Buscamos',dont:'Evitamos',sounds:'Suena así',avoid:'Evitamos',scale:'Escala',download:'Descargar',pdf:'Descargar PDF',share:'Compartir',copy:'Toca un código para copiarlo.'},
  en:{story:'The brand',logos:'Logo',colors:'Colour',type:'Typography',photo:'Photography',voice:'Voice',dl:'Downloads',never:'Never',is:'It is',isnt:'It is not',do:'Do',dont:'Don’t',sounds:'Sounds like',avoid:'Avoid',scale:'Type scale',download:'Download',pdf:'Download PDF',share:'Share',copy:'Tap a code to copy it.'}};
+/* Each client's kit is dressed in their own brand: paper, ink, accent, typefaces and shape language. */
+function kitVars(g){
+  const cs=(g.colors||[]).map(c=>c.hex).filter(h=>/^#[0-9a-f]{6}$/i.test(h)),L=h=>{const[r,g2,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g2+.0722*b};
+  const C=(a,b)=>(Math.max(L(a),L(b))+.05)/(Math.min(L(a),L(b))+.05),sat=h=>{const[r,g2,b]=rgb(h);return Math.max(r,g2,b)-Math.min(r,g2,b)};
+  const paper=cs.filter(h=>L(h)>.72).sort((a,b)=>L(b)-L(a))[0]||'#ffffff',ink=cs.filter(h=>C(h,paper)>=7).sort((a,b)=>L(a)-L(b))[0]||'#161616';
+  const accent=cs.filter(h=>h!==ink&&C(h,paper)>=3).sort((a,b)=>sat(b)-sat(a))[0]||ink;
+  const head=((g.type||[])[0]||{}).name||'Georgia',body=((g.type||[])[1]||(g.type||[])[0]||{}).name||'Inter';
+  const S={r:'14px',bw:'1px',hw:'400',hs:'normal',cs:'none',ls:'-.01em'};
+  if(/Archivo Black/.test(head))Object.assign(S,{r:'0',bw:'3px',hw:'400',cs:'uppercase',ls:'-.03em'});
+  else if(/Cinzel/.test(head))Object.assign(S,{r:'0',bw:'1px',hw:'500',cs:'uppercase',ls:'.14em'});
+  else if(/Rubik/.test(head))Object.assign(S,{r:'22px',bw:'2px',hw:'900',hs:'italic',cs:'uppercase',ls:'-.01em'});
+  else if(/Bodoni|Cormorant|Garamond|Playfair/.test(head))Object.assign(S,{r:'0',bw:'1px',hw:'500',ls:'0'});
+  return `--k-paper:${paper};--k-ink:${ink};--k-accent:${accent};--k-line:${ink}33;--k-head:'${head}',Georgia,serif;--k-body:'${body}',Inter,system-ui,sans-serif;--k-r:${S.r};--k-bw:${S.bw};--k-hw:${S.hw};--k-hs:${S.hs};--k-case:${S.cs};--k-ls:${S.ls}`;
+}
 function guideHtml(b,c,nm,P){
   const g=b.guide,t=L[g.lang]||L.en,ty=g.type||[],hf=(ty[0]||{}).name||'Georgia',bf=(ty[1]||ty[0]||{}).name||'Inter';
   const H=`font-family:'${esc(hf)}',Georgia,serif`,nav=[['story',t.story],['logos',t.logos],['colors',t.colors],['type',t.type],['photo',t.photo],['voice',t.voice]].concat((g.downloads||[]).length?[['dl',t.dl]]:[]);
   const list=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');
-  return `<div class="gwrap"><nav class="gnav noprint" aria-label="Sections">${nav.map(([id,n])=>`<a href="#g-${id}">${esc(n)}</a>`).join('')}</nav><div class="gmain">
+  return `<div class="gwrap"><nav class="gnav noprint" aria-label="Sections">${nav.map(([id,n])=>`<a href="#g-${id}">${esc(n)}</a>`).join('')}</nav><div class="gmain kit" style="${kitVars(g)}">
   ${(()=>{const cv=(g.logos||[])[0]||{bg:P.bg,url:b.logo};const ink=dark(cv.bg||'#ffffff')?'#ffffff':'#161616';return `<div class="cover" style="background:${esc(cv.bg)};color:${ink}">${cv.url?`<img src="${esc(cv.url)}" alt="${esc(nm)} logo">`:''}`})()}<h1 style="${H}">${esc(g.tagline||nm)}</h1><p style="margin:0;max-width:560px;opacity:.85">${esc(g.intro||'')}</p></div>
   <div class="tools"><button class="pri" id="pdf">${t.pdf}</button><button id="share">${t.share}</button></div>
   <section id="g-story"><h2>${t.story}</h2>${(g.story||[]).map(p=>`<p class="lead" style="${H}">${esc(p)}</p>`).join('')}

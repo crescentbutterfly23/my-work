@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="studio.css" />
 <style>
 :root{--accent:var(--ink);--panel:#fffaf5;--bg:#fff;--mute:var(--ink-2)}
-.board{display:grid;grid-template-columns:300px minmax(0,1fr);height:calc(100vh - 48px - 150px);min-height:460px;border:3px solid var(--ink);background:#fff;box-shadow:5px 5px 0 var(--ink)}
+.board{display:grid;grid-template-columns:300px minmax(0,1fr);height:calc(100vh - 170px);min-height:460px;border:3px solid var(--ink);background:#fff;box-shadow:5px 5px 0 var(--ink)}
 .people{border-right:3px solid var(--ink);overflow-y:auto}
 .person{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:#fff;cursor:pointer}
 .person[aria-current=true]{background:var(--blush)}
@@ -22,7 +22,7 @@
 .th-h h2{font-size:22px}
 #t{flex:1;display:flex;flex-direction:column;min-height:0}
 .back{display:none}
-@media(max-width:760px){.board{grid-template-columns:1fr;height:calc(100vh - 48px - 120px)}.board.open .people{display:none}.board:not(.open) .thread{display:none}.back{display:inline-flex}}
+@media(max-width:760px){.board{grid-template-columns:1fr;height:calc(100vh - 190px - env(safe-area-inset-bottom))}.board.open .people{display:none}.board:not(.open) .thread{display:none}.back{display:inline-flex}}
 </style>
 </head>
 <body>
