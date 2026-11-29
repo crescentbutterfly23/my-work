@@ -246,7 +246,11 @@ export default {
     }
     try {
       if (path.startsWith('/m/') && req.method === 'GET') return serveMedia(env, path.slice(3));
-      if (path === '/api/me') return json(me);
+      if (path === '/api/me') { // aud: which Access application this sign-in came through (for pinning ACCESS_AUD)
+        const tok = req.headers.get('cf-access-jwt-assertion') || ''; let aud = null;
+        try { aud = JSON.parse(new TextDecoder().decode(b64u(tok.split('.')[1]))).aud; } catch (e) {}
+        return json({ ...me, aud });
+      }
       if (path === '/api/docs' && req.method === 'GET') {
         const since = Number(url.searchParams.get('since') || 0);
         const { results } = await env.DB.prepare('SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ?').bind(since).all();
