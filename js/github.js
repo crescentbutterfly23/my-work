@@ -1,7 +1,7 @@
 /* ============================================================
    Crescent Butterfly — Studio ⇄ GitHub sync
    ------------------------------------------------------------
-   The site is static (GitHub Pages, no backend), so on its own the
+   On GitHub Pages the site is static (no backend), so on its own the
    Studio can't write anything. This module lets the admin pages commit
    straight to the repo through the GitHub Contents API, using a
    personal access token YOU paste in once.
@@ -24,7 +24,24 @@ const GH_TOKEN_KEY = "cb-gh-token";
 const ghToken = () => localStorage.getItem(GH_TOKEN_KEY) || "";
 const ghSetToken = (t) => localStorage.setItem(GH_TOKEN_KEY, t.trim());
 const ghClearToken = () => localStorage.removeItem(GH_TOKEN_KEY);
-const ghConnected = () => !!ghToken();
+// On Cloudflare the studio server holds the GitHub key (secret GITHUB_TOKEN),
+// so the desk needs no token in the browser. On GitHub Pages there is no
+// server and the browser token below is used, exactly as before.
+let GH_SERVER = false;
+const ghServerReady = fetch("desk/api/me", { credentials: "same-origin", cache: "no-store" })
+  .then(async (r) => { if (r.ok && (await r.json()).github) { GH_SERVER = true; document.dispatchEvent(new Event("gh-change")); } })
+  .catch(() => {});
+const ghConnected = () => GH_SERVER || !!ghToken();
+
+/** fetch() against the GitHub API, through the studio server when there is one. */
+async function ghFetch(url, opt = {}) {
+  if (!GH_SERVER) return fetch(url, { ...opt, headers: ghHeaders() });
+  return fetch("desk/api/github", {
+    method: "POST", credentials: "same-origin", cache: "no-store",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ method: opt.method || "GET", url, body: opt.body ? JSON.parse(opt.body) : undefined }),
+  });
+}
 
 function ghHeaders() {
   return {
@@ -47,7 +64,7 @@ const ghUrl = (path) =>
 async function ghCheck() {
   if (!ghConnected()) return { ok: false, reason: "No token set." };
   try {
-    const r = await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}`, { headers: ghHeaders() });
+    const r = await ghFetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}`);
     if (r.status === 401) return { ok: false, reason: "Token rejected (401) — wrong or expired." };
     if (r.status === 404) {
       return { ok: false, reason: "Repo not visible to this token — set Repository access to 'Only select repositories → my-work'." };
@@ -63,10 +80,7 @@ async function ghCheck() {
     `no-store` matters: GitHub sends an ETag here, and a cached hit would hand
     back a stale SHA — which GitHub then rejects at write time with a 409. */
 async function ghGetSha(path) {
-  const r = await fetch(`${ghUrl(path)}?ref=${GH.branch}&t=${Date.now()}`, {
-    headers: ghHeaders(),
-    cache: "no-store",
-  });
+  const r = await ghFetch(`${ghUrl(path)}?ref=${GH.branch}&t=${Date.now()}`, { cache: "no-store" });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`Couldn't read ${path} (${r.status}).`);
   const data = await r.json();
@@ -94,7 +108,7 @@ async function ghPutFile(path, content, message) {
     const sha = await ghGetSha(path); // null → create; present → update
     const body = { message, content: base64, branch: GH.branch };
     if (sha) body.sha = sha;
-    return fetch(ghUrl(path), { method: "PUT", headers: ghHeaders(), body: JSON.stringify(body) });
+    return ghFetch(ghUrl(path), { method: "PUT", body: JSON.stringify(body) });
   };
 
   let r = await attempt();
@@ -154,7 +168,9 @@ function ghMountConnect(mountId) {
   if (!mount) return;
 
   function paint() {
-    if (ghConnected()) {
+    if (GH_SERVER) {
+      mount.innerHTML = `<span class="gh-ok">✓ Connected through the studio server — ${GH.owner}/${GH.repo}</span>`;
+    } else if (ghConnected()) {
       mount.innerHTML =
         `<span class="gh-ok">✓ Connected — ${GH.owner}/${GH.repo}</span>` +
         `<button type="button" class="gh-btn" data-gh="disconnect">Disconnect</button>`;
@@ -183,5 +199,6 @@ function ghMountConnect(mountId) {
     }
   });
 
+  document.addEventListener("gh-change", paint);
   paint();
 }

@@ -1,0 +1,16 @@
+# Not part of the public site
+worker/
+node_modules/
+.git/
+.github/
+.wrangler/
+package.json
+package-lock.json
+wrangler.jsonc
+.assetsignore
+.gitignore
+.dev.vars
+README.md
+# Over Cloudflare's 25 MB per-file limit — served from GitHub Pages instead (see worker/index.js)
+assets/projects/Velum/04_Guidelines/AnaLopez_Brand_Guidelines_EN.pdf
+assets/projects/Velum/04_Guidelines/AnaLopez_Manual_de_Marca_ES.pdf

@@ -16,6 +16,25 @@ Pushing to `main` publishes the site. GitHub Pages is configured under
 The site is served from the `/my-work/` subpath, so **every path must stay
 relative** (`assets/…`, not `/assets/…`) or it will 404 once deployed.
 
+## Cloudflare (site + studio tools)
+
+The same repo also deploys to Cloudflare Workers (`wrangler.jsonc`, `worker/index.js`).
+There the public site is served as plain static files, and three paths go through
+the Worker first:
+
+- `/calendar/` — the client content calendar. Signed-in designer and clients only;
+  each client sees only their own posts. Data in D1, uploads in R2, posting through
+  Buffer with a server-side key, optional auto-posting every 5 minutes.
+- `/admin.html`, `/project-edit.html` — the studio desk, designer only. **Save to
+  site** commits through the server's `GITHUB_TOKEN`, so no token in the browser.
+
+Sign-in is Cloudflare Access on those paths. Secrets (`MEDIA_SECRET`,
+`BUFFER_TOKEN`, `GITHUB_TOKEN`) are set in the Cloudflare dashboard — never in
+this public repo.
+
+On GitHub Pages the calendar still works as a browser-only test copy, and the desk
+uses the browser token as before.
+
 ## Running locally
 
 The pages fetch `data/projects.json`, so opening the HTML directly with `file://`
