@@ -74,20 +74,20 @@ async function boot(){
   const d=await api('api/docs?since=0');
   for(const r of d.docs){if(!r.data)continue;if(r.path==='clients/'+cid)client=r.data;if(r.path==='brand/'+cid)brand=r.data;if(r.path.startsWith('tmpl/')&&r.data.clientId===cid&&r.data.on!==false&&(r.data.bg||(r.data.boxes||[]).length))customs.push(r.data)}
   if(!client){$('#main').innerHTML='<p>No client picked.</p>';return}
-  brand=brand||{colors:[],fonts:[],logo:client.avatar,templates:TPL_LIST.map(t=>t.id)};
+  brand=brand||{colors:[],fonts:[],logo:client.avatar,templates:[]};
   cbApplyHub(brand,client);
   try{conn=(await api('api/connections/'+encodeURIComponent(cid))).meta}catch(e){conn={}}
   await cbLoadBrandFonts(brand);logoImg=await loadImg(brand.logo||client.avatar);
-  await cbLoadBrandFonts(brand,cbTemplateFonts(customs));for(const t of customs)t.bgImg=await loadImg(t.bg);
+  await cbLoadBrandFonts(brand,cbTemplateFonts(customs));for(const t of customs)await cbPrepTemplate(t,loadImg);
   const list=customs.map(t=>({id:'x-'+t.id,name:t.name||'Template',desc:t.desc||'',custom:t,
      fields:(t.boxes||[]).filter(b=>b.type==='text'&&!b.fixed).map(b=>({k:b.id,label:b.label||'Text',max:b.max||60,req:b.req,ph:b.ph||'',area:(b.max||60)>80||b.lines})),
      photoBoxes:(t.boxes||[]).filter(b=>b.type==='photo')})).concat(TPL_LIST.filter(t=>(brand.templates||[]).includes(t.id)));
   window.LIST=list;
-  if(!list.length){$('#main').innerHTML='<h1>Make a post</h1><p class="sub">No templates are turned on yet. Ask your designer.</p>';return}
+  if(!list.length){$('#main').innerHTML='<h1>Make a post</h1><p class="sub">Your designer is still preparing your templates.</p>';return}
   $('#main').innerHTML=`<h1>Make a post</h1><p class="sub">Pick a template, fill in a few words, and it’s ready in your brand.</p>
   <div class="tpls" role="group" aria-label="Templates">${list.map(t=>`<button class="tpl" data-t="${t.id}" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span></button>`).join('')}</div>
   <div id="work"></div>`;
-  document.querySelectorAll('.tpl').forEach(b=>{const t=list.find(x=>x.id===b.dataset.t),ph=Object.fromEntries(t.fields.map(f=>[f.k,f.ph]));t.custom?cbRenderCustom(b.querySelector('canvas'),{...t.custom,preview:1},brand,ph,{},logoImg):cbRender(b.querySelector('canvas'),t.id,brand,ph,null,logoImg,'bold');b.onclick=()=>pick(t)});
+  document.querySelectorAll('.tpl').forEach(b=>{const t=list.find(x=>x.id===b.dataset.t),ph=Object.fromEntries(t.fields.map(f=>[f.k,f.ph]));t.custom?cbRenderCustom(b.querySelector('canvas'),{...t.custom,preview:1},brand,{},{},logoImg):cbRender(b.querySelector('canvas'),t.id,brand,ph,null,logoImg,'bold');b.onclick=()=>pick(t)});
   pick(list[0]);
 }
 function pick(t){
@@ -100,7 +100,7 @@ function pick(t){
   $('#work').innerHTML=`<div class="work"><div>
    <div class="card"><h2>${esc(t.name)}</h2>
     ${t.fields.map(f=>`<label class="l" for="f-${f.k}"><span>${esc(f.label)}${f.req?'':' <small>optional</small>'}</span><small id="c-${f.k}">0 / ${f.max}</small></label>${f.area?`<textarea id="f-${f.k}" data-f="${f.k}" maxlength="${f.max}" placeholder="${esc(f.ph)}"></textarea>`:`<input type="text" id="f-${f.k}" data-f="${f.k}" maxlength="${f.max}" placeholder="${esc(f.ph)}"${f.req?' required':''}>`}`).join('')}
-    ${pbs.map(b=>`<label class="l" for="ph-${b.id}"><span>${esc(b.label||'Photo')}${b.opt||(t.custom&&!b.req)?' <small>optional</small>':''}</span></label><label class="drop" for="ph-${b.id}"><span data-phv="${b.id}">📷</span><span><b data-phn="${b.id}">Add a photo</b><br><small class="note" style="margin:0">JPG or PNG, up to 25 MB. It’s placed and cropped for you.</small></span></label><input type="file" id="ph-${b.id}" data-ph="${b.id}" accept="image/jpeg,image/png,image/webp" hidden>`).join('')}
+    ${pbs.map(b=>`<label class="l" for="ph-${b.id}"><span>${esc(b.label||'Photo')}${b.opt||(t.custom&&!b.req)?' <small>optional</small>':''}</span></label><label class="drop" for="ph-${b.id}"><span data-phv="${b.id}" style="display:grid;place-items:center;width:56px;height:56px;border-radius:10px;background:var(--panel);color:var(--mute)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b data-phn="${b.id}">Add a photo</b><br><small class="note" style="margin:0">JPG or PNG, up to 25 MB. It’s placed and cropped for you.</small></span></label><input type="file" id="ph-${b.id}" data-ph="${b.id}" accept="image/jpeg,image/png,image/webp" hidden>`).join('')}
     ${t.custom?'':`<label class="l">Look</label><div class="seg" role="group" aria-label="Look"><button data-s="bold" aria-pressed="true">Bold</button><button data-s="light" aria-pressed="false">Light</button></div>`}
    </div>
    <div class="card"><h2>Posting</h2>
@@ -121,13 +121,13 @@ function pick(t){
     const im=await loadImg(URL.createObjectURL(f));photos[k]=im;document.querySelector(`[data-phn="${k}"]`).textContent=f.name;document.querySelector(`[data-phv="${k}"]`).innerHTML=`<img src="${im.src}" alt="">`;draw();
     // back it up right away (copied to the studio's Google Drive)
     fetch('api/upload?kind=upload&name='+encodeURIComponent(f.name)+(me.designer?'&client='+encodeURIComponent(cid):''),{method:'POST',headers:{'content-type':f.type},body:f}).catch(()=>{})});
-  $('#dl').onclick=()=>{draw();$('#cv').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=slug()+'.jpg';a.click()},'image/jpeg',.92)};
+  $('#dl').onclick=()=>{draw(1);$('#cv').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=slug()+'.jpg';a.click()},'image/jpeg',.92)};
   const go=(status,now)=>submit(status,now);
   const s=$('#sched');if(s)s.onclick=()=>go('Approved');const n=$('#now');if(n)n.onclick=()=>go('Approved',1);$('#rev').onclick=()=>go('For review');
   draw();
 }
 const slug=()=>String(F.title||F.offer||T.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'post';
-function draw(){T.custom?cbRenderCustom($('#cv'),T.custom,brand,F,photos,logoImg):cbRender($('#cv'),T.id,brand,F,photos.main||null,logoImg,style)}
+function draw(final){T.custom?cbRenderCustom($('#cv'),final?T.custom:{...T.custom,preview:1},brand,F,photos,logoImg):cbRender($('#cv'),T.id,brand,F,photos.main||null,logoImg,style)}
 function say(t,err){const m=$('#msg');m.textContent=t;m.className='msg'+(err?' err':'')}
 async function submit(status,now){
   const miss=T.fields.find(f=>f.req&&!(F[f.k]||'').trim());if(miss){say(`Add the ${miss.label.toLowerCase()} first.`,1);$('#f-'+miss.k).focus();return}
@@ -137,7 +137,7 @@ async function submit(status,now){
   if(now&&!confirm('Post this now? It goes live right away.'))return;
   document.querySelectorAll('.acts button').forEach(b=>b.disabled=true);say('Saving…');
   try{
-    draw();const blob=await new Promise(r=>$('#cv').toBlob(r,'image/jpeg',.92));
+    draw(1);const blob=await new Promise(r=>$('#cv').toBlob(r,'image/jpeg',.92));
     const up=await api('api/upload?kind=made&name='+encodeURIComponent(slug()+'.jpg')+(me.designer?'&client='+encodeURIComponent(cid):''),{method:'POST',headers:{'content-type':'image/jpeg'},body:blob});
     const id='cp'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     const post={id,clientId:cid,by:'client',title:F.title||F.offer||T.name,caption:$('#cap').value,date:now?new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):when,

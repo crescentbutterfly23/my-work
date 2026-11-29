@@ -7,6 +7,7 @@
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
+
 const lc = s => String(s || '').trim().toLowerCase();
 
 /* ---------- database ---------- */

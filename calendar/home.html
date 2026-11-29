@@ -28,7 +28,7 @@ header nav a[aria-current]{background:var(--rose2);box-shadow:inset 0 -2px 0 var
 .preview select{font:inherit;border-radius:8px;padding:4px 8px}
 main{max-width:1120px;margin:0 auto;padding:28px clamp(16px,4vw,40px) 80px}
 .hello{display:flex;align-items:center;gap:18px;margin-bottom:26px}
-.hello img{width:72px;height:72px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--panel)}
+.hello img{width:72px;height:72px;border-radius:18px;object-fit:contain;padding:8px;border:1px solid var(--line);background:#fff}
 h1{font:650 clamp(26px,3.6vw,36px)/1.15 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0}
 h2{font:600 19px/1.3 Inter,system-ui,sans-serif;margin:0 0 12px}
 .sub{color:var(--mute);margin:4px 0 0}
@@ -89,7 +89,7 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(-
 <div class="preview" id="pv" hidden>
   <span>You're previewing a client's dashboard. This is exactly what they see.</span>
   <label>Client <select id="pvSel"></select></label>
-  <a href="../desk/clients.html" style="margin-left:auto;font-weight:600">← Back to Clients</a>
+  <a href="../desk/clients.html" onclick="if(window.opener){window.close();return false}" style="margin-left:auto;font-weight:600">Close preview</a>
 </div>
 <main id="main"><p class="empty">Loading your dashboard…</p></main>
 
@@ -155,9 +155,9 @@ async function render(){
     <div class="card tile s3"><b>${changes.length}</b><span>Changes in progress</span></div>
     <div class="card tile s3"><b>${upcoming.length}</b><span>Scheduled</span></div>
     <div class="card tile s3"><b id="fol">${m.ig&&m.ig.followers!=null?Number(m.ig.followers).toLocaleString():postedMonth.length}</b><span>${m.ig&&m.ig.followers!=null?'Instagram followers':'Posted this month'}</span></div>
-    <a class="card hub s4" href="make.html${me.designer?'?client='+encodeURIComponent(cid):''}"><span class="hi" aria-hidden="true">✦</span><b>Make a post</b><span>New release, notice, event or sale — in your brand, ready in a minute.</span></a>
-    <a class="card hub s4" href="#send"><span class="hi" aria-hidden="true">↑</span><b>Send us files</b><span>Videos, footage, product photos or new wording for upcoming posts.</span></a>
-    <a class="card hub s4" href="brand.html${me.designer?'?client='+encodeURIComponent(cid):''}"><span class="hi" aria-hidden="true">◐</span><b>Brand guide</b><span>Your logos, colors and fonts — download it as a PDF to share.</span></a>
+    <a class="card hub s4" href="make.html${me.designer?'?client='+encodeURIComponent(cid):''}"><span class="hi" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><b>Make a post</b><span>New release, notice, event or sale — in your brand, ready in a minute.</span></a>
+    <a class="card hub s4" href="#send"><span class="hi" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span><b>Send us files</b><span>Videos, footage, product photos or new wording for upcoming posts.</span></a>
+    <a class="card hub s4" href="brand.html${me.designer?'?client='+encodeURIComponent(cid):''}"><span class="hi" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="1.2"/><circle cx="14" cy="8.5" r="1.2"/><circle cx="15.5" cy="13" r="1.2"/><path d="M11 16.5a2 2 0 0 0 2-2"/></svg></span><b>Brand guide</b><span>Your logos, colors and fonts — download it as a PDF to share.</span></a>
     <section class="card s6"><h2>Needs your OK</h2><div class="list">${review.map(p=>item(p,'<span class="pill">Review</span>')).join('')||'<p class="empty">Nothing waiting on you.</p>'}</div></section>
     <section class="card s6"><h2>Coming up</h2><p class="sub" style="margin:-6px 0 12px;font-size:14px">Approved and on the way. Save the graphics any time if you’d rather post them yourself.</p><div class="list">${upcoming.slice(0,5).map(p=>`<div class="pw">${item(p,`<span class="pill ok">${esc(left(due(p)))}</span>`)}${cbSaveButtons(p)}</div>`).join('')||'<p class="empty">Nothing scheduled yet.</p>'}</div></section>
     <section class="card s12" id="accounts"><h2>Your accounts</h2>
@@ -188,7 +188,7 @@ async function render(){
   const pg=$('#pg');if(pg)pg.onchange=async e=>{await api('api/connections/'+encodeURIComponent(cid)+'/meta',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({pageId:e.target.value})});toast('Saved.');render()};
   if(m.connected&&m.ig)api('api/stats/'+encodeURIComponent(cid)).then(r=>{const s=r.stats;if(!s){$('#insb').innerHTML='<p class="empty">No Instagram data yet.</p>';return}
     if(s.account&&s.account.followers_count!=null)$('#fol').textContent=Number(s.account.followers_count).toLocaleString();
-    $('#insb').innerHTML=`<div class="ig">${s.media.map(x=>`<a href="${esc(x.permalink)}" target="_blank" rel="noopener" aria-label="${esc((x.caption||'Instagram post').slice(0,60))} — ${x.like_count||0} likes, ${x.comments_count||0} comments"><img src="${esc(x.thumbnail_url||x.media_url)}" alt="" loading="lazy"><span>♥ ${x.like_count||0} · 💬 ${x.comments_count||0}</span></a>`).join('')||'<p class="empty">No posts yet.</p>'}</div>`}).catch(e=>{$('#insb').innerHTML=`<p class="empty">Couldn’t load insights: ${esc(e.message)}</p>`});
+    $('#insb').innerHTML=`<div class="ig">${s.media.map(x=>`<a href="${esc(x.permalink)}" target="_blank" rel="noopener" aria-label="${esc((x.caption||'Instagram post').slice(0,60))} — ${x.like_count||0} likes, ${x.comments_count||0} comments"><img src="${esc(x.thumbnail_url||x.media_url)}" alt="" loading="lazy"><span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg> ${x.like_count||0} &nbsp;<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M5 5h14v10H9l-4 4z"/></svg> ${x.comments_count||0}</span></a>`).join('')||'<p class="empty">No posts yet.</p>'}</div>`}).catch(e=>{$('#insb').innerHTML=`<p class="empty">Couldn’t load insights: ${esc(e.message)}</p>`});
 }
 cbSaveWire(id=>posts.find(x=>x.id===id));
 async function wireSend(){

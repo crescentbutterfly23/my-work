@@ -4,14 +4,14 @@
   const W = 1080, H = 1350;
   const TPL = [
     { id: 'release', name: 'New release', desc: 'A new product or collection, with a photo.', photo: 'required',
-      fields: [{ k: 'title', label: 'Product name', max: 32, req: 1, ph: 'Noche Habanera' }, { k: 'line', label: 'One line about it', max: 70, ph: 'Our new evening fragrance' }, { k: 'when', label: 'Available', max: 28, ph: 'Out now' }] },
+      fields: [{ k: 'title', label: 'Headline', max: 32, req: 1 }, { k: 'line', label: 'Description', max: 70 }, { k: 'when', label: 'Availability', max: 28 }] },
     { id: 'notice', name: 'Notice', desc: 'Hours, closures, quick updates. Text only.', photo: 'none',
-      fields: [{ k: 'title', label: 'Headline', max: 36, req: 1, ph: 'Closed for the holidays' }, { k: 'body', label: 'Details', max: 160, area: 1, ph: 'We’re taking a short break and will be back on January 3. Thank you for a wonderful year!' }, { k: 'foot', label: 'Small line at the bottom', max: 40, ph: 'Dec 24 – Jan 2' }] },
+      fields: [{ k: 'title', label: 'Headline', max: 36, req: 1 }, { k: 'body', label: 'Description', max: 160, area: 1 }, { k: 'foot', label: 'Footer', max: 40 }] },
     { id: 'event', name: 'Event', desc: 'A date, a place and a photo.', photo: 'optional',
-      fields: [{ k: 'title', label: 'Event name', max: 34, req: 1, ph: 'Holiday pop-up' }, { k: 'date', label: 'Date', max: 22, req: 1, ph: 'Sat, Dec 13' }, { k: 'time', label: 'Time', max: 22, ph: '11am – 4pm' }, { k: 'place', label: 'Place', max: 44, ph: 'Calle Obispo 305' }] },
+      fields: [{ k: 'title', label: 'Headline', max: 34, req: 1 }, { k: 'date', label: 'Date', max: 22, req: 1 }, { k: 'time', label: 'Time', max: 22 }, { k: 'place', label: 'Place', max: 44 }] },
     { id: 'sale', name: 'Sale', desc: 'An offer with an end date.', photo: 'optional',
-      fields: [{ k: 'offer', label: 'Offer', max: 14, req: 1, ph: '20% off' }, { k: 'title', label: 'On what', max: 40, req: 1, ph: 'Every candle in the shop' }, { k: 'until', label: 'Until', max: 28, ph: 'Until Sunday' }] }
-  ];
+      fields: [{ k: 'offer', label: 'Offer', max: 14, req: 1 }, { k: 'title', label: 'Description', max: 40, req: 1 }, { k: 'until', label: 'Until', max: 28 }] }
+  ].map(t => ({ ...t, fields: t.fields.map(f => ({ ...f, ph: f.label })) }));
   window.TPL_LIST = TPL;
 
   const hexRGB = h => { const m = String(h || '').replace('#', ''); const n = parseInt(m.length === 3 ? m.replace(/./g, '$&$&') : m, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -80,7 +80,7 @@
     const c = canvas.getContext('2d'), { head, body } = fontsOf(brand); F = F || {}; photos = photos || {};
     c.fillStyle = t.fill || '#ffffff'; c.fillRect(0, 0, W2, H2);
     const px = b => [b.x * W2, b.y * H2, b.w * W2, b.h * H2];
-    const drawPhotos = () => (t.boxes || []).filter(b => b.type === 'photo').forEach(b => { const [x, y, w, h] = px(b); if (photos[b.id]) (b.fit === 'contain' ? contain : cover)(c, photos[b.id], x, y, w, h); else if (t.preview) { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(0,0,0,.45)'; c.font = '600 32px Helvetica'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.label || 'Photo', x + w / 2, y + h / 2); } });
+    const drawPhotos = () => (t.boxes || []).filter(b => b.type === 'photo').forEach(b => { const [x, y, w, h] = px(b), im = photos[b.id] || (t.preview && b.sampleImg); if (im) (b.fit === 'contain' ? contain : cover)(c, im, x, y, w, h); else if (t.preview) { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(0,0,0,.45)'; c.font = '600 32px Helvetica'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.label || 'Photo', x + w / 2, y + h / 2); } });
     if (t.photoLayer !== 'over') drawPhotos();
     if (t.bgImg) c.drawImage(t.bgImg, 0, 0, W2, H2);
     if (t.photoLayer === 'over') drawPhotos();
@@ -88,7 +88,7 @@
       const [x, y, w, h] = px(b);
       if (b.type === 'logo') { logo(c, logoImg, b.align === 'left' ? x : b.align === 'right' ? x + w : x + w / 2, y + h / 2, w, h, b.align || 'center'); continue; }
       if (b.type !== 'text') continue;
-      let v = b.fixed ? (b.ph || '') : F[b.id] != null && F[b.id] !== '' ? F[b.id] : (t.preview ? (b.ph || b.label || 'Text') : '');
+      let v = b.fixed ? (b.ph || '') : F[b.id] != null && F[b.id] !== '' ? F[b.id] : (t.preview ? (b.sample || b.ph || b.label || 'Text') : '');
       if (!v) continue;
       const fam = b.font === 'head' ? head : b.font === 'body' ? body : (b.font || body);
       c.fillStyle = b.color || '#000'; c.globalAlpha = b.opacity != null ? b.opacity : 1;
@@ -97,6 +97,12 @@
     return canvas;
   };
   window.cbFit = fit;
+  // load each template's background and on-brand placeholder photos (kept off the saved data)
+  window.cbPrepTemplate = async (t, load) => {
+    if (t.bg && !t.bgImg) t.bgImg = await load(t.bg);
+    for (const b of t.boxes || []) if (b.type === 'photo' && b.samplePhoto && !b.sampleImg) Object.defineProperty(b, 'sampleImg', { value: await load(b.samplePhoto), writable: true, enumerable: false, configurable: true });
+    return t;
+  };
   window.cbTemplateFonts = ts => [...new Set([].concat(...ts.map(t => (t.boxes || []).filter(b => b.type === 'text' && b.font && b.font !== 'head' && b.font !== 'body').map(b => b.font))))];
   /* Figma-style text box: font, weight, size, line height (px, 0 = auto), letter spacing (%),
      align left/center/right/justify, valign top/middle/bottom, decoration, case,

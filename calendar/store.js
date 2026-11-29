@@ -5,6 +5,12 @@
   // Clients see a neutral calendar with their own logo and one accent colour — no studio branding.
   function clientLook(cid) {
     document.documentElement.classList.add('hubview');
+    // the same header as the rest of their hub (Dashboard, Make a post, Calendar, Brand guide)
+    const hdr = () => { if (document.querySelector('.hubhdr')) return;
+      const h = document.createElement('header'); h.className = 'hubhdr';
+      h.innerHTML = '<img class="mk" alt="" hidden><b class="hubname"></b><nav aria-label="Main"><a href="home.html">Dashboard</a><a href="make.html">Make a post</a><a href="./" aria-current="page">Content calendar</a><a href="brand.html">Brand guide</a><a href="/cdn-cgi/access/logout">Sign out</a></nav>';
+      document.body.prepend(h); };
+    document.body ? hdr() : addEventListener('DOMContentLoaded', hdr);
     const s = document.createElement('script'); s.src = 'hub.js'; document.head.append(s);
     Promise.all([fetch('api/docs?since=0').then(r => r.json()), new Promise(r => s.onload = r)]).then(([d]) => {
       const get = p => (d.docs.find(x => x.path === p) || {}).data;

@@ -67,7 +67,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 <div class="wrap">
   <div class="top"><div><h1>Templates</h1><p>Make the templates your clients fill in. Design the background anywhere — Figma, Illustrator, Canva — export it as SVG, PNG or JPG, and set what they’re allowed to change.</p></div>
     <a class="btn" href="clients.html">← Clients</a></div>
-  <div class="bar"><label for="cl" class="st">Client</label><select id="cl"></select><button class="btn sm" id="libBtn">Starter library</button><span class="note" id="cnote"></span></div>
+  <div class="bar"><label for="cl" class="st">Client</label><select id="cl"></select><button class="btn sm" id="libBtn">Import client package</button><input type="file" id="pkgf" accept=".json,application/json" hidden /><span class="note" id="cnote"></span></div>
   <div class="pane" id="lib" hidden style="margin-bottom:18px"></div>
   <div class="tlist" id="tl"></div>
   <div id="ed"></div>
@@ -100,10 +100,10 @@ async function openClient() {
   const b = brand(); $("#cnote").textContent = (b.colors || []).length ? "" : "Tip: add this client’s colors, fonts and logo on the Clients page first.";
   await cbLoadBrandFonts(b); logoImg = await loadImg(b.logo || (clients[cid] || {}).avatar);
   await cbLoadBrandFonts(b, cbTemplateFonts(Object.values(tmpls).filter((t) => t.clientId === cid)));
-  for (const t of Object.values(tmpls)) if (t.bg && !t.bgImg) t.bgImg = await loadImg(t.bg);
+  for (const t of Object.values(tmpls)) await cbPrepTemplate(t, loadImg);
   paintList(); const first = Object.values(tmpls).find((t) => t.clientId === cid); if (!T) T = first ? clone(first) : null; paintEd();
 }
-const clone = (t) => { const c = JSON.parse(JSON.stringify({ ...t, bgImg: undefined })); c.bgImg = t.bgImg; return c; };
+const clone = (t) => { const c = JSON.parse(JSON.stringify({ ...t, bgImg: undefined })); c.bgImg = t.bgImg; (c.boxes || []).forEach((b, i) => { const s = (t.boxes || [])[i]; if (s && s.sampleImg) Object.defineProperty(b, 'sampleImg', { value: s.sampleImg, writable: true, enumerable: false, configurable: true }); }); return c; };
 function paintList() {
   const mine = Object.values(tmpls).filter((t) => t.clientId === cid);
   $("#tl").innerHTML = mine.map((t) => `<button class="tc" data-id="${esc(t.id)}" aria-current="${T && T.id === t.id}"><canvas></canvas><b>${esc(t.name || "Untitled")}</b><small>${t.on === false ? "Hidden from client" : "Client can use"}</small></button>`).join("") + `<button class="tc new" id="newT">+ New template</button>`;
@@ -112,7 +112,7 @@ function paintList() {
   $("#newT").onclick = () => { if (dirty && !confirm("Leave without saving?")) return;
     const b = brand(), cs = (b.colors || []).map((c) => c.hex);
     T = { id: "t" + Date.now().toString(36), clientId: cid, name: "New template", desc: "", w: 1080, h: 1350, fill: cs[0] || "#ffffff", bg: "", photoLayer: "under", on: true,
-      boxes: [{ id: uid(), type: "text", x: .08, y: .62, w: .84, h: .16, label: "Headline", ph: "Your headline here", max: 40, req: true, font: "head", size: 96, color: cs[1] || "#14100f", align: "left" },
+      boxes: [{ id: uid(), type: "text", x: .08, y: .62, w: .84, h: .16, label: "Headline", ph: "Headline", sample: "Headline", max: 40, req: true, font: "head", size: 96, color: cs[1] || "#14100f", align: "left" },
               { id: uid(), type: "logo", x: .62, y: .86, w: .3, h: .09, align: "right" }] };
     sel = T.boxes[0].id; dirty = true; paintList(); paintEd(); };
 }
@@ -140,7 +140,6 @@ function paintEd() {
    <div class="pane" id="props"></div>
   </div>
   <div class="row" style="margin-top:18px;justify-content:flex-end;flex:none"><span class="st" id="st" style="flex:1"></span>
-   <select id="dupTo" style="flex:0 1 220px"><option value="">Copy to another client…</option>${Object.keys(clients).filter((x) => x !== cid).map((x) => `<option value="${esc(x)}">${esc(clients[x].client)}</option>`).join("")}</select>
    <button class="btn sm del" id="t-del" style="flex:none">Delete</button><a class="btn sm" style="flex:none" href="../calendar/make.html?client=${encodeURIComponent(cid)}" target="_blank" rel="noopener">See it as the client</a><button class="btn hot" id="t-save" style="flex:none">Save template</button></div>`;
   const mark = () => { dirty = true; $("#st").textContent = "Unsaved changes"; };
   $("#t-name").oninput = (e) => { T.name = e.target.value; mark(); };
@@ -154,11 +153,11 @@ function paintEd() {
   const bx = $("#t-bgx"); if (bx) bx.onclick = () => { T.bg = ""; T.bgImg = null; mark(); paintEd(); };
   ed.querySelectorAll("[data-add]").forEach((x) => x.onclick = () => {
     const k = x.dataset.add, n = T.boxes.filter((q) => q.type === k).length + 1;
-    const box = k === "text" ? { id: uid(), type: "text", x: .1, y: .4, w: .8, h: .1, label: "Text " + n, ph: "Sample text", max: 40, font: "body", size: 54, color: cs[1] || "#14100f", align: "left" }
+    const box = k === "text" ? { id: uid(), type: "text", x: .1, y: .4, w: .8, h: .1, label: n > 1 ? "Text " + n : "Description", ph: n > 1 ? "Text " + n : "Description", max: 40, font: "body", size: 54, color: cs[1] || "#14100f", align: "left" }
       : k === "photo" ? { id: uid(), type: "photo", x: 0, y: 0, w: 1, h: .55, label: n > 1 ? "Photo " + n : "Photo", req: true } : { id: uid(), type: "logo", x: .35, y: .05, w: .3, h: .1, align: "center" };
     T.boxes.push(box); sel = box.id; mark(); render(); paintProps(); });
   $("#t-save").onclick = save; $("#t-del").onclick = del;
-  $("#dupTo").onchange = async (e) => { const to = e.target.value; if (!to) return; const c = { ...clone(T), id: "t" + Date.now().toString(36), clientId: to, bgImg: undefined };
+  if (false) $("#dupTo").onchange = async (e) => { const to = e.target.value; if (!to) return; const c = { ...clone(T), id: "t" + Date.now().toString(36), clientId: to, bgImg: undefined };
     try { await api("docs/tmpl/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(c) }); c.bgImg = T.bgImg; tmpls[c.id] = c; $("#st").textContent = "Copied to " + clients[to].client + " ✓ (fonts and colors stay as set here — adjust them there)"; } catch (x) { $("#st").textContent = x.message; } e.target.value = ""; };
   render(); paintProps();
 }
@@ -192,7 +191,8 @@ function paintProps() {
   const wt = +(b.weight || (b.font === "head" ? 700 : 400)), cs2 = b.case || (b.upper ? "upper" : "none");
   P.innerHTML = b.type === "text" ? `<h2>Text field</h2>
     <label>What the client sees <input type="text" data-p="label" value="${esc(b.label)}" maxlength="40" placeholder="Product name" /></label>
-    <label>Example text <textarea data-p="ph" rows="2" maxlength="400">${esc(b.ph || "")}</textarea></label>
+    <label>Placeholder <span class="note">Shown in the empty field, e.g. “Headline”</span><input type="text" data-p="ph" value="${esc(b.ph || "")}" maxlength="60" /></label>
+    <label>Sample text <span class="note">On-brand copy for previews</span><textarea data-p="sample" rows="2" maxlength="400">${esc(b.sample || "")}</textarea></label>
     <div class="row"><label>Max characters <input type="number" data-p="max" min="1" max="400" value="${b.max || 40}" /></label><label class="chk" style="margin-top:18px"><input type="checkbox" data-p="req"${b.req ? " checked" : ""} /> Required</label></div>
     <label class="chk"><input type="checkbox" data-p="lines"${b.lines ? " checked" : ""} /> Let them add line breaks</label>
     <label class="chk"><input type="checkbox" data-p="fixed"${b.fixed ? " checked" : ""} /> Fixed text — part of the design, the client can’t change it</label>
@@ -231,7 +231,7 @@ function paintProps() {
     if (k === "font" && v === "custom") v = "Archivo";
     if (k === "fontname") { k = "font"; v = v.trim(); if (!v) return; }
     if (k === "hex") { if (!/^#[0-9a-f]{6}$/i.test(v)) return; k = "color"; }
-    if (k === "weight") v = +v; set(k, v); if (k === "upper") delete b.upper;
+    if (k === "weight") v = +v; if (k === "label" && (!b.ph || b.ph === b.label)) { b.ph = v; const e2 = P.querySelector('[data-p="ph"]'); if (e2) e2.value = v; } set(k, v); if (k === "upper") delete b.upper;
     if (k === "font" && v !== "head" && v !== "body") await cbLoadBrandFonts({ fonts: [{ name: v }] });
     render(); if ((i.tagName === "SELECT" && k === "font") || i.dataset.p === "color" || i.dataset.p === "hex") { const h = P.querySelector('[data-p="hex"]'), c = P.querySelector('[data-p="color"]'); if (h && i.dataset.p !== "hex") h.value = b.color; if (c && i.dataset.p === "hex") c.value = b.color; if (i.tagName === "SELECT") paintProps(); } if (k === "label") paintBoxes(); }));
   P.querySelectorAll("[data-col]").forEach((x) => x.onclick = () => { set("color", x.dataset.col); render(); paintProps(); });
@@ -264,7 +264,7 @@ $("#bgf").onchange = async (e) => {
         const fill = t.getAttribute("fill") || s.fill || "#000"; const hex = /^rgb/.test(fill) ? "#" + fill.match(/\d+/g).slice(0, 3).map((v) => (+v).toString(16).padStart(2, "0")).join("") : fill;
         const pad = .02;
         T.boxes.push({ id: uid(), type: "text", x: Math.max(0, (r.left - R.left) / R.width - pad), y: Math.max(0, (r.top - R.top) / R.height - pad / 2), w: Math.min(1, r.width / R.width + pad * 2), h: Math.min(1, r.height / R.height + pad),
-          label: txt.split(" ").slice(0, 3).join(" ").slice(0, 30), ph: txt, max: Math.max(12, Math.round(txt.length * 1.4)), req: n === 0, font: fam && !/^(sans-serif|serif)$/i.test(fam) ? fam : (n === 0 ? "head" : "body"),
+          label: n === 0 ? "Headline" : "Text " + (n + 1), ph: n === 0 ? "Headline" : "Text " + (n + 1), sample: txt, max: Math.max(12, Math.round(txt.length * 1.4)), req: n === 0, font: fam && !/^(sans-serif|serif)$/i.test(fam) ? fam : (n === 0 ? "head" : "body"),
           weight: +s.fontWeight >= 600 ? 700 : 400, size: Math.round(fsz), color: /^#[0-9a-f]{3,6}$/i.test(hex) ? hex : (cs[1] || "#000"), align: anchor === "middle" ? "center" : anchor === "end" ? "right" : "left" });
         added++; orig[n] && orig[n].remove();
       });
@@ -290,56 +290,49 @@ async function del() {
   await api("docs/tmpl/" + T.id, { method: "DELETE" }); delete tmpls[T.id]; T = null; dirty = false; openClient();
 }
 addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
-/* ---------- starter library: ready-made sets per brand ---------- */
-$("#libBtn").onclick = async () => {
-  const el = $("#lib"); if (!el.hidden) { el.hidden = true; return; }
-  el.hidden = false; el.innerHTML = '<p class="note">Loading…</p>';
-  try { LIB = LIB || await (await fetch("../calendar/tpl/library.json")).json(); } catch (e) { el.innerHTML = '<p class="note">Couldn’t load the library.</p>'; return; }
-  const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
-  const match = (b) => ids.find((id) => String(clients[id].client || "").toLowerCase().replace(/[^a-z]/g, "") === b.name.toLowerCase().normalize("NFD").replace(/[^a-z]/g, ""));
-  el.innerHTML = `<h2>Starter library</h2><p class="note">Ready-made template sets in each brand’s own style. Add a set to a client — or create the client — and edit any template afterwards.</p>
-   <div style="display:grid;gap:16px">${LIB.brands.map((b, n) => { const m = match(b); return `<div class="libb" data-n="${n}" style="border:2px solid var(--ink);padding:12px;display:grid;gap:10px">
-    <div class="row" style="align-items:flex-start"><b style="flex:none;font-size:16px;min-width:160px">${esc(b.name)}</b><span class="sw" style="flex:1">${b.colors.map((c) => `<i style="display:inline-block;width:18px;height:18px;border:1px solid rgba(0,0,0,.2);background:${esc(c.hex)}" title="${esc(c.name)}"></i>`).join("")}</span></div>
-    <div style="display:flex;gap:8px;overflow-x:auto">${b.templates.map(() => `<canvas style="width:110px;flex:none;border:1px solid var(--line)"></canvas>`).join("")}</div>
-    <div class="row"><select data-to style="flex:1 1 220px">${ids.map((id) => `<option value="${esc(id)}"${id === m ? " selected" : ""}>Add to ${esc(clients[id].client)}</option>`).join("")}<option value="__new"${m ? "" : " selected"}>+ New client “${esc(b.name)}”</option></select>
-     <label class="chk" style="flex:1 1 260px"><input type="checkbox" data-fill${!m || !((cinfos[m] || {}).colors || []).length ? " checked" : ""} /> Also set their brand colors, fonts &amp; logo</label>
-     <button class="btn sm hot" data-add style="flex:none">Add ${b.templates.length} templates</button></div><span class="note" data-msg></span></div>`; }).join("")}</div>`;
-  for (const [n, b] of LIB.brands.entries()) {
-    await cbLoadBrandFonts({ fonts: b.fonts }, cbTemplateFonts(b.templates));
-    const cvs = el.querySelectorAll(`.libb[data-n="${n}"] canvas`);
-    for (const [i, t] of b.templates.entries()) { t.bgImg = t.bgImg || await loadImg(t.bg); cbRenderCustom(cvs[i], { ...t, preview: 1 }, b, {}, {}, null); }
-  }
-  el.querySelectorAll("[data-add]").forEach((btn) => btn.onclick = () => addSet(btn.closest(".libb")));
-};
-async function addSet(row) {
-  const b = LIB.brands[+row.dataset.n], msg = row.querySelector("[data-msg]"), put = (p, d) => api("docs/" + p, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) });
-  let to = row.querySelector("[data-to]").value; const fill = row.querySelector("[data-fill]").checked; msg.textContent = "Adding…";
+/* ---------- private client package: profiles, brand guides and starter templates ----------
+   The package file is kept off GitHub; importing uploads its files into your own database. */
+$("#libBtn").onclick = () => $("#pkgf").click();
+$("#pkgf").onchange = async (ev) => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  const el = $("#lib"); el.hidden = false; const say = (t) => { el.innerHTML = `<h2>Client package</h2><p class="note">${t}</p>`; };
+  let pkg; try { say("Reading…"); pkg = JSON.parse(await f.text()); if (pkg.kind !== "crescent-butterfly-client-package") throw new Error("not a client package"); } catch (x) { say("That file isn’t a client package (" + esc(x.message) + ")."); return; }
+  const put = (p, d) => api("docs/" + p, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) });
   try {
-    if (to === "__new") { to = "c-" + b.key.replace(/[^a-z0-9]/g, "").slice(0, 10) + Math.random().toString(36).slice(2, 6);
-      clients[to] = { id: to, client: b.name, handles: {}, pillars: [], profiles: {}, avatar: b.logo }; await put("clients/" + to, clients[to]); }
-    if (fill) {
-      const ci = { contact: { name: "", email: "", phone: "" }, website: "", industry: "", since: "", notes: "", files: [], links: [], ...(cinfos[to] || {}) };
-      ci.colors = b.colors; ci.fonts = b.fonts; ci.templates = []; // their own set replaces the generic templates
-      if (!(ci.files || []).some((f) => f.url === b.logo)) { ci.files = (ci.files || []).map((f) => ({ ...f, logo: false })).concat([{ name: b.name + " logo.png", url: b.logo, type: "image/png", size: 0, logo: true }]); }
-      cinfos[to] = ci; await put("cinfo/" + to, ci);
-      const l = ci.files.find((f) => f.logo);
-      brands[to] = { ...(brands[to] || {}), name: clients[to].client, website: ci.website || "", colors: ci.colors, fonts: ci.fonts, logo: l ? l.url : b.logo,
-        templates: [],
-        files: ci.files.filter((f) => /^image\//.test(f.type || "") || /\.(otf|ttf|woff2?|svg)$/i.test(f.name || "")).map((f) => ({ name: f.name, url: f.url, type: f.type || "", logo: !!f.logo })) };
-      await put("brand/" + to, brands[to]);
+    const keys = Object.keys(pkg.files), url = {};
+    for (const [i, k] of keys.entries()) {
+      say(`Uploading brand files… ${i + 1} of ${keys.length}`);
+      const fl = pkg.files[k], bin = Uint8Array.from(atob(fl.data), (c) => c.charCodeAt(0));
+      url[k] = (await api("upload?name=" + encodeURIComponent(fl.name), { method: "POST", headers: { "content-type": fl.type }, body: new Blob([bin], { type: fl.type }) })).url;
     }
-    let added = 0;
-    for (const t of b.templates) {
-      if (Object.values(tmpls).some((x) => x.clientId === to && x.lib === t.id)) continue;
-      const c = JSON.parse(JSON.stringify({ ...t, bgImg: undefined })); c.id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); c.clientId = to; c.lib = t.id;
-      await put("tmpl/" + c.id, c); c.bgImg = t.bgImg; tmpls[c.id] = c; added++;
+    const clientsIn = JSON.parse(JSON.stringify(pkg.clients).replace(/"file:([0-9a-f]{16})"/g, (m, k) => JSON.stringify(url[k] || "")));
+    const done = [];
+    for (const c of clientsIn) {
+      say(`Adding ${esc(c.name)}…`);
+      if (!clients[c.id]) { clients[c.id] = { ...c.profile, id: c.id, client: c.name, avatar: c.logo }; await put("clients/" + c.id, clients[c.id]); }
+      else if (!clients[c.id].avatar) { clients[c.id].avatar = c.logo; await put("clients/" + c.id, clients[c.id]); }
+      const ci = { contact: { name: "", email: "", phone: "" }, website: c.website || "", industry: "", since: "", notes: "", files: [], links: [], ...(cinfos[c.id] || {}) };
+      if (!(ci.colors || []).length) ci.colors = c.colors; if (!(ci.fonts || []).length) ci.fonts = c.fonts;
+      if (!(ci.files || []).some((x) => x.logo)) ci.files = (ci.files || []).concat([{ name: c.name + " logo.png", url: c.logo, type: "image/png", size: 0, logo: true }]);
+      ci.templates = []; cinfos[c.id] = ci; await put("cinfo/" + c.id, ci);
+      const l = ci.files.find((x) => x.logo);
+      brands[c.id] = { name: c.name, website: ci.website || "", colors: ci.colors, fonts: ci.fonts, logo: l ? l.url : c.logo, templates: [], guide: c.guide,
+        files: ci.files.filter((x) => /^image\//.test(x.type || "")).map((x) => ({ name: x.name, url: x.url, type: x.type || "", logo: !!x.logo })) };
+      await put("brand/" + c.id, brands[c.id]);
+      let added = 0;
+      for (const t of c.templates) {
+        if (Object.values(tmpls).some((x) => x.clientId === c.id && x.lib === t.id)) continue;
+        const tid = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), d = { ...t, id: tid, clientId: c.id, lib: t.id };
+        await put("tmpl/" + tid, d); tmpls[tid] = d; added++;
+      }
+      done.push(`${esc(c.name)} — brand guide${added ? ` and ${added} templates` : ""}`);
     }
-    if (!fill && brands[to] && (brands[to].templates || []).length) { brands[to].templates = []; await put("brand/" + to, brands[to]); if (cinfos[to]) { cinfos[to].templates = []; await put("cinfo/" + to, cinfos[to]); } }
-    msg.textContent = added ? `Added ${added} templates to ${clients[to].client} ✓ — the generic ones are now off for them (switch them back on in Clients).` : `${clients[to].client} already has this set.`;
-    if (!$("#cl").querySelector(`option[value="${to}"]`)) $("#cl").insertAdjacentHTML("beforeend", `<option value="${esc(to)}">${esc(clients[to].client)}</option>`);
-    if (!dirty) { cid = to; $("#cl").value = to; T = null; history.replaceState(null, "", "?client=" + encodeURIComponent(to)); openClient(); }
-  } catch (x) { msg.textContent = "Couldn’t add: " + x.message; }
-}
+    el.innerHTML = `<h2>Client package imported ✓</h2><ul class="note" style="padding-left:18px">${done.map((x) => `<li>${x}</li>`).join("")}</ul><p class="note">Everything now lives in your Cloudflare database, behind your sign-in. You can delete the package file from your device.</p>`;
+    const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
+    $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
+    T = null; openClient();
+  } catch (x) { say("Import stopped: " + esc(x.message) + ". Nothing already imported is lost — you can run it again."); }
+};
 load().catch((e) => { $("#ed").innerHTML = `<div class="pane empty">${esc(e.message)}</div>`; });
 </script>
 </body>
