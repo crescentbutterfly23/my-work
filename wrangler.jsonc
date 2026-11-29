@@ -22,7 +22,7 @@
     "DESIGNERS": "crescentbutterfly23@gmail.com",
     "GITHUB_REPO": "crescentbutterfly23/my-work",
     "ACCESS_TEAM": "crescent-butterfly",
-    "ACCESS_AUD": "",
+    "ACCESS_AUD": "", // optional
     "PUBLIC_ORIGIN": "https://my-work.crescentbutterfly23.workers.dev",
     "AUTO_POST": "off"
   }

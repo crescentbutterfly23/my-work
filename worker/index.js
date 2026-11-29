@@ -35,7 +35,7 @@ async function delDoc(env, path) { await env.DB.prepare("UPDATE docs SET deleted
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), c => c.charCodeAt(0));
 let certs = null, certsAt = 0;
 async function accessEmail(req, env) {
-  if (!env.ACCESS_AUD || !env.ACCESS_TEAM) return env.DEV_EMAIL ? lc(env.DEV_EMAIL) : null; // local dev only
+  if (!env.ACCESS_TEAM) return env.DEV_EMAIL ? lc(env.DEV_EMAIL) : null; // local dev only
   // Access adds this header on the protected path (calendar/*). Elsewhere on the
   // site (the desk) we read the same signed token from Access's cookie.
   const cookie = (req.headers.get('cookie') || '').match(/(?:^|;\s*)CF_Authorization=([^;]+)/);
@@ -47,8 +47,10 @@ async function accessEmail(req, env) {
   const jwk = certs.find(k => k.kid === hdr.kid); if (!jwk) return null;
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(s), new TextEncoder().encode(h + '.' + p));
+  // Signed by this team's own keys and issued by this team. ACCESS_AUD, if set,
+  // additionally pins the token to one Access application.
   const aud = [].concat(pl.aud || []);
-  if (!ok || !aud.includes(env.ACCESS_AUD) || (pl.exp && pl.exp * 1000 < now())) return null;
+  if (!ok || pl.iss !== 'https://' + team || (env.ACCESS_AUD && !aud.includes(env.ACCESS_AUD)) || !pl.exp || pl.exp * 1000 < now()) return null;
   return lc(pl.email);
 }
 async function whoami(req, env) {
