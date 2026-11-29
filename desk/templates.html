@@ -329,7 +329,7 @@ $("#pkgf").onchange = async (ev) => {
     if (pkg.calendar) { // export from the original Claude calendar: profiles, posts, notes, insights
       const cal = swap(pkg.calendar), cur = (await api("docs?since=0")).docs.reduce((o, d) => (d.data && (o[d.path] = d.data), o), {}), have = new Set(Object.keys(cur));
       // an existing post whose pictures don't load (old sample copies) is replaced by the real one
-      const broken = async (d) => { for (const m of (d && d.media) || []) { if (!m.url) continue; try { const r = await fetch(new URL(m.url, location.origin + "/calendar/"), { method: "HEAD" }); if (!r.ok) return true; } catch (e) { return true; } } return false; };
+      const broken = async (d) => { for (const m of (d && d.media) || []) { if (!m.url) return true; // a picture that never arrived try { const r = await fetch(new URL(m.url, location.origin + "/calendar/"), { method: "HEAD" }); if (!r.ok) return true; } catch (e) { return true; } } return false; };
       const skip = (id) => id === "c-luna";
       let nc = 0, np = 0, nn = 0, ni = 0;
       for (const c of cal.clients || []) { if (skip(c.id)) continue; say(`Updating ${esc(c.client)}…`);
