@@ -78,9 +78,9 @@ async function boot(){
   cbApplyHub(brand,client);
   try{conn=(await api('api/connections/'+encodeURIComponent(cid))).meta}catch(e){conn={}}
   await cbLoadBrandFonts(brand);logoImg=await loadImg(brand.logo||client.avatar);
-  for(const t of customs)t.bgImg=await loadImg(t.bg);
+  await cbLoadBrandFonts(brand,cbTemplateFonts(customs));for(const t of customs)t.bgImg=await loadImg(t.bg);
   const list=customs.map(t=>({id:'x-'+t.id,name:t.name||'Template',desc:t.desc||'',custom:t,
-     fields:(t.boxes||[]).filter(b=>b.type==='text').map(b=>({k:b.id,label:b.label||'Text',max:b.max||60,req:b.req,ph:b.ph||'',area:(b.max||60)>80||b.lines})),
+     fields:(t.boxes||[]).filter(b=>b.type==='text'&&!b.fixed).map(b=>({k:b.id,label:b.label||'Text',max:b.max||60,req:b.req,ph:b.ph||'',area:(b.max||60)>80||b.lines})),
      photoBoxes:(t.boxes||[]).filter(b=>b.type==='photo')})).concat(TPL_LIST.filter(t=>(brand.templates||[]).includes(t.id)));
   window.LIST=list;
   if(!list.length){$('#main').innerHTML='<h1>Make a post</h1><p class="sub">No templates are turned on yet. Ask your designer.</p>';return}
