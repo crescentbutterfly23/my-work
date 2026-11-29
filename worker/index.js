@@ -36,7 +36,10 @@ const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').p
 let certs = null, certsAt = 0;
 async function accessEmail(req, env) {
   if (!env.ACCESS_AUD || !env.ACCESS_TEAM) return env.DEV_EMAIL ? lc(env.DEV_EMAIL) : null; // local dev only
-  const tok = req.headers.get('cf-access-jwt-assertion'); if (!tok) return null;
+  // Access adds this header on the protected path (calendar/*). Elsewhere on the
+  // site (the desk) we read the same signed token from Access's cookie.
+  const cookie = (req.headers.get('cookie') || '').match(/(?:^|;\s*)CF_Authorization=([^;]+)/);
+  const tok = req.headers.get('cf-access-jwt-assertion') || (cookie && cookie[1]); if (!tok) return null;
   const [h, p, s] = tok.split('.'); if (!s) return null;
   const hdr = JSON.parse(new TextDecoder().decode(b64u(h))), pl = JSON.parse(new TextDecoder().decode(b64u(p)));
   const team = env.ACCESS_TEAM.includes('.') ? env.ACCESS_TEAM : env.ACCESS_TEAM + '.cloudflareaccess.com';
@@ -194,6 +197,7 @@ const DESK_PAGES = ['/admin', '/admin.html', '/project-edit', '/project-edit.htm
 async function desk(req, env, url) {
   const email = await accessEmail(req, env);
   const designers = String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean);
+  if (!email && !url.pathname.startsWith('/desk/api/')) return Response.redirect(url.origin + '/calendar/signin?to=' + encodeURIComponent(url.pathname + url.search), 302);
   if (!email || !designers.includes(email)) return new Response('The studio desk is only for the designer. Sign in with your studio email.', { status: email ? 403 : 401 });
   if (url.pathname === '/desk/api/me') return json({ email, github: !!env.GITHUB_TOKEN });
   if (url.pathname === '/desk/api/github' && req.method === 'POST') {
@@ -228,6 +232,10 @@ export default {
     await init(env);
     const me = await whoami(req, env);
     if (!me) return new Response('Sign in to use the calendar.', { status: 401 });
+    if (path === '/signin') { // after signing in through the calendar, go back where you were headed
+      const to = url.searchParams.get('to') || '/calendar/';
+      return Response.redirect(url.origin + (/^\/(?!\/)/.test(to) ? to : '/calendar/'), 302);
+    }
     if (!path.startsWith('/api/') && !path.startsWith('/m/')) {
       if (!me.designer && !me.clientId) return new Response(`You're signed in as ${me.email}, but this calendar hasn't been shared with that address yet. Ask your designer to add it.`, { status: 403 });
       return env.ASSETS.fetch(req);
