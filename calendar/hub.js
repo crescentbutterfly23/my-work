@@ -14,8 +14,11 @@
     const a = cbHubAccent(brand), r = document.documentElement.style;
     r.setProperty('--accent', a); r.setProperty('--rose', a);
     r.setProperty('--rose2', `color-mix(in srgb, ${a} 11%, var(--bg))`);
-    const logo = (brand && brand.logo) || (client && client.avatar) || '', name = (client && client.client) || (brand && brand.name) || '';
-    document.querySelectorAll('.mk').forEach(i => { if (logo) { i.src = logo; i.alt = name; i.hidden = false; } else i.hidden = true; });
+    // header logo: the brand's version made for light backgrounds; otherwise its logo on its own brand colour
+    const gl = ((brand && brand.guide && brand.guide.logos) || []), light = gl.find(l => l.bg && lum(l.bg) > .6), first = gl[0];
+    const logo = (light && light.url) || (first && first.url) || (brand && brand.logo) || (client && client.avatar) || '', tile = !light && first && first.bg ? first.bg : '';
+    const name = (client && client.client) || (brand && brand.name) || '';
+    document.querySelectorAll('.mk').forEach(i => { if (logo) { i.src = logo; i.alt = name; i.hidden = false; if (tile) { i.style.background = tile; i.style.padding = '4px 8px'; i.style.borderRadius = '8px'; } } else i.hidden = true; });
     document.querySelectorAll('.hubname').forEach(e => e.textContent = name);
     if (logo) { let l = document.querySelector('link[rel=icon]'); if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.append(l); } l.href = logo; }
     if (name) document.title = document.title.replace(/ · .*$/, '') + ' · ' + name;
