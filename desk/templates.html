@@ -67,7 +67,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 <div class="wrap">
   <div class="top"><div><h1>Templates</h1><p>Make the templates your clients fill in. Design the background anywhere — Figma, Illustrator, Canva — export it as SVG, PNG or JPG, and set what they’re allowed to change.</p></div>
     <a class="btn" href="clients.html">← Clients</a></div>
-  <div class="bar"><label for="cl" class="st">Client</label><select id="cl"></select><button class="btn sm" id="libBtn">Starter library</button><span class="note" id="cnote"></span></div>
+  <div class="bar"><label for="cl" class="st">Client</label><select id="cl"></select><button class="btn sm" id="libBtn">Import client package</button><input type="file" id="pkgf" accept=".json,application/json" hidden /><span class="note" id="cnote"></span></div>
   <div class="pane" id="lib" hidden style="margin-bottom:18px"></div>
   <div class="tlist" id="tl"></div>
   <div id="ed"></div>
@@ -290,56 +290,49 @@ async function del() {
   await api("docs/tmpl/" + T.id, { method: "DELETE" }); delete tmpls[T.id]; T = null; dirty = false; openClient();
 }
 addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
-/* ---------- starter library: ready-made sets per brand ---------- */
-$("#libBtn").onclick = async () => {
-  const el = $("#lib"); if (!el.hidden) { el.hidden = true; return; }
-  el.hidden = false; el.innerHTML = '<p class="note">Loading…</p>';
-  try { LIB = LIB || await (await fetch("../calendar/tpl/library.json")).json(); } catch (e) { el.innerHTML = '<p class="note">Couldn’t load the library.</p>'; return; }
-  const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
-  const match = (b) => ids.find((id) => String(clients[id].client || "").toLowerCase().replace(/[^a-z]/g, "") === b.name.toLowerCase().normalize("NFD").replace(/[^a-z]/g, ""));
-  el.innerHTML = `<h2>Starter library</h2><p class="note">Ready-made template sets in each brand’s own style. Add a set to a client — or create the client — and edit any template afterwards.</p>
-   <div style="display:grid;gap:16px">${LIB.brands.map((b, n) => { const m = match(b); return `<div class="libb" data-n="${n}" style="border:2px solid var(--ink);padding:12px;display:grid;gap:10px">
-    <div class="row" style="align-items:flex-start"><b style="flex:none;font-size:16px;min-width:160px">${esc(b.name)}</b><span class="sw" style="flex:1">${b.colors.map((c) => `<i style="display:inline-block;width:18px;height:18px;border:1px solid rgba(0,0,0,.2);background:${esc(c.hex)}" title="${esc(c.name)}"></i>`).join("")}</span></div>
-    <div style="display:flex;gap:8px;overflow-x:auto">${b.templates.map(() => `<canvas style="width:110px;flex:none;border:1px solid var(--line)"></canvas>`).join("")}</div>
-    <div class="row"><select data-to style="flex:1 1 220px">${m ? `<option value="${esc(m)}" selected>Add to ${esc(clients[m].client)}</option>` : `<option value="__new" selected>+ New client “${esc(b.name)}”</option>`}</select>
-     <label class="chk" style="flex:1 1 260px"><input type="checkbox" data-fill${!m || !((cinfos[m] || {}).colors || []).length ? " checked" : ""} /> Also set their brand colors, fonts &amp; logo</label>
-     <button class="btn sm hot" data-add style="flex:none">Add ${b.templates.length} templates</button></div><span class="note" data-msg></span></div>`; }).join("")}</div>`;
-  for (const [n, b] of LIB.brands.entries()) {
-    await cbLoadBrandFonts({ fonts: b.fonts }, cbTemplateFonts(b.templates));
-    const cvs = el.querySelectorAll(`.libb[data-n="${n}"] canvas`);
-    for (const [i, t] of b.templates.entries()) { await cbPrepTemplate(t, loadImg); cbRenderCustom(cvs[i], { ...t, preview: 1 }, b, {}, {}, null); }
-  }
-  el.querySelectorAll("[data-add]").forEach((btn) => btn.onclick = () => addSet(btn.closest(".libb")));
-};
-async function addSet(row) {
-  const b = LIB.brands[+row.dataset.n], msg = row.querySelector("[data-msg]"), put = (p, d) => api("docs/" + p, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) });
-  let to = row.querySelector("[data-to]").value; const fill = row.querySelector("[data-fill]").checked; msg.textContent = "Adding…";
+/* ---------- private client package: profiles, brand guides and starter templates ----------
+   The package file is kept off GitHub; importing uploads its files into your own database. */
+$("#libBtn").onclick = () => $("#pkgf").click();
+$("#pkgf").onchange = async (ev) => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  const el = $("#lib"); el.hidden = false; const say = (t) => { el.innerHTML = `<h2>Client package</h2><p class="note">${t}</p>`; };
+  let pkg; try { say("Reading…"); pkg = JSON.parse(await f.text()); if (pkg.kind !== "crescent-butterfly-client-package") throw new Error("not a client package"); } catch (x) { say("That file isn’t a client package (" + esc(x.message) + ")."); return; }
+  const put = (p, d) => api("docs/" + p, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) });
   try {
-    if (to === "__new") { to = "c-" + b.key.replace(/[^a-z0-9]/g, "").slice(0, 10) + Math.random().toString(36).slice(2, 6);
-      clients[to] = { id: to, client: b.name, handles: {}, pillars: [], profiles: {}, avatar: b.logo }; await put("clients/" + to, clients[to]); }
-    if (fill) {
-      const ci = { contact: { name: "", email: "", phone: "" }, website: "", industry: "", since: "", notes: "", files: [], links: [], ...(cinfos[to] || {}) };
-      ci.colors = b.colors; ci.fonts = b.fonts; ci.templates = []; // their own set replaces the generic templates
-      if (!(ci.files || []).some((f) => f.url === b.logo)) { ci.files = (ci.files || []).map((f) => ({ ...f, logo: false })).concat([{ name: b.name + " logo.png", url: b.logo, type: "image/png", size: 0, logo: true }]); }
-      cinfos[to] = ci; await put("cinfo/" + to, ci);
-      const l = ci.files.find((f) => f.logo);
-      brands[to] = { ...(brands[to] || {}), name: clients[to].client, website: ci.website || "", colors: ci.colors, fonts: ci.fonts, logo: l ? l.url : b.logo,
-        templates: [],
-        files: ci.files.filter((f) => /^image\//.test(f.type || "") || /\.(otf|ttf|woff2?|svg)$/i.test(f.name || "")).map((f) => ({ name: f.name, url: f.url, type: f.type || "", logo: !!f.logo })) };
-      await put("brand/" + to, brands[to]);
+    const keys = Object.keys(pkg.files), url = {};
+    for (const [i, k] of keys.entries()) {
+      say(`Uploading brand files… ${i + 1} of ${keys.length}`);
+      const fl = pkg.files[k], bin = Uint8Array.from(atob(fl.data), (c) => c.charCodeAt(0));
+      url[k] = (await api("upload?name=" + encodeURIComponent(fl.name), { method: "POST", headers: { "content-type": fl.type }, body: new Blob([bin], { type: fl.type }) })).url;
     }
-    let added = 0;
-    for (const t of b.templates) {
-      if (Object.values(tmpls).some((x) => x.clientId === to && x.lib === t.id)) continue;
-      const c = JSON.parse(JSON.stringify({ ...t, bgImg: undefined })); c.id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); c.clientId = to; c.lib = t.id;
-      await put("tmpl/" + c.id, c); c.bgImg = t.bgImg; tmpls[c.id] = c; added++;
+    const clientsIn = JSON.parse(JSON.stringify(pkg.clients).replace(/"file:([0-9a-f]{16})"/g, (m, k) => JSON.stringify(url[k] || "")));
+    const done = [];
+    for (const c of clientsIn) {
+      say(`Adding ${esc(c.name)}…`);
+      if (!clients[c.id]) { clients[c.id] = { ...c.profile, id: c.id, client: c.name, avatar: c.logo }; await put("clients/" + c.id, clients[c.id]); }
+      else if (!clients[c.id].avatar) { clients[c.id].avatar = c.logo; await put("clients/" + c.id, clients[c.id]); }
+      const ci = { contact: { name: "", email: "", phone: "" }, website: c.website || "", industry: "", since: "", notes: "", files: [], links: [], ...(cinfos[c.id] || {}) };
+      if (!(ci.colors || []).length) ci.colors = c.colors; if (!(ci.fonts || []).length) ci.fonts = c.fonts;
+      if (!(ci.files || []).some((x) => x.logo)) ci.files = (ci.files || []).concat([{ name: c.name + " logo.png", url: c.logo, type: "image/png", size: 0, logo: true }]);
+      ci.templates = []; cinfos[c.id] = ci; await put("cinfo/" + c.id, ci);
+      const l = ci.files.find((x) => x.logo);
+      brands[c.id] = { name: c.name, website: ci.website || "", colors: ci.colors, fonts: ci.fonts, logo: l ? l.url : c.logo, templates: [], guide: c.guide,
+        files: ci.files.filter((x) => /^image\//.test(x.type || "")).map((x) => ({ name: x.name, url: x.url, type: x.type || "", logo: !!x.logo })) };
+      await put("brand/" + c.id, brands[c.id]);
+      let added = 0;
+      for (const t of c.templates) {
+        if (Object.values(tmpls).some((x) => x.clientId === c.id && x.lib === t.id)) continue;
+        const tid = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), d = { ...t, id: tid, clientId: c.id, lib: t.id };
+        await put("tmpl/" + tid, d); tmpls[tid] = d; added++;
+      }
+      done.push(`${esc(c.name)} — brand guide${added ? ` and ${added} templates` : ""}`);
     }
-    if (!fill && brands[to] && (brands[to].templates || []).length) { brands[to].templates = []; await put("brand/" + to, brands[to]); if (cinfos[to]) { cinfos[to].templates = []; await put("cinfo/" + to, cinfos[to]); } }
-    msg.textContent = added ? `Added ${added} templates to ${clients[to].client} ✓ — the generic ones are now off for them (switch them back on in Clients).` : `${clients[to].client} already has this set.`;
-    if (!$("#cl").querySelector(`option[value="${to}"]`)) $("#cl").insertAdjacentHTML("beforeend", `<option value="${esc(to)}">${esc(clients[to].client)}</option>`);
-    if (!dirty) { cid = to; $("#cl").value = to; T = null; history.replaceState(null, "", "?client=" + encodeURIComponent(to)); openClient(); }
-  } catch (x) { msg.textContent = "Couldn’t add: " + x.message; }
-}
+    el.innerHTML = `<h2>Client package imported ✓</h2><ul class="note" style="padding-left:18px">${done.map((x) => `<li>${x}</li>`).join("")}</ul><p class="note">Everything now lives in your Cloudflare database, behind your sign-in. You can delete the package file from your device.</p>`;
+    const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
+    $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
+    T = null; openClient();
+  } catch (x) { say("Import stopped: " + esc(x.message) + ". Nothing already imported is lost — you can run it again."); }
+};
 load().catch((e) => { $("#ed").innerHTML = `<div class="pane empty">${esc(e.message)}</div>`; });
 </script>
 </body>

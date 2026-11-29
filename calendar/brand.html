@@ -47,6 +47,18 @@ h2{font:600 22px/1.3 Inter,system-ui,sans-serif;margin:0 0 14px;padding-bottom:1
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:600}
 @media print{header,.tools,.toast,.noprint{display:none!important}main{padding:0;max-width:none}.cover{border-radius:0;break-after:page;min-height:90vh;align-content:center}
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.logo .m a{display:none}@page{margin:14mm}}
+.gwrap{display:grid;grid-template-columns:180px minmax(0,1fr);gap:32px;align-items:start}.gnav{position:sticky;top:84px;display:grid;gap:2px}
+.gnav a{text-decoration:none;padding:8px 12px;border-radius:10px;font-weight:600;font-size:14px;color:var(--mute)}.gnav a:hover{background:var(--panel);color:var(--ink)}
+@media(max-width:860px){.gwrap{grid-template-columns:minmax(0,1fr)}.gnav{position:static;display:flex;overflow-x:auto;gap:4px}}
+.lead{font-size:clamp(20px,2.4vw,26px);line-height:1.45;margin:0 0 16px;max-width:760px}
+.vals{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:18px 0}.val{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:4px}.val span{color:var(--mute);font-size:14px}
+.dd{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}@media(max-width:600px){.dd{grid-template-columns:1fr}}
+h3{font-size:15px;margin:18px 0 8px}ul.no li::marker{content:'× '}ul.rules{padding-left:18px}ul.rules li,.dd li{margin:4px 0}
+.poem{font-size:22px;line-height:1.5;margin:0}.quote{font-size:20px;margin:8px 0}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:14px 0}.imgs img{width:100%;aspect-ratio:1;object-fit:contain;background:var(--panel);border-radius:12px}.imgs.ph img{aspect-ratio:4/5;object-fit:cover}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips span{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600;font-size:14px}
+table.scale{border-collapse:collapse;width:100%;font-size:14px}table.scale th,table.scale td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+@media print{.gwrap{display:block}section{break-inside:auto}}
 </style>
 </head>
 <body>
@@ -74,6 +86,7 @@ function toast(t){const e=document.createElement('div');e.className='toast';e.te
   const P=cbPalette(b,'bold'),fonts=(b.fonts||[]).filter(f=>f.name),head=(fonts[0]||{}).name;
   const files=(b.files||[]).length?b.files:(b.logo?[{name:'Logo',url:b.logo,type:'image/png',logo:true}]:[]);
   const imgs=files.filter(f=>/^image\//.test(f.type)||/\.svg$/i.test(f.name)),fontFiles=files.filter(f=>/\.(otf|ttf|woff2?)$/i.test(f.name));
+  if(b.guide){$('#main').innerHTML=guideHtml(b,c,nm,P);wire(b,nm,(b.guide.type||[]).map(t=>t.name));return}
   $('#main').innerHTML=`
   <div class="cover" style="background:${esc(P.bg)};color:${esc(P.ink)}">${b.logo?`<img src="${esc(b.logo)}" alt="${esc(nm)} logo">`:''}<h1 style="font-family:'${esc(head||'Young Serif')}',Georgia,serif">${esc(nm)} brand guide</h1>${b.website?`<span>${esc(b.website.replace(/^https?:\/\//,''))}</span>`:''}</div>
   <div class="tools"><button class="pri" id="pdf">Download PDF</button><button id="share">Share</button><span class="note" style="align-self:center">The PDF works for printers, partners and anyone who needs your brand.</span></div>
@@ -83,11 +96,46 @@ function toast(t){const e=document.createElement('div');e.className='toast';e.te
   ${fonts.length?`<section><h2>Typography</h2>${fonts.map(f=>`<div class="font"><div class="smp" style="font-family:'${esc(f.name)}',serif">${esc(nm)} — Aa Bb Cc 123</div><div class="m"><span><b style="color:var(--ink)">${esc(f.name)}</b>${f.use?' · '+esc(f.use):''}</span><a class="noprint" href="https://fonts.google.com/?query=${encodeURIComponent(f.name)}" target="_blank" rel="noopener">Find this font ↗</a></div></div>`).join('')}
    ${fontFiles.length?`<p class="noprint">${fontFiles.map(f=>`<a class="btn" href="${esc(f.url)}" download="${esc(f.name)}">Download ${esc(f.name)}</a>`).join(' ')}</p>`:''}</section>`:''}
   ${!imgs.length&&!(b.colors||[]).length&&!fonts.length?'<p class="note">Your designer is still putting your brand guide together.</p>':''}`;
+  wire(b,nm,fonts.map(f=>f.name));
+})();
+function wire(b,nm,fontNames){
   document.addEventListener('click',async e=>{const x=e.target.closest('[data-copy]');if(x){try{await navigator.clipboard.writeText(x.dataset.copy);toast('Copied '+x.dataset.copy)}catch(err){}}});
   $('#pdf').onclick=()=>{toast('Choose “Save as PDF” in the print window.');setTimeout(()=>print(),400)};
-  $('#share').onclick=async()=>{const t=`${nm} brand colors:\n`+(b.colors||[]).map(k=>`${k.name||'Color'} — ${k.hex.toUpperCase()}`).join('\n')+(fonts.length?`\n\nFonts: ${fonts.map(f=>f.name+(f.use?' ('+f.use+')':'')).join(', ')}`:'');
+  $('#share').onclick=async()=>{const t=`${nm} brand colors:\n`+(b.colors||[]).map(k=>`${k.name||'Color'} — ${k.hex.toUpperCase()}`).join('\n')+(fontNames.length?`\n\nFonts: ${fontNames.join(', ')}`:'');
     if(navigator.share){try{await navigator.share({title:nm+' brand guide',text:t})}catch(err){}}else{await navigator.clipboard.writeText(t);toast('Colors and fonts copied — paste them anywhere. For the full guide, use Download PDF.')}};
-})();
+}
+
+const L={es:{story:'La marca',logos:'Logotipo',colors:'Color',type:'Tipografía',photo:'Fotografía',voice:'Voz',dl:'Descargas',never:'Nunca',is:'Sí es',isnt:'No es',do:'Buscamos',dont:'Evitamos',sounds:'Suena así',avoid:'Evitamos',scale:'Escala',download:'Descargar',pdf:'Descargar PDF',share:'Compartir',copy:'Toca un código para copiarlo.'},
+ en:{story:'The brand',logos:'Logo',colors:'Colour',type:'Typography',photo:'Photography',voice:'Voice',dl:'Downloads',never:'Never',is:'It is',isnt:'It is not',do:'Do',dont:'Don’t',sounds:'Sounds like',avoid:'Avoid',scale:'Type scale',download:'Download',pdf:'Download PDF',share:'Share',copy:'Tap a code to copy it.'}};
+function guideHtml(b,c,nm,P){
+  const g=b.guide,t=L[g.lang]||L.en,ty=g.type||[],hf=(ty[0]||{}).name||'Georgia',bf=(ty[1]||ty[0]||{}).name||'Inter';
+  const H=`font-family:'${esc(hf)}',Georgia,serif`,nav=[['story',t.story],['logos',t.logos],['colors',t.colors],['type',t.type],['photo',t.photo],['voice',t.voice]].concat((g.downloads||[]).length?[['dl',t.dl]]:[]);
+  const list=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+  return `<div class="gwrap"><nav class="gnav noprint" aria-label="Sections">${nav.map(([id,n])=>`<a href="#g-${id}">${esc(n)}</a>`).join('')}</nav><div class="gmain">
+  ${(()=>{const cv=(g.logos||[])[0]||{bg:P.bg,url:b.logo};const ink=dark(cv.bg||'#ffffff')?'#ffffff':'#161616';return `<div class="cover" style="background:${esc(cv.bg)};color:${ink}">${cv.url?`<img src="${esc(cv.url)}" alt="${esc(nm)} logo">`:''}`})()}<h1 style="${H}">${esc(g.tagline||nm)}</h1><p style="margin:0;max-width:560px;opacity:.85">${esc(g.intro||'')}</p></div>
+  <div class="tools"><button class="pri" id="pdf">${t.pdf}</button><button id="share">${t.share}</button></div>
+  <section id="g-story"><h2>${t.story}</h2>${(g.story||[]).map(p=>`<p class="lead" style="${H}">${esc(p)}</p>`).join('')}
+   ${(g.values||[]).length?`<div class="vals">${g.values.map(v=>`<div class="val"><b>${esc(v.t)}</b>${v.d?`<span>${esc(v.d)}</span>`:''}</div>`).join('')}</div>`:''}</section>
+  ${(g.sections||[]).map(s=>`<section><h2>${esc(s.title)}</h2>${s.text?`<p>${esc(s.text)}</p>`:''}
+   ${(s.items||[]).length?`<div class="vals">${s.items.map(v=>`<div class="val"><b>${esc(v.t)}</b><span>${esc(v.d)}</span></div>`).join('')}</div>`:''}
+   ${s.pairs?`<div class="dd"><div><h3>${esc((s.labels||[])[0]||t.is)}</h3><ul>${list(s.pairs[0])}</ul></div><div><h3>${esc((s.labels||[])[1]||t.isnt)}</h3><ul class="no">${list(s.pairs[1])}</ul></div></div>`:''}
+   ${s.poem?`<p class="poem" style="${H}">${esc(s.poem).replace(/\n/g,'<br>')}</p>`:''}
+   ${(s.images||[]).length?`<div class="imgs">${s.images.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}</section>`).join('')}
+  <section id="g-logos"><h2>${t.logos}</h2><div class="logos">${(g.logos||[]).map(l=>`<div class="logo"><div class="im" style="background:${esc(l.bg||'#f6f6f5')}"><img src="${esc(l.url)}" alt="${esc(l.name)}" loading="lazy"></div><div class="m"><b>${esc(l.name)}</b><a class="btn noprint" style="min-height:34px;padding:5px 12px" href="${esc(l.url)}" download="${esc(nm+' '+l.name)}.png">${t.download}</a></div></div>`).join('')}</div>
+   <ul class="rules">${list(g.logoRules)}</ul>${(g.logoNever||[]).length?`<h3>${t.never}</h3><ul class="no">${list(g.logoNever)}</ul>`:''}</section>
+  <section id="g-colors"><h2>${t.colors}</h2><div class="colors">${(g.colors||[]).map(k=>`<div class="color"><div class="sw" style="background:${esc(k.hex)}"></div><div class="m"><b>${esc(k.name)}</b><span class="note">${esc(k.role||'')}</span><button data-copy="${esc(k.hex.toUpperCase())}">HEX ${esc(k.hex.toUpperCase())}</button><button data-copy="${rgb(k.hex).join(', ')}">RGB ${rgb(k.hex).join(' ')}</button><button data-copy="${cmyk(k.hex)}">CMYK ${cmyk(k.hex)}</button></div></div>`).join('')}</div>
+   ${g.colorNote?`<p>${esc(g.colorNote)}</p>`:''}<p class="note noprint">${t.copy}</p></section>
+  <section id="g-type"><h2>${t.type}</h2>${ty.map(f=>`<div class="font"><div class="smp" style="font-family:'${esc(f.name)}',serif">${esc(f.sample||'Aa Bb Cc 123')}</div><div class="m"><span><b style="color:var(--ink)">${esc(f.name)}</b> · ${esc(f.role)}</span><span>${esc(f.use||'')}</span></div></div>`).join('')}
+   ${(g.scale||[]).length?`<h3>${t.scale}</h3><table class="scale"><tbody>${g.scale.map(r=>`<tr><th scope="row">${esc(r.role)}</th><td>${esc(r.family)}</td><td>${esc(r.size)}</td></tr>`).join('')}</tbody></table>`:''}</section>
+  <section id="g-photo"><h2>${t.photo}</h2><p>${esc((g.photo||{}).intro||'')}</p>
+   ${((g.photo||{}).samples||[]).length?`<div class="imgs ph">${g.photo.samples.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}
+   ${((g.photo||{}).principles||[]).length?`<div class="vals">${g.photo.principles.map((v,i)=>`<div class="val"><b>${String(i+1).padStart(2,'0')} · ${esc(v.t)}</b><span>${esc(v.d)}</span></div>`).join('')}</div>`:''}
+   <div class="dd"><div><h3>${t.do}</h3><ul>${list((g.photo||{}).do)}</ul></div><div><h3>${t.dont}</h3><ul class="no">${list((g.photo||{}).dont)}</ul></div></div></section>
+  <section id="g-voice"><h2>${t.voice}</h2><p>${esc((g.voice||{}).intro||'')}</p><div class="chips">${((g.voice||{}).traits||[]).map(x=>`<span>${esc(x)}</span>`).join('')}</div>
+   <div class="dd"><div><h3>${t.sounds}</h3>${((g.voice||{}).sounds||[]).map(x=>`<p class="quote" style="${H}">“${esc(x)}”</p>`).join('')}</div><div><h3>${t.avoid}</h3><ul class="no">${list((g.voice||{}).avoid)}</ul></div></div></section>
+  ${(g.downloads||[]).length?`<section id="g-dl" class="noprint"><h2>${t.dl}</h2><p>${g.downloads.map(d=>`<a class="btn" href="${esc(d.url)}" download="${esc(d.name)}.pdf">${esc(d.name)}</a>`).join(' ')}</p></section>`:''}
+  </div></div>`;
+}
 </script>
 </body>
 </html>

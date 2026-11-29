@@ -160,7 +160,7 @@ function renderDetail() {
     <div class="head">
       <span class="lg" style="${lg ? `background-image:url('${esc(lg)}');color:transparent` : ""}">${esc(name(cur)[0] || "?")}</span>
       <div class="grow"><input id="f-name" value="${esc(c.client || "")}" placeholder="Client name" aria-label="Client name" />
-        <div class="links"><a class="btn sm" href="../calendar/#${encodeURIComponent(cur)}">Open in calendar</a><a class="btn sm" href="../calendar/home.html?client=${encodeURIComponent(cur)}">Their dashboard</a>${i.website ? `<a class="btn sm" href="${esc(i.website)}" target="_blank" rel="noopener">Website ↗</a>` : ""}</div></div>
+        <div class="links"><a class="btn sm" href="../calendar/#${encodeURIComponent(cur)}">Open in calendar</a><a class="btn sm" href="../calendar/home.html?client=${encodeURIComponent(cur)}" target="_blank" rel="noopener">Their dashboard</a>${i.website ? `<a class="btn sm" href="${esc(i.website)}" target="_blank" rel="noopener">Website ↗</a>` : ""}</div></div>
     </div>
     <div class="f">
       <div><label for="f-ind">Industry</label><input id="f-ind" value="${esc(i.industry)}" placeholder="Perfume, retail, food…" /></div>
@@ -205,7 +205,7 @@ function renderDetail() {
     <p class="note" style="margin-top:0">${esc(name(cur))}’s own templates are made in <a href="templates.html?client=${encodeURIComponent(cur)}">Templates</a>. The basic layouts below are off unless you switch them on.</p>
     <div class="tpls">${TPL_LIST.map((t) => `<label class="tp"><input type="checkbox" data-tpl="${t.id}"${(i.templates || []).includes(t.id) ? " checked" : ""} /> <span><b>${esc(t.name)}</b><span class="note">${esc(t.desc)}</span></span></label>`).join("")}</div>
     <label class="tp" style="margin-top:12px"><input type="checkbox" id="f-self"${c.selfPost === false ? "" : " checked"} /> <span><b>Their posts go out without my review</b><span class="note">Off: everything they make comes to you as “For review” first.</span></span></label>
-    <div class="links" style="margin-top:12px"><a class="btn sm" href="templates.html?client=${encodeURIComponent(cur)}">Edit their templates</a><a class="btn sm" href="../calendar/make.html?client=${encodeURIComponent(cur)}">See it as the client</a></div>
+    <div class="links" style="margin-top:12px"><a class="btn sm" href="templates.html?client=${encodeURIComponent(cur)}">Edit their templates</a><a class="btn sm" href="../calendar/make.html?client=${encodeURIComponent(cur)}" target="_blank" rel="noopener">See it as the client</a></div>
     <div class="drive" id="drive"></div>
   </div>
 
