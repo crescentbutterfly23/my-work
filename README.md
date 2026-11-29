@@ -23,7 +23,7 @@ There the public site is served as plain static files, and three paths go throug
 the Worker first:
 
 - `/calendar/` — the client content calendar. Signed-in designer and clients only;
-  each client sees only their own posts. Data in D1, uploads in R2, posting through
+  each client sees only their own posts. Data and uploads in D1, posting through
   Buffer with a server-side key, optional auto-posting every 5 minutes.
 - `/admin.html`, `/project-edit.html` — the studio desk, designer only. **Save to
   site** commits through the server's `GITHUB_TOKEN`, so no token in the browser.
