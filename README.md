@@ -16,6 +16,25 @@ Pushing to `main` publishes the site. GitHub Pages is configured under
 The site is served from the `/my-work/` subpath, so **every path must stay
 relative** (`assets/…`, not `/assets/…`) or it will 404 once deployed.
 
+## Content calendar (test copy)
+
+`calendar/` is a test copy of the studio's content-approval calendar, loaded with
+the Crescent Butterfly account only. Open it at
+**crescentbutterfly23.github.io/my-work/calendar/** (add `?client` to the address
+to preview what a client sees).
+
+- Everything is saved in the browser you use it in (IndexedDB). Nothing syncs
+  between devices and nothing is sent anywhere.
+- To start over, open the browser console and run `cbResetCalendar()`.
+- Posting through Buffer only works in the Claude version of the calendar.
+
+```
+calendar/index.html       the app
+calendar/local-store.js   browser storage that stands in for the Claude runtime
+calendar/seed.json        Crescent Butterfly client + posts, loaded on first visit
+calendar/media/           post images, story stills, reel, highlight covers
+```
+
 ## Running locally
 
 The pages fetch `data/projects.json`, so opening the HTML directly with `file://`
