@@ -36,15 +36,19 @@
     return { head, body };
   };
   const loaded = {};
-  window.cbLoadBrandFonts = async brand => {
+  window.cbLoadBrandFonts = async (brand, extra) => {
     const { head, body } = fontsOf(brand);
-    for (const n of new Set([head, body])) {
+    for (const n of new Set([head, body, ...(extra || [])])) {
       if (loaded[n] || /^(Georgia|Helvetica|Arial)$/.test(n)) continue; loaded[n] = 1;
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(n).replace(/%20/g, '+') + ':ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&display=swap'; document.head.append(l);
-      await new Promise(r => { l.onload = r; l.onerror = () => { // not every font has every weight — fall back to its defaults
-        const l2 = document.createElement('link'); l2.rel = 'stylesheet'; l2.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(n).replace(/%20/g, '+') + '&display=swap'; l2.onload = l2.onerror = r; document.head.append(l2); }; setTimeout(r, 3000); });
+      // fonts differ in which weights/italics exist: try the widest request first, then narrower ones
+      const fam = encodeURIComponent(n).replace(/%20/g, '+');
+      const tries = [':ital,wght@0,100..900;1,100..900', ':wght@100..900', ':ital,wght@0,400;0,700;1,400;1,700', ':wght@400;700', ''];
+      for (const q of tries) {
+        const ok = await new Promise(r => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + fam + q + '&display=swap'; l.onload = () => r(true); l.onerror = () => { l.remove(); r(false); }; document.head.append(l); setTimeout(() => r(false), 3000); });
+        if (ok) break;
+      }
     }
-    await Promise.all([300, 400, 500, 600, 700, 800, 900].flatMap(wt => [`${wt} 60px "${head}"`, `${wt} 40px "${body}"`]).map(f => document.fonts.load(f).catch(() => {})));
+    await Promise.all([head, body, ...(extra || [])].flatMap(n => [300, 400, 500, 600, 700, 800, 900].flatMap(wt => [`${wt} 60px "${n}"`, `italic ${wt} 60px "${n}"`])).map(f => document.fonts.load(f).catch(() => {})));
   };
 
   // Fit text into a box: wraps by words and shrinks until it fits.
@@ -64,6 +68,7 @@
     return yy;
   }
   const cover = (ctx, img, x, y, w, h) => { const s = Math.max(w / img.width, h / img.height), iw = img.width * s, ih = img.height * s; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); ctx.restore(); };
+  const contain = (ctx, img, x, y, w, h) => { const s = Math.min(w / img.width, h / img.height), iw = img.width * s, ih = img.height * s; ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih), iw, ih); }; // product cut-outs sit on the bottom edge
   const logo = (ctx, img, cx, cy, maxW, maxH, align = 'center') => { if (!img) return; const s = Math.min(maxW / img.width, maxH / img.height), w = img.width * s, h = img.height * s; ctx.drawImage(img, align === 'center' ? cx - w / 2 : align === 'right' ? cx - w : cx, cy - h / 2, w, h); };
 
   /* Templates made in the Studio template maker:
@@ -75,7 +80,7 @@
     const c = canvas.getContext('2d'), { head, body } = fontsOf(brand); F = F || {}; photos = photos || {};
     c.fillStyle = t.fill || '#ffffff'; c.fillRect(0, 0, W2, H2);
     const px = b => [b.x * W2, b.y * H2, b.w * W2, b.h * H2];
-    const drawPhotos = () => (t.boxes || []).filter(b => b.type === 'photo').forEach(b => { const [x, y, w, h] = px(b); if (photos[b.id]) cover(c, photos[b.id], x, y, w, h); else if (t.preview) { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(0,0,0,.45)'; c.font = '600 32px Helvetica'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.label || 'Photo', x + w / 2, y + h / 2); } });
+    const drawPhotos = () => (t.boxes || []).filter(b => b.type === 'photo').forEach(b => { const [x, y, w, h] = px(b); if (photos[b.id]) (b.fit === 'contain' ? contain : cover)(c, photos[b.id], x, y, w, h); else if (t.preview) { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(0,0,0,.45)'; c.font = '600 32px Helvetica'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.label || 'Photo', x + w / 2, y + h / 2); } });
     if (t.photoLayer !== 'over') drawPhotos();
     if (t.bgImg) c.drawImage(t.bgImg, 0, 0, W2, H2);
     if (t.photoLayer === 'over') drawPhotos();
@@ -83,7 +88,7 @@
       const [x, y, w, h] = px(b);
       if (b.type === 'logo') { logo(c, logoImg, b.align === 'left' ? x : b.align === 'right' ? x + w : x + w / 2, y + h / 2, w, h, b.align || 'center'); continue; }
       if (b.type !== 'text') continue;
-      let v = F[b.id] != null && F[b.id] !== '' ? F[b.id] : (t.preview ? (b.ph || b.label || 'Text') : '');
+      let v = b.fixed ? (b.ph || '') : F[b.id] != null && F[b.id] !== '' ? F[b.id] : (t.preview ? (b.ph || b.label || 'Text') : '');
       if (!v) continue;
       const fam = b.font === 'head' ? head : b.font === 'body' ? body : (b.font || body);
       c.fillStyle = b.color || '#000'; c.globalAlpha = b.opacity != null ? b.opacity : 1;
@@ -92,6 +97,7 @@
     return canvas;
   };
   window.cbFit = fit;
+  window.cbTemplateFonts = ts => [...new Set([].concat(...ts.map(t => (t.boxes || []).filter(b => b.type === 'text' && b.font && b.font !== 'head' && b.font !== 'body').map(b => b.font))))];
   /* Figma-style text box: font, weight, size, line height (px, 0 = auto), letter spacing (%),
      align left/center/right/justify, valign top/middle/bottom, decoration, case,
      resize: 'fixed' (shrink to fit the box) | 'height' (wrap, grow down) | 'width' (one line, shrink to width),
