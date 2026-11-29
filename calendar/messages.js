@@ -29,7 +29,7 @@
       list.innerHTML = msgs.length ? msgs.map(m => {
         const d = day(m.at), head = d !== last ? `<div class="mt-day">${esc(d)}</div>` : ''; last = d;
         const mine = (side === 'designer') === (m.from === 'designer');
-        return head + `<div class="mt-msg${mine ? ' me' : ''}"><div class="mt-b">${m.text ? `<p>${linkify(m.text)}</p>` : ''}${(m.files || []).map(f => /^image\//.test(f.type) ? `<a href="${esc(asset(opts.assetBase || '', f.url))}" target="_blank" rel="noopener"><img src="${esc(asset(opts.assetBase || '', f.url))}" alt="${esc(f.name)}" loading="lazy"></a>` : `<a class="mt-f" href="${esc(asset(opts.assetBase || '', f.url))}" download="${esc(f.name)}">${ICON.file}${esc(f.name)}</a>`).join('')}</div>
+        return head + `<div class="mt-msg${mine ? ' me' : ''}"><div class="mt-b">${m.text ? `<p>${linkify(m.text)}</p>` : ''}${m.form === 'products' ? `<a class="mt-form" href="/calendar/products.html${opts.side === 'designer' ? '?client=' + encodeURIComponent(opts.clientId) : ''}">${opts.side === 'designer' ? 'Open their products list' : 'Add your products &amp; services'}</a>` : ''}${(m.files || []).map(f => /^image\//.test(f.type) ? `<a href="${esc(asset(opts.assetBase || '', f.url))}" target="_blank" rel="noopener"><img src="${esc(asset(opts.assetBase || '', f.url))}" alt="${esc(f.name)}" loading="lazy"></a>` : `<a class="mt-f" href="${esc(asset(opts.assetBase || '', f.url))}" download="${esc(f.name)}">${ICON.file}${esc(f.name)}</a>`).join('')}</div>
           <span class="mt-meta">${esc(mine ? 'You' : (m.from === 'designer' ? opts.names.designer : opts.names.client))} · ${esc(time(m.at))}${m.channel === 'whatsapp' ? ' · WhatsApp' : ''}</span></div>`;
       }).join('') : `<p class="mt-empty">${esc(opts.empty || 'No messages yet. Say hello.')}</p>`;
       if (atBottom || !paint.once) list.scrollTop = list.scrollHeight; paint.once = true;
@@ -64,7 +64,8 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
     return { stop: () => clearInterval(timer) };
   };
-  window.cbThreadCSS = `
+  window.cbThreadCSS = `.mt-form{display:inline-flex;align-items:center;gap:6px;margin-top:8px;min-height:40px;padding:8px 14px;border-radius:10px;background:var(--accent,#161616);color:#fff!important;font-weight:600;text-decoration:none}.mt-me .mt-form,.mt-msg.me .mt-form{background:#fff;color:#161616!important}
+
 .mt-list{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;min-height:0}
 .mt-day{align-self:center;font-size:12px;color:var(--mute,#6b6b6b);padding:4px 10px;margin:6px 0}
 .mt-msg{display:grid;gap:3px;max-width:min(78%,560px);align-self:flex-start}.mt-msg.me{align-self:flex-end;justify-items:end}
