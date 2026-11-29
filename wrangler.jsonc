@@ -29,8 +29,11 @@
     "ACCESS_TEAM": "crescent-butterfly",
     "ACCESS_AUD": "", // optional
     "PUBLIC_ORIGIN": "https://my-work.crescentbutterfly23.workers.dev",
-    "AUTO_POST": "off"
+    "AUTO_POST": "off",
+    // Instagram & Facebook direct posting — your Meta app (not secret). Secret: META_APP_SECRET
+    "META_APP_ID": "",
+    "META_CONFIG_ID": ""
   }
   // Secrets — add in the Cloudflare dashboard, never in this public repo:
-  //   MEDIA_SECRET, BUFFER_TOKEN, GITHUB_TOKEN
+  //   MEDIA_SECRET, GITHUB_TOKEN, META_APP_SECRET, BUFFER_TOKEN (optional)
 }
