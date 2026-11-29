@@ -3,6 +3,7 @@
   // Everything in this folder is served as the public site, except:
   //   /calendar/                  the client content calendar (sign-in)
   //   /admin.html, /project-edit.html, /desk/   the studio desk (designer only)
+//   /p/                         signed image links Buffer fetches when posting
   // Those paths run through worker/index.js first; everything else is plain static files.
   "name": "my-work",
   "main": "worker/index.js",
@@ -10,7 +11,7 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": ["/calendar", "/calendar/*", "/admin", "/admin.html", "/project-edit", "/project-edit.html", "/desk/*"]
+    "run_worker_first": ["/calendar", "/calendar/*", "/admin", "/admin.html", "/project-edit", "/project-edit.html", "/desk/*", "/p/*"]
   },
   // No ID needed: Cloudflare creates the database on the first deploy.
   // It holds the calendar data and uploads (no separate storage service).

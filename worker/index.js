@@ -96,7 +96,7 @@ async function publicUrl(env, origin, url) {
   const u = new URL(url, origin + '/calendar/'); if (u.origin !== origin) return u.href;
   const p = u.pathname.replace(/^\/calendar\//, ''); if (!/^(m\/[\w.-]+|media\/[\w.-]+)$/.test(p)) return u.href;
   const ext = (p.match(/\.\w+$/) || [''])[0];
-  return `${origin}/calendar/pub/${b64e(p)}.${await sign(env, p)}${ext}`;
+  return `${origin}/p/${b64e(p)}.${await sign(env, p)}${ext}`;
 }
 async function servePub(req, env, rest) {
   const m = rest.match(/^([\w-]+)\.([0-9a-f]{40})(\.\w+)?$/); if (!m) return err(404, 'Not found');
@@ -220,6 +220,9 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/calendar') return Response.redirect(url.origin + '/calendar/' + url.search, 301);
+    // Signed, unguessable image links Buffer fetches when posting. Outside /calendar
+    // on purpose, so the one sign-in application on calendar/ never blocks them.
+    if (url.pathname.startsWith('/p/')) return servePub(req, env, url.pathname.slice(3));
     if (DESK_PAGES.includes(url.pathname) || url.pathname.startsWith('/desk/')) return desk(req, env, url);
     if (!url.pathname.startsWith('/calendar/')) {
       const r = await env.ASSETS.fetch(req); // the public site
@@ -227,8 +230,7 @@ export default {
       if (r.status === 404 && /\.pdf$/i.test(url.pathname)) return Response.redirect('https://crescentbutterfly23.github.io/my-work' + url.pathname, 302);
       return r;
     }
-    const path = url.pathname.slice('/calendar'.length); // "/", "/api/…", "/m/…", "/pub/…"
-    if (path.startsWith('/pub/')) return servePub(req, env, path.slice(5)); // Buffer's fetcher — no sign-in
+    const path = url.pathname.slice('/calendar'.length); // "/", "/api/…", "/m/…"
     await init(env);
     const me = await whoami(req, env);
     if (!me) return new Response('Sign in to use the calendar.', { status: 401 });
