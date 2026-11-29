@@ -7,6 +7,7 @@
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
+const BAR_V = '20261129f'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -419,7 +420,9 @@ async function withBar(req, env, res, email) {
   if (!(res.headers.get('content-type') || '').includes('text/html')) return res;
   if (email === undefined) email = await accessEmail(req, env).catch(() => null);
   if (!isDesigner(env, email)) return res;
-  return new HTMLRewriter().on('head', { element(e) { e.append('<script src="/desk/bar.js" defer></script>', { html: true }); } }).transform(res);
+  const out = new HTMLRewriter().on('head', { element(e) { e.append(`<script src="/desk/bar.js?v=${BAR_V}" defer></script>`, { html: true }); } }).transform(res);
+  const h = new Headers(out.headers); h.set('cache-control', 'no-cache'); // Studio pages always check for the latest version
+  return new Response(out.body, { status: out.status, headers: h });
 }
 
 /* ---------- the studio desk (desk/, admin.html, project-edit.html) ---------- */

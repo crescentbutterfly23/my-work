@@ -8,7 +8,7 @@
     today: I('<path d="M4 11l8-6.5L20 11"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'),
     clients: I('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 6.2M17.5 14.8c1.7.6 2.7 2.2 3 4.7"/>'),
     messages: I('<path d="M4 5.5h16v10H9.5L5.5 19v-3.5H4z"/>'),
-    brand: I('<circle cx="12" cy="12" r="8"/><circle cx="8.8" cy="10.2" r="1.1"/><circle cx="12.5" cy="7.8" r="1.1"/><circle cx="15.6" cy="11" r="1.1"/><path d="M11 16.5a2 2 0 0 0 2-2"/>'),
+    brand: I('<path d="M12 3.2c-5 0-9 3.5-9 8.1 0 4.3 3.3 7.6 7.6 7.6 1.3 0 2-.8 2-1.7 0-1.3-1.2-1.7-1.2-2.9 0-1 .8-1.7 1.8-1.7h2.4c2.5 0 4.4-1.6 4.4-4C20 5.7 16.4 3.2 12 3.2z"/><circle cx="7.4" cy="11.3" r="1.25" fill="currentColor" stroke="none"/><circle cx="9" cy="7.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="12.8" cy="6.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="16.3" cy="8.2" r="1.25" fill="currentColor" stroke="none"/>'),
     calendar: I('<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
     templates: I('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M9.5 9.5V20"/>'),
     portfolio: I('<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>'),
@@ -41,14 +41,14 @@
   const MORE = [["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["templates", "Templates", "/desk/templates.html"],
     ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"]];
   const socialOn = (p) => on.calendar(p) || on.templates(p);
-  const link = ([k, n, h], cls = "") => `<a class="${cls}" href="${h}"${on[k](P) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`;
+  const link = ([k, n, h], cls = "") => `<a class="${cls}" href="${h}" data-tip="${n}" aria-label="${n}"${on[k](P) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`;
 
   const css = `
 #cb-side,#cb-tabs,#cb-sheet{font:600 14px/1.2 Inter,"Avenir Next","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:#f4ece2}
 #cb-side *,#cb-tabs *,#cb-sheet *{box-sizing:border-box;margin:0}
 #cb-side a,#cb-tabs a,#cb-sheet a,#cb-tabs button{color:inherit;text-decoration:none}
 #cb-side svg,#cb-tabs svg,#cb-sheet svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#cb-side{position:fixed;left:0;top:0;bottom:0;width:220px;z-index:2147483000;background:#14100f;display:flex;flex-direction:column;padding:18px 12px;gap:6px;overflow-y:auto;box-shadow:2px 0 0 #ba132f}
+#cb-side{position:fixed;left:0;top:0;bottom:0;width:72px;transition:width .18s ease;z-index:2147483000;background:#14100f;display:flex;flex-direction:column;padding:18px 12px;gap:6px;overflow-y:auto;box-shadow:2px 0 0 #ba132f}
 #cb-side .home{display:flex;align-items:center;gap:10px;padding:4px 10px 14px}
 #cb-side .home img{width:30px;height:auto}#cb-side .home b{font:400 17px/1 "Archivo Black",Impact,sans-serif;letter-spacing:-.02em;text-transform:uppercase}
 #cb-side .grp{display:grid;gap:2px;padding:8px 0;border-top:1px solid rgba(244,236,226,.12)}#cb-side .grp:first-of-type{border-top:0}
@@ -57,7 +57,13 @@
 #cb-side a[aria-current=page]{background:#f9c4d6;color:#14100f}
 #cb-side .foot{margin-top:auto;border-top:1px solid rgba(244,236,226,.12);padding-top:8px;display:grid;gap:2px}
 #cb-tabs,#cb-sheet,#cb-scrim{display:none}
-html.cb-nav body{padding-left:220px!important}
+html.cb-nav body{padding-left:72px!important;transition:padding-left .18s ease}html.cb-nav.cb-wide body{padding-left:220px!important}html.cb-wide #cb-side{width:220px}
+html.cb-nav:not(.cb-wide) #cb-side a>span,html.cb-nav:not(.cb-wide) #cb-side .home b{display:none}
+html.cb-nav:not(.cb-wide) #cb-side a{justify-content:center;padding:11px 0}html.cb-nav:not(.cb-wide) #cb-side .home{justify-content:center;padding:4px 0 12px}
+#cb-side .tog{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 12px;border-radius:10px;color:rgba(244,236,226,.6)}
+html.cb-wide #cb-side .tog{justify-content:flex-start}#cb-side .tog:hover,#cb-side .tog:focus-visible{background:rgba(244,236,226,.1);color:#fff}
+html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side .tog svg{transform:scaleX(-1)}
+#cb-side a[data-tip]{position:relative}html.cb-nav:not(.cb-wide) #cb-side{overflow:visible}html.cb-nav:not(.cb-wide) #cb-side a[data-tip]:hover::after,html.cb-nav:not(.cb-wide) #cb-side a[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);background:#14100f;color:#fff;padding:6px 10px;border-radius:8px;white-space:nowrap;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none}
 @media (max-width:899px){
  #cb-side{display:none}html.cb-nav body{padding-left:0!important;padding-bottom:calc(68px + env(safe-area-inset-bottom))!important}
  #cb-tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#14100f;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 0 #ba132f}
@@ -79,7 +85,8 @@ html.cb-nav body{padding-left:220px!important}
   const side = document.createElement("nav"); side.id = "cb-side"; side.setAttribute("aria-label", "Studio");
   side.innerHTML = `<a class="home" href="/desk/" aria-label="Studio home"><img src="/assets/mark_embossed.png" alt=""><b>Studio</b></a>
     ${GROUPS.map((g) => `<div class="grp">${g.map((x) => link(x)).join("")}</div>`).join("")}
-    <div class="foot"><a href="/" target="_blank" rel="noopener">${IC.site}<span>Public site</span></a><a href="/cdn-cgi/access/logout">${IC.out}<span>Sign out</span></a></div>`;
+    <div class="foot"><a href="/" target="_blank" rel="noopener" data-tip="Public site" aria-label="Public site">${IC.site}<span>Public site</span></a><a href="/cdn-cgi/access/logout" data-tip="Sign out" aria-label="Sign out">${IC.out}<span>Sign out</span></a>
+    <button class="tog" type="button" aria-label="Show page names" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Collapse</span></button></div>`;
   const tabs = document.createElement("nav"); tabs.id = "cb-tabs"; tabs.setAttribute("aria-label", "Studio");
   const moreOn = MORE.some(([k]) => on[k](P));
   tabs.innerHTML = TABS.map(([k, n, h]) => `<a href="${h}"${(k === "calendar" ? socialOn(P) : on[k](P)) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`).join("")
@@ -96,8 +103,13 @@ html.cb-nav body{padding-left:220px!important}
   // swipe the sheet down to close
   let y0 = null; sheet.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; }, { passive: true });
   sheet.addEventListener("touchend", (e) => { if (y0 != null && e.changedTouches[0].clientY - y0 > 60) setSheet(false); y0 = null; });
+  // collapsed (icons only) unless you expanded it last time
+  let wide = false; try { wide = localStorage.getItem("cb-side-wide") === "1"; } catch (e) {}
+  const tog = side.querySelector(".tog");
+  const setWide = (v) => { wide = v; document.documentElement.classList.toggle("cb-wide", v); tog.setAttribute("aria-expanded", String(v)); tog.setAttribute("aria-label", v ? "Collapse sidebar" : "Show page names"); try { localStorage.setItem("cb-side-wide", v ? "1" : "0"); } catch (e) {} };
+  tog.onclick = () => setWide(!wide);
   const put = () => {
-    document.documentElement.classList.add("cb-nav");
+    document.documentElement.classList.add("cb-nav"); document.documentElement.classList.toggle("cb-wide", wide); tog.setAttribute("aria-expanded", String(wide));
     if (!document.head.contains(st)) document.head.appendChild(st);
     for (const el of [side, tabs, scrim, sheet]) if (!document.body.contains(el)) document.body.appendChild(el);
   };
