@@ -7,6 +7,7 @@
   const LINKS = [
     ["Today", "/desk/", (p) => p === "/desk/" || p === "/desk/index.html"],
     ["Clients", "/desk/clients.html", (p) => p.startsWith("/desk/clients")],
+    ["Messages", "/desk/messages.html", (p) => p.startsWith("/desk/messages")],
     ["Calendar", "/calendar/", (p) => p === "/calendar/" || p === "/calendar/index.html"],
     ["Templates", "/desk/templates.html", (p) => p.startsWith("/desk/templates")],
     ["Brand kits", "/desk/brands.html", (p) => p.startsWith("/desk/brands") || /brand-kit|\/Website\/brand|\/calendar\/brand/.test(p)],
