@@ -87,6 +87,26 @@ textarea{min-height:96px;resize:vertical}
 .tp{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line,#e5dde0);border-radius:12px;padding:12px;cursor:pointer}.tp input{margin-top:4px;width:18px;height:18px;flex:none}.tp>span{display:grid;gap:2px}
 .drive{margin-top:14px}
 .inb{display:grid;gap:10px}.ib{border:1px solid var(--line,#e5dde0);border-radius:12px;padding:12px;display:grid;gap:4px}.ib p{margin:4px 0;white-space:pre-wrap}
+.contact{display:grid;gap:14px;max-width:640px;margin:0 auto}
+.chero{display:grid;justify-items:center;gap:8px;text-align:center;padding:8px 0 4px;position:relative}
+.chero #editBtn{position:absolute;right:0;top:0}
+.cphoto{width:150px;height:150px;border-radius:50%;border:3px solid var(--ink);background:#fff center/66% no-repeat;display:grid;place-items:center;font:400 54px "Archivo Black";box-shadow:5px 5px 0 var(--ink)}
+.chero h2{font-size:clamp(28px,4vw,40px);margin-top:10px}.chero p{color:var(--ink-2);margin:0}
+.acts{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.act{display:grid;justify-items:center;gap:6px;width:74px;text-decoration:none;font-size:12.5px;font-weight:600;color:var(--ink)}
+.act>span{width:60px;height:60px;border-radius:50%;border:2px solid var(--ink);background:#fff;display:grid;place-items:center;box-shadow:2px 2px 0 var(--ink)}
+.act:hover>span{background:var(--blush)}.act.off{opacity:.35}.act.off>span{box-shadow:none}
+@media(max-width:520px){.acts{gap:4px;flex-wrap:nowrap}.act{width:auto;flex:1;min-width:0;font-size:11.5px}.act>span{width:52px;height:52px}.chero #editBtn{position:static;justify-self:end;order:-1}}
+.act svg,.crow svg,.fi svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cgrp{background:#fff;border:2px solid var(--ink);border-radius:18px;overflow:hidden}
+.crow{display:flex;align-items:center;gap:12px;padding:12px 16px;text-decoration:none;color:inherit;border-top:1px solid var(--line)}.cgrp>.crow:first-child,.cgrp>.kith+.crow{border-top:0}
+a.crow:hover{background:var(--paper)}.crow .tx{flex:1;min-width:0;display:grid;gap:1px}.crow small{font-size:12.5px;color:var(--ink-2)}.crow b{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.crow .ic{color:var(--crimson)}.nt{white-space:pre-wrap;font-weight:400!important}
+.kith{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 4px}.kitc{padding-bottom:12px}.kitc .sw{display:flex;gap:4px;padding:8px 16px}.kitc .sw i{flex:1;height:30px;border-radius:6px;border:1px solid rgba(0,0,0,.12)}
+.kitc .note{padding:0 16px}.tagl{padding:4px 16px 0;font-style:italic;color:var(--ink-2)}
+.assets{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;padding:8px 16px 16px}
+.assets a{display:grid;gap:4px;text-decoration:none;font-size:12px;color:var(--ink-2)}.assets img,.assets .fi{width:100%;aspect-ratio:1;object-fit:contain;background:var(--paper);border-radius:10px;display:grid;place-items:center}
+.assets span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -137,7 +157,36 @@ async function load() {
 }
 var inbox = {};
 const name = (id) => (clients[id] && clients[id].client) || "Untitled client";
-var brandDocs = {};
+var brandDocs = {}, editing = false;
+/* Contact card: logo as the photo, quick actions, then everything about the client. */
+const CI = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const CIC = { msg: CI('<path d="M4 5.5h16v10H9.5L5.5 19v-3.5H4z"/>'), call: CI('<path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7L16 13l4 1.5v3A2 2 0 0 1 18 19.5 15.5 15.5 0 0 1 4.5 6 2 2 0 0 1 6.5 4z"/>'),
+  wa: CI('<path d="M5 19l1.1-3.6A7.5 7.5 0 1 1 9 18.4z"/><path d="M9.5 9.2c.3 2 2.2 4.1 4.6 4.6l.9-1-1.5-.8-.6.6a4 4 0 0 1-2-2l.6-.6-.8-1.5z"/>'),
+  mail: CI('<rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="M4 6.5l8 6 8-6"/>'), web: CI('<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.6 2.6 2.6 13.4 0 16M12 4c-2.6 2.6-2.6 13.4 0 16"/>'),
+  go: CI('<path d="M9 6l6 6-6 6"/>'), dl: CI('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/>') };
+const SOC = { instagram: ["Instagram", "https://instagram.com/"], facebook: ["Facebook", "https://facebook.com/"], tiktok: ["TikTok", "https://tiktok.com/@"], linkedin: ["LinkedIn", "https://linkedin.com/company/"], x: ["X", "https://x.com/"], threads: ["Threads", "https://threads.net/@"], pinterest: ["Pinterest", "https://pinterest.com/"], youtube: ["YouTube", "https://youtube.com/@"] };
+function contactView(c, i) {
+  const id = cur, ph = (i.contact.phone || "").trim(), digits = ph.replace(/[^\d]/g, ""), em = (i.contact.email || "").trim(), web = (i.website || "").trim();
+  const b = brandDocs[id] || {}, g = b.guide || {}, files = (i.files || []).filter((f) => f.url), imgs = files.filter((f) => /^image\//.test(f.type || ""));
+  const act = (k, label, href, ext) => href ? `<a class="act" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ""}><span>${CIC[k]}</span>${label}</a>` : `<span class="act off" aria-disabled="true"><span>${CIC[k]}</span>${label}</span>`;
+  const row = (lab, val, href, ic, ext) => `<${href ? `a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ""}` : "div"} class="crow"><span class="tx"><small>${esc(lab)}</small><b>${esc(val)}</b></span>${ic ? `<span class="ic">${CIC[ic]}</span>` : ""}</${href ? "a" : "div"}>`;
+  const handles = Object.entries(c.handles || {}).filter(([k, v]) => v && SOC[k]);
+  return `<div id="viewv" class="contact">
+    <div class="chero"><span class="cphoto" style="${tileOf(id)}">${esc(name(id)[0] || "?")}</span>
+      <h2>${esc(name(id))}</h2><p>${esc([i.industry, i.since && "Client since " + i.since].filter(Boolean).join(" · ") || (g.tagline || ""))}</p>
+      <button class="btn sm" id="editBtn">Edit</button></div>
+    <div class="acts">${act("msg", "Message", "messages.html#" + encodeURIComponent(id))}${act("call", "Call", ph && "tel:" + ph.replace(/[^\d+]/g, ""))}${act("wa", "WhatsApp", digits && "https://wa.me/" + digits, 1)}${act("mail", "Email", em && "mailto:" + em)}${act("web", "Website", web, 1)}</div>
+    ${i.contact.name || ph || em || web ? `<div class="cgrp">${i.contact.name ? row("contact", i.contact.name) : ""}${ph ? row("phone · WhatsApp", ph, "tel:" + ph.replace(/[^\d+]/g, ""), "call") : ""}${em ? row("email", em, "mailto:" + em, "mail") : ""}${web ? row("website", web.replace(/^https?:\/\//, ""), web, "web", 1) : ""}</div>` : `<div class="cgrp"><div class="crow"><span class="tx"><b>No contact details yet</b><small>Tap Edit to add a phone, email and website.</small></span></div></div>`}
+    ${handles.length ? `<div class="cgrp">${handles.map(([k, v]) => row(SOC[k][0].toLowerCase(), "@" + String(v).replace(/^@/, ""), SOC[k][1] + String(v).replace(/^@/, ""), "go", 1)).join("")}</div>` : ""}
+    <div class="cgrp kitc"><div class="kith"><b>Brand kit</b><a class="btn sm hot" href="../calendar/brand.html?client=${encodeURIComponent(id)}" target="_blank" rel="noopener">Open</a></div>
+      ${(i.colors || []).length ? `<div class="sw">${i.colors.map((k) => `<i style="background:${esc(k.hex)}" title="${esc(k.name)} ${esc(k.hex)}"></i>`).join("")}</div>` : '<p class="note">No colors yet.</p>'}
+      ${(i.fonts || []).length ? `<p class="note">${i.fonts.map((f) => esc(f.name) + (f.use ? " · " + esc(f.use) : "")).join(" &nbsp;/&nbsp; ")}</p>` : ""}${g.tagline ? `<p class="tagl">${esc(g.tagline)}</p>` : ""}</div>
+    ${files.length ? `<div class="cgrp"><div class="kith"><b>Assets</b><span class="note">${files.length} file${files.length === 1 ? "" : "s"}</span></div><div class="assets">${files.slice(0, 12).map((f) => `<a href="${esc(url(f.url))}" download="${esc(f.name)}" title="Download ${esc(f.name)}">${/^image\//.test(f.type || "") ? `<img src="${esc(url(f.url))}" alt="${esc(f.name)}" loading="lazy">` : `<span class="fi">${CIC.dl}</span>`}<span>${esc(f.name)}</span></a>`).join("")}</div></div>` : ""}
+    ${(i.links || []).filter((l) => l.url).length ? `<div class="cgrp">${i.links.filter((l) => l.url).map((l) => row(l.name || "link", l.url.replace(/^https?:\/\//, ""), l.url, "go", 1)).join("")}</div>` : ""}
+    <div class="cgrp work">${row("social", "Content calendar", "../calendar/#" + encodeURIComponent(id), "go")}${row("templates", "Their templates", "templates.html?client=" + encodeURIComponent(id), "go")}${row("client view", "Their dashboard", "../calendar/home.html?client=" + encodeURIComponent(id), "go", 1)}${(inbox[id] || []).length ? row("from " + name(id), (inbox[id] || []).length + " files and notes sent", null) : ""}</div>
+    ${i.notes ? `<div class="cgrp"><div class="crow"><span class="tx"><small>notes · only you</small><b class="nt">${esc(i.notes)}</b></span></div></div>` : ""}
+  </div>`;
+}
 // logo tile in the brand's own colours: primary logo on its own background
 const tileOf = (id) => { const g = (brandDocs[id] || {}).guide, l = g && (g.logos || [])[0], u = l ? url(l.url) : logoOf(id); return `${l && l.bg ? `background-color:${esc(l.bg)};` : ""}${u ? `background-image:url('${esc(u)}');color:transparent` : ""}`; };
 const logoOf = (id) => { const i = info[id] || {}; const l = (i.files || []).find((f) => f.logo) || (i.files || []).find((f) => /^image\//.test(f.type || "")); return (l && url(l.url)) || url((clients[id] || {}).avatar); };
@@ -159,7 +208,7 @@ function renderDetail() {
   if (!cur) { d.innerHTML = '<div class="empty">Pick a client, or add a new one.</div>'; return; }
   const c = clients[cur] || {}, i = { ...blank(), ...(info[cur] || {}) }; i.contact = { ...blank().contact, ...(i.contact || {}) };
   const lg = logoOf(cur);
-  d.innerHTML = `
+  d.innerHTML = `${editing ? "" : contactView(c, i)}<div id="editv"${editing ? "" : " hidden"}>
   <div class="card">
     <div class="head">
       <span class="lg" style="${tileOf(cur)}">${esc(name(cur)[0] || "?")}</span>
@@ -220,10 +269,12 @@ function renderDetail() {
     <button class="btn sm" id="addLink" style="margin-top:12px">+ Add link</button>
   </div>
 
-  <div class="bar"><span class="status" id="st"></span><button class="btn del" id="del">Delete client</button><button class="btn hot" id="save">Save</button></div>`;
+  <div class="bar"><span class="status" id="st"></span><button class="btn del" id="del">Delete client</button><button class="btn" id="done">Done</button><button class="btn hot" id="save">Save</button></div></div>`;
 
   // ---- wiring
   const D = info[cur] = i;
+  const ed = $("#editBtn"); if (ed) ed.onclick = () => { editing = true; renderDetail(); };
+  $("#done").onclick = () => { if (dirty && !confirm("Leave without saving?")) return; if (dirty) { dirty = false; load().then(() => { editing = false; renderDetail(); }); return; } editing = false; renderDetail(); };
   paintDrive();
   const mark = () => { dirty = true; $("#st").textContent = "Unsaved changes"; $("#st").className = "status"; };
   d.querySelectorAll("[data-tpl],#f-self").forEach((el) => el.addEventListener("change", mark));
@@ -302,19 +353,19 @@ async function save() {
     await api("docs/clients/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(clients[cur]) });
     await api("docs/cinfo/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(info[cur]) });
     await api("docs/brand/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(brandOf(cur)) });
-    dirty = false; st.textContent = "Saved ✓"; renderList();
+    dirty = false; st.textContent = "Saved ✓"; renderList(); editing = false; renderDetail();
   } catch (x) { st.textContent = "Couldn’t save: " + x.message; st.className = "status err"; }
 }
 $("#list").addEventListener("click", (e) => {
   const b = e.target.closest(".ci"); if (!b) return;
   if (dirty && !confirm("You have unsaved changes. Leave without saving?")) return;
-  dirty = false; cur = b.dataset.id; history.replaceState(null, "", "#" + cur); renderList(); renderDetail();
+  dirty = false; editing = false; cur = b.dataset.id; history.replaceState(null, "", "#" + cur); renderList(); renderDetail();
   if (innerWidth < 860) $("#detail").scrollIntoView({ behavior: "smooth" });
 });
 $("#q").oninput = (e) => { q = e.target.value.toLowerCase(); renderList(); };
 $("#new").onclick = () => {
   if (dirty && !confirm("You have unsaved changes. Leave without saving?")) return;
-  cur = uid(); clients[cur] = { client: "", handles: {}, pillars: [], profiles: {} }; info[cur] = blank(); dirty = true;
+  cur = uid(); clients[cur] = { client: "", handles: {}, pillars: [], profiles: {} }; info[cur] = blank(); dirty = true; editing = true;
   renderList(); renderDetail(); $("#f-name").focus(); $("#st").textContent = "New client — add a name and tap Save.";
 };
 addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });

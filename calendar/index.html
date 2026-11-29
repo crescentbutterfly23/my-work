@@ -372,7 +372,13 @@ function storyHtml(p,k,nav){const L=storyPosts(k);let i=L.findIndex(x=>x.id===p.
  <div class="sft"><span>${k==='facebook'?'Reply…':'Send message'}</span>${SV(I2.heart)}${SV(I2.send)}</div>
  ${nav&&i>0?`<button class="snav l" data-open="${esc(L[i-1].id)}" aria-label="Previous story"></button>`:''}${nav&&L[i+1]?`<button class="snav r" data-open="${esc(L[i+1].id)}" aria-label="Next story"></button>`:''}</div>`}
 function feedPosts(){return posts.filter(p=>!isStory(p)&&(p.platforms||[]).includes(plat)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))}
-function avatar(sm){const u=safeUrl(S.avatar);return `<div class="av${sm?' sm':''}" style="${u?`background-image:url('${esc(u)}')`:''}">${u?'':esc((S.client||'C')[0].toUpperCase())}</div>`}
+// Profile picture: the brand's compact logo (monogram, seal or mark) on its own colour, fitted, never cropped.
+// A photo uploaded in Settings → Profile picture wins once it's marked as chosen.
+let BRANDS={};
+function brandPic(){const b=BRANDS[cur]||Object.values(BRANDS).find(x=>x&&x.name&&S.client&&x.name.toLowerCase()===String(S.client).toLowerCase());const L=((b||{}).guide||{}).logos||[];if(!L.length)return b&&b.logo?{url:safeUrl(b.logo),bg:'#fff'}:null;const l=L.find(x=>/monogra|seal|mark|badge|sello/i.test(x.name||''))||L[0];return{url:safeUrl(l.url),bg:l.bg||'#fff'}}
+function avatar(sm){const own=S.avatarChosen&&safeUrl(S.avatar),bp=own?null:brandPic(),u=own||(bp&&bp.url)||safeUrl(S.avatar);
+ const st=!u?'':own||!bp?`background-image:url('${esc(u)}')`:`background:url('${esc(u)}') center/72% auto no-repeat ${esc(bp.bg)}`;
+ return `<div class="av${sm?' sm':''}${bp&&!own?' lg':''}" style="${st}">${u?'':esc((S.client||'C')[0].toUpperCase())}</div>`}
 /* ---------- profiles ---------- */
 const PF={instagram:{bio:150,links:5,cat:'Category',stats:['posts','followers','following']},tiktok:{bio:80,links:1,stats:['following','followers','likes']},
  facebook:{bio:101,links:1,cat:'Category',cover:1,stats:['likes','followers']},linkedin:{bio:120,bioL:'Tagline',links:1,cat:'Industry',loc:1,cover:1,stats:['followers','employees']},
@@ -476,6 +482,7 @@ function detailHtml(p){
 const rvp={};
 /* ---------- insights ---------- */
 let INS={},insPlat='all';
+if(location.protocol.startsWith('http'))fetch('api/docs?since=0',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;(d.docs||[]).forEach(x=>{if(x.path.startsWith('brand/')&&!x.deleted)BRANDS[x.path.slice(6)]=x.data});try{render()}catch(e){}}).catch(()=>{});
 const N=v=>{const n=+v;return isFinite(n)?n:0};
 const fmtN=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'K':n>=1e3?(n/1e3).toFixed(1)+'K':String(Math.round(n));
 const eng=x=>N(x.likes)+N(x.comments)+N(x.shares)+N(x.saves);
@@ -791,7 +798,7 @@ function settings(){
   if(db){ps.forEach(p=>db.doc('posts/'+p.id).delete().catch(()=>{}));ns.forEach(n=>db.doc('pnotes/'+n.id).delete().catch(()=>{}));db.doc('clients/'+id).delete().catch(()=>{})}
   close();cur='';if(clients[0])pick(clients[0].id);else{scope();render()}};
  $('#s-buf').onclick=e=>connectBuffer(e.currentTarget);
- const a=$('#s-a');if(a)a.onchange=async()=>{try{const r=await assets.upload(a.files[0]);S.avatar=r.url||('/_blob/'+r.id);saveSettings()}catch(e){flash('Upload failed: '+(e&&e.message||e))}};
+ const a=$('#s-a');if(a)a.onchange=async()=>{try{const r=await assets.upload(a.files[0]);S.avatar=r.url||('/_blob/'+r.id);S.avatarChosen=true;saveSettings()}catch(e){flash('Upload failed: '+(e&&e.message||e))}};
  $('#s-save').onclick=()=>{S.client=$('#s-c').value.trim();S.bio=$('#s-b').value.trim();mod.querySelectorAll('[data-h]').forEach(i=>S.handles[i.dataset.h]=i.value.trim().replace(/^@/,''));
   S.pillars=$('#s-p').value.split(',').map(s=>s.trim()).filter(Boolean);S.imgStyle=$('#s-is').value.trim();if($('#s-lg')){S.logins=$('#s-lg').value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>x.includes('@'));S.autopost=$('#s-ap').checked}saveSettings();close()};
 }
