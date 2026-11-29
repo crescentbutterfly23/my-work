@@ -1,0 +1,16 @@
+/* Studio look — shared by every designer page so switching pages feels like one place. */
+:root{--paper:#f4ece2;--paper-2:#e9dccb;--ink:#14100f;--ink-2:#6b5f57;--blush:#f9c4d6;--crimson:#ba132f;--maroon:#1a0f12;--line:rgba(20,16,15,.18)}
+*{margin:0;padding:0;box-sizing:border-box}[hidden]{display:none!important}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--paper);color:var(--maroon);line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased}
+h1,h2{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;letter-spacing:-.03em;line-height:.95;text-transform:uppercase;color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+.wrap{max-width:1320px;margin:0 auto;padding:26px clamp(14px,3vw,36px) 80px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.top h1{font-size:clamp(38px,5.5vw,64px)}.top p{color:var(--ink-2);margin-top:8px;max-width:640px}
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:"Space Mono",monospace;font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;text-decoration:none;padding:10px 14px;background:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);cursor:pointer;color:var(--ink)}
+.btn:hover{transform:translate(-1px,-1px)}.btn.hot{background:var(--crimson);color:#fff}.btn.sm{padding:6px 9px;font-size:11px;box-shadow:2px 2px 0 var(--ink);border-width:2px}
+.btn.del{color:var(--crimson);border-color:var(--crimson);box-shadow:2px 2px 0 var(--crimson)}
+:focus-visible{outline:3px solid var(--crimson);outline-offset:2px}
+.note{font-size:13px;color:var(--ink-2)}
+.pane{background:#fff;border:3px solid var(--ink);padding:14px}

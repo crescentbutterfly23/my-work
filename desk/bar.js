@@ -7,13 +7,15 @@
   const LINKS = [
     ["Today", "/desk/", (p) => p === "/desk/" || p === "/desk/index.html"],
     ["Clients", "/desk/clients.html", (p) => p.startsWith("/desk/clients")],
-    ["Calendar", "/calendar/", (p) => p.startsWith("/calendar")],
+    ["Calendar", "/calendar/", (p) => p === "/calendar/" || p === "/calendar/index.html"],
+    ["Templates", "/desk/templates.html", (p) => p.startsWith("/desk/templates")],
+    ["Brand kits", "/desk/brands.html", (p) => p.startsWith("/desk/brands") || /brand-kit|\/Website\/brand|\/calendar\/brand/.test(p)],
     ["Portfolio", "/admin.html", (p) => /^\/(admin|project-edit)/.test(p)],
+  ];
+  const TOOLS = [
     ["Typography", "/assets/projects/typography-tool.html", (p) => p.includes("typography-tool")],
     ["Mold Box", "/assets/projects/mold-box-studio.html", (p) => p.includes("mold-box-studio")],
-    ["Templates", "/desk/templates.html", (p) => p.startsWith("/desk/templates")],
     ["Mockups", "/mockups/", (p) => p.startsWith("/mockups")],
-    ["Brand kits", "/desk/#kits", (p) => /brand-kit|\/Website\//.test(p)],
   ];
   const css = `
 #cb-bar{position:sticky;top:0;z-index:2147483000;display:flex;align-items:center;gap:6px;height:48px;padding:0 10px 0 12px;background:#14100f;color:#f4ece2;font:600 13px/1 Inter,"Avenir Next","Segoe UI",system-ui,sans-serif;box-shadow:0 2px 0 #ba132f;-webkit-font-smoothing:antialiased}
@@ -27,6 +29,15 @@
 #cb-bar nav a{flex:none;padding:8px 11px;border-radius:999px;white-space:nowrap;color:rgba(244,236,226,.78)}
 #cb-bar nav a:hover,#cb-bar nav a:focus-visible{color:#fff;background:rgba(244,236,226,.12);outline:none}
 #cb-bar nav a[aria-current=page]{background:#f9c4d6;color:#14100f}
+#cb-bar .cb-tools{position:relative;flex:none}
+#cb-bar .cb-tools>button{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:8px 11px;border-radius:999px;color:rgba(244,236,226,.78);font:inherit}
+#cb-bar .cb-tools>button:hover,#cb-bar .cb-tools>button:focus-visible,#cb-bar .cb-tools>button[aria-expanded=true]{color:#fff;background:rgba(244,236,226,.12)}
+#cb-bar .cb-tools>button.on{background:#f9c4d6;color:#14100f}
+#cb-bar .cb-tools svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.2}
+#cb-bar .cb-menu{position:absolute;right:0;top:calc(100% + 8px);min-width:190px;background:#14100f;border:1px solid rgba(244,236,226,.18);border-radius:12px;padding:6px;display:grid;gap:2px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+#cb-bar .cb-menu[hidden]{display:none}
+#cb-bar .cb-menu a{padding:10px 12px;border-radius:8px;color:rgba(244,236,226,.85)}#cb-bar .cb-menu a:hover,#cb-bar .cb-menu a:focus-visible{background:rgba(244,236,226,.12);color:#fff;outline:none}
+#cb-bar .cb-menu a[aria-current=page]{background:#f9c4d6;color:#14100f}
 #cb-bar .cb-site{flex:none;padding:8px 10px;color:rgba(244,236,226,.78);white-space:nowrap}
 #cb-bar .cb-site:hover{color:#fff}
 @media (max-width:640px){#cb-bar .cb-home b,#cb-bar .cb-site{display:none}#cb-bar .cb-home{border-right:0;padding-right:2px}}
@@ -35,7 +46,14 @@
   const bar = document.createElement("div"); bar.id = "cb-bar"; bar.setAttribute("role", "navigation"); bar.setAttribute("aria-label", "Studio");
   bar.innerHTML = `<a class="cb-home" href="/desk/" aria-label="Studio home"><img src="/assets/mark_embossed.png" alt=""><b>Studio</b></a>
   <nav>${LINKS.map(([n, h, on]) => `<a href="${h}"${on(P) ? ' aria-current="page"' : ""}>${n}</a>`).join("")}</nav>
-  <a class="cb-site" href="/">Public site ↗</a>`;
+  <div class="cb-tools"><button type="button" aria-haspopup="true" aria-expanded="false"${TOOLS.some(([, , on]) => on(P)) ? ' class="on"' : ""}>Tools <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button>
+  <div class="cb-menu" role="menu" hidden>${TOOLS.map(([n, h, on]) => `<a role="menuitem" href="${h}"${on(P) ? ' aria-current="page"' : ""}>${n}</a>`).join("")}</div></div>
+  <a class="cb-site" href="/" target="_blank" rel="noopener">Public site ↗</a>`;
+  const tb = bar.querySelector(".cb-tools>button"), menu = bar.querySelector(".cb-menu");
+  const setOpen = (o) => { menu.hidden = !o; tb.setAttribute("aria-expanded", String(o)); if (o) menu.querySelector("a").focus(); };
+  tb.onclick = (e) => { e.stopPropagation(); setOpen(menu.hidden); };
+  document.addEventListener("click", (e) => { if (!bar.contains(e.target)) setOpen(false); });
+  bar.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { setOpen(false); tb.focus(); } });
   const put = () => {
     if (!document.head.contains(st)) document.head.appendChild(st);
     document.body.prepend(bar);

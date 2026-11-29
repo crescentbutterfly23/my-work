@@ -152,14 +152,12 @@ section{margin-bottom:44px;scroll-margin-top:20px}
 
 <div class="shell">
   <aside class="side">
-    <a class="lock" href="./" aria-label="Studio home"><img src="../assets/mark_embossed.png" alt="" /><b>Studio</b></a>
     <nav class="nav" aria-label="Studio">
       <a href="#today" aria-current="page"><svg><use href="#i-home"/></svg>Today</a>
-      <a href="#social"><svg><use href="#i-cal"/></svg>Social</a>
       <a href="#clients"><svg><use href="#i-user"/></svg>Clients</a>
-      <a href="#portfolio"><svg><use href="#i-grid"/></svg>Portfolio</a>
-      <a href="#make"><svg><use href="#i-tool"/></svg>Make</a>
+      <a href="#social"><svg><use href="#i-cal"/></svg>Social</a>
       <a href="#kits"><svg><use href="#i-book"/></svg>Brand kits</a>
+      <a href="#portfolio"><svg><use href="#i-grid"/></svg>Portfolio</a>
       <a href="#site"><svg><use href="#i-globe"/></svg>Site &amp; inbox</a>
     </nav>
     <div class="me"><span id="me"></span><br /><a href="../">View public site ↗</a></div>
@@ -187,17 +185,25 @@ section{margin-bottom:44px;scroll-margin-top:20px}
       </div>
     </section>
 
+    <section id="clients">
+      <div class="sh"><h2>Clients</h2><a href="clients.html">All clients →</a></div>
+      <div class="grid" id="clientgrid"><p class="empty">Loading…</p></div>
+      <div class="panel" style="margin-top:16px"><h3>From clients</h3><div id="fromcl"><p class="empty">Loading…</p></div></div>
+    </section>
+
     <section id="social">
-      <div class="sh"><h2>Social</h2><a href="../calendar/">Open the calendar →</a></div>
+      <div class="sh"><h2>Social</h2><span><a href="templates.html">Templates →</a> &nbsp; <a href="../calendar/">Open the calendar →</a></span></div>
       <div class="two">
         <div class="panel"><h3>Up next</h3><div id="upnext"><p class="empty">Loading the calendar…</p></div></div>
         <div class="panel"><h3>Needs you</h3><div id="needs"><p class="empty">Loading…</p></div></div>
       </div>
     </section>
 
-    <section id="clients">
-      <div class="sh"><h2>Clients</h2><a href="clients.html">All clients →</a></div>
-      <div class="grid" id="clientgrid"><p class="empty">Loading…</p></div>
+
+
+    <section id="kits">
+      <div class="sh"><h2>Brand kits</h2><a href="brands.html">All brand kits →</a></div>
+      <div class="grid" id="kitgrid"><p class="empty">Loading…</p></div>
     </section>
 
     <section id="portfolio">
@@ -206,26 +212,9 @@ section{margin-bottom:44px;scroll-margin-top:20px}
       <p class="note" style="margin-top:14px">Starred pieces show on the home page. Locked pieces are client previews with a passcode.</p>
     </section>
 
-    <section id="make">
-      <div class="sh"><h2>Make</h2></div>
-      <div class="tools">
-        <a class="tool" href="../assets/projects/typography-tool.html"><span class="ic"><svg><use href="#i-type"/></svg></span><div><b>Typography tool</b><span>Kerning, alternates and optical baseline, then download the .ttf.</span></div></a>
-        <a class="tool" href="../assets/projects/mold-box-studio.html"><span class="ic"><svg><use href="#i-box"/></svg></span><div><b>Mold Box Studio</b><span>Split, clamp and reuse mold boxes: flanges, pins, keys and lids.</span></div></a>
-        <a class="tool" href="templates.html"><span class="ic"><svg><use href="#i-img"/></svg></span><div><b>Client templates</b><span>Import an SVG or PNG and set what each client can fill in.</span></div></a>
-        <a class="tool" href="../mockups/"><span class="ic"><svg><use href="#i-img"/></svg></span><div><b>Mockup library</b><span>1,000 free, commercial-use mockups to filter by category and style.</span></div></a>
-        <a class="tool" href="../calendar/"><span class="ic"><svg><use href="#i-cal"/></svg></span><div><b>Content calendar</b><span>Plan, approve and post for every client, one feed per platform.</span></div></a>
-        <a class="tool" href="../admin.html"><span class="ic"><svg><use href="#i-pen"/></svg></span><div><b>Project editor</b><span>Edit pieces, star them for the home page and set client passcodes.</span></div></a>
-      </div>
-    </section>
 
-    <section id="kits">
-      <div class="sh"><h2>Brand kits</h2></div>
-      <div class="tools">
-        <a class="tool" href="../assets/projects/Velum/velum-brand-kit-web.html"><span class="ic"><svg><use href="#i-book"/></svg></span><div><b>Velum</b><span>Group identity: star, palette, type, textures and guidelines.</span></div></a>
-        <a class="tool" href="../assets/projects/Velum/analopez-brand-kit-web.html"><span class="ic"><svg><use href="#i-book"/></svg></span><div><b>AnaLopez</b><span>Perfume house: logotype, lockups, palette and illustration.</span></div></a>
-        <a class="tool" href="../assets/projects/Casa%20Croqueta/Website/brand.html"><span class="ic"><svg><use href="#i-book"/></svg></span><div><b>Casa Croqueta</b><span>Brand page and the launch website.</span></div></a>
-      </div>
-    </section>
+
+
 
     <section id="site">
       <div class="sh"><h2>Site &amp; inbox</h2></div>
@@ -241,9 +230,9 @@ section{margin-bottom:44px;scroll-margin-top:20px}
 
 <nav class="tabs" aria-label="Studio">
   <a href="#today"><svg><use href="#i-home"/></svg>Today</a>
-  <a href="#social"><svg><use href="#i-cal"/></svg>Social</a>
   <a href="#clients"><svg><use href="#i-user"/></svg>Clients</a>
-  <a href="#make"><svg><use href="#i-tool"/></svg>Make</a>
+  <a href="#social"><svg><use href="#i-cal"/></svg>Social</a>
+  <a href="#kits"><svg><use href="#i-book"/></svg>Brand kits</a>
   <a href="#portfolio"><svg><use href="#i-grid"/></svg>Portfolio</a>
 </nav>
 
@@ -293,6 +282,10 @@ fetch("../calendar/api/docs?since=0", { credentials: "same-origin", cache: "no-s
   $("#clientgrid").innerHTML = Object.keys(clients).sort((a, b) => cname(a).localeCompare(cname(b))).map((id) => { const i = info[id] || {}, lg = logo(id), n = posts.filter((p) => p.clientId === id && !["Published"].includes(p.status)).length;
     return `<a class="card cl" href="clients.html#${encodeURIComponent(id)}"><span class="lg" style="${lg ? `background-image:url('${esc(lg)}');color:transparent` : ""}">${esc(cname(id)[0] || "?")}</span><span class="tx"><b>${esc(cname(id))}</b><span>${esc(i.industry || "")}${i.industry ? " · " : ""}${n} post${n === 1 ? "" : "s"} in progress</span>${(i.colors || []).length ? `<span class="sw">${i.colors.slice(0, 6).map((c) => `<i style="background:${esc(c.hex)}"></i>`).join("")}</span>` : ""}</span></a>`; }).join("")
     + `<a class="card cl add" href="clients.html"><span class="lg">+</span><span class="tx"><b>Add a client</b><span>Contacts, colors, logos and files</span></span></a>`;
+  const brands = Object.fromEntries(by("brand").map((b) => [b.id, b])), inbox = by("inbox").sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  $("#kitgrid").innerHTML = Object.keys(clients).sort((a, b) => cname(a).localeCompare(cname(b))).map((id) => { const b = brands[id] || {}, g = b.guide || {};
+    return `<a class="card cl" href="../calendar/brand.html?client=${encodeURIComponent(id)}" target="_blank" rel="noopener"><span class="lg" style="${logo(id) ? `background-image:url('${esc(logo(id))}');color:transparent` : ""}">${esc(cname(id)[0] || "?")}</span><span class="tx"><b>${esc(cname(id))}</b><span>${esc(g.tagline || ((b.colors || []).length ? (b.colors || []).length + " colors" : "No brand info yet"))}</span></span></a>`; }).join("") || '<p class="empty">No clients yet.</p>';
+  $("#fromcl").innerHTML = inbox.length ? inbox.slice(0, 6).map((x) => `<a class="row" href="clients.html#${encodeURIComponent(x.clientId)}"><span class="th"></span><span class="tx"><b>${esc(x.kind === "note" ? "New wording" : x.name)}</b><span>${esc(cname(x.clientId))} · ${esc(new Date(x.at).toLocaleDateString())}${x.text ? " · " + esc(x.text.slice(0, 60)) : ""}</span></span></a>`).join("") : '<p class="empty">No files or wording from clients yet.</p>';
   const review = posts.filter((p) => p.status === "For review"), changes = posts.filter((p) => p.status === "Changes requested");
   const upcoming = posts.filter((p) => ["Approved", "Scheduled"].includes(p.status) && p.date && new Date(p.date) > Date.now() - 36e5).sort((a, b) => new Date(a.date) - new Date(b.date));
   $("#t-rev").textContent = review.length;
@@ -314,7 +307,7 @@ fetch("../calendar/api/docs?since=0", { credentials: "same-origin", cache: "no-s
   ];
   $("#needs").innerHTML = need.length ? need.join("") : '<p class="empty">Nothing waiting on you.</p>';
 }).catch(() => {
-  $("#upnext").innerHTML = $("#needs").innerHTML = $("#clientgrid").innerHTML = '<p class="empty">Couldn\'t reach the calendar. Reload, or open the calendar to sign in again.</p>';
+  $("#upnext").innerHTML = $("#needs").innerHTML = $("#clientgrid").innerHTML = $("#kitgrid").innerHTML = $("#fromcl").innerHTML = '<p class="empty">Couldn\'t reach the calendar. Reload, or open the calendar to sign in again.</p>';
 });
 
 /* highlight the section you're on */
