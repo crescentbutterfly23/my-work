@@ -68,7 +68,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 <body>
 <div class="wrap">
   <div class="top"><div><h1>Templates</h1><p>Make the templates your clients fill in. Design the background anywhere — Figma, Illustrator, Canva — export it as SVG, PNG or JPG, and set what they’re allowed to change.</p></div></div>
-  <div class="bar"><label for="cl" class="st">Client</label><select id="cl"></select><button class="btn sm" id="libBtn">Import client package</button><input type="file" id="pkgf" accept=".json,application/json" hidden /><span class="note" id="cnote"></span></div>
+  <div class="bar"><label for="cl" class="st">Client</label><select id="cl"></select><button class="btn sm" id="libBtn">Import client package</button><input type="file" id="pkgf" multiple accept=".json,application/json" hidden /><span class="note" id="cnote"></span></div>
   <div class="pane" id="lib" hidden style="margin-bottom:18px"></div>
   <div class="tlist" id="tl"></div>
   <div id="ed"></div>
@@ -304,9 +304,17 @@ addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.ret
    The package file is kept off GitHub; importing uploads its files into your own database. */
 $("#libBtn").onclick = () => $("#pkgf").click();
 $("#pkgf").onchange = async (ev) => {
-  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  const fl = [...ev.target.files]; ev.target.value = ""; if (!fl.length) return;
   const el = $("#lib"); el.hidden = false; const say = (t) => { el.innerHTML = `<h2>Client package</h2><p class="note">${t}</p>`; };
-  let pkg; try { say("Reading…"); pkg = JSON.parse(await f.text()); if (pkg.kind !== "crescent-butterfly-client-package") throw new Error("not a client package"); } catch (x) { say("That file isn’t a client package (" + esc(x.message) + ")."); return; }
+  // one package, or an export split into parts ("calendar-export-1-of-5…"): pick all the parts together
+  let pkg; try { say("Reading…"); const all = [];
+    for (const f of fl) { const p = JSON.parse(await f.text()); if (p.kind !== "crescent-butterfly-client-package") throw new Error(f.name + " is not a client package"); all.push(p); }
+    const parted = all.filter((p) => p.part);
+    if (parted.length) { const n = parted[0].part.n, id = parted[0].part.id, got = new Set(parted.filter((p) => p.part.id === id).map((p) => p.part.i));
+      if (got.size < n) { const missing = [...Array(n).keys()].map((i) => i + 1).filter((i) => !got.has(i)); say(`This export has ${n} files; part${missing.length > 1 ? "s" : ""} ${missing.join(", ")} ${missing.length > 1 ? "are" : "is"} missing. Tap Import client package again and select all ${n} files together.`); return; } }
+    pkg = all[0]; for (const p of all.slice(1)) { pkg.files = { ...(pkg.files || {}), ...(p.files || {}) }; if (p.calendar) pkg.calendar = p.calendar; if ((p.clients || []).length) pkg.clients = (pkg.clients || []).concat(p.clients); }
+    pkg.files = pkg.files || {};
+  } catch (x) { say("That file isn’t a client package (" + esc(x.message) + ")."); return; }
   const put = (p, d) => api("docs/" + p, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) });
   try {
     const keys = Object.keys(pkg.files), url = {};
