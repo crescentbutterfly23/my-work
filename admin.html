@@ -236,6 +236,10 @@
   }
 
   if (sessionStorage.getItem(KEY) === HASH) { unlock(); return; }
+  // On Cloudflare you've already signed in for the studio, so skip this screen.
+  fetch("desk/api/me", { credentials: "same-origin", cache: "no-store" })
+    .then(function (r) { if (r.ok) { sessionStorage.setItem(KEY, HASH); unlock(); } })
+    .catch(function () {});
 
   async function sha256(str) {
     var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
@@ -266,6 +270,7 @@
     <img class="word" src="assets/wordmark_embossed.png" alt="Crescent Butterfly, Graphic Design" />
   </a>
   <nav>
+    <a href="desk/">Studio</a>
     <a href="index.html">Home</a>
     <a href="work.html">Work</a>
   </nav>

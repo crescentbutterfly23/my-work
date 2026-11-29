@@ -63,7 +63,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['clients', 'posts', 'pnotes', 'insights', 'settings'];
+const COLS = ['clients', 'cinfo', 'posts', 'pnotes', 'insights', 'settings']; // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 
@@ -194,8 +194,23 @@ async function autopost(env) {
   }
 }
 
-/* ---------- the studio desk (admin.html, project-edit.html) ---------- */
-const DESK_PAGES = ['/admin', '/admin.html', '/project-edit', '/project-edit.html'];
+/* ---------- the studio header ---------- */
+// Tools that stay public on the site but get the studio header when you're signed in.
+const TOOL_PAGES = ['/mockups', '/mockups/', '/mockups/index.html',
+  '/assets/projects/typography-tool', '/assets/projects/typography-tool.html',
+  '/assets/projects/mold-box-studio', '/assets/projects/mold-box-studio.html',
+  '/assets/projects/Velum/velum-brand-kit-web', '/assets/projects/Velum/velum-brand-kit-web.html',
+  '/assets/projects/Velum/analopez-brand-kit-web', '/assets/projects/Velum/analopez-brand-kit-web.html'];
+const isDesigner = (env, email) => !!email && String(env.DESIGNERS || '').split(',').map(lc).includes(email);
+async function withBar(req, env, res, email) {
+  if (!(res.headers.get('content-type') || '').includes('text/html')) return res;
+  if (email === undefined) email = await accessEmail(req, env).catch(() => null);
+  if (!isDesigner(env, email)) return res;
+  return new HTMLRewriter().on('head', { element(e) { e.append('<script src="/desk/bar.js" defer></script>', { html: true }); } }).transform(res);
+}
+
+/* ---------- the studio desk (desk/, admin.html, project-edit.html) ---------- */
+const DESK_PAGES = ['/desk', '/admin', '/admin.html', '/project-edit', '/project-edit.html'];
 async function desk(req, env, url) {
   const email = await accessEmail(req, env);
   const designers = String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean);
@@ -213,8 +228,9 @@ async function desk(req, env, url) {
     const r = await fetch(t.href, { method, headers: { authorization: 'Bearer ' + env.GITHUB_TOKEN, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'crescent-butterfly-desk' }, body: body ? JSON.stringify(body) : undefined });
     return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
   }
-  if (url.pathname.startsWith('/desk/')) return err(404, 'Not found');
-  return env.ASSETS.fetch(req);
+  if (url.pathname.startsWith('/desk/api/')) return err(404, 'Not found');
+  if (url.pathname === '/desk') return Response.redirect(url.origin + '/desk/', 301);
+  return withBar(req, env, await env.ASSETS.fetch(req), email); // the studio dashboard (desk/), admin.html, project-edit.html
 }
 
 /* ---------- routes ---------- */
@@ -226,6 +242,7 @@ export default {
     // on purpose, so the one sign-in application on calendar/ never blocks them.
     if (url.pathname.startsWith('/p/')) return servePub(req, env, url.pathname.slice(3));
     if (DESK_PAGES.includes(url.pathname) || url.pathname.startsWith('/desk/')) return desk(req, env, url);
+    if (TOOL_PAGES.includes(url.pathname)) return withBar(req, env, await env.ASSETS.fetch(req));
     if (!url.pathname.startsWith('/calendar/')) {
       const r = await env.ASSETS.fetch(req); // the public site
       // Files too big for Cloudflare (over 25 MB) still live on GitHub Pages.
@@ -242,11 +259,15 @@ export default {
     }
     if (!path.startsWith('/api/') && !path.startsWith('/m/')) {
       if (!me.designer && !me.clientId) return new Response(`You're signed in as ${me.email}, but this calendar hasn't been shared with that address yet. Ask your designer to add it.`, { status: 403 });
-      return env.ASSETS.fetch(req);
+      return me.designer ? withBar(req, env, await env.ASSETS.fetch(req)) : env.ASSETS.fetch(req);
     }
     try {
       if (path.startsWith('/m/') && req.method === 'GET') return serveMedia(env, path.slice(3));
-      if (path === '/api/me') return json(me);
+      if (path === '/api/me') { // aud: which Access application this sign-in came through (for pinning ACCESS_AUD)
+        const tok = req.headers.get('cf-access-jwt-assertion') || ''; let aud = null;
+        try { aud = JSON.parse(new TextDecoder().decode(b64u(tok.split('.')[1]))).aud; } catch (e) {}
+        return json({ ...me, aud });
+      }
       if (path === '/api/docs' && req.method === 'GET') {
         const since = Number(url.searchParams.get('since') || 0);
         const { results } = await env.DB.prepare('SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ?').bind(since).all();
