@@ -304,8 +304,22 @@ $("#pkgf").onchange = async (ev) => {
       const fl = pkg.files[k], bin = Uint8Array.from(atob(fl.data), (c) => c.charCodeAt(0));
       url[k] = (await api("upload?name=" + encodeURIComponent(fl.name), { method: "POST", headers: { "content-type": fl.type }, body: new Blob([bin], { type: fl.type }) })).url;
     }
-    const clientsIn = JSON.parse(JSON.stringify(pkg.clients).replace(/"file:([0-9a-f]{16})"/g, (m, k) => JSON.stringify(url[k] || "")));
+    const swap = (x) => JSON.parse(JSON.stringify(x).replace(/"file:([0-9a-f]{16})"/g, (m, k) => JSON.stringify(url[k] || "")));
+    const clientsIn = swap(pkg.clients || []);
     const done = [];
+    if (pkg.calendar) { // export from the original Claude calendar: profiles, posts, notes, insights
+      const cal = swap(pkg.calendar), have = new Set(Object.keys((await api("docs?since=0")).docs.reduce((o, d) => (d.data && (o[d.path] = 1), o), {})));
+      const skip = (id) => id === "c-luna";
+      let nc = 0, np = 0, nn = 0, ni = 0;
+      for (const c of cal.clients || []) { if (skip(c.id)) continue; say(`Updating ${esc(c.client)}…`);
+        const curC = clients[c.id] || {}; const { id, ...rest } = c;
+        clients[c.id] = { ...rest, ...curC, id: c.id, client: curC.client || c.client, bio: c.bio || curC.bio, handles: { ...(c.handles || {}), ...(curC.handles || {}) }, profiles: c.profiles || curC.profiles || {}, pillars: c.pillars || curC.pillars || [], imgStyle: c.imgStyle || curC.imgStyle, avatar: c.avatar || curC.avatar, logins: curC.logins || c.logins };
+        await put("clients/" + c.id, clients[c.id]); nc++; }
+      for (const [col, list] of [["posts", cal.posts], ["pnotes", cal.pnotes], ["insights", cal.insights]])
+        for (const [i, d] of (list || []).entries()) { if (skip(d.clientId || d.id) || have.has(col + "/" + d.id)) continue; say(`Adding ${col === "posts" ? "posts" : col === "pnotes" ? "notes" : "insights"}… ${i + 1} of ${list.length}`);
+          const { id, ...data } = d; await put(col + "/" + id, data); if (col === "posts") np++; else if (col === "pnotes") nn++; else ni++; }
+      done.push(`From the Claude calendar: ${nc} client profiles, ${np} posts, ${nn} notes, ${ni} insights`);
+    }
     for (const c of clientsIn) {
       say(`Adding ${esc(c.name)}…`);
       if (!clients[c.id]) { clients[c.id] = { ...c.profile, id: c.id, client: c.name, avatar: c.logo }; await put("clients/" + c.id, clients[c.id]); }
