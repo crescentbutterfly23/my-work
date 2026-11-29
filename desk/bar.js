@@ -11,6 +11,7 @@
     brand: I('<path d="M12 3.2c-5 0-9 3.5-9 8.1 0 4.3 3.3 7.6 7.6 7.6 1.3 0 2-.8 2-1.7 0-1.3-1.2-1.7-1.2-2.9 0-1 .8-1.7 1.8-1.7h2.4c2.5 0 4.4-1.6 4.4-4C20 5.7 16.4 3.2 12 3.2z"/><circle cx="7.4" cy="11.3" r="1.25" fill="currentColor" stroke="none"/><circle cx="9" cy="7.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="12.8" cy="6.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="16.3" cy="8.2" r="1.25" fill="currentColor" stroke="none"/>'),
     calendar: I('<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
     templates: I('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M9.5 9.5V20"/>'),
+    web: I('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h8M8 16h5"/>'),
     portfolio: I('<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>'),
     type: I('<path d="M5 7V5h14v2M12 5v14M9 19h6"/>'),
     mold: I('<path d="M12 3.5l8 4.5v8l-8 4.5L4 16V8z"/><path d="M4 8l8 4.5L20 8M12 12.5v8"/>'),
@@ -26,6 +27,7 @@
     brand: (p) => p.startsWith("/desk/brands") || /brand-kit|\/Website\/brand|\/calendar\/brand/.test(p),
     calendar: (p) => p === "/calendar/" || p === "/calendar/index.html",
     templates: (p) => p.startsWith("/desk/templates"),
+    web: (p) => /^\/desk\/builder/.test(p),
     portfolio: (p) => /^\/(admin|project-edit)/.test(p),
     type: (p) => p.includes("typography-tool"), mold: (p) => p.includes("mold-box-studio"), mockups: (p) => p.startsWith("/mockups"),
   };
@@ -34,11 +36,11 @@
     [["today", "Today", "/desk/"]],
     [["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"]],
     [["calendar", "Content calendar", "/calendar/"], ["templates", "Templates", "/desk/templates.html"]],
-    [["portfolio", "Portfolio", "/admin.html"]],
+    [["portfolio", "Portfolio", "/admin.html"], ["web", "Web builder", "/desk/builder.html"]],
     [["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"]],
   ];
   const TABS = [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["calendar", "Social", "/calendar/"], ["portfolio", "Portfolio", "/admin.html"]];
-  const MORE = [["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["templates", "Templates", "/desk/templates.html"],
+  const MORE = [["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["templates", "Templates", "/desk/templates.html"], ["web", "Web builder", "/desk/builder.html"],
     ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"]];
   const socialOn = (p) => on.calendar(p) || on.templates(p);
   const link = ([k, n, h], cls = "") => `<a class="${cls}" href="${h}" data-tip="${n}" aria-label="${n}"${on[k](P) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`;
@@ -106,7 +108,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
     + `<button type="button" aria-haspopup="dialog" aria-expanded="false"${moreOn ? ' class="on"' : ""}>${IC.more}<span>More</span></button>`;
   const scrim = document.createElement("div"); scrim.id = "cb-scrim";
   const sheet = document.createElement("div"); sheet.id = "cb-sheet"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "More");
-  sheet.innerHTML = `<div class="grab" aria-hidden="true"></div>${MORE.slice(0, 3).map((x) => link(x)).join("")}<hr>${MORE.slice(3).map((x) => link(x)).join("")}<hr>
+  sheet.innerHTML = `<div class="grab" aria-hidden="true"></div>${MORE.slice(0, 4).map((x) => link(x)).join("")}<hr>${MORE.slice(4).map((x) => link(x)).join("")}<hr>
     <a href="/" target="_blank" rel="noopener">${IC.site}<span>Public site</span></a><a href="/cdn-cgi/access/logout">${IC.out}<span>Sign out</span></a><div class="cb-st" hidden><div class="t"><span>Storage</span><b class="v"></b></div><div class="bar"><i></i></div></div>`;
   const moreBtn = tabs.querySelector("button");
   const setSheet = (o) => { sheet.classList.toggle("open", o); scrim.classList.toggle("open", o); moreBtn.setAttribute("aria-expanded", String(o)); if (o) sheet.querySelector("a").focus(); };

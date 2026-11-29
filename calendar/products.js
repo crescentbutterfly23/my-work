@@ -32,7 +32,7 @@
 .pr-form textarea{min-height:90px;resize:vertical}.pr-form .hint{font-weight:400;color:var(--mute,#777);font-size:12.5px}
 .pr-seg{display:flex;gap:6px}.pr-seg label{all:unset}.pr-seg input{position:absolute;opacity:0}.pr-seg span{display:inline-block;padding:8px 14px;border-radius:999px;border:1px solid var(--line,#ddd);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
 .pr-seg input:checked+span{background:var(--ink,#161616);color:var(--bg,#fff);border-color:var(--ink,#161616)}.pr-seg input:focus-visible+span{outline:2px solid var(--accent,#ba132f);outline-offset:2px}
-.pr-photos{display:flex;gap:8px;flex-wrap:wrap}.pr-photos figure{margin:0;position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;background:var(--panel,#eee)}
+.pr-photos{display:flex;gap:8px;flex-wrap:wrap}.pr-photos figure:first-child{outline:2px solid var(--ink,#161616);outline-offset:2px}.pr-photos figure{cursor:grab;margin:0;position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;background:var(--panel,#eee)}
 .pr-photos img{width:100%;height:100%;object-fit:cover}.pr-photos button{position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;font:700 14px/1 Inter,sans-serif}
 .pr-add{width:76px;height:76px;border-radius:10px;border:1px dashed var(--line,#bbb);display:grid;place-items:center;cursor:pointer;font-size:12px;color:var(--mute,#777);text-align:center}
 .pr-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line,#eee);position:sticky;bottom:0;background:var(--bg,#fff)}.pr-acts .sp{flex:1}
@@ -75,7 +75,7 @@
         <label>Options <span class="hint">Sizes, scents, flavours, what's included…</span><textarea name="options" maxlength="2000" style="min-height:60px">${esc(cur.options)}</textarea></label>
         <div class="row"><label>Link <span class="hint">Shop page, menu, booking</span><input name="link" type="url" maxlength="300" placeholder="https://" value="${esc(cur.link)}"></label>
         <label>Code / SKU <span class="hint">optional</span><input name="sku" maxlength="60" value="${esc(cur.sku)}"></label></div>
-        <div><b style="font-size:13px">Photos</b><div class="pr-photos" id="ph"></div></div>
+        <div><b style="font-size:13px">Photos</b> <span class="hint" style="font-size:12.5px;color:var(--mute,#777)">as many as you like: angles, close-ups, packaging, in use. Drag to reorder; the first is the cover.</span><div class="pr-photos" id="ph"></div></div>
         ${o.side === 'designer' ? `<label>Notes for you <span class="hint">only you see this</span><textarea name="notes" maxlength="2000" style="min-height:60px">${esc(cur.notes)}</textarea></label>` : ''}
         <p class="pr-msg" aria-live="polite"></p></form>
         <div class="pr-acts">${id ? `<button type="button" class="pr-btn dang" data-arch>${cur.status === 'archived' ? 'Restore' : 'Archive'}</button>` : ''}<span class="sp"></span><button type="button" class="pr-btn ghost" data-cancel>Cancel</button><button type="button" class="pr-btn" data-save>Save</button></div>`;
@@ -85,9 +85,13 @@
         const box = d.querySelector('#ph');
         box.innerHTML = photos.map((p, i) => `<figure><img src="${esc(asset(p.url))}" alt=""><button type="button" data-rm="${i}" aria-label="Remove photo">×</button></figure>`).join('') + `<label class="pr-add">+ Photo<input type="file" accept="image/*" multiple hidden></label>`;
         box.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => { photos.splice(+b.dataset.rm, 1); paintPh(); });
+        box.querySelectorAll('figure').forEach((fg, i) => { fg.draggable = true; fg.title = i ? 'Drag to reorder · double-tap to make it the cover' : 'Cover photo';
+          fg.ondragstart = (e) => e.dataTransfer.setData('text/plain', String(i)); fg.ondragover = (e) => e.preventDefault();
+          fg.ondrop = (e) => { e.preventDefault(); const from = +e.dataTransfer.getData('text/plain'); const [p] = photos.splice(from, 1); photos.splice(i, 0, p); paintPh(); };
+          fg.ondblclick = () => { if (!i) return; const [p] = photos.splice(i, 1); photos.unshift(p); paintPh(); }; });
         box.querySelector('input').onchange = async (e) => {
-          for (const file of [...e.target.files].slice(0, 8)) {
-            msg.textContent = 'Uploading ' + file.name + '…';
+          const fs = [...e.target.files]; for (const [n, file] of fs.entries()) {
+            msg.textContent = `Uploading ${n + 1} of ${fs.length}…`;
             try { const r = await api('upload?name=' + encodeURIComponent(file.name) + '&kind=product', { method: 'POST', headers: { 'content-type': file.type || 'image/jpeg' }, body: file }); photos.push({ url: r.url, name: file.name }); } catch (x) { msg.textContent = 'Couldn’t upload ' + file.name + ': ' + x.message; continue; }
           }
           msg.textContent = ''; paintPh();

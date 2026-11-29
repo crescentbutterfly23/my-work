@@ -7,7 +7,7 @@
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261129i'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261129j'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -115,7 +115,7 @@ async function write(env, me, path, body) {
     const s = (v, n) => String(v == null ? '' : v).slice(0, n);
     const next = { ...(cur ? cur.data : {}), clientId: me.clientId, kind: body.kind === 'service' ? 'service' : 'product', name: s(body.name, 140), category: s(body.category, 80), price: s(body.price, 60),
       description: s(body.description, 3000), options: s(body.options, 2000), link: /^https:\/\//.test(body.link || '') ? s(body.link, 300) : '', sku: s(body.sku, 60),
-      status: body.status === 'archived' ? 'archived' : 'active', photos: (Array.isArray(body.photos) ? body.photos : []).slice(0, 12).map(f => ({ url: s(f.url, 300), name: s(f.name, 200) })),
+      status: body.status === 'archived' ? 'archived' : 'active', photos: (Array.isArray(body.photos) ? body.photos : []).slice(0, 200).map(f => ({ url: s(f.url, 300), name: s(f.name, 200) })),
       updated: new Date().toISOString(), by: me.email };
     if (!next.name.trim()) return err(400, 'Name needed');
     return json({ updated: await putDoc(env, path, next) });
