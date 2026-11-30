@@ -192,6 +192,7 @@ function contactView(c, i) {
       ${(i.colors || []).length ? `<div class="sw">${i.colors.map((k) => `<i style="background:${esc(k.hex)}" title="${esc(k.name)} ${esc(k.hex)}"></i>`).join("")}</div>` : '<p class="note">No colors yet.</p>'}
       ${(i.fonts || []).length ? `<p class="note">${i.fonts.map((f) => esc(f.name) + (f.use ? " · " + esc(f.use) : "")).join(" &nbsp;/&nbsp; ")}</p>` : ""}${g.tagline ? `<p class="tagl">${esc(g.tagline)}</p>` : ""}</div>
     <div class="cgrp"><div class="kith"><b>Agreement</b><span class="note" id="agn"></span></div><div id="agbox" class="agbox"></div></div>
+    <div class="cgrp" id="web"><div class="kith"><b>Website</b><span class="note" id="webn"></span></div><div id="webbox" class="agbox"></div></div>
     <div class="cgrp"><div class="kith"><b>Website chats</b><span class="note" id="wcn"></span></div><div id="wcbox" style="padding:4px 16px 16px"></div></div>
     <div class="cgrp"><div class="kith"><b>Products &amp; services</b><span class="note" id="prodn"></span></div><div id="prodbox" class="prodbox"></div></div>
     <div class="cgrp"><div class="kith"><b>Events</b><span class="note" id="evn"></span></div><div id="evbox" class="prodbox"></div></div>
@@ -389,6 +390,28 @@ function renderDetail() {
     onCount: (n) => { const e = $("#evn"); if (e) e.textContent = n ? n + " coming up" : ""; },
     onPaint: (el) => { const a = el.querySelector("[data-ask]"); if (a) a.onclick = () => askBtn("events", "Do you have any launches, sales, tastings or pop-ups coming up? Add them here with the date and a few details, so I can plan posts and stories around them in time.")(a); } });
   // products & services: the full list, editable here; or ask the client to fill it in from their hub
+  const wb = $("#webbox");
+  if (wb && !editing) (async () => {
+    const d = await api("docs?since=0"), pages = d.docs.filter((x) => x.path.startsWith("sites/") && x.data && x.data.clientId === cur && !x.data.role).map((x) => x.data);
+    let c = {}; try { c = await api("site/conn?cid=" + encodeURIComponent(cur)); } catch (e) {}
+    const q = "builder.html?client=" + encodeURIComponent(cur);
+    $("#webn").textContent = pages.length ? pages.length + " page" + (pages.length > 1 ? "s" : "") : "";
+    wb.innerHTML = `<div class="acts"><a class="btn sm hot" href="${q}">Open in the web builder</a></div>
+      ${pages.length ? `<p class="note" style="margin:0">${pages.slice(0, 8).map((p) => esc(p.name || "Untitled")).join(" · ")}${pages.length > 8 ? " …" : ""}</p>` : `<p class="note" style="margin:0">No pages yet. In the builder, use “Bring in a page” to copy their current site, or start a new page.</p>`}
+      <details${c.repo ? "" : ""}><summary style="cursor:pointer;font-weight:600;font-size:14px">${c.repo ? `GitHub: ${esc(c.repo)} · ${esc(c.branch || "main")}` : "Connect their GitHub repository"}</summary>
+        <p class="note">If their website’s files live on GitHub, connect it to open their real pages and publish your changes back. ${c.studio ? "This is your own website’s repository." : ""}</p>
+        ${c.studio ? "" : `<div class="ag-row"><label>Repository<input id="gh-r" placeholder="owner/website" value="${esc(c.repo || "")}"></label><label>Branch<input id="gh-b" placeholder="main" value="${esc(c.branch || "main")}"></label></div>
+        <div class="ag-row"><label>Folder <span class="note">optional</span><input id="gh-d" placeholder="leave empty for the whole repository" value="${esc(c.dir || "")}"></label><label>Live address<input id="gh-s" placeholder="https://their-site.com" value="${esc(c.site || "")}"></label></div>
+        <label>Access token ${c.hasToken ? "<span class=\"note\">saved — type a new one to replace it</span>" : `<span class="note">${c.studioToken ? "optional: leave empty to use your Studio’s GitHub access" : "a fine-grained token with Contents read &amp; write on this repository"}</span>`}<input id="gh-t" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+        <p class="note">The token is stored locked on the server and is never shown again.</p>
+        <div class="acts"><button class="btn sm hot" id="gh-save">Save connection</button>${c.repo ? '<button class="btn sm" id="gh-rm">Disconnect</button>' : ""}<span class="note" id="gh-m" aria-live="polite"></span></div>`}</details>
+      <p class="note" style="margin:0">Wix and Squarespace don’t let outside tools save pages: redesign here, then use Export and paste the code into an HTML embed.</p>`;
+    const sv = $("#gh-save"); if (sv) sv.onclick = async () => { const m = $("#gh-m"); m.textContent = "Saving…";
+      try { await api("site/conn", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: cur, repo: $("#gh-r").value, branch: $("#gh-b").value, dir: $("#gh-d").value, site: $("#gh-s").value, token: $("#gh-t").value }) }); $("#gh-t").value = "";
+        const l = await api("site/gh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: cur, op: "list" }) }); m.textContent = `Connected — ${l.files.length} page file${l.files.length === 1 ? "" : "s"} found.`; } catch (x) { m.textContent = x.message; } };
+    const rm = $("#gh-rm"); if (rm) rm.onclick = async () => { if (!(await cbConfirm("Disconnect their GitHub repository? Pages already in the builder stay.", { ok: "Disconnect" }))) return; await api("site/conn", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: cur, remove: true }) }); wb.innerHTML = '<p class="note">Disconnected.</p>'; };
+    if (location.hash === "#web") $("#web").scrollIntoView({ block: "start" });
+  })().catch(() => {});
   if ($("#wcbox") && !editing) cbSiteChats({ el: $("#wcbox"), api: API, clientId: cur, side: "designer" });
   const pb = $("#prodbox");
   if (pb && !editing) {

@@ -92,7 +92,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'pushsubs', 'autos', 'pubpages']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'pushsubs', 'autos', 'pubpages', 'webconn']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 
@@ -184,7 +184,7 @@ async function write(env, me, path, body, req) {
     const cur = await getDoc(env, path);
     if (cur && cur.client_id !== me.clientId) return err(403, 'Not your product');
     const s = (v, n) => String(v == null ? '' : v).slice(0, n);
-    const next = { ...(cur ? cur.data : {}), clientEdit: { at: new Date().toISOString(), added: !cur }, clientId: me.clientId, kind: body.kind === 'service' ? 'service' : 'product', name: s(body.name, 140), category: s(body.category, 80), price: s(body.price, 60),
+    const next = { ...(cur ? cur.data : {}), clientEdit: { at: new Date().toISOString(), added: !cur }, clientId: me.clientId, kind: body.kind === 'service' ? 'service' : 'product', name: s(body.name, 140), category: s(body.category, 80), price: s(body.price, 60), ribbon: s(body.ribbon, 40),
       description: s(body.description, 3000), options: s(body.options, 2000), link: /^https:\/\//.test(body.link || '') ? s(body.link, 300) : '', sku: s(body.sku, 60),
       status: body.status === 'archived' ? 'archived' : 'active', photos: (Array.isArray(body.photos) ? body.photos : []).slice(0, 200).map(f => ({ url: s(f.url, 300), name: s(f.name, 200) })),
       updated: new Date().toISOString(), by: me.email };
@@ -757,6 +757,61 @@ export default {
     }
     try {
       if (path.startsWith('/m/') && req.method === 'GET') return serveMedia(env, path.slice(3));
+      if (path.startsWith('/api/site/')) { // client websites in the web builder (designers only)
+        if (!me.designer) return err(403, 'Designer only');
+        const b = req.method === 'POST' || req.method === 'PUT' ? await req.json().catch(() => ({})) : {};
+        if (path === '/api/site/fetch') { // copy a page from a live website
+          let u; try { u = new URL(String(b.url || '')); } catch (e) { return err(400, 'That address doesn’t look right'); }
+          if (!/^https?:$/.test(u.protocol) || /^(localhost|127\.|10\.|192\.168\.|169\.254\.|\[)/.test(u.hostname)) return err(400, 'Only public websites');
+          const r = await fetch(u.href, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; CrescentButterflyStudio/1.0)', accept: 'text/html' }, redirect: 'follow' }).catch(() => null);
+          if (!r || !r.ok) return err(502, 'Couldn’t open that page' + (r ? ' (' + r.status + ')' : ''));
+          if (!/html/i.test(r.headers.get('content-type') || '')) return err(400, 'That address isn’t a web page');
+          const html = (await r.text()).slice(0, 3e6);
+          const wix = /static\.wixstatic\.com|wix-bolt|_wixCssImports|X-Wix/i.test(html) || /wix/i.test(r.headers.get('x-wix-request-id') ? 'wix' : ''), sq = /squarespace/i.test(html), wp = /wp-content|wp-includes/i.test(html), shop = /cdn\.shopify\.com/i.test(html);
+          return json({ html, base: r.url, platform: wix ? 'wix' : sq ? 'squarespace' : shop ? 'shopify' : wp ? 'wordpress' : '' });
+        }
+        const cid = String(b.cid || url.searchParams.get('cid') || '').replace(/[^\w-]/g, ''); if (!cid || !(await getDoc(env, 'clients/' + cid))) return err(404, 'No such client');
+        const cpath = 'webconn/' + cid, cdoc = await getDoc(env, 'clients/' + cid); let conn = ((await getDoc(env, cpath)) || { data: {} }).data;
+        const studioSite = /crescent\s*butterfly/i.test((cdoc && cdoc.data.client) || ''); // your own website is this repository
+        if (studioSite && !conn.repo) conn = { repo: env.GITHUB_REPO || 'crescentbutterfly23/my-work', branch: 'main', dir: '', site: env.PUBLIC_ORIGIN || new URL(req.url).origin, studio: true };
+        if (studioSite && ((b.op && b.op !== 'list' && b.op !== 'get') || req.method === 'PUT') && !owners(env).includes(me.email)) return err(403, 'Only the studio owner can change the Crescent Butterfly website');
+        if (path === '/api/site/conn' && req.method === 'GET') return json({ ...conn, tokenSealed: undefined, hasToken: !!conn.tokenSealed, studioToken: !!env.GITHUB_TOKEN, canPublish: !studioSite || owners(env).includes(me.email) });
+        if (path === '/api/site/conn' && req.method === 'PUT') {
+          const repo = String(b.repo || '').trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$|\/$/g, '');
+          if (b.remove) { await delDoc(env, cpath); return json({ ok: true }); }
+          if (repo && !/^[\w.-]+\/[\w.-]+$/.test(repo)) return err(400, 'Use owner/repository, e.g. client-name/website');
+          const next = { clientId: cid, provider: 'github', repo, branch: String(b.branch || 'main').replace(/[^\w./-]/g, '').slice(0, 100) || 'main', dir: String(b.dir || '').replace(/^\/+|\/+$/g, '').replace(/\.\./g, '').slice(0, 200), site: String(b.site || '').trim().slice(0, 300), updated: new Date().toISOString(), by: me.email, tokenSealed: conn.tokenSealed || '' };
+          if (b.token) next.tokenSealed = await seal(env, { t: String(b.token).trim() }); if (b.clearToken) next.tokenSealed = '';
+          await putDoc(env, cpath, next); return json({ ok: true });
+        }
+        if (path === '/api/site/gh') { // read and save page files in the client's GitHub repository
+          if (!conn.repo) return err(400, 'Connect their GitHub repository first');
+          const tok = conn.tokenSealed ? (await unseal(env, conn.tokenSealed)).t : env.GITHUB_TOKEN; if (!tok) return err(400, 'Add a GitHub access token for this repository');
+          const gh = (u, o = {}) => fetch('https://api.github.com/repos/' + conn.repo + u, { ...o, headers: { authorization: 'Bearer ' + tok, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'crescent-butterfly-studio', ...(o.body ? { 'content-type': 'application/json' } : {}) } });
+          const file = String(b.path || '').replace(/^\/+/, ''); if (file && (file.includes('..') || !/\.html?$/i.test(file) || (conn.dir && !file.startsWith(conn.dir + '/')))) return err(400, 'Only .html files in the connected folder');
+          if (b.op === 'list') { const r = await gh('/git/trees/' + encodeURIComponent(conn.branch) + '?recursive=1'); const j = await r.json(); if (!r.ok) return err(r.status, j.message || 'GitHub said no');
+            return json({ files: (j.tree || []).filter(t => t.type === 'blob' && /\.html?$/i.test(t.path) && (!conn.dir || t.path.startsWith(conn.dir + '/')) && !(conn.studio && (t.path.includes('/') || /^(admin|project-edit)\.html$/.test(t.path)))).map(t => t.path).slice(0, 500), repo: conn.repo, branch: conn.branch }); }
+          if (b.op === 'putmany') { // several pages in one commit (Git Data API)
+            const files = (Array.isArray(b.files) ? b.files : []).slice(0, 200).map(f => ({ path: String(f.path || '').replace(/^\/+/, ''), html: String(f.html || '') }));
+            if (!files.length) return err(400, 'Nothing to publish');
+            for (const f of files) if (f.path.includes('..') || !/\.html?$/i.test(f.path) || (conn.dir && !f.path.startsWith(conn.dir + '/')) || (conn.studio && /^(admin|project-edit)\.html$|^(desk|calendar|worker)\//.test(f.path)) || !f.html || f.html.length > 3e6) return err(400, 'Can’t publish ' + f.path);
+            const ref = await gh('/git/ref/heads/' + encodeURIComponent(conn.branch)); const rj = await ref.json(); if (!ref.ok) return err(ref.status, rj.message || 'Branch not found');
+            const head = rj.object.sha, cm = await (await gh('/git/commits/' + head)).json();
+            const tr = await gh('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: cm.tree.sha, tree: files.map(f => ({ path: f.path, mode: '100644', type: 'blob', content: f.html })) }) }); const tj = await tr.json(); if (!tr.ok) return err(tr.status, tj.message || 'GitHub said no');
+            const nc = await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message: String(b.message || `Update ${files.length} page${files.length > 1 ? 's' : ''} from the Crescent Butterfly web builder`).slice(0, 200), tree: tj.sha, parents: [head] }) }); const nj = await nc.json(); if (!nc.ok) return err(nc.status, nj.message || 'GitHub said no');
+            const up = await gh('/git/refs/heads/' + encodeURIComponent(conn.branch), { method: 'PATCH', body: JSON.stringify({ sha: nj.sha }) }); if (!up.ok) return err(up.status, up.status === 422 ? 'The site changed on GitHub while you were publishing. Try again.' : 'GitHub said no');
+            return json({ ok: true, commit: nj.html_url, files: files.length }); }
+          if (b.op === 'get') { const r = await gh('/contents/' + file.split('/').map(encodeURIComponent).join('/') + '?ref=' + encodeURIComponent(conn.branch)); const j = await r.json(); if (!r.ok) return err(r.status, j.message || 'GitHub said no');
+            const bytes = Uint8Array.from(atob(j.content.replace(/\n/g, '')), c => c.charCodeAt(0)); return json({ html: new TextDecoder().decode(bytes), sha: j.sha, path: file, base: conn.site ? new URL(file.replace(conn.dir ? conn.dir + '/' : '', '').replace(/(^|\/)index\.html?$/i, '$1'), conn.site.replace(/\/?$/, '/')).href : '' }); }
+          if (b.op === 'put') { const html = String(b.html || ''); if (!html || html.length > 3e6) return err(400, 'Nothing to save');
+            const bytes = new TextEncoder().encode(html); let bin = ''; for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
+            const r = await gh('/contents/' + file.split('/').map(encodeURIComponent).join('/'), { method: 'PUT', body: JSON.stringify({ message: String(b.message || 'Update ' + file + ' from the Crescent Butterfly web builder').slice(0, 200), content: btoa(bin), branch: conn.branch, ...(b.sha ? { sha: b.sha } : {}) }) });
+            const j = await r.json(); if (!r.ok) return err(r.status, r.status === 409 ? 'This file changed on GitHub since you opened it. Open it again to get the latest, then redo your edits.' : j.message || 'GitHub said no');
+            return json({ ok: true, sha: j.content && j.content.sha, commit: j.commit && j.commit.html_url }); }
+          return err(400, 'Unknown action');
+        }
+        return err(404, 'Not found');
+      }
       if (path === '/api/portfolio/publish' && req.method === 'POST') { // web builder → public portfolio page
         if (!me.designer) return err(403, 'Designer only');
         const b = await req.json().catch(() => ({})), id = String(b.projectId || '').replace(/[^\w-]/g, '').slice(0, 80); if (!id) return err(400, 'Pick a project');
@@ -805,7 +860,7 @@ export default {
       if (path === '/api/docs' && req.method === 'GET') {
         const since = Number(url.searchParams.get('since') || 0);
         const { results } = await env.DB.prepare('SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ?').bind(since).all();
-        return json({ now: now(), docs: results.filter(r => visible(me, r) && r.path !== 'settings/_vapid' && r.col !== 'pushsubs').map(r => { let d = r.deleted ? null : JSON.parse(r.data); if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
+        return json({ now: now(), docs: results.filter(r => visible(me, r) && r.path !== 'settings/_vapid' && r.col !== 'pushsubs' && r.col !== 'webconn').map(r => { let d = r.deleted ? null : JSON.parse(r.data); if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
       }
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
       if (dm && req.method === 'PUT') return write(env, me, dm[1], await req.json(), req);

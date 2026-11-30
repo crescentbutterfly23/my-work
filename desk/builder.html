@@ -95,6 +95,8 @@ body{background:var(--n2)!important}
 dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.2)}.wd h2{font:600 20px/1.2 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0}
 .wd textarea{border:1px solid var(--n3);border-radius:8px}
 :focus-visible{outline:2px solid #5b8def!important;outline-offset:2px}
+.sp h2{font:700 12px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--n3,#777);margin:16px 4px 6px}.sp h2:first-child{margin-top:4px}.sp-row{display:flex;align-items:center;gap:4px;border-radius:8px}.sp-row.on{background:rgba(47,111,237,.1)}.sp-open{all:unset;cursor:pointer;flex:1;min-width:0;display:grid;padding:8px;border-radius:8px;font:600 14px Inter,system-ui,sans-serif}.sp-open:disabled{cursor:default;opacity:.6}.sp-open small{font-weight:400;font-size:12px;color:#777;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sp-open:hover:not(:disabled){background:rgba(0,0,0,.04)}.sp-acts{display:flex;gap:2px;flex:none}.sp-acts button{all:unset;cursor:pointer;font:600 11.5px Inter,system-ui,sans-serif;padding:5px 6px;border-radius:6px;color:#444}.sp-acts button:hover:not(:disabled){background:rgba(0,0,0,.06)}.sp-acts button:disabled{opacity:.3;cursor:default}.sp-tog{display:flex;gap:8px;align-items:center;flex:1;padding:6px 8px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif}.sp-tog span{display:grid}.sp-tog small{font-weight:400;font-size:12px;color:#777}.sp .note{margin:2px 8px 6px;font-size:12.5px;color:#777}.sp-foot{margin:16px 4px}
+.wd .dh{font:700 13px Inter,system-ui,sans-serif;margin:14px 0 2px;text-transform:uppercase;letter-spacing:.04em;color:#666}.wd .row2{display:flex;gap:8px}.wd .row2 input,.wd .row2 select{flex:1;min-width:0;font:15px Inter,system-ui,sans-serif;padding:9px 10px;border:1px solid #ccc;border-radius:8px}.wd .lnk{all:unset;cursor:pointer;text-decoration:underline;font-weight:600;color:#1a1a1a}.wd .warn{background:#fdf0d5;border-radius:8px;padding:8px 10px;color:#5a4200;margin-top:6px}
 .wb-dlg{border:0;border-radius:14px;padding:0;width:min(480px,92vw);box-shadow:0 24px 70px rgba(0,0,0,.28);position:fixed;inset:0;margin:auto;height:fit-content}.wb-dlg::backdrop{background:rgba(0,0,0,.4)}.wb-dlg form{display:grid;gap:12px;padding:22px;font:14.5px/1.5 Inter,system-ui,sans-serif}.wb-dlg h2{margin:0;font-size:18px}.wb-dlg p{margin:0;color:#555}.wb-dlg label{display:grid;gap:6px;font-weight:600}.wb-dlg select{font:15px Inter,system-ui,sans-serif;padding:9px;border:1px solid #ccc;border-radius:8px}.wb-dlg .a{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.wb-dlg button{font:600 14px Inter,system-ui,sans-serif;padding:9px 16px;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer}.wb-dlg .p{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
 .wb-top{flex-wrap:nowrap}.wb-top select{max-width:170px}.wb-top .nm{width:150px}
 @media(max-width:1400px){.wb-top h1{display:none}}@media(max-width:1200px){.wb-top .nm{display:none}.wb-top select{max-width:150px}.wb-st{min-width:0}}
@@ -118,9 +120,9 @@ dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px r
 <div class="wb">
   <div class="wb-top">
     <h1>Web builder</h1>
+    <select id="br" aria-label="Whose website"></select>
     <select id="pg" aria-label="Page"></select>
     <input id="nm" class="nm" aria-label="Page name" placeholder="Page name" />
-    <select id="br" aria-label="Brand"></select>
     <span class="dev" role="group" aria-label="Screen size">
       <button class="ib" data-dev="d" aria-label="Desktop" title="Desktop"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg></button>
       <button class="ib" data-dev="t" aria-label="Tablet" title="Tablet"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
@@ -130,17 +132,19 @@ dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px r
     <button class="ib" id="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
     <span class="sp grow-hide"></span>
     <span class="wb-st" id="st" aria-live="polite"></span>
-    <button class="wbtn" id="imp">Import HTML</button>
+    <button class="wbtn" id="imp">Bring in a page</button>
+    <button class="wbtn" id="ghSave" hidden>Save to GitHub</button>
     <button class="wbtn" id="pub" hidden>Publish to portfolio</button>
     <button class="wbtn hot" id="exp">Export</button>
   </div>
   <div class="wb-main">
     <aside class="pnl" id="pL" aria-label="Blocks and layers">
-      <div class="tabs" role="tablist"><button role="tab" id="tA" aria-selected="true">Add</button><button role="tab" id="tY" aria-selected="false">Layers</button></div>
+      <div class="tabs" role="tablist"><button role="tab" id="tP" aria-selected="false">Pages</button><button role="tab" id="tA" aria-selected="true">Add</button><button role="tab" id="tY" aria-selected="false">Layers</button></div>
       <div id="libv"><h2>Blocks</h2><div class="lib" id="lib"></div><h2>Your blocks</h2><div class="lib" id="mylib"></div></div>
       <div id="layv" hidden><div class="lay" id="lay"></div></div>
+      <div id="pagev" class="sp" hidden></div>
     </aside>
-    <section class="stage" id="stage" aria-label="Page preview"><div class="frame" id="frame"><iframe id="cv" title="Page being edited"></iframe></div></section>
+    <section class="stage" id="stage" aria-label="Page preview"><div class="frame" id="frame"><iframe id="cv" title="Page being edited" sandbox="allow-same-origin"></iframe></div></section>
     <aside class="pnl r" id="pR" aria-label="Styles"><div class="sty" id="sty"></div></aside>
   </div>
 </div>
@@ -149,6 +153,16 @@ dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px r
   <button data-sheet="lay" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Layers</button>
   <button data-sheet="sty" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>Style</button>
 </nav>
+<dialog class="wd" id="dGet"><form method="dialog"><h2>Bring in a page</h2>
+  <p class="note" id="getWho"></p>
+  <h3 class="dh">From their live website</h3>
+  <p class="note">Paste the address of any page. It’s copied into the builder as a new page with its own styles, images and code kept as they are.</p>
+  <div class="row2"><input id="getU" type="url" placeholder="https://their-site.com/about" aria-label="Page address"><button class="wbtn hot" id="getUGo" type="button">Copy page</button></div>
+  <h3 class="dh">From their GitHub</h3><div id="getGh" class="note">Checking…</div>
+  <h3 class="dh">Paste code or a file</h3>
+  <p class="note">A Figma export, a section, or a block you built. <button class="lnk" id="getPaste" type="button">Paste HTML</button></p>
+  <p class="note" id="getMsg" aria-live="polite"></p>
+  <div class="acts"><button class="wbtn" value="cancel">Close</button></div></form></dialog>
 <dialog class="wd" id="dImp"><form method="dialog"><h2>Import HTML</h2>
   <p class="note">Paste a page or section, or pick an .html or .svg file: a Figma export, a client's current website, or a block you've built. Each top-level section becomes its own block.</p>
   <textarea id="impT" placeholder="<section>…</section>" spellcheck="false"></textarea>
@@ -239,6 +253,19 @@ const LIB = [
 const uid = (p) => p + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6);
 function tagIds(html) { const d = document.createElement("template"); d.innerHTML = html; d.content.querySelectorAll("*").forEach((el) => { if (!el.dataset.e && !/^(svg|path|g|circle|rect|line|polyline|polygon|defs|use|stop|br|source|script|style)$/i.test(el.tagName)) el.dataset.e = uid("e"); }); return d.innerHTML; }
 
+/* ---------- client websites: shared header, product page template ---------- */
+const norm = (c) => c || studioId();
+const headerOf = (cid) => Object.values(sites).find((x) => x.role === "header" && norm(x.clientId) === norm(cid));
+const productTplOf = (cid) => Object.values(sites).find((x) => x.role === "product" && norm(x.clientId) === norm(cid));
+function blocksHtml(s, editing) {
+  const h = s.role === "header" ? null : headerOf(s.clientId);
+  return (s.blocks || []).map((b) => { if (b.shared !== "header") return b.html; if (!h) return editing ? `<div data-shared="header" style="padding:14px;border:1.5px dashed #999;font:14px system-ui;text-align:center">Shared header goes here — make one in Pages → Header</div>` : "";
+    const inner = h.blocks.map((x) => x.html).join("\n");
+    return editing ? `<div data-shared="header" style="display:contents">${inner.replace(/ data-e="/g, ' data-he="')}</div>` : inner; }).join("\n");
+}
+function headerCss(s, editing) { const h = s.role === "header" ? null : headerOf(s.clientId); if (!h || !(s.blocks || []).some((b) => b.shared === "header")) return "";
+  const ov = overridesCss(h); return h.blocks.map((b) => b.css || "").join("\n") + "\n" + (editing ? ov.replace(/data-e=/g, "data-he=") : ov); }
+const fnv = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 /* ---------- document for the canvas and for export ---------- */
 function overridesCss(s) {
   const by = { d: [], t: [], m: [] };
@@ -248,11 +275,19 @@ function overridesCss(s) {
 function pageDoc(s, editing) {
   const v = brandVars(s.clientId);
   const css = (s.blocks || []).map((b) => b.css || "").join("\n");
+  if (s.raw) { // a page copied from the client's site: their head, styles and scripts stay exactly as they were
+    const noScripts = (h) => h.replace(/<script\b[\s\S]*?<\/script>/gi, "");
+    const ed0 = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px}[contenteditable]{cursor:text;outline:2.5px solid #2f6fed!important}.reveal,.draw{opacity:1!important;transform:none!important;clip-path:none!important}[data-shared]{cursor:pointer}</style>` : "";
+    return `<!DOCTYPE html><html${s.raw.htmlAttrs || ""}><head>${editing && s.base ? `<base href="${esc(s.base)}">` : ""}${editing ? noScripts(s.raw.head) : s.raw.head}
+<style>${varsCss(v)}\n${css}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed0}</head><body${s.raw.bodyAttrs || ""}>
+${blocksHtml(s, editing)}
+${editing ? "" : s.raw.tail || ""}</body></html>`;
+  }
   const ed = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px}[contenteditable]{cursor:text;outline:2.5px solid #ba132f!important}a{pointer-events:auto}</style>` : "";
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(s.name || v.name)}</title>
 ${fontLinks(v)}
-<style>${varsCss(v)}\n${BASE}\n${css}</style><style id="ov">${overridesCss(s)}</style>${ed}</head><body>
-${(s.blocks || []).map((b) => b.html).join("\n")}
+<style>${varsCss(v)}\n${BASE}\n${css}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed}</head><body>
+${blocksHtml(s, editing)}
 </body></html>`;
 }
 
@@ -459,14 +494,15 @@ $$("[data-dev]").forEach((b) => b.onclick = () => { dev = b.dataset.dev; $$("[da
 
 /* ---------- pages ---------- */
 function paintPages() {
-  const ids = Object.keys(sites).sort((a, b) => String(sites[b].updated || "").localeCompare(String(sites[a].updated || "")));
+  const cur = norm(site ? site.clientId || "" : $("#br").value || "");
+  const ids = Object.keys(sites).filter((id) => norm(sites[id].clientId) === cur && !sites[id].role).sort((a, b) => String(sites[b].updated || "").localeCompare(String(sites[a].updated || "")));
   $("#pg").innerHTML = ids.map((id) => `<option value="${esc(id)}"${site && site.id === id ? " selected" : ""}>${esc(sites[id].name || "Untitled page")}</option>`).join("") + '<option value="__new">+ New page</option>';
-  $("#br").innerHTML = `<option value="">Crescent Butterfly (studio)</option>` + Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)).map((id) => `<option value="${esc(id)}"${site && site.clientId === id ? " selected" : ""}>${esc(clients[id].client || id)}</option>`).join("");
-  if (site) { $("#nm").value = site.name || ""; if (!site.clientId) $("#br").value = ""; }
+  $("#br").innerHTML = `<option value="">Crescent Butterfly (your site)</option>` + Object.keys(clients).filter((id) => id !== studioId()).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)).map((id) => `<option value="${esc(id)}"${site && site.clientId === id ? " selected" : ""}>${esc(clients[id].client || id)}</option>`).join("");
+  if (site) { $("#nm").value = site.name || ""; $("#br").value = norm(site.clientId) === studioId() ? "" : site.clientId; if (site.role) $("#pg").insertAdjacentHTML("afterbegin", `<option selected>${esc(site.name)}</option>`); }
 }
-function open(id) { site = sites[id]; setTimeout(pubShow, 0); hist = []; fut = []; sel = null; $("#undo").disabled = true; $("#redo").disabled = true; try { localStorage.setItem("cb-wb-last", id); } catch (e) {} paintPages(); paintLib(); paint(); }
+function open(id) { site = sites[id]; setTimeout(() => document.dispatchEvent(new Event("cb-site-open")), 0); setTimeout(pubShow, 0); hist = []; fut = []; sel = null; $("#undo").disabled = true; $("#redo").disabled = true; try { localStorage.setItem("cb-wb-last", id); } catch (e) {} paintPages(); paintLib(); paint(); }
 function newPage() {
-  const cid = $("#br").value || (site && site.clientId) || "", id = uid("s");
+  const cid = $("#br").value || "", id = uid("s");
   sites[id] = { id, name: ((clients[cid] || {}).client || "Studio") + " page", clientId: cid, blocks: [], styles: {}, updated: new Date().toISOString() };
   open(id);
   const v = brandVars(cid); for (const k of ["hero", "split", "products", "cta", "contact", "footer"]) { const b = LIB.find((x) => x.k === k), m = b.make(v, cid); const h = tagIds(m.html), t = document.createElement("template"); t.innerHTML = h; const n = t.content.firstElementChild; site.blocks.push({ id: uid("b"), name: b.n, html: n.outerHTML, css: "", root: n.dataset.e }); }
@@ -474,10 +510,49 @@ function newPage() {
 }
 $("#pg").onchange = (e) => { if (e.target.value === "__new") newPage(); else open(e.target.value); };
 $("#nm").onchange = (e) => { if (!site) return; snap(); site.name = e.target.value.trim() || "Untitled page"; paintPages(); dirty("Name"); };
-$("#br").onchange = (e) => { if (!site) { newPage(); return; } snap(); site.clientId = e.target.value; paintLib(); paint(true); dirty("Brand"); };
+$("#br").onchange = (e) => { const c = e.target.value, mineP = Object.values(sites).filter((s) => norm(s.clientId) === norm(c) && !s.role).sort((a, b) => String(b.updated || "").localeCompare(String(a.updated || "")));
+  if (mineP.length) open(mineP[0].id); else { site = null; newPage(); } };
 
 /* ---------- import HTML (Figma export, a client's website, a saved block) ---------- */
-$("#imp").onclick = () => { $("#impT").value = ""; $("#impF").value = ""; $("#impSave").checked = false; $("#dImp").showModal(); };
+$("#imp").onclick = async () => { const cid = $("#br").value || ""; $("#getMsg").textContent = ""; $("#getU").value = "";
+  $("#getWho").textContent = cid ? `Pages you bring in are saved under ${(clients[cid] || {}).client || "this client"}’s website.` : "Pages you bring in are saved under your own site."; $("#dGet").showModal();
+  const box = $("#getGh"), ncid = norm(cid);
+  try { const c = await api("site/conn?cid=" + encodeURIComponent(ncid)); if (!c.repo) { box.innerHTML = `Not connected yet. <a href="/desk/clients.html?c=${encodeURIComponent(ncid)}#web">Connect their repository</a> on their client page.`; return; }
+    box.innerHTML = "Loading files…"; const l = await api("site/gh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: ncid, op: "list" }) });
+    box.innerHTML = l.files.length ? `<div class="row2"><select id="getF" aria-label="Page file">${l.files.map((f) => `<option>${esc(f)}</option>`).join("")}</select><button class="wbtn hot" id="getFGo" type="button">Open</button></div><span>${esc(l.repo)} · ${esc(l.branch)} · <button class="lnk" id="getAll" type="button">Open all ${l.files.length} pages</button></span>` : `No .html files in ${esc(l.repo)}.`;
+    const go = $("#getFGo"); if (go) go.onclick = async () => { go.disabled = true; $("#getMsg").textContent = "Opening…"; try { const g = await api("site/gh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: ncid, op: "get", path: $("#getF").value }) });
+      const have = Object.values(sites).find((s) => norm(s.clientId) === ncid && s.source && s.source.path === g.path); if (have && !(await cbConfirm(`${g.path} is already in the builder. Open another copy from GitHub? Your edits to the first copy stay as they are.`, { ok: "Open a copy" }))) { open(have.id); $("#dGet").close(); return; }
+      importRaw(g.html, g.base || c.site || "", { type: "github", path: g.path, sha: g.sha, repo: l.repo }); $("#dGet").close(); } catch (x) { $("#getMsg").textContent = x.message; go.disabled = false; } };
+    const all = $("#getAll"); if (all) all.onclick = async () => { all.disabled = true; const n = await cbOpenAll(cid, l.files, c.site); $("#getMsg").textContent = n ? `Opened ${n} page${n > 1 ? "s" : ""}.` : "They’re all open already."; setTimeout(() => $("#dGet").close(), 900); };
+  } catch (x) { box.textContent = x.message; } };
+$("#getUGo").onclick = async () => { const u = $("#getU").value.trim(), m = $("#getMsg"); if (!u) return; m.textContent = "Copying…";
+  try { const r = await api("site/fetch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: /^https?:/i.test(u) ? u : "https://" + u }) });
+    const note = { wix: "This is a Wix site. You can redesign the page here, but Wix doesn’t let outside tools save pages back: use Export and paste the code into a Wix “Embed HTML” element, or rebuild the page in Wix from your design.", squarespace: "This is a Squarespace site. Pages can’t be saved back automatically: use Export and paste into a Code block.", shopify: "This is a Shopify store. Pages can be redesigned here; saving straight back to Shopify isn’t connected yet.", wordpress: "This is a WordPress site. Pages can be redesigned here; saving straight back to WordPress isn’t connected yet." }[r.platform];
+    importRaw(r.html, r.base, { type: "url", url: r.base, platform: r.platform || "" }); $("#dGet").close(); if (note) await cbAlert(note); } catch (x) { m.textContent = x.message; } };
+$("#getPaste").onclick = () => { $("#dGet").close(); $("#impT").value = ""; $("#impF").value = ""; $("#impSave").checked = false; $("#dImp").showModal(); };
+const mkBlock = (html, name, css = "") => { const t = document.createElement("template"); t.innerHTML = tagIds(html); const n = t.content.firstElementChild; return n ? { id: uid("b"), name, html: n.outerHTML, css, root: n.dataset.e } : null; };
+const savePage = (s) => api("docs/sites/" + s.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(s) });
+function importRaw(html, base, source, quiet) {
+  const doc = new DOMParser().parseFromString(html, "text/html"), at = (el) => [...el.attributes].map((a) => ` ${a.name}="${esc(a.value)}"`).join("");
+  const tail = [...doc.body.querySelectorAll("script")].map((s) => { const o = s.outerHTML; s.remove(); return o; }).join("\n");
+  const cid = $("#br").value || "", id = uid("s"), raw = { head: doc.head.innerHTML, tail, htmlAttrs: at(doc.documentElement), bodyAttrs: at(doc.body) };
+  const pg = { id, name: (doc.title || source.path || "Page").replace(/\s*[·|–-]\s*[^·|–-]*$/, "").slice(0, 80) || "Page", path: source.path || (source.url ? new URL(source.url).pathname.replace(/^\//, "") || "index.html" : ""), clientId: cid, blocks: [], styles: {}, base: base || "", source, raw, updated: new Date().toISOString() };
+  const tops = [...doc.body.children]; let hdr = false;
+  for (const n of tops) {
+    if (!hdr && (n.tagName === "HEADER" || n.getAttribute("role") === "banner")) { hdr = true; // the site header becomes the shared Header page
+      if (!headerOf(cid)) { const hid = uid("s"), hb = mkBlock(n.outerHTML, "Header"); sites[hid] = { id: hid, name: "Header", role: "header", clientId: cid, blocks: hb ? [hb] : [], styles: {}, base: base || "", raw: { ...raw, tail: "" }, updated: new Date().toISOString() }; savePage(sites[hid]).catch(() => {}); }
+      pg.blocks.push({ id: uid("b"), name: "Header (shared)", shared: "header", html: "", root: "" }); continue; }
+    const b = mkBlock(n.outerHTML, (n.id || n.getAttribute("aria-label") || n.className.split(" ")[0] || n.tagName.toLowerCase()).slice(0, 40)); if (b) pg.blocks.push(b);
+  }
+  sites[id] = pg; pg.pubHash = fnv(exportHtml(pg)); // unchanged pages aren't published again
+  if (quiet) { savePage(pg).catch(() => {}); return pg; }
+  open(id); hist = []; fut = []; $("#undo").disabled = true; dirty("Imported"); return pg;
+}
+$("#ghSave").onclick = async () => { const s = site && site.source; if (!s || s.type !== "github") return;
+  if (!(await cbConfirm(`Save your changes to ${s.path} in ${s.repo}? If their website publishes from this branch, the change goes live.`, { ok: "Save to GitHub" }))) return;
+  $("#st").textContent = "Saving to GitHub…"; try { const r = await api("site/gh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: site.clientId, op: "put", path: s.path, sha: s.sha, html: exportHtml() }) });
+    s.sha = r.sha; site.savedAt = new Date().toISOString(); dirty("GitHub", true); $("#st").textContent = "Saved to GitHub"; } catch (x) { $("#st").textContent = ""; cbAlert(x.message); } };
+const _impOpen = () => { $("#impT").value = ""; $("#impF").value = ""; $("#impSave").checked = false; $("#dImp").showModal(); };
 $("#impF").onchange = async (e) => { const f = e.target.files[0]; if (f) $("#impT").value = await f.text(); };
 $("#impGo").onclick = async (e) => {
   e.preventDefault(); const raw = $("#impT").value.trim(); if (!raw) return;
@@ -495,7 +570,7 @@ $("#impGo").onclick = async (e) => {
 
 /* ---------- export ---------- */
 // keep the element markers your style changes point at; drop the rest so the code stays clean
-const exportHtml = () => { const used = new Set(Object.entries(site.styles || {}).filter(([, v]) => Object.values(v).some((x) => x && Object.keys(x).length)).map(([k]) => k)); let h = pageDoc(site, false).replace(/ data-e="([^"]*)"/g, (m, id) => used.has(id) ? m : ""); if (/data-cb-chat=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-chat.js" defer><\/script>\n</body>`); return h; };
+const exportHtml = (s = site) => { const used = new Set(Object.entries({ ...(s.styles || {}), ...(s.role !== "header" && headerOf(s.clientId) ? headerOf(s.clientId).styles || {} : {}) }).filter(([, v]) => Object.values(v).some((x) => x && Object.keys(x).length)).map(([k]) => k)); let h = pageDoc(s, false).replace(/ data-e="([^"]*)"/g, (m, id) => used.has(id) ? m : ""); if (/data-cb-chat=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-chat.js" defer><\/script>\n</body>`); return h; };
 $("#exp").onclick = () => { if (!site) return; const h = exportHtml(); $("#expT").value = h; $("#dExp").showModal(); };
 $("#expCp").onclick = async () => { const ta = $("#expT"); try { await navigator.clipboard.writeText(ta.value); $("#expCp").textContent = "Copied"; } catch (x) { ta.select(); document.execCommand("copy"); $("#expCp").textContent = "Copied"; } setTimeout(() => $("#expCp").textContent = "Copy code", 1800); };
 $("#expDl").onclick = () => { const b = new Blob([$("#expT").value], { type: "text/html" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = (site.name || "page").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".html"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
@@ -530,6 +605,165 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   if (pick) open(pick.id); else { if (want) $("#br").value = want; paintPages(); if (want) { $("#br").value = want; } newPage(); }
   $("#st").textContent = "Saved";
 })().catch((x) => { $("#st").textContent = "Couldn’t load: " + x.message; });
+
+/* ===== client websites: Pages panel, shared header, product template, publish ===== */
+window.__wb = { get sites() { return sites; }, get site() { return site; }, importRaw: (...a) => importRaw(...a), exportHtml: (s) => exportHtml(s), open: (id) => open(id) }; // for checks from the console
+/* Web builder — a client's whole website: Pages panel (displayed navigation / hidden pages),
+   the shared Header page, the Product page template, and publishing every changed page to GitHub
+   in one commit. Loaded after builder.html's own script and uses its globals (sites, site, api, open…). */
+(function () {
+  const H = (s) => esc(s);
+  const post = (body) => api("site/gh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const curCid = () => (site ? site.clientId || "" : $("#br").value || "");
+  const pagesOf = (cid) => Object.values(sites).filter((s) => norm(s.clientId) === norm(cid) && !s.role);
+  const slug = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "page";
+  const pathOf = (p) => p.path || slug(p.name) + ".html";
+
+  /* ---------- the header's menu = the site's displayed navigation ---------- */
+  function navInfo(h) {
+    for (const b of (h && h.blocks) || []) {
+      const t = document.createElement("template"); t.innerHTML = b.html; const nav = t.content.querySelector("nav"); if (!nav) continue;
+      const list = nav.querySelector("ul,ol") || nav; const items = [...list.children].filter((x) => x.tagName === "A" || (x.tagName === "LI" && x.querySelector("a")));
+      return { b, t, list, items };
+    }
+    return null;
+  }
+  const aOf = (it) => (it.tagName === "A" ? it : it.querySelector("a"));
+  const hrefKey = (h) => String(h || "").replace(/^\.?\//, "").replace(/[?#].*$/, "") || "index.html";
+  function navItems(cid) { const n = navInfo(headerOf(cid)); return n ? n.items.map((it) => ({ label: aOf(it).textContent.trim(), href: aOf(it).getAttribute("href") || "" })) : []; }
+  async function setNav(cid, fn) { // fn(list of items, info) mutates the menu; then every page uses the new header
+    const h = headerOf(cid), n = navInfo(h); if (!n) { cbAlert("The header has no menu (<nav>) to change. Add one in the Header page first."); return; }
+    fn(n); n.b.html = tagIds(n.t.innerHTML); h.updated = new Date().toISOString();
+    try { await savePage(h); } catch (x) { cbAlert("Couldn’t save the header: " + x.message); }
+    paintSitePanel(); if (site) paint(true);
+  }
+  const fresh = (el) => { const c = el.cloneNode(true); c.removeAttribute("data-e"); c.removeAttribute("aria-current"); c.querySelectorAll("[data-e]").forEach((x) => x.removeAttribute("data-e")); c.querySelectorAll("[aria-current]").forEach((x) => x.removeAttribute("aria-current")); return c; };
+  function addToNav(cid, p) { setNav(cid, (n) => { const tpl = n.items.find((it) => !/cta|btn|button/i.test(aOf(it).className)) || n.items[0];
+    let it; if (tpl) { it = fresh(tpl); } else { it = document.createElement("a"); }
+    const a = aOf(it); a.setAttribute("href", pathOf(p)); a.textContent = p.name;
+    const cta = n.items.filter((x) => /cta|btn|button/i.test(aOf(x).className)).pop(); cta && cta.parentNode === n.list ? n.list.insertBefore(it, cta) : n.list.append(it); }); }
+
+  /* ---------- Pages panel ---------- */
+  function paintSitePanel() {
+    const box = $("#pagev"); if (!box || box.hidden) return; const cid = curCid(), h = headerOf(cid), tpl = productTplOf(cid), nav = navItems(cid);
+    const pages = pagesOf(cid), inNav = new Set(nav.map((x) => hrefKey(x.href)));
+    const row = (p, extra) => `<div class="sp-row${site && site.id === p.id ? " on" : ""}"><button class="sp-open" data-open="${H(p.id)}">${H(p.name || "Untitled")}<small>${H(pathOf(p))}</small></button>${extra || ""}</div>`;
+    const prods = Object.entries(products).map(([id, d]) => ({ id, ...d })).filter((d) => norm(d.clientId) === norm(cid) && d.status !== "archived");
+    box.innerHTML = `
+      <h2>Shared</h2>
+      <div class="sp-row${site && h && site.id === h.id ? " on" : ""}">${h ? `<button class="sp-open" data-open="${H(h.id)}">Header<small>Shown on every page</small></button>` : `<button class="sp-open" data-mkhdr>+ Make a shared header<small>From the header on this page, or a blank one</small></button>`}</div>
+      <div class="sp-row${site && tpl && site.id === tpl.id ? " on" : ""}">${tpl ? `<button class="sp-open" data-open="${H(tpl.id)}">Product page template<small>Every product that uses it gets its own page</small></button>` : `<button class="sp-open" data-mktpl>+ Make a product page template<small>Build it once for all products</small></button>`}</div>
+      <h2>Displayed navigation</h2>
+      ${h ? (nav.length ? nav.map((x, i) => { const p = pages.find((q) => hrefKey(pathOf(q)) === hrefKey(x.href));
+        return `<div class="sp-row${p && site && site.id === p.id ? " on" : ""}"><button class="sp-open" ${p ? `data-open="${H(p.id)}"` : "disabled"}>${H(x.label)}<small>${H(x.href)}${p ? "" : " · not in the builder"}</small></button><span class="sp-acts"><button data-up="${i}" aria-label="Move ${H(x.label)} up"${i ? "" : " disabled"}>↑</button><button data-dn="${i}" aria-label="Move ${H(x.label)} down"${i < nav.length - 1 ? "" : " disabled"}>↓</button><button data-ren="${i}" aria-label="Rename ${H(x.label)} in the menu">Rename</button><button data-hide="${i}" aria-label="Hide ${H(x.label)} from the menu">Hide</button></span></div>`; }).join("") : `<p class="note">The header’s menu is empty.</p>`) : `<p class="note">Make a shared header first; its menu becomes the site’s navigation.</p>`}
+      <h2>Hidden pages</h2>
+      ${pages.filter((p) => !inNav.has(hrefKey(pathOf(p))) && !p.productId).map((p) => row(p, h ? `<span class="sp-acts"><button data-show="${H(p.id)}">Show in menu</button></span>` : "")).join("") || `<p class="note">None.</p>`}
+      ${prods.length ? `<h2>Product pages</h2>${prods.map((d) => { const sp = pages.find((p) => p.productId === d.id);
+        return `<div class="sp-row"><label class="sp-tog"><input type="checkbox" data-ptpl="${H(d.id)}"${d.pageTemplate !== false ? " checked" : ""}> <span>${H(d.name || "Untitled")}<small>${d.pageTemplate !== false ? (tpl ? "Uses the template" : "Will use the template once you make it") : sp ? "Special page" : "Special page — not made yet"}</small></span></label>${d.pageTemplate === false ? `<span class="sp-acts">${sp ? `<button data-open="${H(sp.id)}">Edit</button>` : `<button data-mkspecial="${H(d.id)}">Make page</button>`}</span>` : ""}</div>`; }).join("")}<p class="note">Turn a product off to give it a special page of its own.</p>` : ""}
+      <div class="sp-foot"><button class="wbtn" data-newpage>+ New page</button></div>`;
+    box.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => open(b.dataset.open));
+    const nv = (sel, f) => box.querySelectorAll(sel).forEach((b) => b.onclick = () => f(b));
+    nv("[data-up]", (b) => setNav(cid, (n) => { const i = +b.dataset.up, it = n.items[i]; n.items[i - 1].before(it); }));
+    nv("[data-dn]", (b) => setNav(cid, (n) => { const i = +b.dataset.dn, it = n.items[i]; n.items[i + 1].after(it); }));
+    nv("[data-hide]", (b) => setNav(cid, (n) => n.items[+b.dataset.hide].remove()));
+    nv("[data-ren]", async (b) => { const cur = nav[+b.dataset.ren].label, t = await cbAsk("Name in the menu", { value: cur, ok: "Rename" }); if (t) setNav(cid, (n) => { aOf(n.items[+b.dataset.ren]).textContent = t; }); });
+    nv("[data-show]", (b) => addToNav(cid, sites[b.dataset.show]));
+    nv("[data-newpage]", async () => { const t = await cbAsk("Page name", { placeholder: "e.g. About", ok: "Make page" }); if (!t) return; newPage(); site.name = t; site.path = slug(t) + ".html"; if (headerOf(cid)) site.blocks.unshift({ id: uid("b"), name: "Header (shared)", shared: "header", html: "", root: "" }); paint(); dirty("New page"); paintPages(); paintSitePanel(); });
+    nv("[data-mkhdr]", () => makeHeader(cid));
+    nv("[data-mktpl]", () => makeTemplate(cid));
+    nv("[data-mkspecial]", (b) => makeSpecial(cid, b.dataset.mkspecial));
+    box.querySelectorAll("[data-ptpl]").forEach((x) => x.onchange = async () => { const d = products[x.dataset.ptpl]; d.pageTemplate = x.checked; try { await api("docs/products/" + x.dataset.ptpl, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); } catch (e) { cbAlert(e.message); } paintSitePanel(); });
+  }
+  window.paintSitePanel = paintSitePanel;
+
+  function makeHeader(cid) { // take the header from the open page, or start a blank one
+    const hid = uid("s"), from = site && !site.role && norm(site.clientId) === norm(cid) ? site.blocks.findIndex((b) => /^<header|role="banner"/i.test(b.html)) : -1;
+    let hb;
+    if (from >= 0) { hb = { ...site.blocks[from], name: "Header" }; site.blocks[from] = { id: uid("b"), name: "Header (shared)", shared: "header", html: "", root: "" }; dirty("Header"); }
+    else { const v = brandVars(cid); hb = mkBlock(`<header class="cb-sec" style="padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap"><a href="index.html" style="font:700 20px var(--b-head-f);text-decoration:none;color:inherit">${H(v.name || "Home")}</a><nav style="display:flex;gap:18px;flex-wrap:wrap">${pagesOf(cid).slice(0, 5).map((p) => `<a href="${H(pathOf(p))}" style="color:inherit;text-decoration:none">${H(p.name)}</a>`).join("")}</nav></header>`, "Header"); }
+    sites[hid] = { id: hid, name: "Header", role: "header", clientId: cid, blocks: [hb], styles: {}, base: site && site.base || "", raw: site && site.raw ? { ...site.raw, tail: "" } : null, updated: new Date().toISOString() };
+    if (!sites[hid].raw) delete sites[hid].raw;
+    savePage(sites[hid]).then(() => { for (const p of pagesOf(cid)) if (p !== site && !p.blocks.some((b) => b.shared === "header")) { /* other pages keep their own until you add the shared one */ } }).catch(() => {});
+    open(hid); paintSitePanel();
+  }
+  function tplBlock(cid) {
+    return mkBlock(`<section class="cb-sec cb-product"><div class="cb-in" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:40px;align-items:start">
+      <div style="position:relative"><span data-cb-field="ribbon">Ribbon</span><img data-cb-field="photo" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'%3E%3Crect width='4' height='3' fill='%23ddd'/%3E%3C/svg%3E" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px"><div data-cb-field="gallery" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px"></div></div>
+      <div><p data-cb-field="category" style="opacity:.7;margin:0 0 6px">Category</p><h1 data-cb-field="name">Product name</h1><p data-cb-field="price" style="font-size:22px;font-weight:700">$00</p><p data-cb-field="description">A few lines about the product.</p><p data-cb-field="options" style="opacity:.8"></p><a data-cb-field="link" class="cb-btn" href="#">Buy now</a></div></div></section>`, "Product");
+  }
+  function makeTemplate(cid) {
+    const id = uid("s"), base = pagesOf(cid).find((p) => p.raw) || null, tb = tplBlock(cid);
+    sites[id] = { id, name: "Product page template", role: "product", clientId: cid, blocks: [...(headerOf(cid) ? [{ id: uid("b"), name: "Header (shared)", shared: "header", html: "", root: "" }] : []), tb], styles: {}, base: base ? base.base : "", ...(base ? { raw: { ...base.raw, tail: "" } } : {}), updated: new Date().toISOString() };
+    savePage(sites[id]).catch(() => {}); open(id); paintSitePanel();
+    cbAlert("Design this page once. Parts marked as product fields (name, price, photos, description, options, buy link) are filled in for each product when you publish. You can also type {{name}}, {{price}} or {{category}} in any text.");
+  }
+  function fillProduct(html, d, cid) { // a product's own page from the template
+    const doc = new DOMParser().parseFromString(html, "text/html"), photos = (d.photos || []).map((p) => (typeof p === "string" ? p : p.url)).filter(Boolean);
+    const abs = (u) => (/^(https?:|data:|\/)/.test(u) ? u : "/calendar/" + u);
+    const val = { name: d.name || "", price: d.price || "", description: d.description || "", category: d.category || "", options: (Array.isArray(d.options) ? d.options.join(" · ") : d.options) || "", sku: d.sku || "", ribbon: d.ribbon || "" };
+    doc.querySelectorAll("[data-cb-field]").forEach((el) => { const f = el.dataset.cbField;
+      if (f === "photo") { if (photos[0]) el.setAttribute("src", abs(photos[0])); el.setAttribute("alt", val.name); }
+      else if (f === "gallery") el.innerHTML = photos.slice(1, 9).map((u) => `<img src="${H(abs(u))}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px">`).join("");
+      else if (f === "link") { if (d.link) el.setAttribute("href", d.link); else el.remove(); }
+      else if (f in val) { if (val[f]) el.textContent = val[f]; else el.remove(); } });
+    let out = "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
+    out = out.replace(/\{\{\s*(name|price|description|category|sku|ribbon)\s*\}\}/g, (m, k) => H(val[k]));
+    return out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${H(val.name)}</title>`);
+  }
+  window.cbFillProduct = fillProduct;
+  async function makeSpecial(cid, pidd) {
+    const d = products[pidd], tpl = productTplOf(cid), id = uid("s");
+    const src = tpl ? JSON.parse(JSON.stringify(tpl)) : { blocks: [tplBlock(cid)], styles: {} };
+    sites[id] = { ...src, id, role: undefined, name: d.name || "Product", path: "products/" + slug(d.name) + ".html", productId: pidd, clientId: cid, updated: new Date().toISOString() }; delete sites[id].role;
+    // fill the copy with this product's details so it's ready to make special
+    for (const b of sites[id].blocks) if (b.html) { const t = document.createElement("template"); t.innerHTML = b.html; const doc = new DOMParser().parseFromString(fillProduct(`<html><head></head><body>${b.html}</body></html>`, d, cid), "text/html"); b.html = doc.body.innerHTML.trim(); }
+    savePage(sites[id]).catch(() => {}); open(id); paintSitePanel();
+  }
+
+  /* ---------- shared header in the canvas: click it to edit the Header page ---------- */
+  cv.addEventListener("load", () => { const d = cv.contentDocument; if (!d) return;
+    d.addEventListener("click", async (e) => { const sh = e.target.closest && e.target.closest("[data-shared]"); if (!sh) return; e.preventDefault(); e.stopImmediatePropagation();
+      const h = headerOf(site.clientId); if (!h) { makeHeader(site.clientId); return; }
+      if (await cbConfirm("The header is shared by every page. Edit it on the Header page?", { ok: "Edit header" })) open(h.id); }, true); });
+
+  /* ---------- publish: every changed page (and product page) in one GitHub commit ---------- */
+  const pubBtn = $("#ghSave"); pubBtn.textContent = "Publish site";
+  pubBtn.onclick = async () => {
+    const cid = curCid(); let conn; try { conn = await api("site/conn?cid=" + encodeURIComponent(norm(cid))); } catch (x) { cbAlert(x.message); return; }
+    if (!conn.repo) { cbAlert("Connect this website’s GitHub repository on the client’s page first (Website card)."); return; }
+    const files = [], dir = conn.dir ? conn.dir + "/" : "";
+    for (const p of pagesOf(cid)) { if (!p.source || p.source.type !== "github") { if (!p.path) continue; }
+      const html = exportHtml(p), hsh = fnv(html); if (hsh !== p.pubHash) files.push({ path: p.source && p.source.path || dir + pathOf(p), html, page: p, hsh }); }
+    const tpl = productTplOf(cid);
+    if (tpl) for (const [pid, d] of Object.entries(products)) { if (norm(d.clientId) !== norm(cid) || d.status === "archived" || d.pageTemplate === false) continue;
+      const html = fillProduct(exportHtml(tpl), d, cid), hsh = fnv(html); if (hsh !== (d.pagePubHash || "")) files.push({ path: dir + "products/" + slug(d.name) + ".html", html, product: pid, hsh }); }
+    if (!files.length) { cbAlert("Nothing has changed since the last publish."); return; }
+    if (!(await cbConfirm(`Publish ${files.length} page${files.length > 1 ? "s" : ""} to ${conn.repo} (${conn.branch})?\n\n${files.map((f) => "• " + f.path).join("\n")}\n\nIf the website publishes from this branch, the changes go live.`, { ok: "Publish" }))) return;
+    $("#st").textContent = "Publishing…";
+    try { const r = await post({ cid: norm(cid), op: "putmany", files: files.map((f) => ({ path: f.path, html: f.html })) });
+      for (const f of files) { if (f.page) { f.page.pubHash = f.hsh; f.page.source = { ...(f.page.source || { type: "github" }), type: "github", path: f.path, repo: conn.repo }; await savePage(f.page).catch(() => {}); }
+        if (f.product) { products[f.product].pagePubHash = f.hsh; await api("docs/products/" + f.product, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(products[f.product]) }).catch(() => {}); } }
+      $("#st").textContent = "Published"; cbAlert(`Published ${files.length} page${files.length > 1 ? "s" : ""}.${r.commit ? "" : ""}`);
+    } catch (x) { $("#st").textContent = ""; cbAlert(x.message); }
+  };
+  const showPub = async () => { const cid = curCid(); pubBtn.hidden = true; try { const c = await api("site/conn?cid=" + encodeURIComponent(norm(cid))); pubBtn.hidden = !c.repo; } catch (e) {} };
+
+  /* ---------- open the whole site from GitHub at once ---------- */
+  window.cbOpenAll = async (cid, files, base) => {
+    const have = new Set(pagesOf(cid).map((p) => p.source && p.source.path).filter(Boolean)); let n = 0, first = null;
+    for (const f of files) { if (have.has(f)) continue; $("#getMsg").textContent = `Opening ${f}…`;
+      try { const g = await post({ cid: norm(cid), op: "get", path: f }); const p = importRaw(g.html, g.base || base || "", { type: "github", path: g.path, sha: g.sha }, true); n++; if (/(^|\/)index\.html?$/i.test(f) || !first) first = p; } catch (x) { $("#getMsg").textContent = f + ": " + x.message; } }
+    const h = headerOf(cid); if (h) savePage(h).catch(() => {});
+    if (first) open(first.id); paintPages(); paintSitePanel(); return n;
+  };
+
+  /* ---------- tab + hooks ---------- */
+  $("#tP").onclick = () => { $$("#pL .tabs [role=tab]").forEach((x) => x.setAttribute("aria-selected", String(x.id === "tP"))); $("#libv").hidden = true; $("#layv").hidden = true; $("#pagev").hidden = false; paintSitePanel(); };
+  for (const id of ["tA", "tY"]) $("#" + id).addEventListener("click", () => { $("#pagev").hidden = true; $("#tP").setAttribute("aria-selected", "false"); });
+  document.addEventListener("cb-site-open", () => { paintSitePanel(); showPub(); });
+  showPub();
+})();
+
 }
 </script>
 </body>
