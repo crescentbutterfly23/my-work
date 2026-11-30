@@ -64,7 +64,7 @@ async function render(){
   const top=(t,s)=>`<section class="hello"><div><h1>${esc(t)}</h1><p class="sub">${s}</p></div></section>`;
   if(VIEW==='settings'){$('#main').innerHTML=top('Settings','Your connected accounts and the automations that run for you.')+`<div class="grid">
     <section class="card s12" id="accounts"><h2>Your accounts</h2>
-      ${m.connected?`<div class="acct">${pic?`<img src="${esc(pic)}" alt="">`:''}<div class="t"><b>${m.ig?'@'+esc(m.ig.username)+' on Instagram':'No Instagram linked'}</b><br><span class="sub">${m.via==='ig'?'Instagram only':'Facebook Page: '+esc(m.page&&m.page.name)} · connected ${esc(new Date(m.at).toLocaleDateString())}</span></div>
+      ${m.connected?`<div class="acct">${pic?`<img src="${esc(pic)}" alt="">`:''}<div class="t"><b>${m.ig?'@'+esc(m.ig.username)+' on Instagram':'No Instagram linked'}</b><br><span class="sub">${m.via==='ig'||m.via==='uni'?'Instagram only':'Facebook Page: '+esc(m.page&&m.page.name)} · connected ${esc(new Date(m.at).toLocaleDateString())}</span></div>
         <div class="row">${(m.pages||[]).length>1?`<label>Post as <select id="pg">${m.pages.map(p=>`<option value="${esc(p.id)}"${p.id===m.pageId?' selected':''}>${esc(p.name)}${p.ig?' · @'+esc(p.ig):''}</option>`).join('')}</select></label>`:''}
         <button id="disc">Disconnect</button></div></div>`
       :`<p style="margin-top:0">Connect your business Instagram (and Facebook Page, if you have one) so approved posts can go out on schedule and you can see how they perform.</p>
