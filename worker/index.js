@@ -827,7 +827,8 @@ export default {
           if (!conn.repo) return err(400, 'Connect their GitHub repository first');
           const tok = conn.tokenSealed ? (await unseal(env, conn.tokenSealed)).t : env.GITHUB_TOKEN; if (!tok) return err(400, 'Add a GitHub access token for this repository');
           const gh = (u, o = {}) => fetch('https://api.github.com/repos/' + conn.repo + u, { ...o, headers: { authorization: 'Bearer ' + tok, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'crescent-butterfly-studio', ...(o.body ? { 'content-type': 'application/json' } : {}) } });
-          const file = String(b.path || '').replace(/^\/+/, ''); if (file && (file.includes('..') || !/\.html?$/i.test(file) || (conn.dir && !file.startsWith(conn.dir + '/')))) return err(400, 'Only .html files in the connected folder');
+          const file = String(b.path || '').replace(/^\/+/, ''); const dataFile = studioSite && file === 'data/projects.json' && (b.op === 'get' || b.op === 'put');
+          if (file && !dataFile && (file.includes('..') || !/\.html?$/i.test(file) || (conn.dir && !file.startsWith(conn.dir + '/')))) return err(400, 'Only .html files in the connected folder');
           if (b.op === 'list') { const r = await gh('/git/trees/' + encodeURIComponent(conn.branch) + '?recursive=1'); const j = await r.json(); if (!r.ok) return err(r.status, j.message || 'GitHub said no');
             return json({ files: (j.tree || []).filter(t => t.type === 'blob' && /\.html?$/i.test(t.path) && (!conn.dir || t.path.startsWith(conn.dir + '/')) && !(conn.studio && (t.path.includes('/') || /^(admin|project-edit)\.html$/.test(t.path)))).map(t => t.path).slice(0, 500), repo: conn.repo, branch: conn.branch }); }
           if (b.op === 'putmany') { // several pages in one commit (Git Data API)
