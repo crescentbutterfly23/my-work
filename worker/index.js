@@ -7,7 +7,7 @@
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261129k'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261129l'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -25,7 +25,7 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' ? String(d.clientId || '') : null;
 async function getDoc(env, path) { const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -57,24 +57,32 @@ async function accessEmail(req, env) {
   if (!ok || pl.iss !== 'https://' + team || (env.ACCESS_AUD && !aud.includes(env.ACCESS_AUD)) || !pl.exp || pl.exp * 1000 < now()) return null;
   return lc(pl.email);
 }
+/* ---------- the studio team: owners come from the DESIGNERS setting; other designers are added in the Studio (settings/team) ---------- */
+const owners = (env) => String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean);
+async function teamDoc(env) { try { await init(env); const r = await env.DB.prepare("SELECT data FROM docs WHERE path='settings/team' AND deleted=0").first(); return r ? JSON.parse(r.data) : {}; } catch (e) { return {}; } }
+async function team(env) { try { const t = await teamDoc(env); return (t.members || []).filter(m => m && m.email && m.active !== false).map(m => ({ ...m, email: lc(m.email) })); } catch (e) { return []; } }
+async function designerOf(env, email) { if (!email) return null; if (owners(env).includes(email)) return { owner: true, name: (await teamDoc(env)).ownerName || '' }; const m = (await team(env)).find(x => x.email === email); return m ? { owner: false, name: m.name || '' } : null; }
 async function whoami(req, env) {
   const email = await accessEmail(req, env); if (!email) return null;
-  const designers = String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean);
-  if (designers.includes(email)) return { email, designer: true, clientId: null };
+  const dz = await designerOf(env, email);
+  if (dz) return { email, designer: true, owner: dz.owner, name: dz.name, clientId: null };
   const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all();
   for (const r of results) { const d = JSON.parse(r.data); if ((d.logins || []).map(lc).includes(email)) return { email, designer: false, clientId: r.path.split('/')[1] }; }
   return { email, designer: false, clientId: null };
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 
 async function write(env, me, path, body, req) {
   const [col, id] = path.split('/');
   if (!COLS.includes(col) || !id || path.split('/').length !== 2) return err(400, 'Bad path');
-  if (me.designer) return json({ updated: await putDoc(env, path, body) });
+  if (me.designer) {
+    if (path === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team');
+    return json({ updated: await putDoc(env, path, body) });
+  }
   if (!me.clientId) return err(403, 'Not linked to a client');
   if (col === 'posts') { // clients may only approve / request changes / comment — or make their own posts from templates
     const cur = await getDoc(env, path);
@@ -96,7 +104,7 @@ async function write(env, me, path, body, req) {
   if (col === 'company') { // the client's own business contact details, used on their website and materials
     if (id !== me.clientId) return err(403, 'Not yours');
     const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').slice(0, n).trim();
-    const d = { clientId: id, phone: s(body.phone, 40), email: s(body.email, 160), whatsapp: s(body.whatsapp, 40), address: s(body.address, 300), hours: s(body.hours, 300), updated: new Date().toISOString() };
+    const d = { clientId: id, phone: s(body.phone, 40), email: s(body.email, 160), whatsapp: s(body.whatsapp, 40), address: s(body.address, 300), hours: s(body.hours, 300), updated: new Date().toISOString(), by: 'client' };
     if (!d.phone || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return err(400, 'Company phone and email are needed');
     return json({ updated: await putDoc(env, path, d) });
   }
@@ -108,15 +116,29 @@ async function write(env, me, path, body, req) {
     const add = nw.slice(old.length).map(m => ({ from: 'team', text: String(m.text || '').slice(0, 2000).trim(), at: new Date().toISOString(), by: me.email || '' })).filter(m => m.text);
     return json({ updated: await putDoc(env, path, { ...cur.data, msgs: [...old, ...add], unread: false, closed: !!body.closed }) });
   }
+  if (col === 'feedback') { // feedback and bug reports about the tool, sent from the hub
+    if (await getDoc(env, path)) return err(403, 'Already sent');
+    const s = (v, n) => String(v == null ? '' : v).slice(0, n).trim(), text = s(body.text, 4000); if (!text) return err(400, 'Write what happened');
+    return json({ updated: await putDoc(env, path, { clientId: me.clientId, by: me.email, at: new Date().toISOString(), status: 'new', type: ['bug', 'idea', 'other'].includes(body.type) ? body.type : 'other', text, page: s(body.page, 300), device: s(body.device, 200),
+      files: (Array.isArray(body.files) ? body.files : []).slice(0, 5).map(f => ({ name: s(f.name, 200), url: s(f.url, 300), type: s(f.type, 100) })) }) });
+  }
+  if (col === 'mtopics') { // conversation topics inside a client's messages; a client can start one, not rename yours
+    const cur = await getDoc(env, path); if (cur) return err(403, 'Already exists');
+    if (!id.startsWith(me.clientId + '-')) return err(403, 'Not yours');
+    const name = String(body.name || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80); if (!name) return err(400, 'Name the topic');
+    return json({ updated: await putDoc(env, path, { clientId: me.clientId, name, by: 'client', at: new Date().toISOString(), status: 'open' }) });
+  }
   if (col === 'msgs') { // message board: a client can send in their own thread, never edit
     if (await getDoc(env, path)) return err(403, 'Already sent');
     const next = { clientId: me.clientId, from: 'client', by: me.email, at: new Date().toISOString(), channel: 'web', text: String(body.text || '').slice(0, 4000),
       files: (Array.isArray(body.files) ? body.files : []).slice(0, 10).map(f => ({ name: String(f.name || '').slice(0, 200), url: String(f.url || '').slice(0, 300), type: String(f.type || '').slice(0, 100) })) };
+    const tp = String(body.topic || '').replace(/[^\w-]/g, '').slice(0, 40); if (tp) next.topic = tp;
     if (!next.text.trim() && !next.files.length) return err(400, 'Empty message');
+    if (tp) { const t = await getDoc(env, 'mtopics/' + me.clientId + '-' + tp); if (t && t.data.status === 'done') await putDoc(env, 'mtopics/' + me.clientId + '-' + tp, { ...t.data, status: 'open', reopenedAt: next.at }); } // writing in a closed ticket opens it again
     return json({ updated: await putDoc(env, path, next) });
   }
   if (col === 'mread') { // "read up to" marker, one per client and side
-    if (id !== me.clientId + '-client') return err(403, 'Not yours');
+    if (id !== me.clientId + '-client' && !id.startsWith(me.clientId + '-client-')) return err(403, 'Not yours');
     return json({ updated: await putDoc(env, path, { clientId: me.clientId, at: new Date().toISOString() }) });
   }
   if (col === 'inbox') { // files & wording a client sends the studio — they can add, not change
@@ -128,7 +150,7 @@ async function write(env, me, path, body, req) {
     const cur = await getDoc(env, path);
     if (cur && cur.client_id !== me.clientId) return err(403, 'Not your product');
     const s = (v, n) => String(v == null ? '' : v).slice(0, n);
-    const next = { ...(cur ? cur.data : {}), clientId: me.clientId, kind: body.kind === 'service' ? 'service' : 'product', name: s(body.name, 140), category: s(body.category, 80), price: s(body.price, 60),
+    const next = { ...(cur ? cur.data : {}), clientEdit: { at: new Date().toISOString(), added: !cur }, clientId: me.clientId, kind: body.kind === 'service' ? 'service' : 'product', name: s(body.name, 140), category: s(body.category, 80), price: s(body.price, 60),
       description: s(body.description, 3000), options: s(body.options, 2000), link: /^https:\/\//.test(body.link || '') ? s(body.link, 300) : '', sku: s(body.sku, 60),
       status: body.status === 'archived' ? 'archived' : 'active', photos: (Array.isArray(body.photos) ? body.photos : []).slice(0, 200).map(f => ({ url: s(f.url, 300), name: s(f.name, 200) })),
       updated: new Date().toISOString(), by: me.email };
@@ -139,7 +161,7 @@ async function write(env, me, path, body, req) {
     const cur = await getDoc(env, path);
     if (cur && cur.client_id !== me.clientId) return err(403, 'Not your event');
     const s = (v, n) => String(v == null ? '' : v).slice(0, n), dt = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '', tm = (v) => /^\d{2}:\d{2}$/.test(v || '') ? v : '', url = (v) => /^https:\/\//.test(v || '') ? s(v, 300) : '';
-    const next = { ...(cur ? cur.data : {}), clientId: me.clientId, title: s(body.title, 140), type: s(body.type, 40), price: s(body.price, 60), date: dt(body.date), dateEnd: dt(body.dateEnd), start: tm(body.start), end: tm(body.end),
+    const next = { ...(cur ? cur.data : {}), clientEdit: { at: new Date().toISOString(), added: !cur }, clientId: me.clientId, title: s(body.title, 140), type: s(body.type, 40), price: s(body.price, 60), date: dt(body.date), dateEnd: dt(body.dateEnd), start: tm(body.start), end: tm(body.end),
       place: s(body.place, 200), link: url(body.link), online: url(body.online), description: s(body.description, 3000), status: body.status === 'archived' ? 'archived' : 'active',
       photos: (Array.isArray(body.photos) ? body.photos : []).slice(0, 200).map(f => ({ url: s(f.url, 300), name: s(f.name, 200) })), updated: new Date().toISOString(), by: me.email };
     if (!next.title.trim()) return err(400, 'Name needed');
@@ -463,11 +485,11 @@ const TOOL_PAGES = ['/mockups', '/mockups/', '/mockups/index.html',
   '/assets/projects/mold-box-studio', '/assets/projects/mold-box-studio.html',
   '/assets/projects/Velum/velum-brand-kit-web', '/assets/projects/Velum/velum-brand-kit-web.html',
   '/assets/projects/Velum/analopez-brand-kit-web', '/assets/projects/Velum/analopez-brand-kit-web.html'];
-const isDesigner = (env, email) => !!email && String(env.DESIGNERS || '').split(',').map(lc).includes(email);
+const isDesigner = async (env, email) => !!(await designerOf(env, email));
 async function withBar(req, env, res, email) {
   if (!(res.headers.get('content-type') || '').includes('text/html')) return res;
   if (email === undefined) email = await accessEmail(req, env).catch(() => null);
-  if (!isDesigner(env, email)) return res;
+  if (!(await isDesigner(env, email))) return res;
   const out = new HTMLRewriter().on('head', { element(e) { e.append(`<script src="/desk/bar.js?v=${BAR_V}" defer></script>`, { html: true }); } }).transform(res);
   const h = new Headers(out.headers); h.set('cache-control', 'no-cache'); // Studio pages always check for the latest version
   return new Response(out.body, { status: out.status, headers: h });
@@ -477,10 +499,11 @@ async function withBar(req, env, res, email) {
 const DESK_PAGES = ['/desk', '/admin', '/admin.html', '/project-edit', '/project-edit.html'];
 async function desk(req, env, url) {
   const email = await accessEmail(req, env);
-  const designers = String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean);
+  const dz = await designerOf(env, email);
   if (!email && !url.pathname.startsWith('/desk/api/')) return Response.redirect(url.origin + '/calendar/signin?to=' + encodeURIComponent(url.pathname + url.search), 302);
-  if (!email || !designers.includes(email)) return new Response('The studio desk is only for the designer. Sign in with your studio email.', { status: email ? 403 : 401 });
-  if (url.pathname === '/desk/api/me') return json({ email, github: !!env.GITHUB_TOKEN });
+  if (!email || !dz) return new Response('The studio desk is only for the design team. Sign in with your studio email.', { status: email ? 403 : 401 });
+  if (url.pathname === '/desk/api/me') return json({ email, owner: dz.owner, name: dz.name || '', github: !!env.GITHUB_TOKEN && dz.owner });
+  if (url.pathname.startsWith('/desk/api/github') && !dz.owner) return err(403, 'Only the studio owner can publish the public site');
   if (url.pathname === '/desk/api/github' && req.method === 'POST') {
     if (!env.GITHUB_TOKEN) return err(503, 'GITHUB_TOKEN is not set on the server');
     const { method = 'GET', url: target, body } = await req.json();
@@ -604,7 +627,7 @@ export default {
       }
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
       if (dm && req.method === 'PUT') return write(env, me, dm[1], await req.json(), req);
-      if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); await delDoc(env, dm[1]); return json({ ok: true }); }
+      if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); if (dm[1] === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team'); await delDoc(env, dm[1]); return json({ ok: true }); }
       if (path === '/api/storage' && req.method === 'GET') { // how full the free-plan database is (500 MB per database)
         if (!me.designer) return err(403, 'Designer only');
         const { results } = await env.DB.prepare("SELECT CASE WHEN type LIKE 'video/%' THEN 'videos' WHEN type LIKE 'image/%' THEN 'images' ELSE 'other' END k, COUNT(*) n, SUM(size) b FROM media WHERE part=0 GROUP BY k").all();

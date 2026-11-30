@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Team · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="studio.css" />
+<style>
+.box{border:3px solid var(--ink);background:#fff;box-shadow:5px 5px 0 var(--ink);padding:18px 20px;margin-bottom:22px;max-width:860px}
+.box h2{font-size:22px;margin-bottom:6px}
+.mem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.mem:first-of-type{border-top:0}
+.mem input{font:15px Inter,system-ui,sans-serif;padding:9px 10px;border:1.5px solid #d8cfc4;border-radius:10px;background:#fff;min-width:0;width:100%}
+.mem .ro{font-size:14.5px;overflow-wrap:anywhere}.mem .role{font:700 11px "Space Mono",monospace;text-transform:uppercase;color:var(--ink-2)}
+.steps{margin:10px 0 0 18px;padding:0;font-size:14.5px;line-height:1.6}
+@media(max-width:600px){.mem{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>Team</h1><p>Designers who can work in the Studio. Everyone on the team sees every client, the inbox, ticket summaries and the calendar, so any of you can pick up where another left off.</p></div></div>
+  <section class="box"><h2>Designers</h2><p class="note" id="who"></p><div id="list"><p class="note">Loading…</p></div>
+    <div class="acts" id="addrow" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="add">+ Add a designer</button><button class="btn sm hot" id="save" hidden>Save team</button><span class="note" id="msg" aria-live="polite"></span></div></section>
+  <section class="box"><h2>Letting a new designer sign in</h2><p class="note">Adding them here gives them Studio access. They also need to be allowed through the sign-in screen once:</p>
+    <ol class="steps"><li>Open Cloudflare Zero Trust → Access → Applications → the Studio app.</li><li>In its policy, add their email to the allowed list (the same place your clients’ emails go).</li><li>Send them the Studio link: <b id="link"></b></li></ol>
+    <p class="note" style="margin-top:10px">Only you, the studio owner, can add or remove designers and publish the public site.</p></section>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const API = "../calendar/api/";
+let me, members = [], ownerName = "";
+$("#link").textContent = location.origin + "/desk/";
+function paint() {
+  const own = me.owner;
+  $("#list").innerHTML = (own ? `<div class="mem"><input id="oname" placeholder="Your name" value="${esc(ownerName)}" aria-label="Your name">` : `<div class="mem"><span class="ro"><b>${esc(ownerName || "Studio owner")}</b></span>`) + `<span class="ro">${esc(me.owner ? me.email : "")}</span><span class="role">Owner</span></div>` +
+    members.map((m, i) => own ? `<div class="mem"><input data-i="${i}" data-f="name" placeholder="Name" value="${esc(m.name)}" aria-label="Name"><input data-i="${i}" data-f="email" type="email" placeholder="designer@email.com" value="${esc(m.email)}" aria-label="Email"><button class="btn sm" data-rm="${i}">Remove</button></div>`
+      : `<div class="mem"><span class="ro"><b>${esc(m.name || "—")}</b></span><span class="ro">${esc(m.email)}</span><span class="role">Designer</span></div>`).join("") +
+    (members.length ? "" : `<p class="note" style="margin-top:8px">No other designers yet.</p>`);
+  $("#addrow").hidden = !own; $("#save").hidden = !own;
+  const on = $("#oname"); if (on) on.oninput = () => { ownerName = on.value; $("#msg").textContent = "Not saved yet"; };
+  document.querySelectorAll("[data-f]").forEach((x) => x.oninput = () => { members[+x.dataset.i][x.dataset.f] = x.value; $("#msg").textContent = "Not saved yet"; });
+  document.querySelectorAll("[data-rm]").forEach((x) => x.onclick = () => { members.splice(+x.dataset.rm, 1); paint(); $("#msg").textContent = "Not saved yet"; });
+}
+$("#add").onclick = () => { members.push({ name: "", email: "" }); paint(); document.querySelector(`[data-i="${members.length - 1}"][data-f=name]`).focus(); };
+$("#save").onclick = async () => {
+  const clean = members.map((m) => ({ name: m.name.trim(), email: m.email.trim().toLowerCase() })).filter((m) => m.email);
+  if (clean.some((m) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.email))) { $("#msg").textContent = "Check the emails"; return; }
+  $("#msg").textContent = "Saving…";
+  const r = await fetch(API + "docs/settings/team", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ members: clean, ownerName: ownerName.trim(), updated: new Date().toISOString(), by: me.email }) });
+  if (!r.ok) { $("#msg").textContent = (await r.json().catch(() => ({}))).error || "Couldn’t save"; return; }
+  members = clean; paint(); $("#msg").textContent = "Saved";
+};
+(async () => {
+  me = await (await fetch(API + "me")).json();
+  const d = await (await fetch(API + "docs?since=0")).json(); const t = (d.docs.find((x) => x.path === "settings/team") || {}).data || {};
+  ownerName = t.ownerName || ""; members = (t.members || []).map((m) => ({ name: m.name || "", email: m.email || "" }));
+  $("#who").textContent = me.owner ? "You’re the studio owner." : `Signed in as ${me.email}.`;
+  paint();
+})();
+</script>
+</body>
+</html>

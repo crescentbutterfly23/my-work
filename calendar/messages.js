@@ -14,7 +14,7 @@
 
   /* opts: { el, api (base url of the calendar api, e.g. '../calendar/api/'), clientId, side: 'designer'|'client', names: {designer, client}, onRead } */
   window.cbThread = function (opts) {
-    const { el, api, clientId, side } = opts; let msgs = [], since = 0, timer = null, files = [];
+    const { el, api, clientId, side } = opts, topic = opts.topic || ''; let msgs = [], since = 0, timer = null, files = [];
     const call = async (p, o) => { const r = await fetch(api + p, o); if (!r.ok) { let m = ''; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || 'Error ' + r.status); } return r.json(); };
     el.innerHTML = `<div class="mt-list" role="log" aria-live="polite" aria-label="Messages"></div>
       <form class="mt-box"><div class="mt-files"></div><div class="mt-row">
@@ -30,15 +30,15 @@
         const d = day(m.at), head = d !== last ? `<div class="mt-day">${esc(d)}</div>` : ''; last = d;
         const mine = (side === 'designer') === (m.from === 'designer');
         return head + `<div class="mt-msg${mine ? ' me' : ''}"><div class="mt-b">${m.text ? `<p>${linkify(m.text)}</p>` : ''}${m.form === 'contract' || m.form === 'company' ? `<a class="mt-form" href="/calendar/documents.html${opts.side === 'designer' ? '?client=' + encodeURIComponent(opts.clientId) : ''}#${m.form === 'contract' ? 'ag' : 'co'}">${m.form === 'contract' ? (opts.side === 'designer' ? 'Open their documents' : 'Review and sign') : (opts.side === 'designer' ? 'Open their documents' : 'Add your business details')}</a>` : ''}${m.form === 'products' || m.form === 'events' ? `<a class="mt-form" href="/calendar/${m.form}.html${opts.side === 'designer' ? '?client=' + encodeURIComponent(opts.clientId) : ''}">${m.form === 'events' ? (opts.side === 'designer' ? 'Open their events' : 'Add your events') : (opts.side === 'designer' ? 'Open their products list' : 'Add your products &amp; services')}</a>` : ''}${(m.files || []).map(f => /^image\//.test(f.type) ? `<a href="${esc(asset(opts.assetBase || '', f.url))}" target="_blank" rel="noopener"><img src="${esc(asset(opts.assetBase || '', f.url))}" alt="${esc(f.name)}" loading="lazy"></a>` : `<a class="mt-f" href="${esc(asset(opts.assetBase || '', f.url))}" download="${esc(f.name)}">${ICON.file}${esc(f.name)}</a>`).join('')}</div>
-          <span class="mt-meta">${esc(mine ? 'You' : (m.from === 'designer' ? opts.names.designer : opts.names.client))} · ${esc(time(m.at))}${m.channel === 'whatsapp' ? ' · WhatsApp' : ''}</span></div>`;
+          <span class="mt-meta">${esc(m.from === 'designer' ? (side === 'designer' ? (!m.by || !opts.author || m.by === opts.author.email ? 'You' : (m.byName || m.by)) : (m.byName ? m.byName.split(' ')[0] : opts.names.designer)) : (mine ? 'You' : opts.names.client))} · ${esc(time(m.at))}${m.channel === 'whatsapp' ? ' · WhatsApp' : ''}</span></div>`;
       }).join('') : `<p class="mt-empty">${esc(opts.empty || 'No messages yet. Say hello.')}</p>`;
       if (atBottom || !paint.once) list.scrollTop = list.scrollHeight; paint.once = true;
     };
-    const markRead = () => { const id = clientId + '-' + side; call('docs/mread/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId, at: new Date().toISOString() }) }).then(() => opts.onRead && opts.onRead()).catch(() => {}); };
+    const markRead = () => { const id = clientId + '-' + side + (topic ? '-' + topic : ''); call('docs/mread/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId, at: new Date().toISOString() }) }).then(() => opts.onRead && opts.onRead()).catch(() => {}); };
     const pull = async () => {
       try {
         const d = await call('docs?since=' + since); since = d.now || since;
-        const fresh = (d.docs || []).filter(x => x.path.startsWith('msgs/') && x.data && x.data.clientId === clientId).map(x => ({ id: x.path.split('/')[1], ...x.data }));
+        const fresh = (d.docs || []).filter(x => x.path.startsWith('msgs/') && x.data && x.data.clientId === clientId && (x.data.topic || '') === topic).map(x => ({ id: x.path.split('/')[1], ...x.data }));
         if (fresh.length) { const ids = new Set(fresh.map(x => x.id)); msgs = msgs.filter(x => !ids.has(x.id)).concat(fresh).sort((a, b) => String(a.at).localeCompare(String(b.at))); paint(); if (document.visibilityState === 'visible') markRead(); }
         else if (!paint.once) paint();
       } catch (e) { st.textContent = e.message; }
@@ -54,7 +54,7 @@
       try {
         const up = [];
         for (const f of files) { if (f.size > 25 * 1024 * 1024) throw new Error(f.name + ' is over 25 MB.'); const q = 'kind=upload' + (side === 'designer' ? '&client=' + encodeURIComponent(clientId) : ''); const r = window.cbUploadPhoto ? await cbUploadPhoto(opts.api, f, q) : await call('upload?' + q + '&name=' + encodeURIComponent(f.name), { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f }); up.push({ name: f.name, url: r.url, type: f.type || '' }); }
-        const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), m = { clientId, from: side, text, files: up, at: new Date().toISOString(), channel: 'web' };
+        const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), m = { clientId, from: side, text, files: up, at: new Date().toISOString(), channel: 'web' }; if (topic) m.topic = topic; if (side === 'designer' && opts.author) { m.by = opts.author.email; if (opts.author.name) m.byName = opts.author.name; }
         await call('docs/msgs/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(m) });
         msgs.push({ id, ...m }); ta.value = ''; grow(); files = []; fl.innerHTML = ''; st.textContent = ''; paint(); list.scrollTop = list.scrollHeight;
       } catch (x) { st.textContent = x.message; }

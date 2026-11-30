@@ -6,6 +6,7 @@
   const I = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const IC = {
     today: I('<path d="M4 11l8-6.5L20 11"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'),
+    team: I('<circle cx="12" cy="8" r="3"/><path d="M6.5 19c.5-3 2.7-5 5.5-5s5 2 5.5 5"/><circle cx="5" cy="10" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M2 18c.3-1.8 1.4-3 3-3.3M22 18c-.3-1.8-1.4-3-3-3.3"/>'),
     clients: I('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 6.2M17.5 14.8c1.7.6 2.7 2.2 3 4.7"/>'),
     messages: I('<path d="M4 5.5h16v10H9.5L5.5 19v-3.5H4z"/>'),
     brand: I('<path d="M12 3.2c-5 0-9 3.5-9 8.1 0 4.3 3.3 7.6 7.6 7.6 1.3 0 2-.8 2-1.7 0-1.3-1.2-1.7-1.2-2.9 0-1 .8-1.7 1.8-1.7h2.4c2.5 0 4.4-1.6 4.4-4C20 5.7 16.4 3.2 12 3.2z"/><circle cx="7.4" cy="11.3" r="1.25" fill="currentColor" stroke="none"/><circle cx="9" cy="7.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="12.8" cy="6.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="16.3" cy="8.2" r="1.25" fill="currentColor" stroke="none"/>'),
@@ -28,20 +29,21 @@
     calendar: (p) => p === "/calendar/" || p === "/calendar/index.html",
     templates: (p) => p.startsWith("/desk/templates"),
     web: (p) => /^\/desk\/builder/.test(p),
+    team: (p) => p.startsWith("/desk/team"),
     portfolio: (p) => /^\/(admin|project-edit)/.test(p),
     type: (p) => p.includes("typography-tool"), mold: (p) => p.includes("mold-box-studio"), mockups: (p) => p.startsWith("/mockups"),
   };
   // Grouped like the work: clients, social, portfolio, tools.
   const GROUPS = [
     [["today", "Today", "/desk/"]],
-    [["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"]],
+    [["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["team", "Team", "/desk/team.html"]],
     [["calendar", "Content calendar", "/calendar/"], ["templates", "Templates", "/desk/templates.html"]],
     [["portfolio", "Portfolio", "/admin.html"], ["web", "Web builder", "/desk/builder.html"]],
     [["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"]],
   ];
   const TABS = [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["calendar", "Social", "/calendar/"], ["portfolio", "Portfolio", "/admin.html"]];
   const MORE = [["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["templates", "Templates", "/desk/templates.html"], ["web", "Web builder", "/desk/builder.html"],
-    ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"]];
+    ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["team", "Team", "/desk/team.html"]];
   const socialOn = (p) => on.calendar(p) || on.templates(p);
   const link = ([k, n, h], cls = "") => `<a class="${cls}" href="${h}" data-tip="${n}" aria-label="${n}"${on[k](P) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`;
 
