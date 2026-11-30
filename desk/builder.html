@@ -13,7 +13,9 @@
    Left: blocks and layers. Middle: the page at desktop, tablet or phone width. Right: styles for what you tapped.
    On a phone the panels become sheets you open from the bar at the bottom. */
 body{min-height:100vh}
-.wb{display:grid;grid-template-rows:auto 1fr;height:100vh;height:100dvh}
+@media(min-width:901px){html,body{height:100%;overflow:hidden;overscroll-behavior:none}.pnl{overscroll-behavior:contain}}
+.wb{display:grid;grid-template-rows:auto 1fr;height:100vh;height:100dvh;overflow:hidden}
+.tbi{display:inline-flex;gap:4px}.tbi .ib{border-width:2px}
 .wb-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;background:#fff;border-bottom:3px solid var(--ink)}
 .wb-top h1{font-size:22px;margin-right:6px}
 .wb-top select,.wb-top input{height:38px;border:2px solid var(--ink);background:#fff;padding:0 10px;font-size:14px;min-width:0}
@@ -100,6 +102,9 @@ dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px r
 .focal i{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#2f6fed;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.3);pointer-events:none}.focal:focus-visible{outline:2px solid #2f6fed;outline-offset:2px}
 #dsv{padding:0 6px}#dsv .fl{grid-template-columns:1fr;gap:4px}#dsv .colr{display:grid;grid-template-columns:40px minmax(0,1fr);gap:6px}#dsv .colr input{min-width:0;width:100%}#dsv select{width:100%;min-width:0}#dsv .acts{display:flex;gap:6px;flex-wrap:wrap;margin:0 4px}
 .ds-c{display:grid;gap:4px;margin:0 4px 10px}.ds-c b{font:600 13px Inter,system-ui,sans-serif}.ds-link{background:rgba(47,111,237,.08);border-radius:10px;padding:10px;margin:4px}.lk{display:grid;gap:6px;max-height:55vh;overflow:auto}.lk-r{display:grid;grid-template-columns:28px minmax(0,1fr) 150px;gap:8px;align-items:center}.lk-s{width:28px;height:28px;border-radius:6px;border:1px solid #ddd;display:grid;place-items:center;font:600 12px Georgia,serif}.lk-n{display:grid;min-width:0}.lk-n small{color:#777;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk-r select{font:13px Inter,system-ui,sans-serif;padding:6px;border:1px solid #ccc;border-radius:6px}
+.prjbar{position:absolute;left:50%;transform:translateX(-50%);top:6px;z-index:5;display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--n3,#ccc);border-radius:999px;padding:5px 12px;font:600 13px Inter,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.12)}.prjbar select{font:13px Inter,system-ui,sans-serif;padding:4px 6px;border:1px solid #ccc;border-radius:6px;max-width:220px}.prjbar .note{font-weight:400;color:#777}@media(max-width:1100px){.prjbar .note{display:none}}
+.pv{position:fixed;inset:0;z-index:200;background:rgba(20,20,20,.92);display:grid;grid-template-rows:auto 1fr}.pv-bar{display:flex;gap:8px;align-items:center;padding:10px 14px;color:#fff;font:600 14px Inter,system-ui,sans-serif;flex-wrap:wrap}.pv-bar .sp2{flex:1}.pv-bar button,.pv-bar select{font:600 13px Inter,system-ui,sans-serif;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;cursor:pointer}.pv-bar button[aria-pressed=true]{background:#fff;color:#111}.pv-bar select option{color:#111}.pv-st{overflow:auto;display:grid;justify-items:center;padding:0 12px 16px}.pv-st iframe{background:#fff;border:0;border-radius:8px;height:100%;min-height:70vh;max-width:100%}
+.qr svg{width:220px;height:220px;display:block;margin:0 auto}.ver{display:grid;gap:4px;max-height:45vh;overflow:auto}.ver .sp-row small{color:#777}
 .sp h2{font:700 12px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--n3,#777);margin:16px 4px 6px}.sp h2:first-child{margin-top:4px}.sp-row{display:flex;align-items:center;gap:4px;border-radius:8px}.sp-row.on{background:rgba(47,111,237,.1)}.sp-open{all:unset;cursor:pointer;flex:1;min-width:0;display:grid;padding:8px;border-radius:8px;font:600 14px Inter,system-ui,sans-serif}.sp-open:disabled{cursor:default;opacity:.6}.sp-open small{font-weight:400;font-size:12px;color:#777;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sp-open:hover:not(:disabled){background:rgba(0,0,0,.04)}.sp-acts{display:flex;gap:2px;flex:none}.sp-acts button{all:unset;cursor:pointer;font:600 11.5px Inter,system-ui,sans-serif;padding:5px 6px;border-radius:6px;color:#444}.sp-acts button:hover:not(:disabled){background:rgba(0,0,0,.06)}.sp-acts button:disabled{opacity:.3;cursor:default}.sp-tog{display:flex;gap:8px;align-items:center;flex:1;padding:6px 8px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif}.sp-tog span{display:grid}.sp-tog small{font-weight:400;font-size:12px;color:#777}.sp .note{margin:2px 8px 6px;font-size:12.5px;color:#777}.sp-foot{margin:16px 4px}
 .wd .dh{font:700 13px Inter,system-ui,sans-serif;margin:14px 0 2px;text-transform:uppercase;letter-spacing:.04em;color:#666}.wd .row2{display:flex;gap:8px}.wd .row2 input,.wd .row2 select{flex:1;min-width:0;font:15px Inter,system-ui,sans-serif;padding:9px 10px;border:1px solid #ccc;border-radius:8px}.wd .lnk{all:unset;cursor:pointer;text-decoration:underline;font-weight:600;color:#1a1a1a}.wd .warn{background:#fdf0d5;border-radius:8px;padding:8px 10px;color:#5a4200;margin-top:6px}
 .wb-dlg{border:0;border-radius:14px;padding:0;width:min(480px,92vw);box-shadow:0 24px 70px rgba(0,0,0,.28);position:fixed;inset:0;margin:auto;height:fit-content}.wb-dlg::backdrop{background:rgba(0,0,0,.4)}.wb-dlg form{display:grid;gap:12px;padding:22px;font:14.5px/1.5 Inter,system-ui,sans-serif}.wb-dlg h2{margin:0;font-size:18px}.wb-dlg p{margin:0;color:#555}.wb-dlg label{display:grid;gap:6px;font-weight:600}.wb-dlg select{font:15px Inter,system-ui,sans-serif;padding:9px;border:1px solid #ccc;border-radius:8px}.wb-dlg .a{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.wb-dlg button{font:600 14px Inter,system-ui,sans-serif;padding:9px 16px;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer}.wb-dlg .p{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
@@ -137,21 +142,26 @@ dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px r
     <button class="ib" id="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
     <span class="sp grow-hide"></span>
     <span class="wb-st" id="st" aria-live="polite"></span>
-    <button class="wbtn" id="imp">Bring in a page</button>
-    <button class="wbtn" id="ghSave" hidden>Save to GitHub</button>
+    <span class="tbi">
+    <button class="ib" id="imp" title="Bring in a page" aria-label="Bring in a page"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg></button>
+    <button class="ib" id="vEye" title="Preview as it will look live" aria-label="Preview"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button class="ib" id="vLive" title="Open the live page" aria-label="Open the live page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></button>
+    <button class="ib" id="vQr" title="Share: QR code and link" aria-label="Share with a QR code"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></button>
+    <button class="ib" id="vVer" title="Saved versions" aria-label="Saved versions"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 14h8M8 17h5"/></svg></button>
+    <button class="ib" id="exp" title="Export code" aria-label="Export code"><svg viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg></button>
+    </span>
     <button class="wbtn" id="pub" hidden>Publish to portfolio</button>
-    <button class="wbtn hot" id="exp">Export</button>
+    <button class="wbtn hot" id="ghSave" hidden>Publish</button>
   </div>
   <div class="wb-main">
     <aside class="pnl" id="pL" aria-label="Blocks and layers">
-      <div class="tabs" role="tablist"><button role="tab" id="tP" aria-selected="false">Pages</button><button role="tab" id="tD" aria-selected="false">Design</button><button role="tab" id="tA" aria-selected="true">Add</button><button role="tab" id="tY" aria-selected="false">Layers</button></div>
+      <div class="tabs" role="tablist"><button role="tab" id="tP" aria-selected="false">Pages</button><button role="tab" id="tA" aria-selected="true">Add</button><button role="tab" id="tY" aria-selected="false">Layers</button></div>
       <div id="libv"><h2>Blocks</h2><div class="lib" id="lib"></div><h2>Your blocks</h2><div class="lib" id="mylib"></div></div>
       <div id="layv" hidden><div class="lay" id="lay"></div></div>
       <div id="pagev" class="sp" hidden></div>
-      <div id="dsv" class="sp" hidden></div>
     </aside>
-    <section class="stage" id="stage" aria-label="Page preview"><div class="frame" id="frame"><iframe id="cv" title="Page being edited" sandbox="allow-same-origin"></iframe></div></section>
-    <aside class="pnl r" id="pR" aria-label="Styles"><div class="sty" id="sty"></div></aside>
+    <section class="stage" id="stage" aria-label="Page preview"><div class="prjbar" id="prjBar" hidden><label>Showing project <select id="prjSel"></select></label><span class="note">Your project page fills itself in from each project.</span></div><div class="frame" id="frame"><iframe id="cv" title="Page being edited" sandbox="allow-same-origin allow-scripts"></iframe></div></section>
+    <aside class="pnl r" id="pR" aria-label="Styles and design system"><div class="tabs" role="tablist"><button role="tab" id="tS" aria-selected="true">Styles</button><button role="tab" id="tD" aria-selected="false">Design</button></div><div class="sty" id="sty"></div><div id="dsv" class="sp" hidden></div></aside>
   </div>
 </div>
 <nav class="tb" aria-label="Builder panels">
@@ -179,7 +189,7 @@ dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px r
   <p class="note">The whole page as one HTML file: styles, brand fonts and phone layout included. Paste it into an HTML embed (Wix, Squarespace, WordPress) or upload it as its own page.</p>
   <textarea id="expT" readonly spellcheck="false"></textarea>
   <div class="acts"><button class="wbtn" value="cancel">Close</button><button class="wbtn" id="expDl" type="button">Download .html</button><button class="wbtn hot" id="expCp" type="button">Copy code</button></div></form></dialog>
-<script src="../calendar/shrink.js"></script>
+<script src="../calendar/shrink.js"></script><script src="qrcode.js"></script>
 <script>
 {
 const API = "../calendar/api/";
@@ -281,22 +291,29 @@ function blocksHtml(s, editing) {
 function headerCss(s, editing) { const h = s.role === "header" ? null : headerOf(s.clientId); if (!h || !(s.blocks || []).some((b) => b.shared === "header")) return "";
   const ov = overridesCss(h); return h.blocks.map((b) => b.css || "").join("\n") + "\n" + (editing ? ov.replace(/data-e=/g, "data-he=") : ov); }
 const fnv = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+/* the editing canvas never runs a page's own code: scripts, inline handlers, javascript: links and auto-refresh are taken out of what's drawn
+   (iPad Safari only delivers taps to a frame allowed to run scripts, so the frame allows them, and this makes sure there are none) */
+const inert = (h) => h.replace(/<script\b[\s\S]*?<\/script\s*>/gi, "").replace(/<script\b[^>]*\/?>/gi, "").replace(/\s(on[a-z]+)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "").replace(/\s(href|src|action|formaction|xlink:href)\s*=\s*(["']?)\s*javascript:[^"'>\s]*\2/gi, "").replace(/\ssrcdoc\s*=\s*("[^"]*"|'[^']*')/gi, "").replace(/<meta[^>]+http-equiv\s*=\s*["']?refresh[^>]*>/gi, "").replace(/<(object|embed|base)\b[^>]*>/gi, (m, t) => t.toLowerCase() === "base" && /data-cb-base/.test(m) ? m : "");
 /* ---------- document for the canvas and for export ---------- */
 function overridesCss(s) {
   const by = { d: [], t: [], m: [] };
-  for (const [e, dv] of Object.entries(s.styles || {})) for (const k of ["d", "t", "m"]) { const p = dv[k]; if (p && Object.keys(p).length) by[k].push(`[data-e="${e}"]{${Object.entries(p).map(([a, b]) => `${a}:${b}!important`).join(";")}}`); }
+  for (const [e, dv] of Object.entries(s.styles || {})) for (const k of ["d", "t", "m"]) { const p = dv[k]; if (p && Object.keys(p).length) by[k].push(`${isGroup(e) ? e.slice(2) : `[data-e="${e}"]`}{${Object.entries(p).map(([a, b]) => `${a}:${b}!important`).join(";")}}`); }
   return by.d.join("\n") + (by.t.length ? `\n@media ${MQ.t}{${by.t.join("\n")}}` : "") + (by.m.length ? `\n@media ${MQ.m}{${by.m.join("\n")}}` : "");
 }
-function pageDoc(s, editing) {
+const trusted = (s) => !!(s && s.raw && norm(s.clientId) === studioId());
+let prjPreview = ""; // which project the project page shows while editing
+function pageDoc(s, editing) { const out = pageDoc0(s, editing); return editing && !trusted(s) ? inert(out) : out; }
+function pageDoc0(s, editing) {
   const v = brandVars(s.clientId);
   const css = (s.blocks || []).map((b) => b.css || "").join("\n");
   if (s.raw) { // a page copied from the client's site: their head, styles and scripts stay exactly as they were
     const noScripts = (h) => h.replace(/<script\b[\s\S]*?<\/script>/gi, "");
     const ed0 = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px}[contenteditable]{cursor:text;outline:2.5px solid #2f6fed!important}.reveal,.draw{opacity:1!important;transform:none!important;clip-path:none!important}[data-shared]{cursor:pointer}</style>` : "";
-    return `<!DOCTYPE html><html${s.raw.htmlAttrs || ""}><head>${editing && s.base ? `<base href="${esc(s.base)}">` : ""}${!editing && s.portfolio ? '<base href="/">' : ""}${editing ? noScripts(s.raw.head) : s.raw.head}
+    const live = editing && trusted(s), shim = live ? `<script>(()=>{const Q=${JSON.stringify(prjPreview ? "?id=" + prjPreview : "")};if(!Q)return;const O=URLSearchParams;window.URLSearchParams=class extends O{constructor(a){super(a===""||a==null?Q:a)}}})()<\/script>` : "";
+    return `<!DOCTYPE html><html${s.raw.htmlAttrs || ""}><head>${editing && s.base ? `<base data-cb-base href="${esc(s.base)}">` : ""}${!editing && s.portfolio ? '<base href="/">' : ""}${shim}${editing && !live ? noScripts(s.raw.head) : s.raw.head}
 <style>${varsCss(v)}\n${css}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed0}</head><body${s.raw.bodyAttrs || ""}>
 ${blocksHtml(s, editing)}
-${editing ? "" : s.raw.tail || ""}</body></html>`;
+${editing && !live ? "" : s.raw.tail || ""}</body></html>`;
   }
   const ed = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px}[contenteditable]{cursor:text;outline:2.5px solid #ba132f!important}a{pointer-events:auto}</style>` : "";
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(s.name || v.name)}</title>
@@ -315,7 +332,7 @@ document.addEventListener("click", async (e) => { const t = e.target.closest && 
   catch (x) { t.disabled = false; t.textContent = "Couldn’t send — try again"; } });
 /* ---------- publish a studio page as a portfolio project page (/work/<project>) ---------- */
 const isStudio = () => !site || !site.clientId || site.clientId === studioId();
-function pubShow() { const b = $("#pub"); if (b) { b.hidden = !isStudio(); b.textContent = site && site.portfolio ? "Portfolio: " + site.portfolio : "Publish to portfolio"; } }
+function pubShow() { const b = $("#pub"); if (b) { b.hidden = !isStudio() || !!(site && (site.raw || site.role)); b.textContent = site && site.portfolio ? "Portfolio: " + site.portfolio : "Publish to portfolio"; } }
 function siteChrome(h) { // the public site's header and footer, unless the page has its own
   const blocks = (site.blocks || []).map((b) => b.html).join("");
   const head = /<header/i.test(blocks) ? "" : `<header style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px clamp(16px,4vw,40px);background:var(--b-bg);border-bottom:1px solid rgba(0,0,0,.08);position:sticky;top:0;z-index:40"><a href="/index.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit"><img src="/assets/mark_embossed.png" alt="" style="height:34px;width:auto"><img src="/assets/wordmark_embossed.png" alt="Crescent Butterfly, Graphic Design" style="height:30px;width:auto"></a><nav style="display:flex;gap:18px;flex-wrap:wrap;font:600 14px var(--b-body-f)"><a href="/work.html" style="color:inherit;text-decoration:none">Work</a><a href="/services.html" style="color:inherit;text-decoration:none">Services</a><a href="/studio.html" style="color:inherit;text-decoration:none">Studio</a><a href="/start.html" style="color:var(--b-accent);text-decoration:none">Start a project</a></nav></header>`;
@@ -346,7 +363,7 @@ function paint(keepSel) {
   frame.hidden = false;
   const y = cdoc() && cdoc().scrollingElement ? cdoc().scrollingElement.scrollTop : 0;
   cv.srcdoc = pageDoc(site, true);
-  cv.onload = () => { wireCanvas(); fit(); try { cdoc().scrollingElement.scrollTop = y; } catch (e) {} if (keepSel && sel) { const el = cdoc().querySelector(`[data-e="${sel}"]`); if (el) el.setAttribute("data-sel", ""); else sel = null; } panelStyles(); };
+  cv.onload = () => { wireCanvas(); fit(); try { cdoc().scrollingElement.scrollTop = y; } catch (e) {} if (keepSel && sel) { const el = selEl(); if (el) el.setAttribute("data-sel", ""); else sel = null; } panelStyles(); };
   paintLayers();
 }
 // the page renders like a real screen of the chosen size (it scrolls inside), scaled down to fit the space
@@ -366,6 +383,8 @@ function wireCanvas() {
   d.addEventListener("mouseleave", () => d.querySelectorAll("[data-hov]").forEach((x) => x.removeAttribute("data-hov")));
   d.addEventListener("click", (e) => {
     const a = e.target.closest("a"); if (a) e.preventDefault();
+    if (trusted(site) && e.target.nodeType === 1 && !e.target.closest("[data-shared]")) { const own = e.target.closest("[data-e]"), made = [...(function* (n) { for (; n && n !== own; n = n.parentElement) yield n; })(e.target)].find((n) => !/^(svg|path|g|circle|rect|line|polyline|polygon|use|br)$/i.test(n.tagName));
+      if (made && own) { const k = groupKey(made); if (k) { select(k); return; } } }
     const t = e.target.closest("[data-e]"); if (!t) return;
     if (t.isContentEditable) return;
     // a second tap on a selected text element starts typing
@@ -376,7 +395,9 @@ function wireCanvas() {
   d.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); } });
 }
 const TEXTY = /^(H[1-6]|P|SPAN|A|LI|B|STRONG|EM|I|SMALL|LABEL|BUTTON|FIGCAPTION|BLOCKQUOTE|TD|TH|DT|DD)$/;
-const isText = (el) => TEXTY.test(el.tagName) && !el.querySelector("img,section,div,article");
+let dataMade = new Set(); // your site: elements whose content your scripts fill in from data (project names, descriptions…)
+const fromData = (el) => !!el && trusted(site) && (dataMade.has(el.dataset.e) || !!el.closest("[data-cbdata]"));
+const isText = (el) => TEXTY.test(el.tagName) && !el.querySelector("img,section,div,article") && !fromData(el);
 function startEdit(el) {
   el.contentEditable = "true"; el.focus();
   const done = () => { el.removeAttribute("contenteditable"); el.removeEventListener("blur", done); syncFromDom("Text"); };
@@ -385,15 +406,46 @@ function startEdit(el) {
 }
 function select(e) {
   const d = cdoc(); d.querySelectorAll("[data-sel]").forEach((x) => x.removeAttribute("data-sel"));
-  sel = e; const el = e && d.querySelector(`[data-e="${e}"]`); if (el) el.setAttribute("data-sel", "");
-  panelStyles(); paintLayers();
+  sel = e; if (isGroup(e)) { try { d.querySelectorAll(e.slice(2)).forEach((x) => x.setAttribute("data-sel", "")); } catch (x) {} } else { const el = e && d.querySelector(`[data-e="${e}"]`); if (el) el.setAttribute("data-sel", ""); }
+  panelStyles(); paintLayers(); if (e) document.dispatchEvent(new Event("cb-select"));
   if (innerWidth <= 900 && e) openSheet("sty");
 }
-const blockOf = (e) => { const el = cdoc().querySelector(`[data-e="${e}"]`); if (!el) return null; let n = el; while (n.parentElement && n.parentElement !== cdoc().body) n = n.parentElement; return (site.blocks || []).find((b) => b.root === n.dataset.e) || null; };
+const qOne = (d, k) => { try { return typeof k === "string" && k.startsWith("c:") ? d.querySelector(k.slice(2)) : d.querySelector(`[data-e="${k}"]`); } catch (x) { return null; } };
+const blockOf = (e) => { const el = qOne(cdoc(), e); if (!el) return null; let n = el; while (n.parentElement && n.parentElement !== cdoc().body) n = n.parentElement; return (site.blocks || []).find((b) => b.root === n.dataset.e) || null; };
 
 /* the DOM is where edits happen; this copies it back into the saved blocks */
+let base0 = null; const touched = new Set(); // your site: the canvas as the scripts left it, and the elements you edited
+cv.addEventListener("load", () => { base0 = null; if (!trusted(site)) return; const s0 = site; setTimeout(() => { const d = cdoc(); if (!d || site !== s0) return; base0 = new Map([...d.body.children].filter((n) => n.dataset && n.dataset.e).map((n) => [n.dataset.e, n.cloneNode(true)]));
+    // which elements the scripts filled in: their content differs from what's stored, or they were made by a script
+    const norm2 = (h) => h.replace(/\s+(data-sel|data-hov|contenteditable)(="[^"]*")?/g, "").replace(/\s+/g, " ").trim();
+    const stored = new Map(); for (const b of site.blocks) { const t = document.createElement("template"); t.innerHTML = b.html || ""; t.content.querySelectorAll("[data-e]").forEach((x) => stored.set(x.dataset.e, x)); }
+    dataMade = new Set(); d.body.querySelectorAll("[data-e]").forEach((el) => { const st = stored.get(el.dataset.e); if (st && !el.querySelector("[data-e]") && norm2(st.innerHTML) !== norm2(el.innerHTML)) dataMade.add(el.dataset.e); });
+    d.body.querySelectorAll("*:not([data-e])").forEach((el) => { if (!el.closest("svg") && el.parentElement && el.parentElement.closest("[data-e]") && !/^(svg|path|g|circle|rect|line|polyline|polygon|defs|use|stop|br|source|script|style)$/i.test(el.tagName)) el.setAttribute("data-cbdata", ""); });
+    if (sel) panelStyles(); }, 1200); });
+const cleanEd = (c) => [c, ...c.querySelectorAll("*")].forEach((x) => { x.removeAttribute("data-sel"); x.removeAttribute("data-hov"); x.removeAttribute("contenteditable"); });
+function mergeEdits(b, L, B) { // stored block + (your edits = live − as-loaded), so script-made content never gets saved
+  const t = document.createElement("template"); t.innerHTML = b.html; const P = t.content.firstElementChild; if (!P) return;
+  const byId = (r) => { const m = new Map(); [r, ...r.querySelectorAll("[data-e]")].forEach((x) => x.dataset && x.dataset.e && m.set(x.dataset.e, x)); return m; };
+  let mp = byId(P); const mb = byId(B), ml = byId(L);
+  for (const [id] of mb) if (!ml.has(id) && mp.has(id) && id !== b.root) mp.get(id).remove(); // deleted
+  for (const [id, el] of ml) if (!mb.has(id) && !mp.has(id)) { // added (duplicated or inserted)
+    const par = el.parentElement && el.parentElement.closest("[data-e]"), pp = par && mp.get(par.dataset.e); if (!pp) continue;
+    const c = el.cloneNode(true); cleanEd(c); let prev = el.previousElementSibling; while (prev && !(prev.dataset && prev.dataset.e && mp.has(prev.dataset.e))) prev = prev.previousElementSibling;
+    if (prev && mp.get(prev.dataset.e).parentElement === pp) mp.get(prev.dataset.e).after(c); else pp.prepend(c); mp = byId(P); }
+  for (const [id, el] of ml) { const bp = mb.get(id), pp = mp.get(id); if (!bp || !pp) continue; // moved
+    const seqL = [...el.children].map((c) => c.dataset && c.dataset.e).filter((i) => i && mp.has(i)), seqB = [...bp.children].map((c) => c.dataset && c.dataset.e).filter((i) => i && mp.has(i));
+    if (seqL.join() !== seqB.join()) for (const i of seqL) { const k = mp.get(i); if (k.parentElement === pp) pp.appendChild(k); } }
+  for (const id of touched) { const l = ml.get(id), p = mp.get(id), bb = mb.get(id); if (!l || !p) continue; // text, links, photos you changed
+    if (!bb || l.innerHTML !== bb.innerHTML) { const c = l.cloneNode(true); cleanEd(c); p.innerHTML = c.innerHTML; }
+    for (const a of ["href", "target", "rel", "src", "srcset", "alt", "title"]) { const lv = l.getAttribute(a), bv = bb ? bb.getAttribute(a) : null; if (lv !== bv) lv == null ? p.removeAttribute(a) : p.setAttribute(a, lv); } }
+  b.html = P.outerHTML;
+}
 function syncFromDom(what) {
   const d = cdoc(); if (!d) return; snap();
+  if (["Text", "Alt", "Link", "Photo"].includes(what) && sel) touched.add(sel);
+  if (trusted(site) && base0) { const tops0 = [...d.body.children].filter((n) => n.dataset && n.dataset.e);
+    for (const b of site.blocks) { const L = tops0.find((x) => x.dataset.e === b.root), B = base0.get(b.root); if (L && B) mergeEdits(b, L, B); }
+    base0 = new Map(tops0.map((n) => [n.dataset.e, n.cloneNode(true)])); touched.clear(); dirty(what); return; }
   const tops = [...d.body.children].filter((n) => n.dataset && n.dataset.e);
   for (const b of site.blocks) { const n = tops.find((x) => x.dataset.e === b.root); if (n) { const c = n.cloneNode(true); [c, ...c.querySelectorAll("*")].forEach((x) => { x.removeAttribute("data-sel"); x.removeAttribute("data-hov"); x.removeAttribute("contenteditable"); }); b.html = c.outerHTML; } }
   dirty(what);
@@ -420,7 +472,7 @@ function addBlock(html, css, name) {
   const at = sel && blockOf(sel) ? site.blocks.indexOf(blockOf(sel)) + 1 : site.blocks.length;
   const nb = tops.map((n, i) => ({ id: uid("b"), name: tops.length > 1 ? `${name} ${i + 1}` : name, html: n.outerHTML, css: i === 0 ? css || "" : "", root: n.dataset.e }));
   site.blocks.splice(at, 0, ...nb); sel = nb[0].root; paint(true); dirty("Block");
-  setTimeout(() => { const el = cdoc() && cdoc().querySelector(`[data-e="${sel}"]`); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }, 120);
+  setTimeout(() => { const el = cdoc() && selEl(); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }, 120);
 }
 function paintLib() {
   $("#lib").innerHTML = LIB.map((b, i) => `<button class="blk" data-lib="${i}"><i class="${b.ic}"></i><span><b>${b.n}</b><small>${b.d}</small></span></button>`).join("");
@@ -456,11 +508,11 @@ const boxCache = new Map();
 async function measureAt(e, k) { // the element's box at one screen size, from a hidden copy of the page
   const key = e + "|" + k + "|" + (site.updated || "") + "|" + Object.keys(site.styles || {}).length; if (boxCache.has(key)) return boxCache.get(key);
   let box = null;
-  if (k === dev) { const el = cdoc().querySelector(`[data-e="${e}"]`); if (el) { const r = el.getBoundingClientRect(); box = { w: r.width, h: r.height }; } }
+  if (k === dev) { const el = qOne(cdoc(), e); if (el) { const r = el.getBoundingClientRect(); box = { w: r.width, h: r.height }; } }
   else { const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-same-origin"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.style.cssText = `position:fixed;left:-20000px;top:0;width:${DEVW[k]}px;height:${DEVH[k]}px;border:0;visibility:hidden`;
     document.body.append(f); f.srcdoc = pageDoc(site, true);
     await new Promise((res) => { f.onload = res; setTimeout(res, 2500); });
-    const el = f.contentDocument && f.contentDocument.querySelector(`[data-e="${e}"]`);
+    const el = f.contentDocument && qOne(f.contentDocument, e);
     if (el) { if (el.tagName === "IMG" && !el.complete) await new Promise((res) => { el.onload = el.onerror = res; setTimeout(res, 1500); }); const r = el.getBoundingClientRect(); box = { w: r.width, h: r.height, fit: f.contentDocument.defaultView.getComputedStyle(el) }; box = { w: r.width, h: r.height, fit: box.fit.getPropertyValue(el.tagName === "IMG" ? "object-fit" : "background-size") }; }
     f.remove(); }
   boxCache.set(key, box); return box;
@@ -482,13 +534,23 @@ async function showCrops(P, el, e) {
   }
   const n = P.querySelector(".cropn"); if (n) n.textContent = shown ? "Boxes show what each screen size shows. Pick Tablet or Phone at the top to set a different focal point there." : "The whole photo shows at every size (it isn’t cropped).";
 }
-function curStyle(prop) { const el = cdoc().querySelector(`[data-e="${sel}"]`); return el ? cdoc().defaultView.getComputedStyle(el).getPropertyValue(prop) : ""; }
+/* script-made elements on your site (like project cards) are styled as a group: one rule for every element of that kind */
+const isGroup = (k) => typeof k === "string" && k.startsWith("c:");
+function selEl() { const d = cdoc(); if (!d || !sel) return null; try { return isGroup(sel) ? d.querySelector(sel.slice(2)) : d.querySelector(`[data-e="${sel}"]`); } catch (e) { return null; } }
+const STATE_CLS = /^(reveal|in|draw|active|is-|has-|js-|show|open|visible|loaded|cur|current|selected)/;
+function groupKey(el) { // e.g. [data-e="grid"] .card .meta h3
+  const anc = el.parentElement && el.parentElement.closest("[data-e]"); if (!anc) return null; const parts = [];
+  for (let n = el; n && n !== anc; n = n.parentElement) { const c = [...n.classList].find((x) => !STATE_CLS.test(x) && /^[A-Za-z_][\w-]*$/.test(x)); parts.unshift(c ? "." + c : n.tagName.toLowerCase()); if (c && parts.length >= 2) break; }
+  return "c:" + `[data-e="${anc.dataset.e}"] ` + parts.join(" ");
+}
+function curStyle(prop) { const el = selEl(); return el ? cdoc().defaultView.getComputedStyle(el).getPropertyValue(prop) : ""; }
 const rgb2hex = (c) => { const m = String(c).match(/\d+(\.\d+)?/g); if (!m || m.length < 3) return "#000000"; return "#" + m.slice(0, 3).map((x) => (+x | 0).toString(16).padStart(2, "0")).join(""); };
 function panelStyles() {
   const P = $("#sty"); if (!site) { P.innerHTML = ""; return; }
-  const el = sel && cdoc() && cdoc().querySelector(`[data-e="${sel}"]`);
+  const el = sel && cdoc() && selEl();
   if (!el) { P.innerHTML = `<h2 style="padding:8px 0 0">Styles</h2><p class="note">Tap anything on the page to change its text, photo or look. Tap a text twice to type.</p>${missing()}<div class="dnote">Changes apply to <b>${DEVN[dev]}</b>${dev === "d" ? " and every smaller screen. Pick tablet or phone above to adjust just those." : " only, on top of desktop."}</div>`; return; }
-  const v = brandVars(site.clientId), own = (stylesFor(sel)[dev]) || {}, tag = el.tagName.toLowerCase(), img = tag === "img", link = tag === "a" ? el : null;
+  const grp = isGroup(sel), nGrp = grp ? (() => { try { return cdoc().querySelectorAll(sel.slice(2)).length; } catch (x) { return 1; } })() : 0, dataEl = grp || fromData(el);
+  const v = brandVars(site.clientId), own = (stylesFor(sel)[dev]) || {}, tag = el.tagName.toLowerCase(), img = tag === "img", link = tag === "a" && !dataEl ? el : null;
   const sw = (prop) => `<div class="sw">${[["Brand ink", v.ink], ["Brand accent", v.accent], ["Brand background", v.bg], ["Brand soft", v.soft], ["White", "#ffffff"], ["Black", "#000000"]].map(([n, c]) => `<button type="button" data-sw="${prop}" data-c="${c}" style="background:${c}" aria-label="${n}" title="${n}" aria-pressed="${(own[prop] || "").toLowerCase() === c.toLowerCase()}"></button>`).join("")}</div>`;
   const num = (prop, lab, unit) => `<label class="fl">${lab}<input type="number" data-n="${prop}" data-u="${unit || "px"}" value="${parseFloat(own[prop] || curStyle(prop)) || ""}" step="1" inputmode="decimal"></label>`;
   const fonts = [...new Set([...v.fonts, "Inter", "Georgia", "Playfair Display", "DM Serif Display", "Montserrat", "Poppins"])];
@@ -496,9 +558,10 @@ function panelStyles() {
   const bgUrl = (/url\(["']?([^"')]+)/.exec(own["background-image"] || curStyle("background-image") || "") || [])[1] || "";
   const focal = (prop, src) => { const fp = (own[prop] || curStyle(prop) || "50% 50%").replace(/center/g, "50%").replace(/(left|top)/g, "0%").replace(/(right|bottom)/g, "100%"), [fx, fy] = fp.split(/\s+/).map((x) => parseFloat(x)); return `<div class="fl">Focal point<div><div class="focal" data-focal="${prop}" role="button" tabindex="0" aria-label="Pick the part of the photo to keep in view"><img src="${esc(src)}" alt=""><b class="crop" data-dv="d" hidden><span>Desktop</span></b><b class="crop" data-dv="t" hidden><span>Tablet</span></b><b class="crop" data-dv="m" hidden><span>Phone</span></b><i style="left:${isNaN(fx) ? 50 : fx}%;top:${isNaN(fy) ? 50 : fy}%"></i></div><span class="note cropn">Boxes show what each screen size shows.</span><span class="note">${esc(own[prop] || "50% 50%")} · <button type="button" class="lnk" data-fpr="${prop}">Reset to centre</button></span></div></div>`; };
   P.innerHTML = `<div class="crumb"><b>${tagName(el)}</b>${el.parentElement && el.parentElement !== cdoc().body ? `<button type="button" id="up">Select parent</button>` : ""}</div>
+  ${dataEl ? `<div class="dnote" style="background:#eef3ff">${grp ? `Styling <b>all ${nGrp}</b> of these — they’re made from your data, so one change styles every one. ` : ""}The text and photos come from your projects; change them in the <a href="/admin.html" target="_blank" rel="noopener">portfolio editor</a>.</div>` : ""}
   <div class="dnote">Editing <b>${DEVN[dev]}</b>${dev === "d" ? " — applies to every screen size unless you change tablet or phone." : " — only this screen size."}</div>
-  ${img ? `<div class="grp"><b>Photo</b><div class="acts"><label class="wbtn">Replace photo<input type="file" id="rep" accept="image/*" hidden></label></div>
-    <label class="fl">Alt text<input id="alt" value="${esc(el.getAttribute("alt") || "")}" placeholder="What it shows"></label>
+  ${img ? `<div class="grp"><b>Photo</b>${dataEl ? "" : `<div class="acts"><label class="wbtn">Replace photo<input type="file" id="rep" accept="image/*" hidden></label></div>
+    <label class="fl">Alt text<input id="alt" value="${esc(el.getAttribute("alt") || "")}" placeholder="What it shows"></label>`}
     <label class="fl">Fit<select data-s="object-fit">${[["", "As designed"], ["cover", "Cover — fill and crop"], ["contain", "Contain — show it all"], ["fill", "Stretch"], ["none", "Original size"], ["scale-down", "Shrink to fit"]].map(([x, l]) => `<option${(own["object-fit"] || "") === x ? " selected" : ""} value="${x}">${l}</option>`).join("")}</select></label>
     <label class="fl">Shape<select data-s="aspect-ratio">${[["", "As designed"], ["1 / 1", "Square 1:1"], ["4 / 5", "Portrait 4:5"], ["3 / 4", "Portrait 3:4"], ["4 / 3", "Landscape 4:3"], ["3 / 2", "Landscape 3:2"], ["16 / 9", "Wide 16:9"], ["9 / 16", "Tall 9:16"]].map(([x, l]) => `<option${(own["aspect-ratio"] || "") === x ? " selected" : ""} value="${x}">${l}</option>`).join("")}</select></label>
     ${txt("object-position", "Position")}${focal("object-position", el.currentSrc || el.src)}
@@ -523,7 +586,7 @@ function panelStyles() {
     <div class="two">${txt("width", "Width")}${txt("height", "Height")}</div>
     <div class="two">${txt("min-width", "Min width")}${txt("min-height", "Min height")}</div>
     <div class="two">${txt("max-width", "Max width")}${txt("max-height", "Max height")}</div></div>
-  <div class="grp"><b>Element</b><div class="acts"><button type="button" class="wbtn" id="dupE">Duplicate</button><button type="button" class="wbtn del" id="delE">Delete</button>${Object.keys(own).length ? '<button type="button" class="wbtn" id="reset">Reset styles</button>' : ""}</div></div>`;
+  ${grp ? (Object.keys(own).length ? '<div class="grp"><div class="acts"><button type="button" class="wbtn" id="reset">Reset styles</button></div></div>' : "") : `<div class="grp"><b>Element</b><div class="acts"><button type="button" class="wbtn" id="dupE">Duplicate</button><button type="button" class="wbtn del" id="delE">Delete</button>${Object.keys(own).length ? '<button type="button" class="wbtn" id="reset">Reset styles</button>' : ""}</div></div>`}`;
   const up = $("#up"); if (up) up.onclick = () => { const p = el.parentElement.closest("[data-e]"); if (p) select(p.dataset.e); };
   $$("[data-s]", P).forEach((x) => x.onchange = () => setStyle(x.dataset.s, x.value));
   $$("[data-t]", P).forEach((x) => x.onchange = () => { const v2 = x.value.trim(); setStyle(x.dataset.t, /^-?\d+(\.\d+)?$/.test(v2) ? v2 + "px" : v2); panelStyles(); });
@@ -547,8 +610,8 @@ function panelStyles() {
   const bgc = $("#bgclr"); if (bgc) bgc.onclick = () => { setStyle("background-image", ""); panelStyles(); };
   const href = $("#href"); if (href) href.onchange = () => { const h = href.value.trim(); if (/^(https?:|mailto:|tel:|#|\/)/.test(h) || !h) { link.setAttribute("href", h || "#"); syncFromDom("Link"); } };
   const bl = $("#blank"); if (bl) bl.onchange = () => { if (bl.checked) { link.target = "_blank"; link.rel = "noopener"; } else { link.removeAttribute("target"); link.removeAttribute("rel"); } syncFromDom("Link"); };
-  $("#dupE").onclick = () => { const c = el.cloneNode(true); [c, ...c.querySelectorAll("[data-e]")].forEach((n) => { n.removeAttribute("data-sel"); n.dataset.e = uid("e"); }); el.after(c); syncFromDom("Duplicate"); select(c.dataset.e); };
-  $("#delE").onclick = () => { const b = blockOf(sel); if (b && b.root === sel) { const i = site.blocks.indexOf(b); snap(); site.blocks.splice(i, 1); sel = null; paint(true); dirty("Delete"); return; } el.remove(); sel = null; syncFromDom("Delete"); panelStyles(); };
+  if ($("#dupE")) $("#dupE").onclick = () => { const c = el.cloneNode(true); [c, ...c.querySelectorAll("[data-e]")].forEach((n) => { n.removeAttribute("data-sel"); n.dataset.e = uid("e"); }); el.after(c); syncFromDom("Duplicate"); select(c.dataset.e); };
+  if ($("#delE")) $("#delE").onclick = () => { const b = blockOf(sel); if (b && b.root === sel) { const i = site.blocks.indexOf(b); snap(); site.blocks.splice(i, 1); sel = null; paint(true); dirty("Delete"); return; } el.remove(); sel = null; syncFromDom("Delete"); panelStyles(); };
 }
 const tagName = (el) => ({ h1: "Title", h2: "Heading", h3: "Small heading", p: "Paragraph", a: "Link / button", img: "Photo", section: "Section", footer: "Footer", header: "Header", article: "Card", div: "Box", ul: "List", li: "List item", span: "Text", nav: "Menu", button: "Button", blockquote: "Quote" }[el.tagName.toLowerCase()] || el.tagName.toLowerCase());
 
@@ -633,7 +696,7 @@ $("#impGo").onclick = async (e) => {
 
 /* ---------- export ---------- */
 // keep the element markers your style changes point at; drop the rest so the code stays clean
-const exportHtml = (s = site) => { const used = new Set(Object.entries({ ...(s.styles || {}), ...(s.role !== "header" && headerOf(s.clientId) ? headerOf(s.clientId).styles || {} : {}) }).filter(([, v]) => Object.values(v).some((x) => x && Object.keys(x).length)).map(([k]) => k)); let h = pageDoc(s, false).replace(/ data-e="([^"]*)"/g, (m, id) => used.has(id) ? m : ""); if (/data-cb-chat=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-chat.js" defer><\/script>\n</body>`); return h; };
+const exportHtml = (s = site) => { const used = new Set(Object.entries({ ...(s.styles || {}), ...(s.role !== "header" && headerOf(s.clientId) ? headerOf(s.clientId).styles || {} : {}) }).filter(([, v]) => Object.values(v).some((x) => x && Object.keys(x).length)).map(([k]) => isGroup(k) ? (/data-e="([^"]+)"/.exec(k) || [])[1] : k)); let h = pageDoc(s, false).replace(/ data-e="([^"]*)"/g, (m, id) => used.has(id) ? m : ""); if (/data-cb-chat=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-chat.js" defer><\/script>\n</body>`); return h; };
 $("#exp").onclick = () => { if (!site) return; const h = exportHtml(); $("#expT").value = h; $("#dExp").showModal(); };
 $("#expCp").onclick = async () => { const ta = $("#expT"); try { await navigator.clipboard.writeText(ta.value); $("#expCp").textContent = "Copied"; } catch (x) { ta.select(); document.execCommand("copy"); $("#expCp").textContent = "Copied"; } setTimeout(() => $("#expCp").textContent = "Copy code", 1800); };
 $("#expDl").onclick = () => { const b = new Blob([$("#expT").value], { type: "text/html" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = (site.name || "page").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".html"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
@@ -670,6 +733,72 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
 })().catch((x) => { $("#st").textContent = "Couldn’t load: " + x.message; });
 
 
+
+/* ===== preview, live page, share (QR), saved versions, project picker ===== */
+(function () {
+  const H = (s) => esc(s), origin = location.origin;
+  let PJ = null; const projects = async () => PJ || (PJ = await fetch("/data/projects.json").then((r) => r.json()).catch(() => []));
+  const dir = (p) => (p || "").replace(/[^/]*$/, "");
+  async function liveUrl(s) {
+    if (!s || s.role) return "";
+    if (s.portfolio) return origin + "/work/" + s.portfolio;
+    if (s.source && s.source.type === "url") return s.source.url;
+    let c = {}; try { c = await api("site/conn?cid=" + encodeURIComponent(norm(s.clientId))); } catch (e) {}
+    const path = (s.source && s.source.path) || s.path || ""; if (!path) return "";
+    const rel = (c.dir && path.startsWith(c.dir + "/") ? path.slice(c.dir.length + 1) : path).replace(/(^|\/)index\.html?$/i, "$1");
+    if (c.site) return new URL(rel, c.site.replace(/\/?$/, "/")).href;
+    return trusted(s) ? origin + "/" + rel : "";
+  }
+  // project picker for your project page
+  const showPrj = async () => { const bar = $("#prjBar"), on = trusted(site) && /(^|\/)project\.html?$/i.test((site.source && site.source.path) || site.path || ""); bar.hidden = !on; if (!on) return;
+    const pj = (await projects()).filter((x) => !x.passcodeHash); const sel2 = $("#prjSel");
+    if (!prjPreview && pj[0]) { prjPreview = pj[0].id; paint(true); }
+    sel2.innerHTML = pj.map((x) => `<option value="${H(x.id)}"${x.id === prjPreview ? " selected" : ""}>${H(x.title || x.id)}</option>`).join(""); sel2.onchange = () => { prjPreview = sel2.value; paint(true); }; };
+  document.addEventListener("cb-site-open", showPrj);
+  // eye: the page exactly as it will be live, its code running in a sealed-off frame
+  $("#vEye").onclick = async () => { if (!site) return; let html = exportHtml(site);
+    const base = trusted(site) ? origin + "/" + dir((site.source && site.source.path) || site.path) : site.base || origin + "/";
+    html = html.replace(/<base\b[^>]*>/gi, "").replace(/<head([^>]*)>/i, (m) => m + `<base href="${H(base)}">`);
+    const W = { d: "100%", t: "820px", m: "390px" }; let d0 = dev, pid = prjPreview;
+    const isProj = /(^|\/)project\.html?$/i.test((site.source && site.source.path) || site.path || ""), pj = isProj ? (await projects()).filter((x) => !x.passcodeHash) : [];
+    if (isProj && !pid && pj[0]) pid = pj[0].id;
+    const ov = document.createElement("div"); ov.className = "pv"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Preview");
+    ov.innerHTML = `<div class="pv-bar"><b>Preview</b><span class="sp2"></span>${isProj ? `<select id="pvP" aria-label="Project">${pj.map((x) => `<option value="${H(x.id)}"${x.id === pid ? " selected" : ""}>${H(x.title || x.id)}</option>`).join("")}</select>` : ""}${["d", "t", "m"].map((k) => `<button data-pd="${k}" aria-pressed="${k === d0}">${({ d: "Desktop", t: "Tablet", m: "Phone" })[k]}</button>`).join("")}<button id="pvX">Close</button></div><div class="pv-st"><iframe title="Preview" sandbox="allow-scripts allow-popups"></iframe></div>`;
+    document.body.append(ov); const fr = ov.querySelector("iframe");
+    const load = () => { const shim = pid ? `<script>(()=>{const Q=${JSON.stringify("?id=" + pid)};const O=URLSearchParams;window.URLSearchParams=class extends O{constructor(a){super(a===""||a==null?Q:a)}}})()<\/script>` : "";
+      fr.style.width = W[d0]; fr.srcdoc = html.replace(/<head([^>]*)>/i, (m) => m + shim); };
+    load(); ov.querySelectorAll("[data-pd]").forEach((b) => b.onclick = () => { d0 = b.dataset.pd; ov.querySelectorAll("[data-pd]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); fr.style.width = W[d0]; });
+    const pp = ov.querySelector("#pvP"); if (pp) pp.onchange = () => { pid = pp.value; load(); };
+    const close = () => { ov.remove(); removeEventListener("keydown", esc2); }, esc2 = (e) => { if (e.key === "Escape") close(); };
+    ov.querySelector("#pvX").onclick = close; addEventListener("keydown", esc2); ov.querySelector("#pvX").focus(); };
+  // globe: the page as it is live right now
+  $("#vLive").onclick = async () => { const u = await liveUrl(site); if (!u) { cbAlert(site && site.role ? "The shared header and the product template aren’t pages of their own: open a page to see it live." : "This page isn’t live anywhere yet. Publish it first."); return; } window.open(u + (prjPreview && /project\.html?$/i.test(u) ? "?id=" + encodeURIComponent(prjPreview) : ""), "_blank", "noopener"); };
+  // share: QR code and link to the live page
+  $("#vQr").onclick = async () => { let u = await liveUrl(site); if (!u) { cbAlert("This page isn’t live anywhere yet, so there’s nothing to share. Publish it first."); return; }
+    if (prjPreview && /project\.html?$/i.test(u)) u += "?id=" + encodeURIComponent(prjPreview);
+    const q = qrcode(0, "M"); q.addData(u); q.make(); const svg = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+    const d = document.createElement("dialog"); d.className = "wd"; d.innerHTML = `<form method="dialog"><h2>Share this page</h2><div class="qr">${svg}</div><p class="note" style="text-align:center;word-break:break-all">${H(u)}</p><div class="acts"><button class="wbtn" type="button" id="qrCp">Copy link</button><button class="wbtn" type="button" id="qrDl">Download QR</button><a class="wbtn" href="${H(u)}" target="_blank" rel="noopener">Open</a><button class="wbtn hot" value="ok">Done</button></div></form>`;
+    document.body.append(d); d.showModal(); d.addEventListener("close", () => d.remove());
+    d.querySelector("#qrCp").onclick = async (e) => { try { await navigator.clipboard.writeText(u); e.target.textContent = "Copied"; } catch (x) { e.target.textContent = "Couldn’t copy"; } };
+    d.querySelector("#qrDl").onclick = () => { const n = q.getModuleCount(), cs = 16, m = 4, sz = (n + m * 2) * cs, c = document.createElement("canvas"); c.width = c.height = sz; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, sz, sz); g.fillStyle = "#000";
+      for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect((k + m) * cs, (r + m) * cs, cs, cs);
+      const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = "qr-" + (site.name || "page").toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png"; a.click(); }; };
+  // saved versions of the page
+  const snapOf = (s) => ({ name: s.name, path: s.path, blocks: JSON.parse(JSON.stringify(s.blocks || [])), styles: JSON.parse(JSON.stringify(s.styles || {})) });
+  const saveVersion = async (s, name, auto) => { const id = s.id + "-" + Date.now().toString(36); await api("docs/wver/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ siteId: s.id, name, at: new Date().toISOString(), auto: !!auto, snap: snapOf(s) }) }); return id; };
+  window.cbSaveVersion = saveVersion;
+  $("#vVer").onclick = async () => { if (!site) return; const s = site;
+    const d = document.createElement("dialog"); d.className = "wd"; d.innerHTML = `<form method="dialog"><h2>Versions of “${H(s.name || "this page")}”</h2><p class="note">Save how the page looks now, to come back to it later. A version is also saved each time you publish.</p><div class="row2"><input id="vName" placeholder="e.g. Before the holiday changes" aria-label="Version name"><button class="wbtn hot" type="button" id="vSave">Save version</button></div><div class="ver" id="vList"><p class="note">Loading…</p></div><div class="acts"><button class="wbtn" value="ok">Close</button></div></form>`;
+    document.body.append(d); d.showModal(); d.addEventListener("close", () => d.remove());
+    const list = async () => { const box = d.querySelector("#vList"); try { const r = await api("site/versions?site=" + encodeURIComponent(s.id));
+      box.innerHTML = r.versions.length ? r.versions.map((v) => `<div class="sp-row"><span class="sp-open" style="cursor:default">${H(v.name || "Version")}<small>${H(new Date(v.at).toLocaleString())}${v.auto ? " · automatic" : ""}</small></span><span class="sp-acts"><button type="button" data-vr="${H(v.id)}">Restore</button><button type="button" data-vd="${H(v.id)}">Delete</button></span></div>`).join("") : `<p class="note">No saved versions yet.</p>`;
+      box.querySelectorAll("[data-vr]").forEach((b) => b.onclick = async () => { const v = await api("site/versions?site=" + encodeURIComponent(s.id) + "&v=" + encodeURIComponent(b.dataset.vr)); if (!(await cbConfirm(`Restore “${v.name}”? The page as it is now is saved as a version first, so you can come back to it.`, { ok: "Restore" }))) return;
+        await saveVersion(s, "Before restoring “" + v.name + "”", true); snap(); s.blocks = v.snap.blocks; s.styles = v.snap.styles; if (v.snap.name) s.name = v.snap.name; paint(); dirty("Restored a version"); paintPages(); d.close(); });
+      box.querySelectorAll("[data-vd]").forEach((b) => b.onclick = async () => { if (!(await cbConfirm("Delete this saved version?", { ok: "Delete", danger: true }))) return; await api("docs/wver/" + b.dataset.vd, { method: "DELETE" }); list(); });
+    } catch (x) { box.innerHTML = `<p class="note">${H(x.message)}</p>`; } };
+    d.querySelector("#vSave").onclick = async () => { const n = d.querySelector("#vName").value.trim() || "Saved " + new Date().toLocaleString(); try { await saveVersion(s, n); d.querySelector("#vName").value = ""; list(); } catch (x) { cbAlert(x.message); } };
+    list(); };
+})();
 /* ===== design system per website: fonts, brand colors (light / dark), link a copied site's own variables ===== */
 (function () {
   const H = (s) => esc(s), cidNow = () => norm(site ? site.clientId || "" : $("#br").value || "");
@@ -728,8 +857,8 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
       ds.link = nl; save(cid, ds); d.close(); paintDS(); };
   }
   window.cbPaintDS = paintDS;
-  $("#tD").onclick = () => { $$("#pL .tabs [role=tab]").forEach((x) => x.setAttribute("aria-selected", String(x.id === "tD"))); ["libv", "layv", "pagev"].forEach((i) => $("#" + i).hidden = true); $("#dsv").hidden = false; paintDS(); };
-  for (const id of ["tA", "tY", "tP"]) $("#" + id).addEventListener("click", () => { $("#dsv").hidden = true; $("#tD").setAttribute("aria-selected", "false"); });
+  const rt = (w) => { $("#tS").setAttribute("aria-selected", String(w === "s")); $("#tD").setAttribute("aria-selected", String(w === "d")); $("#sty").hidden = w !== "s"; $("#dsv").hidden = w !== "d"; if (w === "d") paintDS(); };
+  $("#tD").onclick = () => rt("d"); $("#tS").onclick = () => rt("s"); document.addEventListener("cb-select", () => rt("s"));
   document.addEventListener("cb-site-open", paintDS);
 })();
 /* ===== client websites: Pages panel, shared header, product template, publish ===== */
@@ -880,7 +1009,7 @@ window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get si
       if (await cbConfirm("The header is shared by every page. Edit it on the Header page?", { ok: "Edit header" })) open(h.id); }, true); });
 
   /* ---------- publish: every changed page (and product page) in one GitHub commit ---------- */
-  const pubBtn = $("#ghSave"); pubBtn.textContent = "Publish site";
+  const pubBtn = $("#ghSave");
   pubBtn.onclick = async () => {
     const cid = curCid(); let conn; try { conn = await api("site/conn?cid=" + encodeURIComponent(norm(cid))); } catch (x) { cbAlert(x.message); return; }
     if (!conn.repo) { cbAlert("Connect this website’s GitHub repository on the client’s page first (Website card)."); return; }
@@ -894,10 +1023,11 @@ window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get si
       const html = fillProduct(exportHtml(tpl), d, cid), hsh = fnv(html); if (hsh !== (d.pagePubHash || "")) files.push({ path: dir + "products/" + slug(d.name) + ".html", html, product: pid, hsh }); }
     if (!files.length && !port.length) { cbAlert("Nothing has changed since the last publish."); return; }
     if (!(await cbConfirm(`Publish ${files.length + port.length} page${files.length + port.length > 1 ? "s" : ""}?\n\n${files.map((f) => "• " + f.path + " (GitHub)").concat(port.map((f) => "• /work/" + f.page.portfolio + " (portfolio)")).join("\n")}\n\nThe changes go live.`, { ok: "Publish" }))) return;
-    for (const f of port) { try { const r = await fetch(API + "portfolio/publish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ projectId: f.page.portfolio, title: f.page.name, siteId: f.page.id, html: f.html }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t publish"); f.page.pubHash = f.hsh; await savePage(f.page).catch(() => {}); } catch (x) { cbAlert("/work/" + f.page.portfolio + ": " + x.message); return; } }
+    for (const f of port) { try { const r = await fetch(API + "portfolio/publish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ projectId: f.page.portfolio, title: f.page.name, siteId: f.page.id, html: f.html }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t publish"); f.page.pubHash = f.hsh; await savePage(f.page).catch(() => {}); cbSaveVersion(f.page, "Published " + new Date().toLocaleString(), true).catch(() => {}); } catch (x) { cbAlert("/work/" + f.page.portfolio + ": " + x.message); return; } }
     if (!files.length) { $("#st").textContent = "Published"; cbAlert(`Published ${port.length} portfolio page${port.length > 1 ? "s" : ""}.`); return; }
     $("#st").textContent = "Publishing…";
     try { const r = await post({ cid: norm(cid), op: "putmany", files: files.map((f) => ({ path: f.path, html: f.html })) });
+      for (const f of files) if (f.page) cbSaveVersion(f.page, "Published " + new Date().toLocaleString(), true).catch(() => {});
       for (const f of files) { if (f.page) { f.page.pubHash = f.hsh; f.page.source = { ...(f.page.source || { type: "github" }), type: "github", path: f.path, repo: conn.repo }; await savePage(f.page).catch(() => {}); }
         if (f.product) { products[f.product].pagePubHash = f.hsh; await api("docs/products/" + f.product, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(products[f.product]) }).catch(() => {}); } }
       $("#st").textContent = "Published"; cbAlert(`Published ${files.length} page${files.length > 1 ? "s" : ""}.${r.commit ? "" : ""}`);
