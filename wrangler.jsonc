@@ -33,7 +33,9 @@
     "PUBLIC_ORIGIN": "https://my-work.crescentbutterfly23.workers.dev",
     "AUTO_POST": "off",
     // Instagram & Facebook direct posting — your Meta app (not secret). Secret: META_APP_SECRET
-    "META_APP_ID": "",
+    "META_APP_ID": "1441337141403103",
+    // Unified Login configuration (Instagram or Facebook sign-in, no Page needed)
+    "META_IG_CONFIG_ID": "1200096476035678",
     "META_CONFIG_ID": "",
     // Google Drive backup of client uploads — your Google OAuth client (not secret). Secret: GOOGLE_CLIENT_SECRET
     "GOOGLE_CLIENT_ID": ""
