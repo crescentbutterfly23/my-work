@@ -123,12 +123,12 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     const dd = (label, keys, right) => { const d = document.createElement('details'); d.className = 'cbn-dd' + (right ? ' r' : '') + (keys.includes(here) ? ' cur' : '');
       d.innerHTML = `<summary${right ? ' aria-label="More"' : ''}><span class="cbn-sl">${label}${CHEV}</span></summary><div class="cbn-m" role="menu"></div>`; const m = d.querySelector('.cbn-m');
       keys.forEach(k => { const a = A[k]; if (!a) return; if (k === here) a.setAttribute('aria-current', 'page'); a.setAttribute('role', 'menuitem'); m.append(a); }); return d; };
-    const N = { files: 'Send files', settings: 'Settings', index: 'Content calendar', make: 'Make a post', video: 'Make a video', products: 'Products & services', events: 'Events', documents: 'Documents', logout: 'Sign out' };
+    const N = { files: 'Send files', settings: 'Settings', index: 'Content calendar', make: 'Create a post or video', video: 'Create a post or video', products: 'Products & services', events: 'Events', documents: 'Documents', logout: 'Sign out' };
     for (const k in N) if (A[k]) A[k].textContent = N[k];
     A.home.innerHTML = '<span class="l">Dashboard</span><span class="s">Home</span>'; if (A.brand) A.brand.innerHTML = '<span class="l">Brand guide</span><span class="s">Brand</span>';
     nav.innerHTML = ''; nav.classList.add('cbn');
     nav.append(A.home); if (here === 'home') A.home.setAttribute('aria-current', 'page');
-    nav.append(dd('Posts', ['index', 'make', 'video', 'files']));
+    if (here === 'video') A.make && A.make.setAttribute('aria-current', 'page'); delete A.video; nav.append(dd('Posts', ['index', 'make', 'files'].concat(here === 'video' ? ['video'] : [])));
     if (A.brand) { nav.append(A.brand); if (here === 'brand') A.brand.setAttribute('aria-current', 'page'); }
     nav.append(dd('Business', ['products', 'events', 'documents']));
     nav.append(A.messages); if (here === 'messages') A.messages.setAttribute('aria-current', 'page');

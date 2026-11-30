@@ -49,6 +49,7 @@ textarea{min-height:96px;resize:vertical}
 .note{color:var(--mute);font-size:13.5px;margin:8px 0 0}
 .rb{margin:6px 0 4px;font:600 13px Inter,system-ui,sans-serif;padding:7px 12px;border:1.5px solid var(--line,#ccc);border-radius:999px;background:#fff;cursor:pointer}
 </style>
+<style>.cbsw{display:inline-flex;border:2px solid var(--ink,#14100f);margin:6px 0 14px}.cbsw a{padding:8px 18px;font:700 12px "Space Mono",monospace;text-transform:uppercase;text-decoration:none;color:var(--ink,#14100f);background:#fff}.cbsw a[aria-selected=true]{background:var(--ink,#14100f);color:#fff}</style>
 </head>
 <body>
 <header>
@@ -84,8 +85,8 @@ async function boot(){
      fields:(t.boxes||[]).filter(b=>b.type==='text'&&!b.fixed).map(b=>({k:b.id,label:b.label||'Text',max:b.max||60,req:b.req,ph:b.ph||'',area:(b.max||60)>80||b.lines})),
      photoBoxes:(t.boxes||[]).filter(b=>b.type==='photo')})).concat(TPL_LIST.filter(t=>(brand.templates||[]).includes(t.id)));
   window.LIST=list;
-  if(!list.length){$('#main').innerHTML='<h1>Make a post</h1><p class="sub">Your designer is still preparing your templates.</p>';return}
-  $('#main').innerHTML=`<h1>Make a post</h1><p class="sub">Pick a template, fill in a few words, and it’s ready in your brand.</p>
+  if(!list.length){$('#main').innerHTML='<h1>Create</h1><div class="cbsw" role="tablist" aria-label="What to make"><a role="tab" href="make.html'+(location.search||'')+'" aria-selected="true">Graphic</a><a role="tab" href="video.html'+(location.search||'')+'" aria-selected="false">Video</a></div><p class="sub">Your designer is still preparing your graphic templates. Tap Video for ready-made videos.</p>';return}
+  $('#main').innerHTML=`<h1>Create</h1><div class="cbsw" role="tablist" aria-label="What to make"><a role="tab" href="make.html${location.search||''}" aria-selected="true">Graphic</a><a role="tab" href="video.html${location.search||''}" aria-selected="false">Video</a></div><p class="sub">Pick a template, fill in a few words, and it’s ready in your brand.</p>
   <div class="tpls" role="group" aria-label="Templates">${list.map(t=>`<button class="tpl" data-t="${t.id}" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span></button>`).join('')}</div>
   <div id="work"></div>`;
   document.querySelectorAll('.tpl').forEach(b=>{const t=list.find(x=>x.id===b.dataset.t),ph=Object.fromEntries(t.fields.map(f=>[f.k,f.ph]));t.custom?cbRenderCustom(b.querySelector('canvas'),{...t.custom,preview:1},brand,{},{},logoImg):cbRender(b.querySelector('canvas'),t.id,brand,ph,null,logoImg,'bold');b.onclick=()=>pick(t)});
