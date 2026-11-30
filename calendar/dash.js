@@ -1,0 +1,140 @@
+/* Client dashboard pages: home.html (overview), files.html (send files), settings.html (accounts & automations).
+   Each page sets <body data-view="…"> and shares this code. */
+const VIEW=document.body.dataset.view||'home';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PN={instagram:'Instagram',facebook:'Facebook',linkedin:'LinkedIn',tiktok:'TikTok',pinterest:'Pinterest',threads:'Threads',x:'X',youtube:'YouTube'};
+const api=async(p,o)=>{const r=await fetch(p,o);if(!r.ok){let m='';try{m=(await r.json()).error}catch(e){}throw new Error(m||('Error '+r.status))}return r.json()};
+const img=u=>u?(/^(https?:|\/|data:)/.test(u)?u:u):'';
+const when=d=>new Date(d).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function left(d){const ms=new Date(d)-Date.now();if(ms<=0)return 'going out now';const h=Math.floor(ms/36e5),dd=Math.floor(h/24);return dd?`in ${dd}d ${h%24}h`:h?`in ${h}h ${Math.floor(ms/6e4)%60}m`:`in ${Math.max(1,Math.floor(ms/6e4))}m`}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),5000)}
+const ME_Q=new URLSearchParams(location.search);
+let me,clients=[],posts=[],inbox=[],brands={},cid;
+
+async function boot(){
+  try{me=await api('api/me')}catch(e){$('#main').innerHTML=`<p class="empty">${esc(e.message)} — <a href="signin?to=/calendar/home.html">sign in</a>.</p>`;return}
+  const d=await api('api/docs?since=0');
+  for(const r of d.docs){if(!r.data)continue;const [col]=r.path.split('/');if(col==='clients')clients.push(r.data);if(col==='posts')posts.push(r.data);if(col==='inbox')inbox.push(r.data);if(col==='brand')brands[r.path.split('/')[1]]=r.data;if(col==='company'||col==='contracts'||col==='autos')(window.__cbDocs=window.__cbDocs||{})[r.path]=r.data}
+  clients.sort((a,b)=>String(a.client).localeCompare(b.client));
+  cid=me.designer?(ME_Q.get('client')||(clients[0]||{}).id):me.clientId;
+  if(me.designer){$('#pv').hidden=false;$('#pvSel').innerHTML=clients.map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc(c.client)}</option>`).join('');
+    $('#pvSel').onchange=e=>{const u=new URL(location);u.searchParams.set('client',e.target.value);u.searchParams.delete('accounts');location=u}}
+  $('#navCal').href='./#'+encodeURIComponent(cid||'');const qq=me.designer?'?client='+encodeURIComponent(cid):'';$('#navMake').href='make.html'+qq;$('#navBrand').href='brand.html'+qq;$('#navProd').href='products.html'+qq;$('#navEv').href='events.html'+qq;$('#navDoc').href='documents.html'+qq;$('#navMsg').href='messages.html'+qq;
+  const msg=ME_Q.get('accounts');
+  if(msg){const m={connected:'Connected! Your posts can now go straight to Instagram and Facebook.',cancelled:'No changes — the connection was cancelled.','no-pages':'Facebook didn’t share any Pages. Try again and tick your business Page (and its Instagram account) when Facebook asks.'}[msg]||('Something went wrong: '+msg.replace(/^error:/,''));toast(m);
+    const u=new URL(location);u.searchParams.delete('accounts');history.replaceState(0,'',u)}
+  render();
+}
+
+const foldOpen=(k,def)=>{try{const v=localStorage.getItem('cb-fold-'+k);return v==null?def:v==='1'}catch(e){return def}};
+async function render(){
+  const c=clients.find(x=>x.id===cid);
+  if(!c){$('#main').innerHTML='<p class="empty">No client found.</p>';return}
+  document.title=VIEW==='settings'?'Settings':VIEW==='files'?'Send files':'Dashboard';cbApplyHub(brands[cid],c);
+  const mine=posts.filter(p=>p.clientId===cid);const sent=inbox.filter(x=>x.clientId===cid).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  const due=p=>p.dueAt||p.date;
+  const review=mine.filter(p=>p.status==='For review');
+  const changes=mine.filter(p=>p.status==='Changes requested');
+  const upcoming=mine.filter(p=>['Approved','Scheduled'].includes(p.status)&&new Date(due(p))>Date.now()).sort((a,b)=>new Date(due(a))-new Date(due(b)));
+  const month=new Date();month.setDate(1);month.setHours(0,0,0,0);
+  const posted=mine.filter(p=>p.status==='Published'||Object.keys(p.published||{}).length).sort((a,b)=>new Date(due(b))-new Date(due(a)));
+  const postedMonth=posted.filter(p=>new Date(due(p))>=month);
+  let conn={available:false,meta:{connected:false}};try{conn=await api('api/connections/'+encodeURIComponent(cid))}catch(e){}
+  const m=conn.meta||{};
+  const reviewedAny=mine.some(p=>['Approved','Scheduled','Published','Changes requested'].includes(p.status));
+  const steps=[
+    {done:true,t:'Sign in',s:'You’re in. This dashboard is private to you and your designer.'},
+    ...(()=>{const D=window.__cbDocs||{},co=D['company/'+cid]||{},k=D['contracts/'+cid],dq=me.designer?'?client='+encodeURIComponent(cid):'',out=[];
+      out.push({done:!!(co.phone&&co.email),t:'Add your business phone and email',s:'We use them on your website, posts and materials.',btn:co.phone&&co.email?'':`<a class="btn rose" href="documents.html${dq}#co">Add them</a>`});
+      if(k&&(k.status==='sent'||k.status==='signed'))out.push({done:k.status==='signed',t:'Sign your service agreement',s:k.status==='signed'?'Signed — you can find it any time in Documents.':'Read it in Documents and sign when you’re ready.',btn:k.status==='signed'?'':`<a class="btn rose" href="documents.html${dq}#ag">Review and sign</a>`});
+      return out})(),
+    {done:!!m.connected,t:'Connect Instagram & Facebook',s:'So approved posts go out on time without anyone needing your password.',btn:m.connected?'':`<a class="btn rose" href="settings.html${me.designer?'?client='+encodeURIComponent(cid):''}#accounts">Connect</a>`},
+    {done:reviewedAny,t:'Review your first posts',s:'Approve them or leave a note — your designer gets it right away.',btn:reviewedAny?'':`<a class="btn" href="./#${encodeURIComponent(cid)}">Open calendar</a>`},
+    {done:!!c.autopost,t:'Automatic posting is on',s:c.autopost?'Approved posts publish themselves at their scheduled time.':'Your designer switches this on once your accounts are connected.'}
+  ];
+  const doneN=steps.filter(s=>s.done).length;
+  const thumb=p=>{const x=(p.media||[])[0];return x&&x.kind!=='video'?`<img src="${esc(img(x.url))}" alt="" loading="lazy">`:'<div class="ph"></div>'};
+  const item=(p,right)=>`<a class="post" href="./#${encodeURIComponent(cid)}">${thumb(p)}<div class="t"><b>${esc(p.title||'Untitled post')}</b><small>${esc((p.platforms||[]).map(k=>PN[k]||k).join(' · '))} — ${esc(when(due(p)))}</small></div>${right}</a>`;
+  const pic=m.ig&&m.ig.pic||m.page&&m.page.pic||'';
+  const CHEV='<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const Q=me.designer?'?client='+encodeURIComponent(cid):'';
+  const SC=[['./#'+encodeURIComponent(cid),'Content calendar','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],['make.html'+Q,'Make a post','<path d="M12 5v14M5 12h14"/>'],['files.html'+Q,'Send files','<path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>'],['brand.html'+Q,'Brand guide','<path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-1 2-2s-.7-1.5-.7-2.3c0-.9.8-1.7 1.7-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/>'],['products.html'+Q,'Products & services','<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'],['events.html'+Q,'Events','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 14h3v3H8z"/>']];
+  const top=(t,s)=>`<section class="hello"><div><h1>${esc(t)}</h1><p class="sub">${s}</p></div></section>`;
+  if(VIEW==='settings'){$('#main').innerHTML=top('Settings','Your connected accounts and the automations that run for you.')+`<div class="grid">
+    <section class="card s12" id="accounts"><h2>Your accounts</h2>
+      ${m.connected?`<div class="acct">${pic?`<img src="${esc(pic)}" alt="">`:''}<div class="t"><b>${m.ig?'@'+esc(m.ig.username)+' on Instagram':'No Instagram linked'}</b><br><span class="sub">Facebook Page: ${esc(m.page&&m.page.name)} · connected ${esc(new Date(m.at).toLocaleDateString())}</span></div>
+        <div class="row">${(m.pages||[]).length>1?`<label>Post as <select id="pg">${m.pages.map(p=>`<option value="${esc(p.id)}"${p.id===m.pageId?' selected':''}>${esc(p.name)}${p.ig?' · @'+esc(p.ig):''}</option>`).join('')}</select></label>`:''}
+        <button id="disc">Disconnect</button></div></div>`
+      :`<p style="margin-top:0">Connect your business Instagram and Facebook Page so approved posts can go out on schedule and you can see how they perform.</p>
+        ${conn.available?`<a class="btn rose" href="api/connect/meta/start?client=${encodeURIComponent(cid)}">Connect Instagram &amp; Facebook</a>`:`<button class="rose" disabled aria-describedby="soon">Connect Instagram &amp; Facebook</button><p id="soon" class="sub">Almost ready — your designer is finishing the connection setup.</p>`}
+        <p class="sub" style="font-size:14px">You’ll need an Instagram <b>Business or Creator</b> account linked to a Facebook Page.</p>`}
+      <div class="lock"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <div>You sign in on Facebook’s own page — your password never comes here, and your designer never sees it. Facebook gives this dashboard a key that can only post and read insights, stored locked on the server. Disconnect here any time, or remove the app under Business Integrations in your Facebook settings. <a href="/privacy.html">Privacy policy</a></div></div>
+    </section>
+    <section class="card s12" id="autos"><h2>Automations</h2><p class="sub" style="margin:-6px 0 12px;font-size:14px">Let the Studio take care of the routine. Everything it makes still comes to you and your designer as a draft first.</p>
+      ${(()=>{const A=(window.__cbDocs||{})['autos/'+cid]||{};return [['eventPosts','Posts for my events','When you add an event, draft posts are made for it: an announcement, a reminder the day before and a story on the day. Written only from what you entered.'],['reminders','Remind me about posts to approve','A message when posts have waited two days for your OK.'],['monthly','Monthly report','On the 1st, a summary of last month: what was posted and what got done.']].map(([k,t,s])=>`<label class="auto"><input type="checkbox" data-auto="${k}"${A[k]?' checked':''}><span class="sw" aria-hidden="true"></span><span class="t"><b>${t}</b><small>${s}</small></span></label>`).join('')})()}<p class="sub" id="autoMsg" aria-live="polite" style="font-size:13px;margin:6px 0 0"></p></section>
+  </div>`;}
+  else if(VIEW==='files'){$('#main').innerHTML=top('Send files','Photos, videos and new wording for upcoming posts go straight to your designer.')+`<div class="grid">
+    <section class="card s12" id="send"><h2>Send us files</h2>
+      <p style="margin-top:0">Share anything for upcoming posts — videos and footage, new product photos, or new wording. It goes straight to your designer.</p>
+      <label class="drop2" for="sf"><b>Choose photos or videos</b><span class="sub">Or drop them here. Big video files are fine.</span></label>
+      <input type="file" id="sf" multiple accept="image/*,video/*,.pdf,.heic,.mov" hidden>
+      <label for="sn" style="display:block;font-weight:600;margin:14px 0 6px">New wording or notes <span class="sub" style="font-weight:400">optional</span></label>
+      <textarea id="sn" rows="3" maxlength="5000" placeholder="e.g. New product name: Noche Habanera. Launch date Dec 12. Price $48."></textarea>
+      <div class="row" style="margin-top:10px"><button class="rose" id="sgo">Send</button><span class="sub" id="sst" role="status"></span></div>
+      <div id="sprog" class="list" style="margin-top:12px"></div>
+      ${sent.length?`<h2 style="margin-top:20px;font-size:16px">Sent recently</h2><div class="list">${sent.slice(0,6).map(x=>`<div class="post" style="padding:10px 14px"><div class="t"><b>${x.kind==='note'?'Wording':esc(x.name)}</b><small>${esc(new Date(x.at).toLocaleString())}${x.kind==='note'?' — '+esc(x.text.slice(0,90)):''}</small></div><span class="pill ok">Sent</span></div>`).join('')}</div>`:''}
+    </section>
+  </div>`;wireSend();}
+  else $('#main').innerHTML=`
+  <section class="hello">${c.avatar?`<img src="${esc(img(c.avatar))}" alt="">`:''}<div><h1>Hi, ${esc(c.client)}</h1><p class="sub">${review.length?`${review.length} post${review.length>1?'s are':' is'} waiting for your OK.`:'You’re all caught up.'}${upcoming[0]?` Next post goes out ${esc(left(due(upcoming[0])))}.`:''}</p></div></section>
+  <div class="grid">
+    <nav class="card s12 sc" aria-label="Shortcuts">${SC.map(([h,t,ic])=>`<a href="${esc(h)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg>${esc(t)}</a>`).join('')}</nav>
+    ${doneN<steps.length?`<details class="card s12 fold" data-fold="gs"${foldOpen("gs",true)?" open":""}><summary><h2 id="gs">Getting started <span class="cnt">${doneN} of ${steps.length} done</span></h2>${CHEV}</summary><div class="fb"><div class="bar" role="progressbar" aria-valuenow="${doneN}" aria-valuemin="0" aria-valuemax="${steps.length}" aria-label="Setup progress"><i style="width:${doneN/steps.length*100}%"></i></div>
+      <ol class="steps">${steps.map((s,i)=>`<li class="${s.done?'done':''}"><span class="n" aria-hidden="true">${s.done?'✓':i+1}</span><div class="t"><b>${esc(s.t)}${s.done?'<span class="visually-hidden"> (done)</span>':''}</b><small>${esc(s.s)}</small></div>${s.btn||''}</li>`).join('')}</ol>${doneN?`<button type="button" class="showdone" aria-expanded="false">Show finished steps (${doneN})</button>`:''}</div></details>`:''}
+    <section class="grp s12" aria-labelledby="yp"><h2 id="yp">Your posts</h2><div class="grid">
+    <div class="card tile s3"><b>${review.length}</b><span>To review</span></div>
+    <div class="card tile s3"><b>${changes.length}</b><span>Changes in progress</span></div>
+    <div class="card tile s3"><b>${upcoming.length}</b><span>Scheduled</span></div>
+    <div class="card tile s3"><b id="fol">${m.ig&&m.ig.followers!=null?Number(m.ig.followers).toLocaleString():postedMonth.length}</b><span>${m.ig&&m.ig.followers!=null?'Instagram followers':'Posted this month'}</span></div>
+    <section class="card s6"><h3>Needs your OK</h3><div class="list">${review.slice(0,4).map(p=>item(p,'<span class="pill">Review</span>')).join('')+(review.length>4?`<a class="more" href="./#${encodeURIComponent(cid)}">See all ${review.length} in the calendar</a>`:'')||'<p class="empty">Nothing waiting on you.</p>'}</div></section>
+    <section class="card s6"><h3>Coming up</h3><p class="sub" style="margin:-6px 0 12px;font-size:14px">Approved and on the way. Save the graphics any time if you’d rather post them yourself.</p><div class="list">${upcoming.slice(0,3).map(p=>`<div class="pw">${item(p,`<span class="pill ok">${esc(left(due(p)))}</span>`)}${cbSaveButtons(p)}</div>`).join('')||'<p class="empty">Nothing scheduled yet.</p>'}</div></section>
+    </div></section>
+
+    <details class="card s12 fold" data-fold="res"${foldOpen('res',false)?' open':''}><summary><h2>Results <span class="cnt">${posted.length} posted</span></h2>${CHEV}</summary><div class="fb grid">
+    <section class="card s6"><h3>Recently posted</h3><div class="list">${posted.slice(0,5).map(p=>item(p,'<span class="pill ok">Posted</span>')).join('')||'<p class="empty">Your posted work will show up here.</p>'}</div></section>
+    <section class="card s6" id="ins"><h3>Performance on Instagram</h3><div id="insb">${m.connected&&m.ig?'<p class="empty">Loading from Instagram…</p>':'<p class="empty">Connect Instagram to see likes and comments here.</p>'}</div></section>
+    </div></details>
+  </div>`;
+  {const sd=document.querySelector('.showdone');if(sd)sd.onclick=()=>{const o=sd.getAttribute('aria-expanded')!=='true';sd.setAttribute('aria-expanded',o);sd.closest('.fb').classList.toggle('alldone',o);sd.textContent=o?'Hide finished steps':`Show finished steps (${doneN})`}}
+  document.querySelectorAll('details[data-fold]').forEach(d=>d.ontoggle=()=>{try{localStorage.setItem('cb-fold-'+d.dataset.fold,d.open?'1':'0')}catch(e){}});
+  document.querySelectorAll('[data-auto]').forEach(x=>x.onchange=async()=>{const d={clientId:cid};document.querySelectorAll('[data-auto]').forEach(y=>d[y.dataset.auto]=y.checked);const m=$('#autoMsg');m.textContent='Saving…';try{const r=await fetch('api/docs/autos/'+cid,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d)});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Couldn’t save');(window.__cbDocs=window.__cbDocs||{})['autos/'+cid]=d;m.textContent='Saved'}catch(e){m.textContent=e.message;x.checked=!x.checked}});
+  const disc=$('#disc');if(disc)disc.onclick=async()=>{if(!(await cbConfirm('Disconnect Instagram & Facebook? Scheduled posts won’t go out automatically until you connect again.')))return;await api('api/connections/'+encodeURIComponent(cid)+'/meta',{method:'DELETE'});toast('Disconnected.');render()};
+  const pg=$('#pg');if(pg)pg.onchange=async e=>{await api('api/connections/'+encodeURIComponent(cid)+'/meta',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({pageId:e.target.value})});toast('Saved.');render()};
+  if(m.connected&&m.ig&&$('#insb'))api('api/stats/'+encodeURIComponent(cid)).then(r=>{const s=r.stats;if(!s){$('#insb').innerHTML='<p class="empty">No Instagram data yet.</p>';return}
+    if(s.account&&s.account.followers_count!=null)$('#fol').textContent=Number(s.account.followers_count).toLocaleString();
+    $('#insb').innerHTML=`<div class="ig">${s.media.map(x=>`<a href="${esc(x.permalink)}" target="_blank" rel="noopener" aria-label="${esc((x.caption||'Instagram post').slice(0,60))} — ${x.like_count||0} likes, ${x.comments_count||0} comments"><img src="${esc(x.thumbnail_url||x.media_url)}" alt="" loading="lazy"><span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg> ${x.like_count||0} &nbsp;<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M5 5h14v10H9l-4 4z"/></svg> ${x.comments_count||0}</span></a>`).join('')||'<p class="empty">No posts yet.</p>'}</div>`}).catch(e=>{$('#insb').innerHTML=`<p class="empty">Couldn’t load insights: ${esc(e.message)}</p>`});
+}
+cbSaveWire(id=>posts.find(x=>x.id===id));
+async function wireSend(){
+  const sf=$('#sf'),go=$('#sgo'),st=$('#sst'),pr=$('#sprog'),drop=document.querySelector('.drop2');let picked=[];
+  const show=()=>{pr.innerHTML=picked.map((f,i)=>`<div class="post" style="padding:10px 14px"><div class="t"><b>${esc(f.name)}</b><small>${(f.size/1048576).toFixed(1)} MB</small><div class="bar" style="margin:6px 0 0"><i id="pb${i}" style="width:0"></i></div></div></div>`).join('')};
+  sf.onchange=()=>{picked=[...sf.files];show()};
+  drop.ondragover=e=>{e.preventDefault()};drop.ondrop=e=>{e.preventDefault();picked=[...e.dataTransfer.files];show()};
+  const q=me.designer?'?client='+encodeURIComponent(cid):'';
+  const put=(url,f,i)=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('content-type',f.type||'application/octet-stream');x.upload.onprogress=e=>{const b=$('#pb'+i);if(b&&e.total)b.style.width=(e.loaded/e.total*100)+'%'};x.onload=()=>x.status<300?res(x.responseText):rej(new Error('Upload failed ('+x.status+')'));x.onerror=()=>rej(new Error('Upload failed'));x.send(f)});
+  const rec=async d=>{const id='in'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await api('api/docs/inbox/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({...d,clientId:cid})});inbox.push({...d,clientId:cid,at:new Date().toISOString()})};
+  go.onclick=async()=>{const note=$('#sn').value.trim();if(!picked.length&&!note){st.textContent='Pick a file or write a note first.';return}
+    go.disabled=true;let ok=0;
+    for(let i=0;i<picked.length;i++){const f=picked[i];st.textContent=`Sending ${i+1} of ${picked.length}…`;
+      try{let s=null;try{s=await api('api/drive/session'+q,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:f.name,type:f.type,size:f.size})})}catch(e){}
+        if(s&&s.upload){await put(s.upload,f,i);await rec({kind:'file',name:f.name,type:f.type,size:f.size,drive:'yes',text:note})}
+        else{if(f.size>25*1024*1024)throw new Error(f.name+' is over 25 MB — send it through a link in the note for now.');
+          const r=await fetch('api/upload'+(q?q+'&':'?')+'kind=upload&name='+encodeURIComponent(f.name),{method:'POST',headers:{'content-type':f.type||'application/octet-stream'},body:f});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Upload failed');
+          const u=await r.json();const b=$('#pb'+i);if(b)b.style.width='100%';await rec({kind:'file',name:f.name,type:f.type,size:f.size,url:u.url,text:note})}
+        ok++}catch(e){st.textContent=e.message;go.disabled=false;return}}
+    if(note&&!picked.length)await rec({kind:'note',text:note});
+    st.textContent=`Sent ✓ ${ok?ok+' file'+(ok>1?'s':''):''}${ok&&note?' and your note':note?'Your note':''} went to your designer.`;picked=[];sf.value='';$('#sn').value='';go.disabled=false;setTimeout(render,1500)};
+}
+boot();

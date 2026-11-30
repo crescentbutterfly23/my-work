@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Settings</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body data-view="settings">
+<header>
+  <img class="mk" alt="" hidden><b class="hubname"></b>
+  <nav aria-label="Main">
+    <a href="home.html" aria-current="page" id="navHome">Dashboard</a>
+    <a href="make.html" id="navMake">Make a post</a>
+    <a href="./" id="navCal">Content calendar</a>
+    <a href="brand.html" id="navBrand">Brand guide</a>
+    <a href="products.html" id="navProd">Products</a>
+    <a href="events.html" id="navEv">Events</a>
+    <a href="documents.html" id="navDoc">Documents</a>
+    <a href="messages.html" id="navMsg">Messages</a>
+    <a href="/cdn-cgi/access/logout">Sign out</a>
+  </nav>
+</header>
+<div class="preview" id="pv" hidden>
+  <span>You're previewing a client's dashboard. This is exactly what they see.</span>
+  <label>Client <select id="pvSel"></select></label>
+  <a href="../desk/clients.html" onclick="if(window.opener){window.close();return false}" style="margin-left:auto;font-weight:600">Close preview</a>
+</div>
+<main id="main"><p class="empty">Loading your settings…</p></main>
+
+<script src="save.js"></script><script src="hub.js"></script>
+<script src="dash.js"></script>
+<style>.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}</style>
+</body>
+</html>
