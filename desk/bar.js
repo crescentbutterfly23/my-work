@@ -37,18 +37,19 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     team: (p) => p.startsWith("/desk/team"),
     invoices: (p) => p.startsWith("/desk/invoices"),
     portfolio: (p) => /^\/(admin|project-edit)/.test(p),
-    type: (p) => p.includes("typography-tool"), mold: (p) => p.includes("mold-box-studio"), mockups: (p) => p.startsWith("/mockups"), video: (p) => p.startsWith("/desk/video"),
+    type: (p) => p.includes("typography-tool"), mold: (p) => p.includes("mold-box-studio"), mockups: (p) => p.startsWith("/mockups"), video: (p) => p.startsWith("/desk/video") || p.startsWith("/calendar/video"),
   };
   // Grouped like the work: clients, social, portfolio, tools.
+  // Grouped like the work; the longer groups fold into dropdowns (open by themselves on their own pages).
   const GROUPS = [
-    [["today", "Today", "/desk/"]],
-    [["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"]],
-    [["calendar", "Content calendar", "/calendar/"], ["templates", "Templates", "/desk/templates.html"], ["video", "Video", "/desk/video.html"]],
-    [["portfolio", "Portfolio", "/admin.html"], ["web", "Web builder", "/desk/builder.html"]],
-    [["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"]],
+    [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"]],
+    { k: "social", n: "Social", ic: "calendar", items: [["calendar", "Content calendar", "/calendar/"], ["templates", "Templates", "/desk/templates.html"], ["video", "Video", "/calendar/video.html"]] },
+    { k: "web", n: "Websites", ic: "web", items: [["portfolio", "Portfolio", "/admin.html"], ["web", "Web builder", "/desk/builder.html"]] },
+    { k: "studio", n: "Studio", ic: "brand", items: [["brand", "Brand kits", "/desk/brands.html"], ["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"]] },
+    { k: "tools", n: "Tools", ic: "tools", items: [["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"]] },
   ];
   const TABS = [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["calendar", "Social", "/calendar/"], ["portfolio", "Portfolio", "/admin.html"]];
-  const MORE = [["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["templates", "Templates", "/desk/templates.html"], ["video", "Video", "/desk/video.html"], ["web", "Web builder", "/desk/builder.html"],
+  const MORE = [["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["templates", "Templates", "/desk/templates.html"], ["video", "Video", "/calendar/video.html"], ["web", "Web builder", "/desk/builder.html"],
     ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"]];
   const socialOn = (p) => on.calendar(p) || on.templates(p) || on.video(p);
   const link = ([k, n, h], cls = "") => `<a class="${cls}" href="${h}" data-k="${k}" data-tip="${n}" aria-label="${n}"${on[k](P) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`;
@@ -62,6 +63,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
 #cb-side .home{display:flex;align-items:center;gap:10px;padding:4px 10px 14px}
 #cb-side .home img{width:30px;height:auto}#cb-side .home b{font:400 17px/1 "Archivo Black",Impact,sans-serif;letter-spacing:-.02em;text-transform:uppercase}
 #cb-side .cb-tools .cb-ti{display:none;gap:2px}#cb-side .cb-tools.open .cb-ti{display:grid}#cb-side .cb-chev{margin-left:auto;transition:transform .15s;flex:none}#cb-side .cb-tools.open .cb-chev{transform:rotate(90deg)}html.cb-nav:not(.cb-wide) #cb-side .cb-chev{display:none}html.cb-nav:not(.cb-wide) #cb-side .cb-tools.open .cb-tt{background:rgba(244,236,226,.08)}
+html.cb-wide #cb-side .cb-ti a{padding-left:22px}html.cb-wide #cb-side .cb-ti a svg{width:18px;height:18px}#cb-side .cb-tools{padding:2px 0}#cb-side .grp.cb-tools+.grp.cb-tools{border-top:0}
 #cb-side .grp{display:grid;gap:2px;padding:8px 0;border-top:1px solid rgba(244,236,226,.12)}#cb-side .grp:first-of-type{border-top:0}
 #cb-side a{display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%;gap:12px;padding:10px 12px;border-radius:10px;color:rgba(244,236,226,.78)}
 #cb-side a:hover,#cb-side a:focus-visible{background:rgba(244,236,226,.1);color:#fff;outline:none}
@@ -109,9 +111,11 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const st = document.createElement("style"); st.textContent = css;
   const side = document.createElement("nav"); side.id = "cb-side"; side.setAttribute("aria-label", "Studio");
   side.innerHTML = `<a class="home" href="/desk/" aria-label="Studio home"><img src="/assets/mark_embossed.png" alt=""><b>Studio</b></a>
-    ${GROUPS.map((g, i) => { if (i < GROUPS.length - 1) return `<div class="grp">${g.map((x) => link(x)).join("")}</div>`;
-      let open = false; try { open = localStorage.getItem("cb-side-tools") === "1"; } catch (e) {} if (g.some(([k]) => on[k](P))) open = true;
-      return `<div class="grp cb-tools${open ? " open" : ""}"><a href="#" role="button" class="cb-tt" data-tip="Tools" aria-label="Tools" aria-expanded="${open}">${IC.tools}<span>Tools</span><svg class="cb-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a><div class="cb-ti">${g.map((x) => link(x)).join("")}</div></div>`; }).join("")}
+    ${(() => { let h = "", plain = []; const flush = () => { if (plain.length) h += `<div class="grp">${plain.map((x) => link(x)).join("")}</div>`; plain = []; };
+      for (const g of GROUPS) { if (Array.isArray(g)) { plain.push(...g); continue; } flush();
+        let open = false; try { open = localStorage.getItem("cb-side-" + g.k) === "1"; } catch (e) {} if (g.items.some(([k]) => on[k](P))) open = true;
+        h += `<div class="grp cb-tools${open ? " open" : ""}" data-g="${g.k}"><a href="#" role="button" class="cb-tt" data-tip="${g.n}" aria-label="${g.n}" aria-expanded="${open}">${IC[g.ic]}<span>${g.n}</span><svg class="cb-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a><div class="cb-ti">${g.items.map((x) => link(x)).join("")}</div></div>`; }
+      flush(); return h; })()}
     <div class="foot"><div class="cb-st" hidden title="Storage"><span class="ring" aria-hidden="true"><svg viewBox="0 0 38 38"><circle class="tr" cx="19" cy="19" r="15"/><circle class="fl" cx="19" cy="19" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/></svg><em></em></span><div class="t"><span>Storage</span><b class="v"></b></div><div class="cb-sb"><i></i></div></div><a href="/" target="_blank" rel="noopener" data-tip="Public site" aria-label="Public site">${IC.site}<span>Public site</span></a><a href="/cdn-cgi/access/logout" data-tip="Sign out" aria-label="Sign out">${IC.out}<span>Sign out</span></a>
     <button class="tog" type="button" aria-label="Show page names" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Collapse</span></button></div>`;
   const tabs = document.createElement("nav"); tabs.id = "cb-tabs"; tabs.setAttribute("aria-label", "Studio");
@@ -135,7 +139,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const tog = side.querySelector(".tog");
   const setWide = (v) => { wide = v; document.documentElement.classList.toggle("cb-wide", v); tog.setAttribute("aria-expanded", String(v)); tog.setAttribute("aria-label", v ? "Collapse sidebar" : "Show page names"); try { localStorage.setItem("cb-side-wide", v ? "1" : "0"); } catch (e) {} };
   tog.onclick = () => setWide(!wide);
-  side.querySelectorAll(".cb-tt").forEach((t) => t.onclick = (e) => { e.preventDefault(); const g = t.closest(".cb-tools"), o = !g.classList.contains("open"); g.classList.toggle("open", o); t.setAttribute("aria-expanded", o); try { localStorage.setItem("cb-side-tools", o ? "1" : "0"); } catch (x) {} });
+  side.querySelectorAll(".cb-tt").forEach((t) => t.onclick = (e) => { e.preventDefault(); const g = t.closest(".cb-tools"), o = !g.classList.contains("open"); g.classList.toggle("open", o); t.setAttribute("aria-expanded", o); try { localStorage.setItem("cb-side-" + (g.dataset.g || "tools"), o ? "1" : "0"); } catch (x) {} });
   // notifications: new client messages on your tickets, new requests, feedback and website chats
   { const T0 = document.title.replace(/^\(\d+\)\s*/, ""); let seen; try { seen = new Set(JSON.parse(localStorage.getItem("cb-notif-seen") || "null") || []); } catch (e) { seen = new Set(); } const first = !localStorage.getItem("cb-notif-seen");
     const badge = (n) => { document.querySelectorAll('#cb-side a[data-k="messages"], #cb-sheet a[data-k="messages"]').forEach((a) => { let b = a.querySelector(".cb-badge"); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement("i"); b.className = "cb-badge"; a.append(b); } b.textContent = n > 99 ? "99+" : n; }); document.title = (n ? `(${n}) ` : "") + T0; };
