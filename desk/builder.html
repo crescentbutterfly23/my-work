@@ -190,7 +190,7 @@ dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px r
   <p class="note">The whole page as one HTML file: styles, brand fonts and phone layout included. Paste it into an HTML embed (Wix, Squarespace, WordPress) or upload it as its own page.</p>
   <textarea id="expT" readonly spellcheck="false"></textarea>
   <div class="acts"><button class="wbtn" value="cancel">Close</button><button class="wbtn" id="expDl" type="button">Download .html</button><button class="wbtn hot" id="expCp" type="button">Copy code</button></div></form></dialog>
-<script src="../calendar/shrink.js"></script><script src="qrcode.js"></script>
+<script src="../calendar/shrink.js"></script><script src="qrcode.js"></script><script src="../js/cb-grad.js"></script>
 <script>
 {
 const API = "../calendar/api/";
@@ -608,6 +608,7 @@ function panelStyles() {
     <div class="fl">Colour<div style="display:grid;gap:6px">${sw("color")}<div class="colr"><input type="color" data-col="color" value="${rgb2hex(own.color || curStyle("color"))}"><input data-hex="color" value="${esc(own.color || "")}" placeholder="#hex or empty"></div></div></div></div>` : ""}
   <div class="grp"><b>Box</b>
     <div class="fl">Background<div style="display:grid;gap:6px">${sw("background-color")}<div class="colr"><input type="color" data-col="background-color" value="${rgb2hex(own["background-color"] || curStyle("background-color"))}"><input data-hex="background-color" value="${esc(own["background-color"] || "")}" placeholder="#hex or empty"></div></div></div>
+    ${!img ? `<div class="acts"><button type="button" class="wbtn" id="bgGrad" aria-pressed="${/gradient\(/.test(own["background-image"] || "")}">${/gradient\(/.test(own["background-image"] || "") ? "Remove gradient" : "Gradient"}</button></div><div id="bgGradUi"></div>` : ""}
     ${!img ? `<div class="acts"><label class="wbtn">Background photo<input type="file" id="bgimg" accept="image/*" hidden></label>${own["background-image"] ? '<button type="button" class="wbtn" id="bgclr">Remove photo</button>' : ""}</div>` : ""}
     ${!img && bgUrl ? `<label class="fl">Photo fit<select data-s="background-size">${[["", "As designed"], ["cover", "Cover"], ["contain", "Contain"], ["auto", "Original size"]].map(([x, l]) => `<option${(own["background-size"] || "") === x ? " selected" : ""} value="${x}">${l}</option>`).join("")}</select></label>${focal("background-position", bgUrl)}` : ""}
     <div class="two">${num("padding-top", "Pad top")}${num("padding-bottom", "Pad bottom")}</div>
@@ -640,6 +641,10 @@ function panelStyles() {
   const rep = $("#rep"); if (rep) rep.onchange = async () => { const f = rep.files[0]; if (!f) return; try { const u = await upl(f); el.setAttribute("src", u); el.removeAttribute("srcset"); syncFromDom("Photo"); } catch (x) { $("#st").textContent = "Upload failed: " + x.message; } };
   const alt = $("#alt"); if (alt) alt.onchange = () => { el.setAttribute("alt", alt.value); syncFromDom("Alt"); };
   const bgi = $("#bgimg"); if (bgi) bgi.onchange = async () => { const f = bgi.files[0]; if (!f) return; try { const u = await upl(f); setStyle("background-image", `url("${u}")`); setStyle("background-size", "cover"); setStyle("background-position", "center"); panelStyles(); } catch (x) { $("#st").textContent = "Upload failed: " + x.message; } };
+  { const gb = $("#bgGrad"), gu = $("#bgGradUi"); if (gb) { const cols = [v.ink, v.accent, v.bg, v.soft, "#ffffff", "#000000"].filter(Boolean), has = /gradient\(/.test(own["background-image"] || "");
+      const show = (g) => cbGradUI(gu, g, cols, (n) => setStyle("background-image", cbGradCss(n)));
+      if (has) { const s = own["background-image"], st = [...s.matchAll(/(#[0-9a-f]{3,8}|rgba?\([^)]*\))\s+([\d.]+)%/gi)].map((m) => ({ c: m[1], p: +m[2] })), an = s.match(/(\d+)deg/); show(st.length >= 2 ? { type: /^radial/.test(s) ? "radial" : "linear", angle: an ? +an[1] : 180, stops: st } : cbGradDefault([v.bg, v.accent])); }
+      gb.onclick = () => { if (has) { setStyle("background-image", ""); panelStyles(); } else { const g = cbGradDefault([v.bg || "#ffffff", v.accent || "#000000"]); setStyle("background-image", cbGradCss(g)); panelStyles(); } }; } }
   const bgc = $("#bgclr"); if (bgc) bgc.onclick = () => { setStyle("background-image", ""); panelStyles(); };
   const href = $("#href"); if (href) href.onchange = () => { const h = href.value.trim(); if (/^(https?:|mailto:|tel:|#|\/)/.test(h) || !h) { link.setAttribute("href", h || "#"); syncFromDom("Link"); } };
   const bl = $("#blank"); if (bl) bl.onchange = () => { if (bl.checked) { link.target = "_blank"; link.rel = "noopener"; } else { link.removeAttribute("target"); link.removeAttribute("rel"); } syncFromDom("Link"); };

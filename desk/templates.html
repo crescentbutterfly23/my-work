@@ -39,7 +39,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 .chk{display:flex!important;grid-template-columns:none!important;gap:8px!important;align-items:center;font-weight:500!important}.chk input{width:18px;height:18px}
 .note{font-size:12.5px;color:var(--ink-2);font-weight:400}
 .stagewrap{background:var(--paper-2);border:3px solid var(--ink);padding:14px;display:grid;place-items:center;position:sticky;top:64px}
-.stage{position:relative;width:100%;max-width:560px;touch-action:none;user-select:none}
+.stage{position:relative;width:100%;max-width:560px;margin:0 auto;touch-action:none;user-select:none}
 .stage canvas{width:100%;display:block;box-shadow:0 8px 30px rgba(0,0,0,.18)}
 .vbar{display:flex;gap:0;margin:0 auto 12px;width:max-content;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);background:#fff}.vbar button{all:unset;cursor:pointer;padding:8px 14px;font:700 11.5px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.04em}.vbar button+button{border-left:2px solid var(--ink)}.vbar button[aria-pressed="true"]{background:var(--ink);color:#fff}.vbar button:focus-visible{outline:3px solid var(--crimson);outline-offset:2px}
 #bxs[hidden]{display:none}
@@ -50,6 +50,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 .lyi{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
 #pen{position:absolute;inset:0;z-index:6;cursor:crosshair;touch-action:none}#pen svg,#pts svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#pts{position:absolute;inset:0;z-index:5;pointer-events:none}#pts .a,#pts .hd{pointer-events:all;cursor:grab}
 .penbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:7;display:flex;gap:6px;align-items:center;background:var(--paper,#fff);border:2px solid var(--ink);padding:5px 8px;font:600 13px Inter,system-ui,sans-serif}
+.actbar{position:sticky;bottom:0;z-index:20;background:var(--paper,#f3ebe3);border-top:2px solid var(--ink);padding:12px 0 max(12px,env(safe-area-inset-bottom));margin-bottom:-12px}
 .bx .h{position:absolute;right:-8px;bottom:-8px;width:16px;height:16px;background:#fff;border:2px solid var(--crimson);cursor:nwse-resize}
 .sw{display:flex;gap:6px;flex-wrap:wrap}.sw button{width:28px;height:28px;border:2px solid var(--ink);cursor:pointer}
 .layers{display:grid;gap:6px}.layers button{text-align:left;background:var(--paper);border:2px solid var(--ink);padding:6px 8px;cursor:pointer;font-size:13px}.layers button[aria-current=true]{background:var(--blush)}
@@ -78,7 +79,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
   <div id="ed"></div>
 </div>
 <input type="file" id="bgf" accept="image/svg+xml,image/png,image/jpeg,image/webp" hidden />
-<script src="../calendar/templates.js"></script>
+<script src="../js/cb-grad.js"></script><script src="../calendar/templates.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -122,7 +123,9 @@ function paintList() {
     sel = T.boxes[0].id; dirty = true; paintList(); paintEd(); };
 }
 let view = "edit"; // edit: boxes and labels · preview: the finished post · empty: optional fields left blank (shows auto layout)
-function render() { const cv = $("#cv"); if (cv) cbRenderCustom(cv, { ...T, preview: 1, emptyOptional: view === "empty" ? 1 : 0 }, brand(), {}, {}, logoImg);
+function fitStage() { const sg = $("#stage"); if (!sg || !T) return; const avail = Math.max(320, innerHeight - 64 - 120); sg.style.width = `min(100%, 560px, ${Math.round(avail * (T.w || 1080) / (T.h || 1350))}px)`; }
+addEventListener("resize", () => { fitStage(); });
+function render() { const cv = $("#cv"), sg = $("#stage"); fitStage(); if (cv) cbRenderCustom(cv, { ...T, preview: 1, emptyOptional: view === "empty" ? 1 : 0 }, brand(), {}, {}, logoImg);
   const bx = $("#bxs"); if (bx) bx.hidden = view !== "edit";
   document.querySelectorAll("[data-view]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.view === view)));
   paintBoxes(); }
@@ -137,7 +140,7 @@ function paintEd() {
     <label>Size <select id="t-size">${SIZES.map(([v, n]) => `<option value="${v}"${v === T.w + "x" + T.h ? " selected" : ""}>${n}</option>`).join("")}</select></label>
     <label>Background design <span class="note">SVG keeps text editable; PNG/JPG work too</span></label>
     <div class="row"><button class="btn sm" id="t-bg">${T.bg ? "Replace" : "Import"} design</button>${T.bg ? `<button class="btn sm del" id="t-bgx">Remove</button>` : ""}</div>
-    <label>Background color <span class="note">Shows behind and around the design</span></label>
+    <label>Background color <span class="note">Shows behind and around the design</span> <button type="button" class="btn sm" id="t-fg" aria-pressed="${!!T.fillGrad}" style="margin-left:6px">${T.fillGrad ? "Solid colour" : "Gradient"}</button></label>${T.fillGrad ? '<div id="t-fgui"></div>' : ""}
     <div class="sw">${cs.map((h) => `<button style="background:${esc(h)}" data-fill="${esc(h)}" aria-label="Use ${esc(h)}"></button>`).join("")}<input type="color" id="t-fill" value="${esc(/^#[0-9a-f]{6}$/i.test(T.fill) ? T.fill : "#ffffff")}" aria-label="Custom background color" style="width:40px;height:30px;padding:0;border:2px solid var(--ink)" /></div>
     <label>Client photos sit <select id="t-layer"><option value="under"${T.photoLayer !== "over" ? " selected" : ""}>Behind the design (use a PNG/SVG with see-through spots)</option><option value="over"${T.photoLayer === "over" ? " selected" : ""}>On top of the design</option></select></label>
     <label class="chk"><input type="checkbox" id="t-on"${T.on === false ? "" : " checked"} /> Client can use this template</label>
@@ -150,14 +153,16 @@ function paintEd() {
    <div class="stagewrap"><div class="vbar" role="group" aria-label="View"><button type="button" data-view="edit">Edit</button><button type="button" data-view="preview">Preview</button><button type="button" data-view="empty">Preview with empty fields</button></div><div class="stage" id="stage"><canvas id="cv"></canvas><div id="bxs"></div></div></div>
    <div class="pane" id="props"></div>
   </div>
-  <div class="row" style="margin-top:18px;justify-content:flex-end;flex:none"><span class="st" id="st" style="flex:1"></span>
+  <div class="row actbar" style="margin-top:18px;justify-content:flex-end;flex:none"><span class="st" id="st" style="flex:1"></span>
    <button class="btn sm del" id="t-del" style="flex:none">Delete</button><a class="btn sm" style="flex:none" href="../calendar/make.html?client=${encodeURIComponent(cid)}" target="_blank" rel="noopener">See it as the client</a><button class="btn hot" id="t-save" style="flex:none">Save template</button></div>`;
   const mark = () => { dirty = true; $("#st").textContent = "Unsaved changes"; };
   $("#t-name").oninput = (e) => { T.name = e.target.value; mark(); };
   $("#t-desc").oninput = (e) => { T.desc = e.target.value; mark(); };
   $("#t-size").onchange = (e) => { const [w, h] = e.target.value.split("x").map(Number); T.w = w; T.h = h; mark(); render(); };
-  $("#t-fill").oninput = (e) => { T.fill = e.target.value; mark(); render(); };
-  ed.querySelectorAll("[data-fill]").forEach((x) => x.onclick = () => { T.fill = x.dataset.fill; mark(); render(); });
+  $("#t-fill").oninput = (e) => { T.fill = e.target.value; delete T.fillGrad; mark(); render(); };
+  $("#t-fg").onclick = () => { if (T.fillGrad) delete T.fillGrad; else T.fillGrad = cbGradDefault(cs); mark(); paintEd(); };
+  if ($("#t-fgui")) cbGradUI($("#t-fgui"), T.fillGrad, cs, (g) => { T.fillGrad = g; mark(); render(); });
+  ed.querySelectorAll("[data-fill]").forEach((x) => x.onclick = () => { T.fill = x.dataset.fill; if (T.fillGrad) { delete T.fillGrad; mark(); paintEd(); return; } mark(); render(); });
   $("#t-layer").onchange = (e) => { T.photoLayer = e.target.value; mark(); render(); };
   $("#t-on").onchange = (e) => { T.on = e.target.checked; mark(); };
   $("#t-auto").onchange = (e) => { T.autoLayout = e.target.checked; mark(); render(); };
@@ -277,7 +282,8 @@ function paintProps() {
      <div class="kv"><span>Case</span>${seg("case", [["none", "—", "As typed"], ["upper", "AG", "Uppercase"], ["lower", "ag", "Lowercase"], ["title", "Ag", "Title Case"]], cs2)}</div>
      <div class="kv"><span>Resizing</span>${seg("resize", [["width", I.aw, "Auto width: one line, shrinks to fit"], ["height", I.ah, "Auto height: wraps and grows down"], ["fixed", I.fx, "Fixed box: shrinks text to fit"]], b.resize || "fixed")}</div>
      <div class="kv"><span>Paragraph spacing</span><input type="number" data-p="para" min="0" max="400" value="${b.para || 0}" style="max-width:100px" aria-label="Paragraph spacing" /></div>
-     <div class="kv"><span>Colour</span><span class="hexin"><input type="color" data-p="color" value="${esc(/^#[0-9a-f]{6}$/i.test(b.color) ? b.color : "#000000")}" aria-label="Pick colour" /><input type="text" data-p="hex" value="${esc(b.color || "#000000")}" maxlength="7" aria-label="Hex colour" /></span></div>
+     <div class="kv"><span>Colour type</span><span class="seg" role="group" aria-label="Colour type" style="min-width:170px"><button type="button" data-cm="solid" aria-pressed="${!b.colorGrad}" style="padding:0 10px">Solid</button><button type="button" data-cm="grad" aria-pressed="${!!b.colorGrad}" style="padding:0 10px">Gradient</button></span></div>${b.colorGrad ? '<div id="cgui"></div>' : ""}
+     <div class="kv"${b.colorGrad ? " hidden" : ""}><span>Colour</span><span class="hexin"><input type="color" data-p="color" value="${esc(/^#[0-9a-f]{6}$/i.test(b.color) ? b.color : "#000000")}" aria-label="Pick colour" /><input type="text" data-p="hex" value="${esc(b.color || "#000000")}" maxlength="7" aria-label="Hex colour" /></span></div>
      ${cs.length ? `<div class="sw" aria-label="Brand colours">${cs.map((h) => `<button style="background:${esc(h)}" data-col="${esc(h)}" aria-label="Use ${esc(h)}" title="${esc(h)}"></button>`).join("")}</div>` : ""}
      <div class="kv"><span>Opacity</span><input type="range" data-p="opacity" min="0.1" max="1" step="0.05" value="${b.opacity != null ? b.opacity : 1}" aria-label="Opacity" style="max-width:150px" /></div>
     </div>
@@ -290,7 +296,7 @@ function paintProps() {
      ${b.shape === "rect" ? `<div class="kv"><span>Corner radius</span><input type="range" data-p="r" min="0" max="1" step="0.01" value="${b.r || 0}" aria-label="Corner radius" style="max-width:150px" /></div>` : ""}
      ${b.shape === "polygon" || b.shape === "star" ? `<div class="kv"><span>${b.shape === "star" ? "Points" : "Sides"}</span><input type="number" data-p="sides" min="3" max="24" value="${b.sides || (b.shape === "star" ? 5 : 6)}" style="max-width:90px" aria-label="Sides" /></div>` : ""}
      ${b.shape === "star" ? `<div class="kv"><span>Inner size</span><input type="range" data-p="inner" min="0.1" max="0.95" step="0.01" value="${b.inner || .45}" aria-label="Inner size" style="max-width:150px" /></div>` : ""}
-     ${b.shape !== "line" && !(b.shape === "path" && !b.closed) ? `<div class="kv"><span>Fill</span><span class="hexin"><input type="color" data-p="fillc" value="${esc(/^#[0-9a-f]{6}$/i.test(b.fill) ? b.fill : "#ffffff")}" aria-label="Fill colour" /><input type="text" data-p="fill" value="${esc(b.fill || "none")}" aria-label="Fill colour code" /></span></div>${cs.length ? `<div class="sw" aria-label="Brand colours for fill">${cs.map((h) => `<button style="background:${esc(h)}" data-fillcol="${esc(h)}" aria-label="Fill ${esc(h)}" title="${esc(h)}"></button>`).join("")}<button data-fillcol="none" aria-label="No fill" title="No fill" style="background:linear-gradient(135deg,#fff 45%,#ba132f 46%,#ba132f 54%,#fff 55%)"></button></div>` : ""}` : ""}
+     ${b.shape !== "line" && !(b.shape === "path" && !b.closed) ? `<div class="kv"><span>Fill type</span><span class="seg" role="group" aria-label="Fill type" style="min-width:170px"><button type="button" data-fm="solid" aria-pressed="${!b.fillGrad}" style="padding:0 10px">Solid</button><button type="button" data-fm="grad" aria-pressed="${!!b.fillGrad}" style="padding:0 10px">Gradient</button></span></div>${b.fillGrad ? '<div id="fgui"></div>' : ""}<div class="kv"${b.fillGrad ? " hidden" : ""}><span>Fill</span><span class="hexin"><input type="color" data-p="fillc" value="${esc(/^#[0-9a-f]{6}$/i.test(b.fill) ? b.fill : "#ffffff")}" aria-label="Fill colour" /><input type="text" data-p="fill" value="${esc(b.fill || "none")}" aria-label="Fill colour code" /></span></div>${cs.length ? `<div class="sw" aria-label="Brand colours for fill">${cs.map((h) => `<button style="background:${esc(h)}" data-fillcol="${esc(h)}" aria-label="Fill ${esc(h)}" title="${esc(h)}"></button>`).join("")}<button data-fillcol="none" aria-label="No fill" title="No fill" style="background:linear-gradient(135deg,#fff 45%,#ba132f 46%,#ba132f 54%,#fff 55%)"></button></div>` : ""}` : ""}
      <div class="kv"><span>Outline</span><span class="hexin"><input type="color" data-p="strokec" value="${esc(/^#[0-9a-f]{6}$/i.test(b.stroke) ? b.stroke : "#000000")}" aria-label="Outline colour" /><input type="text" data-p="stroke" value="${esc(b.stroke || "none")}" aria-label="Outline colour code" /></span></div>
      ${cs.length ? `<div class="sw" aria-label="Brand colours for outline">${cs.map((h) => `<button style="background:${esc(h)}" data-strokecol="${esc(h)}" aria-label="Outline ${esc(h)}" title="${esc(h)}"></button>`).join("")}</div>` : ""}
      <div class="kv"><span>Outline width</span><input type="number" data-p="sw" min="0" max="200" value="${b.sw || 0}" style="max-width:90px" aria-label="Outline width" /></div>
@@ -325,8 +331,12 @@ function paintProps() {
     P.querySelectorAll("[data-fillcol]").forEach((x) => x.onclick = () => { sh("fill", x.dataset.fillcol); paintProps(); });
     P.querySelectorAll("[data-strokecol]").forEach((x) => x.onclick = () => { sh("stroke", x.dataset.strokecol); if (!b.sw) b.sw = 6; paintProps(); });
     P.querySelectorAll("[data-ord]").forEach((x) => x.onclick = () => { const i = T.boxes.indexOf(b), j = x.dataset.ord === "up" ? i + 1 : i - 1; if (j < 0 || j >= T.boxes.length) return; [T.boxes[i], T.boxes[j]] = [T.boxes[j], T.boxes[i]]; dirty = true; render(); paintBoxes(); });
+    P.querySelectorAll("[data-fm]").forEach((x) => x.onclick = () => { if (x.dataset.fm === "grad") b.fillGrad = b.fillGrad || cbGradDefault(cs); else delete b.fillGrad; dirty = true; render(); paintProps(); });
+    const fg = P.querySelector("#fgui"); if (fg) cbGradUI(fg, b.fillGrad, cs, (g) => { b.fillGrad = g; dirty = true; $("#st").textContent = "Unsaved changes"; render(); });
     const ep = P.querySelector("#editPts"); if (ep) ep.onclick = () => { editPoints($("#pts") ? null : b); paintProps(); };
   }
+  P.querySelectorAll("[data-cm]").forEach((x) => x.onclick = () => { if (x.dataset.cm === "grad") b.colorGrad = b.colorGrad || cbGradDefault(cs); else delete b.colorGrad; dirty = true; render(); paintProps(); });
+  { const cg = P.querySelector("#cgui"); if (cg) cbGradUI(cg, b.colorGrad, cs, (g) => { b.colorGrad = g; dirty = true; $("#st").textContent = "Unsaved changes"; render(); }); }
   P.querySelectorAll("[data-col]").forEach((x) => x.onclick = () => { set("color", x.dataset.col); render(); paintProps(); });
   P.querySelectorAll("[data-seg]").forEach((x) => x.onclick = () => { set(x.dataset.seg, x.dataset.seg === "italic" ? !!x.dataset.v : x.dataset.v); if (x.dataset.seg === "case") delete b.upper; render(); paintProps(); });
   $("#rm").onclick = () => { T.boxes = T.boxes.filter((q) => q !== b); sel = null; dirty = true; render(); paintProps(); };

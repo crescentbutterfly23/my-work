@@ -78,7 +78,7 @@
   window.cbRenderCustom = (canvas, t, brand, F, photos, logoImg) => {
     const W2 = t.w || 1080, H2 = t.h || 1350; canvas.width = W2; canvas.height = H2;
     const c = canvas.getContext('2d'), { head, body } = fontsOf(brand); F = F || {}; photos = photos || {};
-    c.fillStyle = t.fill || '#ffffff'; c.fillRect(0, 0, W2, H2);
+    c.fillStyle = t.fillGrad ? gradOn(c, t.fillGrad, 0, 0, W2, H2) : t.fill || '#ffffff'; c.fillRect(0, 0, W2, H2);
     const px = b => [b.x * W2, b.y * H2, b.w * W2, b.h * H2];
     // what the client left empty: text with nothing typed, photo spots with no photo
     // (t.emptyOptional previews that state in the editor: optional fields left blank)
@@ -99,12 +99,17 @@
       let v = valOf(b);
       if (!v) continue;
       const fam = b.font === 'head' ? head : b.font === 'body' ? body : (b.font || body);
-      c.fillStyle = b.color || '#000'; c.globalAlpha = b.opacity != null ? b.opacity : 1;
+      c.fillStyle = b.colorGrad ? gradOn(c, b.colorGrad, x, y, w, h) : b.color || '#000'; c.globalAlpha = b.opacity != null ? b.opacity : 1;
       textBox(c, v, { ...b, weight: b.weight || (b.font === 'head' ? 700 : 400) }, fam, x, y, w, h); c.globalAlpha = 1;
     }
     return canvas;
   };
   window.cbFit = fit;
+  // gradients from brand colours: {type, angle, stops:[{c,p}]}, angle as in CSS (180 = top to bottom)
+  function gradOn(c, g, x, y, w, h) { const S = [...(g.stops || [])].sort((a, b) => a.p - b.p); if (!S.length) return '#000'; let gr;
+    if (g.type === 'radial') gr = c.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, Math.hypot(w, h) / 2);
+    else { const a = ((g.angle ?? 180) - 90) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), L = Math.abs(w * dx) + Math.abs(h * dy), cx = x + w / 2, cy = y + h / 2; gr = c.createLinearGradient(cx - dx * L / 2, cy - dy * L / 2, cx + dx * L / 2, cy + dy * L / 2); }
+    S.forEach((s) => gr.addColorStop(Math.min(1, Math.max(0, s.p / 100)), s.c)); return gr; }
   /* Shapes drawn in the design: rectangle, ellipse, polygon, star, line, or a pen path.
      A pen path's points are 0–1 of its box: {x,y} with optional curve handles {ix,iy} (in) and {ox,oy} (out). */
   window.cbShapePath = (b, x, y, w, h) => {
@@ -122,7 +127,7 @@
   window.cbDrawShape = (c, b, x, y, w, h) => {
     const p = cbShapePath(b, x, y, w, h), open = b.shape === 'line' || (b.shape === 'path' && !b.closed);
     c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1;
-    if (!open && b.fill && b.fill !== 'none') { c.fillStyle = b.fill; c.fill(p); }
+    if (!open && b.fillGrad) { c.fillStyle = gradOn(c, b.fillGrad, x, y, w, h); c.fill(p); } else if (!open && b.fill && b.fill !== 'none') { c.fillStyle = b.fill; c.fill(p); }
     if (b.stroke && b.stroke !== 'none' && (b.sw || 0) > 0) { c.strokeStyle = b.stroke; c.lineWidth = b.sw; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(p); }
     c.restore();
   };
