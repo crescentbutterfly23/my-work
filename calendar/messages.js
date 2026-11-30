@@ -53,7 +53,7 @@
       const btn = form.querySelector('.mt-send'); btn.disabled = true; st.textContent = files.length ? 'Uploading…' : '';
       try {
         const up = [];
-        for (const f of files) { if (f.size > 25 * 1024 * 1024) throw new Error(f.name + ' is over 25 MB.'); const r = await call('upload?kind=upload&name=' + encodeURIComponent(f.name) + (side === 'designer' ? '&client=' + encodeURIComponent(clientId) : ''), { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f }); up.push({ name: f.name, url: r.url, type: f.type || '' }); }
+        for (const f of files) { if (f.size > 25 * 1024 * 1024) throw new Error(f.name + ' is over 25 MB.'); const q = 'kind=upload' + (side === 'designer' ? '&client=' + encodeURIComponent(clientId) : ''); const r = window.cbUploadPhoto ? await cbUploadPhoto(opts.api, f, q) : await call('upload?' + q + '&name=' + encodeURIComponent(f.name), { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f }); up.push({ name: f.name, url: r.url, type: f.type || '' }); }
         const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), m = { clientId, from: side, text, files: up, at: new Date().toISOString(), channel: 'web' };
         await call('docs/msgs/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(m) });
         msgs.push({ id, ...m }); ta.value = ''; grow(); files = []; fl.innerHTML = ''; st.textContent = ''; paint(); list.scrollTop = list.scrollHeight;

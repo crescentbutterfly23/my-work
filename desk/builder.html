@@ -154,6 +154,7 @@ dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px r
   <p class="note">The whole page as one HTML file: styles, brand fonts and phone layout included. Paste it into an HTML embed (Wix, Squarespace, WordPress) or upload it as its own page.</p>
   <textarea id="expT" readonly spellcheck="false"></textarea>
   <div class="acts"><button class="wbtn" value="cancel">Close</button><button class="wbtn" id="expDl" type="button">Download .html</button><button class="wbtn hot" id="expCp" type="button">Copy code</button></div></form></dialog>
+<script src="../calendar/shrink.js"></script>
 <script>
 {
 const API = "../calendar/api/";
@@ -391,7 +392,7 @@ function panelStyles() {
   $$("[data-hex]", P).forEach((x) => x.onchange = () => { const h = x.value.trim(); if (!h || /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h)) setStyle(x.dataset.hex, h); });
   const hide = $("#hide"); if (hide) hide.onchange = () => setStyle("display", hide.checked ? "none" : "");
   const rs = $("#reset"); if (rs) rs.onclick = () => { snap(); delete stylesFor(sel)[dev]; cdoc().getElementById("ov").textContent = overridesCss(site); dirty("Reset"); panelStyles(); };
-  const upl = async (file) => { $("#st").textContent = "Uploading photo…"; const r = await api("upload?name=" + encodeURIComponent(file.name) + "&kind=site", { method: "POST", headers: { "content-type": file.type || "image/jpeg" }, body: file }); return absUrl(r.url); };
+  const upl = async (file) => { $("#st").textContent = "Uploading photo…"; const r = await cbUploadPhoto(API, file, "kind=site" + (site.clientId ? "&client=" + encodeURIComponent(site.clientId) : "")); return absUrl(r.url); };
   const rep = $("#rep"); if (rep) rep.onchange = async () => { const f = rep.files[0]; if (!f) return; try { const u = await upl(f); el.setAttribute("src", u); el.removeAttribute("srcset"); syncFromDom("Photo"); } catch (x) { $("#st").textContent = "Upload failed: " + x.message; } };
   const alt = $("#alt"); if (alt) alt.onchange = () => { el.setAttribute("alt", alt.value); syncFromDom("Alt"); };
   const bgi = $("#bgimg"); if (bgi) bgi.onchange = async () => { const f = bgi.files[0]; if (!f) return; try { const u = await upl(f); setStyle("background-image", `url("${u}")`); setStyle("background-size", "cover"); setStyle("background-position", "center"); panelStyles(); } catch (x) { $("#st").textContent = "Upload failed: " + x.message; } };

@@ -148,6 +148,7 @@ async function servePub(req, env, rest) {
 }
 // Uploads live in the database itself (no separate storage service needed),
 // split into parts because one database row holds at most 2 MB.
+const DRIVE_SUB = (k) => k === 'made' ? 'Made with templates' : k === 'product' ? 'Products' : 'Uploads';
 const PART = 1900000, MAX_UPLOAD = 50 * 1024 * 1024;
 async function putMedia(env, key, type, buf) {
   const bytes = new Uint8Array(buf), stmts = [];
@@ -518,6 +519,14 @@ export default {
         const b = await req.json(); try { return json(await driveSession(env, cid, 'Uploads', String(b.name || 'file'), String(b.type || 'application/octet-stream'), Number(b.size) || 0, req.headers.get('origin') || env.PUBLIC_ORIGIN)); } catch (e) { return err(503, String(e.message || e)); }
       }
       if (path === '/api/drive/callback') return driveCallback(env, me, url);
+      if (path === '/api/drive/original' && req.method === 'POST') { // full-size original of a photo that was stored smaller: straight to Drive, not kept here
+        if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
+        const forClient = me.designer ? url.searchParams.get('client') : me.clientId; if (!forClient) return json({ ok: false });
+        const buf = await req.arrayBuffer(); if (buf.byteLength > MAX_UPLOAD) return err(413, 'Too big');
+        const p = driveBackup(env, forClient, DRIVE_SUB(url.searchParams.get('kind')), decodeURIComponent(url.searchParams.get('name') || 'photo'), req.headers.get('content-type') || 'application/octet-stream', buf).catch(() => {});
+        if (ctx) ctx.waitUntil(p); else await p;
+        return json({ ok: true });
+      }
       if (path === '/api/upload' && req.method === 'POST') {
         if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
         const type = req.headers.get('content-type') || 'application/octet-stream';
@@ -529,7 +538,7 @@ export default {
         await putMedia(env, key, type, buf);
         // Client uploads and template-made graphics are also backed up to the studio's Google Drive.
         const forClient = me.designer ? url.searchParams.get('client') : me.clientId;
-        if (forClient && ctx) ctx.waitUntil(driveBackup(env, forClient, url.searchParams.get('kind') === 'made' ? 'Made with templates' : 'Uploads', decodeURIComponent(url.searchParams.get('name') || key), type, buf).catch(e => console.log('drive backup failed', e.message)));
+        if (forClient && ctx && !url.searchParams.get('nodrive')) ctx.waitUntil(driveBackup(env, forClient, DRIVE_SUB(url.searchParams.get('kind')), decodeURIComponent(url.searchParams.get('name') || key), type, buf).catch(e => console.log('drive backup failed', e.message)));
         return json({ id: key, url: '/calendar/m/' + key, contentType: type });
       }
       if (path === '/api/connect/meta/start') return metaStart(env, me, url);

@@ -43,7 +43,7 @@ window.cbCloudStore = function (meFirst) {
       async delete() { await ready; await api('api/docs/' + p, { method: 'DELETE' }); delete docs[p]; notify(new Set([p.split('/')[0]])); }
     })
   };
-  const assets = { async upload(f) { return api('api/upload', { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f }); } };
+  const assets = { async upload(f) { if (window.cbShrink) f = (await cbShrink(f)).file; return api('api/upload', { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f }); } };
   const user = { isOwner: async () => (await ready, me.designer), id: async () => (await ready, me.email), name: async () => (await ready, me.email.split('@')[0]), profiles: async () => ({}) };
   const mcp = {
     async callTool(_server, tool, args) { const r = await api('api/buffer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tool, args }) }); return { payload: r.payload }; },

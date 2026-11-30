@@ -92,7 +92,7 @@
         box.querySelector('input').onchange = async (e) => {
           const fs = [...e.target.files]; for (const [n, file] of fs.entries()) {
             msg.textContent = `Uploading ${n + 1} of ${fs.length}…`;
-            try { const r = await api('upload?name=' + encodeURIComponent(file.name) + '&kind=product', { method: 'POST', headers: { 'content-type': file.type || 'image/jpeg' }, body: file }); photos.push({ url: r.url, name: file.name }); } catch (x) { msg.textContent = 'Couldn’t upload ' + file.name + ': ' + x.message; continue; }
+            try { const q = 'kind=product' + (o.side === 'designer' ? '&client=' + encodeURIComponent(o.clientId) : ''); const r = window.cbUploadPhoto ? await cbUploadPhoto(o.api, file, q) : await api('upload?' + q + '&name=' + encodeURIComponent(file.name), { method: 'POST', headers: { 'content-type': file.type || 'image/jpeg' }, body: file }); photos.push({ url: r.url, name: file.name }); } catch (x) { msg.textContent = 'Couldn’t upload ' + file.name + ': ' + x.message; continue; }
           }
           msg.textContent = ''; paintPh();
         };

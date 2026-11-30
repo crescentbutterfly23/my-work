@@ -57,7 +57,7 @@ textarea{min-height:96px;resize:vertical}
 <div class="preview" id="pv" hidden>Previewing the template builder as this client sees it. Anything you post here is marked as made by the client.</div>
 <main id="main"><p class="sub">Loading…</p></main>
 
-<script src="templates.js"></script><script src="hub.js"></script>
+<script src="templates.js"></script><script src="hub.js"></script><script src="shrink.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -120,7 +120,7 @@ function pick(t){
   document.querySelectorAll('[data-ph]').forEach(ph=>ph.onchange=async()=>{const f=ph.files[0],k=ph.dataset.ph;if(!f)return;if(f.size>25*1024*1024){say('That photo is over 25 MB.',1);return}
     const im=await loadImg(URL.createObjectURL(f));photos[k]=im;document.querySelector(`[data-phn="${k}"]`).textContent=f.name;document.querySelector(`[data-phv="${k}"]`).innerHTML=`<img src="${im.src}" alt="">`;draw();
     // back it up right away (copied to the studio's Google Drive)
-    fetch('api/upload?kind=upload&name='+encodeURIComponent(f.name)+(me.designer?'&client='+encodeURIComponent(cid):''),{method:'POST',headers:{'content-type':f.type},body:f}).catch(()=>{})});
+    (window.cbUploadPhoto?cbUploadPhoto('api/',f,'kind=upload'+(me.designer?'&client='+encodeURIComponent(cid):'')):fetch('api/upload?kind=upload&name='+encodeURIComponent(f.name)+(me.designer?'&client='+encodeURIComponent(cid):''),{method:'POST',headers:{'content-type':f.type},body:f})).catch(()=>{})});
   $('#dl').onclick=()=>{draw(1);$('#cv').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=slug()+'.jpg';a.click()},'image/jpeg',.92)};
   const go=(status,now)=>submit(status,now);
   const s=$('#sched');if(s)s.onclick=()=>go('Approved');const n=$('#now');if(n)n.onclick=()=>go('Approved',1);$('#rev').onclick=()=>go('For review');

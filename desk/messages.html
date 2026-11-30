@@ -31,7 +31,7 @@
   <div class="board" id="board"><div class="people" id="people"><p class="note" style="padding:14px">Loading…</p></div>
     <div class="thread"><div class="th-h"><div style="display:flex;gap:10px;align-items:center"><button class="btn sm back" id="back">All</button><h2 id="who">Pick a client</h2></div><span id="tlink"></span></div><div id="t"></div></div></div>
 </div>
-<script src="../calendar/messages.js"></script>
+<script src="../calendar/shrink.js"></script><script src="../calendar/messages.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
