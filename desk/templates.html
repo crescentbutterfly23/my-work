@@ -75,7 +75,8 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
   <div class="top"><div><h1>Templates</h1><p>Make the templates your clients fill in. Design the background anywhere — Figma, Illustrator, Canva — export it as SVG, PNG or JPG, and set what they’re allowed to change.</p></div></div>
   <div class="bar"><label for="cl" class="st">Client</label><select id="cl"></select><button class="btn sm" id="libBtn">Import client package</button><input type="file" id="pkgf" multiple accept=".json,application/json" hidden /><span class="note" id="cnote"></span></div>
   <div class="pane" id="lib" hidden style="margin-bottom:18px"></div>
-  <div class="tlist" id="tl"></div>
+  <div class="seg" role="tablist" aria-label="Template kind" style="width:max-content;margin-bottom:12px"><button type="button" role="tab" data-kind="img" aria-pressed="true" style="padding:0 14px">Graphics</button><button type="button" role="tab" data-kind="vid" aria-pressed="false" style="padding:0 14px">Videos</button></div>
+  <div class="tlist" id="tl"></div><div class="tlist" id="vl" hidden></div>
   <div id="ed"></div>
 </div>
 <input type="file" id="bgf" accept="image/svg+xml,image/png,image/jpeg,image/webp" hidden />
@@ -87,14 +88,14 @@ const API = "../calendar/api/";
 const api = async (p, o) => { const r = await fetch(API + p, o); if (!r.ok) { let m = ""; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || "Error " + r.status); } return r.json(); };
 const loadImg = (src) => new Promise((r) => { if (!src) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 const SIZES = [["1080x1350", "Portrait post · 1080×1350"], ["1080x1080", "Square post · 1080×1080"], ["1080x1920", "Story / reel cover · 1080×1920"], ["1200x630", "Facebook / LinkedIn link · 1200×630"]];
-let cinfos = {}, LIB = null;
+let cinfos = {}, LIB = null, vprojs = {};
 let clients = {}, brands = {}, tmpls = {}, cid = "", T = null, sel = null, logoImg = null, dirty = false;
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 async function load() {
   const { docs } = await api("docs?since=0");
   for (const d of docs) { if (!d.data) continue; const [col, id] = d.path.split("/");
-    if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "tmpl") tmpls[id] = d.data; if (col === "cinfo") cinfos[id] = d.data; }
+    if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "tmpl") tmpls[id] = d.data; if (col === "cinfo") cinfos[id] = d.data; if (col === "vproj") vprojs[id] = d.data; }
   const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
   cid = new URLSearchParams(location.search).get("client") || ids[0] || "";
   $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
@@ -110,7 +111,13 @@ async function openClient() {
   paintList(); const first = Object.values(tmpls).find((t) => t.clientId === cid); if (!T) T = first ? clone(first) : null; paintEd();
 }
 const clone = (t) => { const c = JSON.parse(JSON.stringify({ ...t, bgImg: undefined })); c.bgImg = t.bgImg; (c.boxes || []).forEach((b, i) => { const s = (t.boxes || [])[i]; if (s && s.sampleImg) Object.defineProperty(b, 'sampleImg', { value: s.sampleImg, writable: true, enumerable: false, configurable: true }); }); return c; };
-function paintList() {
+function paintVids() {
+  const mine = Object.values(vprojs).filter((p) => p.clientId === cid && p.template).sort((a, b) => String(b.at).localeCompare(String(a.at))), dur = (p) => p.clips.reduce((a, c) => a + (c.kind === "image" ? c.dur : c.out - c.in), 0);
+  $("#vl").innerHTML = mine.map((p) => `<a class="tc" href="../calendar/video.html?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(p.id)}"><div style="aspect-ratio:${p.w}/${p.h};background:#14100f;display:grid;place-items:center;color:#fff;font:700 12px 'Space Mono'">${Math.round(dur(p))} s</div><b>${esc(p.name || "Untitled video")}</b><small>${p.layers.filter((l) => l.edit).length} texts · ${p.clips.filter((c) => c.slot).length} clips to fill</small></a>`).join("")
+    + `<a class="tc new" href="../calendar/video.html?client=${encodeURIComponent(cid)}&new=template">+ New video template</a>`;
+}
+document.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { const v = b.dataset.kind === "vid"; document.querySelectorAll("[data-kind]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); $("#tl").hidden = v; $("#ed").hidden = v; $("#vl").hidden = !v; if (v) paintVids(); });
+function paintList() { if (!$("#vl").hidden) paintVids();
   const mine = Object.values(tmpls).filter((t) => t.clientId === cid);
   $("#tl").innerHTML = mine.map((t) => `<button class="tc" data-id="${esc(t.id)}" aria-current="${T && T.id === t.id}"><canvas></canvas><b>${esc(t.name || "Untitled")}</b><small>${t.on === false ? "Hidden from client" : "Client can use"}</small></button>`).join("") + `<button class="tc new" id="newT">+ New template</button>`;
   $("#tl").querySelectorAll(".tc[data-id]").forEach((b) => { const t = tmpls[b.dataset.id]; cbRenderCustom(b.querySelector("canvas"), { ...t, preview: 1 }, brand(), {}, {}, logoImg);
