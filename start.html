@@ -176,11 +176,9 @@ async function next() {
       msg.textContent = "I need a name and a working email to reply.";
       return;
     }
-    // Static host (GitHub Pages) — no backend of our own, so the brief is
-    // POSTed to Formspree, which forwards it to the studio inbox by email.
-    // Create a free form at https://formspree.io, then replace the ID below
-    // (the part after "/f/") with your own form's ID.
-    const FORMSPREE_ID = "mgogkale";
+    // Briefs go to the studio's own server and show up in the Studio (Today page).
+    // On the GitHub Pages copy of the site, the same server is called by its full address.
+    const BRIEF_URL = /workers\.dev$/.test(location.hostname) ? "/brief" : "https://my-work.crescentbutterfly23.workers.dev/brief";
     const STUDIO_EMAIL = "crescentbutterfly23@gmail.com";
 
     quiz.innerHTML = `<div class="qcard reveal in"><h2>Sending your brief…</h2><p class="sub">One moment.</p></div>`;
@@ -188,9 +186,9 @@ async function next() {
 
     let ok = true;
     try {
-      const res = await fetch(`https://formspree.io/f/${FORMSPREE_ID}`, {
+      const res = await fetch(BRIEF_URL, {
         method: "POST",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: answers.name,
           email: answers.email,
@@ -199,7 +197,6 @@ async function next() {
           timeline: answers.timeline || "—",
           budget: answers.budget || "—",
           message: answers.message || "—",
-          _subject: `Project brief — ${answers.name}`,
           _gotcha: "", // honeypot: real visitors leave this empty; bots that fill it are silently dropped
         }),
       });

@@ -5,14 +5,22 @@
   const cache = {};
   const slug = s => (String(s || 'post').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'post').slice(0, 40);
   const extOf = (m, type) => (String(m.url).match(/\.(jpe?g|png|webp|gif|mp4|mov)(?:$|\?)/i) || [, ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/quicktime': 'mov' })[type] || 'bin'])[1].toLowerCase();
+  async function toPng(svg) {
+    const u = URL.createObjectURL(svg), im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
+    const c = document.createElement('canvas'), k = 1080 / Math.max(im.naturalWidth || 1080, im.naturalHeight || 1080); c.width = Math.round((im.naturalWidth || 1080) * k); c.height = Math.round((im.naturalHeight || 1080) * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+    return await new Promise((r) => c.toBlob(r, 'image/png'));
+  }
   async function files(p) {
     if (cache[p.id]) return cache[p.id];
     const media = (p.media || []).filter(m => m && m.url);
     const out = [];
     for (let i = 0; i < media.length; i++) {
       const r = await fetch(media[i].url); if (!r.ok) throw new Error('Couldn’t get file ' + (i + 1));
-      const b = await r.blob();
-      out.push(new File([b], `${slug(p.title)}${media.length > 1 ? '-' + (i + 1) : ''}.${extOf(media[i], b.type)}`, { type: b.type || 'application/octet-stream' }));
+      let b = await r.blob();
+      if (/svg/.test(b.type)) b = await toPng(b); // apps don't take SVG: save a 1080 px PNG instead
+      const base = media[i].name ? slug(media[i].name) : `${slug(p.title)}${media.length > 1 ? '-' + (i + 1) : ''}`;
+      out.push(new File([b], `${base}.${extOf(media[i], b.type)}`, { type: b.type || 'application/octet-stream' }));
     }
     return (cache[p.id] = out);
   }

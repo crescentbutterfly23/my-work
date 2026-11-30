@@ -67,7 +67,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 
@@ -462,6 +462,31 @@ async function desk(req, env, url) {
 }
 
 /* ---------- routes ---------- */
+/* ---------- project briefs from the public site (replaces Formspree) ----------
+   Saved in the Studio, shown on Today. Spam guards: a hidden field bots fill in, size limits,
+   and at most one brief a minute (and 10 a day) from the same connection. */
+const BRIEF_ORIGINS = ['https://my-work.crescentbutterfly23.workers.dev', 'https://crescentbutterfly23.github.io'];
+async function brief(req, env) {
+  const origin = req.headers.get('origin') || '', cors = { 'access-control-allow-origin': BRIEF_ORIGINS.includes(origin) ? origin : BRIEF_ORIGINS[0], 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' };
+  const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...cors } });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (req.method !== 'POST') return out({ error: 'Send the form' }, 405);
+  if (origin && !BRIEF_ORIGINS.includes(origin)) return out({ error: 'Not allowed' }, 403);
+  let b; try { const t = await req.text(); if (t.length > 20000) return out({ error: 'Too long' }, 413); b = JSON.parse(t); } catch (e) { return out({ error: 'Bad form' }, 400); }
+  if (b._gotcha) return out({ ok: true }); // a bot filled the hidden field: pretend it worked
+  const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n).trim();
+  const d = { name: s(b.name, 120), email: s(b.email, 160), services: s(b.services, 400), stage: s(b.stage, 120), timeline: s(b.timeline, 120), budget: s(b.budget, 120), message: s(b.message, 4000), at: new Date().toISOString(), seen: false };
+  if (!d.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return out({ error: 'Name and email needed' }, 400);
+  await init(env);
+  const ip = req.headers.get('cf-connecting-ip') || '', h = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip + '|' + (env.MEDIA_SECRET || 'brief'))))).slice(0, 24);
+  const recent = await env.DB.prepare("SELECT data FROM docs WHERE col='briefs' AND updated > ?").bind(now() - 86400000).all();
+  const mine = recent.results.map(r => JSON.parse(r.data)).filter(x => x.ip === h);
+  if (mine.length >= 10 || mine.some(x => Date.parse(x.at) > Date.now() - 60000)) return out({ error: 'Already received, thank you' }, 429);
+  d.ip = h;
+  await putDoc(env, 'briefs/b' + Date.now().toString(36) + hex(crypto.getRandomValues(new Uint8Array(3))), d);
+  return out({ ok: true });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -469,6 +494,7 @@ export default {
     // Signed, unguessable image links Buffer fetches when posting. Outside /calendar
     // on purpose, so the one sign-in application on calendar/ never blocks them.
     if (url.pathname.startsWith('/p/')) return servePub(req, env, url.pathname.slice(3));
+    if (url.pathname === '/brief') return brief(req, env); // public project-brief form (start.html), no sign-in
     if (DESK_PAGES.includes(url.pathname) || url.pathname.startsWith('/desk/')) return desk(req, env, url);
     if (TOOL_PAGES.includes(url.pathname)) return withBar(req, env, await env.ASSETS.fetch(req));
     if (!url.pathname.startsWith('/calendar/')) {
