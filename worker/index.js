@@ -92,7 +92,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 
@@ -322,8 +322,10 @@ async function putConn(env, clientId, platform, info, secret) {
   await env.DB.prepare('INSERT INTO connections (client_id, platform, info, secret, updated) VALUES (?,?,?,?,?) ON CONFLICT(client_id, platform) DO UPDATE SET info=excluded.info, secret=excluded.secret, updated=excluded.updated')
     .bind(clientId, platform, JSON.stringify(info), await seal(env, secret), now()).run();
 }
-async function graph(path, params = {}, method = 'GET') {
-  const u = new URL(GRAPH + path); let body;
+const IGRAPH = 'https://graph.instagram.com/v26.0';
+const IG_SCOPES = 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights';
+async function graph(path, params = {}, method = 'GET', base = GRAPH) {
+  const u = new URL(base + path); let body;
   if (method === 'GET') Object.entries(params).forEach(([k, v]) => v != null && u.searchParams.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v)));
   else { body = new URLSearchParams(); Object.entries(params).forEach(([k, v]) => v != null && body.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v))); }
   const r = await fetch(u, { method, body });
@@ -337,6 +339,13 @@ async function readState(env, st) { const [s, sig] = String(st || '').split('.')
 
 async function metaStart(env, me, url) {
   const clientId = url.searchParams.get('client') || '';
+  if (url.searchParams.get('via') === 'ig') { // Instagram only: no Facebook account or Page needed
+    if (!env.INSTAGRAM_APP_ID || !env.INSTAGRAM_APP_SECRET) return err(503, 'Instagram sign-in isn’t set up yet (INSTAGRAM_APP_ID / INSTAGRAM_APP_SECRET).');
+    if (!canUseClient(me, clientId)) return err(403, 'Not your client');
+    const state = await signState(env, { c: clientId, e: me.email, ig: 1, exp: now() + 15 * 60e3 });
+    const q = new URLSearchParams({ client_id: env.INSTAGRAM_APP_ID, redirect_uri: env.PUBLIC_ORIGIN + '/calendar/api/connect/ig/callback', response_type: 'code', scope: IG_SCOPES, state });
+    return Response.redirect('https://www.instagram.com/oauth/authorize?' + q, 302);
+  }
   if (!env.META_APP_ID || !env.META_APP_SECRET) return err(503, 'Instagram & Facebook posting isn’t set up yet (META_APP_ID / META_APP_SECRET).');
   if (!canUseClient(me, clientId)) return err(403, 'Not your client');
   const state = await signState(env, { c: clientId, e: me.email, exp: now() + 15 * 60e3 });
@@ -349,7 +358,7 @@ async function metaCallback(env, me, url) {
   const back = (msg) => Response.redirect(env.PUBLIC_ORIGIN + '/calendar/settings.html?accounts=' + encodeURIComponent(msg || '') + (st ? '&client=' + encodeURIComponent(st.c) : ''), 302);
   if (!st || st.e !== me.email || !canUseClient(me, st.c)) return new Response('This connection link expired or belongs to someone else. Go back to the calendar and try again.', { status: 400 });
   if (url.searchParams.get('error')) return back('cancelled');
-  try { return await metaFinish(env, me, url, st, back); } catch (e) { return back('error:' + String(e.message || e).slice(0, 200)); }
+  try { return await (st.ig ? igFinish : metaFinish)(env, me, url, st, back); } catch (e) { return back('error:' + String(e.message || e).slice(0, 200)); }
 }
 async function metaFinish(env, me, url, st, back) {
   const short = await graph('/oauth/access_token', { client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET, redirect_uri: env.PUBLIC_ORIGIN + '/calendar/api/connect/meta/callback', code: url.searchParams.get('code') });
@@ -363,40 +372,61 @@ async function metaFinish(env, me, url, st, back) {
   await putConn(env, st.c, 'meta', info, { pages: pages.map(p => ({ id: p.id, token: p.token })) });
   return back('connected');
 }
+async function igFinish(env, me, url, st, back) {
+  const r = await fetch('https://api.instagram.com/oauth/access_token', { method: 'POST', body: new URLSearchParams({ client_id: env.INSTAGRAM_APP_ID, client_secret: env.INSTAGRAM_APP_SECRET, grant_type: 'authorization_code', redirect_uri: env.PUBLIC_ORIGIN + '/calendar/api/connect/ig/callback', code: (url.searchParams.get('code') || '').replace(/#_$/, '') }) });
+  const short = await r.json().catch(() => ({})); if (!short.access_token) throw new Error(short.error_message || 'Instagram didn’t give a key');
+  const long = await graph('/access_token', { grant_type: 'ig_exchange_token', client_secret: env.INSTAGRAM_APP_SECRET, access_token: short.access_token }, 'GET', 'https://graph.instagram.com');
+  const acc = await graph('/me', { fields: 'user_id,username,profile_picture_url,followers_count,media_count', access_token: long.access_token }, 'GET', IGRAPH);
+  const igId = String(acc.user_id || acc.id);
+  const info = { connected: true, via: 'ig', at: new Date().toISOString(), by: me.email, pageId: 'ig', pages: [{ id: 'ig', name: '@' + acc.username, pic: acc.profile_picture_url || '', ig: { id: igId, username: acc.username, pic: acc.profile_picture_url || '', followers: acc.followers_count, posts: acc.media_count } }] };
+  await putConn(env, st.c, 'meta', info, { ig: { token: long.access_token, exp: now() + (long.expires_in || 5184000) * 1000, at: now() } });
+  return back('connected');
+}
+async function igRefresh(env) { // Instagram keys last 60 days; renew them each week
+  const { results } = await env.DB.prepare("SELECT client_id FROM connections WHERE platform='meta'").all();
+  for (const { client_id } of results || []) { try {
+    const c = await getConn(env, client_id, 'meta'); if (!c || c.info.via !== 'ig' || !c.secret.ig) continue;
+    if (now() - (c.secret.ig.at || 0) < 7 * 864e5) continue;
+    const t = await graph('/refresh_access_token', { grant_type: 'ig_refresh_token', access_token: c.secret.ig.token }, 'GET', 'https://graph.instagram.com');
+    c.secret.ig = { token: t.access_token, exp: now() + (t.expires_in || 5184000) * 1000, at: now() }; await putConn(env, client_id, 'meta', c.info, c.secret);
+  } catch (e) { console.log('ig refresh failed', client_id, e.message); } }
+}
 function metaSummary(info) {
   if (!info) return { connected: false };
   const p = (info.pages || []).find(x => x.id === info.pageId) || (info.pages || [])[0] || {};
-  return { connected: true, at: info.at, by: info.by, pageId: info.pageId, page: { id: p.id, name: p.name, pic: p.pic }, ig: p.ig || null, pages: (info.pages || []).map(x => ({ id: x.id, name: x.name, ig: x.ig ? x.ig.username : null })) };
+  return { connected: true, via: info.via || 'fb', at: info.at, by: info.by, pageId: info.pageId, page: { id: p.id, name: p.name, pic: p.pic }, ig: p.ig || null, pages: (info.pages || []).map(x => ({ id: x.id, name: x.name, ig: x.ig ? x.ig.username : null })) };
 }
 async function metaTarget(env, clientId) {
   const c = await getConn(env, clientId, 'meta'); if (!c) return null;
+  if (c.info.via === 'ig') { const ig = c.info.pages[0].ig; return c.secret.ig ? { pageId: null, igId: ig.id, token: c.secret.ig.token, base: IGRAPH } : null; }
   const page = (c.info.pages || []).find(x => x.id === c.info.pageId), key = (c.secret.pages || []).find(x => x.id === c.info.pageId);
   return page && key ? { pageId: page.id, igId: page.ig && page.ig.id, token: key.token } : null;
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function igReady(id, token) { // videos are processed before they can be published
-  for (let i = 0; i < 20; i++) { const s = await graph('/' + id, { fields: 'status_code,status', access_token: token }); if (s.status_code === 'FINISHED') return; if (s.status_code === 'ERROR') throw new Error('Instagram couldn’t process the video: ' + (s.status || '')); await sleep(4000); }
+async function igReady(id, token, base) { // videos are processed before they can be published
+  for (let i = 0; i < 20; i++) { const s = await graph('/' + id, { fields: 'status_code,status', access_token: token }, 'GET', base); if (s.status_code === 'FINISHED') return; if (s.status_code === 'ERROR') throw new Error('Instagram couldn’t process the video: ' + (s.status || '')); await sleep(4000); }
   throw new Error('Instagram is still processing the video — it will be retried.');
 }
 async function postInstagram(env, origin, t, p) {
-  if (!t.igId) throw new Error('No Instagram professional account is linked to this Facebook Page.');
+  if (!t.igId) throw new Error('No Instagram professional account is connected.');
   const media = await Promise.all((p.media || []).map(async m => ({ kind: m.kind, url: await publicUrl(env, origin, m.url) })));
   if (!media.length) throw new Error('Instagram needs a photo or video.');
-  const tok = t.token, cap = p.caption || '', one = media.length === 1, story = p.fmt === 'story';
+  const B = t.base || GRAPH, tok = t.token, cap = p.caption || '', one = media.length === 1, story = p.fmt === 'story';
   const item = (m, extra) => m.kind === 'video' ? { media_type: story ? 'STORIES' : one && !extra ? 'REELS' : 'VIDEO', video_url: m.url } : { image_url: m.url, ...(story ? { media_type: 'STORIES' } : {}) };
   let id;
   if (one || story) {
-    const c = await graph('/' + t.igId + '/media', { ...item(media[0]), ...(story ? {} : { caption: cap }), ...(media[0].kind === 'video' && !story ? { share_to_feed: true } : {}), access_token: tok }, 'POST');
-    if (media[0].kind === 'video') await igReady(c.id, tok); id = c.id;
+    const c = await graph('/' + t.igId + '/media', { ...item(media[0]), ...(story ? {} : { caption: cap }), ...(media[0].kind === 'video' && !story ? { share_to_feed: true } : {}), access_token: tok }, 'POST', B);
+    if (media[0].kind === 'video') await igReady(c.id, tok, B); id = c.id;
   } else {
     const kids = [];
-    for (const m of media.slice(0, 10)) { const c = await graph('/' + t.igId + '/media', { ...item(m, true), is_carousel_item: true, access_token: tok }, 'POST'); if (m.kind === 'video') await igReady(c.id, tok); kids.push(c.id); }
-    const c = await graph('/' + t.igId + '/media', { media_type: 'CAROUSEL', children: kids.join(','), caption: cap, access_token: tok }, 'POST'); id = c.id;
+    for (const m of media.slice(0, 10)) { const c = await graph('/' + t.igId + '/media', { ...item(m, true), is_carousel_item: true, access_token: tok }, 'POST', B); if (m.kind === 'video') await igReady(c.id, tok, B); kids.push(c.id); }
+    const c = await graph('/' + t.igId + '/media', { media_type: 'CAROUSEL', children: kids.join(','), caption: cap, access_token: tok }, 'POST', B); id = c.id;
   }
-  const r = await graph('/' + t.igId + '/media_publish', { creation_id: id, access_token: tok }, 'POST');
+  const r = await graph('/' + t.igId + '/media_publish', { creation_id: id, access_token: tok }, 'POST', B);
   return String(r.id);
 }
 async function postFacebook(env, origin, t, p) {
+  if (!t.pageId) throw new Error('No Facebook Page is connected — this account is connected through Instagram only.');
   const tok = t.token, cap = p.caption || '', media = await Promise.all((p.media || []).map(async m => ({ kind: m.kind, url: await publicUrl(env, origin, m.url) })));
   if (p.fmt === 'story') throw new Error('Facebook stories can’t be posted automatically yet — post this one in the Facebook app.');
   if (!media.length) return String((await graph('/' + t.pageId + '/feed', { message: cap, access_token: tok }, 'POST')).id);
@@ -414,8 +444,8 @@ async function postDirect(env, origin, clientId, platform, p) {
 }
 async function metaStats(env, clientId) {
   const t = await metaTarget(env, clientId); if (!t || !t.igId) return null;
-  const acc = await graph('/' + t.igId, { fields: 'username,followers_count,follows_count,media_count', access_token: t.token });
-  const media = await graph('/' + t.igId + '/media', { fields: 'id,caption,media_type,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url', limit: 12, access_token: t.token });
+  const acc = await graph('/' + t.igId, { fields: 'username,followers_count,follows_count,media_count', access_token: t.token }, 'GET', t.base || GRAPH);
+  const media = await graph('/' + t.igId + '/media', { fields: 'id,caption,media_type,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url', limit: 12, access_token: t.token }, 'GET', t.base || GRAPH);
   return { account: acc, media: media.data || [] };
 }
 
@@ -741,6 +771,7 @@ export default {
       const r = await env.ASSETS.fetch(req); // the public site
       // Files too big for Cloudflare (over 25 MB) still live on GitHub Pages.
       if (r.status === 404 && /\.pdf$/i.test(url.pathname)) return Response.redirect('https://crescentbutterfly23.github.io/my-work' + url.pathname, 302);
+      if (url.pathname.startsWith('/data/') && r.ok) { const h = new Headers(r.headers); h.set('access-control-allow-origin', '*'); return new Response(r.body, { status: r.status, headers: h }); } // public data, readable by the builder's live preview
       return r;
     }
     const path = url.pathname.slice('/calendar'.length); // "/", "/api/…", "/m/…"
@@ -771,6 +802,13 @@ export default {
           const wix = /static\.wixstatic\.com|wix-bolt|_wixCssImports|X-Wix/i.test(html) || /wix/i.test(r.headers.get('x-wix-request-id') ? 'wix' : ''), sq = /squarespace/i.test(html), wp = /wp-content|wp-includes/i.test(html), shop = /cdn\.shopify\.com/i.test(html);
           return json({ html, base: r.url, platform: wix ? 'wix' : sq ? 'squarespace' : shop ? 'shopify' : wp ? 'wordpress' : '' });
         }
+        if (path === '/api/site/versions') { // saved versions of one builder page
+          const sid = String(url.searchParams.get('site') || '').replace(/[^\w-]/g, ''); if (!sid) return err(400, 'Which page?');
+          const one = url.searchParams.get('v');
+          if (one) { const d = await getDoc(env, 'wver/' + one.replace(/[^\w-]/g, '')); return d && d.data.siteId === sid ? json(d.data) : err(404, 'Not found'); }
+          const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='wver' AND deleted=0 AND path LIKE ?").bind('wver/' + sid + '-%').all();
+          return json({ versions: results.map(r => { const d = JSON.parse(r.data); return { id: r.path.slice(5), name: d.name, at: d.at, by: d.by, auto: !!d.auto, size: r.data.length }; }).sort((a, c) => String(c.at).localeCompare(String(a.at))) });
+        }
         const cid = String(b.cid || url.searchParams.get('cid') || '').replace(/[^\w-]/g, ''); if (!cid || !(await getDoc(env, 'clients/' + cid))) return err(404, 'No such client');
         const cpath = 'webconn/' + cid, cdoc = await getDoc(env, 'clients/' + cid); let conn = ((await getDoc(env, cpath)) || { data: {} }).data;
         const studioSite = /crescent\s*butterfly/i.test((cdoc && cdoc.data.client) || ''); // your own website is this repository
@@ -789,7 +827,8 @@ export default {
           if (!conn.repo) return err(400, 'Connect their GitHub repository first');
           const tok = conn.tokenSealed ? (await unseal(env, conn.tokenSealed)).t : env.GITHUB_TOKEN; if (!tok) return err(400, 'Add a GitHub access token for this repository');
           const gh = (u, o = {}) => fetch('https://api.github.com/repos/' + conn.repo + u, { ...o, headers: { authorization: 'Bearer ' + tok, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'crescent-butterfly-studio', ...(o.body ? { 'content-type': 'application/json' } : {}) } });
-          const file = String(b.path || '').replace(/^\/+/, ''); if (file && (file.includes('..') || !/\.html?$/i.test(file) || (conn.dir && !file.startsWith(conn.dir + '/')))) return err(400, 'Only .html files in the connected folder');
+          const file = String(b.path || '').replace(/^\/+/, ''); const dataFile = studioSite && file === 'data/projects.json' && (b.op === 'get' || b.op === 'put');
+          if (file && !dataFile && (file.includes('..') || !/\.html?$/i.test(file) || (conn.dir && !file.startsWith(conn.dir + '/')))) return err(400, 'Only .html files in the connected folder');
           if (b.op === 'list') { const r = await gh('/git/trees/' + encodeURIComponent(conn.branch) + '?recursive=1'); const j = await r.json(); if (!r.ok) return err(r.status, j.message || 'GitHub said no');
             return json({ files: (j.tree || []).filter(t => t.type === 'blob' && /\.html?$/i.test(t.path) && (!conn.dir || t.path.startsWith(conn.dir + '/')) && !(conn.studio && (t.path.includes('/') || /^(admin|project-edit)\.html$/.test(t.path)))).map(t => t.path).slice(0, 500), repo: conn.repo, branch: conn.branch }); }
           if (b.op === 'putmany') { // several pages in one commit (Git Data API)
@@ -863,7 +902,7 @@ export default {
       if (path === '/api/docs' && req.method === 'GET') {
         const since = Number(url.searchParams.get('since') || 0);
         const { results } = await env.DB.prepare('SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ?').bind(since).all();
-        return json({ now: now(), docs: results.filter(r => visible(me, r) && r.path !== 'settings/_vapid' && r.col !== 'pushsubs' && r.col !== 'webconn').map(r => { let d = r.deleted ? null : JSON.parse(r.data); if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
+        return json({ now: now(), docs: results.filter(r => visible(me, r) && r.path !== 'settings/_vapid' && r.col !== 'pushsubs' && r.col !== 'webconn' && r.col !== 'wver').map(r => { let d = r.deleted ? null : JSON.parse(r.data); if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
       }
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
       if (dm && req.method === 'PUT') return write(env, me, dm[1], await req.json(), req);
@@ -907,11 +946,11 @@ export default {
         return json({ id: key, url: '/calendar/m/' + key, contentType: type });
       }
       if (path === '/api/connect/meta/start') return metaStart(env, me, url);
-      if (path === '/api/connect/meta/callback') return metaCallback(env, me, url);
+      if (path === '/api/connect/meta/callback' || path === '/api/connect/ig/callback') return metaCallback(env, me, url);
       const cm = path.match(/^\/api\/connections\/([\w-]+)(?:\/(meta))?$/);
       if (cm) {
         const cid = cm[1]; if (!canUseClient(me, cid)) return err(403, 'Not your client');
-        if (req.method === 'GET' && !cm[2]) { const r = await env.DB.prepare("SELECT info FROM connections WHERE client_id=? AND platform='meta'").bind(cid).first(); return json({ available: !!(env.META_APP_ID && env.META_APP_SECRET), meta: metaSummary(r && JSON.parse(r.info)) }); }
+        if (req.method === 'GET' && !cm[2]) { const r = await env.DB.prepare("SELECT info FROM connections WHERE client_id=? AND platform='meta'").bind(cid).first(); return json({ available: !!(env.META_APP_ID && env.META_APP_SECRET), igAvailable: !!(env.INSTAGRAM_APP_ID && env.INSTAGRAM_APP_SECRET), meta: metaSummary(r && JSON.parse(r.info)) }); }
         if (req.method === 'DELETE' && cm[2]) { await env.DB.prepare('DELETE FROM connections WHERE client_id=? AND platform=?').bind(cid, cm[2]).run(); return json({ ok: true }); }
         if (req.method === 'PUT' && cm[2]) { // choose which Page / Instagram account to post to
           const { pageId } = await req.json(); const c = await getConn(env, cid, 'meta');
@@ -944,5 +983,5 @@ export default {
       return err(404, 'Not found');
     } catch (e) { return err(500, String(e.message || e)); }
   },
-  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); }
+  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); ctx.waitUntil(igRefresh(env).catch(() => {})); }
 };

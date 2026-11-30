@@ -23,10 +23,10 @@
 
   /* opts: { el, api (base url of the calendar api, e.g. '../calendar/api/'), clientId, side: 'designer'|'client', names: {designer, client}, onRead } */
   window.cbThread = function (opts) {
-    const { el, api, clientId, side } = opts, topic = opts.topic || ''; let msgs = [], since = 0, timer = null, files = [], reacts = {}, replyTo = null;
+    const { el, api, clientId, side } = opts, team = side === 'designer' && !opts.asClient, topic = opts.topic || ''; let msgs = [], since = 0, timer = null, files = [], reacts = {}, replyTo = null;
     const call = async (p, o) => { const r = await fetch(api + p, o); if (!r.ok) { let m = ''; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || 'Error ' + r.status); } return r.json(); };
     el.innerHTML = `<div class="mt-list" role="log" aria-live="polite" aria-label="Messages"></div>
-      <form class="mt-box">${side === 'designer' ? '<div class="mt-mode" role="group" aria-label="Send as"><button type="button" data-mode="msg" aria-pressed="true">Message</button><button type="button" data-mode="note" aria-pressed="false">Internal note</button></div><span class="mt-nk" hidden role="group" aria-label="Kind of note"><button type="button" data-nk="note" aria-pressed="true">Note</button><button type="button" data-nk="status" aria-pressed="false">Status update</button><button type="button" data-nk="decision" aria-pressed="false">Decision</button></span>' : ''}<div class="mt-reply" hidden></div><div class="mt-files"></div><div class="mt-row">
+      <form class="mt-box">${team ? '<div class="mt-mode" role="group" aria-label="Send as"><button type="button" data-mode="msg" aria-pressed="true">Message</button><button type="button" data-mode="note" aria-pressed="false">Internal note</button></div><span class="mt-nk" hidden role="group" aria-label="Kind of note"><button type="button" data-nk="note" aria-pressed="true">Note</button><button type="button" data-nk="status" aria-pressed="false">Status update</button><button type="button" data-nk="decision" aria-pressed="false">Decision</button></span>' : ''}<div class="mt-reply" hidden></div><div class="mt-files"></div><div class="mt-row">
         <label class="mt-attach" title="Attach a file">${ICON.clip}<span class="mt-sr">Attach a file</span><input type="file" multiple hidden></label>
         <textarea rows="1" maxlength="4000" placeholder="Write a message" aria-label="Message"></textarea>
         <button class="mt-send" type="submit" aria-label="Send">${ICON.send}</button></div>
@@ -98,7 +98,7 @@
       menu.querySelectorAll('[data-inv]').forEach(b => b.onclick = async () => { const v = invs.find(i => i.id === b.dataset.inv); closeMenu();
         try { await sendForm({ form: 'invoice', invoice: v.id }, `Factura ${v.number} por ${money(tot(v), v.currency)}${v.status === 'paid' ? ' (pagada)' : ', vence el ' + (v.due || '')}. / Invoice ${v.number} for ${money(tot(v), v.currency)}${v.status === 'paid' ? ' (paid)' : ', due ' + (v.due || '')}.`); } catch (e) { st.textContent = e.message; } });
     };
-    if (side === 'designer') { const lab = form.querySelector('.mt-attach'); lab.setAttribute('role', 'button'); lab.tabIndex = 0; lab.title = 'Attach a file, form, agreement or invoice';
+    if (team) { const lab = form.querySelector('.mt-attach'); lab.setAttribute('role', 'button'); lab.tabIndex = 0; lab.title = 'Attach a file, form, agreement or invoice';
       lab.addEventListener('click', e => { if (e.target === fileIn) return; e.preventDefault(); attachMenu(lab); });
       lab.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); attachMenu(lab); } }); }
     let pressT = 0, pressXY = null;
@@ -114,7 +114,7 @@
       try {
         const d = await call('docs?since=' + since); since = d.now || since;
         const fresh = (d.docs || []).filter(x => x.path.startsWith('msgs/') && x.data && x.data.clientId === clientId && (x.data.topic || '') === topic).map(x => ({ id: x.path.split('/')[1], ...x.data }));
-        if (side === 'designer') fresh.push(...(d.docs || []).filter(x => x.path.startsWith('tnotes/') && x.data && x.data.clientId === clientId && (x.data.topic || '') === topic && x.data.text).map(x => ({ id: 'n:' + x.path.slice(7), note: true, ...x.data, at: x.data.at })));
+        if (team) fresh.push(...(d.docs || []).filter(x => x.path.startsWith('tnotes/') && x.data && x.data.clientId === clientId && (x.data.topic || '') === topic && x.data.text).map(x => ({ id: 'n:' + x.path.slice(7), note: true, ...x.data, at: x.data.at })));
         const fr = (d.docs || []).filter(x => x.path.startsWith('mreact/') && x.data && x.data.clientId === clientId);
         for (const x of fr) { const r = x.data; reacts[r.msg] = { ...(reacts[r.msg] || {}), [r.who]: r }; }
         if (fresh.length || fr.length) { const ids = new Set(fresh.map(x => x.id)); msgs = msgs.filter(x => !ids.has(x.id)).concat(fresh).sort((a, b) => String(a.at).localeCompare(String(b.at))); paint(); if (document.visibilityState === 'visible') markRead(); }

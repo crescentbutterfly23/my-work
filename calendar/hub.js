@@ -100,7 +100,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
 (function () {
   const css = `header nav.cbn{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;margin-left:auto}
 header nav.cbn>a,.cbn-dd>summary{font-weight:600;font-size:14px;padding:7px 12px;border-radius:999px;text-decoration:none;color:inherit;cursor:pointer;list-style:none;display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
-.cbn-dd>summary::-webkit-details-marker{display:none}.cbn-dd{position:relative}.cbn-dd>summary svg{width:12px;height:12px;transition:transform .15s}.cbn-dd[open]>summary svg{transform:rotate(180deg)}
+.cbn-dd>summary::-webkit-details-marker{display:none}.cbn-dd{position:relative}.cbn-dd>summary{display:inline-flex;align-items:center}.cbn-sl{display:inline-flex;align-items:center;gap:5px}.cbn-sl>span{display:inline-flex;align-items:center}.cbn-dd>summary svg{width:12px;height:12px;flex:none;display:block;margin:0!important;transition:transform .15s}.cbn-dd[open]>summary svg{transform:rotate(180deg)}
 header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}header nav.cbn>a[aria-current],.cbn-dd.cur>summary{background:var(--rose2,#efefef);box-shadow:inset 0 -2px 0 var(--accent,#161616)}
 .cbn-m{position:absolute;right:0;top:calc(100% + 6px);z-index:80;min-width:210px;display:grid;padding:6px;border-radius:14px;background:var(--bg,#fff);border:1px solid var(--line,#e6e6e4);box-shadow:0 14px 40px rgba(0,0,0,.16)}
 .cbn-dd:not(.r) .cbn-m{left:0;right:auto}.cbn-m a,.cbn-m button{all:unset;cursor:pointer;display:block;padding:9px 12px;border-radius:9px;font:600 14px Inter,system-ui,sans-serif;color:var(--ink,#161616)}.cbn-m a:hover,.cbn-m button:hover,.cbn-m a:focus-visible,.cbn-m button:focus-visible{background:var(--panel,#f6f6f5)}.cbn-m a[aria-current]{background:var(--rose2,#efefef)}
@@ -120,7 +120,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     for (const [k, t] of [['files', 'Send files'], ['settings', 'Settings']]) if (!A[k]) { const a = document.createElement('a'); a.href = k + '.html' + cq(); a.textContent = t; A[k] = a; }
     const s = document.createElement('style'); s.textContent = css; document.head.append(s);
     const dd = (label, keys, right) => { const d = document.createElement('details'); d.className = 'cbn-dd' + (right ? ' r' : '') + (keys.includes(here) ? ' cur' : '');
-      d.innerHTML = `<summary${right ? ' aria-label="More"' : ''}>${label}${CHEV}</summary><div class="cbn-m" role="menu"></div>`; const m = d.querySelector('.cbn-m');
+      d.innerHTML = `<summary${right ? ' aria-label="More"' : ''}><span class="cbn-sl">${label}${CHEV}</span></summary><div class="cbn-m" role="menu"></div>`; const m = d.querySelector('.cbn-m');
       keys.forEach(k => { const a = A[k]; if (!a) return; if (k === here) a.setAttribute('aria-current', 'page'); a.setAttribute('role', 'menuitem'); m.append(a); }); return d; };
     const N = { files: 'Send files', settings: 'Settings', index: 'Content calendar', make: 'Make a post', products: 'Products & services', events: 'Events', documents: 'Documents', logout: 'Sign out' };
     for (const k in N) if (A[k]) A[k].textContent = N[k];

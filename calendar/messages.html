@@ -35,7 +35,7 @@ h1{font:650 26px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0}.
   <img class="mk" alt="" hidden><b class="hubname"></b>
   <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand">Brand guide</a><a href="products.html" id="nProd">Products</a><a href="events.html" id="nEv">Events</a><a href="documents.html" id="nDoc">Documents</a><a href="messages.html" aria-current="page" id="nMsg">Messages</a><a href="/cdn-cgi/access/logout">Sign out</a></nav>
 </header>
-<div class="preview" id="pv" hidden>Previewing this client’s messages. Anything you send here appears as from you, the designer.</div>
+<div class="preview" id="pv" hidden>This is what your client sees. Anything you send here comes from you, the designer. Internal notes are in Studio → Messages.</div>
 <main><div class="mh"><h1>Messages</h1><p class="sub">Talk to your designer. Photos and files are welcome.</p></div><div class="tabs" role="tablist" id="tabs"></div><div id="t"></div><div id="wc" hidden></div></main>
 <script src="hub.js"></script><script src="shrink.js"></script><script src="messages.js"></script><script src="sitechat.js"></script>
 <script>
@@ -64,7 +64,7 @@ const st = document.createElement('style'); st.textContent = cbThreadCSS; docume
       show({ tp }); }; };
   const show = (k) => { cur = k; if (th) { th.stop(); th = null; } document.getElementById('t').hidden = !!k.web; document.getElementById('wc').hidden = !k.web;
     if (k.web) { if (!wcOn) { wcOn = true; cbSiteChats({ el: document.getElementById('wc'), api: 'api/', clientId: cid, side: me.designer ? 'designer' : 'client' }); } }
-    else th = cbThread({ el: document.getElementById('t'), api: 'api/', clientId: cid, topic: k.tp, side: me.designer ? 'designer' : 'client', names: { designer: 'Your designer', client: name }, empty: k.tp ? 'Describe what you need. Your designer will mark it done once it’s taken care of; write here again anytime to reopen it.' : 'No messages yet. Ask a question or share an idea.' });
+    else th = cbThread({ el: document.getElementById('t'), api: 'api/', clientId: cid, topic: k.tp, side: me.designer ? 'designer' : 'client', asClient: true, names: { designer: 'Your designer', client: name }, empty: k.tp ? 'Describe what you need. Your designer will mark it done once it’s taken care of; write here again anytime to reopen it.' : 'No messages yet. Ask a question or share an idea.' });
     tabs(); };
   show(location.hash === '#web' && chats.length ? { web: true } : { tp: '' });
 })();
