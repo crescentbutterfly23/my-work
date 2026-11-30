@@ -324,7 +324,7 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
 </nav>
 <div class="ov" id="ov"><div class="mod" id="mod" role="dialog" aria-modal="true"></div></div>
 
-<script src="shrink.js"></script><script src="local-store.js"></script><script src="cloud-store.js"></script><script src="store.js"></script><script src="save.js"></script>
+<script src="../js/cb-crop.js"></script><script src="shrink.js"></script><script src="local-store.js"></script><script src="cloud-store.js"></script><script src="store.js"></script><script src="save.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -458,10 +458,10 @@ function profEditor(k){
  ${F.joined?`<label for="pf-j">Joined</label><input id="pf-j" value="${esc(r.joined||'')}" placeholder="March 2024">`:''}
  <label>${F.links>1?`Links (up to ${F.links})`:'Website link'}</label>${links.map((l,i)=>`<div class="row2" style="margin-bottom:6px"><input data-lu="${i}" value="${esc(l.url)}" placeholder="https://…" inputmode="url" aria-label="Link ${i+1} address"><input data-lt="${i}" value="${esc(l.title)}" placeholder="Title (optional)" aria-label="Link ${i+1} title"></div>`).join('')}
  <label>Counts shown on the profile</label><div class="row2">${F.stats.map(x=>`<input data-st="${x}" value="${esc(r.stats[x]||'')}" placeholder="${x[0].toUpperCase()+x.slice(1)}${x==='posts'?' (blank = planned)':''}" aria-label="${x}">`).join('')}</div>
- ${F.cover&&assets?`<label>Cover / banner image</label><input type="file" id="pf-cv" accept="image/*"><p class="note" id="pf-cm">${r.cover?'A cover is set.':''}</p>`:''}
+ ${F.cover&&assets?`<label>Cover / banner image <span class="note">· you’ll place it after choosing</span></label><input type="file" id="pf-cv" accept="image/*"><p class="note" id="pf-cm">${r.cover?'A cover is set.':''}</p>`:''}
  <div class="foot"><button data-x>Cancel</button><button class="pri" id="pf-s">Save profile</button></div>`);
  $('#pf-b').oninput=e=>{const n=e.target.value.length;$('#pf-c').textContent=n+' / '+lim;$('#pf-c').classList.toggle('over',n>lim)};
- const cv=$('#pf-cv');if(cv)cv.onchange=async()=>{$('#pf-cm').textContent='Uploading…';try{const u=await assets.upload(cv.files[0]);r.cover=u.url||('/_blob/'+u.id);$('#pf-cm').textContent='Cover uploaded — save to keep it.'}catch(e){$('#pf-cm').textContent='Upload failed: '+(e&&e.message||e)}};
+ const cv=$('#pf-cv');if(cv)cv.onchange=async()=>{const f0=cv.files[0];cv.value='';if(!f0)return;const f=window.cbCrop&&cbCropSpecs[k]?await cbCrop(f0,{...cbCropSpecs[k],name:k+'-banner'}):f0;if(!f)return;$('#pf-cm').textContent='Uploading…';try{const u=await assets.upload(f);r.cover=u.url||('/_blob/'+u.id);$('#pf-cm').textContent='Cover uploaded — save to keep it.'}catch(e){$('#pf-cm').textContent='Upload failed: '+(e&&e.message||e)}};
  $('#pf-s').onclick=()=>{const v=id=>{const e=$(id);return e?e.value.trim():''};
   r.name=v('#pf-n');r.handle=v('#pf-h').replace(/^@/,'');r.bio=$('#pf-b').value.trim();r.cat=v('#pf-cat');r.hl=v('#pf-hl').split(',').map(x=>x.trim()).filter(Boolean).slice(0,8);r.loc=v('#pf-l');r.joined=v('#pf-j');
   r.links=[...mod.querySelectorAll('[data-lu]')].map(i=>{let u=i.value.trim();if(u&&!/^https?:\/\//.test(u))u='https://'+u;return{url:u,title:mod.querySelector(`[data-lt="${i.dataset.lu}"]`).value.trim()}}).filter(l=>l.url);
@@ -843,7 +843,7 @@ function settings(){
   if(db){ps.forEach(p=>db.doc('posts/'+p.id).delete().catch(()=>{}));ns.forEach(n=>db.doc('pnotes/'+n.id).delete().catch(()=>{}));db.doc('clients/'+id).delete().catch(()=>{})}
   close();cur='';if(clients[0])pick(clients[0].id);else{scope();render()}};
  $('#s-buf').onclick=e=>connectBuffer(e.currentTarget);
- const a=$('#s-a');if(a)a.onchange=async()=>{try{const r=await assets.upload(a.files[0]);S.avatar=r.url||('/_blob/'+r.id);S.avatarChosen=true;saveSettings()}catch(e){flash('Upload failed: '+(e&&e.message||e))}};
+ const a=$('#s-a');if(a)a.onchange=async()=>{try{const f0=a.files[0];a.value='';if(!f0)return;const f=window.cbCrop?await cbCrop(f0,{...cbCropSpecs.avatar,name:'profile-picture'}):f0;if(!f)return;const r=await assets.upload(f);S.avatar=r.url||('/_blob/'+r.id);S.avatarChosen=true;saveSettings()}catch(e){flash('Upload failed: '+(e&&e.message||e))}};
  $('#s-save').onclick=()=>{S.client=$('#s-c').value.trim();S.bio=$('#s-b').value.trim();mod.querySelectorAll('[data-h]').forEach(i=>S.handles[i.dataset.h]=i.value.trim().replace(/^@/,''));
   S.pillars=$('#s-p').value.split(',').map(s=>s.trim()).filter(Boolean);S.imgStyle=$('#s-is').value.trim();if($('#s-lg')){S.logins=$('#s-lg').value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>x.includes('@'));S.autopost=$('#s-ap').checked}saveSettings();close()};
 }
