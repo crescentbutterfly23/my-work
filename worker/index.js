@@ -381,25 +381,29 @@ async function readState(env, st) { const [s, sig] = String(st || '').split('.')
 
 async function metaStart(env, me, url) {
   const clientId = url.searchParams.get('client') || '';
+  // ?json=1: hand the sign-in address to the page, which opens it from script.
+  // On iPhone/iPad a tapped facebook.com link jumps into the Facebook app (which can't finish
+  // a website sign-in); opening it from script keeps it in the browser.
+  const go = (u) => url.searchParams.get('json') ? json({ url: u }) : Response.redirect(u, 302);
   if (url.searchParams.get('via') === 'ig' && env.META_IG_CONFIG_ID && env.META_APP_ID && env.META_APP_SECRET) { // Meta's Unified Login: Instagram or Facebook sign-in, no Page needed
     if (!canUseClient(me, clientId)) return err(403, 'Not your client');
     const state = await signState(env, { c: clientId, e: me.email, uni: 1, exp: now() + 15 * 60e3 });
     const q = new URLSearchParams({ client_id: env.META_APP_ID, redirect_uri: env.PUBLIC_ORIGIN + '/calendar/api/connect/ig/callback', response_type: 'code', config_id: env.META_IG_CONFIG_ID, state });
-    return Response.redirect('https://www.facebook.com/v26.0/dialog/oauth?' + q, 302);
+    return go('https://www.facebook.com/v26.0/dialog/oauth?' + q);
   }
   if (url.searchParams.get('via') === 'ig') { // Instagram only: no Facebook account or Page needed
     if (!env.INSTAGRAM_APP_ID || !env.INSTAGRAM_APP_SECRET) return err(503, 'Instagram sign-in isn’t set up yet (INSTAGRAM_APP_ID / INSTAGRAM_APP_SECRET).');
     if (!canUseClient(me, clientId)) return err(403, 'Not your client');
     const state = await signState(env, { c: clientId, e: me.email, ig: 1, exp: now() + 15 * 60e3 });
     const q = new URLSearchParams({ client_id: env.INSTAGRAM_APP_ID, redirect_uri: env.PUBLIC_ORIGIN + '/calendar/api/connect/ig/callback', response_type: 'code', scope: IG_SCOPES, state });
-    return Response.redirect('https://www.instagram.com/oauth/authorize?' + q, 302);
+    return go('https://www.instagram.com/oauth/authorize?' + q);
   }
   if (!env.META_APP_ID || !env.META_APP_SECRET) return err(503, 'Instagram & Facebook posting isn’t set up yet (META_APP_ID / META_APP_SECRET).');
   if (!canUseClient(me, clientId)) return err(403, 'Not your client');
   const state = await signState(env, { c: clientId, e: me.email, exp: now() + 15 * 60e3 });
   const q = new URLSearchParams({ client_id: env.META_APP_ID, redirect_uri: env.PUBLIC_ORIGIN + '/calendar/api/connect/meta/callback', state, response_type: 'code' });
   if (env.META_CONFIG_ID) q.set('config_id', env.META_CONFIG_ID); else q.set('scope', META_SCOPES);
-  return Response.redirect('https://www.facebook.com/v26.0/dialog/oauth?' + q, 302);
+  return go('https://www.facebook.com/v26.0/dialog/oauth?' + q);
 }
 async function metaCallback(env, me, url) {
   const st = await readState(env, url.searchParams.get('state'));
