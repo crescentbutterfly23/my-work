@@ -95,6 +95,13 @@ body{background:var(--n2)!important}
 dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.2)}.wd h2{font:600 20px/1.2 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0}
 .wd textarea{border:1px solid var(--n3);border-radius:8px}
 :focus-visible{outline:2px solid #5b8def!important;outline-offset:2px}
+.sty .lnk,.sp .lnk{all:unset;cursor:pointer;text-decoration:underline;color:#2f6fed}
+.focal{position:relative;display:block;width:100%;cursor:crosshair;border-radius:6px;overflow:hidden;line-height:0;border:1px solid var(--n2,#ddd)}.focal img{width:100%;height:auto;display:block}.focal .crop{position:absolute;border:2px dashed rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none}.focal .crop span{position:absolute;left:2px;top:2px;font:700 9.5px/1.2 Inter,system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:1px 4px;border-radius:3px}.focal .crop[data-dv="t"]{border-color:#ffd166}.focal .crop[data-dv="t"] span{top:auto;bottom:2px}.focal .crop[data-dv="m"]{border-color:#4cc9f0}.focal .crop[data-dv="m"] span{left:auto;right:2px}.focal .crop.now{border-style:solid}
+.focal i{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#2f6fed;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.3);pointer-events:none}.focal:focus-visible{outline:2px solid #2f6fed;outline-offset:2px}
+#dsv{padding:0 6px}#dsv .fl{grid-template-columns:1fr;gap:4px}#dsv .colr{display:grid;grid-template-columns:40px minmax(0,1fr);gap:6px}#dsv .colr input{min-width:0;width:100%}#dsv select{width:100%;min-width:0}#dsv .acts{display:flex;gap:6px;flex-wrap:wrap;margin:0 4px}
+.ds-c{display:grid;gap:4px;margin:0 4px 10px}.ds-c b{font:600 13px Inter,system-ui,sans-serif}.ds-link{background:rgba(47,111,237,.08);border-radius:10px;padding:10px;margin:4px}.lk{display:grid;gap:6px;max-height:55vh;overflow:auto}.lk-r{display:grid;grid-template-columns:28px minmax(0,1fr) 150px;gap:8px;align-items:center}.lk-s{width:28px;height:28px;border-radius:6px;border:1px solid #ddd;display:grid;place-items:center;font:600 12px Georgia,serif}.lk-n{display:grid;min-width:0}.lk-n small{color:#777;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk-r select{font:13px Inter,system-ui,sans-serif;padding:6px;border:1px solid #ccc;border-radius:6px}
+.sp h2{font:700 12px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--n3,#777);margin:16px 4px 6px}.sp h2:first-child{margin-top:4px}.sp-row{display:flex;align-items:center;gap:4px;border-radius:8px}.sp-row.on{background:rgba(47,111,237,.1)}.sp-open{all:unset;cursor:pointer;flex:1;min-width:0;display:grid;padding:8px;border-radius:8px;font:600 14px Inter,system-ui,sans-serif}.sp-open:disabled{cursor:default;opacity:.6}.sp-open small{font-weight:400;font-size:12px;color:#777;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sp-open:hover:not(:disabled){background:rgba(0,0,0,.04)}.sp-acts{display:flex;gap:2px;flex:none}.sp-acts button{all:unset;cursor:pointer;font:600 11.5px Inter,system-ui,sans-serif;padding:5px 6px;border-radius:6px;color:#444}.sp-acts button:hover:not(:disabled){background:rgba(0,0,0,.06)}.sp-acts button:disabled{opacity:.3;cursor:default}.sp-tog{display:flex;gap:8px;align-items:center;flex:1;padding:6px 8px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif}.sp-tog span{display:grid}.sp-tog small{font-weight:400;font-size:12px;color:#777}.sp .note{margin:2px 8px 6px;font-size:12.5px;color:#777}.sp-foot{margin:16px 4px}
+.wd .dh{font:700 13px Inter,system-ui,sans-serif;margin:14px 0 2px;text-transform:uppercase;letter-spacing:.04em;color:#666}.wd .row2{display:flex;gap:8px}.wd .row2 input,.wd .row2 select{flex:1;min-width:0;font:15px Inter,system-ui,sans-serif;padding:9px 10px;border:1px solid #ccc;border-radius:8px}.wd .lnk{all:unset;cursor:pointer;text-decoration:underline;font-weight:600;color:#1a1a1a}.wd .warn{background:#fdf0d5;border-radius:8px;padding:8px 10px;color:#5a4200;margin-top:6px}
 .wb-dlg{border:0;border-radius:14px;padding:0;width:min(480px,92vw);box-shadow:0 24px 70px rgba(0,0,0,.28);position:fixed;inset:0;margin:auto;height:fit-content}.wb-dlg::backdrop{background:rgba(0,0,0,.4)}.wb-dlg form{display:grid;gap:12px;padding:22px;font:14.5px/1.5 Inter,system-ui,sans-serif}.wb-dlg h2{margin:0;font-size:18px}.wb-dlg p{margin:0;color:#555}.wb-dlg label{display:grid;gap:6px;font-weight:600}.wb-dlg select{font:15px Inter,system-ui,sans-serif;padding:9px;border:1px solid #ccc;border-radius:8px}.wb-dlg .a{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.wb-dlg button{font:600 14px Inter,system-ui,sans-serif;padding:9px 16px;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer}.wb-dlg .p{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
 .wb-top{flex-wrap:nowrap}.wb-top select{max-width:170px}.wb-top .nm{width:150px}
 @media(max-width:1400px){.wb-top h1{display:none}}@media(max-width:1200px){.wb-top .nm{display:none}.wb-top select{max-width:150px}.wb-st{min-width:0}}
@@ -118,9 +125,9 @@ dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px r
 <div class="wb">
   <div class="wb-top">
     <h1>Web builder</h1>
+    <select id="br" aria-label="Whose website"></select>
     <select id="pg" aria-label="Page"></select>
     <input id="nm" class="nm" aria-label="Page name" placeholder="Page name" />
-    <select id="br" aria-label="Brand"></select>
     <span class="dev" role="group" aria-label="Screen size">
       <button class="ib" data-dev="d" aria-label="Desktop" title="Desktop"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg></button>
       <button class="ib" data-dev="t" aria-label="Tablet" title="Tablet"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
@@ -130,17 +137,20 @@ dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px r
     <button class="ib" id="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
     <span class="sp grow-hide"></span>
     <span class="wb-st" id="st" aria-live="polite"></span>
-    <button class="wbtn" id="imp">Import HTML</button>
+    <button class="wbtn" id="imp">Bring in a page</button>
+    <button class="wbtn" id="ghSave" hidden>Save to GitHub</button>
     <button class="wbtn" id="pub" hidden>Publish to portfolio</button>
     <button class="wbtn hot" id="exp">Export</button>
   </div>
   <div class="wb-main">
     <aside class="pnl" id="pL" aria-label="Blocks and layers">
-      <div class="tabs" role="tablist"><button role="tab" id="tA" aria-selected="true">Add</button><button role="tab" id="tY" aria-selected="false">Layers</button></div>
+      <div class="tabs" role="tablist"><button role="tab" id="tP" aria-selected="false">Pages</button><button role="tab" id="tD" aria-selected="false">Design</button><button role="tab" id="tA" aria-selected="true">Add</button><button role="tab" id="tY" aria-selected="false">Layers</button></div>
       <div id="libv"><h2>Blocks</h2><div class="lib" id="lib"></div><h2>Your blocks</h2><div class="lib" id="mylib"></div></div>
       <div id="layv" hidden><div class="lay" id="lay"></div></div>
+      <div id="pagev" class="sp" hidden></div>
+      <div id="dsv" class="sp" hidden></div>
     </aside>
-    <section class="stage" id="stage" aria-label="Page preview"><div class="frame" id="frame"><iframe id="cv" title="Page being edited"></iframe></div></section>
+    <section class="stage" id="stage" aria-label="Page preview"><div class="frame" id="frame"><iframe id="cv" title="Page being edited" sandbox="allow-same-origin"></iframe></div></section>
     <aside class="pnl r" id="pR" aria-label="Styles"><div class="sty" id="sty"></div></aside>
   </div>
 </div>
@@ -149,6 +159,16 @@ dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px r
   <button data-sheet="lay" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Layers</button>
   <button data-sheet="sty" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>Style</button>
 </nav>
+<dialog class="wd" id="dGet"><form method="dialog"><h2>Bring in a page</h2>
+  <p class="note" id="getWho"></p>
+  <h3 class="dh">From their live website</h3>
+  <p class="note">Paste the address of any page. It’s copied into the builder as a new page with its own styles, images and code kept as they are.</p>
+  <div class="row2"><input id="getU" type="url" placeholder="https://their-site.com/about" aria-label="Page address"><button class="wbtn hot" id="getUGo" type="button">Copy page</button></div>
+  <h3 class="dh">From their GitHub</h3><div id="getGh" class="note">Checking…</div>
+  <h3 class="dh">Paste code or a file</h3>
+  <p class="note">A Figma export, a section, or a block you built. <button class="lnk" id="getPaste" type="button">Paste HTML</button></p>
+  <p class="note" id="getMsg" aria-live="polite"></p>
+  <div class="acts"><button class="wbtn" value="cancel">Close</button></div></form></dialog>
 <dialog class="wd" id="dImp"><form method="dialog"><h2>Import HTML</h2>
   <p class="note">Paste a page or section, or pick an .html or .svg file: a Figma export, a client's current website, or a block you've built. Each top-level section becomes its own block.</p>
   <textarea id="impT" placeholder="<section>…</section>" spellcheck="false"></textarea>
@@ -170,7 +190,7 @@ const IC = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICO = { up: IC('<path d="M6 14l6-6 6 6"/>'), down: IC('<path d="M6 10l6 6 6-6"/>'), dup: IC('<rect x="8" y="8" width="12" height="12" rx="1"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>'), del: IC('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'), save: IC('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7"/>') };
 
 /* ---------- state ---------- */
-let sites = {}, brands = {}, clients = {}, infos = {}, products = {}, mine = {}, company = {};
+let sites = {}, brands = {}, clients = {}, infos = {}, products = {}, mine = {}, company = {}, wds = {};
 const studioId = () => Object.keys(clients).find((k) => /crescent\s*butterfly/i.test((clients[k] || {}).client || "")) || "";
 function biz(cid) { // company details the client gave in their hub first, then what you saved on their page
   cid = cid || studioId(); const co = company[cid] || {}, i = infos[cid] || {}, c = i.contact || {};
@@ -194,12 +214,18 @@ function brandVars(cid) {
   const fonts = (b.fonts || []).map((f) => f.name).filter(Boolean), guideT = ((b.guide || {}).type || []);
   const head = (guideT.find((t) => /head|display|title/i.test(t.role || "")) || {}).name || fonts[0] || "Georgia";
   const body = (guideT.find((t) => /body|text/i.test(t.role || "")) || {}).name || fonts[1] || fonts[0] || "Inter";
-  return { bg, ink, accent, soft, onAccent: con("#ffffff", accent) >= 3 ? "#ffffff" : ink, head, body, fonts: [...new Set([head, body, ...fonts])].slice(0, 4), logo: logoOf(cid), name: (b.name || (clients[cid] || {}).client || "Your brand") };
+  const base = { bg, ink, accent, soft, muted: ink, onAccent: con("#ffffff", accent) >= 3 ? "#ffffff" : ink, head, body, fonts: [...new Set([head, body, ...fonts])].slice(0, 4), logo: logoOf(cid), name: (b.name || (clients[cid] || {}).client || "Your brand") };
+  const ds = wds[cid]; if (!ds) return base; // this website's design system, on top of the brand kit
+  const c = ds.colors || {}, o = { ...base };
+  for (const k of ["bg", "ink", "accent", "soft", "muted", "onAccent"]) if (c[k] && /^#[0-9a-f]{3,8}$/i.test(c[k].light || "")) o[k] = c[k].light;
+  if (ds.fonts && ds.fonts.head) o.head = ds.fonts.head; if (ds.fonts && ds.fonts.body) o.body = ds.fonts.body;
+  o.custom = (ds.fonts && ds.fonts.custom) || []; o.fonts = [...new Set([o.head, o.body, ...base.fonts])].slice(0, 4); o.dark = ds.dark ? Object.fromEntries(Object.entries(c).filter(([, x]) => x && x.dark).map(([k, x]) => [k, x.dark])) : null; o.link = ds.link || {};
+  return o;
 }
 function logoOf(cid) { const g = ((brands[cid] || {}).guide || {}).logos || []; const l = g.find((x) => x.bg && lum(x.bg) > .6) || g[0]; return (l && l.url) || (brands[cid] || {}).logo || ""; }
 const absUrl = (u) => !u ? "" : /^(https?:|data:)/.test(u) ? u : new URL(u, location.origin + "/calendar/").href;
 function fontLinks(v) { // one stylesheet per family and weight, so a weight a font doesn't have can't break the others
-  const out = []; for (const f of v.fonts) if (!/^(Georgia|Inter|system-ui|Arial|Helvetica)$/i.test(f)) { const fam = encodeURIComponent(f).replace(/%20/g, "+"); out.push(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${fam}&display=swap">`); for (const w of [300, 500, 600, 700, 800]) out.push(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${fam}:wght@${w}&display=swap">`); }
+  const out = [], cust = new Set((v.custom || []).map((f) => f.family.toLowerCase())); for (const f of v.fonts) if (!/^(Georgia|Inter|system-ui|Arial|Helvetica)$/i.test(f) && !cust.has(f.toLowerCase())) { const fam = encodeURIComponent(f).replace(/%20/g, "+"); out.push(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${fam}&display=swap">`); for (const w of [300, 500, 600, 700, 800]) out.push(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${fam}:wght@${w}&display=swap">`); }
   if (v.fonts.some((f) => /^Inter$/i.test(f))) out.push('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap">');
   return out.join("\n");
 }
@@ -213,7 +239,10 @@ img{max-width:100%;display:block}a{color:inherit}h1,h2,h3{font-family:var(--b-he
 .cb-btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
 .cb-eye{font-size:14px;letter-spacing:.02em;opacity:.75;margin:0 0 10px}
 @media(max-width:600px){body{font-size:16px}.cb-sec{padding:48px 20px}}`;
-const varsCss = (v) => `:root{--b-bg:${v.bg};--b-ink:${v.ink};--b-accent:${v.accent};--b-soft:${v.soft};--b-on-accent:${v.onAccent};--b-head-f:"${v.head}",Georgia,serif;--b-body-f:"${v.body}",Inter,system-ui,sans-serif}`;
+const TOK = { bg: "--b-bg", ink: "--b-ink", accent: "--b-accent", soft: "--b-soft", muted: "--b-muted", onAccent: "--b-on-accent", head: "--b-head-f", body: "--b-body-f" };
+const varsCss = (v) => `${(v.custom || []).map((f) => `@font-face{font-family:"${f.family}";src:url("${absUrl(f.url)}") format("${/\.woff$/i.test(f.url) ? "woff" : "woff2"}");font-display:swap}`).join("")}:root{--b-bg:${v.bg};--b-ink:${v.ink};--b-accent:${v.accent};--b-soft:${v.soft};--b-muted:${v.muted || v.ink};--b-on-accent:${v.onAccent};--b-head-f:"${v.head}",Georgia,serif;--b-body-f:"${v.body}",Inter,system-ui,sans-serif}`
+  + (v.dark && Object.keys(v.dark).length ? `@media (prefers-color-scheme:dark){:root{${Object.entries(v.dark).map(([k, x]) => `${TOK[k]}:${x}`).join(";")}}}` : "")
+  + (v.link && Object.keys(v.link).length ? `:root{${Object.entries(v.link).filter(([n, t]) => /^--[\w-]+$/.test(n) && TOK[t]).map(([n, t]) => `${n}:var(${TOK[t]})`).join(";")}}` : "");
 
 /* ---------- block library (each fills itself from the brand, the client's info and products) ---------- */
 const LIB = [
@@ -239,6 +268,19 @@ const LIB = [
 const uid = (p) => p + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6);
 function tagIds(html) { const d = document.createElement("template"); d.innerHTML = html; d.content.querySelectorAll("*").forEach((el) => { if (!el.dataset.e && !/^(svg|path|g|circle|rect|line|polyline|polygon|defs|use|stop|br|source|script|style)$/i.test(el.tagName)) el.dataset.e = uid("e"); }); return d.innerHTML; }
 
+/* ---------- client websites: shared header, product page template ---------- */
+const norm = (c) => c || studioId();
+const headerOf = (cid) => Object.values(sites).find((x) => x.role === "header" && norm(x.clientId) === norm(cid));
+const productTplOf = (cid) => Object.values(sites).find((x) => x.role === "product" && norm(x.clientId) === norm(cid));
+function blocksHtml(s, editing) {
+  const h = s.role === "header" ? null : headerOf(s.clientId);
+  return (s.blocks || []).map((b) => { if (b.shared !== "header") return b.html; if (!h) return editing ? `<div data-shared="header" style="padding:14px;border:1.5px dashed #999;font:14px system-ui;text-align:center">Shared header goes here — make one in Pages → Header</div>` : "";
+    const inner = h.blocks.map((x) => x.html).join("\n");
+    return editing ? `<div data-shared="header" style="display:contents">${inner.replace(/ data-e="/g, ' data-he="')}</div>` : inner; }).join("\n");
+}
+function headerCss(s, editing) { const h = s.role === "header" ? null : headerOf(s.clientId); if (!h || !(s.blocks || []).some((b) => b.shared === "header")) return "";
+  const ov = overridesCss(h); return h.blocks.map((b) => b.css || "").join("\n") + "\n" + (editing ? ov.replace(/data-e=/g, "data-he=") : ov); }
+const fnv = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 /* ---------- document for the canvas and for export ---------- */
 function overridesCss(s) {
   const by = { d: [], t: [], m: [] };
@@ -248,11 +290,19 @@ function overridesCss(s) {
 function pageDoc(s, editing) {
   const v = brandVars(s.clientId);
   const css = (s.blocks || []).map((b) => b.css || "").join("\n");
+  if (s.raw) { // a page copied from the client's site: their head, styles and scripts stay exactly as they were
+    const noScripts = (h) => h.replace(/<script\b[\s\S]*?<\/script>/gi, "");
+    const ed0 = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px}[contenteditable]{cursor:text;outline:2.5px solid #2f6fed!important}.reveal,.draw{opacity:1!important;transform:none!important;clip-path:none!important}[data-shared]{cursor:pointer}</style>` : "";
+    return `<!DOCTYPE html><html${s.raw.htmlAttrs || ""}><head>${editing && s.base ? `<base href="${esc(s.base)}">` : ""}${!editing && s.portfolio ? '<base href="/">' : ""}${editing ? noScripts(s.raw.head) : s.raw.head}
+<style>${varsCss(v)}\n${css}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed0}</head><body${s.raw.bodyAttrs || ""}>
+${blocksHtml(s, editing)}
+${editing ? "" : s.raw.tail || ""}</body></html>`;
+  }
   const ed = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px}[contenteditable]{cursor:text;outline:2.5px solid #ba132f!important}a{pointer-events:auto}</style>` : "";
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(s.name || v.name)}</title>
 ${fontLinks(v)}
-<style>${varsCss(v)}\n${BASE}\n${css}</style><style id="ov">${overridesCss(s)}</style>${ed}</head><body>
-${(s.blocks || []).map((b) => b.html).join("\n")}
+<style>${varsCss(v)}\n${BASE}\n${css}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed}</head><body>
+${blocksHtml(s, editing)}
 </body></html>`;
 }
 
@@ -401,6 +451,37 @@ function setStyle(prop, val, live) {
   cdoc().getElementById("ov").textContent = overridesCss(site);
   if (!live) { dirty("Style"); }
 }
+/* ---------- crop preview: what part of a photo shows on desktop, tablet and phone ---------- */
+const boxCache = new Map();
+async function measureAt(e, k) { // the element's box at one screen size, from a hidden copy of the page
+  const key = e + "|" + k + "|" + (site.updated || "") + "|" + Object.keys(site.styles || {}).length; if (boxCache.has(key)) return boxCache.get(key);
+  let box = null;
+  if (k === dev) { const el = cdoc().querySelector(`[data-e="${e}"]`); if (el) { const r = el.getBoundingClientRect(); box = { w: r.width, h: r.height }; } }
+  else { const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-same-origin"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.style.cssText = `position:fixed;left:-20000px;top:0;width:${DEVW[k]}px;height:${DEVH[k]}px;border:0;visibility:hidden`;
+    document.body.append(f); f.srcdoc = pageDoc(site, true);
+    await new Promise((res) => { f.onload = res; setTimeout(res, 2500); });
+    const el = f.contentDocument && f.contentDocument.querySelector(`[data-e="${e}"]`);
+    if (el) { if (el.tagName === "IMG" && !el.complete) await new Promise((res) => { el.onload = el.onerror = res; setTimeout(res, 1500); }); const r = el.getBoundingClientRect(); box = { w: r.width, h: r.height, fit: f.contentDocument.defaultView.getComputedStyle(el) }; box = { w: r.width, h: r.height, fit: box.fit.getPropertyValue(el.tagName === "IMG" ? "object-fit" : "background-size") }; }
+    f.remove(); }
+  boxCache.set(key, box); return box;
+}
+async function showCrops(P, el, e) {
+  const f = P.querySelector("[data-focal]"); if (!f) return; const prop = f.dataset.focal, im = f.querySelector("img");
+  await (im.decode ? im.decode().catch(() => {}) : null); const iw = im.naturalWidth, ih = im.naturalHeight; if (!iw || !ih) return;
+  const S = site.styles[e] || {}, eff = (k, p2, def) => { for (const o of k === "m" ? ["m", "t", "d"] : k === "t" ? ["t", "d"] : ["d"]) { const v = (S[o] || {})[p2]; if (v) return v; } return def; };
+  const cur = cdoc().defaultView.getComputedStyle(el), fitP = prop === "object-position" ? "object-fit" : "background-size";
+  let shown = 0;
+  for (const k of ["d", "t", "m"]) {
+    const box = await measureAt(e, k); if (sel !== e || !f.isConnected) return; const b = f.querySelector(`[data-dv="${k}"]`); if (!box || !box.w || !box.h) continue;
+    const fit = eff(k, fitP, k === dev ? cur.getPropertyValue(fitP) : box.fit || cur.getPropertyValue(fitP));
+    if (!/cover/.test(fit)) continue; // only "cover" crops the photo
+    const sc = Math.max(box.w / iw, box.h / ih), vw = Math.min(1, box.w / sc / iw), vh = Math.min(1, box.h / sc / ih);
+    const pos = eff(k, prop, "50% 50%").replace(/center/g, "50%").replace(/(left|top)/g, "0%").replace(/(right|bottom)/g, "100%").split(/\s+/).map(parseFloat);
+    const px = isNaN(pos[0]) ? .5 : pos[0] / 100, py = isNaN(pos[1]) ? .5 : (pos[1] ?? 50) / 100;
+    Object.assign(b.style, { left: (1 - vw) * px * 100 + "%", top: (1 - vh) * py * 100 + "%", width: vw * 100 + "%", height: vh * 100 + "%" }); b.hidden = false; b.classList.toggle("now", k === dev); shown++;
+  }
+  const n = P.querySelector(".cropn"); if (n) n.textContent = shown ? "Boxes show what each screen size shows. Pick Tablet or Phone at the top to set a different focal point there." : "The whole photo shows at every size (it isn’t cropped).";
+}
 function curStyle(prop) { const el = cdoc().querySelector(`[data-e="${sel}"]`); return el ? cdoc().defaultView.getComputedStyle(el).getPropertyValue(prop) : ""; }
 const rgb2hex = (c) => { const m = String(c).match(/\d+(\.\d+)?/g); if (!m || m.length < 3) return "#000000"; return "#" + m.slice(0, 3).map((x) => (+x | 0).toString(16).padStart(2, "0")).join(""); };
 function panelStyles() {
@@ -411,12 +492,17 @@ function panelStyles() {
   const sw = (prop) => `<div class="sw">${[["Brand ink", v.ink], ["Brand accent", v.accent], ["Brand background", v.bg], ["Brand soft", v.soft], ["White", "#ffffff"], ["Black", "#000000"]].map(([n, c]) => `<button type="button" data-sw="${prop}" data-c="${c}" style="background:${c}" aria-label="${n}" title="${n}" aria-pressed="${(own[prop] || "").toLowerCase() === c.toLowerCase()}"></button>`).join("")}</div>`;
   const num = (prop, lab, unit) => `<label class="fl">${lab}<input type="number" data-n="${prop}" data-u="${unit || "px"}" value="${parseFloat(own[prop] || curStyle(prop)) || ""}" step="1" inputmode="decimal"></label>`;
   const fonts = [...new Set([...v.fonts, "Inter", "Georgia", "Playfair Display", "DM Serif Display", "Montserrat", "Poppins"])];
+  const txt = (prop, lab) => `<label class="fl">${lab}<input data-t="${prop}" value="${esc(own[prop] || "")}" placeholder="${esc(curStyle(prop) === "none" || curStyle(prop) === "auto" ? "auto" : curStyle(prop) || "auto")}" spellcheck="false"></label>`;
+  const bgUrl = (/url\(["']?([^"')]+)/.exec(own["background-image"] || curStyle("background-image") || "") || [])[1] || "";
+  const focal = (prop, src) => { const fp = (own[prop] || curStyle(prop) || "50% 50%").replace(/center/g, "50%").replace(/(left|top)/g, "0%").replace(/(right|bottom)/g, "100%"), [fx, fy] = fp.split(/\s+/).map((x) => parseFloat(x)); return `<div class="fl">Focal point<div><div class="focal" data-focal="${prop}" role="button" tabindex="0" aria-label="Pick the part of the photo to keep in view"><img src="${esc(src)}" alt=""><b class="crop" data-dv="d" hidden><span>Desktop</span></b><b class="crop" data-dv="t" hidden><span>Tablet</span></b><b class="crop" data-dv="m" hidden><span>Phone</span></b><i style="left:${isNaN(fx) ? 50 : fx}%;top:${isNaN(fy) ? 50 : fy}%"></i></div><span class="note cropn">Boxes show what each screen size shows.</span><span class="note">${esc(own[prop] || "50% 50%")} · <button type="button" class="lnk" data-fpr="${prop}">Reset to centre</button></span></div></div>`; };
   P.innerHTML = `<div class="crumb"><b>${tagName(el)}</b>${el.parentElement && el.parentElement !== cdoc().body ? `<button type="button" id="up">Select parent</button>` : ""}</div>
   <div class="dnote">Editing <b>${DEVN[dev]}</b>${dev === "d" ? " — applies to every screen size unless you change tablet or phone." : " — only this screen size."}</div>
   ${img ? `<div class="grp"><b>Photo</b><div class="acts"><label class="wbtn">Replace photo<input type="file" id="rep" accept="image/*" hidden></label></div>
     <label class="fl">Alt text<input id="alt" value="${esc(el.getAttribute("alt") || "")}" placeholder="What it shows"></label>
-    <label class="fl">Fit<select data-s="object-fit">${["", "cover", "contain"].map((x) => `<option${(own["object-fit"] || "") === x ? " selected" : ""} value="${x}">${x || "As designed"}</option>`).join("")}</select></label>
-    ${num("height", "Height")}${num("border-radius", "Corners")}</div>` : ""}
+    <label class="fl">Fit<select data-s="object-fit">${[["", "As designed"], ["cover", "Cover — fill and crop"], ["contain", "Contain — show it all"], ["fill", "Stretch"], ["none", "Original size"], ["scale-down", "Shrink to fit"]].map(([x, l]) => `<option${(own["object-fit"] || "") === x ? " selected" : ""} value="${x}">${l}</option>`).join("")}</select></label>
+    <label class="fl">Shape<select data-s="aspect-ratio">${[["", "As designed"], ["1 / 1", "Square 1:1"], ["4 / 5", "Portrait 4:5"], ["3 / 4", "Portrait 3:4"], ["4 / 3", "Landscape 4:3"], ["3 / 2", "Landscape 3:2"], ["16 / 9", "Wide 16:9"], ["9 / 16", "Tall 9:16"]].map(([x, l]) => `<option${(own["aspect-ratio"] || "") === x ? " selected" : ""} value="${x}">${l}</option>`).join("")}</select></label>
+    ${txt("object-position", "Position")}${focal("object-position", el.currentSrc || el.src)}
+    ${num("border-radius", "Corners")}</div>` : ""}
   ${link ? `<div class="grp"><b>Link</b><label class="fl">Goes to<input id="href" value="${esc(link.getAttribute("href") || "")}" placeholder="https:// or #contact"></label><label class="fl" style="grid-template-columns:auto 1fr"><input type="checkbox" id="blank" ${link.target === "_blank" ? "checked" : ""} style="width:auto;height:auto"> Open in a new tab</label></div>` : ""}
   ${!img ? `<div class="grp"><b>Typography</b>
     <label class="fl">Font<select data-s="font-family"><option value="">As designed</option>${fonts.map((f) => `<option value='"${esc(f)}"'${(own["font-family"] || "").includes(f) ? " selected" : ""}>${esc(f)}</option>`).join("")}</select></label>
@@ -427,14 +513,26 @@ function panelStyles() {
   <div class="grp"><b>Box</b>
     <div class="fl">Background<div style="display:grid;gap:6px">${sw("background-color")}<div class="colr"><input type="color" data-col="background-color" value="${rgb2hex(own["background-color"] || curStyle("background-color"))}"><input data-hex="background-color" value="${esc(own["background-color"] || "")}" placeholder="#hex or empty"></div></div></div>
     ${!img ? `<div class="acts"><label class="wbtn">Background photo<input type="file" id="bgimg" accept="image/*" hidden></label>${own["background-image"] ? '<button type="button" class="wbtn" id="bgclr">Remove photo</button>' : ""}</div>` : ""}
+    ${!img && bgUrl ? `<label class="fl">Photo fit<select data-s="background-size">${[["", "As designed"], ["cover", "Cover"], ["contain", "Contain"], ["auto", "Original size"]].map(([x, l]) => `<option${(own["background-size"] || "") === x ? " selected" : ""} value="${x}">${l}</option>`).join("")}</select></label>${focal("background-position", bgUrl)}` : ""}
     <div class="two">${num("padding-top", "Pad top")}${num("padding-bottom", "Pad bottom")}</div>
     <div class="two">${num("padding-left", "Pad left")}${num("padding-right", "Pad right")}</div>
-    <div class="two">${num("margin-top", "Gap above")}${num("max-width", "Max width")}</div>
+    <div class="two">${num("margin-top", "Gap above")}${num("margin-bottom", "Gap below")}</div>
     ${!img ? num("border-radius", "Corners") : ""}
     <label class="fl" style="grid-template-columns:auto 1fr"><input type="checkbox" id="hide" ${own.display === "none" ? "checked" : ""} style="width:auto;height:auto"> Hide on ${DEVN[dev].toLowerCase()}</label></div>
+  <div class="grp"><b>Size</b><p class="note" style="margin:0">Numbers are pixels; you can also type %, vw or auto.</p>
+    <div class="two">${txt("width", "Width")}${txt("height", "Height")}</div>
+    <div class="two">${txt("min-width", "Min width")}${txt("min-height", "Min height")}</div>
+    <div class="two">${txt("max-width", "Max width")}${txt("max-height", "Max height")}</div></div>
   <div class="grp"><b>Element</b><div class="acts"><button type="button" class="wbtn" id="dupE">Duplicate</button><button type="button" class="wbtn del" id="delE">Delete</button>${Object.keys(own).length ? '<button type="button" class="wbtn" id="reset">Reset styles</button>' : ""}</div></div>`;
   const up = $("#up"); if (up) up.onclick = () => { const p = el.parentElement.closest("[data-e]"); if (p) select(p.dataset.e); };
   $$("[data-s]", P).forEach((x) => x.onchange = () => setStyle(x.dataset.s, x.value));
+  $$("[data-t]", P).forEach((x) => x.onchange = () => { const v2 = x.value.trim(); setStyle(x.dataset.t, /^-?\d+(\.\d+)?$/.test(v2) ? v2 + "px" : v2); panelStyles(); });
+  $$("[data-focal]", P).forEach((f) => { const pick = (cx, cy) => { const r = f.querySelector("img").getBoundingClientRect(); const x = Math.round(Math.max(0, Math.min(1, (cx - r.left) / r.width)) * 100), y = Math.round(Math.max(0, Math.min(1, (cy - r.top) / r.height)) * 100);
+      setStyle(f.dataset.focal, `${x}% ${y}%`); if (f.dataset.focal === "object-position" && !own["object-fit"] && curStyle("object-fit") !== "cover") setStyle("object-fit", "cover"); panelStyles(); };
+    f.onclick = (e) => pick(e.clientX, e.clientY);
+    f.onkeydown = (e) => { const cur = (own[f.dataset.focal] || "50% 50%").split(/\s+/).map(parseFloat), st = 5, d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key]; if (!d) return; e.preventDefault(); setStyle(f.dataset.focal, `${Math.max(0, Math.min(100, (cur[0] || 50) + d[0]))}% ${Math.max(0, Math.min(100, (cur[1] || 50) + d[1]))}%`); panelStyles(); $(`[data-focal="${f.dataset.focal}"]`).focus(); }; });
+  $$("[data-fpr]", P).forEach((x) => x.onclick = () => { setStyle(x.dataset.fpr, "50% 50%"); panelStyles(); });
+  showCrops(P, el, sel);
   $$("[data-n]", P).forEach((x) => { x.oninput = () => setStyle(x.dataset.n, x.value === "" ? "" : x.value + x.dataset.u, 1); x.onchange = () => setStyle(x.dataset.n, x.value === "" ? "" : x.value + x.dataset.u); });
   $$("[data-al]", P).forEach((x) => x.onclick = () => { setStyle("text-align", own["text-align"] === x.dataset.al ? "" : x.dataset.al); panelStyles(); });
   $$("[data-sw]", P).forEach((x) => x.onclick = () => { setStyle(x.dataset.sw, x.dataset.c); panelStyles(); });
@@ -459,14 +557,15 @@ $$("[data-dev]").forEach((b) => b.onclick = () => { dev = b.dataset.dev; $$("[da
 
 /* ---------- pages ---------- */
 function paintPages() {
-  const ids = Object.keys(sites).sort((a, b) => String(sites[b].updated || "").localeCompare(String(sites[a].updated || "")));
+  const cur = norm(site ? site.clientId || "" : $("#br").value || "");
+  const ids = Object.keys(sites).filter((id) => norm(sites[id].clientId) === cur && !sites[id].role).sort((a, b) => String(sites[b].updated || "").localeCompare(String(sites[a].updated || "")));
   $("#pg").innerHTML = ids.map((id) => `<option value="${esc(id)}"${site && site.id === id ? " selected" : ""}>${esc(sites[id].name || "Untitled page")}</option>`).join("") + '<option value="__new">+ New page</option>';
-  $("#br").innerHTML = `<option value="">Crescent Butterfly (studio)</option>` + Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)).map((id) => `<option value="${esc(id)}"${site && site.clientId === id ? " selected" : ""}>${esc(clients[id].client || id)}</option>`).join("");
-  if (site) { $("#nm").value = site.name || ""; if (!site.clientId) $("#br").value = ""; }
+  $("#br").innerHTML = `<option value="">Crescent Butterfly (your site)</option>` + Object.keys(clients).filter((id) => id !== studioId()).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)).map((id) => `<option value="${esc(id)}"${site && site.clientId === id ? " selected" : ""}>${esc(clients[id].client || id)}</option>`).join("");
+  if (site) { $("#nm").value = site.name || ""; $("#br").value = norm(site.clientId) === studioId() ? "" : site.clientId; if (site.role) $("#pg").insertAdjacentHTML("afterbegin", `<option selected>${esc(site.name)}</option>`); }
 }
-function open(id) { site = sites[id]; setTimeout(pubShow, 0); hist = []; fut = []; sel = null; $("#undo").disabled = true; $("#redo").disabled = true; try { localStorage.setItem("cb-wb-last", id); } catch (e) {} paintPages(); paintLib(); paint(); }
+function open(id) { site = sites[id]; setTimeout(() => document.dispatchEvent(new Event("cb-site-open")), 0); setTimeout(pubShow, 0); hist = []; fut = []; sel = null; $("#undo").disabled = true; $("#redo").disabled = true; try { localStorage.setItem("cb-wb-last", id); } catch (e) {} paintPages(); paintLib(); paint(); }
 function newPage() {
-  const cid = $("#br").value || (site && site.clientId) || "", id = uid("s");
+  const cid = $("#br").value || "", id = uid("s");
   sites[id] = { id, name: ((clients[cid] || {}).client || "Studio") + " page", clientId: cid, blocks: [], styles: {}, updated: new Date().toISOString() };
   open(id);
   const v = brandVars(cid); for (const k of ["hero", "split", "products", "cta", "contact", "footer"]) { const b = LIB.find((x) => x.k === k), m = b.make(v, cid); const h = tagIds(m.html), t = document.createElement("template"); t.innerHTML = h; const n = t.content.firstElementChild; site.blocks.push({ id: uid("b"), name: b.n, html: n.outerHTML, css: "", root: n.dataset.e }); }
@@ -474,10 +573,49 @@ function newPage() {
 }
 $("#pg").onchange = (e) => { if (e.target.value === "__new") newPage(); else open(e.target.value); };
 $("#nm").onchange = (e) => { if (!site) return; snap(); site.name = e.target.value.trim() || "Untitled page"; paintPages(); dirty("Name"); };
-$("#br").onchange = (e) => { if (!site) { newPage(); return; } snap(); site.clientId = e.target.value; paintLib(); paint(true); dirty("Brand"); };
+$("#br").onchange = (e) => { const c = e.target.value, mineP = Object.values(sites).filter((s) => norm(s.clientId) === norm(c) && !s.role).sort((a, b) => String(b.updated || "").localeCompare(String(a.updated || "")));
+  if (mineP.length) open(mineP[0].id); else { site = null; newPage(); } };
 
 /* ---------- import HTML (Figma export, a client's website, a saved block) ---------- */
-$("#imp").onclick = () => { $("#impT").value = ""; $("#impF").value = ""; $("#impSave").checked = false; $("#dImp").showModal(); };
+$("#imp").onclick = async () => { const cid = $("#br").value || ""; $("#getMsg").textContent = ""; $("#getU").value = "";
+  $("#getWho").textContent = cid ? `Pages you bring in are saved under ${(clients[cid] || {}).client || "this client"}’s website.` : "Pages you bring in are saved under your own site."; $("#dGet").showModal();
+  const box = $("#getGh"), ncid = norm(cid);
+  try { const c = await api("site/conn?cid=" + encodeURIComponent(ncid)); if (!c.repo) { box.innerHTML = `Not connected yet. <a href="/desk/clients.html?c=${encodeURIComponent(ncid)}#web">Connect their repository</a> on their client page.`; return; }
+    box.innerHTML = "Loading files…"; const l = await api("site/gh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: ncid, op: "list" }) });
+    box.innerHTML = l.files.length ? `<div class="row2"><select id="getF" aria-label="Page file">${l.files.map((f) => `<option>${esc(f)}</option>`).join("")}</select><button class="wbtn hot" id="getFGo" type="button">Open</button></div><span>${esc(l.repo)} · ${esc(l.branch)} · <button class="lnk" id="getAll" type="button">Open all ${l.files.length} pages</button></span>` : `No .html files in ${esc(l.repo)}.`;
+    const go = $("#getFGo"); if (go) go.onclick = async () => { go.disabled = true; $("#getMsg").textContent = "Opening…"; try { const g = await api("site/gh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: ncid, op: "get", path: $("#getF").value }) });
+      const have = Object.values(sites).find((s) => norm(s.clientId) === ncid && s.source && s.source.path === g.path); if (have && !(await cbConfirm(`${g.path} is already in the builder. Open another copy from GitHub? Your edits to the first copy stay as they are.`, { ok: "Open a copy" }))) { open(have.id); $("#dGet").close(); return; }
+      importRaw(g.html, g.base || c.site || "", { type: "github", path: g.path, sha: g.sha, repo: l.repo }); $("#dGet").close(); } catch (x) { $("#getMsg").textContent = x.message; go.disabled = false; } };
+    const all = $("#getAll"); if (all) all.onclick = async () => { all.disabled = true; const n = await cbOpenAll(cid, l.files, c.site); $("#getMsg").textContent = n ? `Opened ${n} page${n > 1 ? "s" : ""}.` : "They’re all open already."; setTimeout(() => $("#dGet").close(), 900); };
+  } catch (x) { box.textContent = x.message; } };
+$("#getUGo").onclick = async () => { const u = $("#getU").value.trim(), m = $("#getMsg"); if (!u) return; m.textContent = "Copying…";
+  try { const r = await api("site/fetch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: /^https?:/i.test(u) ? u : "https://" + u }) });
+    const note = { wix: "This is a Wix site. You can redesign the page here, but Wix doesn’t let outside tools save pages back: use Export and paste the code into a Wix “Embed HTML” element, or rebuild the page in Wix from your design.", squarespace: "This is a Squarespace site. Pages can’t be saved back automatically: use Export and paste into a Code block.", shopify: "This is a Shopify store. Pages can be redesigned here; saving straight back to Shopify isn’t connected yet.", wordpress: "This is a WordPress site. Pages can be redesigned here; saving straight back to WordPress isn’t connected yet." }[r.platform];
+    importRaw(r.html, r.base, { type: "url", url: r.base, platform: r.platform || "" }); $("#dGet").close(); if (note) await cbAlert(note); } catch (x) { m.textContent = x.message; } };
+$("#getPaste").onclick = () => { $("#dGet").close(); $("#impT").value = ""; $("#impF").value = ""; $("#impSave").checked = false; $("#dImp").showModal(); };
+const mkBlock = (html, name, css = "") => { const t = document.createElement("template"); t.innerHTML = tagIds(html); const n = t.content.firstElementChild; return n ? { id: uid("b"), name, html: n.outerHTML, css, root: n.dataset.e } : null; };
+const savePage = (s) => api("docs/sites/" + s.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(s) });
+function importRaw(html, base, source, quiet) {
+  const doc = new DOMParser().parseFromString(html, "text/html"), at = (el) => [...el.attributes].map((a) => ` ${a.name}="${esc(a.value)}"`).join("");
+  const tail = [...doc.body.querySelectorAll("script")].map((s) => { const o = s.outerHTML; s.remove(); return o; }).join("\n");
+  const cid = $("#br").value || "", id = uid("s"), raw = { head: doc.head.innerHTML, tail, htmlAttrs: at(doc.documentElement), bodyAttrs: at(doc.body) };
+  const pg = { id, name: (doc.title || source.path || "Page").replace(/\s*[·|–-]\s*[^·|–-]*$/, "").slice(0, 80) || "Page", path: source.path || (source.url ? new URL(source.url).pathname.replace(/^\//, "") || "index.html" : ""), clientId: cid, blocks: [], styles: {}, base: base || "", source, raw, updated: new Date().toISOString() };
+  const tops = [...doc.body.children]; let hdr = false;
+  for (const n of tops) {
+    if (!hdr && (n.tagName === "HEADER" || n.getAttribute("role") === "banner")) { hdr = true; // the site header becomes the shared Header page
+      if (!headerOf(cid)) { const hid = uid("s"), hb = mkBlock(n.outerHTML, "Header"); sites[hid] = { id: hid, name: "Header", role: "header", clientId: cid, blocks: hb ? [hb] : [], styles: {}, base: base || "", raw: { ...raw, tail: "" }, updated: new Date().toISOString() }; savePage(sites[hid]).catch(() => {}); }
+      pg.blocks.push({ id: uid("b"), name: "Header (shared)", shared: "header", html: "", root: "" }); continue; }
+    const b = mkBlock(n.outerHTML, (n.id || n.getAttribute("aria-label") || n.className.split(" ")[0] || n.tagName.toLowerCase()).slice(0, 40)); if (b) pg.blocks.push(b);
+  }
+  sites[id] = pg; pg.pubHash = fnv(exportHtml(pg)); // unchanged pages aren't published again
+  if (quiet) { savePage(pg).catch(() => {}); return pg; }
+  open(id); hist = []; fut = []; $("#undo").disabled = true; dirty("Imported"); return pg;
+}
+$("#ghSave").onclick = async () => { const s = site && site.source; if (!s || s.type !== "github") return;
+  if (!(await cbConfirm(`Save your changes to ${s.path} in ${s.repo}? If their website publishes from this branch, the change goes live.`, { ok: "Save to GitHub" }))) return;
+  $("#st").textContent = "Saving to GitHub…"; try { const r = await api("site/gh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: site.clientId, op: "put", path: s.path, sha: s.sha, html: exportHtml() }) });
+    s.sha = r.sha; site.savedAt = new Date().toISOString(); dirty("GitHub", true); $("#st").textContent = "Saved to GitHub"; } catch (x) { $("#st").textContent = ""; cbAlert(x.message); } };
+const _impOpen = () => { $("#impT").value = ""; $("#impF").value = ""; $("#impSave").checked = false; $("#dImp").showModal(); };
 $("#impF").onchange = async (e) => { const f = e.target.files[0]; if (f) $("#impT").value = await f.text(); };
 $("#impGo").onclick = async (e) => {
   e.preventDefault(); const raw = $("#impT").value.trim(); if (!raw) return;
@@ -495,7 +633,7 @@ $("#impGo").onclick = async (e) => {
 
 /* ---------- export ---------- */
 // keep the element markers your style changes point at; drop the rest so the code stays clean
-const exportHtml = () => { const used = new Set(Object.entries(site.styles || {}).filter(([, v]) => Object.values(v).some((x) => x && Object.keys(x).length)).map(([k]) => k)); let h = pageDoc(site, false).replace(/ data-e="([^"]*)"/g, (m, id) => used.has(id) ? m : ""); if (/data-cb-chat=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-chat.js" defer><\/script>\n</body>`); return h; };
+const exportHtml = (s = site) => { const used = new Set(Object.entries({ ...(s.styles || {}), ...(s.role !== "header" && headerOf(s.clientId) ? headerOf(s.clientId).styles || {} : {}) }).filter(([, v]) => Object.values(v).some((x) => x && Object.keys(x).length)).map(([k]) => k)); let h = pageDoc(s, false).replace(/ data-e="([^"]*)"/g, (m, id) => used.has(id) ? m : ""); if (/data-cb-chat=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-chat.js" defer><\/script>\n</body>`); return h; };
 $("#exp").onclick = () => { if (!site) return; const h = exportHtml(); $("#expT").value = h; $("#dExp").showModal(); };
 $("#expCp").onclick = async () => { const ta = $("#expT"); try { await navigator.clipboard.writeText(ta.value); $("#expCp").textContent = "Copied"; } catch (x) { ta.select(); document.execCommand("copy"); $("#expCp").textContent = "Copied"; } setTimeout(() => $("#expCp").textContent = "Copy code", 1800); };
 $("#expDl").onclick = () => { const b = new Blob([$("#expT").value], { type: "text/html" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = (site.name || "page").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".html"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
@@ -522,7 +660,7 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   $("#st").textContent = "Loading…";
   const d = await api("docs?since=0");
   for (const r of d.docs) { if (!r.data) continue; const [c, id] = r.path.split("/");
-    if (c === "sites") sites[id] = r.data; else if (c === "brand") brands[id] = r.data; else if (c === "clients") clients[id] = r.data; else if (c === "cinfo") infos[id] = r.data; else if (c === "products") products[id] = r.data; else if (c === "wblocks") mine[id] = r.data; else if (c === "company") company[id] = r.data; }
+    if (c === "sites") sites[id] = r.data; else if (c === "brand") brands[id] = r.data; else if (c === "clients") clients[id] = r.data; else if (c === "cinfo") infos[id] = r.data; else if (c === "products") products[id] = r.data; else if (c === "wblocks") mine[id] = r.data; else if (c === "company") company[id] = r.data; else if (c === "webds") wds[id] = r.data; }
   $$("[data-dev]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.dev === dev)));
   const want = new URLSearchParams(location.search).get("client");
   let last = ""; try { last = localStorage.getItem("cb-wb-last") || ""; } catch (e) {}
@@ -530,6 +668,259 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   if (pick) open(pick.id); else { if (want) $("#br").value = want; paintPages(); if (want) { $("#br").value = want; } newPage(); }
   $("#st").textContent = "Saved";
 })().catch((x) => { $("#st").textContent = "Couldn’t load: " + x.message; });
+
+
+/* ===== design system per website: fonts, brand colors (light / dark), link a copied site's own variables ===== */
+(function () {
+  const H = (s) => esc(s), cidNow = () => norm(site ? site.clientId || "" : $("#br").value || "");
+  const GF = ["Inter", "DM Sans", "Manrope", "Poppins", "Montserrat", "Lato", "Open Sans", "Nunito", "Work Sans", "Raleway", "Archivo", "Archivo Black", "Space Grotesk", "Space Mono", "Playfair Display", "DM Serif Display", "Cormorant Garamond", "Libre Baskerville", "Lora", "Fraunces", "Bodoni Moda", "Caveat", "Georgia", "Arial"];
+  const TOKS = [["bg", "Background"], ["ink", "Text"], ["accent", "Accent"], ["soft", "Soft"], ["muted", "Muted"], ["onAccent", "Text on accent"]];
+  let saveT = 0;
+  const save = (cid, ds) => { wds[cid] = ds; boxCache.clear(); paint(true); clearTimeout(saveT); saveT = setTimeout(async () => { try { ds.updated = new Date().toISOString(); await api("docs/webds/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(ds) }); $("#st").textContent = "Saved"; } catch (x) { $("#st").textContent = "Not saved: " + x.message; } }, 700); };
+  const hex6 = (c) => { c = String(c || "").trim(); if (/^#[0-9a-f]{3}$/i.test(c)) return "#" + c.slice(1).split("").map((x) => x + x).join(""); if (/^#[0-9a-f]{6}/i.test(c)) return c.slice(0, 7); const m = c.match(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/); return m ? "#" + [m[1], m[2], m[3]].map((x) => (+x).toString(16).padStart(2, "0")).join("") : ""; };
+  function paintDS() {
+    const box = $("#dsv"); if (!box || box.hidden) return; const cid = cidNow(), ds = wds[cid] || {}, v = brandVars(cid), cust = (ds.fonts && ds.fonts.custom) || [];
+    const fontOpts = (cur) => [...new Set([...v.fonts, ...cust.map((f) => f.family), ...GF])].map((f) => `<option${f === cur ? " selected" : ""}>${H(f)}</option>`).join("");
+    const linked = ds.link && Object.keys(ds.link).length;
+    box.innerHTML = `<h2>Design system</h2><p class="note">Fonts and colors for <b>${H(v.name)}</b>’s website. Blocks use them, so changing them restyles every page.${ds.updated ? "" : " Starts from their brand kit."}</p>
+      ${site && site.raw ? `<div class="ds-link"><p class="note" style="margin:0 0 8px">${linked ? `Linked to this site’s own styles (${Object.keys(ds.link).length} settings). Editing here restyles the whole site.` : "Copied a site? Link its own colors and fonts to this design system so editing here restyles the whole site."}</p><button class="wbtn hot" type="button" id="dsLink">${linked ? "Review the link" : "Link to this template"}</button></div>` : ""}
+      <h2>Fonts</h2><label class="fl">Headings<select data-df="head">${fontOpts(v.head)}</select></label><label class="fl">Body<select data-df="body">${fontOpts(v.body)}</select></label>
+      <h2>Custom fonts</h2>${cust.map((f, i) => `<div class="sp-row"><span class="sp-open" style="cursor:default">${H(f.family)}<small>${H(f.url.split("/").pop())}</small></span><span class="sp-acts"><button data-cfrm="${i}">Remove</button></span></div>`).join("")}
+      <div class="acts"><label class="wbtn">Upload WOFF2<input type="file" id="cfUp" accept=".woff2,.woff,font/woff2,font/woff" hidden></label><button class="wbtn" type="button" id="cfUrl">By URL</button></div>
+      <h2>Brand colors</h2><label class="fl" style="grid-template-columns:auto 1fr"><input type="checkbox" id="dsDark"${ds.dark ? " checked" : ""} style="width:auto;height:auto"> Also a dark version (for visitors using dark mode)</label>
+      ${TOKS.map(([k, l]) => { const c = (ds.colors || {})[k] || {}, lv = hex6(c.light) || hex6(v[k]) || "#000000"; return `<div class="ds-c"><b>${l}</b><div class="colr"><input type="color" data-dc="${k}" data-m="light" value="${lv}" aria-label="${l}"><input data-dh="${k}" data-m="light" value="${H(c.light || "")}" placeholder="${H(v[k])}" aria-label="${l} hex"></div>${ds.dark ? `<div class="colr"><input type="color" data-dc="${k}" data-m="dark" value="${hex6(c.dark) || lv}" aria-label="${l} dark"><input data-dh="${k}" data-m="dark" value="${H(c.dark || "")}" placeholder="dark" aria-label="${l} dark hex"></div>` : ""}</div>`; }).join("")}
+      <div class="sp-foot"><button class="wbtn" type="button" id="dsReset">Reset to brand kit</button></div>`;
+    const ds2 = () => JSON.parse(JSON.stringify(wds[cid] || { clientId: cid }));
+    box.querySelectorAll("[data-df]").forEach((x) => x.onchange = () => { const d = ds2(); d.fonts = { ...(d.fonts || {}), [x.dataset.df]: x.value }; save(cid, d); });
+    const setC = (k, m, val) => { const d = ds2(); d.colors = d.colors || {}; d.colors[k] = { ...(d.colors[k] || {}), [m]: val }; if (!val) delete d.colors[k][m]; save(cid, d); };
+    box.querySelectorAll("[data-dc]").forEach((x) => { x.oninput = () => { const t = box.querySelector(`[data-dh="${x.dataset.dc}"][data-m="${x.dataset.m}"]`); if (t) t.value = x.value; }; x.onchange = () => setC(x.dataset.dc, x.dataset.m, x.value); });
+    box.querySelectorAll("[data-dh]").forEach((x) => x.onchange = () => { const h = hex6(x.value); if (x.value && !h) { x.value = ""; return; } setC(x.dataset.dh, x.dataset.m, h); paintDS(); });
+    $("#dsDark").onchange = (e) => { const d = ds2(); d.dark = e.target.checked; save(cid, d); paintDS(); };
+    $("#dsReset").onclick = async () => { if (!(await cbConfirm("Go back to the brand kit’s fonts and colors for this website? Links to a copied site’s styles are removed too.", { ok: "Reset" }))) return; delete wds[cid]; try { await api("docs/webds/" + cid, { method: "DELETE" }); } catch (x) {} paint(true); paintDS(); };
+    box.querySelectorAll("[data-cfrm]").forEach((x) => x.onclick = () => { const d = ds2(); d.fonts.custom.splice(+x.dataset.cfrm, 1); save(cid, d); paintDS(); });
+    const addFont = (url, fam) => { const d = ds2(); d.fonts = d.fonts || {}; d.fonts.custom = [...(d.fonts.custom || []).filter((f) => f.family !== fam), { family: fam, url }]; save(cid, d); paintDS(); };
+    $("#cfUp").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const fam = await cbAsk("Font name, as you’ll pick it in the lists", { value: f.name.replace(/\.(woff2?|ttf|otf)$/i, "").replace(/[-_]+/g, " "), ok: "Add font" }); if (!fam) return;
+      $("#st").textContent = "Uploading font…"; try { const r = await fetch(API + "upload?kind=font&nodrive=1&name=" + encodeURIComponent(f.name), { method: "POST", headers: { "content-type": /\.woff$/i.test(f.name) ? "font/woff" : "font/woff2" }, body: f }); const j = await r.json(); if (!r.ok) throw new Error(j.error || "Upload failed"); addFont(j.url, fam); $("#st").textContent = "Saved"; } catch (x) { cbAlert(x.message); } };
+    $("#cfUrl").onclick = async () => { const url = await cbAsk("Address of the .woff2 file", { placeholder: "https://…/font.woff2", ok: "Next" }); if (!url || !/^https:\/\//.test(url)) return; const fam = await cbAsk("Font name", { ok: "Add font" }); if (fam) addFont(url, fam); };
+    const lk = $("#dsLink"); if (lk) lk.onclick = () => linkTemplate(cid);
+  }
+  async function linkTemplate(cid) { // read the copied site's own variables and connect them to the design system
+    const raw = site.raw, base = site.base || location.origin + "/"; let css = [...raw.head.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n");
+    const hrefs = [...raw.head.matchAll(/<link[^>]+rel=["']?stylesheet[^>]*>/gi)].map((m) => (/href=["']([^"']+)/i.exec(m[0]) || [])[1]).filter((h) => h && !/fonts\.googleapis/.test(h)).slice(0, 6);
+    $("#st").textContent = "Reading the site’s styles…";
+    for (const h of hrefs) { try { const r = await api("site/fetch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: new URL(h, base).href, css: true }) }); css += "\n" + r.css; } catch (x) {} }
+    $("#st").textContent = "";
+    const vars = {}; for (const m of css.matchAll(/(--[\w-]+)\s*:\s*([^;{}]+)/g)) if (!(m[1] in vars) && !/^--b-/.test(m[1])) vars[m[1]] = m[2].trim();
+    const colorish = (v) => /^(#[0-9a-f]{3,8}|rgba?\(|hsla?\()/i.test(v), fontish = (v) => !colorish(v) && /(serif|sans|mono|display|["'][^"']+["'])/i.test(v) && !/px|rem|em\b|%|var\(/i.test(v);
+    const list = Object.entries(vars).filter(([, v]) => colorish(v) || fontish(v)).slice(0, 40);
+    if (!list.length) { cbAlert("This site doesn’t use color or font variables, so there’s nothing to link. You can still change colors element by element in the Styles panel."); return; }
+    const ds = JSON.parse(JSON.stringify(wds[cid] || { clientId: cid })), link = ds.link || {};
+    const guess = (n, v) => { if (fontish(v)) return /head|display|title/i.test(n) ? "head" : /body|text|sans/i.test(n) ? "body" : ""; if (/bg|background|paper|cream|canvas|surface/i.test(n)) return "bg"; if (/ink|text|fg|foreground|dark|black/i.test(n)) return "ink"; if (/accent|brand|primary|crimson|red/i.test(n)) return "accent"; if (/soft|blush|light|tint/i.test(n)) return "soft"; if (/muted|gray|grey|subtle/i.test(n)) return "muted"; return ""; };
+    const opts = (n, v) => { const cur = link[n] ?? ""; const g = cur || (Object.keys(link).length ? "" : guess(n, v)); return (fontish(v) ? [["", "Not linked"], ["head", "Headings font"], ["body", "Body font"]] : [["", "Not linked"], ...TOKS]).map(([k, l]) => `<option value="${k}"${k === g ? " selected" : ""}>${l}</option>`).join(""); };
+    const d = document.createElement("dialog"); d.className = "wd"; d.innerHTML = `<form method="dialog"><h2>Link to this template</h2><p class="note">These are the colors and fonts this site already uses. Connect each to a design system setting; they keep their current look until you change the setting.</p>
+      <div class="lk">${list.map(([n, v]) => `<div class="lk-r"><span class="lk-s" style="${colorish(v) ? `background:${H(v)}` : ""}">${fontish(v) ? "Aa" : ""}</span><span class="lk-n"><b>${H(n)}</b><small>${H(v.slice(0, 50))}</small></span><select data-lv="${H(n)}" data-val="${H(v)}">${opts(n, v)}</select></div>`).join("")}</div>
+      <div class="acts"><button class="wbtn" value="cancel">Cancel</button><button class="wbtn hot" id="lkGo" value="ok">Link</button></div></form>`;
+    document.body.append(d); d.showModal(); d.addEventListener("close", () => d.remove());
+    d.querySelector("#lkGo").onclick = (e) => { e.preventDefault(); const nl = {}; ds.colors = ds.colors || {}; ds.fonts = ds.fonts || {};
+      d.querySelectorAll("[data-lv]").forEach((s) => { if (!s.value) return; nl[s.dataset.lv] = s.value; const val = s.dataset.val;
+        if (s.value === "head" || s.value === "body") { if (!ds.fonts[s.value]) ds.fonts[s.value] = val.split(",")[0].replace(/["']/g, "").trim(); }
+        else if (!(ds.colors[s.value] || {}).light) { const h = hex6(val); if (h) ds.colors[s.value] = { ...(ds.colors[s.value] || {}), light: h }; } });
+      ds.link = nl; save(cid, ds); d.close(); paintDS(); };
+  }
+  window.cbPaintDS = paintDS;
+  $("#tD").onclick = () => { $$("#pL .tabs [role=tab]").forEach((x) => x.setAttribute("aria-selected", String(x.id === "tD"))); ["libv", "layv", "pagev"].forEach((i) => $("#" + i).hidden = true); $("#dsv").hidden = false; paintDS(); };
+  for (const id of ["tA", "tY", "tP"]) $("#" + id).addEventListener("click", () => { $("#dsv").hidden = true; $("#tD").setAttribute("aria-selected", "false"); });
+  document.addEventListener("cb-site-open", paintDS);
+})();
+/* ===== client websites: Pages panel, shared header, product template, publish ===== */
+window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get site() { return site; }, importRaw: (...a) => importRaw(...a), exportHtml: (s) => exportHtml(s), open: (id) => open(id) }; // for checks from the console
+/* Web builder — a client's whole website: Pages panel (displayed navigation / hidden pages),
+   the shared Header page, the Product page template, and publishing every changed page to GitHub
+   in one commit. Loaded after builder.html's own script and uses its globals (sites, site, api, open…). */
+(function () {
+  const H = (s) => esc(s);
+  const post = (body) => api("site/gh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const curCid = () => (site ? site.clientId || "" : $("#br").value || "");
+  const pagesOf = (cid) => Object.values(sites).filter((s) => norm(s.clientId) === norm(cid) && !s.role);
+  const slug = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "page";
+  const pathOf = (p) => p.path || slug(p.name) + ".html";
+
+  /* ---------- the header's menu = the site's displayed navigation ---------- */
+  function navInfo(h) {
+    for (const b of (h && h.blocks) || []) {
+      const t = document.createElement("template"); t.innerHTML = b.html; const nav = t.content.querySelector("nav"); if (!nav) continue;
+      const list = nav.querySelector("ul,ol") || nav; const items = [...list.children].filter((x) => x.tagName === "A" || (x.tagName === "LI" && x.querySelector("a")));
+      return { b, t, list, items };
+    }
+    return null;
+  }
+  const aOf = (it) => (it.tagName === "A" ? it : it.querySelector("a"));
+  const hrefKey = (h) => String(h || "").replace(/^\.?\//, "").replace(/[?#].*$/, "") || "index.html";
+  function navItems(cid) { const n = navInfo(headerOf(cid)); return n ? n.items.map((it) => ({ label: aOf(it).textContent.trim(), href: aOf(it).getAttribute("href") || "" })) : []; }
+  async function setNav(cid, fn) { // fn(list of items, info) mutates the menu; then every page uses the new header
+    const h = headerOf(cid), n = navInfo(h); if (!n) { cbAlert("The header has no menu (<nav>) to change. Add one in the Header page first."); return; }
+    fn(n); n.b.html = tagIds(n.t.innerHTML); h.updated = new Date().toISOString();
+    try { await savePage(h); } catch (x) { cbAlert("Couldn’t save the header: " + x.message); }
+    paintSitePanel(); if (site) paint(true);
+  }
+  const fresh = (el) => { const c = el.cloneNode(true); c.removeAttribute("data-e"); c.removeAttribute("aria-current"); c.querySelectorAll("[data-e]").forEach((x) => x.removeAttribute("data-e")); c.querySelectorAll("[aria-current]").forEach((x) => x.removeAttribute("aria-current")); return c; };
+  function addToNav(cid, p) { setNav(cid, (n) => { const tpl = n.items.find((it) => !/cta|btn|button/i.test(aOf(it).className)) || n.items[0];
+    let it; if (tpl) { it = fresh(tpl); } else { it = document.createElement("a"); }
+    const a = aOf(it); a.setAttribute("href", pathOf(p)); a.textContent = p.name;
+    const cta = n.items.filter((x) => /cta|btn|button/i.test(aOf(x).className)).pop(); cta && cta.parentNode === n.list ? n.list.insertBefore(it, cta) : n.list.append(it); }); }
+
+  /* ---------- Pages panel ---------- */
+  function paintSitePanel() {
+    const box = $("#pagev"); if (!box || box.hidden) return; const cid = curCid(), h = headerOf(cid), tpl = productTplOf(cid), nav = navItems(cid);
+    const pages = pagesOf(cid), inNav = new Set(nav.map((x) => hrefKey(x.href)));
+    const row = (p, extra) => `<div class="sp-row${site && site.id === p.id ? " on" : ""}"><button class="sp-open" data-open="${H(p.id)}">${H(p.name || "Untitled")}<small>${H(pathOf(p))}</small></button>${extra || ""}</div>`;
+    const prods = Object.entries(products).map(([id, d]) => ({ id, ...d })).filter((d) => norm(d.clientId) === norm(cid) && d.status !== "archived");
+    box.innerHTML = `
+      <h2>Shared</h2>
+      <div class="sp-row${site && h && site.id === h.id ? " on" : ""}">${h ? `<button class="sp-open" data-open="${H(h.id)}">Header<small>Shown on every page</small></button>` : `<button class="sp-open" data-mkhdr>+ Make a shared header<small>From the header on this page, or a blank one</small></button>`}</div>
+      <div class="sp-row${site && tpl && site.id === tpl.id ? " on" : ""}">${tpl ? `<button class="sp-open" data-open="${H(tpl.id)}">Product page template<small>Every product that uses it gets its own page</small></button>` : `<button class="sp-open" data-mktpl>+ Make a product page template<small>Build it once for all products</small></button>`}</div>
+      <h2>Displayed navigation</h2>
+      ${h ? (nav.length ? nav.map((x, i) => { const p = pages.find((q) => hrefKey(pathOf(q)) === hrefKey(x.href));
+        return `<div class="sp-row${p && site && site.id === p.id ? " on" : ""}"><button class="sp-open" ${p ? `data-open="${H(p.id)}"` : "disabled"}>${H(x.label)}<small>${H(x.href)}${p ? "" : " · not in the builder"}</small></button><span class="sp-acts"><button data-up="${i}" aria-label="Move ${H(x.label)} up"${i ? "" : " disabled"}>↑</button><button data-dn="${i}" aria-label="Move ${H(x.label)} down"${i < nav.length - 1 ? "" : " disabled"}>↓</button><button data-ren="${i}" aria-label="Rename ${H(x.label)} in the menu">Rename</button><button data-hide="${i}" aria-label="Hide ${H(x.label)} from the menu">Hide</button></span></div>`; }).join("") : `<p class="note">The header’s menu is empty.</p>`) : `<p class="note">Make a shared header first; its menu becomes the site’s navigation.</p>`}
+      <h2>Hidden pages</h2>
+      ${pages.filter((p) => !inNav.has(hrefKey(pathOf(p))) && !p.productId && !p.portfolio).map((p) => row(p, h ? `<span class="sp-acts"><button data-show="${H(p.id)}">Show in menu</button></span>` : "")).join("") || `<p class="note">None.</p>`}
+      ${prods.length ? `<h2>Product pages</h2>${prods.map((d) => { const sp = pages.find((p) => p.productId === d.id);
+        return `<div class="sp-row"><label class="sp-tog"><input type="checkbox" data-ptpl="${H(d.id)}"${d.pageTemplate !== false ? " checked" : ""}> <span>${H(d.name || "Untitled")}<small>${d.pageTemplate !== false ? (tpl ? "Uses the template" : "Will use the template once you make it") : sp ? "Special page" : "Special page — not made yet"}</small></span></label>${d.pageTemplate === false ? `<span class="sp-acts">${sp ? `<button data-open="${H(sp.id)}">Edit</button>` : `<button data-mkspecial="${H(d.id)}">Make page</button>`}</span>` : ""}</div>`; }).join("")}<p class="note">Turn a product off to give it a special page of its own.</p>` : ""}
+      ${norm(cid) === studioId() ? `<h2>Portfolio</h2>${PROJ ? PROJ.filter((x) => !x.passcodeHash).map((x) => { const pp = Object.values(sites).find((s) => s.portfolio === x.id && norm(s.clientId) === norm(cid));
+        return `<div class="sp-row${pp && site && site.id === pp.id ? " on" : ""}"><button class="sp-open" ${pp ? `data-open="${H(pp.id)}"` : `data-mkproj="${H(x.id)}"`}>${H(x.title || x.id)}<small>${pp ? "Designed in the builder · /work/" + H(x.id) : "Automatic project page" + (x.unlisted ? " · unlisted" : "")}</small></button><span class="sp-acts">${pp ? `<button data-open="${H(pp.id)}">Edit</button>` : `<button data-mkproj="${H(x.id)}">Design page</button>`}</span></div>`; }).join("") + `<p class="note">Projects with a passcode keep their protected page. Add or edit projects in the portfolio editor.</p>` : `<p class="note">Loading projects…</p>`}` : ""}
+      <div class="sp-foot"><button class="wbtn" data-newpage>+ New page</button></div>`;
+    if (norm(cid) === studioId() && !PROJ) fetch("/data/projects.json").then((r) => r.json()).then((j) => { PROJ = Array.isArray(j) ? j : []; paintSitePanel(); }).catch(() => { PROJ = []; });
+    box.querySelectorAll("[data-mkproj]").forEach((b) => b.onclick = () => makeProject(cid, PROJ.find((x) => x.id === b.dataset.mkproj)));
+    box.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => open(b.dataset.open));
+    const nv = (sel, f) => box.querySelectorAll(sel).forEach((b) => b.onclick = () => f(b));
+    nv("[data-up]", (b) => setNav(cid, (n) => { const i = +b.dataset.up, it = n.items[i]; n.items[i - 1].before(it); }));
+    nv("[data-dn]", (b) => setNav(cid, (n) => { const i = +b.dataset.dn, it = n.items[i]; n.items[i + 1].after(it); }));
+    nv("[data-hide]", (b) => setNav(cid, (n) => n.items[+b.dataset.hide].remove()));
+    nv("[data-ren]", async (b) => { const cur = nav[+b.dataset.ren].label, t = await cbAsk("Name in the menu", { value: cur, ok: "Rename" }); if (t) setNav(cid, (n) => { aOf(n.items[+b.dataset.ren]).textContent = t; }); });
+    nv("[data-show]", (b) => addToNav(cid, sites[b.dataset.show]));
+    nv("[data-newpage]", async () => { const t = await cbAsk("Page name", { placeholder: "e.g. About", ok: "Make page" }); if (!t) return; newPage(); site.name = t; site.path = slug(t) + ".html"; if (headerOf(cid)) site.blocks.unshift({ id: uid("b"), name: "Header (shared)", shared: "header", html: "", root: "" }); paint(); dirty("New page"); paintPages(); paintSitePanel(); });
+    nv("[data-mkhdr]", () => makeHeader(cid));
+    nv("[data-mktpl]", () => makeTemplate(cid));
+    nv("[data-mkspecial]", (b) => makeSpecial(cid, b.dataset.mkspecial));
+    box.querySelectorAll("[data-ptpl]").forEach((x) => x.onchange = async () => { const d = products[x.dataset.ptpl]; d.pageTemplate = x.checked; try { await api("docs/products/" + x.dataset.ptpl, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); } catch (e) { cbAlert(e.message); } paintSitePanel(); });
+  }
+  window.paintSitePanel = paintSitePanel;
+  let PROJ = null;
+  function makeProject(cid, x) { // a portfolio project as a builder page, from its own content
+    if (!x) return; const rootUrl = (u) => !u ? "" : /^(https?:|data:|\/)/.test(u) ? u : "/" + u.replace(/^\.?\//, "");
+    const para = (t, big) => String(t || "").split(/\n{2,}/).map((s) => `<p style="${big ? "font-size:1.3em;line-height:1.5;" : ""}max-width:760px;margin:0 0 18px">${H(s).replace(/\n/g, "<br>")}</p>`).join("");
+    const fig = (src, cap, st) => `<figure style="margin:0;${st || ""}"><img src="${H(rootUrl(src))}" alt="${H(cap || "")}" loading="lazy" style="width:100%;height:auto;display:block;border-radius:6px">${cap ? `<figcaption style="font-size:.9em;opacity:.75;margin-top:8px">${H(cap)}</figcaption>` : ""}</figure>`;
+    const wrap = (inner) => `<section style="max-width:1120px;margin:0 auto;padding:24px clamp(18px,4vw,40px)">${inner}</section>`;
+    const html = [wrap(`<p style="opacity:.7;margin:0 0 8px">${H([x.category, x.year].filter(Boolean).join(" · "))}</p><h1 style="margin:0 0 18px;line-height:1.05">${H(x.title || "")}</h1>${para(x.description, true)}`)];
+    if (x.image && !(x.blocks || []).some((b) => b.image === x.image)) html.push(wrap(fig(x.image, "")));
+    for (const b of x.blocks || []) {
+      if (b.type === "text" && String(b.text || "").trim() === String(x.description || "").trim()) continue;
+      if (b.type === "text") html.push(wrap(para(b.text, b.style === "lead")));
+      else if (b.type === "image") html.push(wrap(fig(b.image, b.caption, b.width === "full" ? "" : "max-width:820px;margin:0 auto")));
+      else if (b.type === "grid") html.push(wrap(`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">${(b.images || []).map((im) => fig(typeof im === "string" ? im : im.image, typeof im === "string" ? "" : im.caption)).join("")}</div>`));
+      else if (b.type === "split") { const a = fig(b.image, b.caption), t = `<div>${para(b.text)}</div>`; html.push(wrap(`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px;align-items:center">${b.side === "right" ? t + a : a + t}</div>`)); }
+    }
+    if (x.behance) html.push(wrap(`<p><a href="${H(x.behance)}" target="_blank" rel="noopener">See it on Behance</a></p>`));
+    const basePage = pagesOf(cid).find((s) => s.raw && /(^|\/)index\.html?$/.test(s.path || "")) || pagesOf(cid).find((s) => s.raw), foot = basePage ? basePage.blocks.find((b) => /^<footer/i.test(b.html || "")) : null;
+    const id = uid("s"), pg = { id, name: x.title || x.id, path: "work/" + x.id, portfolio: x.id, clientId: cid, blocks: [], styles: {}, base: basePage ? basePage.base : location.origin + "/", ...(basePage ? { raw: { ...basePage.raw, tail: ((basePage.raw.tail || "").match(/<script[^>]*src=["'][^"']*shared\.js["'][^>]*><\/script>/i) || [""])[0] } } : {}), updated: new Date().toISOString() };
+    if (headerOf(cid)) pg.blocks.push({ id: uid("b"), name: "Header (shared)", shared: "header", html: "", root: "" });
+    html.forEach((h, i) => { const b = mkBlock(h, i ? "Section " + i : "Intro"); if (b) pg.blocks.push(b); });
+    if (foot) { const b = mkBlock(foot.html.replace(/ data-e="[^"]*"/g, ""), "Footer"); if (b) pg.blocks.push(b); }
+    sites[id] = pg; savePage(pg).catch(() => {}); open(id); paintSitePanel();
+  }
+
+  function makeHeader(cid) { // take the header from the open page, or start a blank one
+    const hid = uid("s"), from = site && !site.role && norm(site.clientId) === norm(cid) ? site.blocks.findIndex((b) => /^<header|role="banner"/i.test(b.html)) : -1;
+    let hb;
+    if (from >= 0) { hb = { ...site.blocks[from], name: "Header" }; site.blocks[from] = { id: uid("b"), name: "Header (shared)", shared: "header", html: "", root: "" }; dirty("Header"); }
+    else { const v = brandVars(cid); hb = mkBlock(`<header class="cb-sec" style="padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap"><a href="index.html" style="font:700 20px var(--b-head-f);text-decoration:none;color:inherit">${H(v.name || "Home")}</a><nav style="display:flex;gap:18px;flex-wrap:wrap">${pagesOf(cid).slice(0, 5).map((p) => `<a href="${H(pathOf(p))}" style="color:inherit;text-decoration:none">${H(p.name)}</a>`).join("")}</nav></header>`, "Header"); }
+    sites[hid] = { id: hid, name: "Header", role: "header", clientId: cid, blocks: [hb], styles: {}, base: site && site.base || "", raw: site && site.raw ? { ...site.raw, tail: "" } : null, updated: new Date().toISOString() };
+    if (!sites[hid].raw) delete sites[hid].raw;
+    savePage(sites[hid]).then(() => { for (const p of pagesOf(cid)) if (p !== site && !p.blocks.some((b) => b.shared === "header")) { /* other pages keep their own until you add the shared one */ } }).catch(() => {});
+    open(hid); paintSitePanel();
+  }
+  function tplBlock(cid) {
+    return mkBlock(`<section class="cb-sec cb-product"><div class="cb-in" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:40px;align-items:start">
+      <div style="position:relative"><span data-cb-field="ribbon">Ribbon</span><img data-cb-field="photo" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'%3E%3Crect width='4' height='3' fill='%23ddd'/%3E%3C/svg%3E" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px"><div data-cb-field="gallery" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px"></div></div>
+      <div><p data-cb-field="category" style="opacity:.7;margin:0 0 6px">Category</p><h1 data-cb-field="name">Product name</h1><p data-cb-field="price" style="font-size:22px;font-weight:700">$00</p><p data-cb-field="description">A few lines about the product.</p><p data-cb-field="options" style="opacity:.8"></p><a data-cb-field="link" class="cb-btn" href="#">Buy now</a></div></div></section>`, "Product");
+  }
+  function makeTemplate(cid) {
+    const id = uid("s"), base = pagesOf(cid).find((p) => p.raw) || null, tb = tplBlock(cid);
+    sites[id] = { id, name: "Product page template", role: "product", clientId: cid, blocks: [...(headerOf(cid) ? [{ id: uid("b"), name: "Header (shared)", shared: "header", html: "", root: "" }] : []), tb], styles: {}, base: base ? base.base : "", ...(base ? { raw: { ...base.raw, tail: "" } } : {}), updated: new Date().toISOString() };
+    savePage(sites[id]).catch(() => {}); open(id); paintSitePanel();
+    cbAlert("Design this page once. Parts marked as product fields (name, price, photos, description, options, buy link) are filled in for each product when you publish. You can also type {{name}}, {{price}} or {{category}} in any text.");
+  }
+  function fillProduct(html, d, cid) { // a product's own page from the template
+    const doc = new DOMParser().parseFromString(html, "text/html"), photos = (d.photos || []).map((p) => (typeof p === "string" ? p : p.url)).filter(Boolean);
+    const abs = (u) => (/^(https?:|data:|\/)/.test(u) ? u : "/calendar/" + u);
+    const val = { name: d.name || "", price: d.price || "", description: d.description || "", category: d.category || "", options: (Array.isArray(d.options) ? d.options.join(" · ") : d.options) || "", sku: d.sku || "", ribbon: d.ribbon || "" };
+    doc.querySelectorAll("[data-cb-field]").forEach((el) => { const f = el.dataset.cbField;
+      if (f === "photo") { if (photos[0]) el.setAttribute("src", abs(photos[0])); el.setAttribute("alt", val.name); }
+      else if (f === "gallery") el.innerHTML = photos.slice(1, 9).map((u) => `<img src="${H(abs(u))}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px">`).join("");
+      else if (f === "link") { if (d.link) el.setAttribute("href", d.link); else el.remove(); }
+      else if (f in val) { if (val[f]) el.textContent = val[f]; else el.remove(); } });
+    let out = "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
+    out = out.replace(/\{\{\s*(name|price|description|category|sku|ribbon)\s*\}\}/g, (m, k) => H(val[k]));
+    return out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${H(val.name)}</title>`);
+  }
+  window.cbFillProduct = fillProduct;
+  async function makeSpecial(cid, pidd) {
+    const d = products[pidd], tpl = productTplOf(cid), id = uid("s");
+    const src = tpl ? JSON.parse(JSON.stringify(tpl)) : { blocks: [tplBlock(cid)], styles: {} };
+    sites[id] = { ...src, id, role: undefined, name: d.name || "Product", path: "products/" + slug(d.name) + ".html", productId: pidd, clientId: cid, updated: new Date().toISOString() }; delete sites[id].role;
+    // fill the copy with this product's details so it's ready to make special
+    for (const b of sites[id].blocks) if (b.html) { const t = document.createElement("template"); t.innerHTML = b.html; const doc = new DOMParser().parseFromString(fillProduct(`<html><head></head><body>${b.html}</body></html>`, d, cid), "text/html"); b.html = doc.body.innerHTML.trim(); }
+    savePage(sites[id]).catch(() => {}); open(id); paintSitePanel();
+  }
+
+  /* ---------- shared header in the canvas: click it to edit the Header page ---------- */
+  cv.addEventListener("load", () => { const d = cv.contentDocument; if (!d) return;
+    d.addEventListener("click", async (e) => { const sh = e.target.closest && e.target.closest("[data-shared]"); if (!sh) return; e.preventDefault(); e.stopImmediatePropagation();
+      const h = headerOf(site.clientId); if (!h) { makeHeader(site.clientId); return; }
+      if (await cbConfirm("The header is shared by every page. Edit it on the Header page?", { ok: "Edit header" })) open(h.id); }, true); });
+
+  /* ---------- publish: every changed page (and product page) in one GitHub commit ---------- */
+  const pubBtn = $("#ghSave"); pubBtn.textContent = "Publish site";
+  pubBtn.onclick = async () => {
+    const cid = curCid(); let conn; try { conn = await api("site/conn?cid=" + encodeURIComponent(norm(cid))); } catch (x) { cbAlert(x.message); return; }
+    if (!conn.repo) { cbAlert("Connect this website’s GitHub repository on the client’s page first (Website card)."); return; }
+    const files = [], dir = conn.dir ? conn.dir + "/" : "";
+    const port = [];
+    for (const p of pagesOf(cid)) { if (p.portfolio) { const html = exportHtml(p), hsh = fnv(html); if (hsh !== p.pubHash) port.push({ page: p, html, hsh }); continue; }
+      if (!p.source || p.source.type !== "github") { if (!p.path) continue; }
+      const html = exportHtml(p), hsh = fnv(html); if (hsh !== p.pubHash) files.push({ path: p.source && p.source.path || dir + pathOf(p), html, page: p, hsh }); }
+    const tpl = productTplOf(cid);
+    if (tpl) for (const [pid, d] of Object.entries(products)) { if (norm(d.clientId) !== norm(cid) || d.status === "archived" || d.pageTemplate === false) continue;
+      const html = fillProduct(exportHtml(tpl), d, cid), hsh = fnv(html); if (hsh !== (d.pagePubHash || "")) files.push({ path: dir + "products/" + slug(d.name) + ".html", html, product: pid, hsh }); }
+    if (!files.length && !port.length) { cbAlert("Nothing has changed since the last publish."); return; }
+    if (!(await cbConfirm(`Publish ${files.length + port.length} page${files.length + port.length > 1 ? "s" : ""}?\n\n${files.map((f) => "• " + f.path + " (GitHub)").concat(port.map((f) => "• /work/" + f.page.portfolio + " (portfolio)")).join("\n")}\n\nThe changes go live.`, { ok: "Publish" }))) return;
+    for (const f of port) { try { const r = await fetch(API + "portfolio/publish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ projectId: f.page.portfolio, title: f.page.name, siteId: f.page.id, html: f.html }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t publish"); f.page.pubHash = f.hsh; await savePage(f.page).catch(() => {}); } catch (x) { cbAlert("/work/" + f.page.portfolio + ": " + x.message); return; } }
+    if (!files.length) { $("#st").textContent = "Published"; cbAlert(`Published ${port.length} portfolio page${port.length > 1 ? "s" : ""}.`); return; }
+    $("#st").textContent = "Publishing…";
+    try { const r = await post({ cid: norm(cid), op: "putmany", files: files.map((f) => ({ path: f.path, html: f.html })) });
+      for (const f of files) { if (f.page) { f.page.pubHash = f.hsh; f.page.source = { ...(f.page.source || { type: "github" }), type: "github", path: f.path, repo: conn.repo }; await savePage(f.page).catch(() => {}); }
+        if (f.product) { products[f.product].pagePubHash = f.hsh; await api("docs/products/" + f.product, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(products[f.product]) }).catch(() => {}); } }
+      $("#st").textContent = "Published"; cbAlert(`Published ${files.length} page${files.length > 1 ? "s" : ""}.${r.commit ? "" : ""}`);
+    } catch (x) { $("#st").textContent = ""; cbAlert(x.message); }
+  };
+  const showPub = async () => { const cid = curCid(); pubBtn.hidden = true; try { const c = await api("site/conn?cid=" + encodeURIComponent(norm(cid))); pubBtn.hidden = !c.repo; } catch (e) {} };
+
+  /* ---------- open the whole site from GitHub at once ---------- */
+  window.cbOpenAll = async (cid, files, base) => {
+    const have = new Set(pagesOf(cid).map((p) => p.source && p.source.path).filter(Boolean)); let n = 0, first = null;
+    for (const f of files) { if (have.has(f)) continue; $("#getMsg").textContent = `Opening ${f}…`;
+      try { const g = await post({ cid: norm(cid), op: "get", path: f }); const p = importRaw(g.html, g.base || base || "", { type: "github", path: g.path, sha: g.sha }, true); n++; if (/(^|\/)index\.html?$/i.test(f) || !first) first = p; } catch (x) { $("#getMsg").textContent = f + ": " + x.message; } }
+    const h = headerOf(cid); if (h) savePage(h).catch(() => {});
+    if (first) open(first.id); paintPages(); paintSitePanel(); return n;
+  };
+
+  /* ---------- tab + hooks ---------- */
+  $("#tP").onclick = () => { $$("#pL .tabs [role=tab]").forEach((x) => x.setAttribute("aria-selected", String(x.id === "tP"))); $("#libv").hidden = true; $("#layv").hidden = true; $("#pagev").hidden = false; paintSitePanel(); };
+  for (const id of ["tA", "tY"]) $("#" + id).addEventListener("click", () => { $("#pagev").hidden = true; $("#tP").setAttribute("aria-selected", "false"); });
+  document.addEventListener("cb-site-open", () => { paintSitePanel(); showPub(); });
+  showPub();
+})();
+
 }
 </script>
 </body>

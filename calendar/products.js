@@ -18,7 +18,7 @@
 .pr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .pr-it{all:unset;cursor:pointer;display:grid;grid-template-rows:auto 1fr;border:1px solid var(--line,#ddd);border-radius:14px;overflow:hidden;background:var(--bg,#fff)}
 .pr-it:hover,.pr-it:focus-visible{border-color:var(--ink,#161616);outline:none}
-.pr-ph{aspect-ratio:4/3;background:var(--panel,#f4f4f2);display:grid;place-items:center;color:var(--mute,#777);font-size:13px}.pr-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.pr-rib{position:absolute;top:6px;left:6px;z-index:1;max-width:calc(100% - 12px);padding:3px 8px;border-radius:999px;background:var(--ink,#161616);color:var(--bg,#fff);font:700 11px/1.2 Inter,system-ui,sans-serif;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pr-ph{position:relative;aspect-ratio:4/3;background:var(--panel,#f4f4f2);display:grid;place-items:center;color:var(--mute,#777);font-size:13px}.pr-ph img{width:100%;height:100%;object-fit:cover;display:block}
 .pr-bd{padding:10px 12px 12px;display:grid;gap:3px;align-content:start}
 .pr-bd b{font-size:15px;line-height:1.3}.pr-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--mute,#777);font-size:12.5px}
 .pr-price{font-weight:700;color:var(--ink,#161616);font-size:14px}.pr-tag{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--panel,#f2f2f0)}
@@ -52,7 +52,7 @@
       const all = Object.values(items).filter((p) => p.status !== 'archived'), np = all.filter((p) => p.kind !== 'service').length, ns = all.length - np, arch = Object.values(items).length - all.length;
       const L = list();
       el.innerHTML = `<div class="pr-top"><div class="pr-f" role="group" aria-label="Show">${[['all', `All (${all.length})`], ['product', `Products (${np})`], ['service', `Services (${ns})`]].map(([k, t]) => `<button type="button" class="pr-chip" data-f="${k}" aria-pressed="${filter === k && !showArch}">${t}</button>`).join('')}${arch ? `<button type="button" class="pr-chip" data-arch aria-pressed="${showArch}">Archived (${arch})</button>` : ''}</div><span class="grow"></span>${o.extraButtons || ''}<button type="button" class="pr-btn" data-new>+ Add</button></div>
-      ${L.length ? `<div class="pr-list">${L.map((p) => { const ph = (p.photos || [])[0]; return `<button type="button" class="pr-it" data-id="${esc(p.id)}"><span class="pr-ph">${ph && asset(ph.url) ? `<img src="${esc(asset(ph.url))}" alt="" loading="lazy">` : esc(KIND[p.kind] || 'Product')}</span><span class="pr-bd"><b>${esc(p.name || 'Untitled')}</b><span class="pr-meta">${p.price ? `<span class="pr-price">${esc(p.price)}</span>` : ''}<span class="pr-tag">${esc(KIND[p.kind] || 'Product')}</span>${p.category ? `<span>${esc(p.category)}</span>` : ''}</span>${p.description ? `<span class="pr-desc">${esc(p.description)}</span>` : ''}</span></button>`; }).join('')}</div>`
+      ${L.length ? `<div class="pr-list">${L.map((p) => { const ph = (p.photos || [])[0]; return `<button type="button" class="pr-it" data-id="${esc(p.id)}"><span class="pr-ph">${p.ribbon ? `<i class="pr-rib">${esc(p.ribbon)}</i>` : ''}${ph && asset(ph.url) ? `<img src="${esc(asset(ph.url))}" alt="" loading="lazy">` : esc(KIND[p.kind] || 'Product')}</span><span class="pr-bd"><b>${esc(p.name || 'Untitled')}</b><span class="pr-meta">${p.price ? `<span class="pr-price">${esc(p.price)}</span>` : ''}<span class="pr-tag">${esc(KIND[p.kind] || 'Product')}</span>${p.category ? `<span>${esc(p.category)}</span>` : ''}</span>${p.description ? `<span class="pr-desc">${esc(p.description)}</span>` : ''}</span></button>`; }).join('')}</div>`
         : `<div class="pr-empty">${showArch ? 'Nothing archived.' : o.side === 'client' ? 'Nothing here yet. Add your products and services so your designer has everything to create with.' : 'No products or services yet. Add them yourself, or ask the client to fill them in.'}</div>`}`;
       el.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { filter = b.dataset.f; showArch = false; paint(); });
       const ab = el.querySelector('[data-arch]'); if (ab) ab.onclick = () => { showArch = !showArch; paint(); };
@@ -74,6 +74,7 @@
         <label>Description <span class="hint">What it is, what makes it special</span><textarea name="description" maxlength="3000">${esc(cur.description)}</textarea></label>
         <label>Options <span class="hint">Sizes, scents, flavours, what's included…</span><textarea name="options" maxlength="2000" style="min-height:60px">${esc(cur.options)}</textarea></label>
         <div class="row"><label>Link <span class="hint">Shop page, menu, booking</span><input name="link" type="url" maxlength="300" placeholder="https://" value="${esc(cur.link)}"></label>
+        <label>Ribbon <span class="hint">optional · a short label shown on the product</span><input name="ribbon" maxlength="40" value="${esc(cur.ribbon)}" placeholder="e.g. Down to our last batch"></label>
         <label>Code / SKU <span class="hint">optional</span><input name="sku" maxlength="60" value="${esc(cur.sku)}"></label></div>
         <div><b style="font-size:13px">Photos</b> <span class="hint" style="font-size:12.5px;color:var(--mute,#777)">as many as you like: angles, close-ups, packaging, in use. Drag to reorder; the first is the cover.</span><div class="pr-photos" id="ph"></div></div>
         ${o.side === 'designer' ? `<label>Notes for you <span class="hint">only you see this</span><textarea name="notes" maxlength="2000" style="min-height:60px">${esc(cur.notes)}</textarea></label>` : ''}
@@ -104,7 +105,7 @@
       const save = async (extra) => {
         if (!f.name.value.trim()) { f.name.focus(); msg.textContent = 'Give it a name.'; return; }
         const fd = new FormData(f), data = { ...cur, clientId: o.clientId, kind: fd.get('kind') === 'service' ? 'service' : 'product', photos, updated: new Date().toISOString(), ...extra };
-        for (const k of ['name', 'category', 'price', 'description', 'options', 'link', 'sku', 'notes']) if (fd.has(k)) data[k] = String(fd.get(k) || '').trim();
+        for (const k of ['name', 'category', 'price', 'description', 'options', 'link', 'sku', 'ribbon', 'notes']) if (fd.has(k)) data[k] = String(fd.get(k) || '').trim();
         if (data.link && !/^https:\/\//.test(data.link)) data.link = 'https://' + data.link.replace(/^\w+:\/\//, '');
         const pid = id || 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         msg.textContent = 'Saving…';
