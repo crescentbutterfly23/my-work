@@ -23,7 +23,7 @@ body{min-height:100vh}
 .ib svg,.tb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .ib[aria-pressed="true"]{background:var(--ink);color:#fff}.ib:disabled{opacity:.35;cursor:default}
 .dev{display:inline-flex}.dev .ib+.ib{border-left:0}
-.wb-main{display:grid;grid-template-columns:260px minmax(0,1fr) 300px;min-height:0}
+.wb-main{display:grid;grid-template-columns:236px minmax(0,1fr) 276px;min-height:0}
 .pnl{background:#fff;border-right:3px solid var(--ink);overflow-y:auto;min-height:0}.pnl.r{border-right:0;border-left:3px solid var(--ink)}
 .pnl h2{font:700 12px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.06em;padding:14px 14px 8px;color:var(--ink)}
 .tabs{display:flex;border-bottom:2px solid var(--ink)}.tabs button{flex:1;padding:10px;border:0;background:#fff;font:700 12px "Space Mono",monospace;text-transform:uppercase;cursor:pointer}
@@ -44,7 +44,7 @@ body{min-height:100vh}
 .lay .row[aria-current="true"]{border-color:var(--ink);background:var(--blush)}.lay .row b{flex:1;font-size:13.5px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lay .row button{width:30px;height:30px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center}.lay .row button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .lay .row button:hover{background:var(--paper)}
-.stage{position:relative;background:#d9d0c5;overflow:hidden;min-height:0;display:grid;justify-items:center;align-content:start;padding:12px}
+.stage{position:relative;background:#d9d0c5;overflow:hidden;min-height:0;display:grid;justify-items:center;align-content:start;padding:8px}
 .frame{background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.18);transform-origin:top left;justify-self:start;position:relative;border-radius:6px;overflow:hidden}
 .frame iframe{display:block;border:0;width:100%;background:#fff}
 .empty{max-width:420px;margin:60px auto;text-align:center;color:var(--ink-2)}
@@ -95,6 +95,9 @@ body{background:var(--n2)!important}
 dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.2)}.wd h2{font:600 20px/1.2 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0}
 .wd textarea{border:1px solid var(--n3);border-radius:8px}
 :focus-visible{outline:2px solid #5b8def!important;outline-offset:2px}
+.wb-top{flex-wrap:nowrap}.wb-top select{max-width:170px}.wb-top .nm{width:150px}
+@media(max-width:1400px){.wb-top h1{display:none}}@media(max-width:1200px){.wb-top .nm{display:none}.wb-top select{max-width:150px}.wb-st{min-width:0}}
+@media(max-width:900px){.wb-top{flex-wrap:wrap}.wb-top .nm{display:block}}
 @media(max-width:900px){.pnl{border-top:1px solid var(--n3)!important;border-radius:14px 14px 0 0}.tb{border-top:1px solid var(--n3);background:var(--n0)}.tb button{background:var(--n0);color:var(--n5)}.tb button[aria-pressed="true"]{background:var(--n2)}}
 /* phone and small tablet: canvas full width, panels open as sheets from the bar at the bottom */
 @media(max-width:900px){
@@ -253,11 +256,13 @@ function paint(keepSel) {
 }
 // the page renders like a real screen of the chosen size (it scrolls inside), scaled down to fit the space
 const DEVH = { d: 820, t: 1180, m: 844 };
-function fit() {
-  const W = DEVW[dev], H = DEVH[dev], aw = stage.clientWidth - 24, ah = innerWidth <= 900 ? Infinity : stage.clientHeight - 24;
-  const k = Math.min(1, aw / W, ah / H);
+function fit() { // desktop fills the whole space; tablet and phone keep their real shape, as big as fits
+  const W = DEVW[dev], aw = stage.clientWidth - 16, ah = innerWidth <= 900 ? (dev === "d" ? 560 : DEVH[dev]) : stage.clientHeight - 16;
+  let H = DEVH[dev], k = Math.min(1, aw / W, ah / H);
+  if (dev === "d") { k = Math.min(1, aw / W); H = Math.round(ah / k); }
   cv.style.width = W + "px"; cv.style.height = H + "px"; frame.style.width = W + "px"; frame.style.height = H + "px";
   frame.style.transform = `scale(${k})`; frame.style.marginBottom = (H * k - H) + "px"; frame.style.marginLeft = Math.max(0, (aw - W * k) / 2) + "px"; frame.style.marginRight = (W * k - W) + "px";
+  cv.style.height = H + "px"; frame.style.height = H + "px";
 }
 addEventListener("resize", fit);
 function wireCanvas() {
@@ -462,6 +467,11 @@ function openSheet(w) {
 $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
 { const t = document.querySelector("#cb-tabs"); const setTab = () => document.documentElement.style.setProperty("--cbtab", (document.querySelector("#cb-tabs") && innerWidth < 900 ? document.querySelector("#cb-tabs").offsetHeight : 0) + "px"); setTab(); setInterval(setTab, 1500); }
 
+/* ---------- room to work: keep the Studio sidebar as icons here ---------- */
+{ // once, when the page opens: you can still expand it with the arrow at the bottom
+  let done = false; const narrow = () => { if (done || innerWidth <= 900 || !document.getElementById("cb-side")) return; done = true; if (document.documentElement.classList.contains("cb-wide")) { document.documentElement.classList.remove("cb-wide"); setTimeout(fit, 220); } };
+  const t = setInterval(() => { narrow(); if (done) clearInterval(t); }, 150); setTimeout(() => clearInterval(t), 5000);
+  new ResizeObserver(() => fit()).observe(stage); }
 /* ---------- load ---------- */
 (async () => {
   $("#st").textContent = "Loading…";
