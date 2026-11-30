@@ -51,6 +51,15 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 .prog{position:fixed;inset:0;z-index:200;background:rgba(20,16,15,.75);display:grid;place-items:center}.prog>div{background:var(--paper);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:22px;width:min(420px,92vw);display:grid;gap:12px}
 .prog .b{height:14px;border:2px solid var(--ink);background:#fff}.prog .b i{display:block;height:100%;background:var(--crimson);width:0}
 @media(max-width:1000px){.app{grid-template-columns:minmax(0,1fr) 280px;grid-template-rows:auto auto minmax(0,1fr) auto}.side{grid-column:1/-1;border-right:0;border-bottom:2px solid var(--ink);grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;align-items:center}.side .plist{grid-auto-flow:column}}
+.clip .hd,.bar2 .hd{display:flex;align-items:center;justify-content:center;gap:2px}.clip .hd::before,.clip .hd::after,.bar2 .hd::before,.bar2 .hd::after{content:"";width:1.5px;height:55%;max-height:22px;background:#fff;border-radius:1px}
+.clip[aria-current=true] .hd{display:flex}.bar2 .hd{width:12px}
+.props{overflow-x:hidden}.props>*{min-width:0;max-width:100%}
+.props .kv{flex-wrap:wrap;row-gap:6px}.props .kv>span:first-child{flex:1 1 auto}.props .kv>*:last-child{max-width:100%;min-width:0}
+.props .kv input[type=range]{width:150px;max-width:100%}.props .kv input[type=number],.props .kv select{width:130px}
+.props .seg{flex-wrap:wrap;max-width:100%}.props .seg button{padding:6px 7px;font-size:10.5px}
+select{-webkit-appearance:none;appearance:none;border-radius:0;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2314100f' stroke-width='2'/%3E%3C/svg%3E") right 9px center/12px 8px no-repeat;padding-right:28px}
+.anims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.anims button{font:700 10.5px "Space Mono",monospace;text-transform:uppercase;padding:7px 4px;border:2px solid var(--ink);background:#fff;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.anims button[aria-pressed=true]{background:var(--ink);color:#fff}
+.props .tools .btn{flex:1 1 auto}
 </style>
 </head>
 <body>
@@ -68,12 +77,14 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
       <button class="btn" id="addText"><svg viewBox="0 0 20 20"><path d="M4 5h12M10 5v11"/></svg>Text</button>
       <button class="btn" id="addShape"><svg viewBox="0 0 20 20"><rect x="4" y="5" width="12" height="10"/></svg>Shape</button>
       <label class="btn"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12"/><path d="M3 13l4-4 3 3 2-2 5 5"/></svg>Image<input type="file" id="addImg" accept="image/*" hidden></label>
+      <button class="btn" id="assetsBtn" aria-expanded="false"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6"/><rect x="11" y="3" width="6" height="6"/><rect x="3" y="11" width="6" height="6"/><rect x="11" y="11" width="6" height="6"/></svg>Brand assets</button>
       <button class="btn" id="figma"><svg viewBox="0 0 20 20"><path d="M7 3h3v5H7a2.5 2.5 0 0 1 0-5zM10 3h3a2.5 2.5 0 0 1 0 5h-3zM7 8h3v5H7a2.5 2.5 0 0 1 0-5zM10 10.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0zM7 13h3v2.5A2.5 2.5 0 1 1 7 13z"/></svg>Figma</button>
       <button class="btn" id="addLogo"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6"/><circle cx="10" cy="10" r="2"/></svg>Logo</button>
       <button class="btn" id="split" title="Cut the selected clip at the playhead"><svg viewBox="0 0 20 20"><circle cx="5" cy="6" r="2.5"/><circle cx="5" cy="14" r="2.5"/><path d="M7 7.5l10 7M7 12.5l10-7"/></svg>Split</button>
       <button class="btn del" id="rmSel"><svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg>Delete</button>
       <span class="sp" style="flex:1"></span><span class="st">Zoom</span><input type="range" id="zoom" min="20" max="200" value="60" style="width:120px" aria-label="Timeline zoom">
     </div>
+    <div id="assetsBox" hidden style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:150px;overflow:auto;border:2px solid var(--ink);background:#fff;padding:6px"></div>
     <div class="track" id="track"><div id="tin" style="position:relative"><div class="ruler" id="ruler"></div><div class="lane" id="lane"></div><div class="lane ov" id="ovl"></div><div class="ph" id="ph"></div></div></div>
   </div>
 </div>
@@ -96,6 +107,7 @@ const at = (time) => { let a = 0; for (let i = 0; i < P.clips.length; i++) { con
 let ME = {}, FILL = false;
 async function load() {
   try { ME = await api("me"); } catch (e) {} FILL = !ME.designer; document.body.classList.toggle("fill", FILL);
+  if (!FILL && new URLSearchParams(location.search).get("client")) { const b = document.createElement("a"); b.className = "btn"; b.href = "/desk/templates.html?client=" + encodeURIComponent(new URLSearchParams(location.search).get("client")); b.textContent = "‹ Templates"; document.querySelector(".top").prepend(b); }
   if (FILL) { document.querySelector(".top h1").textContent = "Make a video"; const b = document.createElement("a"); b.className = "btn"; b.href = "home.html"; b.textContent = "‹ Dashboard"; document.querySelector(".top").prepend(b); }
   const { docs } = await api("docs?since=0");
   for (const d of docs) { if (!d.data) continue; const [col, id] = d.path.split("/"); if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "vproj") projs[id] = d.data; }
@@ -109,7 +121,10 @@ async function openClient() {
   dirty = false; stop(); const f = fonts(); if (window.cbLoadBrandFonts) await cbLoadBrandFonts({ fonts: [{ name: f.head }, { name: f.body }] }).catch(() => {});
   const lg = ((brand().guide || {}).logos || []).find((l) => l.bg) || {}; logoImg = null; const lu = lg.url || brand().logo; if (lu) { const im = new Image(); im.onload = () => { logoImg = im; draw(); }; im.src = lu; }
   const mine = Object.values(projs).filter((p) => p.clientId === cid && (!FILL || p.template)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  P = mine[0] ? JSON.parse(JSON.stringify(mine[0])) : null; sel = null; t = 0; paintList(); setup();
+  const qs = new URLSearchParams(location.search), want = qs.get("id"), pick = (want && projs[want] && projs[want].clientId === cid ? projs[want] : null) || mine[0];
+  P = pick ? JSON.parse(JSON.stringify(pick)) : null; sel = null; t = 0;
+  if (!FILL && qs.get("new") === "template" && !openClient.did) { openClient.did = 1; P = { id: "v" + Date.now().toString(36), clientId: cid, name: "New video template", w: 1080, h: 1920, clips: [], layers: [], template: true, at: new Date().toISOString() }; mark("New video template, not saved yet"); }
+  paintList(); setup();
 }
 function paintList() {
   const mine = Object.values(projs).filter((p) => p.clientId === cid && (!FILL || p.template)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -253,6 +268,11 @@ $("#figma").onclick = async () => { if (!P) $("#newp").onclick(); if (!P) return
     const asLayer = r.frames.length === 1 && P.clips.length && confirm("Put “" + r.frames[0].name + "” on top of the video as a layer? (Cancel adds it as a still clip.)");
     for (const f of r.frames) { const url = "../calendar/" + String(f.url).replace(/^\/?calendar\//, ""); if (asLayer) addImageLayer(url, f.name); else { prep(url, "image"); P.clips.push({ id: uid(), url, kind: "image", dur: 3, name: f.name }); } }
     mark(); paintTL(); paintProps(); $("#msg").textContent = r.frames.length + " frame" + (r.frames.length > 1 ? "s" : "") + " imported from Figma"; } catch (x) { $("#msg").textContent = x.message; } };
+$("#assetsBtn").onclick = () => { const box = $("#assetsBox"), open = box.hidden; box.hidden = !open; $("#assetsBtn").setAttribute("aria-expanded", String(open)); if (!open) return;
+  const b = brand(), g = b.guide || {}, L = [], seen = new Set(), add = (u, n) => { if (u && !seen.has(u)) { seen.add(u); L.push({ u, n }); } };
+  (g.logos || []).forEach((l) => add(l.url, l.name)); add(b.logo, "Logo"); (b.files || []).filter((f) => /^image|\.(png|jpe?g|webp|svg|gif)$/i.test(f.type || f.name || "")).forEach((f) => add(f.url, f.name)); ((g.photo || {}).samples || []).forEach((u, i) => add(u, "Photo " + (i + 1)));
+  box.innerHTML = L.length ? L.map((a, i) => `<button type="button" data-as="${i}" title="${esc(a.n || "")}" aria-label="Place ${esc(a.n || "asset")}" style="aspect-ratio:1;border:2px solid var(--ink);background:#fff url('${esc(a.u)}') center/contain no-repeat;cursor:copy"></button>`).join("") : '<p class="note">No logos or photos on the brand page yet.</p>';
+  box.querySelectorAll("[data-as]").forEach((x) => x.onclick = () => { if (!P) $("#newp").onclick(); if (!P) return; const a = L[+x.dataset.as]; addImageLayer(a.u, a.n); }); };
 $("#split").onclick = () => { if (!P) return; const a = at(t); if (!a) return; const c = a.c; if (a.local < .2 || len(c) - a.local < .2) { $("#msg").textContent = "Move the playhead inside a clip to split it."; return; }
   const b = { ...c, id: uid() }; if (c.kind === "image") { b.dur = c.dur - a.local; c.dur = a.local; } else { b.in = c.in + a.local; c.out = b.in; } P.clips.splice(a.i + 1, 0, b); sel = b.id; mark(); paintTL(); paintProps(); };
 $("#rmSel").onclick = () => { if (!P || !sel) return; const n = P.clips.length; P.clips = P.clips.filter((c) => c.id !== sel); P.layers = P.layers.filter((l) => l.id !== sel); if (P.clips.length !== n) seek(Math.min(t, total())); sel = null; mark(); paintTL(); paintProps(); };
@@ -290,14 +310,14 @@ function paintProps() {
       <label class="kv"><span>Shadow</span><input type="checkbox" data-l="shadow"${L.shadow ? " checked" : ""} style="width:auto"></label>`
     : L.type === "shape" ? `<div class="kv"><span>Shape</span><div class="seg"><button type="button" data-sh="rect" aria-pressed="${L.shape !== "ellipse"}">Box</button><button type="button" data-sh="ellipse" aria-pressed="${L.shape === "ellipse"}">Oval</button></div></div>
       <div class="kv"><span>Width</span><input type="range" min="0.05" max="1.2" step="0.01" data-l="w" value="${L.w}"></div><div class="kv"><span>Height</span><input type="range" min="0.02" max="2" step="0.01" data-l="h" value="${L.h}"></div>
-      ${L.shape !== "ellipse" ? `<div class="kv"><span>Corners</span><input type="range" min="0" max="1" step="0.01" data-l="r" value="${L.r || 0}"></div><button type="button" class="btn" id="rmbg">Remove background</button>` : ""}
+      ${L.shape !== "ellipse" ? `<div class="kv"><span>Corners</span><input type="range" min="0" max="1" step="0.01" data-l="r" value="${L.r || 0}"></div>` : ""}
       <div class="kv"><span>Fill</span><div class="seg"><button type="button" data-cm="solid" aria-pressed="${!L.grad}">Solid</button><button type="button" data-cm="grad" aria-pressed="${!!L.grad}">Gradient</button></div></div>${L.grad ? '<div id="gu"></div>' : swatches("fill")}`
-    : L.type === "image" ? `<div class="kv"><span>Size</span><input type="range" min="0.08" max="1.2" step="0.01" data-l="w" value="${L.w}"></div><div class="kv"><span>Corners</span><input type="range" min="0" max="1" step="0.01" data-l="r" value="${L.r || 0}"></div>`
+    : L.type === "image" ? `<div class="kv"><span>Size</span><input type="range" min="0.08" max="1.2" step="0.01" data-l="w" value="${L.w}"></div><div class="kv"><span>Corners</span><input type="range" min="0" max="1" step="0.01" data-l="r" value="${L.r || 0}"></div><button type="button" class="btn" id="rmbg">Remove background</button>`
     : `<div class="kv"><span>Size</span><input type="range" min="0.08" max="1" step="0.01" data-l="w" value="${L.w}"></div>`}
     <div class="kv"><span>Opacity</span><input type="range" min="0.05" max="1" step="0.05" data-l="opacity" value="${L.opacity ?? 1}"></div>
-    <span class="lbl">Comes in</span><div class="sw" style="gap:4px">${A.map(([v, n]) => `<button type="button" class="btn" data-an="${v}" style="width:auto;height:auto;${(L.anim || "fade") === v ? "background:var(--ink);color:#fff" : ""}">${n}</button>`).join("")}</div>
+    <span class="lbl">Comes in</span><div class="anims">${A.map(([v, n]) => `<button type="button" data-an="${v}" aria-pressed="${(L.anim || "fade") === v}">${n}</button>`).join("")}</div>
     <div class="kv"><span>While on</span><select data-loop>${[["none", "Still"], ["float", "Float"], ["pulse", "Pulse"], ["grow", "Slow grow"], ["wiggle", "Wiggle"]].map(([v, n]) => `<option value="${v}"${(L.loop || "none") === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>
-    <div class="kv"><span>Goes out</span><div class="seg">${[["fade", "Fade"], ["slide", "Slide"], ["zoom", "Zoom"], ["drop", "Drop"], ["none", "Cut"]].map(([v, n]) => `<button type="button" data-out="${v}" aria-pressed="${(L.outAnim || "fade") === v}">${n}</button>`).join("")}</div></div>
+    <span class="lbl">Goes out</span><div class="anims">${[["fade", "Fade"], ["slide", "Slide"], ["zoom", "Zoom"], ["drop", "Drop"], ["none", "Cut"]].map(([v, n]) => `<button type="button" data-out="${v}" aria-pressed="${(L.outAnim || "fade") === v}">${n}</button>`).join("")}</div>
     <div class="kv"><span>Shows from</span><input type="number" step="0.1" min="0" data-l="start" value="${L.start.toFixed(1)}"></div><div class="kv"><span>Until</span><input type="number" step="0.1" data-l="end" value="${L.end.toFixed(1)}"></div>
     <div class="tools"><button class="btn" id="ly-u">Forward</button><button class="btn" id="ly-d">Back</button><button class="btn" id="ly-pv">Preview</button></div>`;
   const rb = $("#rmbg"); if (rb) rb.onclick = async () => { const out = await cbRemoveBg(L.url, L.name); if (!out) return; $("#msg").textContent = "Uploading…";

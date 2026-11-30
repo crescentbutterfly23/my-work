@@ -51,6 +51,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 #pen{position:absolute;inset:0;z-index:6;cursor:crosshair;touch-action:none}#pen svg,#pts svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#pts{position:absolute;inset:0;z-index:5;pointer-events:none}#pts .a,#pts .hd{pointer-events:all;cursor:grab}
 .penbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:7;display:flex;gap:6px;align-items:center;background:var(--paper,#fff);border:2px solid var(--ink);padding:5px 8px;font:600 13px Inter,system-ui,sans-serif}
 .actbar{position:sticky;bottom:0;z-index:20;background:var(--paper,#f3ebe3);border-top:2px solid var(--ink);padding:12px 0 max(12px,env(safe-area-inset-bottom));margin-bottom:-12px}
+.assets{display:grid;gap:8px;margin:6px 0}.agrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:190px;overflow:auto}.agrid button{aspect-ratio:1;border:2px solid var(--ink);background:#fff center/contain no-repeat;cursor:copy;padding:0}.agrid button:hover{outline:3px solid var(--crimson)}.agrid .note{grid-column:1/-1}
 .bx .h{position:absolute;right:-8px;bottom:-8px;width:16px;height:16px;background:#fff;border:2px solid var(--crimson);cursor:nwse-resize}
 .sw{display:flex;gap:6px;flex-wrap:wrap}.sw button{width:28px;height:28px;border:2px solid var(--ink);cursor:pointer}
 .layers{display:grid;gap:6px}.layers button{text-align:left;background:var(--paper);border:2px solid var(--ink);padding:6px 8px;cursor:pointer;font-size:13px}.layers button[aria-current=true]{background:var(--blush)}
@@ -75,11 +76,12 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
   <div class="top"><div><h1>Templates</h1><p>Make the templates your clients fill in. Design the background anywhere — Figma, Illustrator, Canva — export it as SVG, PNG or JPG, and set what they’re allowed to change.</p></div></div>
   <div class="bar"><label for="cl" class="st">Client</label><select id="cl"></select><button class="btn sm" id="libBtn">Import client package</button><input type="file" id="pkgf" multiple accept=".json,application/json" hidden /><span class="note" id="cnote"></span></div>
   <div class="pane" id="lib" hidden style="margin-bottom:18px"></div>
-  <div class="tlist" id="tl"></div>
+  <div class="seg" role="tablist" aria-label="Template kind" style="width:max-content;margin-bottom:12px"><button type="button" role="tab" data-kind="img" aria-pressed="true" style="padding:0 14px">Graphics</button><button type="button" role="tab" data-kind="vid" aria-pressed="false" style="padding:0 14px">Videos</button></div>
+  <div class="tlist" id="tl"></div><div class="tlist" id="vl" hidden></div>
   <div id="ed"></div>
 </div>
 <input type="file" id="bgf" accept="image/svg+xml,image/png,image/jpeg,image/webp" hidden />
-<script src="../js/cb-grad.js"></script><script src="../calendar/templates.js"></script>
+<script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js"></script><script src="../calendar/templates.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -87,14 +89,14 @@ const API = "../calendar/api/";
 const api = async (p, o) => { const r = await fetch(API + p, o); if (!r.ok) { let m = ""; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || "Error " + r.status); } return r.json(); };
 const loadImg = (src) => new Promise((r) => { if (!src) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 const SIZES = [["1080x1350", "Portrait post · 1080×1350"], ["1080x1080", "Square post · 1080×1080"], ["1080x1920", "Story / reel cover · 1080×1920"], ["1200x630", "Facebook / LinkedIn link · 1200×630"]];
-let cinfos = {}, LIB = null;
+let cinfos = {}, LIB = null, vprojs = {};
 let clients = {}, brands = {}, tmpls = {}, cid = "", T = null, sel = null, logoImg = null, dirty = false;
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 async function load() {
   const { docs } = await api("docs?since=0");
   for (const d of docs) { if (!d.data) continue; const [col, id] = d.path.split("/");
-    if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "tmpl") tmpls[id] = d.data; if (col === "cinfo") cinfos[id] = d.data; }
+    if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "tmpl") tmpls[id] = d.data; if (col === "cinfo") cinfos[id] = d.data; if (col === "vproj") vprojs[id] = d.data; }
   const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
   cid = new URLSearchParams(location.search).get("client") || ids[0] || "";
   $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
@@ -110,7 +112,13 @@ async function openClient() {
   paintList(); const first = Object.values(tmpls).find((t) => t.clientId === cid); if (!T) T = first ? clone(first) : null; paintEd();
 }
 const clone = (t) => { const c = JSON.parse(JSON.stringify({ ...t, bgImg: undefined })); c.bgImg = t.bgImg; (c.boxes || []).forEach((b, i) => { const s = (t.boxes || [])[i]; if (s && s.sampleImg) Object.defineProperty(b, 'sampleImg', { value: s.sampleImg, writable: true, enumerable: false, configurable: true }); }); return c; };
-function paintList() {
+function paintVids() {
+  const mine = Object.values(vprojs).filter((p) => p.clientId === cid && p.template).sort((a, b) => String(b.at).localeCompare(String(a.at))), dur = (p) => p.clips.reduce((a, c) => a + (c.kind === "image" ? c.dur : c.out - c.in), 0);
+  $("#vl").innerHTML = mine.map((p) => `<a class="tc" href="../calendar/video.html?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(p.id)}"><div style="aspect-ratio:${p.w}/${p.h};background:#14100f;display:grid;place-items:center;color:#fff;font:700 12px 'Space Mono'">${Math.round(dur(p))} s</div><b>${esc(p.name || "Untitled video")}</b><small>${p.layers.filter((l) => l.edit).length} texts · ${p.clips.filter((c) => c.slot).length} clips to fill</small></a>`).join("")
+    + `<a class="tc new" href="../calendar/video.html?client=${encodeURIComponent(cid)}&new=template">+ New video template</a>`;
+}
+document.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { const v = b.dataset.kind === "vid"; document.querySelectorAll("[data-kind]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); $("#tl").hidden = v; $("#ed").hidden = v; $("#vl").hidden = !v; if (v) paintVids(); });
+function paintList() { if (!$("#vl").hidden) paintVids();
   const mine = Object.values(tmpls).filter((t) => t.clientId === cid);
   $("#tl").innerHTML = mine.map((t) => `<button class="tc" data-id="${esc(t.id)}" aria-current="${T && T.id === t.id}"><canvas></canvas><b>${esc(t.name || "Untitled")}</b><small>${t.on === false ? "Hidden from client" : "Client can use"}</small></button>`).join("") + `<button class="tc new" id="newT">+ New template</button>`;
   $("#tl").querySelectorAll(".tc[data-id]").forEach((b) => { const t = tmpls[b.dataset.id]; cbRenderCustom(b.querySelector("canvas"), { ...t, preview: 1 }, brand(), {}, {}, logoImg);
@@ -123,6 +131,16 @@ function paintList() {
     sel = T.boxes[0].id; dirty = true; paintList(); paintEd(); };
 }
 let view = "edit"; // edit: boxes and labels · preview: the finished post · empty: optional fields left blank (shows auto layout)
+/* the brand's own logos, photos and files, ready to place */
+function assetList() { const b = brand(), g = b.guide || {}, out = [], seen = new Set(), add = (url, name) => { if (!url || seen.has(url)) return; seen.add(url); out.push({ url, name }); };
+  (g.logos || []).forEach((l) => add(l.url, l.name)); add(b.logo, "Logo"); (b.files || []).filter((f) => /^image|\.(png|jpe?g|webp|svg|gif)$/i.test(f.type || f.name || "")).forEach((f) => add(f.url, f.name));
+  ((g.photo || {}).samples || []).forEach((u, i) => add(u, "Photo " + (i + 1))); (g.sections || []).forEach((s) => (s.images || []).forEach((u) => add(u, s.title))); return out; }
+function paintAssets() { const el = $("#agrid"); if (!el) return; const L = assetList();
+  el.innerHTML = L.length ? L.map((a, i) => `<button type="button" data-as="${i}" title="${esc(a.name || "")}" aria-label="Place ${esc(a.name || "asset")}" style="background-image:url('${esc(a.url)}')"></button>`).join("") : '<p class="note">No logos or photos on their brand page yet. Upload some here.</p>';
+  el.querySelectorAll("[data-as]").forEach((x) => x.onclick = async () => { const a = L[+x.dataset.as], im = await loadImg(a.url); if (!im) { $("#st").textContent = "That file couldn’t be opened."; return; }
+    const r = im.naturalWidth / im.naturalHeight, tr = (T.w || 1080) / (T.h || 1350), w = r >= 1 ? .5 : .4 * r / tr * (T.h || 1350) / (T.w || 1080) * tr, bw = Math.min(.8, r >= 1 ? .5 : .5 * r / tr), bh = Math.min(.8, bw * tr / r);
+    const box = { id: uid(), type: "image", url: a.url, label: a.name || "Image", x: (1 - bw) / 2, y: (1 - bh) / 2, w: bw, h: bh, fit: "contain", pin: true }; Object.defineProperty(box, "img", { value: im, writable: true, enumerable: false, configurable: true });
+    T.boxes.push(box); sel = box.id; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); paintProps(); }); }
 function fitStage() { const sg = $("#stage"); if (!sg || !T) return; const avail = Math.max(320, innerHeight - 64 - 120); sg.style.width = `min(100%, 560px, ${Math.round(avail * (T.w || 1080) / (T.h || 1350))}px)`; }
 addEventListener("resize", () => { fitStage(); });
 function render() { const cv = $("#cv"), sg = $("#stage"); fitStage(); if (cv) cbRenderCustom(cv, { ...T, preview: 1, emptyOptional: view === "empty" ? 1 : 0 }, brand(), {}, {}, logoImg);
@@ -147,6 +165,7 @@ function paintEd() {
     <label class="chk"><input type="checkbox" id="t-auto"${T.autoLayout === false ? "" : " checked"} /> Auto layout <span class="note">Close the gap when the client leaves an optional field empty</span></label>
     <h2 style="margin-top:6px">Layers</h2>
     <div class="row"><button class="btn sm" data-add="text">+ Text</button><button class="btn sm" data-add="photo">+ Photo</button><button class="btn sm" data-add="logo">+ Logo</button></div>
+    <div class="assets"><div class="row" style="justify-content:space-between;align-items:center"><b class="st">Brand assets</b><label class="btn sm">Upload<input type="file" id="assetUp" accept="image/*" multiple hidden></label></div><div class="agrid" id="agrid"></div></div>
     <div class="row shp" role="group" aria-label="Shapes"><button class="btn sm ic" data-shape="rect" title="Rectangle" aria-label="Rectangle"><svg viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="10"/></svg></button><button class="btn sm ic" data-shape="ellipse" title="Ellipse" aria-label="Ellipse"><svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="7" ry="5.5"/></svg></button><button class="btn sm ic" data-shape="polygon" title="Polygon" aria-label="Polygon"><svg viewBox="0 0 20 20"><path d="M10 3l6.7 4.9-2.6 7.9H5.9L3.3 7.9z"/></svg></button><button class="btn sm ic" data-shape="star" title="Star" aria-label="Star"><svg viewBox="0 0 20 20"><path d="M10 2.5l2.2 4.8 5.3.6-3.9 3.6 1.1 5.2L10 14l-4.7 2.7 1.1-5.2-3.9-3.6 5.3-.6z"/></svg></button><button class="btn sm ic" data-shape="line" title="Line" aria-label="Line"><svg viewBox="0 0 20 20"><path d="M3 16L17 4"/></svg></button><button class="btn sm ic" id="penBtn" title="Pen: tap to add points, drag for curves" aria-label="Pen tool" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M4 16l2.5-6.5L13 3l4 4-6.5 6.5z"/><path d="M4 16l4.5-4.5"/><circle cx="9.6" cy="10.4" r="1.1"/></svg></button></div>
     <div class="layers" id="layers"></div>
    </div>
@@ -179,12 +198,16 @@ function paintEd() {
     const box = { id: uid(), type: "shape", shape: k, label: SHN[k] + (n > 1 ? " " + n : ""), x: .3, y: k === "line" ? .48 : .35, w: .4, h: k === "line" ? .04 : k === "rect" ? .2 : .3, fill: k === "line" ? "none" : bc[2] || bc[0] || "#ba132f", stroke: k === "line" ? bc[1] || "#14100f" : "none", sw: k === "line" ? 8 : 0, r: 0, sides: k === "star" ? 5 : 6, inner: .45, pin: true };
     T.boxes.push(box); sel = box.id; mark(); render(); paintProps(); });
   $("#penBtn").onclick = () => penMode(!$("#pen"));
+  paintAssets();
+  $("#assetUp").onchange = async (e) => { const fs = [...e.target.files]; e.target.value = ""; if (!fs.length) return; const b0 = brands[cid] = brands[cid] || { colors: [], fonts: [] }; $("#st").textContent = "Uploading…";
+    try { for (const f of fs) { const up = await api("upload?client=" + encodeURIComponent(cid), { method: "POST", headers: { "content-type": f.type }, body: f }); b0.files = (b0.files || []).concat({ name: f.name, url: up.url, type: f.type }); }
+      await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(b0) }); $("#st").textContent = "Added to the brand assets"; paintAssets(); } catch (x) { $("#st").textContent = x.message; } };
   $("#t-save").onclick = save; $("#t-del").onclick = del;
   if (false) $("#dupTo").onchange = async (e) => { const to = e.target.value; if (!to) return; const c = { ...clone(T), id: "t" + Date.now().toString(36), clientId: to, bgImg: undefined };
     try { await api("docs/tmpl/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(c) }); c.bgImg = T.bgImg; tmpls[c.id] = c; $("#st").textContent = "Copied to " + clients[to].client + " ✓ (fonts and colors stay as set here — adjust them there)"; } catch (x) { $("#st").textContent = x.message; } e.target.value = ""; };
   render(); paintProps();
 }
-const LYI = { text: '<svg class="lyi" viewBox="0 0 16 16"><path d="M3 3.5h10M8 3.5v9"/></svg>', photo: '<svg class="lyi" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10"/><path d="M2 11l3.5-3.5 3 3 2-2L14 12"/></svg>', logo: '<svg class="lyi" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2"/></svg>', shape: '<svg class="lyi" viewBox="0 0 16 16"><path d="M8 2l5.5 9.5h-11z"/></svg>' };
+const LYI = { image: '<svg class="lyi" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10"/><circle cx="6" cy="7" r="1.3"/><path d="M14 11l-3.5-3.5L4 13"/></svg>', text: '<svg class="lyi" viewBox="0 0 16 16"><path d="M3 3.5h10M8 3.5v9"/></svg>', photo: '<svg class="lyi" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10"/><path d="M2 11l3.5-3.5 3 3 2-2L14 12"/></svg>', logo: '<svg class="lyi" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2"/></svg>', shape: '<svg class="lyi" viewBox="0 0 16 16"><path d="M8 2l5.5 9.5h-11z"/></svg>' };
 const SHN = { rect: "Rectangle", ellipse: "Ellipse", polygon: "Polygon", star: "Star", line: "Line", path: "Pen shape" };
 function paintBoxes() {
   const st = $("#stage"); if (!st) return;
@@ -289,6 +312,13 @@ function paintProps() {
     </div>
     <p class="note">Fixed and auto-width boxes shrink long text to fit, down to 40% of the size.</p>
     <button class="btn sm del" id="rm">Remove field</button>`
+  : b.type === "image" ? `<h2>Image</h2>
+    <label>Name <input type="text" data-p="label" value="${esc(b.label || "")}" maxlength="40" /></label>
+    <label>Fit <select data-p="fit"><option value="contain">Whole image</option><option value="cover"${b.fit === "cover" ? " selected" : ""}>Fill the box (crops edges)</option></select></label>
+    <div class="kv"><span>Opacity</span><input type="range" data-p="opacity" min="0.05" max="1" step="0.05" value="${b.opacity != null ? b.opacity : 1}" aria-label="Opacity" style="max-width:150px" /></div>
+    <div class="row"><button class="btn sm" id="imRb">Remove background</button><button class="btn sm" data-ord2="up">Forward</button><button class="btn sm" data-ord2="down">Back</button></div>
+    <p class="note">Part of the design: the client can’t change it. Drag the corner to resize.</p>
+    <button class="btn sm del" id="rm">Remove image</button>`
   : b.type === "shape" ? `<h2>${esc(SHN[b.shape] || "Shape")}</h2>
     <label>Name <input type="text" data-p="label" value="${esc(b.label || "")}" maxlength="40" /></label>
     <div class="typo"><h3>Shape</h3>
@@ -339,6 +369,11 @@ function paintProps() {
   { const cg = P.querySelector("#cgui"); if (cg) cbGradUI(cg, b.colorGrad, cs, (g) => { b.colorGrad = g; dirty = true; $("#st").textContent = "Unsaved changes"; render(); }); }
   P.querySelectorAll("[data-col]").forEach((x) => x.onclick = () => { set("color", x.dataset.col); render(); paintProps(); });
   P.querySelectorAll("[data-seg]").forEach((x) => x.onclick = () => { set(x.dataset.seg, x.dataset.seg === "italic" ? !!x.dataset.v : x.dataset.v); if (x.dataset.seg === "case") delete b.upper; render(); paintProps(); });
+  if (b.type === "image") {
+    P.querySelectorAll("[data-ord2]").forEach((x) => x.onclick = () => { const i = T.boxes.indexOf(b), j = x.dataset.ord2 === "up" ? i + 1 : i - 1; if (j < 0 || j >= T.boxes.length) return; [T.boxes[i], T.boxes[j]] = [T.boxes[j], T.boxes[i]]; dirty = true; render(); paintBoxes(); });
+    $("#imRb").onclick = async () => { const out = await cbRemoveBg(b.url, b.label); if (!out) return; $("#st").textContent = "Uploading…";
+      try { const up = await api("upload?client=" + encodeURIComponent(cid), { method: "POST", headers: { "content-type": "image/png" }, body: out }); b.url = up.url; b.img = await loadImg(up.url); dirty = true; $("#st").textContent = "Background removed. Save to keep it."; render(); } catch (x) { $("#st").textContent = x.message; } };
+  }
   $("#rm").onclick = () => { T.boxes = T.boxes.filter((q) => q !== b); sel = null; dirty = true; render(); paintProps(); };
 }
 /* Import: an SVG's text layers become editable fields; everything else is the background. */
