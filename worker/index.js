@@ -103,6 +103,7 @@ async function write(env, me, path, body, req) {
   if (me.designer) {
     if (path === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team');
     if (col === 'mtopics' && body && !('assignee' in body)) body.assignee = owners(env)[0] || ''; // new tickets go to the owner for now
+    if (col === 'msgs' && body && body.topic && body.clientId) { const tk = 'mtopics/' + body.clientId + '-' + String(body.topic).replace(/[^\w-]/g, ''), t = await getDoc(env, tk); if (t && (t.data.archived || t.data.archivedClient)) await putDoc(env, tk, { ...t.data, archived: false, archivedClient: false }); } // a new message brings an archived request back
     return json({ updated: await putDoc(env, path, body) });
   }
   if (!me.clientId) return err(403, 'Not linked to a client');
@@ -156,8 +157,10 @@ async function write(env, me, path, body, req) {
       files: (Array.isArray(body.files) ? body.files : []).slice(0, 5).map(f => ({ name: s(f.name, 200), url: s(f.url, 300), type: s(f.type, 100) })) }) });
   }
   if (col === 'mtopics') { // conversation topics inside a client's messages; a client can start one, not rename yours
-    const cur = await getDoc(env, path); if (cur) return err(403, 'Already exists');
+    const cur = await getDoc(env, path);
     if (!id.startsWith(me.clientId + '-')) return err(403, 'Not yours');
+    if (cur && body && typeof body.archivedClient === 'boolean') return json({ updated: await putDoc(env, path, { ...cur.data, archivedClient: body.archivedClient }) }); // a client can archive a request on their side
+    if (cur) return err(403, 'Already exists');
     const name = String(body.name || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80); if (!name) return err(400, 'Name the topic');
     return json({ updated: await putDoc(env, path, { clientId: me.clientId, name, by: 'client', at: new Date().toISOString(), status: 'open', assignee: owners(env)[0] || '' }) });
   }
@@ -169,7 +172,7 @@ async function write(env, me, path, body, req) {
     const rp = String(body.reply || '').replace(/[^\w-]/g, '').slice(0, 40); if (rp) next.reply = rp;
     if (!next.text.trim() && !next.files.length) return err(400, 'Empty message');
     { const t0 = tp ? await getDoc(env, 'mtopics/' + me.clientId + '-' + tp) : null; notify(env, [(t0 && t0.data.assignee) || owners(env)[0]]); }
-    if (tp) { const t = await getDoc(env, 'mtopics/' + me.clientId + '-' + tp); if (t && t.data.status === 'done') await putDoc(env, 'mtopics/' + me.clientId + '-' + tp, { ...t.data, status: 'open', reopenedAt: next.at }); } // writing in a closed ticket opens it again
+    if (tp) { const t = await getDoc(env, 'mtopics/' + me.clientId + '-' + tp); if (t && (t.data.status === 'done' || t.data.archived || t.data.archivedClient)) await putDoc(env, 'mtopics/' + me.clientId + '-' + tp, { ...t.data, status: t.data.status === 'done' ? 'open' : t.data.status, archived: false, archivedClient: false, ...(t.data.status === 'done' ? { reopenedAt: next.at } : {}) }); } // writing in a closed ticket opens it again
     return json({ updated: await putDoc(env, path, next) });
   }
   if (col === 'mread') { // "read up to" marker, one per client and side

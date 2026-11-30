@@ -79,8 +79,8 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     let me; try { me = await (await fetch('/calendar/api/me')).json(); } catch (e) { return; }
     const cid = new URLSearchParams(location.search).get('client');
     const bar = document.createElement('div'); bar.setAttribute('role', 'status');
-    bar.style.cssText = 'position:sticky;top:0;z-index:70;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 14px;font:600 14px Inter,system-ui,sans-serif;background:#ba132f;color:#fff';
-    const btn = (t) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = 'font:700 13px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:999px;border:0;background:#fff;color:#ba132f;cursor:pointer'; return b; };
+    bar.style.cssText = 'position:sticky;top:0;z-index:70;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 14px;font:600 14px Inter,system-ui,sans-serif;background:var(--accent,#14100f);color:#fff';
+    const btn = (t) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = 'font:700 13px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:999px;border:0;background:#fff;color:var(--accent,#14100f);cursor:pointer'; return b; };
     if (me.testing) {
       bar.append('Testing as the client — everything you send, sign or save here is done as them (recorded with your email). Ends on its own within an hour.');
       const b = btn('Stop testing'); b.onclick = async () => { await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.href = location.pathname + '?client=' + encodeURIComponent(me.clientId) + location.hash; }; bar.append(b);
