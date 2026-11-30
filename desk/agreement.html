@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agreement · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="studio.css" />
+<style>
+.box{border:3px solid var(--ink);background:#fff;box-shadow:5px 5px 0 var(--ink);padding:18px 20px}
+.lay{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:22px;align-items:start}
+.steps{display:flex;gap:0;margin-bottom:14px;border:2px solid var(--ink);width:max-content;max-width:100%;flex-wrap:wrap}
+.steps button{font:700 12px "Space Mono",monospace;text-transform:uppercase;padding:9px 14px;border:0;border-left:2px solid var(--ink);background:#fff;cursor:pointer;color:var(--ink)}.steps button:first-child{border-left:0}
+.steps button[aria-current=step]{background:var(--ink);color:#fff}.steps button:disabled{opacity:.4;cursor:default}
+.f{display:grid;gap:12px}.f label{display:grid;gap:4px;font-size:13px;font-weight:600}.f .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f input,.f select,.f textarea{font:15px Inter,system-ui,sans-serif;padding:9px 10px;border:2px solid var(--ink);border-radius:0;background:#fff;min-width:0;width:100%}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.st{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin-bottom:12px}.pill{padding:4px 10px;border-radius:999px;font-weight:700;font-size:12.5px;background:#f4ece2}.pill.ok{background:#dff3e6;color:#1c6b3a}.pill.wait{background:#fdf0d5;color:#8a5a00}
+.paper{border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);background:#fff;padding:28px 34px;font:15px/1.6 Inter,system-ui,sans-serif;color:#161616;position:sticky;top:16px;max-height:calc(100vh - 40px);overflow:auto}
+.paper h2{font:700 17px/1.3 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0;margin:16px 0 4px}.paper ul{padding-left:20px}.paper .sig{margin-top:22px;padding-top:12px;border-top:1px solid #ddd;font-size:14px}
+.top a.btn{margin-bottom:8px}
+@media(max-width:900px){.lay{grid-template-columns:1fr}.paper{position:static;max-height:none}}
+dialog{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:0;width:min(760px,94vw);max-height:90vh}dialog::backdrop{background:rgba(20,16,15,.5)}dialog .in{padding:20px;display:grid;gap:12px}dialog textarea{width:100%;min-height:48vh;font:13px/1.5 ui-monospace,Menlo,monospace;padding:10px;border:2px solid var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><a class="btn sm" href="invoices.html">‹ Documents</a><h1>Agreement</h1><p>Prepare the service agreement, check it, sign for the studio and send it. The client signs it on their Documents page.</p></div>
+    <label class="st">Client <select id="cl" style="font:15px Inter,system-ui,sans-serif;padding:8px;border:2px solid var(--ink)"></select></label></div>
+  <div class="lay"><section class="box" id="side"><p class="note">Loading…</p></section><article class="paper" id="paper" aria-label="Agreement preview"></article></div>
+</div>
+<script src="../calendar/contract-default.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const API = "../calendar/api/";
+const api = async (p, o) => { const r = await fetch(API + p, { credentials: "same-origin", cache: "no-store", ...o }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Error " + r.status); return d; };
+const put = async (p, b) => { const r = await api("docs/" + p, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }); D = D.filter((x) => x.path !== p).concat({ path: p, data: b }); return r; };
+let D = [], clients = {}, cid = "", k = null, tpl = null, step = 1, f = null, ME = {};
+const get = (p) => (D.find((x) => x.path === p) || {}).data;
+const name = () => (clients[cid] || {}).client || "the client";
+const today = new Date().toISOString().slice(0, 10);
+const fmtD = (s, lang) => s ? new Date(s + "T12:00").toLocaleDateString(lang === "es" ? "es" : "en", { day: "numeric", month: "long", year: "numeric" }) : "";
+const fieldsOf = (x) => ({ client: name(), start: fmtD(x.start, x.lang), setupFee: x.setupFee || "____", monthlyFee: x.monthlyFee || "____", dueDay: x.dueDay, benefits: x.benefits || (x.lang === "es" ? "los beneficios descritos en el plan elegido" : "the benefits described in the chosen plan"), law: tpl.law });
+async function load() {
+  try { ME = await api("me"); } catch (e) {}
+  D = (await api("docs?since=0")).docs.filter((x) => x.data);
+  for (const d of D) if (d.path.startsWith("clients/")) clients[d.path.slice(8)] = d.data;
+  tpl = { ...CB_CONTRACT_DEFAULT, ...(get("settings/contract") || {}) };
+  const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
+  cid = new URLSearchParams(location.search).get("client") || ids[0] || "";
+  $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
+  $("#cl").onchange = (e) => { cid = e.target.value; history.replaceState(null, "", "?client=" + encodeURIComponent(cid)); open(); };
+  open();
+}
+function open() { k = get("contracts/" + cid) || null; f = { lang: "es", start: today, setupFee: "", monthlyFee: "", dueDay: "1", benefits: "", ...((k && k.fields) || {}) }; step = 1; paint(); }
+function preview() {
+  const P = $("#paper"), sent = k && (k.status === "sent" || k.status === "signed");
+  P.innerHTML = (sent ? cbContractHtml(k.text) : cbContractHtml(tpl[f.lang], fieldsOf(f)))
+    + `<div class="sig">${k && k.studioSign ? `<p><b>Crescent Butterfly LLC</b>: ${esc(k.studioSign.name)}, ${esc(new Date(k.studioSign.at).toLocaleDateString())}</p>` : `<p><b>Crescent Butterfly LLC</b>: signed when you send it</p>`}${k && k.signed ? `<p><b>${esc(name())}</b>: ${esc(k.signed.name)} (${esc(k.signed.email)}), ${esc(new Date(k.signed.at).toLocaleString())}</p>` : `<p><b>${esc(name())}</b>: signs on their Documents page</p>`}</div>`;
+}
+function paint() {
+  const S = $("#side"), st = k ? k.status : "none";
+  if (st === "signed" || st === "sent") {
+    S.innerHTML = `<div class="st"><span class="pill ${st === "signed" ? "ok" : "wait"}">${st === "signed" ? "Signed by both" : "Waiting for their signature"}</span>${st === "sent" ? "sent " + esc(new Date(k.sentAt).toLocaleDateString()) : ""}</div>
+      <p class="note">${st === "signed" ? "Both signatures are on it. The client can download or print it from their Documents page." : "It’s on their Documents page, and they got a message about it."}</p>
+      <div class="acts">${st === "signed" ? `<a class="btn sm" href="../calendar/documents.html?client=${encodeURIComponent(cid)}" target="_blank" rel="noopener">View or print signed copy</a><button class="btn sm" data-new>Start a new agreement</button>` : `<button class="btn sm" data-back>Take back to edit</button>`}<button class="btn sm" onclick="print()">Print</button></div>`;
+    const bk = S.querySelector("[data-back]"); if (bk) bk.onclick = async () => { k = { ...k, status: "draft" }; await put("contracts/" + cid, k); open(); };
+    const nw = S.querySelector("[data-new]"); if (nw) nw.onclick = async () => { k = { clientId: cid, status: "draft", fields: k.fields, previous: [...(k.previous || []), { text: k.text, signed: k.signed, lang: k.lang }] }; await put("contracts/" + cid, k); open(); };
+    preview(); return;
+  }
+  const steps = [["1", "Plan"], ["2", "Review"], ["3", "Sign and send"]];
+  S.innerHTML = `<div class="steps" role="list">${steps.map(([n, l]) => `<button type="button" data-step="${n}" aria-current="${step === +n ? "step" : "false"}">${n} · ${l}</button>`).join("")}</div><div id="body"></div>`;
+  S.querySelectorAll("[data-step]").forEach((b) => b.onclick = () => { step = +b.dataset.step; paint(); });
+  const B = $("#body");
+  if (step === 1) {
+    B.innerHTML = `<div class="f"><div class="two"><label>Language<select data-f="lang"><option value="es"${f.lang === "es" ? " selected" : ""}>Español</option><option value="en"${f.lang === "en" ? " selected" : ""}>English</option></select></label><label>Start date<input type="date" data-f="start" value="${esc(f.start)}"></label></div>
+      <div class="two"><label>Setup payment<input data-f="setupFee" placeholder="e.g. $300" value="${esc(f.setupFee)}"></label><label>Monthly plan<input data-f="monthlyFee" placeholder="e.g. $150" value="${esc(f.monthlyFee)}"></label></div>
+      <label>Payment day of the month<input type="number" min="1" max="28" data-f="dueDay" value="${esc(f.dueDay)}"></label>
+      <label>What the monthly plan includes besides social media<textarea rows="3" data-f="benefits" placeholder="e.g. 2 extra designs a month, priority replies">${esc(f.benefits)}</textarea></label></div>
+      <div class="acts"><button class="btn sm" data-save>Save draft</button><button class="btn sm hot" data-next>Next: review</button><span class="note" id="msg" aria-live="polite"></span></div>`;
+    B.querySelectorAll("[data-f]").forEach((i) => i.oninput = i.onchange = () => { f[i.dataset.f] = i.value.trim ? i.value.trim() : i.value; preview(); });
+    B.querySelector("[data-save]").onclick = async () => { k = { ...(k || {}), clientId: cid, status: "draft", fields: f }; await put("contracts/" + cid, k); $("#msg").textContent = "Draft saved"; };
+    B.querySelector("[data-next]").onclick = () => { if (!f.start || !f.setupFee || !f.monthlyFee) { $("#msg").textContent = "Add the start date, setup payment and monthly plan first."; return; } step = 2; paint(); };
+  } else if (step === 2) {
+    B.innerHTML = `<p class="note">Read it through on the right. This is the wording every client gets, filled in with ${esc(name())}’s plan. <b>It’s a draft written for you to review; have a lawyer check it before clients sign.</b></p>
+      <div class="acts"><button class="btn sm" data-tpl>Edit the wording for every client</button></div><div class="acts"><button class="btn sm" data-prev>Back</button><button class="btn sm hot" data-next>Next: sign and send</button></div>`;
+    B.querySelector("[data-prev]").onclick = () => { step = 1; paint(); }; B.querySelector("[data-next]").onclick = () => { step = 3; paint(); };
+    B.querySelector("[data-tpl]").onclick = () => { const lang = f.lang, dl = document.createElement("dialog");
+      dl.innerHTML = `<div class="in"><h2 style="font-size:22px">${lang === "es" ? "Texto del acuerdo (español)" : "Agreement wording (English)"}</h2><p class="note">Fields in double braces are filled in per client: {{client}}, {{start}}, {{setupFee}}, {{monthlyFee}}, {{dueDay}}, {{benefits}}, {{law}}. "## " starts a heading, "- " a list item, **bold**.</p><label class="note">Governing law <input id="law" value="${esc(tpl.law)}" style="width:100%;padding:8px;border:2px solid var(--ink)"></label><textarea id="tt">${esc(tpl[lang])}</textarea><div class="acts" style="justify-content:flex-end"><button class="btn sm" data-rs>Reset to the original</button><button class="btn sm" data-x>Cancel</button><button class="btn sm hot" data-sv>Save wording</button></div></div>`;
+      document.body.append(dl); dl.showModal(); const close = () => { dl.close(); dl.remove(); };
+      dl.querySelector("[data-x]").onclick = close; dl.querySelector("[data-rs]").onclick = () => { dl.querySelector("#tt").value = CB_CONTRACT_DEFAULT[lang]; };
+      dl.querySelector("[data-sv]").onclick = async () => { tpl[lang] = dl.querySelector("#tt").value; tpl.law = dl.querySelector("#law").value.trim() || tpl.law; await put("settings/contract", { en: tpl.en, es: tpl.es, law: tpl.law, updated: new Date().toISOString() }); close(); preview(); }; };
+  } else {
+    B.innerHTML = `<div class="f"><label>Sign for Crescent Butterfly LLC: type your full name<input id="sn" autocomplete="name" value="${esc(ME.name || "")}" placeholder="Your full name"></label>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="sok" style="width:18px;height:18px"> I agree to this agreement on behalf of Crescent Butterfly LLC and sign it electronically.</label></div>
+      <p class="note">Sending puts it on ${esc(name())}’s Documents page and messages them that it’s ready to sign.</p>
+      <div class="acts"><button class="btn sm" data-prev>Back</button><button class="btn sm hot" data-send>Sign and send</button><span class="note" id="msg" aria-live="polite"></span></div>`;
+    B.querySelector("[data-prev]").onclick = () => { step = 2; paint(); };
+    B.querySelector("[data-send]").onclick = async (e) => { const m = $("#msg"), sn = $("#sn").value.trim();
+      if (!f.start || !f.setupFee || !f.monthlyFee) { m.textContent = "Go back to step 1: the start date, setup payment and monthly plan are needed."; return; }
+      if (sn.length < 3 || !$("#sok").checked) { m.textContent = "Type your full name and tick the box to sign for the studio."; return; }
+      e.target.disabled = true; m.textContent = "Sending…";
+      const text = cbContractFill(tpl[f.lang], fieldsOf(f)), now = new Date().toISOString();
+      k = { clientId: cid, status: "sent", lang: f.lang, fields: f, text, sentAt: now, studioSign: { name: sn, email: ME.email || "", org: "Crescent Butterfly LLC", at: now }, previous: (k && k.previous) || undefined };
+      try { await put("contracts/" + cid, k);
+        await put("msgs/m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { clientId: cid, from: "designer", channel: "web", at: now, form: "contract", text: f.lang === "es" ? "Aquí está nuestro acuerdo de servicios. Léelo con calma y fírmalo cuando estés listo; cualquier duda, escríbeme aquí." : "Here’s our service agreement. Read it when you have a moment and sign it when you’re ready; any questions, message me here." });
+        D = D.filter((x) => x.path !== "contracts/" + cid).concat({ path: "contracts/" + cid, data: k }); paint(); } catch (x) { e.target.disabled = false; m.textContent = "Couldn’t send: " + x.message; } };
+  }
+  preview();
+}
+load().catch((x) => { $("#side").innerHTML = `<p class="note">${esc(x.message)}</p>`; });
+</script>
+</body>
+</html>

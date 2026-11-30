@@ -35,7 +35,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     templates: (p) => p.startsWith("/desk/templates"),
     web: (p) => /^\/desk\/builder/.test(p),
     team: (p) => p.startsWith("/desk/team"),
-    invoices: (p) => p.startsWith("/desk/invoices"),
+    invoices: (p) => p.startsWith("/desk/invoices") || p.startsWith("/desk/agreement"),
     portfolio: (p) => /^\/(admin|project-edit)/.test(p),
     type: (p) => p.includes("typography-tool"), mold: (p) => p.includes("mold-box-studio"), mockups: (p) => p.startsWith("/mockups"), video: (p) => p.startsWith("/desk/video") || p.startsWith("/calendar/video"),
   };

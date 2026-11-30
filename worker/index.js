@@ -100,6 +100,10 @@ const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 async function write(env, me, path, body, req) {
   const [col, id] = path.split('/');
   if (!COLS.includes(col) || !id || path.split('/').length !== 2) return err(400, 'Bad path');
+  if (col === 'mtopics' && body && !body.no) { // every ticket gets a number (#0001…), kept when it's edited
+    const cur0 = await getDoc(env, path); if (cur0 && cur0.data.no) body.no = cur0.data.no;
+    else { const { results } = await env.DB.prepare("SELECT data FROM docs WHERE col='mtopics'").all(); body.no = 1 + Math.max(0, ...results.map((r) => { try { return +JSON.parse(r.data).no || 0; } catch (e) { return 0; } })); }
+  }
   if (me.designer) {
     if (path === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team');
     if (col === 'mtopics' && body && !('assignee' in body)) body.assignee = owners(env)[0] || ''; // new tickets go to the owner for now
@@ -162,7 +166,7 @@ async function write(env, me, path, body, req) {
     if (cur && body && typeof body.archivedClient === 'boolean') return json({ updated: await putDoc(env, path, { ...cur.data, archivedClient: body.archivedClient }) }); // a client can archive a request on their side
     if (cur) return err(403, 'Already exists');
     const name = String(body.name || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80); if (!name) return err(400, 'Name the topic');
-    return json({ updated: await putDoc(env, path, { clientId: me.clientId, name, by: 'client', at: new Date().toISOString(), status: 'open', assignee: owners(env)[0] || '' }) });
+    return json({ updated: await putDoc(env, path, { clientId: me.clientId, name, by: 'client', at: new Date().toISOString(), status: 'open', assignee: owners(env)[0] || '', no: body.no }) });
   }
   if (col === 'msgs') { // message board: a client can send in their own thread, never edit
     if (await getDoc(env, path)) return err(403, 'Already sent');
