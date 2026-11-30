@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Asset library · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="studio.css" />
+<style>
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar select,.bar input[type=search]{border:2px solid var(--ink);padding:8px 10px;font:15px Inter,system-ui,sans-serif;background:#fff}
+.lay{display:grid;grid-template-columns:200px 1fr;gap:18px}
+@media (max-width:760px){.lay{grid-template-columns:1fr}}
+.cats{display:grid;gap:4px;align-content:start}
+.cats button{display:flex;justify-content:space-between;border:2px solid var(--ink);background:#fff;padding:8px 10px;font:700 12px 'Space Mono',monospace;text-transform:uppercase;cursor:pointer;text-align:left}
+.cats button[aria-pressed=true]{background:var(--ink);color:#fff}
+.cats button.drop{outline:3px dashed var(--accent,#ba132f);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.card{background:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);display:grid}
+.card .im{height:130px;background:#f4f2ef center/contain no-repeat;border-bottom:3px solid var(--ink);margin:0;position:relative}
+.card .im b{position:absolute;top:6px;right:6px;font:700 10px 'Space Mono',monospace;background:var(--ink);color:#fff;padding:2px 5px}
+.card .bd{padding:8px;display:grid;gap:6px}
+.card input,.card select{border:2px solid var(--ink);padding:5px 6px;font:13px Inter,system-ui,sans-serif;min-width:0;width:100%}
+.card .row{display:flex;gap:6px}
+.card .row a,.card .row button{flex:1;justify-content:center}
+.card .ro{font-size:12px;color:var(--ink-2)}
+.drag{border:3px dashed var(--ink);padding:18px;text-align:center;margin-bottom:14px;background:#fff}
+.drag.on{background:#fde7ea}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>Asset library</h1><p>Every logo, icon, graphic and photo for each brand, in categories. Everything here can be placed in the template and video editors. SVGs can be recoloured there.</p></div></div>
+  <div class="bar"><select id="cl" aria-label="Brand"></select><input type="search" id="q" placeholder="Search this brand’s assets" aria-label="Search"><label class="btn">Upload<input type="file" id="up" accept="image/*,.svg" multiple hidden></label><span class="note" id="st"></span></div>
+  <div class="drag" id="drag">Drop files here to add them to <b id="dcat">Other</b></div>
+  <div class="lay"><div class="cats" id="cats"></div><div class="grid" id="grid"><p class="note">Loading…</p></div></div>
+</div>
+<script src="../js/cb-assets.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const U = (u) => !u ? "" : /^(https?:|\/|data:)/.test(u) ? u : "../calendar/" + u;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const api = async (p, o) => { const r = await fetch("../calendar/api/" + p, o); if (!r.ok) throw new Error((await r.text()) || "Couldn’t save (" + r.status + ")"); return r.json(); };
+let clients = {}, brands = {}, cid = new URLSearchParams(location.search).get("c") || "", cat = "All", q = "";
+const B = () => brands[cid] = brands[cid] || { colors: [], fonts: [] };
+const saveB = async () => { $("#st").textContent = "Saving…"; try { await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(B()) }); $("#st").textContent = "Saved"; } catch (x) { $("#st").textContent = x.message; } };
+async function upload(fs, into) { const b = B(); $("#st").textContent = "Uploading " + fs.length + "…";
+  try { for (const f of fs) { const type = f.type || (/\.svg$/i.test(f.name) ? "image/svg+xml" : "application/octet-stream"), up = await api("upload?client=" + encodeURIComponent(cid), { method: "POST", headers: { "content-type": type }, body: f });
+      b.files = (b.files || []).concat({ name: f.name.replace(/\.[a-z0-9]+$/i, ""), url: up.url, type, cat: into && into !== "All" ? into : cbAssets({ files: [{ name: f.name, type }] })[0]?.cat || "Other" }); }
+    await saveB(); paint(); } catch (x) { $("#st").textContent = x.message; } }
+function paint() { const A = cbAssets(B()), n = (c) => A.filter((a) => a.cat === c).length;
+  $("#dcat").textContent = cat === "All" ? "a category picked from the file name" : cat;
+  $("#cats").innerHTML = ["All", ...CB_ASSET_CATS].map((c) => `<button type="button" data-c="${c}" aria-pressed="${c === cat}"><span>${c}</span><span>${c === "All" ? A.length : n(c)}</span></button>`).join("");
+  $("#cats").querySelectorAll("[data-c]").forEach((b) => { b.onclick = () => { cat = b.dataset.c; paint(); };
+    b.ondragover = (e) => { if (b.dataset.c === "All") return; e.preventDefault(); b.classList.add("drop"); }; b.ondragleave = () => b.classList.remove("drop");
+    b.ondrop = (e) => { e.preventDefault(); b.classList.remove("drop"); const i = e.dataTransfer.getData("text/cb-asset"); if (i !== "") { B().files[+i].cat = b.dataset.c; saveB(); paint(); } else if (e.dataTransfer.files.length) upload([...e.dataTransfer.files], b.dataset.c); }; });
+  const L = A.filter((a) => (cat === "All" || a.cat === cat) && (!q || (a.name || "").toLowerCase().includes(q)));
+  $("#grid").innerHTML = L.length ? L.map((a) => `<article class="card"${a.from === "file" ? ` draggable="true" data-i="${a.i}"` : ""}><figure class="im" style="background-image:url('${esc(U(a.url))}')">${a.svg ? "<b>SVG</b>" : ""}</figure><div class="bd">
+    ${a.from === "file" ? `<input type="text" data-n="${a.i}" value="${esc(a.name || "")}" aria-label="Name"><select data-k="${a.i}" aria-label="Category">${CB_ASSET_CATS.map((c) => `<option${c === a.cat ? " selected" : ""}>${c}</option>`).join("")}</select>
+      <div class="row"><a class="btn sm" href="${esc(U(a.url))}" download>Download</a><button type="button" class="btn sm" data-rm="${a.i}">Remove</button></div>`
+    : `<b>${esc(a.name || "")}</b><span class="ro">From the brand guide · ${esc(a.cat)}</span><div class="row"><a class="btn sm" href="${esc(U(a.url))}" download>Download</a></div>`}</div></article>`).join("")
+    : `<p class="note">${A.length ? "Nothing in " + esc(cat) + " yet. Upload, or drag cards onto a category." : "No assets for this brand yet. Upload logos, icons, graphics and photos."}</p>`;
+  $("#grid").querySelectorAll("[data-n]").forEach((x) => x.onchange = () => { B().files[+x.dataset.n].name = x.value.trim(); saveB(); });
+  $("#grid").querySelectorAll("[data-k]").forEach((x) => x.onchange = () => { B().files[+x.dataset.k].cat = x.value; saveB(); paint(); });
+  $("#grid").querySelectorAll("[data-rm]").forEach((x) => x.onclick = () => { const f = B().files[+x.dataset.rm]; if (!confirm("Remove “" + (f.name || "this file") + "” from the library?")) return; B().files.splice(+x.dataset.rm, 1); saveB(); paint(); });
+  $("#grid").querySelectorAll("[draggable]").forEach((x) => x.ondragstart = (e) => e.dataTransfer.setData("text/cb-asset", x.dataset.i)); }
+$("#up").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) upload(fs, cat); };
+$("#q").oninput = (e) => { q = e.target.value.toLowerCase(); paint(); };
+const dz = $("#drag"); dz.ondragover = (e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); dz.classList.add("on"); } }; dz.ondragleave = () => dz.classList.remove("on");
+dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("on"); if (e.dataTransfer.files.length) upload([...e.dataTransfer.files], cat); };
+(async () => { try { const r = await fetch("../calendar/api/docs?since=0"); if (!r.ok) throw new Error("Sign in again.");
+    const { docs } = await r.json(); for (const d of docs) { if (!d.data) continue; const [c, id] = d.path.split("/"); if (c === "clients") clients[id] = d.data; if (c === "brand") brands[id] = d.data; }
+    const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)); if (!clients[cid]) cid = ids[0] || "";
+    $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
+    $("#cl").onchange = (e) => { cid = e.target.value; cat = "All"; history.replaceState(null, "", "?c=" + encodeURIComponent(cid)); paint(); }; paint();
+  } catch (x) { $("#grid").innerHTML = `<p class="note">${esc(x.message)}</p>`; } })();
+</script>
+<script src="bar.js"></script>
+</body>
+</html>

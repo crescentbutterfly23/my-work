@@ -309,14 +309,14 @@ function pageDoc0(s, editing) {
   const css = (s.blocks || []).map((b) => b.css || "").join("\n");
   if (s.raw) { // a page copied from the client's site: their head, styles and scripts stay exactly as they were
     const noScripts = (h) => h.replace(/<script\b[\s\S]*?<\/script>/gi, "");
-    const ed0 = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px}[contenteditable]{cursor:text;outline:2.5px solid #2f6fed!important}.reveal,.draw{opacity:1!important;transform:none!important;clip-path:none!important}[data-shared]{cursor:pointer}</style>` : "";
+    const ed0 = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px;touch-action:none;cursor:grab}[contenteditable]{cursor:text;outline:2.5px solid #2f6fed!important}.reveal,.draw{opacity:1!important;transform:none!important;clip-path:none!important}[data-shared]{cursor:pointer}</style>` : "";
     const live = editing && trusted(s), shim = live ? `<script>(()=>{const Q=${JSON.stringify(prjPreview ? "?id=" + prjPreview : "")};const D=${JSON.stringify(dataDraft ? JSON.stringify(dataDraft) : "")};if(D){const F=window.fetch;window.fetch=(u,o)=>/[/]data[/]projects[.]json([?]|$)/.test(String(u&&u.url||u))?Promise.resolve(new Response(D,{headers:{"content-type":"application/json"}})):F(u,o)}if(!Q)return;const O=URLSearchParams;window.URLSearchParams=class extends O{constructor(a){super(a===""||a==null?Q:a)}}})()<\/script>` : "";
     return `<!DOCTYPE html><html${s.raw.htmlAttrs || ""}><head>${editing && s.base ? `<base data-cb-base href="${esc(s.base)}">` : ""}${!editing && s.portfolio ? '<base href="/">' : ""}${shim}${editing && !live ? noScripts(s.raw.head) : s.raw.head}
 <style>${varsCss(v)}\n${css}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed0}</head><body${s.raw.bodyAttrs || ""}>
 ${blocksHtml(s, editing)}
 ${editing && !live ? "" : s.raw.tail || ""}</body></html>`;
   }
-  const ed = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px}[contenteditable]{cursor:text;outline:2.5px solid #ba132f!important}a{pointer-events:auto}</style>` : "";
+  const ed = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px;touch-action:none;cursor:grab}[contenteditable]{cursor:text;outline:2.5px solid #ba132f!important}a{pointer-events:auto}</style>` : "";
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(s.name || v.name)}</title>
 ${fontLinks(v)}
 <style>${varsCss(v)}\n${BASE}\n${css}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed}</head><body>
@@ -392,6 +392,13 @@ function wireCanvas() {
     if (sel === t.dataset.e && isText(t)) { startEdit(t); return; }
     select(t.dataset.e);
   });
+  /* drag the selected element to move it (stored as a translate, so the layout around it stays put) */
+  d.addEventListener("pointerdown", (e) => { const el = e.target.closest("[data-sel]"); if (!el || el.isContentEditable || isGroup(sel) || e.button) return;
+    const t0 = moveOf((stylesFor(sel)[dev] || {}).translate || ""), x0 = e.clientX, y0 = e.clientY, k = (DEVW[dev] || 1) / (cv.getBoundingClientRect().width || 1); let on = false;
+    const mvE = (ev) => { const dx = ev.clientX - x0, dy = ev.clientY - y0; if (!on && Math.hypot(dx, dy) < 6) return; if (!on) { on = true; el.style.cursor = "grabbing"; } ev.preventDefault();
+      setStyle("translate", `${rnd(t0.x + dx)}px ${rnd(t0.y + dy)}px`, 1); };
+    const upE = () => { d.removeEventListener("pointermove", mvE); d.removeEventListener("pointerup", upE); el.style.cursor = ""; if (on) { setStyle("translate", (stylesFor(sel)[dev] || {}).translate); panelStyles(); d.addEventListener("click", (c) => { c.preventDefault(); c.stopPropagation(); }, { once: true, capture: true }); } };
+    d.addEventListener("pointermove", mvE, { passive: false }); d.addEventListener("pointerup", upE); });
   d.addEventListener("dblclick", (e) => { const t = e.target.closest("[data-e]"); if (t && isText(t)) { select(t.dataset.e); startEdit(t); } });
   d.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); } });
 }
@@ -498,6 +505,17 @@ function paintLayers() {
 /* ---------- styles panel: what you change applies to the chosen screen size ---------- */
 const DEVN = { d: "Desktop", t: "Tablet", m: "Phone" };
 function stylesFor(e) { site.styles = site.styles || {}; return (site.styles[e] = site.styles[e] || {}); }
+const rnd = (n) => isFinite(n) ? Math.round(n * 10) / 10 : "";
+const moveOf = (s) => { const m = String(s).match(/-?[\d.]+/g) || []; return { x: +m[0] || 0, y: +m[1] || 0 }; };
+/* drag sideways across a number box (finger or mouse) to change it; a tap still types */
+function scrub(x) { if (x.dataset.sc) return; x.dataset.sc = 1; x.style.touchAction = "pan-y"; x.style.cursor = "ew-resize";
+  x.addEventListener("pointerdown", (e) => { const m = /^(-?[\d.]+)([a-z%]*)$/i.exec(x.value.trim() || x.placeholder || "0"); if (!m || document.activeElement === x) return;
+    const v0 = +m[1], u = m[2] || "", x0 = e.clientX, y0 = e.clientY, step = e.pointerType === "mouse" ? 1 : .5; let on = false;
+    const mvE = (ev) => { const dx = ev.clientX - x0; if (!on && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(ev.clientY - y0)) { on = true; x.setPointerCapture(e.pointerId); }
+      if (!on) return; ev.preventDefault(); const v = rnd(v0 + Math.round(dx * step * (ev.shiftKey ? 10 : 1))); x.value = x.type === "number" ? v : v + u; x.dispatchEvent(new Event("input", { bubbles: true })); };
+    const upE = () => { removeEventListener("pointermove", mvE); removeEventListener("pointerup", upE); if (on) { x.blur(); x.dispatchEvent(new Event("change", { bubbles: true })); x.addEventListener("click", (c) => c.preventDefault(), { once: true, capture: true }); } };
+    addEventListener("pointermove", mvE, { passive: false }); addEventListener("pointerup", upE);
+    x.ownerDocument.addEventListener("pointerup", upE, { once: true }); }); }
 function setStyle(prop, val, live) {
   if (!sel) return; const s = stylesFor(sel); s[dev] = s[dev] || {};
   if (val === "" || val == null) delete s[dev][prop]; else s[dev][prop] = val;
@@ -585,7 +603,8 @@ function panelStyles() {
   const grp = isGroup(sel), nGrp = grp ? (() => { try { return cdoc().querySelectorAll(sel.slice(2)).length; } catch (x) { return 1; } })() : 0, dataEl = grp || fromData(el);
   const v = brandVars(site.clientId), own = (stylesFor(sel)[dev]) || {}, tag = el.tagName.toLowerCase(), img = tag === "img", link = tag === "a" && !dataEl ? el : null;
   const sw = (prop) => `<div class="sw">${[["Brand ink", v.ink], ["Brand accent", v.accent], ["Brand background", v.bg], ["Brand soft", v.soft], ["White", "#ffffff"], ["Black", "#000000"]].map(([n, c]) => `<button type="button" data-sw="${prop}" data-c="${c}" style="background:${c}" aria-label="${n}" title="${n}" aria-pressed="${(own[prop] || "").toLowerCase() === c.toLowerCase()}"></button>`).join("")}</div>`;
-  const num = (prop, lab, unit) => `<label class="fl">${lab}<input type="number" data-n="${prop}" data-u="${unit || "px"}" value="${parseFloat(own[prop] || curStyle(prop)) || ""}" step="1" inputmode="decimal"></label>`;
+  const num = (prop, lab, unit) => `<label class="fl">${lab}<input type="number" data-n="${prop}" data-u="${unit || "px"}" value="${rnd(parseFloat(own[prop] || curStyle(prop)))}" step="1" inputmode="decimal"></label>`;
+  const tr = moveOf(own.translate || ""), mv = (k, lab) => `<label class="fl">${lab}<input type="number" data-mv="${k}" value="${rnd(tr[k]) || 0}" step="1" inputmode="decimal"></label>`;
   const fonts = [...new Set([...v.fonts, "Inter", "Georgia", "Playfair Display", "DM Serif Display", "Montserrat", "Poppins"])];
   const txt = (prop, lab) => `<label class="fl">${lab}<input data-t="${prop}" value="${esc(own[prop] || "")}" placeholder="${esc(curStyle(prop) === "none" || curStyle(prop) === "auto" ? "auto" : curStyle(prop) || "auto")}" spellcheck="false"></label>`;
   const bgUrl = (/url\(["']?([^"')]+)/.exec(own["background-image"] || curStyle("background-image") || "") || [])[1] || "";
@@ -615,6 +634,7 @@ function panelStyles() {
     <div class="two">${num("padding-top", "Pad top")}${num("padding-bottom", "Pad bottom")}</div>
     <div class="two">${num("padding-left", "Pad left")}${num("padding-right", "Pad right")}</div>
     <div class="two">${num("margin-top", "Gap above")}${num("margin-bottom", "Gap below")}</div>
+    <div class="two">${mv("x", "Move sideways")}${mv("y", "Move up/down")}</div><p class="note" style="margin:0">Drag the selected element on the page to move it, or drag across any number box to change it.</p>
     ${!img ? num("border-radius", "Corners") : ""}
     <label class="fl" style="grid-template-columns:auto 1fr"><input type="checkbox" id="hide" ${own.display === "none" ? "checked" : ""} style="width:auto;height:auto"> Hide on ${DEVN[dev].toLowerCase()}</label></div>
   <div class="grp"><b>Size</b><p class="note" style="margin:0">Numbers are pixels; you can also type %, vw or auto.</p>
@@ -631,6 +651,8 @@ function panelStyles() {
     f.onkeydown = (e) => { const cur = (own[f.dataset.focal] || "50% 50%").split(/\s+/).map(parseFloat), st = 5, d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key]; if (!d) return; e.preventDefault(); setStyle(f.dataset.focal, `${Math.max(0, Math.min(100, (cur[0] || 50) + d[0]))}% ${Math.max(0, Math.min(100, (cur[1] || 50) + d[1]))}%`); panelStyles(); $(`[data-focal="${f.dataset.focal}"]`).focus(); }; });
   $$("[data-fpr]", P).forEach((x) => x.onclick = () => { setStyle(x.dataset.fpr, "50% 50%"); panelStyles(); });
   showCrops(P, el, sel);
+  $$("[data-mv]", P).forEach((x) => { const go = (live) => { const t = moveOf((stylesFor(sel)[dev] || {}).translate || ""); t[x.dataset.mv] = +x.value || 0; setStyle("translate", t.x || t.y ? `${rnd(t.x)}px ${rnd(t.y)}px` : "", live); }; x.oninput = () => go(1); x.onchange = () => go(); });
+  $$("input[type=number],input[data-t]", P).forEach(scrub);
   $$("[data-n]", P).forEach((x) => { x.oninput = () => setStyle(x.dataset.n, x.value === "" ? "" : x.value + x.dataset.u, 1); x.onchange = () => setStyle(x.dataset.n, x.value === "" ? "" : x.value + x.dataset.u); });
   $$("[data-al]", P).forEach((x) => x.onclick = () => { setStyle("text-align", own["text-align"] === x.dataset.al ? "" : x.dataset.al); panelStyles(); });
   $$("[data-sw]", P).forEach((x) => x.onclick = () => { setStyle(x.dataset.sw, x.dataset.c); panelStyles(); });

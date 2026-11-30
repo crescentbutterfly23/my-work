@@ -81,7 +81,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
   <div id="ed"></div>
 </div>
 <input type="file" id="bgf" accept="image/svg+xml,image/png,image/jpeg,image/webp" hidden />
-<script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js"></script><script src="../calendar/templates.js"></script>
+<script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js"></script><script src="../calendar/templates.js"></script><script src="../js/cb-assets.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -113,7 +113,7 @@ async function openClient() {
 }
 const clone = (t) => { const c = JSON.parse(JSON.stringify({ ...t, bgImg: undefined })); c.bgImg = t.bgImg; (c.boxes || []).forEach((b, i) => { const s = (t.boxes || [])[i]; if (s && s.sampleImg) Object.defineProperty(b, 'sampleImg', { value: s.sampleImg, writable: true, enumerable: false, configurable: true }); }); return c; };
 function paintVids() {
-  const mine = Object.values(vprojs).filter((p) => p.clientId === cid && p.template).sort((a, b) => String(b.at).localeCompare(String(a.at))), dur = (p) => p.clips.reduce((a, c) => a + (c.kind === "image" ? c.dur : c.out - c.in), 0);
+  const mine = Object.values(vprojs).filter((p) => p.clientId === cid && p.template).sort((a, b) => String(b.at).localeCompare(String(a.at))), dur = (p) => p.clips.reduce((a, c) => a + (c.kind === "image" || c.kind === "blank" ? c.dur : c.out - c.in), 0);
   $("#vl").innerHTML = mine.map((p) => `<a class="tc" href="../calendar/video.html?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(p.id)}"><div style="aspect-ratio:${p.w}/${p.h};background:#14100f;display:grid;place-items:center;color:#fff;font:700 12px 'Space Mono'">${Math.round(dur(p))} s</div><b>${esc(p.name || "Untitled video")}</b><small>${p.layers.filter((l) => l.edit).length} texts · ${p.clips.filter((c) => c.slot).length} clips to fill</small></a>`).join("")
     + `<a class="tc new" href="../calendar/video.html?client=${encodeURIComponent(cid)}&new=template">+ New video template</a>`;
 }
@@ -132,15 +132,15 @@ function paintList() { if (!$("#vl").hidden) paintVids();
 }
 let view = "edit"; // edit: boxes and labels · preview: the finished post · empty: optional fields left blank (shows auto layout)
 /* the brand's own logos, photos and files, ready to place */
-function assetList() { const b = brand(), g = b.guide || {}, out = [], seen = new Set(), add = (url, name) => { if (!url || seen.has(url)) return; seen.add(url); out.push({ url, name }); };
-  (g.logos || []).forEach((l) => add(l.url, l.name)); add(b.logo, "Logo"); (b.files || []).filter((f) => /^image|\.(png|jpe?g|webp|svg|gif)$/i.test(f.type || f.name || "")).forEach((f) => add(f.url, f.name));
-  ((g.photo || {}).samples || []).forEach((u, i) => add(u, "Photo " + (i + 1))); (g.sections || []).forEach((s) => (s.images || []).forEach((u) => add(u, s.title))); return out; }
-function paintAssets() { const el = $("#agrid"); if (!el) return; const L = assetList();
-  el.innerHTML = L.length ? L.map((a, i) => `<button type="button" data-as="${i}" title="${esc(a.name || "")}" aria-label="Place ${esc(a.name || "asset")}" style="background-image:url('${esc(a.url)}')"></button>`).join("") : '<p class="note">No logos or photos on their brand page yet. Upload some here.</p>';
-  el.querySelectorAll("[data-as]").forEach((x) => x.onclick = async () => { const a = L[+x.dataset.as], im = await loadImg(a.url); if (!im) { $("#st").textContent = "That file couldn’t be opened."; return; }
-    const r = im.naturalWidth / im.naturalHeight, tr = (T.w || 1080) / (T.h || 1350), w = r >= 1 ? .5 : .4 * r / tr * (T.h || 1350) / (T.w || 1080) * tr, bw = Math.min(.8, r >= 1 ? .5 : .5 * r / tr), bh = Math.min(.8, bw * tr / r);
+function assetList() { return cbAssets(brand()); }
+async function uploadAssets(fs, cat) { const b0 = brands[cid] = brands[cid] || { colors: [], fonts: [] }; $("#st").textContent = "Uploading…";
+  try { for (const f of fs) { const type = f.type || (/\.svg$/i.test(f.name) ? "image/svg+xml" : "application/octet-stream"), up = await api("upload?client=" + encodeURIComponent(cid), { method: "POST", headers: { "content-type": type }, body: f }); b0.files = (b0.files || []).concat({ name: f.name, url: up.url, type, ...(cat ? { cat } : {}) }); }
+    await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(b0) }); $("#st").textContent = "Added to the brand library"; } catch (x) { $("#st").textContent = x.message; } }
+function paintAssets() { const el = $("#agrid"); if (!el) return;
+  cbAssetPicker(el, { assets: assetList, onUpload: uploadAssets, onPick: async (a) => { const im = await loadImg(a.url); if (!im) { $("#st").textContent = "That file couldn’t be opened."; return; }
+    const r = (im.naturalWidth || 1) / (im.naturalHeight || 1), tr = (T.w || 1080) / (T.h || 1350), bw = Math.min(.8, r >= 1 ? .5 : .5 * r / tr), bh = Math.min(.8, bw * tr / r);
     const box = { id: uid(), type: "image", url: a.url, label: a.name || "Image", x: (1 - bw) / 2, y: (1 - bh) / 2, w: bw, h: bh, fit: "contain", pin: true }; Object.defineProperty(box, "img", { value: im, writable: true, enumerable: false, configurable: true });
-    T.boxes.push(box); sel = box.id; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); paintProps(); }); }
+    T.boxes.push(box); sel = box.id; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); paintProps(); } }); }
 function fitStage() { const sg = $("#stage"); if (!sg || !T) return; const avail = Math.max(320, innerHeight - 64 - 120); sg.style.width = `min(100%, 560px, ${Math.round(avail * (T.w || 1080) / (T.h || 1350))}px)`; }
 addEventListener("resize", () => { fitStage(); });
 function render() { const cv = $("#cv"), sg = $("#stage"); fitStage(); if (cv) cbRenderCustom(cv, { ...T, preview: 1, emptyOptional: view === "empty" ? 1 : 0 }, brand(), {}, {}, logoImg);
@@ -165,7 +165,7 @@ function paintEd() {
     <label class="chk"><input type="checkbox" id="t-auto"${T.autoLayout === false ? "" : " checked"} /> Auto layout <span class="note">Close the gap when the client leaves an optional field empty</span></label>
     <h2 style="margin-top:6px">Layers</h2>
     <div class="row"><button class="btn sm" data-add="text">+ Text</button><button class="btn sm" data-add="photo">+ Photo</button><button class="btn sm" data-add="logo">+ Logo</button></div>
-    <div class="assets"><div class="row" style="justify-content:space-between;align-items:center"><b class="st">Brand assets</b><label class="btn sm">Upload<input type="file" id="assetUp" accept="image/*" multiple hidden></label></div><div class="agrid" id="agrid"></div></div>
+    <div class="assets"><div class="row" style="justify-content:space-between;align-items:center"><b class="st">Brand library</b><a class="btn sm" href="assets.html?c=${encodeURIComponent(cid)}" target="_blank">Open library</a></div><div class="agrid" id="agrid"></div></div>
     <div class="row shp" role="group" aria-label="Shapes"><button class="btn sm ic" data-shape="rect" title="Rectangle" aria-label="Rectangle"><svg viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="10"/></svg></button><button class="btn sm ic" data-shape="ellipse" title="Ellipse" aria-label="Ellipse"><svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="7" ry="5.5"/></svg></button><button class="btn sm ic" data-shape="polygon" title="Polygon" aria-label="Polygon"><svg viewBox="0 0 20 20"><path d="M10 3l6.7 4.9-2.6 7.9H5.9L3.3 7.9z"/></svg></button><button class="btn sm ic" data-shape="star" title="Star" aria-label="Star"><svg viewBox="0 0 20 20"><path d="M10 2.5l2.2 4.8 5.3.6-3.9 3.6 1.1 5.2L10 14l-4.7 2.7 1.1-5.2-3.9-3.6 5.3-.6z"/></svg></button><button class="btn sm ic" data-shape="line" title="Line" aria-label="Line"><svg viewBox="0 0 20 20"><path d="M3 16L17 4"/></svg></button><button class="btn sm ic" id="penBtn" title="Pen: tap to add points, drag for curves" aria-label="Pen tool" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M4 16l2.5-6.5L13 3l4 4-6.5 6.5z"/><path d="M4 16l4.5-4.5"/><circle cx="9.6" cy="10.4" r="1.1"/></svg></button></div>
     <div class="layers" id="layers"></div>
    </div>
@@ -199,9 +199,6 @@ function paintEd() {
     T.boxes.push(box); sel = box.id; mark(); render(); paintProps(); });
   $("#penBtn").onclick = () => penMode(!$("#pen"));
   paintAssets();
-  $("#assetUp").onchange = async (e) => { const fs = [...e.target.files]; e.target.value = ""; if (!fs.length) return; const b0 = brands[cid] = brands[cid] || { colors: [], fonts: [] }; $("#st").textContent = "Uploading…";
-    try { for (const f of fs) { const up = await api("upload?client=" + encodeURIComponent(cid), { method: "POST", headers: { "content-type": f.type }, body: f }); b0.files = (b0.files || []).concat({ name: f.name, url: up.url, type: f.type }); }
-      await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(b0) }); $("#st").textContent = "Added to the brand assets"; paintAssets(); } catch (x) { $("#st").textContent = x.message; } };
   $("#t-save").onclick = save; $("#t-del").onclick = del;
   if (false) $("#dupTo").onchange = async (e) => { const to = e.target.value; if (!to) return; const c = { ...clone(T), id: "t" + Date.now().toString(36), clientId: to, bgImg: undefined };
     try { await api("docs/tmpl/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(c) }); c.bgImg = T.bgImg; tmpls[c.id] = c; $("#st").textContent = "Copied to " + clients[to].client + " ✓ (fonts and colors stay as set here — adjust them there)"; } catch (x) { $("#st").textContent = x.message; } e.target.value = ""; };
@@ -315,7 +312,7 @@ function paintProps() {
   : b.type === "image" ? `<h2>Image</h2>
     <label>Name <input type="text" data-p="label" value="${esc(b.label || "")}" maxlength="40" /></label>
     <label>Fit <select data-p="fit"><option value="contain">Whole image</option><option value="cover"${b.fit === "cover" ? " selected" : ""}>Fill the box (crops edges)</option></select></label>
-    <div class="kv"><span>Opacity</span><input type="range" data-p="opacity" min="0.05" max="1" step="0.05" value="${b.opacity != null ? b.opacity : 1}" aria-label="Opacity" style="max-width:150px" /></div>
+    <div class="kv"><span>Opacity</span><input type="range" data-p="opacity" min="0.05" max="1" step="0.05" value="${b.opacity != null ? b.opacity : 1}" aria-label="Opacity" style="max-width:150px" /></div><div id="svgc"></div>
     <div class="row"><button class="btn sm" id="imRb">Remove background</button><button class="btn sm" data-ord2="up">Forward</button><button class="btn sm" data-ord2="down">Back</button></div>
     <p class="note">Part of the design: the client can’t change it. Drag the corner to resize.</p>
     <button class="btn sm del" id="rm">Remove image</button>`
@@ -370,6 +367,7 @@ function paintProps() {
   P.querySelectorAll("[data-col]").forEach((x) => x.onclick = () => { set("color", x.dataset.col); render(); paintProps(); });
   P.querySelectorAll("[data-seg]").forEach((x) => x.onclick = () => { set(x.dataset.seg, x.dataset.seg === "italic" ? !!x.dataset.v : x.dataset.v); if (x.dataset.seg === "case") delete b.upper; render(); paintProps(); });
   if (b.type === "image") {
+    cbSvgColorUI($("#svgc"), b, cs, async (u) => { b.img = await loadImg(u); dirty = true; $("#st").textContent = "Unsaved changes"; render(); });
     P.querySelectorAll("[data-ord2]").forEach((x) => x.onclick = () => { const i = T.boxes.indexOf(b), j = x.dataset.ord2 === "up" ? i + 1 : i - 1; if (j < 0 || j >= T.boxes.length) return; [T.boxes[i], T.boxes[j]] = [T.boxes[j], T.boxes[i]]; dirty = true; render(); paintBoxes(); });
     $("#imRb").onclick = async () => { const out = await cbRemoveBg(b.url, b.label); if (!out) return; $("#st").textContent = "Uploading…";
       try { const up = await api("upload?client=" + encodeURIComponent(cid), { method: "POST", headers: { "content-type": "image/png" }, body: out }); b.url = up.url; b.img = await loadImg(up.url); dirty = true; $("#st").textContent = "Background removed. Save to keep it."; render(); } catch (x) { $("#st").textContent = x.message; } };
