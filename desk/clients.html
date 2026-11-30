@@ -99,6 +99,7 @@ textarea{min-height:96px;resize:vertical}
 @media(max-width:520px){.acts{gap:4px;flex-wrap:nowrap}.act{width:auto;flex:1;min-width:0;font-size:11.5px}.act>span{width:52px;height:52px}.chero #editBtn{position:static;justify-self:end;order:-1}}
 .act svg,.crow svg,.fi svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cgrp{background:#fff;border:2px solid var(--ink);border-radius:18px;overflow:hidden}
+.prodbox{padding:4px 16px 16px;--ink:#14100f;--bg:#fff;--line:#e6ddd3;--panel:#f4ece2;--mute:#5b5049}
 .crow{display:flex;align-items:center;gap:12px;padding:12px 16px;text-decoration:none;color:inherit;border-top:1px solid var(--line)}.cgrp>.crow:first-child,.cgrp>.kith+.crow{border-top:0}
 a.crow:hover{background:var(--paper)}.crow .tx{flex:1;min-width:0;display:grid;gap:1px}.crow small{font-size:12.5px;color:var(--ink-2)}.crow b{font-size:16px;font-weight:600;overflow-wrap:anywhere}
 .crow .ic{color:var(--crimson)}.nt{white-space:pre-wrap;font-weight:400!important}
@@ -125,6 +126,8 @@ a.crow:hover{background:var(--paper)}.crow .tx{flex:1;min-width:0;display:grid;g
 </div>
 
 <script src="../calendar/templates.js"></script>
+<script src="../calendar/products.js"></script>
+<script>{ const s = document.createElement("style"); s.textContent = cbProductsCSS; document.head.append(s); }</script>
 <script>
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -181,6 +184,7 @@ function contactView(c, i) {
     <div class="cgrp kitc"><div class="kith"><b>Brand kit</b><a class="btn sm hot" href="../calendar/brand.html?client=${encodeURIComponent(id)}" target="_blank" rel="noopener">Open</a></div>
       ${(i.colors || []).length ? `<div class="sw">${i.colors.map((k) => `<i style="background:${esc(k.hex)}" title="${esc(k.name)} ${esc(k.hex)}"></i>`).join("")}</div>` : '<p class="note">No colors yet.</p>'}
       ${(i.fonts || []).length ? `<p class="note">${i.fonts.map((f) => esc(f.name) + (f.use ? " · " + esc(f.use) : "")).join(" &nbsp;/&nbsp; ")}</p>` : ""}${g.tagline ? `<p class="tagl">${esc(g.tagline)}</p>` : ""}</div>
+    <div class="cgrp"><div class="kith"><b>Products &amp; services</b><span class="note" id="prodn"></span></div><div id="prodbox" class="prodbox"></div></div>
     ${files.length ? `<div class="cgrp"><div class="kith"><b>Assets</b><span class="note">${files.length} file${files.length === 1 ? "" : "s"}</span></div><div class="assets">${files.slice(0, 12).map((f) => `<a href="${esc(url(f.url))}" download="${esc(f.name)}" title="Download ${esc(f.name)}">${/^image\//.test(f.type || "") ? `<img src="${esc(url(f.url))}" alt="${esc(f.name)}" loading="lazy">` : `<span class="fi">${CIC.dl}</span>`}<span>${esc(f.name)}</span></a>`).join("")}</div></div>` : ""}
     ${(i.links || []).filter((l) => l.url).length ? `<div class="cgrp">${i.links.filter((l) => l.url).map((l) => row(l.name || "link", l.url.replace(/^https?:\/\//, ""), l.url, "go", 1)).join("")}</div>` : ""}
     <div class="cgrp work">${row("social", "Content calendar", "../calendar/#" + encodeURIComponent(id), "go")}${row("templates", "Their templates", "templates.html?client=" + encodeURIComponent(id), "go")}${row("client view", "Their dashboard", "../calendar/home.html?client=" + encodeURIComponent(id), "go", 1)}${(inbox[id] || []).length ? row("from " + name(id), (inbox[id] || []).length + " files and notes sent", null) : ""}</div>
@@ -322,6 +326,21 @@ function renderDetail() {
     try { await api("docs/cinfo/" + cur, { method: "DELETE" }); await api("docs/clients/" + cur, { method: "DELETE" }); delete clients[cur]; delete info[cur]; cur = ""; dirty = false; await load(); }
     catch (x) { $("#st").textContent = "Couldn’t delete: " + x.message; $("#st").className = "status err"; }
   };
+  // products & services: the full list, editable here; or ask the client to fill it in from their hub
+  const pb = $("#prodbox");
+  if (pb && !editing) {
+    cbProducts({ el: pb, api: API, clientId: cur, side: "designer", assetBase: "../calendar/",
+      extraButtons: '<button type="button" class="pr-btn ghost" data-ask>Ask client to add</button>',
+      onCount: (n) => { const e = $("#prodn"); if (e) e.textContent = n ? n + (n === 1 ? " item" : " items") : ""; },
+      onPaint: (el) => { const a = el.querySelector("[data-ask]"); if (!a) return; a.onclick = async () => {
+        a.disabled = true; a.textContent = "Sending…";
+        const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const m = { clientId: cur, from: "designer", channel: "web", at: new Date().toISOString(), form: "products",
+          text: "Could you add your products and services? Photos, prices and a short description for each help me create posts, menus and your website faster. Tap the button below to fill them in — you can add to it any time." };
+        try { await api("docs/msgs/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(m) }); a.textContent = "Sent to their Messages"; }
+        catch (x) { a.disabled = false; a.textContent = "Couldn’t send — try again"; }
+      }; } });
+  }
 }
 function grab() {
   if (!cur || !$("#f-name")) return;

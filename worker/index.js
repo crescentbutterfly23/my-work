@@ -7,7 +7,7 @@
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261129i'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261129j'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -25,7 +25,7 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' ? id : col === 'posts' || col === 'pnotes' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' ? id : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' ? String(d.clientId || '') : null;
 async function getDoc(env, path) { const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -67,7 +67,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings']; // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 
@@ -107,6 +107,17 @@ async function write(env, me, path, body) {
   if (col === 'inbox') { // files & wording a client sends the studio — they can add, not change
     if (await getDoc(env, path)) return err(403, 'Already sent');
     const next = { kind: body.kind === 'note' ? 'note' : 'file', clientId: me.clientId, by: me.email, at: new Date().toISOString(), name: String(body.name || '').slice(0, 200), text: String(body.text || '').slice(0, 5000), url: String(body.url || '').slice(0, 300), drive: String(body.drive || '').slice(0, 300), type: String(body.type || '').slice(0, 100), size: Number(body.size) || 0 };
+    return json({ updated: await putDoc(env, path, next) });
+  }
+  if (col === 'products') { // a client keeps their own products & services list; the designer's private notes stay untouched
+    const cur = await getDoc(env, path);
+    if (cur && cur.client_id !== me.clientId) return err(403, 'Not your product');
+    const s = (v, n) => String(v == null ? '' : v).slice(0, n);
+    const next = { ...(cur ? cur.data : {}), clientId: me.clientId, kind: body.kind === 'service' ? 'service' : 'product', name: s(body.name, 140), category: s(body.category, 80), price: s(body.price, 60),
+      description: s(body.description, 3000), options: s(body.options, 2000), link: /^https:\/\//.test(body.link || '') ? s(body.link, 300) : '', sku: s(body.sku, 60),
+      status: body.status === 'archived' ? 'archived' : 'active', photos: (Array.isArray(body.photos) ? body.photos : []).slice(0, 200).map(f => ({ url: s(f.url, 300), name: s(f.name, 200) })),
+      updated: new Date().toISOString(), by: me.email };
+    if (!next.name.trim()) return err(400, 'Name needed');
     return json({ updated: await putDoc(env, path, next) });
   }
   if (col === 'pnotes') {
@@ -487,7 +498,7 @@ export default {
       if (path === '/api/docs' && req.method === 'GET') {
         const since = Number(url.searchParams.get('since') || 0);
         const { results } = await env.DB.prepare('SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ?').bind(since).all();
-        return json({ now: now(), docs: results.filter(r => visible(me, r)).map(r => ({ path: r.path, data: r.deleted ? null : JSON.parse(r.data), updated: r.updated })) });
+        return json({ now: now(), docs: results.filter(r => visible(me, r)).map(r => { let d = r.deleted ? null : JSON.parse(r.data); if (d && !me.designer && r.col === 'products') { const { notes, ...rest } = d; d = rest; } return { path: r.path, data: d, updated: r.updated }; }) });
       }
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
       if (dm && req.method === 'PUT') return write(env, me, dm[1], await req.json());
