@@ -13,7 +13,7 @@
    Left: blocks and layers. Middle: the page at desktop, tablet or phone width. Right: styles for what you tapped.
    On a phone the panels become sheets you open from the bar at the bottom. */
 body{min-height:100vh}
-@media(min-width:901px){html,body{height:100%;overflow:hidden;overscroll-behavior:none}.pnl{overscroll-behavior:contain}}
+@media(min-width:901px){html,body{height:100%;overflow:hidden;overscroll-behavior:none}.pnl{overscroll-behavior:contain}.wb{position:fixed;top:0;right:0;bottom:0;left:var(--cb-side,0px);height:auto!important}}
 .wb{display:grid;grid-template-rows:auto 1fr;height:100vh;height:100dvh;overflow:hidden}
 .tbi{display:inline-flex;gap:4px}.tbi .ib{border-width:2px}
 .wb-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;background:#fff;border-bottom:3px solid var(--ink)}
@@ -42,9 +42,11 @@ body{min-height:100vh}
 .blk i.cta::before{left:0;right:0;top:0;bottom:0;background:var(--crimson)}.blk i.cta::after{left:14px;right:14px;top:14px;height:5px;background:#fff}
 .blk i.foot::before{left:0;right:0;bottom:0;height:12px}.blk i.quote::before{left:10px;right:10px;top:12px;height:3px;box-shadow:0 6px 0 var(--ink)}
 .blk i.code::before{content:"</>";background:none;position:static;font:700 12px "Space Mono",monospace;display:grid;place-items:center;height:100%}
-.lay{display:grid;gap:6px;padding:10px 12px 16px}.lay .row{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 10px;border:2px solid var(--line);background:#fff}
+details.tst{border:1px solid var(--n2,#ddd);border-radius:10px;margin:0 0 6px;background:#fff}details.tst summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;list-style:none}details.tst summary small{color:var(--ink-2,#777);font:500 11px Inter,sans-serif;flex:none}details.tst summary span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tst-b{padding:0 10px 10px;display:grid;gap:6px}.tst-b .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lay{display:grid;gap:6px;padding:10px 12px 16px;overflow-x:hidden}.lay .row{display:flex;align-items:center;gap:2px;padding:4px 4px 4px 4px;border:2px solid var(--line);background:#fff;min-width:0}.lay .tw{width:26px!important;height:26px!important;flex:none}.lay .tw svg{transition:transform .15s}.lay .tw[aria-expanded="true"] svg{transform:rotate(90deg)}
+.lay .tree{display:grid;gap:1px;margin:-2px 0 4px}.lay .node{display:flex;align-items:center;gap:2px;min-width:0;border-radius:6px;font-size:13px}.lay .node[aria-current="true"]{background:var(--n1,#eee);outline:1px solid var(--n5,#333)}.lay .node span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;padding:5px 4px}.lay .node small{color:var(--ink-2,#777);font-size:11px}.lay .node button{width:24px;height:24px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;flex:none}.lay .node svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2}
 .lay .row[aria-current="true"]{border-color:var(--ink);background:var(--blush)}.lay .row b{flex:1;font-size:13.5px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lay .row button{width:30px;height:30px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center}.lay .row button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.lay .row b{min-width:0}.lay .row:not([aria-current="true"]) button:not(.tw){display:none}.lay .row button{width:28px;height:28px;flex:none;border:0;background:transparent;cursor:pointer;display:grid;place-items:center}.lay .row button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .lay .row button:hover{background:var(--paper)}
 .stage{position:relative;background:#d9d0c5;overflow:hidden;min-height:0;display:grid;justify-items:center;align-content:start;padding:8px}
 .frame{background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.18);transform-origin:top left;justify-self:start;position:relative;border-radius:6px;overflow:hidden}
@@ -230,7 +232,7 @@ function brandVars(cid) {
   const c = ds.colors || {}, o = { ...base };
   for (const k of ["bg", "ink", "accent", "soft", "muted", "onAccent"]) if (c[k] && /^#[0-9a-f]{3,8}$/i.test(c[k].light || "")) o[k] = c[k].light;
   if (ds.fonts && ds.fonts.head) o.head = ds.fonts.head; if (ds.fonts && ds.fonts.body) o.body = ds.fonts.body;
-  o.custom = (ds.fonts && ds.fonts.custom) || []; o.fonts = [...new Set([o.head, o.body, ...base.fonts])].slice(0, 4); o.dark = ds.dark ? Object.fromEntries(Object.entries(c).filter(([, x]) => x && x.dark).map(([k, x]) => [k, x.dark])) : null; o.link = ds.link || {};
+  o.custom = (ds.fonts && ds.fonts.custom) || []; o.fonts = [...new Set([o.head, o.body, ...base.fonts])].slice(0, 4); o.dark = ds.dark ? Object.fromEntries(Object.entries(c).filter(([, x]) => x && x.dark).map(([k, x]) => [k, x.dark])) : null; o.link = ds.link || {}; o.type = ds.type || {};
   return o;
 }
 function logoOf(cid) { const g = ((brands[cid] || {}).guide || {}).logos || []; const l = g.find((x) => x.bg && lum(x.bg) > .6) || g[0]; return (l && l.url) || (brands[cid] || {}).logo || ""; }
@@ -251,6 +253,14 @@ img{max-width:100%;display:block}a{color:inherit}h1,h2,h3{font-family:var(--b-he
 .cb-eye{font-size:14px;letter-spacing:.02em;opacity:.75;margin:0 0 10px}
 @media(max-width:600px){body{font-size:16px}.cb-sec{padding:48px 20px}}`;
 const TOK = { bg: "--b-bg", ink: "--b-ink", accent: "--b-accent", soft: "--b-soft", muted: "--b-muted", onAccent: "--b-on-accent", head: "--b-head-f", body: "--b-body-f" };
+/* the site's text styles (Design system → Text styles): H1–H6, body, small and label, the same on every page */
+const TSTY = [["h1", "Heading 1"], ["h2", "Heading 2"], ["h3", "Heading 3"], ["h4", "Heading 4"], ["h5", "Heading 5"], ["h6", "Heading 6"], ["p", "Body"], ["small", "Small"], ["label", "Label"]];
+function typeCss(v) { const T = v.type || {}, out = [], ph = [], fam = (f) => f === "head" ? v.head : f === "body" ? v.body : f;
+  for (const [k] of TSTY) { const s = T[k]; if (!s) continue; const sel = (k === "label" ? "" : `html body ${k},`) + `html body .cb-t-${k}`, d = [];
+    if (s.font) d.push(`font-family:"${fam(s.font)}",system-ui,sans-serif`); if (s.size) d.push(`font-size:${s.size}px`); if (s.weight) d.push(`font-weight:${s.weight}`); if (s.lh) d.push(`line-height:${s.lh}`);
+    if (s.ls != null && s.ls !== "") d.push(`letter-spacing:${s.ls}em`); if (s.upper) d.push("text-transform:uppercase"); if (s.italic) d.push("font-style:italic"); if (s.color && v[s.color]) d.push(`color:${v[s.color]}`);
+    if (d.length) out.push(`${sel}{${d.join(";")}}`); if (s.phone) ph.push(`${sel}{font-size:${s.phone}px}`); }
+  return out.join("\n") + (ph.length ? `\n@media ${MQ.m}{${ph.join("")}}` : ""); }
 const varsCss = (v) => `${(v.custom || []).map((f) => `@font-face{font-family:"${f.family}";src:url("${absUrl(f.url)}") format("${/\.woff$/i.test(f.url) ? "woff" : "woff2"}");font-display:swap}`).join("")}:root{--b-bg:${v.bg};--b-ink:${v.ink};--b-accent:${v.accent};--b-soft:${v.soft};--b-muted:${v.muted || v.ink};--b-on-accent:${v.onAccent};--b-head-f:"${v.head}",Georgia,serif;--b-body-f:"${v.body}",Inter,system-ui,sans-serif}`
   + (v.dark && Object.keys(v.dark).length ? `@media (prefers-color-scheme:dark){:root{${Object.entries(v.dark).map(([k, x]) => `${TOK[k]}:${x}`).join(";")}}}` : "")
   + (v.link && Object.keys(v.link).length ? `:root{${Object.entries(v.link).filter(([n, t]) => /^--[\w-]+$/.test(n) && TOK[t]).map(([n, t]) => `${n}:var(${TOK[t]})`).join(";")}}` : "");
@@ -309,17 +319,17 @@ function pageDoc0(s, editing) {
   const css = (s.blocks || []).map((b) => b.css || "").join("\n");
   if (s.raw) { // a page copied from the client's site: their head, styles and scripts stay exactly as they were
     const noScripts = (h) => h.replace(/<script\b[\s\S]*?<\/script>/gi, "");
-    const ed0 = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px;touch-action:none;cursor:grab}[contenteditable]{cursor:text;outline:2.5px solid #2f6fed!important}.reveal,.draw{opacity:1!important;transform:none!important;clip-path:none!important}[data-shared]{cursor:pointer}</style>` : "";
+    const ed0 = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px;cursor:grab}.cb-grab{outline:3px dashed #2f6fed!important;opacity:.92}[contenteditable]{cursor:text;outline:2.5px solid #2f6fed!important}.reveal,.draw{opacity:1!important;transform:none!important;clip-path:none!important}[data-shared]{cursor:pointer}</style>` : "";
     const live = editing && trusted(s), shim = live ? `<script>(()=>{const Q=${JSON.stringify(prjPreview ? "?id=" + prjPreview : "")};const D=${JSON.stringify(dataDraft ? JSON.stringify(dataDraft) : "")};if(D){const F=window.fetch;window.fetch=(u,o)=>/[/]data[/]projects[.]json([?]|$)/.test(String(u&&u.url||u))?Promise.resolve(new Response(D,{headers:{"content-type":"application/json"}})):F(u,o)}if(!Q)return;const O=URLSearchParams;window.URLSearchParams=class extends O{constructor(a){super(a===""||a==null?Q:a)}}})()<\/script>` : "";
     return `<!DOCTYPE html><html${s.raw.htmlAttrs || ""}><head>${editing && s.base ? `<base data-cb-base href="${esc(s.base)}">` : ""}${!editing && s.portfolio ? '<base href="/">' : ""}${shim}${editing && !live ? noScripts(s.raw.head) : s.raw.head}
-<style>${varsCss(v)}\n${css}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed0}</head><body${s.raw.bodyAttrs || ""}>
+<style>${varsCss(v)}\n${css}\n${typeCss(v)}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed0}</head><body${s.raw.bodyAttrs || ""}>
 ${blocksHtml(s, editing)}
 ${editing && !live ? "" : s.raw.tail || ""}</body></html>`;
   }
-  const ed = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px;touch-action:none;cursor:grab}[contenteditable]{cursor:text;outline:2.5px solid #ba132f!important}a{pointer-events:auto}</style>` : "";
+  const ed = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px;cursor:grab}.cb-grab{outline:3px dashed #2f6fed!important;opacity:.92}[contenteditable]{cursor:text;outline:2.5px solid #ba132f!important}a{pointer-events:auto}</style>` : "";
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(s.name || v.name)}</title>
 ${fontLinks(v)}
-<style>${varsCss(v)}\n${BASE}\n${css}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed}</head><body>
+<style>${varsCss(v)}\n${BASE}\n${css}\n${typeCss(v)}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed}</head><body>
 ${blocksHtml(s, editing)}
 </body></html>`;
 }
@@ -392,13 +402,22 @@ function wireCanvas() {
     if (sel === t.dataset.e && isText(t)) { startEdit(t); return; }
     select(t.dataset.e);
   });
-  /* drag the selected element to move it (stored as a translate, so the layout around it stays put) */
-  d.addEventListener("pointerdown", (e) => { const el = e.target.closest("[data-sel]"); if (!el || el.isContentEditable || isGroup(sel) || e.button) return;
-    const t0 = moveOf((stylesFor(sel)[dev] || {}).translate || ""), x0 = e.clientX, y0 = e.clientY, k = (DEVW[dev] || 1) / (cv.getBoundingClientRect().width || 1); let on = false;
-    const mvE = (ev) => { const dx = ev.clientX - x0, dy = ev.clientY - y0; if (!on && Math.hypot(dx, dy) < 6) return; if (!on) { on = true; el.style.cursor = "grabbing"; } ev.preventDefault();
-      setStyle("translate", `${rnd(t0.x + dx)}px ${rnd(t0.y + dy)}px`, 1); };
-    const upE = () => { d.removeEventListener("pointermove", mvE); d.removeEventListener("pointerup", upE); el.style.cursor = ""; if (on) { setStyle("translate", (stylesFor(sel)[dev] || {}).translate); panelStyles(); d.addEventListener("click", (c) => { c.preventDefault(); c.stopPropagation(); }, { once: true, capture: true }); } };
-    d.addEventListener("pointermove", mvE, { passive: false }); d.addEventListener("pointerup", upE); });
+  /* move the selected element: drag with a mouse, or on iPad press and hold it for a moment, then drag.
+     Two fingers (zooming) never move anything, and a move that started is put back if a second finger lands. */
+  let mvS = null;
+  const mvStart = (el, x0, y0) => { mvS = { el, x0, y0, t0: moveOf((stylesFor(sel)[dev] || {}).translate || ""), on: false }; };
+  const mvGo = (x, y) => { if (!mvS) return false; const dx = x - mvS.x0, dy = y - mvS.y0; if (!mvS.on) { if (Math.hypot(dx, dy) < 6) return false; mvS.on = true; mvS.el.style.cursor = "grabbing"; } setStyle("translate", `${rnd(mvS.t0.x + dx)}px ${rnd(mvS.t0.y + dy)}px`, 1); return true; };
+  const mvEnd = (cancel) => { if (!mvS) return; const s = mvS; mvS = null; s.el.style.cursor = ""; s.el.classList.remove("cb-grab"); if (!s.on) return;
+    if (cancel) { setStyle("translate", s.t0.x || s.t0.y ? `${s.t0.x}px ${s.t0.y}px` : "", 1); return; } setStyle("translate", (stylesFor(sel)[dev] || {}).translate); panelStyles(); d.addEventListener("click", (c) => { c.preventDefault(); c.stopPropagation(); }, { once: true, capture: true }); };
+  d.addEventListener("mousedown", (e) => { const el = e.target.closest("[data-sel]"); if (!el || el.isContentEditable || isGroup(sel) || e.button) return; mvStart(el, e.clientX, e.clientY);
+    const mm = (ev) => { if (mvGo(ev.clientX, ev.clientY)) ev.preventDefault(); }, mu = () => { d.removeEventListener("mousemove", mm); d.removeEventListener("mouseup", mu); mvEnd(); };
+    d.addEventListener("mousemove", mm); d.addEventListener("mouseup", mu); });
+  let hold = 0;
+  d.addEventListener("touchstart", (e) => { clearTimeout(hold); if (e.touches.length > 1) { mvEnd(true); return; } const el = e.target.closest("[data-sel]"); if (!el || el.isContentEditable || isGroup(sel)) return;
+    const t = e.touches[0], x0 = t.clientX, y0 = t.clientY; hold = setTimeout(() => { mvStart(el, x0, y0); el.classList.add("cb-grab"); if (navigator.vibrate) navigator.vibrate(10); }, 380);
+    const tm = (ev) => { if (ev.touches.length > 1) { clearTimeout(hold); mvEnd(true); return; } const q = ev.touches[0]; if (!mvS) { if (Math.hypot(q.clientX - x0, q.clientY - y0) > 8) clearTimeout(hold); return; } ev.preventDefault(); mvGo(q.clientX, q.clientY); };
+    const te = (ev) => { clearTimeout(hold); if (ev.touches && ev.touches.length) return; d.removeEventListener("touchmove", tm); d.removeEventListener("touchend", te); d.removeEventListener("touchcancel", te); mvEnd(ev.type === "touchcancel"); };
+    d.addEventListener("touchmove", tm, { passive: false }); d.addEventListener("touchend", te); d.addEventListener("touchcancel", te); }, { passive: true });
   d.addEventListener("dblclick", (e) => { const t = e.target.closest("[data-e]"); if (t && isText(t)) { select(t.dataset.e); startEdit(t); } });
   d.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); } });
 }
@@ -423,6 +442,7 @@ const blockOf = (e) => { const el = qOne(cdoc(), e); if (!el) return null; let n
 
 /* the DOM is where edits happen; this copies it back into the saved blocks */
 let base0 = null; const touched = new Set(); // your site: the canvas as the scripts left it, and the elements you edited
+cv.addEventListener("load", () => setTimeout(() => { try { paintLayers(); } catch (e) {} }, 50));
 cv.addEventListener("load", () => { base0 = null; if (!trusted(site)) return; const s0 = site; setTimeout(() => { const d = cdoc(); if (!d || site !== s0) return; base0 = new Map([...d.body.children].filter((n) => n.dataset && n.dataset.e).map((n) => [n.dataset.e, n.cloneNode(true)]));
     // which elements the scripts filled in: their content differs from what's stored, or they were made by a script
     const norm2 = (h) => h.replace(/\s+(data-sel|data-hov|contenteditable)(="[^"]*")?/g, "").replace(/\s+/g, " ").trim();
@@ -461,14 +481,16 @@ function syncFromDom(what) {
 
 /* ---------- history + saving ---------- */
 const clone = (x) => JSON.parse(JSON.stringify(x));
-function snap() { if (!site) return; hist.push(clone(site)); if (hist.length > 80) hist.shift(); fut = []; $("#undo").disabled = false; $("#redo").disabled = true; }
+let base = null, justSnapped = false; // base: the page as it was after the last change, so every change can be undone
+function snap() { if (!site) return; justSnapped = true; hist.push(clone(site)); if (hist.length > 80) hist.shift(); fut = []; $("#undo").disabled = false; $("#redo").disabled = true; }
 function undo() { if (!hist.length) return; fut.push(clone(site)); site = hist.pop(); sites[site.id] = site; paint(true); dirty("Undo", 1); $("#undo").disabled = !hist.length; $("#redo").disabled = false; }
 function redo() { if (!fut.length) return; hist.push(clone(site)); site = fut.pop(); sites[site.id] = site; paint(true); dirty("Redo", 1); $("#redo").disabled = !fut.length; $("#undo").disabled = false; }
 $("#undo").onclick = undo; $("#redo").onclick = redo;
 addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); e.shiftKey ? redo() : undo(); } });
 function dirty(what, nosnap) {
+  if (!nosnap && !justSnapped && base && site && base.id === site.id) { hist.push(base); if (hist.length > 80) hist.shift(); fut = []; $("#undo").disabled = false; $("#redo").disabled = true; } justSnapped = false; base = site ? clone(site) : null;
   site.updated = new Date().toISOString(); $("#st").textContent = "Saving…";
-  clearTimeout(saveT); saveT = setTimeout(async () => { try { await api("docs/sites/" + site.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(site) }); $("#st").textContent = "Saved"; } catch (x) { $("#st").textContent = "Not saved: " + x.message; } }, 900);
+  clearTimeout(saveT); saveT = setTimeout(async () => { try { await api("docs/sites/" + site.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(site) }); $("#st").textContent = "Saved"; } catch (x) { $("#st").textContent = "Not saved: " + x.message; } }, 2000);
 }
 
 /* ---------- blocks: add, move, remove ---------- */
@@ -489,13 +511,21 @@ function paintLib() {
   $("#mylib").innerHTML = my.length ? my.map(([id, b]) => `<button class="blk" data-my="${esc(id)}"><i class="code"></i><span><b>${esc(b.name || "Block")}</b><small>${b.clientId ? "This brand" : "Any brand"}</small></span></button>`).join("") : '<p class="note" style="padding:0 2px">Import HTML from Figma or a website and tick “save as a reusable block”, or save any block from Layers.</p>';
   $$("[data-my]").forEach((x) => x.onclick = () => { const b = mine[x.dataset.my]; addBlock(b.html, b.css, b.name); closeSheets(); });
 }
+const openL = new Set(); const CHEV = '<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>';
 function paintLayers() {
   const L = $("#lay"); if (!site) { L.innerHTML = ""; return; }
-  const cb = sel ? blockOf(sel) : null;
-  L.innerHTML = site.blocks.length ? site.blocks.map((b, i) => `<div class="row" aria-current="${cb === b}"><b data-go="${i}" title="Select">${esc(b.name || "Block")}</b>
+  const cb = sel ? blockOf(sel) : null, d = cdoc();
+  if (sel && d) { let n = qOne(d, sel); while (n && n.parentElement && n !== d.body) { n = n.parentElement; if (n.dataset && n.dataset.e) openL.add(n.dataset.e); } }
+  const kids = (el) => [...el.children].filter((c) => c.dataset && c.dataset.e && !/^(SCRIPT|STYLE|BR)$/.test(c.tagName));
+  const label = (el) => { const t = (el.tagName === "IMG" ? el.getAttribute("alt") : el.textContent || "").trim().replace(/\s+/g, " "); return t.slice(0, 40); };
+  const tree = (el, depth) => kids(el).map((c) => { const k = kids(c), o = openL.has(c.dataset.e);
+    return `<div class="node" aria-current="${sel === c.dataset.e}" style="padding-left:${depth * 14}px">${k.length ? `<button type="button" class="tw" data-tw="${c.dataset.e}" aria-expanded="${o}" aria-label="${o ? "Close" : "Open"}">${CHEV}</button>` : '<i style="width:24px;flex:none"></i>'}<span data-pick="${c.dataset.e}"><b style="font-weight:600">${esc(tagName(c))}</b> <small>${esc(label(c))}</small></span></div>${k.length && o ? tree(c, depth + 1) : ""}`; }).join("");
+  L.innerHTML = site.blocks.length ? site.blocks.map((b, i) => { const root = d && d.querySelector(`[data-e="${b.root}"]`), o = openL.has(b.root), has = root && kids(root).length;
+    return `<div class="row" aria-current="${cb === b}">${has ? `<button type="button" class="tw" data-tw="${b.root}" aria-expanded="${o}" aria-label="${o ? "Close" : "Open"} ${esc(b.name || "block")}">${CHEV}</button>` : ""}<b data-go="${i}" title="Select">${esc(b.name || "Block")}</b>
     <button data-mv="${i}:-1" aria-label="Move up" ${i ? "" : "disabled"}>${ICO.up}</button><button data-mv="${i}:1" aria-label="Move down" ${i < site.blocks.length - 1 ? "" : "disabled"}>${ICO.down}</button>
-    <button data-dup="${i}" aria-label="Duplicate">${ICO.dup}</button><button data-keep="${i}" aria-label="Save as reusable block">${ICO.save}</button><button data-rm="${i}" aria-label="Delete">${ICO.del}</button></div>`).join("") : '<p class="note">No blocks yet. Add one from the Add tab.</p>';
-  $$("[data-go]", L).forEach((x) => x.onclick = () => { const b = site.blocks[+x.dataset.go]; select(b.root); const el = cdoc().querySelector(`[data-e="${b.root}"]`); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); });
+    <button data-dup="${i}" aria-label="Duplicate">${ICO.dup}</button><button data-keep="${i}" aria-label="Save as reusable block">${ICO.save}</button><button data-rm="${i}" aria-label="Delete">${ICO.del}</button></div>${has && o ? `<div class="tree">${tree(root, 1)}</div>` : ""}`; }).join("") : '<p class="note">No blocks yet. Add one from the Add tab.</p>';
+  $$("[data-tw]", L).forEach((x) => x.onclick = (e) => { e.stopPropagation(); const k = x.dataset.tw; openL.has(k) ? openL.delete(k) : openL.add(k); paintLayers(); });
+  $$("[data-pick]", L).forEach((x) => x.onclick = () => { select(x.dataset.pick); const el = qOne(cdoc(), x.dataset.pick); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); });
   $$("[data-mv]", L).forEach((x) => x.onclick = () => { const [i, d] = x.dataset.mv.split(":").map(Number); snap(); const [b] = site.blocks.splice(i, 1); site.blocks.splice(i + d, 0, b); paint(true); dirty("Move"); });
   $$("[data-dup]", L).forEach((x) => x.onclick = () => { const b = site.blocks[+x.dataset.dup]; sel = b.root; const t = document.createElement("template"); t.innerHTML = b.html; t.content.querySelectorAll("[data-e]").forEach((n) => n.removeAttribute("data-e")); const r = t.content.firstElementChild; if (r) r.removeAttribute("data-e"); addBlock(t.innerHTML, "", b.name + " copy"); });
   $$("[data-rm]", L).forEach((x) => x.onclick = () => { const i = +x.dataset.rm; snap(); const [b] = site.blocks.splice(i, 1); if (sel && b && cdoc().querySelector(`[data-e="${b.root}"] [data-e="${sel}"], [data-e="${b.root}"][data-e="${sel}"]`)) sel = null; paint(true); dirty("Delete"); $("#st").textContent = "Block deleted · Undo to bring it back"; });
@@ -505,7 +535,7 @@ function paintLayers() {
 /* ---------- styles panel: what you change applies to the chosen screen size ---------- */
 const DEVN = { d: "Desktop", t: "Tablet", m: "Phone" };
 function stylesFor(e) { site.styles = site.styles || {}; return (site.styles[e] = site.styles[e] || {}); }
-const rnd = (n) => isFinite(n) ? Math.round(n * 10) / 10 : "";
+const rnd = (n) => isFinite(n) ? (Math.abs(n) < 5 ? Math.round(n * 10) / 10 : Math.round(n)) : "";
 const moveOf = (s) => { const m = String(s).match(/-?[\d.]+/g) || []; return { x: +m[0] || 0, y: +m[1] || 0 }; };
 /* drag sideways across a number box (finger or mouse) to change it; a tap still types */
 function scrub(x) { if (x.dataset.sc) return; x.dataset.sc = 1; x.style.touchAction = "pan-y"; x.style.cursor = "ew-resize";
@@ -606,7 +636,7 @@ function panelStyles() {
   const num = (prop, lab, unit) => `<label class="fl">${lab}<input type="number" data-n="${prop}" data-u="${unit || "px"}" value="${rnd(parseFloat(own[prop] || curStyle(prop)))}" step="1" inputmode="decimal"></label>`;
   const tr = moveOf(own.translate || ""), mv = (k, lab) => `<label class="fl">${lab}<input type="number" data-mv="${k}" value="${rnd(tr[k]) || 0}" step="1" inputmode="decimal"></label>`;
   const fonts = [...new Set([...v.fonts, "Inter", "Georgia", "Playfair Display", "DM Serif Display", "Montserrat", "Poppins"])];
-  const txt = (prop, lab) => `<label class="fl">${lab}<input data-t="${prop}" value="${esc(own[prop] || "")}" placeholder="${esc(curStyle(prop) === "none" || curStyle(prop) === "auto" ? "auto" : curStyle(prop) || "auto")}" spellcheck="false"></label>`;
+  const txt = (prop, lab) => `<label class="fl">${lab}<input data-t="${prop}" value="${esc(own[prop] || "")}" placeholder="${esc(curStyle(prop) === "none" || curStyle(prop) === "auto" ? "auto" : String(curStyle(prop) || "auto").replace(/-?\d+\.\d+/g, (m) => rnd(+m)))}" spellcheck="false"></label>`;
   const bgUrl = (/url\(["']?([^"')]+)/.exec(own["background-image"] || curStyle("background-image") || "") || [])[1] || "";
   const focal = (prop, src) => { const fp = (own[prop] || curStyle(prop) || "50% 50%").replace(/center/g, "50%").replace(/(left|top)/g, "0%").replace(/(right|bottom)/g, "100%"), [fx, fy] = fp.split(/\s+/).map((x) => parseFloat(x)); return `<div class="fl">Focal point<div><div class="focal" data-focal="${prop}" role="button" tabindex="0" aria-label="Pick the part of the photo to keep in view"><img src="${esc(src)}" alt=""><b class="crop" data-dv="d" hidden><span>Desktop</span></b><b class="crop" data-dv="t" hidden><span>Tablet</span></b><b class="crop" data-dv="m" hidden><span>Phone</span></b><i style="left:${isNaN(fx) ? 50 : fx}%;top:${isNaN(fy) ? 50 : fy}%"></i></div><span class="note cropn">Boxes show what each screen size shows.</span><span class="note">${esc(own[prop] || "50% 50%")} · <button type="button" class="lnk" data-fpr="${prop}">Reset to centre</button></span></div></div>`; };
   P.innerHTML = `<div class="crumb"><b>${tagName(el)}</b>${el.parentElement && el.parentElement !== cdoc().body ? `<button type="button" id="up">Select parent</button>` : ""}</div>
@@ -620,7 +650,7 @@ function panelStyles() {
     ${num("border-radius", "Corners")}</div>` : ""}
   ${link ? `<div class="grp"><b>Link</b>${(() => { const cur = link.getAttribute("href") || "", pages = Object.values(sites).filter((s) => s.clientId === site.clientId && !s.role).map((s) => ({ v: s.portfolio ? "/work/" + s.portfolio : (s.source && s.source.path) || s.path || "", n: s.name || "Untitled page" })).filter((x, i, a) => x.v && a.findIndex((y) => y.v === x.v) === i).sort((x, y) => x.n.localeCompare(y.n)), hit = pages.some((x) => x.v === cur);
     return `<label class="fl">Goes to<select id="hrefSel">${pages.map((x) => `<option value="${esc(x.v)}"${x.v === cur ? " selected" : ""}>${esc(x.n)}</option>`).join("")}<option value="__url"${hit ? "" : " selected"}>Web address…</option></select></label><label class="fl" id="hrefRow"${hit ? " hidden" : ""}>Address<input id="href" value="${esc(cur)}" placeholder="https://, #section, mailto: or tel:"></label>`; })()}<label class="fl" style="grid-template-columns:auto 1fr"><input type="checkbox" id="blank" ${link.target === "_blank" ? "checked" : ""} style="width:auto;height:auto"> Open in a new tab</label></div>` : ""}
-  ${!img ? `<div class="grp"><b>Typography</b>
+  ${!img ? `<div class="grp"><b>Typography</b>${dataEl ? "" : `<label class="fl">Text style<select id="tsty"><option value="">${({ h1: "Heading 1", h2: "Heading 2", h3: "Heading 3", h4: "Heading 4", h5: "Heading 5", h6: "Heading 6", p: "Body", small: "Small" })[tag] ? "Its own (" + ({ h1: "Heading 1", h2: "Heading 2", h3: "Heading 3", h4: "Heading 4", h5: "Heading 5", h6: "Heading 6", p: "Body", small: "Small" })[tag] + ")" : "None"}</option>${TSTY.map(([k, l]) => `<option value="${k}"${el.classList.contains("cb-t-" + k) ? " selected" : ""}>${l}</option>`).join("")}</select></label>`}
     <label class="fl">Font<select data-s="font-family"><option value="">As designed</option>${fonts.map((f) => `<option value='"${esc(f)}"'${(own["font-family"] || "").includes(f) ? " selected" : ""}>${esc(f)}</option>`).join("")}</select></label>
     <div class="two">${num("font-size", "Size")}<label class="fl">Weight<select data-s="font-weight"><option value="">—</option>${[300, 400, 500, 600, 700, 800, 900].map((w) => `<option${String(own["font-weight"] || "") === String(w) ? " selected" : ""}>${w}</option>`).join("")}</select></label></div>
     <div class="two">${num("line-height", "Line h.", "")}${num("letter-spacing", "Spacing", "px")}</div>
@@ -634,7 +664,7 @@ function panelStyles() {
     <div class="two">${num("padding-top", "Pad top")}${num("padding-bottom", "Pad bottom")}</div>
     <div class="two">${num("padding-left", "Pad left")}${num("padding-right", "Pad right")}</div>
     <div class="two">${num("margin-top", "Gap above")}${num("margin-bottom", "Gap below")}</div>
-    <div class="two">${mv("x", "Move sideways")}${mv("y", "Move up/down")}</div><p class="note" style="margin:0">Drag the selected element on the page to move it, or drag across any number box to change it.</p>
+    <div class="two">${mv("x", "Move sideways")}${mv("y", "Move up/down")}</div><p class="note" style="margin:0">To move the selected element, drag it (on iPad, press and hold it first). Drag sideways across any number box to change it.</p>
     ${!img ? num("border-radius", "Corners") : ""}
     <label class="fl" style="grid-template-columns:auto 1fr"><input type="checkbox" id="hide" ${own.display === "none" ? "checked" : ""} style="width:auto;height:auto"> Hide on ${DEVN[dev].toLowerCase()}</label></div>
   <div class="grp"><b>Size</b><p class="note" style="margin:0">Numbers are pixels; you can also type %, vw or auto.</p>
@@ -651,8 +681,9 @@ function panelStyles() {
     f.onkeydown = (e) => { const cur = (own[f.dataset.focal] || "50% 50%").split(/\s+/).map(parseFloat), st = 5, d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key]; if (!d) return; e.preventDefault(); setStyle(f.dataset.focal, `${Math.max(0, Math.min(100, (cur[0] || 50) + d[0]))}% ${Math.max(0, Math.min(100, (cur[1] || 50) + d[1]))}%`); panelStyles(); $(`[data-focal="${f.dataset.focal}"]`).focus(); }; });
   $$("[data-fpr]", P).forEach((x) => x.onclick = () => { setStyle(x.dataset.fpr, "50% 50%"); panelStyles(); });
   showCrops(P, el, sel);
+  { const ts = $("#tsty"); if (ts) ts.onchange = () => { const e2 = selEl(); if (!e2) return; snap(); TSTY.forEach(([k]) => e2.classList.remove("cb-t-" + k)); if (ts.value) e2.classList.add("cb-t-" + ts.value); syncFromDom("Text style"); panelStyles(); }; }
   $$("[data-mv]", P).forEach((x) => { const go = (live) => { const t = moveOf((stylesFor(sel)[dev] || {}).translate || ""); t[x.dataset.mv] = +x.value || 0; setStyle("translate", t.x || t.y ? `${rnd(t.x)}px ${rnd(t.y)}px` : "", live); }; x.oninput = () => go(1); x.onchange = () => go(); });
-  $$("input[type=number],input[data-t]", P).forEach(scrub);
+  $$("input[data-t]", P).forEach((x) => { if (/^-?[\d.]+(px|%|em|rem|vw|vh)?$/.test((x.value || x.placeholder || "").trim())) x.dataset.scrub = ""; });
   $$("[data-n]", P).forEach((x) => { x.oninput = () => setStyle(x.dataset.n, x.value === "" ? "" : x.value + x.dataset.u, 1); x.onchange = () => setStyle(x.dataset.n, x.value === "" ? "" : x.value + x.dataset.u); });
   $$("[data-al]", P).forEach((x) => x.onclick = () => { setStyle("text-align", own["text-align"] === x.dataset.al ? "" : x.dataset.al); panelStyles(); });
   $$("[data-sw]", P).forEach((x) => x.onclick = () => { setStyle(x.dataset.sw, x.dataset.c); panelStyles(); });
@@ -691,7 +722,7 @@ function paintPages() {
   $("#br").innerHTML = `<option value="">Crescent Butterfly (your site)</option>` + Object.keys(clients).filter((id) => id !== studioId()).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)).map((id) => `<option value="${esc(id)}"${site && site.clientId === id ? " selected" : ""}>${esc(clients[id].client || id)}</option>`).join("");
   if (site) { $("#nm").value = site.name || ""; $("#br").value = norm(site.clientId) === studioId() ? "" : site.clientId; if (site.role) $("#pg").insertAdjacentHTML("afterbegin", `<option selected>${esc(site.name)}</option>`); }
 }
-function open(id) { site = sites[id]; setTimeout(() => document.dispatchEvent(new Event("cb-site-open")), 0); setTimeout(pubShow, 0); hist = []; fut = []; sel = null; $("#undo").disabled = true; $("#redo").disabled = true; try { localStorage.setItem("cb-wb-last", id); } catch (e) {} paintPages(); paintLib(); paint(); }
+function open(id) { site = sites[id]; base = site ? clone(site) : null; justSnapped = false; setTimeout(() => document.dispatchEvent(new Event("cb-site-open")), 0); setTimeout(pubShow, 0); hist = []; fut = []; sel = null; $("#undo").disabled = true; $("#redo").disabled = true; try { localStorage.setItem("cb-wb-last", id); } catch (e) {} paintPages(); paintLib(); paint(); }
 function newPage() {
   const cid = $("#br").value || "", id = uid("s");
   sites[id] = { id, name: ((clients[cid] || {}).client || "Studio") + " page", clientId: cid, blocks: [], styles: {}, updated: new Date().toISOString() };
@@ -883,7 +914,16 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
       <div class="acts"><label class="wbtn">Upload WOFF2<input type="file" id="cfUp" accept=".woff2,.woff,font/woff2,font/woff" hidden></label><button class="wbtn" type="button" id="cfUrl">By URL</button></div>
       <h2>Brand colors</h2><label class="fl" style="grid-template-columns:auto 1fr"><input type="checkbox" id="dsDark"${ds.dark ? " checked" : ""} style="width:auto;height:auto"> Also a dark version (for visitors using dark mode)</label>
       ${TOKS.map(([k, l]) => { const c = (ds.colors || {})[k] || {}, lv = hex6(c.light) || hex6(v[k]) || "#000000"; return `<div class="ds-c"><b>${l}</b><div class="colr"><input type="color" data-dc="${k}" data-m="light" value="${lv}" aria-label="${l}"><input data-dh="${k}" data-m="light" value="${H(c.light || "")}" placeholder="${H(v[k])}" aria-label="${l} hex"></div>${ds.dark ? `<div class="colr"><input type="color" data-dc="${k}" data-m="dark" value="${hex6(c.dark) || lv}" aria-label="${l} dark"><input data-dh="${k}" data-m="dark" value="${H(c.dark || "")}" placeholder="dark" aria-label="${l} dark hex"></div>` : ""}</div>`; }).join("")}
+      <h2>Text styles</h2><p class="note">Set these once and every heading, paragraph and label on ${H(v.name)}’s pages follows them. Pick a style for any text from its Styles panel.</p>
+      ${TSTY.map(([k, l]) => { const s = (ds.type || {})[k] || {}, f = s.font === "head" ? v.head : s.font === "body" ? v.body : s.font || (k.startsWith("h") ? v.head : v.body); return `<details class="tst"><summary><span style="font-family:'${H(f)}';font-size:${Math.min(28, Math.max(13, (s.size || ({ h1: 56, h2: 40, h3: 30, h4: 24, h5: 20, h6: 17, p: 16, small: 13, label: 12 })[k]) * .5))}px;font-weight:${s.weight || (k.startsWith("h") ? 700 : 400)};${s.italic ? "font-style:italic;" : ""}${s.upper ? "text-transform:uppercase;" : ""}">${l}</span><small>${s.size ? s.size + " px" : "As designed"}</small></summary>
+        <div class="tst-b"><label class="fl">Font<select data-ty="${k}:font"><option value="">As designed</option><option value="head"${s.font === "head" ? " selected" : ""}>Headings · ${H(v.head)}</option><option value="body"${s.font === "body" ? " selected" : ""}>Body · ${H(v.body)}</option>${[...new Set([...v.fonts, ...cust.map((c) => c.family)])].filter((x) => x !== v.head && x !== v.body).map((x) => `<option${s.font === x ? " selected" : ""}>${H(x)}</option>`).join("")}</select></label>
+        <div class="two"><label class="fl">Size<input type="number" data-ty="${k}:size" value="${s.size || ""}" placeholder="px" min="6" max="300"></label><label class="fl">On phones<input type="number" data-ty="${k}:phone" value="${s.phone || ""}" placeholder="px" min="6" max="200"></label></div>
+        <div class="two"><label class="fl">Weight<select data-ty="${k}:weight"><option value="">As designed</option>${[300, 400, 500, 600, 700, 800, 900].map((x) => `<option${+s.weight === x ? " selected" : ""}>${x}</option>`).join("")}</select></label><label class="fl">Line height<input type="number" data-ty="${k}:lh" value="${s.lh || ""}" placeholder="1.2" step="0.05" min="0.6" max="3"></label></div>
+        <div class="two"><label class="fl">Letter spacing<input type="number" data-ty="${k}:ls" value="${s.ls ?? ""}" placeholder="em" step="0.01" min="-0.2" max="1"></label><label class="fl">Colour<select data-ty="${k}:color"><option value="">As designed</option>${TOKS.map(([t, n]) => `<option value="${t}"${s.color === t ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>
+        <label class="fl" style="grid-template-columns:auto 1fr"><input type="checkbox" data-ty="${k}:upper"${s.upper ? " checked" : ""} style="width:auto;height:auto"> Capitals</label><label class="fl" style="grid-template-columns:auto 1fr"><input type="checkbox" data-ty="${k}:italic"${s.italic ? " checked" : ""} style="width:auto;height:auto"> Italic</label></div></details>`; }).join("")}
       <div class="sp-foot"><button class="wbtn" type="button" id="dsReset">Reset to brand kit</button></div>`;
+    box.querySelectorAll("[data-ty]").forEach((x) => x.onchange = () => { const [k, p] = x.dataset.ty.split(":"), d = ds2(); d.type = d.type || {}; const s = d.type[k] = d.type[k] || {}, val = x.type === "checkbox" ? x.checked : x.type === "number" ? (x.value === "" ? "" : +x.value) : x.value;
+      if (val === "" || val === false) delete s[p]; else s[p] = val; if (!Object.keys(s).length) delete d.type[k]; const open = [...box.querySelectorAll("details.tst")].findIndex((q) => q.open); save(cid, d); paintDS(); setTimeout(() => { const q = $("#dsv").querySelectorAll("details.tst")[open]; if (q) q.open = true; }, 0); });
     const ds2 = () => JSON.parse(JSON.stringify(wds[cid] || { clientId: cid }));
     box.querySelectorAll("[data-df]").forEach((x) => x.onchange = () => { const d = ds2(); d.fonts = { ...(d.fonts || {}), [x.dataset.df]: x.value }; save(cid, d); });
     const setC = (k, m, val) => { const d = ds2(); d.colors = d.colors || {}; d.colors[k] = { ...(d.colors[k] || {}), [m]: val }; if (!val) delete d.colors[k][m]; save(cid, d); };
@@ -1118,5 +1158,8 @@ window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get si
 
 }
 </script>
+<script>/* iPad Safari scrolls the whole page when a box gets focus or the keyboard opens, which hides the top bar: put it back */
+if (innerWidth > 900) { const back = () => { if (scrollY || scrollX) scrollTo(0, 0); }; addEventListener("focusout", () => setTimeout(back, 60)); addEventListener("scroll", () => { if (!document.activeElement || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) back(); }, { passive: true }); if (window.visualViewport) visualViewport.addEventListener("resize", () => setTimeout(back, 60)); }</script>
+<script src="/js/cb-scrub.js"></script>
 </body>
 </html>

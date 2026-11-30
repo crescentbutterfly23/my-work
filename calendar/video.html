@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Video · Studio</title>
 <link rel="icon" href="../assets/favicon.ico" />
-<style>.cbsw{display:inline-flex;border:2px solid var(--ink,#14100f);margin:6px 0 14px}.cbsw a{padding:8px 18px;font:700 12px "Space Mono",monospace;text-transform:uppercase;text-decoration:none;color:var(--ink,#14100f);background:#fff}.cbsw a[aria-selected=true]{background:var(--ink,#14100f);color:#fff}body.fill .tl .tools,body.fill #newp,body.fill #presets,body.fill #save,body.fill #fmt,body.fill [for=fmt],body.fill [for=cl],body.fill #cl{display:none}body.fill .clip .hd,body.fill .bar2 .hd{display:none!important}body.fill .clip,body.fill .bar2{cursor:pointer}.fillf{display:grid;gap:12px}.fillf .slot{border:2px dashed var(--ink);padding:10px;display:grid;gap:6px}</style>
+<style>html.embed body>*:not(#embw){display:none!important}html.embed,html.embed body{margin:0!important;padding:0!important;background:transparent!important;overflow:hidden}#embw{position:fixed;inset:0;display:grid;place-items:center}#embw canvas{height:100vh;width:auto;max-width:100vw;display:block}.cbsw{display:inline-flex;border:2px solid var(--ink,#14100f);margin:6px 0 14px}.cbsw a{padding:8px 18px;font:700 12px "Space Mono",monospace;text-transform:uppercase;text-decoration:none;color:var(--ink,#14100f);background:#fff}.cbsw a[aria-selected=true]{background:var(--ink,#14100f);color:#fff}body.fill .tl .tools,body.fill #newp,body.fill #presets,body.fill #save,body.fill #fmt,body.fill [for=fmt],body.fill [for=cl],body.fill #cl{display:none}body.fill .clip .hd,body.fill .bar2 .hd{display:none!important}body.fill .clip,body.fill .bar2{cursor:pointer}.fillf{display:grid;gap:12px}.fillf .slot{border:2px dashed var(--ink);padding:10px;display:grid;gap:6px}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
@@ -89,7 +89,7 @@ select{-webkit-appearance:none;appearance:none;border-radius:0;background:#fff u
     <div class="track" id="track"><div id="tin" style="position:relative"><div class="ruler" id="ruler"></div><div class="lane" id="lane"></div><div class="lane ov" id="ovl"></div><div class="ph" id="ph"></div></div></div>
   </div>
 </div>
-<script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js"></script><script src="../calendar/templates.js"></script><script src="../js/cb-assets.js"></script>
+<script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js"></script><script src="../calendar/templates.js"></script><script src="../js/cb-assets.js"></script><script src="../js/cb-motion-kits.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const API = "../calendar/api/", uid = () => Math.random().toString(36).slice(2, 9);
@@ -98,7 +98,7 @@ const fmtT = (s) => { s = Math.max(0, s || 0); return Math.floor(s / 60) + ":" +
 let clients = {}, brands = {}, projs = {}, cid = "", P = null, sel = null, dirty = false, t = 0, playing = false, pxs = 60, logoImg = null;
 const media = {}; // url → { el: <video>|<img>, ready }
 const brand = () => brands[cid] || {}, cols = () => ((brand().guide || {}).colors || brand().colors || []).map((c) => c.hex).filter((h) => /^#[0-9a-f]{6}$/i.test(h || ""));
-const fonts = () => { const g = (brand().guide || {}).type || [], f = brand().fonts || []; return { head: (g[0] || f[0] || {}).name || "Archivo Black", body: (g[1] || f[1] || g[0] || f[0] || {}).name || "Inter" }; };
+const fonts = () => { const g = (brand().guide || {}).type || [], f = brand().fonts || []; return { head: (g[0] || f[0] || {}).name || "Archivo Black", body: (g[1] || f[1] || g[0] || f[0] || {}).name || "Inter", alt: (g[2] || f[2] || {}).name || (g[1] || f[1] || {}).name || "Inter" }; };
 const mark = (m) => { dirty = true; $("#msg").textContent = m || "Unsaved changes"; };
 const len = (c) => c.kind === "image" || c.kind === "blank" ? c.dur : (c.out - c.in);
 const total = () => (P ? P.clips.reduce((a, c) => a + len(c), 0) : 0) || 0;
@@ -119,19 +119,21 @@ async function load() {
   openClient();
 }
 async function openClient() {
-  dirty = false; stop(); const f = fonts(); if (window.cbLoadBrandFonts) await cbLoadBrandFonts({ fonts: [{ name: f.head }, { name: f.body }] }).catch(() => {});
+  dirty = false; stop(); const f = fonts(); if (window.cbLoadBrandFonts) await cbLoadBrandFonts({ fonts: [{ name: f.head }, { name: f.body }, { name: f.alt }] }).catch(() => {});
   const lg = ((brand().guide || {}).logos || []).find((l) => l.bg) || {}; logoImg = null; const lu = lg.url || brand().logo; if (lu) { const im = new Image(); im.onload = () => { logoImg = im; draw(); }; im.src = lu; }
   const mine = Object.values(projs).filter((p) => p.clientId === cid && (!FILL || p.template)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
   const qs = new URLSearchParams(location.search), want = qs.get("id"), pick = (want && projs[want] && projs[want].clientId === cid ? projs[want] : null) || mine[0];
   P = pick ? JSON.parse(JSON.stringify(pick)) : null; sel = null; t = 0;
-  if (qs.get("preset") != null && !openClient.did && PRESETS[+qs.get("preset")]) { openClient.did = 1; usePreset(+qs.get("preset")); return; }
+  if (qs.get("preset") != null && !openClient.did && PRESETS_()[+qs.get("preset")]) { openClient.did = 1; usePreset(+qs.get("preset"));
+    if (qs.get("embed")) { /* a live preview inside another page: only the picture, playing on a loop, silent */ document.documentElement.classList.add("embed"); const ew = document.createElement("div"); ew.id = "embw"; ew.append($("#cv")); document.body.append(ew); dirty = false; const go = () => { if (!playing) { t = 0; play(); } }; setTimeout(go, 600); setInterval(go, 400); }
+    return; }
   if (!FILL && qs.get("new") === "template" && !openClient.did) { openClient.did = 1; P = { id: "v" + Date.now().toString(36), clientId: cid, name: "New video template", w: 1080, h: 1920, clips: [], layers: [], template: true, at: new Date().toISOString() }; mark("New video template, not saved yet"); }
   paintList(); setup();
 }
 function paintList() {
   const mine = Object.values(projs).filter((p) => p.clientId === cid && (!FILL || p.template)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
   $("#plist").innerHTML = mine.length ? mine.map((p) => `<button data-p="${esc(p.id)}" aria-current="${P && P.id === p.id}">${esc(p.name || "Untitled video")}${!FILL && p.template ? " · <b>template</b>" : ""}<small>${p.clips.length} clip${p.clips.length === 1 ? "" : "s"} · ${fmtT(p.clips.reduce((a, c) => a + len(c), 0))}</small></button>`).join("") : `<p class="note">${FILL ? "" : "No videos yet."}</p>`;
-  $("#plist").insertAdjacentHTML("beforeend", `<span class="lbl" style="margin-top:10px">Ready-made for ${esc((clients[cid] || {}).client || "this brand")}</span>` + PRESETS.map((p, i) => `<button data-pi="${i}" aria-current="${!!(P && P.name === p.n && !projs[P.id])}">${esc(p.n)}<small>${esc(p.d)}</small></button>`).join(""));
+  $("#plist").insertAdjacentHTML("beforeend", `<span class="lbl" style="margin-top:10px">Ready-made for ${esc((clients[cid] || {}).client || "this brand")}</span>` + PRESETS_().map((p, i) => `<button data-pi="${i}" aria-current="${!!(P && P.name === p.n && !projs[P.id])}">${esc(p.n)}<small>${esc(p.d)}</small></button>`).join(""));
   $("#plist").querySelectorAll("[data-pi]").forEach((b) => b.onclick = () => { if (dirty && !confirm("Leave without saving?")) return; usePreset(+b.dataset.pi); });
   $("#plist").querySelectorAll("[data-p]").forEach((b) => b.onclick = () => { if (dirty && !confirm("Leave without saving?")) return; P = JSON.parse(JSON.stringify(projs[b.dataset.p])); sel = null; t = 0; dirty = false; paintList(); setup(); });
 }
@@ -146,50 +148,16 @@ function brandSet() { const cs = cols(), hx = (h) => [1, 3, 5].map((i) => parseI
   const S = [...cs].sort((a, b) => lum(a) - lum(b)), b = brand(), g = b.guide || {}, bg = S[S.length - 1] || "#f4ece4", ink = S[0] || "#14100f";
   const con = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05), accent = [...cs].filter((h) => h !== bg && h !== ink && con(h, bg) >= 3).sort((a, b) => sat(b) - sat(a))[0] || ink, soft = cs.find((h) => h !== bg && h !== ink && h !== accent && lum(h) > .45) || bg;
   return { bg, ink, accent, soft, light: bg, dark: ink, name: (clients[cid] || {}).client || "", tag: g.tagline || "" }; }
-/* the house style of the brand reels: the brand's own background, big stacked words in the heading font that
-   slide in one by one, a title on a colour block, then an end card with the logo, name, tagline and a button */
-const PRESETS = (() => {
-  const T = (o) => ({ type: "text", font: "head", weight: 800, align: "center", outAnim: "fade", ...o });
-  const end = (B, t0, t1, cta) => [
-    { type: "logo", w: .3, x: .5, y: .4, start: t0, end: t1, anim: "spin", outAnim: "none" },
-    T({ text: B.name, size: 64, weight: 700, color: B.accent, x: .5, y: .53, start: t0 + .25, end: t1, anim: "words", outAnim: "none" }),
-    ...(B.tag ? [T({ text: B.tag, font: "body", size: 40, weight: 500, color: B.ink, x: .5, y: .59, start: t0 + .45, end: t1, anim: "fade", outAnim: "none" })] : []),
-    T({ text: cta, edit: true, editLabel: "Button", max: 24, font: "body", size: 38, weight: 700, color: B.bg, bg: B.accent, x: .5, y: .68, start: t0 + .7, end: t1, anim: "bounce", outAnim: "none" })];
-  const words = (B, list, t0, t1, y0, gap, size) => list.map((s, i) => T({ text: s, edit: i === 0 || undefined, editLabel: i === 0 ? "Words" : undefined, size, color: i % 2 ? B.accent : B.ink, x: .5, y: y0 + i * gap, start: t0 + i * .22, end: t1, anim: "words", rot: i % 2 ? 2 : -2 }));
-  return [
-    { n: "Product spotlight", d: "Big words, the product clip, then the end card.", make: (B) => ({ clips: [{ kind: "blank", tex: "lines", dur: 3, color: B.bg }, { kind: "blank", tex: "lines", dur: 4, color: B.bg, slot: true, slotLabel: "A video or photo of the product" }, { kind: "blank", tex: "lines", dur: 3, color: B.bg }],
-      layers: [...words(B, ["MEET", "THE NEW", "FAVOURITE"], .2, 3, .38, .1, 130),
-        T({ text: "Product name", edit: true, editLabel: "Product name", max: 30, size: 72, color: B.bg, bg: B.accent, x: .5, y: .16, start: 3.2, end: 7, anim: "wipe" }),
-        T({ text: "$00", edit: true, editLabel: "Price", max: 12, font: "body", size: 54, weight: 700, color: B.ink, bg: B.bg, x: .5, y: .86, start: 3.8, end: 7, anim: "pop" }),
-        ...end(B, 7.1, 10, "Shop now")] }) },
-    { n: "Event announcement", d: "The event name on a colour block, date and place, a clip, the end card.", make: (B) => ({ clips: [{ kind: "blank", tex: "lines", dur: 3.5, color: B.bg }, { kind: "blank", tex: "lines", dur: 3.5, color: B.bg, slot: true, slotLabel: "A clip or photo from the venue" }, { kind: "blank", tex: "lines", dur: 3, color: B.bg }],
-      layers: [{ type: "shape", shape: "rect", w: 1, h: .2, r: 0, fill: B.soft, x: .5, y: .3, start: 0, end: 3.5, anim: "wipe", outAnim: "fade" },
-        T({ text: "EVENT NAME", edit: true, editLabel: "Event name", max: 30, size: 120, color: B.ink, x: .5, y: .3, start: .3, end: 3.5, anim: "words" }),
-        T({ text: "Saturday, Dec 12", edit: true, editLabel: "Date and time", max: 40, font: "body", size: 56, weight: 600, color: B.ink, x: .5, y: .47, start: .9, end: 3.5, anim: "fade" }),
-        T({ text: "Place", edit: true, editLabel: "Place", max: 40, font: "body", size: 44, weight: 700, color: B.bg, bg: B.accent, x: .5, y: .86, start: 3.8, end: 7, anim: "pop" }),
-        ...end(B, 7.1, 10, "Save your spot")] }) },
-    { n: "Quote or review", d: "A customer’s words typed out, who said it, the end card.", make: (B) => ({ clips: [{ kind: "blank", tex: "lines", dur: 6, color: B.bg }, { kind: "blank", tex: "lines", dur: 3, color: B.bg }],
-      layers: [T({ text: "“", size: 300, color: B.accent, x: .5, y: .27, start: .1, end: 6, anim: "drop" }),
-        T({ text: "The best thing I’ve tried this year.", edit: true, editLabel: "The quote", max: 120, size: 84, color: B.ink, x: .5, y: .44, start: .5, end: 6, anim: "type" }),
-        T({ text: "Customer name", edit: true, editLabel: "Who said it", max: 40, font: "body", size: 44, weight: 700, color: B.bg, bg: B.accent, x: .5, y: .62, start: 3.2, end: 6, anim: "pop" }),
-        ...end(B, 6.1, 9, "Read more")] }) },
-    { n: "New arrival", d: "Stacked words, three quick clips with the name, the end card.", make: (B) => ({ clips: [{ kind: "blank", tex: "lines", dur: 2.6, color: B.bg }, ...[1, 2, 3].map((i) => ({ kind: "blank", tex: "lines", dur: 1.8, color: B.bg, slot: true, slotLabel: "Clip or photo " + i })), { kind: "blank", tex: "lines", dur: 3, color: B.bg }],
-      layers: [...words(B, ["JUST", "IN"], .2, 2.6, .42, .12, 190),
-        T({ text: "Name of the new item", edit: true, editLabel: "What’s new", max: 40, size: 64, color: B.bg, bg: B.accent, x: .5, y: .86, start: 2.8, end: 8, anim: "slide" }),
-        ...end(B, 8.1, 11, "Shop now")] }) },
-    { n: "Sale", d: "The offer in big letters, a clip of what’s on sale, the end card.", make: (B) => ({ clips: [{ kind: "blank", tex: "lines", dur: 3, color: B.bg }, { kind: "blank", tex: "lines", dur: 3.5, color: B.bg, slot: true, slotLabel: "A clip or photo of what’s on sale" }, { kind: "blank", tex: "lines", dur: 3, color: B.bg }],
-      layers: [T({ text: "20% OFF", edit: true, editLabel: "The offer", max: 16, size: 200, weight: 900, color: B.accent, x: .5, y: .42, start: .15, end: 3, anim: "bounce", rot: -3 }),
-        T({ text: "This weekend only", edit: true, editLabel: "When it ends", max: 40, font: "body", size: 52, weight: 600, color: B.ink, x: .5, y: .55, start: .8, end: 3, anim: "fade" }),
-        T({ text: "20% OFF", size: 64, color: B.bg, bg: B.accent, x: .5, y: .14, start: 3.2, end: 6.5, anim: "drop" }),
-        ...end(B, 6.6, 9.5, "Shop the sale")] }) },
-  ]; })();
+/* ready-made templates come from the brand's motion kit (js/cb-motion-kits.js): each brand moves its own way */
+function kitInfo() { const I = cbKitInfo(brand(), clients[cid]); I.fonts = [fonts().head, fonts().body]; I.colors = cols(); return I; }
+let kitCache = null; const PRESETS_ = () => { const k = cid + JSON.stringify(brand()).length; if (!kitCache || kitCache.k !== k) kitCache = { k, ...cbMotionKits(kitInfo()) }; return kitCache.templates; };
 $("#presets").onclick = () => { if (dirty && !confirm("Leave without saving?")) return;
   const d = document.createElement("div"); d.className = "prog"; d.innerHTML = `<div style="width:min(620px,94vw)"><h2 style="font-size:22px">Start from a template</h2><p class="note">Each one is built with ${esc((clients[cid] || {}).client || "the client")}’s colours, fonts and logo. Change anything, then tick “Template for the client” if they should fill it in.</p>
-    <div style="display:grid;gap:8px">${PRESETS.map((p, i) => `<button type="button" class="btn" data-pr="${i}" style="justify-content:flex-start;text-align:left;text-transform:none;font:600 14px Inter,system-ui,sans-serif;display:grid;gap:2px"><b style="font:700 13px 'Space Mono',monospace;text-transform:uppercase">${esc(p.n)}</b><span class="note">${esc(p.d)}</span></button>`).join("")}</div><div class="tools" style="justify-content:flex-end"><button class="btn" data-x>Cancel</button></div></div>`;
+    <div style="display:grid;gap:8px">${PRESETS_().map((p, i) => `<button type="button" class="btn" data-pr="${i}" style="justify-content:flex-start;text-align:left;text-transform:none;font:600 14px Inter,system-ui,sans-serif;display:grid;gap:2px"><b style="font:700 13px 'Space Mono',monospace;text-transform:uppercase">${esc(p.n)}</b><span class="note">${esc(p.d)}</span></button>`).join("")}</div><div class="tools" style="justify-content:flex-end"><button class="btn" data-x>Cancel</button></div></div>`;
   document.body.append(d); d.querySelector("[data-x]").onclick = () => d.remove();
   d.querySelectorAll("[data-pr]").forEach((b) => b.onclick = () => { usePreset(+b.dataset.pr); d.remove(); }); };
-function usePreset(i) { const pr = PRESETS[i], m = pr.make(brandSet());
-    P = { id: "v" + Date.now().toString(36), clientId: cid, name: pr.n, w: 1080, h: 1920, template: true, at: new Date().toISOString(), clips: m.clips.map((c) => ({ id: uid(), name: c.slotLabel || "Colour card", ...c })), layers: m.layers.map((l) => ({ id: uid(), align: "center", ...l })) };
+function usePreset(i) { const pr = PRESETS_()[i], m = pr.make();
+    P = { id: "v" + Date.now().toString(36), clientId: cid, name: pr.n, w: 1080, h: 1920, template: true, at: new Date().toISOString(), clips: m.clips.map((c) => ({ id: uid(), name: c.slotLabel || "Colour card", ...c })), layers: m.layers.map((l) => ({ id: uid(), ...(l.ax === "left" ? {} : { align: "center" }), ...l })) };
     sel = null; t = 0; mark(FILL ? "Fill in the words and add your clips, then export" : "New from a template, not saved yet"); paintList(); setup(); seek(.8); }
 $("#fmt").onchange = (e) => { if (!P) return; const [w, h] = e.target.value.split("x").map(Number); P.w = w; P.h = h; mark(); setup(); };
 
@@ -230,38 +198,66 @@ function draw() {
   else if (P && P.clips.length) { const a = at(t); if (a) { const el = frameFor(a.c, a.local); if (el) { const iw = el.videoWidth || el.naturalWidth, ih = el.videoHeight || el.naturalHeight;
     if (iw) { const k = a.c.kb === true ? "in" : a.c.kb || "", q = a.local / len(a.c), fit = a.c.fit === "contain" ? Math.min(W / iw, H / ih) : Math.max(W / iw, H / ih);
       const z = k === "in" ? 1 + .1 * q : k === "out" ? 1.1 - .1 * q : k === "left" || k === "right" ? 1.12 : 1, s = fit * z, ox = k === "left" ? (.5 - q) * (iw * s - W) * .9 : k === "right" ? (q - .5) * (iw * s - W) * .9 : 0;
-      g.drawImage(el, W / 2 - iw * s / 2 + Math.max(-Math.abs(iw * s - W) / 2, Math.min(Math.abs(iw * s - W) / 2, ox)), H / 2 - ih * s / 2, iw * s, ih * s); } } } }
+      g.drawImage(el, W / 2 - iw * s / 2 + Math.max(-Math.abs(iw * s - W) / 2, Math.min(Math.abs(iw * s - W) / 2, ox)), H / 2 - ih * s / 2, iw * s, ih * s); } }
+    if (a.c.slot && !a.c.mine && !REC) { g.font = `700 ${W * .024}px Inter`; const tx = "Replace: " + (a.c.slotLabel || "your clip"), tw = g.measureText(tx).width; g.fillStyle = "rgba(20,16,15,.72)"; g.beginPath(); g.roundRect(W / 2 - tw / 2 - W * .02, H * .035, tw + W * .04, W * .055, W * .027); g.fill(); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(tx, W / 2, H * .035 + W * .0275); g.textBaseline = "alphabetic"; } } }
   else if (P) { g.fillStyle = "#fff"; g.font = `600 ${W * .04}px Inter`; g.textAlign = "center"; g.fillText("Add clips to start", W / 2, H / 2); }
   if (P) for (const L of P.layers) { if (t < L.start || t > L.end) continue; drawLayer(g, L, W, H); }
   $("#tc").textContent = fmtT(t) + " / " + fmtT(total()); const ph = $("#ph"); if (ph) ph.style.left = (t * pxs) + "px";
   const sb = $("#selbox"), Ls = P && P.layers.find((x) => x.id === sel); if (Ls && t >= Ls.start && t <= Ls.end && !playing) { const r = layerRect(Ls, W, H); Object.assign(sb.style, { left: r.x / W * 100 + "%", top: r.y / H * 100 + "%", width: r.w / W * 100 + "%", height: r.h / H * 100 + "%" }); sb.hidden = false; } else sb.hidden = true;
 }
-function anim(L) { const din = L.anim === "wipe" ? .7 : .45, dout = .35, pi = (t - L.start) / din, po = (L.end - t) / dout; let a = 1, dx = 0, dy = 0, s = 1, chars = 1, rot = 0, wipe = 1, words = null;
-  const k = L.anim || "fade"; if (pi < 1) { const e = ease(pi); if (k === "fade") a = e; else if (k === "slide") { a = e; dy = (1 - e) * .06; } else if (k === "pop") { a = Math.min(1, pi * 2); s = .6 + .4 * (1 - Math.pow(1 - Math.min(1, pi), 2)) + Math.sin(Math.min(1, pi) * Math.PI) * .08; } else if (k === "left") { a = e; dx = -(1 - e) * .25; } else if (k === "type") chars = Math.min(1, (t - L.start) / Math.max(.4, (L.text || "").length * .045)); else if (k === "zoom") { const e = ease(pi); a = e; s = 1.6 - .6 * e; } else if (k === "drop") { const e = ease(pi); a = Math.min(1, pi * 3); dy = -(1 - e) * .3; } else if (k === "right") { const e = ease(pi); a = e; dx = (1 - e) * .25; } else if (k === "blur") { a = ease(pi); s = 1 + (1 - ease(pi)) * .15; }
-    else if (k === "bounce") { a = Math.min(1, pi * 3); s = .3 + .7 * back(pi); } else if (k === "spin") { a = Math.min(1, pi * 2); s = .4 + .6 * back(pi); rot = (1 - ease(pi)) * -25; } else if (k === "wipe") wipe = ease(pi * .8); }
+const ez = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 4); // the reels' cubic-bezier(.2,.8,.2,1)
+function anim(L) { const din = L.din || (L.anim === "wipe" || L.anim === "wipeU" ? .8 : L.anim === "stamp" ? .5 : L.anim === "track" ? 1 : .6), dout = L.dout || .35, pi = (t - L.start) / din, po = (L.end - t) / dout;
+  let a = 1, dx = 0, dy = 0, s = 1, sx = 1, chars = 1, rot = 0, wipe = 1, wipeU = 1, words = null, skew = 0, ls = null;
+  const k = L.anim || "fade"; if (pi < 1) { const e = ez(pi), p = Math.min(1, Math.max(0, pi));
+    if (k === "fade") a = e; else if (k === "slide" || k === "up") { a = Math.min(1, p * 1.6); dy = (1 - e) * .036; } else if (k === "upS") { a = Math.min(1, p * 1.6); dy = (1 - e) * .0125; }
+    else if (k === "pop") { a = Math.min(1, p / .6); s = p < .6 ? .2 + (1.08 - .2) * ez(p / .6) : 1.08 - .08 * ez((p - .6) / .4); rot = p < .6 ? -8 + 10 * ez(p / .6) : 2 * (1 - ez((p - .6) / .4)); }
+    else if (k === "stamp") { a = Math.min(1, p / .7); s = p < .7 ? 2.4 - 1.44 * ez(p / .7) : .96 + .04 * ez((p - .7) / .3); rot = -6 + 3 * Math.min(1, p / .7); }
+    else if (k === "inL") { a = e; dx = -(1 - e) * .83; skew = -(1 - e) * .21; } else if (k === "inR") { a = e; dx = (1 - e) * .65; rot = (1 - e) * 14; }
+    else if (k === "left") { a = e; dx = -(1 - e) * .25; } else if (k === "right") { a = e; dx = (1 - e) * .25; }
+    else if (k === "type") chars = Math.min(1, (t - L.start) / Math.max(.4, (L.text || "").length * .045));
+    else if (k === "zoom") { a = e; s = 1.6 - .6 * e; } else if (k === "drop") { a = Math.min(1, p * 3); dy = -(1 - e) * .3; } else if (k === "blur") { a = e; s = 1 + (1 - e) * .15; }
+    else if (k === "bounce") { a = Math.min(1, p * 3); s = .3 + .7 * back(p); } else if (k === "spin") { a = Math.min(1, p * 2); s = .4 + .6 * back(p); rot = (1 - e) * -25; }
+    else if (k === "wipe") wipe = e; else if (k === "wipeU") wipeU = e; else if (k === "grow") sx = e; else if (k === "track") { a = e; ls = .6 - (.6 - (L.ls || 0)) * e; } }
   if (k === "words") { words = t - L.start; a = 1; }
-  if (po < 1 && (L.outAnim || "fade") !== "none") { const e = ease(po); a *= e; if (L.outAnim === "slide") dy -= (1 - e) * .06; if (L.outAnim === "zoom") s *= 1 + (1 - e) * .4; if (L.outAnim === "drop") dy += (1 - e) * .3; }
+  if (po < 1 && (L.outAnim || "fade") !== "none") { const e = ez(po); a *= e; if (L.outAnim === "slide") dy -= (1 - e) * .06; if (L.outAnim === "zoom") s *= 1 + (1 - e) * .4; if (L.outAnim === "drop") dy += (1 - e) * .3; if (L.outAnim === "outL") { dx -= (1 - e) * .65; rot -= (1 - e) * 10; } }
   const lt = t - L.start, lp = L.loop || "none"; // while on screen
-  if (lp === "float") dy += Math.sin(lt * 2.2) * .008; else if (lp === "pulse") s *= 1 + (1 - Math.cos(lt * 2.2)) * .012; else if (lp === "grow") s *= 1 + lt * .04; else if (lp === "wiggle") dx += Math.sin(lt * 9) * .004;
-  return { a, dx, dy, s, chars, rot, wipe, words }; }
+  if (lp === "float") dy += Math.sin(lt * 2.2) * .008; else if (lp === "bob") dy -= (1 - Math.cos(lt * Math.PI)) / 2 * .0094; else if (lp === "pulse") s *= 1 + (1 - Math.cos(lt * 2.2)) * .012; else if (lp === "grow") s *= 1 + lt * .04; else if (lp === "wiggle") dx += Math.sin(lt * 9) * .004; else if (lp === "spin") rot += lt * 45;
+  return { a, dx, dy, s, sx, chars, rot, wipe, wipeU, words, skew, ls }; }
+const famOf = (k) => { const f = fonts(); return k === "body" ? f.body : k === "alt" ? f.alt : !k || k === "head" ? f.head : k; };
+function setFont(g, L, fs, ls) { g.font = `${L.italic ? "italic " : ""}${L.weight || 700} ${fs}px "${famOf(L.font)}", Inter, sans-serif`; if ("letterSpacing" in g) g.letterSpacing = ((ls ?? L.ls) || 0) * fs + "px"; }
 function layerRect(L, W, H) { const g = $("#cv").getContext("2d");
-  if (L.type === "text") { const lines = textLines(g, L, W); const fs = L.size * W / 1080, lh = fs * 1.15, pad = L.bg && L.bg !== "none" ? fs * .35 : 0; const w = Math.max(...lines.map((s) => g.measureText(s).width), 10) + pad * 2, h = lines.length * lh + pad * 2; return { x: L.x * W - w / 2, y: L.y * H - h / 2, w, h, lines, fs, lh, pad }; }
+  if (L.type === "text") { const lines = textLines(g, L, W); const fs = L.size * W / 1080, lh = fs * (L.lh || 1.15), pad = L.bg && L.bg !== "none" ? fs * (L.pill ? .5 : .35) : 0; const w = Math.max(...lines.map((s) => g.measureText(s).width), 10) + pad * 2, h = lines.length * lh + pad * (L.pill ? .9 : 2);
+    return { x: L.ax === "left" ? L.x * W : L.x * W - w / 2, y: L.y * H - h / 2, w, h, lines, fs, lh, pad, padY: L.pill ? pad * .45 : pad }; }
   const im = L.type === "logo" ? logoImg : L.type === "image" && media[L.url] && media[L.url].ready ? media[L.url].el : null;
-  const w = L.w * W, h = im ? w * im.naturalHeight / im.naturalWidth : (L.h || L.w) * W; return { x: L.x * W - w / 2, y: L.y * H - h / 2, w, h }; }
-function textLines(g, L, W) { const f = fonts(), fs = L.size * W / 1080; g.font = `${L.weight || 700} ${fs}px "${L.font === "body" ? f.body : f.head}", Inter, sans-serif`; const maxW = W * .86, out = [];
-  for (const para of String(L.text || "").split("\n")) { let line = ""; for (const wd of para.split(" ")) { const tr = line ? line + " " + wd : wd; if (g.measureText(tr).width > maxW && line) { out.push(line); line = wd; } else line = tr; } out.push(line); } return out; }
-function drawLayer(g, L, W, H) { const A = anim(L), r = layerRect(L, W, H); g.save(); g.globalAlpha = A.a * (L.opacity ?? 1);
-  const cx = r.x + r.w / 2 + A.dx * W, cy = r.y + r.h / 2 + A.dy * H; g.translate(cx, cy); if (L.rot || A.rot) g.rotate(((L.rot || 0) + A.rot) * Math.PI / 180); g.scale(A.s, A.s); g.translate(-r.w / 2, -r.h / 2); if (A.wipe < 1) { g.beginPath(); g.rect(-r.w * .1, -r.h, r.w * 1.2 * A.wipe, r.h * 3); g.clip(); }
-  if (L.type === "text") { if (L.bg && L.bg !== "none") { g.fillStyle = L.bg; g.beginPath(); g.roundRect(0, 0, r.w, r.h, r.fs * .25); g.fill(); }
-    g.fillStyle = L.grad ? cbGradCanvas(g, L.grad, 0, 0, r.w, r.h) : L.color || "#fff"; g.textBaseline = "top"; g.textAlign = L.align || "center";
-    const tx = L.align === "left" ? r.pad : L.align === "right" ? r.w - r.pad : r.w / 2; let left = Math.ceil(String(L.text || "").length * A.chars);
+  const w = L.w * W, h = L.h ? L.h * W : im ? w * im.naturalHeight / im.naturalWidth : w; return { x: L.ax === "left" ? L.x * W : L.x * W - w / 2, y: L.y * H - h / 2, w, h }; }
+function textLines(g, L, W) { const fs = L.size * W / 1080; setFont(g, L, fs); const maxW = W * (L.maxW || .86), out = [];
+  for (const para of String(L.upper ? String(L.text || "").toUpperCase() : L.text || "").split("\n")) { let line = ""; for (const wd of para.split(" ")) { const tr = line ? line + " " + wd : wd; if (g.measureText(tr).width > maxW && line) { out.push(line); line = wd; } else line = tr; } out.push(line); } return out; }
+function star4(g, w, h) { g.beginPath(); const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2, r = R * .22; for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? r : R; g.lineTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); } g.closePath(); }
+function drawLayer(g, L, W, H) { const A = anim(L), r = layerRect(L, W, H); if (A.a <= 0.001) return; g.save(); g.globalAlpha = A.a * (L.opacity ?? 1);
+  const cx = r.x + r.w / 2 + A.dx * W, cy = r.y + r.h / 2 + A.dy * H; g.translate(cx, cy); if (L.rot || A.rot) g.rotate(((L.rot || 0) + A.rot) * Math.PI / 180); if (A.skew) g.transform(1, 0, A.skew, 1, 0, 0); g.scale(A.s, A.s); g.translate(-r.w / 2, -r.h / 2);
+  if (A.sx < 1) g.scale(Math.max(.0001, A.sx), 1);
+  if (A.wipe < 1) { g.beginPath(); g.rect(-r.w * .1, -r.h, r.w * 1.2 * A.wipe, r.h * 3); g.clip(); }
+  if (A.wipeU < 1) { g.beginPath(); g.rect(-r.w, r.h * (1 - A.wipeU), r.w * 3, r.h * A.wipeU + 1); g.clip(); }
+  const hard = (fn) => { if (L.hard) { g.save(); g.translate(L.hard.x * W / 1080, L.hard.y * W / 1080); g.fillStyle = L.hard.c; fn(); g.restore(); } };
+  if (L.type === "text") { if (L.bg && L.bg !== "none") { const rad = L.pill ? r.h / 2 : L.sq ? 0 : r.fs * .25, box = () => { g.beginPath(); g.roundRect(0, 0, r.w, r.h, rad); g.fill(); }; hard(box); g.fillStyle = L.bg; box(); if (L.border) { g.strokeStyle = L.border; g.lineWidth = W * .0028; g.stroke(); } }
+    setFont(g, L, r.fs, A.ls); g.fillStyle = L.grad ? cbGradCanvas(g, L.grad, 0, 0, r.w, r.h) : L.color || "#fff"; g.textBaseline = "top"; const al = L.ax === "left" && !L.align ? "left" : L.align || "center"; g.textAlign = al;
+    const tx = al === "left" ? r.pad : al === "right" ? r.w - r.pad : r.w / 2; let left = Math.ceil(String(L.text || "").length * A.chars), oy = (r.lh - r.fs) / 2 + (r.padY ?? r.pad);
     if (L.shadow) { g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = r.fs * .15; g.shadowOffsetY = r.fs * .05; }
-    if (A.words != null) { let n = 0; const sp = g.measureText(" ").width; r.lines.forEach((ln, i) => { const ws = ln.split(" "), lw = g.measureText(ln).width; let x = L.align === "left" ? r.pad : L.align === "right" ? r.w - r.pad - lw : (r.w - lw) / 2; g.textAlign = "left";
-        ws.forEach((wd) => { const q = Math.min(1, Math.max(0, (A.words - n * .09) / .45)), ww = g.measureText(wd).width; if (q > 0) { g.save(); g.globalAlpha *= Math.min(1, q * 2); g.translate(x + ww / 2, r.pad + i * r.lh + r.lh / 2 + (1 - back(q)) * r.fs * .7); g.rotate((1 - ease(q)) * .12); g.fillText(wd, -ww / 2, (r.lh - r.fs) / 2 - r.lh / 2); g.restore(); } x += ww + sp; n++; }); }); }
-    else r.lines.forEach((ln, i) => { const s = ln.slice(0, Math.max(0, left)); left -= ln.length + 1; g.fillText(s, tx, r.pad + i * r.lh + (r.lh - r.fs) / 2); }); }
-  else if (L.type === "shape") { g.fillStyle = L.grad ? cbGradCanvas(g, L.grad, 0, 0, r.w, r.h) : L.fill || "#fff"; g.beginPath(); if (L.shape === "ellipse") g.ellipse(r.w / 2, r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2); else g.roundRect(0, 0, r.w, r.h, Math.min(r.w, r.h) / 2 * (L.r || 0)); g.fill(); }
+    const put = (s, x, y) => { if (L.outline) { g.strokeStyle = L.color || "#fff"; g.lineWidth = r.fs * .035; g.strokeText(s, x, y); } else g.fillText(s, x, y); };
+    if (A.words != null) { let n = 0; const sp = g.measureText(" ").width; r.lines.forEach((ln, i) => { const ws = ln.split(" "), lw = g.measureText(ln).width; let x = al === "left" ? r.pad : al === "right" ? r.w - r.pad - lw : (r.w - lw) / 2; g.textAlign = "left";
+        ws.forEach((wd) => { const q = Math.min(1, Math.max(0, (A.words - n * .09) / .45)), ww = g.measureText(wd).width; if (q > 0) { g.save(); g.globalAlpha *= Math.min(1, q * 2); g.translate(x + ww / 2, i * r.lh + r.lh / 2 + (r.padY ?? r.pad) + (1 - back(q)) * r.fs * .7); g.rotate((1 - ez(q)) * .12); put(wd, -ww / 2, (r.lh - r.fs) / 2 - r.lh / 2); g.restore(); } x += ww + sp; n++; }); }); }
+    else r.lines.forEach((ln, i) => { const s = ln.slice(0, Math.max(0, left)); left -= ln.length + 1; put(s, tx, oy + i * r.lh); });
+    if ("letterSpacing" in g) g.letterSpacing = "0px"; }
+  else if (L.type === "shape") { const path = () => { g.beginPath(); if (L.shape === "ellipse") g.ellipse(r.w / 2, r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2); else if (L.shape === "star") star4(g, r.w, r.h); else g.roundRect(0, 0, r.w, r.h, Math.min(r.w, r.h) / 2 * (L.r || 0)); };
+    hard(() => { path(); g.fill(); }); g.fillStyle = L.grad ? cbGradCanvas(g, L.grad, 0, 0, r.w, r.h) : L.fill || "#fff"; path(); if (L.fill !== "none" || L.grad) g.fill(); if (L.line) { g.strokeStyle = L.line; g.lineWidth = (L.lw || 3) * W / 1080; g.stroke(); }
+    if (L.pattern === "dots") { g.save(); path(); g.clip(); g.fillStyle = L.patColor || "rgba(0,0,0,.25)"; const st = W * .014; for (let y = st / 2; y < r.h; y += st) for (let x = (y / st | 0) % 2 ? st : st / 2; x < r.w; x += st) { g.beginPath(); g.arc(x, y, st * .2, 0, 7); g.fill(); } g.restore(); } }
   else if (L.type === "logo" && logoImg) g.drawImage(logoImg, 0, 0, r.w, r.h);
-  else if (L.type === "image") { const m = media[L.url]; if (m && m.ready) { if (L.r) { g.beginPath(); g.roundRect(0, 0, r.w, r.h, Math.min(r.w, r.h) / 2 * L.r); g.clip(); } g.drawImage(m.el, 0, 0, r.w, r.h); } }
+  else if (L.type === "image") { const m = media[L.url];
+    if (L.card) { const C = L.card, p = (C.pad || 0) * W / 1080, rr = (C.r || 0) * W / 1080, box = () => { g.beginPath(); g.roundRect(-p, -p, r.w + p * 2, r.h + p * 2, rr + p); g.fill(); }; if (C.shadow) { g.save(); g.translate(C.shadow.x * W / 1080, C.shadow.y * W / 1080); g.fillStyle = C.shadow.c; box(); g.restore(); } g.fillStyle = C.bg || "#fff"; box(); if (C.border) { g.strokeStyle = C.border; g.lineWidth = 3 * W / 1080; g.stroke(); } }
+    if (m && m.ready) { const el = m.el, iw = el.naturalWidth || el.videoWidth, ih = el.naturalHeight || el.videoHeight; g.save(); const rr = L.card ? (L.card.r || 0) * W / 1080 * .75 : Math.min(r.w, r.h) / 2 * (L.r || 0); if (rr || L.h) { g.beginPath(); g.roundRect(0, 0, r.w, r.h, rr); g.clip(); }
+      if (L.h && iw) { const fit = L.fit === "contain" ? Math.min(r.w / iw, r.h / ih) : Math.max(r.w / iw, r.h / ih), lt = t - L.start, z = L.kb === "in" ? 1.16 - .16 * Math.min(1, lt / Math.max(1, L.end - L.start)) : L.kb === "out" ? 1 + .12 * Math.min(1, lt / Math.max(1, L.end - L.start)) : 1, s = fit * z; g.drawImage(el, r.w / 2 - iw * s / 2 + (L.kb === "out" ? -lt * W * .005 : 0), r.h / 2 - ih * s / 2, iw * s, ih * s); }
+      else g.drawImage(el, 0, 0, r.w, r.h); g.restore();
+      if (L.edit && !REC) { g.fillStyle = "rgba(20,16,15,.72)"; g.font = `700 ${W * .022}px Inter`; const tx = "Replace: " + (L.editLabel || "Photo"), tw = g.measureText(tx).width; g.beginPath(); g.roundRect(r.w / 2 - tw / 2 - W * .015, W * .015, tw + W * .03, W * .045, W * .02); g.fill(); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(tx, r.w / 2, W * .0375); } } }
   g.restore(); }
 
 /* playback */
@@ -409,11 +405,14 @@ function paintProps() {
 }
 /* the client's side: fill in the marked texts and clips, then export */
 function paintFill() {
-  const el = $("#props"), texts = P.layers.filter((l) => l.type === "text" && l.edit), slots = P.clips.filter((c) => c.slot);
+  const el = $("#props"), texts = P.layers.filter((l) => l.type === "text" && l.edit), slots = P.clips.filter((c) => c.slot), pics = P.layers.filter((l) => l.type === "image" && l.edit);
   el.innerHTML = `<h2 style="font-size:20px">${esc(P.name || "Video")}</h2><div class="fillf">${texts.map((l) => `<label class="lbl">${esc(l.editLabel || "Text")}<textarea rows="2" maxlength="${l.max || 40}" data-ft="${l.id}">${esc(l.text)}</textarea></label>`).join("")}
     ${slots.map((c, i) => `<div class="slot"><b>${esc(c.slotLabel || "Your clip " + (i + 1))}</b><span class="note">${len(c).toFixed(1)} seconds${c.mine ? " · your clip is in" : ""}</span><label class="btn">${c.mine ? "Change" : "Add"} photo or video<input type="file" accept="video/*,image/*" data-fc="${c.id}" hidden></label></div>`).join("")}
+    ${pics.map((l) => `<div class="slot"><b>${esc(l.editLabel || "Photo")}</b><span class="note">${l.mine ? "Your photo is in" : "A photo or product picture"}</span><label class="btn">${l.mine ? "Change" : "Add"} photo<input type="file" accept="image/*" data-fl="${l.id}" hidden></label></div>`).join("")}
     ${!texts.length && !slots.length ? '<p class="note">This video is ready as it is. Tap Export video.</p>' : '<p class="note">Play it to check, then tap Export video at the top.</p>'}</div>`;
   el.querySelectorAll("[data-ft]").forEach((t) => t.oninput = () => { const l = P.layers.find((x) => x.id === t.dataset.ft); l.text = t.value; seek(l.start + 1); });
+  el.querySelectorAll("[data-fl]").forEach((inp) => inp.onchange = async () => { const f = inp.files[0]; inp.value = ""; if (!f) return; const l = P.layers.find((x) => x.id === inp.dataset.fl); $("#msg").textContent = "Uploading…";
+    try { const up = await api("upload", { method: "POST", headers: { "content-type": f.type || "application/octet-stream" }, body: f }), url = "../calendar/" + String(up.url || "").replace(/^\/?calendar\//, ""); l.url = url; l.mine = true; prep(url, "image"); $("#msg").textContent = ""; paintFill(); seek(l.start + 1); } catch (x) { $("#msg").textContent = x.message; } });
   el.querySelectorAll("[data-fc]").forEach((inp) => inp.onchange = async () => { const f = inp.files[0]; inp.value = ""; if (!f) return; const c = P.clips.find((x) => x.id === inp.dataset.fc), want = len(c); $("#msg").textContent = "Uploading…";
     try { const up = await api("upload", { method: "POST", headers: { "content-type": f.type || "application/octet-stream" }, body: f }), url = "../calendar/" + String(up.url || "").replace(/^\/?calendar\//, "");
       if (/^image/.test(f.type)) Object.assign(c, { url, kind: "image", dur: want, mine: true });
@@ -452,5 +451,7 @@ addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.ret
 addEventListener("resize", () => paintTL());
 load().catch((x) => { $("#props").innerHTML = `<p class="note">${esc(x.message)}</p>`; });
 </script>
+<script>if (document.fonts) document.fonts.addEventListener("loadingdone", () => { try { draw(); } catch (e) {} });</script>
+<script src="/js/cb-scrub.js"></script>
 </body>
 </html>

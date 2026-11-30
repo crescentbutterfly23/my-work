@@ -28,6 +28,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 .tc{flex:none;width:150px;background:#fff;border:3px solid var(--ink);padding:6px;cursor:pointer;text-align:left;box-shadow:3px 3px 0 var(--ink)}
 .tc[aria-current=true]{background:var(--blush)}.tc canvas{width:100%;display:block;border:1px solid var(--line)}.tc b{display:block;font-size:13px;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tc small{font-size:11px;color:var(--ink-2)}
+#vl{flex-wrap:wrap}#vl .tc{color:inherit;text-decoration:none}.tc.vk{width:170px}.tc.vk small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.vkp{aspect-ratio:9/16;overflow:hidden;background:var(--paper,#eee);border:1px solid var(--line)}.vkp iframe{width:100%;height:100%;border:0;pointer-events:none;display:block}
 .tc.new{display:grid;place-items:center;min-height:200px;font-family:"Space Mono";font-weight:700;font-size:12px;text-transform:uppercase}
 .ed{display:grid;grid-template-columns:260px minmax(0,1fr) 300px;gap:18px;align-items:start}
 @media(max-width:1100px){.ed{grid-template-columns:minmax(0,1fr) 300px}.ed .side{grid-column:1/-1}}
@@ -81,7 +82,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
   <div id="ed"></div>
 </div>
 <input type="file" id="bgf" accept="image/svg+xml,image/png,image/jpeg,image/webp" hidden />
-<script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js"></script><script src="../calendar/templates.js"></script><script src="../js/cb-assets.js"></script>
+<script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js"></script><script src="../calendar/templates.js"></script><script src="../js/cb-assets.js"></script><script src="../js/cb-motion-kits.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -116,8 +117,9 @@ function paintVids() {
   const mine = Object.values(vprojs).filter((p) => p.clientId === cid && p.template).sort((a, b) => String(b.at).localeCompare(String(a.at))), dur = (p) => p.clips.reduce((a, c) => a + (c.kind === "image" || c.kind === "blank" ? c.dur : c.out - c.in), 0);
   $("#vl").innerHTML = mine.map((p) => `<a class="tc" href="../calendar/video.html?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(p.id)}"><div style="aspect-ratio:${p.w}/${p.h};background:#14100f;display:grid;place-items:center;color:#fff;font:700 12px 'Space Mono'">${Math.round(dur(p))} s</div><b>${esc(p.name || "Untitled video")}</b><small>${p.layers.filter((l) => l.edit).length} texts · ${p.clips.filter((c) => c.slot).length} clips to fill</small></a>`).join("")
     + `<a class="tc new" href="../calendar/video.html?client=${encodeURIComponent(cid)}&new=template">+ New video template</a>`
-    + `<h3 style="grid-column:1/-1;margin:14px 0 0;font-size:18px">Ready-made in ${esc((clients[cid] || {}).client || "their")} brand</h3><p class="note" style="grid-column:1/-1;margin:0">Clients see these in Create → Video. Open one to change it and save it as your own template.</p>`
-    + ["Product spotlight", "Event announcement", "Quote or review", "New arrival", "Sale"].map((n, i) => { const cs = (brand().colors || []).map((c) => c.hex); return `<a class="tc" href="../calendar/video.html?client=${encodeURIComponent(cid)}&preset=${i}"><div style="aspect-ratio:9/16;background:${esc(cs[cs.length - 1] || "#f3ebe3")};display:grid;place-items:center;color:${esc(cs[1] || cs[0] || "#14100f")};font:800 15px var(--head,'Archivo Black'),sans-serif;text-transform:uppercase;padding:8px;text-align:center">${esc(n)}</div><b>${esc(n)}</b><small>Ready-made</small></a>`; }).join("");
+    + (() => { if (!window.cbMotionKits) return ""; const K = cbMotionKits(cbKitInfo(brand(), clients[cid])), q = encodeURIComponent(cid);
+      return `<div style="flex-basis:100%;width:100%;margin-top:14px"><h3 style="margin:0;font-size:18px">Ready-made in ${esc((clients[cid] || {}).client || "their")} brand</h3><p class="note" style="margin:2px 0 0">${esc((cbMotionKitNames || {})[K.kit] || "")}. Clients see these in Create → Video. Open one to change it, then save it as your own template.</p></div>`
+        + K.templates.map((t, i) => `<a class="tc vk" href="../calendar/video.html?client=${q}&preset=${i}" title="${esc(t.d)}"><div class="vkp"><iframe src="../calendar/video.html?client=${q}&preset=${i}&embed=1" loading="lazy" tabindex="-1" aria-hidden="true"></iframe></div><b>${esc(t.n)}</b><small>${esc(t.d)}</small></a>`).join(""); })();
 }
 document.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { const v = b.dataset.kind === "vid"; document.querySelectorAll("[data-kind]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); $("#tl").hidden = v; $("#ed").hidden = v; $("#vl").hidden = !v; if (v) paintVids(); });
 function paintList() { if (!$("#vl").hidden) paintVids();
@@ -513,5 +515,6 @@ $("#pkgf").onchange = async (ev) => {
 };
 load().catch((e) => { $("#ed").innerHTML = `<div class="pane empty">${esc(e.message)}</div>`; });
 </script>
+<script src="/js/cb-scrub.js"></script>
 </body>
 </html>

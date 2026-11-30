@@ -93,7 +93,7 @@ html.cb-nav:not(.cb-wide) #cb-side .foot a,html.cb-nav:not(.cb-wide) #cb-side .f
 html.cb-nav:not(.cb-wide) #cb-side .cb-st{padding:8px 0}html.cb-nav:not(.cb-wide) #cb-side .cb-st .t,html.cb-nav:not(.cb-wide) #cb-side .cb-st .cb-sb{display:none}html.cb-nav:not(.cb-wide) #cb-side .cb-st .ring{display:block}
 #cb-sheet .cb-st{color:#5b5049;padding:12px 16px 4px}#cb-sheet .cb-st b{color:#14100f}#cb-sheet .cb-st .cb-sb{background:#efe6dc}
 #cb-tabs,#cb-sheet,#cb-scrim{display:none}
-html.cb-nav body{padding-left:72px!important;transition:padding-left .18s ease}html.cb-nav.cb-wide body{padding-left:220px!important}html.cb-wide #cb-side{width:220px}
+html.cb-nav body{padding-left:72px!important;transition:padding-left .18s ease}html.cb-nav.cb-wide body{padding-left:220px!important}html.cb-nav{--cb-side:72px}html.cb-nav.cb-wide{--cb-side:220px}html.cb-wide #cb-side{width:220px}
 html.cb-nav:not(.cb-wide) #cb-side a>span,html.cb-nav:not(.cb-wide) #cb-side .home b{display:none}
 html.cb-nav:not(.cb-wide) #cb-side a{justify-content:center;padding:11px 0}html.cb-nav:not(.cb-wide) #cb-side .home{justify-content:center;padding:4px 0 12px}
 #cb-side .tog{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 12px;border-radius:10px;color:rgba(244,236,226,.6)}
