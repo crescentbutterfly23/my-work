@@ -192,6 +192,7 @@ function contactView(c, i) {
       ${(i.colors || []).length ? `<div class="sw">${i.colors.map((k) => `<i style="background:${esc(k.hex)}" title="${esc(k.name)} ${esc(k.hex)}"></i>`).join("")}</div>` : '<p class="note">No colors yet.</p>'}
       ${(i.fonts || []).length ? `<p class="note">${i.fonts.map((f) => esc(f.name) + (f.use ? " · " + esc(f.use) : "")).join(" &nbsp;/&nbsp; ")}</p>` : ""}${g.tagline ? `<p class="tagl">${esc(g.tagline)}</p>` : ""}</div>
     <div class="cgrp"><div class="kith"><b>Agreement</b><span class="note" id="agn"></span></div><div id="agbox" class="agbox"></div></div>
+    <div class="cgrp" id="sgn"><div class="kith"><b>Sign-in link</b><span class="note">Their page, in their brand</span></div><div id="sgnbox" class="agbox"></div></div>
     <div class="cgrp" id="web"><div class="kith"><b>Website</b><span class="note" id="webn"></span></div><div id="webbox" class="agbox"></div></div>
     <div class="cgrp"><div class="kith"><b>Website chats</b><span class="note" id="wcn"></span></div><div id="wcbox" style="padding:4px 16px 16px"></div></div>
     <div class="cgrp"><div class="kith"><b>Products &amp; services</b><span class="note" id="prodn"></span></div><div id="prodbox" class="prodbox"></div></div>
@@ -390,6 +391,14 @@ function renderDetail() {
     onCount: (n) => { const e = $("#evn"); if (e) e.textContent = n ? n + " coming up" : ""; },
     onPaint: (el) => { const a = el.querySelector("[data-ask]"); if (a) a.onclick = () => askBtn("events", "Do you have any launches, sales, tastings or pop-ups coming up? Add them here with the date and a few details, so I can plan posts and stories around them in time.")(a); } });
   // products & services: the full list, editable here; or ask the client to fill it in from their hub
+  // their branded sign-in page: copy it, email it, or send it in Messages
+  const sg = $("#sgnbox");
+  if (sg && !editing) { const c = clients[cur] || {}, slug = String(c.client || cur).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, ""), link = location.origin + "/signin/" + slug, mails = (c.logins || []).join(",");
+    const txt = `Here’s your link to your Crescent Butterfly dashboard: ${link}\nEnter your email and you’ll get a one-time code to sign in. No passwords.\n\nEste es tu enlace para entrar a tu panel: ${link}\nEscribe tu correo y te llegará un código para entrar. Sin contraseñas.`;
+    sg.innerHTML = `<p class="note" style="word-break:break-all;margin:0 0 10px"><a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)}</a></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-s="copy">Copy link</button><button type="button" class="btn" data-s="msg">Send in Messages</button>${mails ? `<a class="btn" href="mailto:${esc(mails)}?subject=${encodeURIComponent("Your Crescent Butterfly dashboard · Tu panel")}&body=${encodeURIComponent(txt)}">Email it</a>` : ""}</div>${mails ? "" : `<p class="note" style="margin:8px 0 0">Add their sign-in email in the calendar’s client settings to email it, and to the Cloudflare Access policy so they can get in.</p>`}`;
+    sg.querySelector('[data-s="copy"]').onclick = async (e) => { try { await navigator.clipboard.writeText(link); e.target.textContent = "Copied"; } catch (x) { e.target.textContent = "Couldn’t copy"; } };
+    sg.querySelector('[data-s="msg"]').onclick = async (e) => { const a = e.target; a.disabled = true; a.textContent = "Sending…"; const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      try { await api("docs/msgs/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: cur, from: "designer", channel: "web", at: new Date().toISOString(), text: txt }) }); a.textContent = "Sent to their Messages"; } catch (x) { a.disabled = false; a.textContent = "Couldn’t send — try again"; } }; }
   const wb = $("#webbox");
   if (wb && !editing) (async () => {
     const d = await api("docs?since=0"), pages = d.docs.filter((x) => x.path.startsWith("sites/") && x.data && x.data.clientId === cur && !x.data.role).map((x) => x.data);
