@@ -92,6 +92,7 @@
     if (t.photoLayer === 'over') drawPhotos();
     for (const b of t.boxes || []) {
       const [x, y, w, h] = px(b);
+      if (b.type === 'shape') { if (!b._gone) cbDrawShape(c, b, x, y, w, h); continue; }
       if (b.type === 'logo') { logo(c, logoImg, b.align === 'left' ? x : b.align === 'right' ? x + w : x + w / 2, y + h / 2, w, h, b.align || 'center'); continue; }
       if (b.type !== 'text') continue;
       if (b._gone) continue;
@@ -104,6 +105,27 @@
     return canvas;
   };
   window.cbFit = fit;
+  /* Shapes drawn in the design: rectangle, ellipse, polygon, star, line, or a pen path.
+     A pen path's points are 0–1 of its box: {x,y} with optional curve handles {ix,iy} (in) and {ox,oy} (out). */
+  window.cbShapePath = (b, x, y, w, h) => {
+    const p = new Path2D(), k = b.shape || 'rect';
+    if (k === 'rect') { const r = Math.min(w, h) / 2 * Math.min(1, Math.max(0, b.r || 0)); p.roundRect(x, y, w, h, r); }
+    else if (k === 'ellipse') p.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+    else if (k === 'polygon' || k === 'star') { const n = Math.max(3, Math.min(24, b.sides || (k === 'star' ? 5 : 6))), inner = k === 'star' ? Math.min(.95, Math.max(.1, b.inner || .45)) : 1, m = k === 'star' ? n * 2 : n;
+      for (let i = 0; i < m; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / m, rr = k === 'star' && i % 2 ? inner : 1; const px = x + w / 2 + Math.cos(a) * w / 2 * rr, py = y + h / 2 + Math.sin(a) * h / 2 * rr; i ? p.lineTo(px, py) : p.moveTo(px, py); } p.closePath(); }
+    else if (k === 'line') { p.moveTo(x, y + h / 2); p.lineTo(x + w, y + h / 2); }
+    else if (k === 'path') { const P = b.pts || [], X = (v) => x + v * w, Y = (v) => y + v * h;
+      P.forEach((q, i) => { if (!i) { p.moveTo(X(q.x), Y(q.y)); return; } const o = P[i - 1]; p.bezierCurveTo(X(o.ox ?? o.x), Y(o.oy ?? o.y), X(q.ix ?? q.x), Y(q.iy ?? q.y), X(q.x), Y(q.y)); });
+      if (b.closed && P.length > 2) { const o = P[P.length - 1], q = P[0]; p.bezierCurveTo(X(o.ox ?? o.x), Y(o.oy ?? o.y), X(q.ix ?? q.x), Y(q.iy ?? q.y), X(q.x), Y(q.y)); p.closePath(); } }
+    return p;
+  };
+  window.cbDrawShape = (c, b, x, y, w, h) => {
+    const p = cbShapePath(b, x, y, w, h), open = b.shape === 'line' || (b.shape === 'path' && !b.closed);
+    c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1;
+    if (!open && b.fill && b.fill !== 'none') { c.fillStyle = b.fill; c.fill(p); }
+    if (b.stroke && b.stroke !== 'none' && (b.sw || 0) > 0) { c.strokeStyle = b.stroke; c.lineWidth = b.sw; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(p); }
+    c.restore();
+  };
   /* Auto layout: when a field is left empty, the boxes below it (same column) move up to close the gap,
      like Figma auto layout. Boxes marked "Stay in place" (pin), logos and footer boxes (bottom 10%) never move.
      Photo spots only collapse when there's no background design with a cut-out waiting for them.

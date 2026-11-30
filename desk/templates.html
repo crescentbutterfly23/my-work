@@ -46,21 +46,25 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 .bx{position:absolute;border:2px dashed rgba(186,19,47,.75);cursor:move}
 .bx.sel{border:2px solid var(--crimson);background:rgba(186,19,47,.06)}
 .bx .tag{position:absolute;left:-2px;top:-22px;background:var(--crimson);color:#fff;font:700 10.5px "Space Mono";padding:2px 6px;white-space:nowrap;text-transform:uppercase}
+.shp{flex-wrap:wrap;gap:6px}.btn.ic{width:38px;height:34px;padding:0;display:inline-grid;place-items:center}.btn.ic svg,.lyi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}.btn.ic[aria-pressed=true]{background:var(--ink);color:var(--paper,#fff)}
+.lyi{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+#pen{position:absolute;inset:0;z-index:6;cursor:crosshair;touch-action:none}#pen svg,#pts svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#pts{position:absolute;inset:0;z-index:5;pointer-events:none}#pts .a,#pts .hd{pointer-events:all;cursor:grab}
+.penbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:7;display:flex;gap:6px;align-items:center;background:var(--paper,#fff);border:2px solid var(--ink);padding:5px 8px;font:600 13px Inter,system-ui,sans-serif}
 .bx .h{position:absolute;right:-8px;bottom:-8px;width:16px;height:16px;background:#fff;border:2px solid var(--crimson);cursor:nwse-resize}
 .sw{display:flex;gap:6px;flex-wrap:wrap}.sw button{width:28px;height:28px;border:2px solid var(--ink);cursor:pointer}
 .layers{display:grid;gap:6px}.layers button{text-align:left;background:var(--paper);border:2px solid var(--ink);padding:6px 8px;cursor:pointer;font-size:13px}.layers button[aria-current=true]{background:var(--blush)}
-.typo{background:#1d1e22;color:#e9e9ec;border-radius:12px;padding:14px;display:grid;gap:10px}
-.typo h3{font:700 12px "Space Mono";letter-spacing:.12em;text-transform:uppercase;color:#9a9aa2}
-.typo label{color:#9a9aa2;font-weight:500}
-.typo select,.typo input[type=text],.typo input[type=number]{background:#121316;color:#e9e9ec;border:1px solid #33343a;border-radius:8px;padding:8px 10px}
-.typo .ico{display:flex;align-items:center;gap:8px;background:#121316;border:1px solid #33343a;border-radius:8px;padding:0 10px}.typo .ico>span{color:#9a9aa2;font-size:12px;flex:none}.typo .ico select,.typo .ico input{border:0;padding:8px 0;background:transparent}
+.typo{border-top:2px solid var(--ink);padding:14px 0 0;display:grid;gap:10px}
+.typo h3{font:700 12px "Space Mono";letter-spacing:.12em;text-transform:uppercase;margin:0}
+.typo label{font-weight:600}
+.typo select,.typo input[type=text],.typo input[type=number]{background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:0;padding:8px 10px}
+.typo .ico{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--ink);padding:0 10px}.typo .ico>span{font-size:12px;flex:none;display:grid;place-items:center}.typo .ico>span svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.typo .ico select,.typo .ico input{border:0;padding:8px 0;background:transparent;min-width:0;width:100%}
 .typo .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.typo hr{border:0;border-top:1px solid #33343a}
-.typo .kv{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#9a9aa2;font-size:13.5px}
-.seg{display:flex;background:#121316;border:1px solid #33343a;border-radius:8px;overflow:hidden}.seg button{flex:1;min-width:30px;height:32px;background:transparent;border:0;color:#cfcfd6;cursor:pointer;display:grid;place-items:center;font-size:13px}
-.seg button[aria-pressed=true]{background:#33343a;color:#fff}.seg svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-.hexin{display:flex;align-items:center;gap:6px;background:#121316;border:1px solid #33343a;border-radius:8px;padding:4px 8px}.hexin input[type=color]{width:26px;height:22px;border:0;padding:0;background:none}.hexin input[type=text]{border:0;width:84px;padding:4px;font-family:"Space Mono"}
-.typo .sw button{width:24px;height:24px;border:1px solid #33343a;border-radius:6px}
+.typo hr{border:0;border-top:1px solid var(--ink);opacity:.25;margin:2px 0}
+.typo .kv{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;font-weight:600}
+.seg{display:flex;background:#fff;border:2px solid var(--ink);overflow:hidden}.seg button{flex:1;min-width:30px;height:32px;background:transparent;border:0;border-left:1px solid color-mix(in srgb,var(--ink) 25%,transparent);color:var(--ink);cursor:pointer;display:grid;place-items:center;font-size:13px}.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper,#fff)}.seg svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.hexin{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--ink);padding:4px 8px}.hexin input[type=color]{width:26px;height:22px;border:0;padding:0;background:none}.hexin input[type=text]{border:0;width:84px;padding:4px;font-family:"Space Mono"}
+.typo .sw button{width:26px;height:26px;border:2px solid var(--ink)}
 .st{font-family:"Space Mono";font-size:12px;font-weight:700}
 .empty{padding:40px;text-align:center;color:var(--ink-2)}
 </style>
@@ -140,6 +144,7 @@ function paintEd() {
     <label class="chk"><input type="checkbox" id="t-auto"${T.autoLayout === false ? "" : " checked"} /> Auto layout <span class="note">Close the gap when the client leaves an optional field empty</span></label>
     <h2 style="margin-top:6px">Layers</h2>
     <div class="row"><button class="btn sm" data-add="text">+ Text</button><button class="btn sm" data-add="photo">+ Photo</button><button class="btn sm" data-add="logo">+ Logo</button></div>
+    <div class="row shp" role="group" aria-label="Shapes"><button class="btn sm ic" data-shape="rect" title="Rectangle" aria-label="Rectangle"><svg viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="10"/></svg></button><button class="btn sm ic" data-shape="ellipse" title="Ellipse" aria-label="Ellipse"><svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="7" ry="5.5"/></svg></button><button class="btn sm ic" data-shape="polygon" title="Polygon" aria-label="Polygon"><svg viewBox="0 0 20 20"><path d="M10 3l6.7 4.9-2.6 7.9H5.9L3.3 7.9z"/></svg></button><button class="btn sm ic" data-shape="star" title="Star" aria-label="Star"><svg viewBox="0 0 20 20"><path d="M10 2.5l2.2 4.8 5.3.6-3.9 3.6 1.1 5.2L10 14l-4.7 2.7 1.1-5.2-3.9-3.6 5.3-.6z"/></svg></button><button class="btn sm ic" data-shape="line" title="Line" aria-label="Line"><svg viewBox="0 0 20 20"><path d="M3 16L17 4"/></svg></button><button class="btn sm ic" id="penBtn" title="Pen: tap to add points, drag for curves" aria-label="Pen tool" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M4 16l2.5-6.5L13 3l4 4-6.5 6.5z"/><path d="M4 16l4.5-4.5"/><circle cx="9.6" cy="10.4" r="1.1"/></svg></button></div>
     <div class="layers" id="layers"></div>
    </div>
    <div class="stagewrap"><div class="vbar" role="group" aria-label="View"><button type="button" data-view="edit">Edit</button><button type="button" data-view="preview">Preview</button><button type="button" data-view="empty">Preview with empty fields</button></div><div class="stage" id="stage"><canvas id="cv"></canvas><div id="bxs"></div></div></div>
@@ -164,15 +169,22 @@ function paintEd() {
     const box = k === "text" ? { id: uid(), type: "text", x: .1, y: .4, w: .8, h: .1, label: n > 1 ? "Text " + n : "Description", ph: n > 1 ? "Text " + n : "Description", max: 40, font: "body", size: 54, color: cs[1] || "#14100f", align: "left" }
       : k === "photo" ? { id: uid(), type: "photo", x: 0, y: 0, w: 1, h: .55, label: n > 1 ? "Photo " + n : "Photo", req: true } : { id: uid(), type: "logo", x: .35, y: .05, w: .3, h: .1, align: "center" };
     T.boxes.push(box); sel = box.id; mark(); render(); paintProps(); });
+  const bc = (brand().colors || []).map((c) => c.hex);
+  ed.querySelectorAll("[data-shape]").forEach((x) => x.onclick = () => { const k = x.dataset.shape, n = T.boxes.filter((q) => q.type === "shape").length + 1;
+    const box = { id: uid(), type: "shape", shape: k, label: SHN[k] + (n > 1 ? " " + n : ""), x: .3, y: k === "line" ? .48 : .35, w: .4, h: k === "line" ? .04 : k === "rect" ? .2 : .3, fill: k === "line" ? "none" : bc[2] || bc[0] || "#ba132f", stroke: k === "line" ? bc[1] || "#14100f" : "none", sw: k === "line" ? 8 : 0, r: 0, sides: k === "star" ? 5 : 6, inner: .45, pin: true };
+    T.boxes.push(box); sel = box.id; mark(); render(); paintProps(); });
+  $("#penBtn").onclick = () => penMode(!$("#pen"));
   $("#t-save").onclick = save; $("#t-del").onclick = del;
   if (false) $("#dupTo").onchange = async (e) => { const to = e.target.value; if (!to) return; const c = { ...clone(T), id: "t" + Date.now().toString(36), clientId: to, bgImg: undefined };
     try { await api("docs/tmpl/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(c) }); c.bgImg = T.bgImg; tmpls[c.id] = c; $("#st").textContent = "Copied to " + clients[to].client + " ✓ (fonts and colors stay as set here — adjust them there)"; } catch (x) { $("#st").textContent = x.message; } e.target.value = ""; };
   render(); paintProps();
 }
+const LYI = { text: '<svg class="lyi" viewBox="0 0 16 16"><path d="M3 3.5h10M8 3.5v9"/></svg>', photo: '<svg class="lyi" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10"/><path d="M2 11l3.5-3.5 3 3 2-2L14 12"/></svg>', logo: '<svg class="lyi" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2"/></svg>', shape: '<svg class="lyi" viewBox="0 0 16 16"><path d="M8 2l5.5 9.5h-11z"/></svg>' };
+const SHN = { rect: "Rectangle", ellipse: "Ellipse", polygon: "Polygon", star: "Star", line: "Line", path: "Pen shape" };
 function paintBoxes() {
   const st = $("#stage"); if (!st) return;
   $("#bxs").innerHTML = T.boxes.map((b) => `<div class="bx${b.id === sel ? " sel" : ""}" data-b="${b.id}" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%"><span class="tag">${esc(b.type === "logo" ? "Logo" : b.label || b.type)}</span><span class="h" data-h></span></div>`).join("");
-  $("#layers").innerHTML = T.boxes.map((b) => `<button data-l="${b.id}" aria-current="${b.id === sel}">${b.type === "text" ? "T" : b.type === "photo" ? "▣" : "◎"} ${esc(b.type === "logo" ? "Logo" : b.label)}</button>`).join("");
+  $("#layers").innerHTML = T.boxes.map((b) => `<button data-l="${b.id}" aria-current="${b.id === sel}">${LYI[b.type] || ""}${esc(b.type === "logo" ? "Logo" : b.label || SHN[b.shape] || b.type)}</button>`).join("");
   $("#layers").querySelectorAll("[data-l]").forEach((x) => x.onclick = () => { sel = x.dataset.l; paintBoxes(); paintProps(); });
 }
 // drag to move, drag the corner to resize
@@ -186,6 +198,52 @@ document.addEventListener("pointerdown", (e) => {
   const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); };
   addEventListener("pointermove", mv); addEventListener("pointerup", up);
 });
+/* Pen tool: tap to add points, drag while adding to pull out a curve, tap the first point to close,
+   Finish (or Enter) to keep an open line. The path becomes a shape layer. */
+function penMode(on) {
+  const st = $("#stage"); $("#pen") && $("#pen").remove(); $(".penbar") && $(".penbar").remove(); $("#penBtn") && $("#penBtn").setAttribute("aria-pressed", String(!!on)); if (!on) return;
+  editPoints(null);
+  const ov = document.createElement("div"); ov.id = "pen"; ov.innerHTML = '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>'; st.append(ov);
+  const bar = document.createElement("div"); bar.className = "penbar"; bar.innerHTML = '<span>Pen: tap points, drag for curves</span><button class="btn sm" type="button" data-pf>Finish</button><button class="btn sm" type="button" data-pc>Cancel</button>'; st.append(bar);
+  const svg = ov.querySelector("svg"), pts = [], R2 = () => st.getBoundingClientRect(), at = (e) => { const r = R2(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  const d = (close) => pts.map((q, i) => { if (!i) return `M${q.x * 1000} ${q.y * 1000}`; const o = pts[i - 1]; return `C${(o.ox ?? o.x) * 1000} ${(o.oy ?? o.y) * 1000} ${(q.ix ?? q.x) * 1000} ${(q.iy ?? q.y) * 1000} ${q.x * 1000} ${q.y * 1000}`; }).join(" ") + (close && pts.length > 2 ? (() => { const o = pts[pts.length - 1], q = pts[0]; return ` C${(o.ox ?? o.x) * 1000} ${(o.oy ?? o.y) * 1000} ${(q.ix ?? q.x) * 1000} ${(q.iy ?? q.y) * 1000} ${q.x * 1000} ${q.y * 1000}Z`; })() : "");
+  const draw = () => { svg.innerHTML = `<path d="${d()}" fill="none" stroke="#ba132f" stroke-width="2" vector-effect="non-scaling-stroke"/>` + pts.map((q, i) => `${q.ox != null ? `<line x1="${q.ix * 1000}" y1="${q.iy * 1000}" x2="${q.ox * 1000}" y2="${q.oy * 1000}" stroke="#ba132f" stroke-width="1" vector-effect="non-scaling-stroke"/>` : ""}<rect x="${q.x * 1000 - 7}" y="${q.y * 1000 - 7}" width="14" height="14" fill="${i ? "#fff" : "#ba132f"}" stroke="#ba132f" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join(""); };
+  const finish = (closed) => { penMode(false); if (pts.length < 2) return;
+    const xs = pts.flatMap((q) => [q.x, q.ix ?? q.x, q.ox ?? q.x]), ys = pts.flatMap((q) => [q.y, q.iy ?? q.y, q.oy ?? q.y]);
+    const x0 = Math.max(0, Math.min(...xs)), y0 = Math.max(0, Math.min(...ys)), bw = Math.max(.01, Math.max(...xs) - x0), bh = Math.max(.01, Math.max(...ys) - y0), nx = (v) => (v - x0) / bw, ny = (v) => (v - y0) / bh;
+    const P2 = pts.map((q) => { const o = { x: nx(q.x), y: ny(q.y) }; if (q.ox != null) Object.assign(o, { ix: nx(q.ix), iy: ny(q.iy), ox: nx(q.ox), oy: ny(q.oy) }); return o; });
+    const bc = (brand().colors || []).map((c) => c.hex), n = T.boxes.filter((q) => q.type === "shape").length + 1;
+    const box = { id: uid(), type: "shape", shape: "path", label: "Pen shape" + (n > 1 ? " " + n : ""), x: x0, y: y0, w: bw, h: bh, pts: P2, closed, fill: closed ? bc[2] || bc[0] || "#ba132f" : "none", stroke: bc[1] || "#14100f", sw: closed ? 0 : 6, pin: true };
+    T.boxes.push(box); sel = box.id; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); paintProps(); };
+  ov.onpointerdown = (e) => { e.preventDefault(); ov.setPointerCapture(e.pointerId); const [x, y] = at(e), r = R2();
+    if (pts.length > 2 && Math.hypot((x - pts[0].x) * r.width, (y - pts[0].y) * r.height) < 14) { finish(true); return; }
+    const q = { x, y }; pts.push(q); draw();
+    ov.onpointermove = (ev) => { const [mx, my] = at(ev); if (Math.hypot((mx - x) * r.width, (my - y) * r.height) < 4) return; Object.assign(q, { ox: mx, oy: my, ix: 2 * x - mx, iy: 2 * y - my }); draw(); };
+    ov.onpointerup = () => { ov.onpointermove = null; }; };
+  bar.querySelector("[data-pf]").onclick = () => finish(false); bar.querySelector("[data-pc]").onclick = () => penMode(false);
+  const key = (e) => { if (!$("#pen")) { removeEventListener("keydown", key); return; } if (e.key === "Enter") finish(false); if (e.key === "Escape") penMode(false); if (e.key === "Backspace" && pts.length) { e.preventDefault(); pts.pop(); draw(); } };
+  addEventListener("keydown", key); draw();
+}
+/* Edit a pen shape's points: drag points and handles; double-click a point to switch sharp / smooth. */
+function editPoints(b) {
+  $("#pts") && $("#pts").remove(); if (!b) return; const st = $("#stage");
+  const ov = document.createElement("div"); ov.id = "pts"; ov.innerHTML = '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>'; st.append(ov); const svg = ov.querySelector("svg");
+  const G = (vx, vy) => [(b.x + vx * b.w) * 1000, (b.y + vy * b.h) * 1000];
+  const draw = () => { svg.innerHTML = b.pts.map((q, i) => { const [ax, ay] = G(q.x, q.y); let s = "";
+      if (q.ox != null) { const [ix, iy] = G(q.ix, q.iy), [ox, oy] = G(q.ox, q.oy); s += `<line x1="${ix}" y1="${iy}" x2="${ox}" y2="${oy}" stroke="#ba132f" stroke-width="1" vector-effect="non-scaling-stroke"/><circle class="hd" data-i="${i}" data-k="i" cx="${ix}" cy="${iy}" r="7" fill="#fff" stroke="#ba132f" stroke-width="2" vector-effect="non-scaling-stroke"/><circle class="hd" data-i="${i}" data-k="o" cx="${ox}" cy="${oy}" r="7" fill="#fff" stroke="#ba132f" stroke-width="2" vector-effect="non-scaling-stroke"/>`; }
+      return s + `<rect class="a" data-i="${i}" data-k="a" x="${ax - 8}" y="${ay - 8}" width="16" height="16" fill="#ba132f" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>`; }).join(""); };
+  svg.onpointerdown = (e) => { const t = e.target.closest("[data-i]"); if (!t) return; e.preventDefault(); e.stopPropagation(); t.setPointerCapture(e.pointerId);
+    const q = b.pts[+t.dataset.i], k = t.dataset.k, r = st.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, o = { ...q };
+    t.onpointermove = (ev) => { const dx = (ev.clientX - sx) / r.width / b.w, dy = (ev.clientY - sy) / r.height / b.h;
+      if (k === "a") { q.x = o.x + dx; q.y = o.y + dy; if (o.ox != null) { q.ix = o.ix + dx; q.iy = o.iy + dy; q.ox = o.ox + dx; q.oy = o.oy + dy; } }
+      else { const nx = o[k + "x"] + dx, ny = o[k + "y"] + dy, ok = k === "i" ? "o" : "i"; q[k + "x"] = nx; q[k + "y"] = ny; q[ok + "x"] = 2 * q.x - nx; q[ok + "y"] = 2 * q.y - ny; }
+      dirty = true; $("#st").textContent = "Unsaved changes"; draw(); render(); };
+    t.onpointerup = () => { t.onpointermove = null; }; };
+  svg.ondblclick = (e) => { const t = e.target.closest('[data-k="a"]'); if (!t) return; const q = b.pts[+t.dataset.i];
+    if (q.ox != null) { delete q.ix; delete q.iy; delete q.ox; delete q.oy; } else { const P = b.pts, i = +t.dataset.i, a = P[(i - 1 + P.length) % P.length], c = P[(i + 1) % P.length], vx = (c.x - a.x) / 4, vy = (c.y - a.y) / 4; Object.assign(q, { ix: q.x - vx, iy: q.y - vy, ox: q.x + vx, oy: q.y + vy }); }
+    dirty = true; draw(); render(); };
+  draw();
+}
 function paintProps() {
   const P = $("#props"), b = T.boxes.find((q) => q.id === sel);
   if (!b) { P.innerHTML = `<h2>Layer</h2><p class="note">Tap a box on the design, or add one. Drag to move it, and drag its corner to resize.</p>`; return; }
@@ -210,7 +268,7 @@ function paintProps() {
      <label class="ico"><span aria-hidden="true">T</span><select data-p="font" aria-label="Font"><option value="head"${fontOpt === "head" ? " selected" : ""}>Brand headline${fonts[0] ? " · " + esc(fonts[0].name) : ""}</option><option value="body"${fontOpt === "body" ? " selected" : ""}>Brand body${fonts[1] ? " · " + esc(fonts[1].name) : ""}</option>${fonts.slice(2).map((f) => `<option value="${esc(f.name)}"${b.font === f.name ? " selected" : ""}>${esc(f.name)}</option>`).join("")}<option value="custom"${fontOpt === "custom" && !fonts.slice(2).some((f) => f.name === b.font) ? " selected" : ""}>Any Google font…</option></select></label>
      ${fontOpt === "custom" && !fonts.slice(2).some((f) => f.name === b.font) ? `<input type="text" data-p="fontname" value="${esc(b.font)}" placeholder="Google font name, e.g. Archivo" aria-label="Google font name" />` : ""}
      <div class="two"><select data-p="weight" aria-label="Weight">${WEIGHTS.map(([v, n]) => `<option value="${v}"${wt === v ? " selected" : ""}>${n}</option>`).join("")}</select><input type="number" data-p="size" min="8" max="600" value="${b.size || 60}" aria-label="Font size" title="Font size (px)" /></div>
-     <div class="two"><label>Line height<span class="ico"><span aria-hidden="true">↕</span><input type="number" data-p="lhPx" min="0" max="800" value="${b.lhPx || 0}" title="Line height in px. 0 = auto" /></span></label><label>Letter spacing<span class="ico"><span aria-hidden="true">|A|</span><input type="number" data-p="ls" min="-20" max="100" step=".5" value="${b.ls || 0}" title="Letter spacing in %" /><span aria-hidden="true">%</span></span></label></div>
+     <div class="two"><label>Line height<span class="ico"><span aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2 2.5h12M2 13.5h12M8 5v6M6 6.5 8 4.5l2 2M6 9.5l2 2 2-2"/></svg></span><input type="number" data-p="lhPx" min="0" max="800" value="${b.lhPx || 0}" title="Line height in px. 0 = auto" /></span></label><label>Letter spacing<span class="ico"><span aria-hidden="true">|A|</span><input type="number" data-p="ls" min="-20" max="100" step=".5" value="${b.ls || 0}" title="Letter spacing in %" /><span aria-hidden="true">%</span></span></label></div>
      <label>Alignment</label>
      <div class="two">${seg("align", [["left", I.l, "Align left"], ["center", I.c, "Align center"], ["right", I.r, "Align right"], ["justify", I.j, "Justify"]], b.align || "left")}${seg("valign", [["top", I.t, "Top"], ["middle", I.m, "Middle"], ["bottom", I.bt, "Bottom"]], b.valign || "top")}</div>
      <hr />
@@ -225,6 +283,22 @@ function paintProps() {
     </div>
     <p class="note">Fixed and auto-width boxes shrink long text to fit, down to 40% of the size.</p>
     <button class="btn sm del" id="rm">Remove field</button>`
+  : b.type === "shape" ? `<h2>${esc(SHN[b.shape] || "Shape")}</h2>
+    <label>Name <input type="text" data-p="label" value="${esc(b.label || "")}" maxlength="40" /></label>
+    <div class="typo"><h3>Shape</h3>
+     ${b.shape === "path" ? `<div class="kv"><span>Closed shape</span><input type="checkbox" data-p="closed"${b.closed ? " checked" : ""} aria-label="Closed shape" style="width:auto" /></div><button class="btn sm" id="editPts" aria-pressed="${!!$("#pts")}">${$("#pts") ? "Done editing points" : "Edit points"}</button><p class="note">Drag the square points to move them and the round handles to bend the curve. Double-click a point to make it sharp or smooth.</p>` : `<div class="kv"><span>Type</span><select data-p="shape" style="max-width:150px">${["rect", "ellipse", "polygon", "star", "line"].map((k) => `<option value="${k}"${b.shape === k ? " selected" : ""}>${SHN[k]}</option>`).join("")}</select></div>`}
+     ${b.shape === "rect" ? `<div class="kv"><span>Corner radius</span><input type="range" data-p="r" min="0" max="1" step="0.01" value="${b.r || 0}" aria-label="Corner radius" style="max-width:150px" /></div>` : ""}
+     ${b.shape === "polygon" || b.shape === "star" ? `<div class="kv"><span>${b.shape === "star" ? "Points" : "Sides"}</span><input type="number" data-p="sides" min="3" max="24" value="${b.sides || (b.shape === "star" ? 5 : 6)}" style="max-width:90px" aria-label="Sides" /></div>` : ""}
+     ${b.shape === "star" ? `<div class="kv"><span>Inner size</span><input type="range" data-p="inner" min="0.1" max="0.95" step="0.01" value="${b.inner || .45}" aria-label="Inner size" style="max-width:150px" /></div>` : ""}
+     ${b.shape !== "line" && !(b.shape === "path" && !b.closed) ? `<div class="kv"><span>Fill</span><span class="hexin"><input type="color" data-p="fillc" value="${esc(/^#[0-9a-f]{6}$/i.test(b.fill) ? b.fill : "#ffffff")}" aria-label="Fill colour" /><input type="text" data-p="fill" value="${esc(b.fill || "none")}" aria-label="Fill colour code" /></span></div>${cs.length ? `<div class="sw" aria-label="Brand colours for fill">${cs.map((h) => `<button style="background:${esc(h)}" data-fillcol="${esc(h)}" aria-label="Fill ${esc(h)}" title="${esc(h)}"></button>`).join("")}<button data-fillcol="none" aria-label="No fill" title="No fill" style="background:linear-gradient(135deg,#fff 45%,#ba132f 46%,#ba132f 54%,#fff 55%)"></button></div>` : ""}` : ""}
+     <div class="kv"><span>Outline</span><span class="hexin"><input type="color" data-p="strokec" value="${esc(/^#[0-9a-f]{6}$/i.test(b.stroke) ? b.stroke : "#000000")}" aria-label="Outline colour" /><input type="text" data-p="stroke" value="${esc(b.stroke || "none")}" aria-label="Outline colour code" /></span></div>
+     ${cs.length ? `<div class="sw" aria-label="Brand colours for outline">${cs.map((h) => `<button style="background:${esc(h)}" data-strokecol="${esc(h)}" aria-label="Outline ${esc(h)}" title="${esc(h)}"></button>`).join("")}</div>` : ""}
+     <div class="kv"><span>Outline width</span><input type="number" data-p="sw" min="0" max="200" value="${b.sw || 0}" style="max-width:90px" aria-label="Outline width" /></div>
+     <div class="kv"><span>Opacity</span><input type="range" data-p="opacity" min="0.05" max="1" step="0.05" value="${b.opacity != null ? b.opacity : 1}" aria-label="Opacity" style="max-width:150px" /></div>
+     <hr /><div class="kv"><span>Order</span><span class="seg" role="group" aria-label="Order" style="min-width:170px"><button type="button" data-ord="up" title="Bring forward" style="padding:0 10px">Forward</button><button type="button" data-ord="down" title="Send backward" style="padding:0 10px">Back</button></span></div>
+    </div>
+    <p class="note">Shapes are part of the design: the client can’t change them.</p>
+    <button class="btn sm del" id="rm">Remove shape</button>`
   : b.type === "photo" ? `<h2>Photo spot</h2>
     <label>What the client sees <input type="text" data-p="label" value="${esc(b.label)}" maxlength="40" /></label>
     <label class="chk"><input type="checkbox" data-p="req"${b.req ? " checked" : ""} /> Required</label>
@@ -241,9 +315,18 @@ function paintProps() {
     if (k === "font" && v === "custom") v = "Archivo";
     if (k === "fontname") { k = "font"; v = v.trim(); if (!v) return; }
     if (k === "hex") { if (!/^#[0-9a-f]{6}$/i.test(v)) return; k = "color"; }
+    if (k === "fillc" || k === "strokec") { k = k.slice(0, -1); const t2 = P.querySelector(`[data-p="${k}"]`); if (t2) t2.value = v; if (k === "stroke" && !b.sw) b.sw = 6; }
+    if ((k === "fill" || k === "stroke") && i.type === "text") { v = v.trim(); if (v !== "none" && !/^#[0-9a-f]{6}$/i.test(v)) return; }
     if (k === "weight") v = +v; if (k === "label" && (!b.ph || b.ph === b.label)) { b.ph = v; const e2 = P.querySelector('[data-p="ph"]'); if (e2) e2.value = v; } set(k, v); if (k === "upper") delete b.upper;
     if (k === "font" && v !== "head" && v !== "body") await cbLoadBrandFonts({ fonts: [{ name: v }] });
     render(); if ((i.tagName === "SELECT" && k === "font") || i.dataset.p === "color" || i.dataset.p === "hex") { const h = P.querySelector('[data-p="hex"]'), c = P.querySelector('[data-p="color"]'); if (h && i.dataset.p !== "hex") h.value = b.color; if (c && i.dataset.p === "hex") c.value = b.color; if (i.tagName === "SELECT") paintProps(); } if (k === "label") paintBoxes(); }));
+  if (b.type === "shape") {
+    const sh = (k, v) => { set(k, v); render(); };
+    P.querySelectorAll("[data-fillcol]").forEach((x) => x.onclick = () => { sh("fill", x.dataset.fillcol); paintProps(); });
+    P.querySelectorAll("[data-strokecol]").forEach((x) => x.onclick = () => { sh("stroke", x.dataset.strokecol); if (!b.sw) b.sw = 6; paintProps(); });
+    P.querySelectorAll("[data-ord]").forEach((x) => x.onclick = () => { const i = T.boxes.indexOf(b), j = x.dataset.ord === "up" ? i + 1 : i - 1; if (j < 0 || j >= T.boxes.length) return; [T.boxes[i], T.boxes[j]] = [T.boxes[j], T.boxes[i]]; dirty = true; render(); paintBoxes(); });
+    const ep = P.querySelector("#editPts"); if (ep) ep.onclick = () => { editPoints($("#pts") ? null : b); paintProps(); };
+  }
   P.querySelectorAll("[data-col]").forEach((x) => x.onclick = () => { set("color", x.dataset.col); render(); paintProps(); });
   P.querySelectorAll("[data-seg]").forEach((x) => x.onclick = () => { set(x.dataset.seg, x.dataset.seg === "italic" ? !!x.dataset.v : x.dataset.v); if (x.dataset.seg === "case") delete b.upper; render(); paintProps(); });
   $("#rm").onclick = () => { T.boxes = T.boxes.filter((q) => q !== b); sel = null; dirty = true; render(); paintProps(); };
@@ -284,14 +367,14 @@ $("#bgf").onchange = async (e) => {
     }
     const up = await api("upload?name=" + encodeURIComponent(f.name), { method: "POST", headers: { "content-type": type }, body: blob });
     T.bg = up.url; T.bgImg = await loadImg(up.url); dirty = true; paintEd();
-    $("#st").textContent = added ? `Imported ✓ — ${added} text layer${added > 1 ? "s" : ""} became fields. Check each one’s limits.` : "Imported ✓ — now add text boxes and a photo spot on top.";
+    $("#st").textContent = added ? `Imported: ${added} text layer${added > 1 ? "s" : ""} became fields. Check each one’s limits.` : "Imported ✓ — now add text boxes and a photo spot on top.";
   } catch (x) { $("#st").textContent = "Couldn’t import: " + x.message; }
 };
 async function save() {
   if (!T.bg && !T.boxes.length) { $("#st").textContent = "Add a design or a box first."; return; }
   $("#st").textContent = "Saving…";
   try { const out = { ...T }; delete out.bgImg; await api("docs/tmpl/" + T.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(out) });
-    tmpls[T.id] = clone(T); dirty = false; paintList(); $("#st").textContent = "Saved ✓ " + (T.on === false ? "(hidden from the client)" : "— it’s in their Make a post now."); }
+    tmpls[T.id] = clone(T); dirty = false; paintList(); $("#st").textContent = "Saved " + (T.on === false ? "(hidden from the client)" : "— it’s in their Make a post now."); }
   catch (x) { $("#st").textContent = "Couldn’t save: " + x.message; }
 }
 async function del() {
@@ -366,7 +449,7 @@ $("#pkgf").onchange = async (ev) => {
       }
       done.push(`${esc(c.name)} — brand guide${added ? ` and ${added} templates` : ""}`);
     }
-    el.innerHTML = `<h2>Client package imported ✓</h2><ul class="note" style="padding-left:18px">${done.map((x) => `<li>${x}</li>`).join("")}</ul><p class="note">Everything now lives in your Cloudflare database, behind your sign-in. You can delete the package file from your device.</p>`;
+    el.innerHTML = `<h2>Client package imported</h2><ul class="note" style="padding-left:18px">${done.map((x) => `<li>${x}</li>`).join("")}</ul><p class="note">Everything now lives in your Cloudflare database, behind your sign-in. You can delete the package file from your device.</p>`;
     const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
     $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
     T = null; openClient();
