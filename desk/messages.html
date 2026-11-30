@@ -51,7 +51,7 @@ html,body{height:100%;overflow:hidden}body{overscroll-behavior:none}
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><div><h1>Inbox</h1><p>Every client conversation, new requests from your site, form answers and feedback in one place.</p></div></div>
+  <div class="top"><div><h1>Inbox</h1><p>Every client conversation, new requests from your site, form answers and feedback in one place.</p></div><button class="btn sm" id="notif" hidden>Turn on notifications</button></div>
   <div class="board" id="board"><nav class="side" id="side" aria-label="Conversations"><p class="note" style="padding:14px">Loading…</p></nav>
     <section class="pane"><div class="ph"><div style="display:flex;gap:10px;align-items:center"><button class="btn sm back" id="back">All</button><h2 id="who">Pick a conversation</h2></div><span id="acts" style="display:flex;gap:8px;flex-wrap:wrap"></span></div><div id="body"></div></section></div>
 </div>
@@ -122,7 +122,7 @@ function paintSide() {
   $("#side").querySelectorAll("[data-new]").forEach((b) => b.onclick = () => newTopic(b.dataset.new));
 }
 async function newTopic(cid) {
-  const name = (prompt("What is this ticket about? e.g. Website redesign, Holiday menu") || "").trim(); if (!name) return;
+  const name = ((await cbAsk("What is this ticket about? e.g. Website redesign, Holiday menu")) || "").trim(); if (!name) return;
   const tp = name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "t" + Date.now().toString(36);
   const id = cid + "-" + tp; if (D["mtopics/" + id]) return go({ k: "thread", cid, tp });
   const t = { clientId: cid, name, by: "designer", at: new Date().toISOString(), status: "open" }; await put("mtopics/" + id, t); D["mtopics/" + id] = t;
@@ -143,10 +143,7 @@ function go(k) {
     const asg = acts.querySelector("#asg"); if (asg) asg.onchange = async () => { const p = "mtopics/" + k.cid + "-" + k.tp, n = { ...D[p], assignee: asg.value }; await put(p, n); D[p] = n; paintSide(); };
     acts.querySelectorAll("[data-ts]").forEach((b) => b.onclick = async () => { const p = "mtopics/" + k.cid + "-" + k.tp, n = { ...D[p], status: b.dataset.ts, [b.dataset.ts === "done" ? "doneAt" : "movedAt"]: new Date().toISOString() }; await put(p, n); D[p] = n; acts.querySelectorAll("[data-ts]").forEach((x) => x.setAttribute("aria-pressed", x === b)); paintSide(); });
     body.style.overflow = "hidden";
-    const nk = "tnotes/" + k.cid + "-" + (k.tp || "general"), nt = D[nk] || {}, started = t ? `Started ${when(t.at)} by ${t.by === "client" ? esc(c.client) : "you"}` : "";
-    body.innerHTML = `<details class="sum"${nt.text ? "" : " open"}><summary><span>Summary · only you see this</span><small>${started}</small></summary><textarea placeholder="What they’re asking for, decisions, what’s left to do…">${esc(nt.text || "")}</textarea><div class="meta" aria-live="polite">${nt.at ? "Last edited " + esc(when(nt.at)) + (nt.by ? " by " + esc(nameOf(nt.by)) : "") : ""}</div></details><div class="thw"></div>`;
-    const ta = body.querySelector(".sum textarea"), meta = body.querySelector(".sum .meta"); let sT = 0;
-    ta.oninput = () => { meta.textContent = "Saving…"; clearTimeout(sT); sT = setTimeout(async () => { const n = { clientId: k.cid, topic: k.tp || "", text: ta.value, at: new Date().toISOString(), by: ME.email }; try { await put(nk, n); D[nk] = n; meta.textContent = "Saved"; } catch (x) { meta.textContent = x.message; } }, 700); };
+    body.innerHTML = `<div class="thw"></div>`;
     thread = cbThread({ el: body.querySelector(".thw"), api: API, author: { email: ME.email, name: ME.name || (teamList().find((m) => m.email === ME.email) || {}).name || "" }, assetBase: "../calendar/", clientId: k.cid, topic: k.tp, side: "designer", names: { designer: "You", client: c.client }, empty: t ? "No messages in this topic yet." : "No messages yet. Start the conversation.",
       onRead: () => { D["mread/" + k.cid + "-designer" + (k.tp ? "-" + k.tp : "")] = { at: new Date().toISOString() }; paintSide(); } });
   } else body.style.overflow = "auto";
@@ -179,6 +176,15 @@ function go(k) {
   }
   paintSide();
 }
+(async () => { const b = $("#notif"); for (let i = 0; i < 30 && !window.cbPush; i++) await new Promise((r) => setTimeout(r, 100)); if (!window.cbPush) return;
+  const L = { on: "Notifications on", off: "Turn on notifications", blocked: "Notifications blocked", home: "Turn on notifications", unsupported: "" };
+  const show = (s) => { b.hidden = !L[s]; b.textContent = L[s]; b.dataset.s = s; }; show(await cbPush.state());
+  b.onclick = async () => { const s = b.dataset.s;
+    if (s === "home") return cbAlert("On iPad and iPhone, notifications work from the Home Screen app: tap Share, then “Add to Home Screen”, open Studio from there and tap this button again.");
+    if (s === "blocked") return cbAlert("Notifications are blocked for the Studio. Turn them on in Settings → Notifications → Studio (or your browser’s site settings), then try again.");
+    if (s === "on") { if (await cbConfirm("Turn off notifications on this device?", { ok: "Turn off" })) show(await cbPush.disable()); return; }
+    const r = await cbPush.enable(); show(r); if (r === "on") cbAlert("Notifications are on for this device. You’ll get one when a client writes on a ticket that’s yours, and for new requests, feedback and website chats."); else if (r === "blocked" || r === "home") { b.dataset.s = r; b.click(); } };
+})();
 $("#back").onclick = () => $("#board").classList.remove("open");
 
 async function load() {

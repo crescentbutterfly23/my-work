@@ -362,7 +362,7 @@ function paintLayers() {
   $$("[data-mv]", L).forEach((x) => x.onclick = () => { const [i, d] = x.dataset.mv.split(":").map(Number); snap(); const [b] = site.blocks.splice(i, 1); site.blocks.splice(i + d, 0, b); paint(true); dirty("Move"); });
   $$("[data-dup]", L).forEach((x) => x.onclick = () => { const b = site.blocks[+x.dataset.dup]; sel = b.root; const t = document.createElement("template"); t.innerHTML = b.html; t.content.querySelectorAll("[data-e]").forEach((n) => n.removeAttribute("data-e")); const r = t.content.firstElementChild; if (r) r.removeAttribute("data-e"); addBlock(t.innerHTML, "", b.name + " copy"); });
   $$("[data-rm]", L).forEach((x) => x.onclick = () => { const i = +x.dataset.rm; snap(); const [b] = site.blocks.splice(i, 1); if (sel && b && cdoc().querySelector(`[data-e="${b.root}"] [data-e="${sel}"], [data-e="${b.root}"][data-e="${sel}"]`)) sel = null; paint(true); dirty("Delete"); $("#st").textContent = "Block deleted · Undo to bring it back"; });
-  $$("[data-keep]", L).forEach((x) => x.onclick = async () => { const b = site.blocks[+x.dataset.keep], name = prompt("Name this block", b.name || "My block"); if (!name) return; const t = document.createElement("template"); t.innerHTML = b.html; t.content.querySelectorAll("[data-e]").forEach((n) => n.removeAttribute("data-e")); const id = uid("k"), d = { name, html: t.innerHTML, css: b.css || "", clientId: site.clientId || "" }; await api("docs/wblocks/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); mine[id] = d; paintLib(); $("#st").textContent = "Saved to Your blocks"; });
+  $$("[data-keep]", L).forEach((x) => x.onclick = async () => { const b = site.blocks[+x.dataset.keep], name = (await cbAsk("Name this block", { value: b.name || "My block" })); if (!name) return; const t = document.createElement("template"); t.innerHTML = b.html; t.content.querySelectorAll("[data-e]").forEach((n) => n.removeAttribute("data-e")); const id = uid("k"), d = { name, html: t.innerHTML, css: b.css || "", clientId: site.clientId || "" }; await api("docs/wblocks/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); mine[id] = d; paintLib(); $("#st").textContent = "Saved to Your blocks"; });
 }
 
 /* ---------- styles panel: what you change applies to the chosen screen size ---------- */
@@ -457,12 +457,12 @@ $("#impGo").onclick = async (e) => {
   if (!site) newPage();
   const doc = new DOMParser().parseFromString(/^\s*<svg/i.test(raw) ? `<section class="cb-sec"><div class="cb-in">${raw}</div></section>` : raw, "text/html");
   doc.querySelectorAll("script,iframe[src^='javascript'],object,embed").forEach((n) => n.remove());
-  doc.querySelectorAll("*").forEach((n) => [...n.attributes].forEach((a) => { if (/^on/i.test(a.name) || (/^(href|src)$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) n.removeAttribute(a.name); }));
+  doc.querySelectorAll("*").forEach((n) => [...n.attributes].forEach(async (a) => { if (/^on/i.test(a.name) || (/^(href|src)$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) n.removeAttribute(a.name); }));
   const css = [...doc.querySelectorAll("style")].map((s) => s.textContent).join("\n"); doc.querySelectorAll("style,link[rel=stylesheet],meta,title").forEach((n) => n.remove());
   let tops = [...doc.body.children]; while (tops.length === 1 && tops[0].children.length > 1 && /^(DIV|MAIN)$/.test(tops[0].tagName)) tops = [...tops[0].children]; // unwrap a single wrapper so each section is its own block
   if (!tops.length) { $("#st").textContent = "Nothing to import"; return; }
   const html = tops.map((n) => n.outerHTML).join("\n");
-  if ($("#impSave").checked) { const name = prompt("Name this block", "Imported block") || "Imported block", id = uid("k"), d = { name, html, css, clientId: site.clientId || "" }; try { await api("docs/wblocks/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); mine[id] = d; } catch (x) {} }
+  if ($("#impSave").checked) { const name = (await cbAsk("Name this block", { value: "Imported block" })) || "Imported block", id = uid("k"), d = { name, html, css, clientId: site.clientId || "" }; try { await api("docs/wblocks/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); mine[id] = d; } catch (x) {} }
   $("#dImp").close(); addBlock(html, css, tops.length > 1 ? "Imported" : "Imported block"); paintLib();
 };
 

@@ -1,3 +1,5 @@
+/* in-app dialogs (prompt / confirm / alert replacements) */
+if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { const s = document.createElement('script'); s.src = '/js/cb-dialog.js?v=2'; document.head.append(s); }
 /* Studio navigation — added by the server for the signed-in designer only.
    Desktop: a sidebar on the left. Phone: a bottom tab bar, with "More" as a sheet. */
 (function () {
@@ -6,6 +8,8 @@
   const I = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const IC = {
     today: I('<path d="M4 11l8-6.5L20 11"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'),
+    invoices: I('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>'),
+    tools: I('<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.7-.7-2.6z"/>'),
     team: I('<circle cx="12" cy="8" r="3"/><path d="M6.5 19c.5-3 2.7-5 5.5-5s5 2 5.5 5"/><circle cx="5" cy="10" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M2 18c.3-1.8 1.4-3 3-3.3M22 18c-.3-1.8-1.4-3-3-3.3"/>'),
     clients: I('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 6.2M17.5 14.8c1.7.6 2.7 2.2 3 4.7"/>'),
     messages: I('<path d="M4 5.5h16v10H9.5L5.5 19v-3.5H4z"/>'),
@@ -30,22 +34,23 @@
     templates: (p) => p.startsWith("/desk/templates"),
     web: (p) => /^\/desk\/builder/.test(p),
     team: (p) => p.startsWith("/desk/team"),
+    invoices: (p) => p.startsWith("/desk/invoices"),
     portfolio: (p) => /^\/(admin|project-edit)/.test(p),
     type: (p) => p.includes("typography-tool"), mold: (p) => p.includes("mold-box-studio"), mockups: (p) => p.startsWith("/mockups"),
   };
   // Grouped like the work: clients, social, portfolio, tools.
   const GROUPS = [
     [["today", "Today", "/desk/"]],
-    [["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["team", "Team", "/desk/team.html"]],
+    [["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"]],
     [["calendar", "Content calendar", "/calendar/"], ["templates", "Templates", "/desk/templates.html"]],
     [["portfolio", "Portfolio", "/admin.html"], ["web", "Web builder", "/desk/builder.html"]],
     [["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"]],
   ];
   const TABS = [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["calendar", "Social", "/calendar/"], ["portfolio", "Portfolio", "/admin.html"]];
   const MORE = [["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["templates", "Templates", "/desk/templates.html"], ["web", "Web builder", "/desk/builder.html"],
-    ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["team", "Team", "/desk/team.html"]];
+    ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"]];
   const socialOn = (p) => on.calendar(p) || on.templates(p);
-  const link = ([k, n, h], cls = "") => `<a class="${cls}" href="${h}" data-tip="${n}" aria-label="${n}"${on[k](P) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`;
+  const link = ([k, n, h], cls = "") => `<a class="${cls}" href="${h}" data-k="${k}" data-tip="${n}" aria-label="${n}"${on[k](P) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`;
 
   const css = `
 #cb-side,#cb-tabs,#cb-sheet{font:600 14px/1.2 Inter,"Avenir Next","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:#f4ece2}
@@ -55,6 +60,7 @@
 #cb-side{position:fixed;left:0;top:0;bottom:0;width:72px;transition:width .18s ease;z-index:2147483000;background:#14100f;display:flex;flex-direction:column;padding:18px 12px;gap:6px;overflow-y:auto;box-shadow:2px 0 0 #ba132f}
 #cb-side .home{display:flex;align-items:center;gap:10px;padding:4px 10px 14px}
 #cb-side .home img{width:30px;height:auto}#cb-side .home b{font:400 17px/1 "Archivo Black",Impact,sans-serif;letter-spacing:-.02em;text-transform:uppercase}
+#cb-side .cb-tools .cb-ti{display:none;gap:2px}#cb-side .cb-tools.open .cb-ti{display:grid}#cb-side .cb-chev{margin-left:auto;transition:transform .15s;flex:none}#cb-side .cb-tools.open .cb-chev{transform:rotate(90deg)}html.cb-nav:not(.cb-wide) #cb-side .cb-chev{display:none}html.cb-nav:not(.cb-wide) #cb-side .cb-tools.open .cb-tt{background:rgba(244,236,226,.08)}
 #cb-side .grp{display:grid;gap:2px;padding:8px 0;border-top:1px solid rgba(244,236,226,.12)}#cb-side .grp:first-of-type{border-top:0}
 #cb-side a{display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%;gap:12px;padding:10px 12px;border-radius:10px;color:rgba(244,236,226,.78)}
 #cb-side a:hover,#cb-side a:focus-visible{background:rgba(244,236,226,.1);color:#fff;outline:none}
@@ -63,6 +69,7 @@
 #cb-side .foot a,#cb-side .foot .tog{box-sizing:border-box!important;width:100%!important;justify-content:flex-start!important;text-align:left!important;margin:0!important}
 html.cb-nav:not(.cb-wide) #cb-side .foot a,html.cb-nav:not(.cb-wide) #cb-side .foot .tog{justify-content:center!important}
 /* storage: how full the free 500 MB database is */
+.cb-badge{position:absolute;top:4px;left:38px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ba132f;color:#fff;font:700 11px/18px Inter,system-ui,sans-serif;font-style:normal;text-align:center;pointer-events:none}html.cb-wide #cb-side .cb-badge{left:auto;right:10px;top:50%;margin-top:-9px}#cb-sheet .cb-badge{position:static;margin-left:auto}#cb-side a{position:relative}
 .cb-st{display:grid;gap:6px;padding:10px 12px 12px;color:rgba(244,236,226,.78);font-size:12.5px;font-weight:500}
 .cb-st .t{display:flex;justify-content:space-between;gap:8px}.cb-st b{font-weight:700;color:#f4ece2}
 .cb-st .cb-sb{position:relative;height:6px;border-radius:6px;background:rgba(244,236,226,.16);overflow:hidden}.cb-st .cb-sb i{display:block;height:100%;width:0;border-radius:6px;background:#6fcf97}
@@ -101,7 +108,9 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const st = document.createElement("style"); st.textContent = css;
   const side = document.createElement("nav"); side.id = "cb-side"; side.setAttribute("aria-label", "Studio");
   side.innerHTML = `<a class="home" href="/desk/" aria-label="Studio home"><img src="/assets/mark_embossed.png" alt=""><b>Studio</b></a>
-    ${GROUPS.map((g) => `<div class="grp">${g.map((x) => link(x)).join("")}</div>`).join("")}
+    ${GROUPS.map((g, i) => { if (i < GROUPS.length - 1) return `<div class="grp">${g.map((x) => link(x)).join("")}</div>`;
+      let open = false; try { open = localStorage.getItem("cb-side-tools") === "1"; } catch (e) {} if (g.some(([k]) => on[k](P))) open = true;
+      return `<div class="grp cb-tools${open ? " open" : ""}"><a href="#" role="button" class="cb-tt" data-tip="Tools" aria-label="Tools" aria-expanded="${open}">${IC.tools}<span>Tools</span><svg class="cb-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a><div class="cb-ti">${g.map((x) => link(x)).join("")}</div></div>`; }).join("")}
     <div class="foot"><div class="cb-st" hidden title="Storage"><span class="ring" aria-hidden="true"><svg viewBox="0 0 38 38"><circle class="tr" cx="19" cy="19" r="15"/><circle class="fl" cx="19" cy="19" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/></svg><em></em></span><div class="t"><span>Storage</span><b class="v"></b></div><div class="cb-sb"><i></i></div></div><a href="/" target="_blank" rel="noopener" data-tip="Public site" aria-label="Public site">${IC.site}<span>Public site</span></a><a href="/cdn-cgi/access/logout" data-tip="Sign out" aria-label="Sign out">${IC.out}<span>Sign out</span></a>
     <button class="tog" type="button" aria-label="Show page names" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Collapse</span></button></div>`;
   const tabs = document.createElement("nav"); tabs.id = "cb-tabs"; tabs.setAttribute("aria-label", "Studio");
@@ -125,6 +134,16 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const tog = side.querySelector(".tog");
   const setWide = (v) => { wide = v; document.documentElement.classList.toggle("cb-wide", v); tog.setAttribute("aria-expanded", String(v)); tog.setAttribute("aria-label", v ? "Collapse sidebar" : "Show page names"); try { localStorage.setItem("cb-side-wide", v ? "1" : "0"); } catch (e) {} };
   tog.onclick = () => setWide(!wide);
+  side.querySelectorAll(".cb-tt").forEach((t) => t.onclick = (e) => { e.preventDefault(); const g = t.closest(".cb-tools"), o = !g.classList.contains("open"); g.classList.toggle("open", o); t.setAttribute("aria-expanded", o); try { localStorage.setItem("cb-side-tools", o ? "1" : "0"); } catch (x) {} });
+  // notifications: new client messages on your tickets, new requests, feedback and website chats
+  { const T0 = document.title.replace(/^\(\d+\)\s*/, ""); let seen; try { seen = new Set(JSON.parse(localStorage.getItem("cb-notif-seen") || "null") || []); } catch (e) { seen = new Set(); } const first = !localStorage.getItem("cb-notif-seen");
+    const badge = (n) => { document.querySelectorAll('#cb-side a[data-k="messages"], #cb-sheet a[data-k="messages"]').forEach((a) => { let b = a.querySelector(".cb-badge"); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement("i"); b.className = "cb-badge"; a.append(b); } b.textContent = n > 99 ? "99+" : n; }); document.title = (n ? `(${n}) ` : "") + T0; };
+    const check = async () => { try { const r = await fetch("/calendar/api/unread", { credentials: "same-origin" }); if (!r.ok) return; const d = await r.json(); badge(d.total);
+      const fresh = d.items.filter((x) => !seen.has(x.id)); d.items.forEach((x) => seen.add(x.id)); localStorage.setItem("cb-notif-seen", JSON.stringify([...seen].slice(-300)));
+      if (!first && fresh.length && window.Notification && Notification.permission === "granted" && document.hidden) { const r = await navigator.serviceWorker?.getRegistration("/desk/"); const sub = r && await r.pushManager?.getSubscription(); if (!sub) for (const x of fresh.slice(0, 3)) try { new Notification(`${x.client}${x.topic ? " · " + x.topic : ""}`, { body: x.text, tag: x.id, icon: "/desk/icon-192.png" }); } catch (e) {} }
+      if (navigator.setAppBadge) navigator.setAppBadge(d.total).catch(() => {});
+      window.dispatchEvent(new CustomEvent("cb-unread", { detail: d })); } catch (e) {} };
+    check(); setInterval(() => { if (!document.hidden || (window.Notification && Notification.permission === "granted")) check(); }, 30000); addEventListener("focus", check); }
   fetch("/calendar/api/storage", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).then((s) => { if (!s || !s.limit) return;
     const mb = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB", pct = Math.min(100, s.used / s.limit * 100), stop = s.stopAt ? s.stopAt / s.limit * 100 : 90, m = s.media || {};
     const tip = `${mb(s.used)} of ${mb(s.limit)} used` + (m.images ? ` · photos ${mb(m.images.bytes)}` : "") + (m.videos ? ` · videos ${mb(m.videos.bytes)}` : "") + ` · uploads stop at ${mb(s.stopAt || s.limit * .9)}`;
@@ -141,4 +160,27 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   document.body ? put() : addEventListener("DOMContentLoaded", put);
   // Some tools rebuild their whole page after loading; put the navigation back if it disappears.
   setInterval(() => { if (document.body && !document.getElementById("cb-side")) put(); }, 700);
+})();
+
+/* Home Screen app + push notifications for the design team */
+(function () {
+  const add = (tag, attrs) => { if (document.head.querySelector(`${tag}[${Object.keys(attrs)[0]}="${Object.values(attrs)[0]}"]`)) return; const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); document.head.append(e); };
+  add("link", { rel: "manifest", href: "/desk/manifest.webmanifest" }); add("link", { rel: "apple-touch-icon", href: "/desk/icon-180.png" });
+  add("meta", { name: "apple-mobile-web-app-capable", content: "yes" }); add("meta", { name: "apple-mobile-web-app-title", content: "Studio" }); add("meta", { name: "theme-color", content: "#14100f" });
+  const reg = "serviceWorker" in navigator ? navigator.serviceWorker.register("/desk/sw.js").catch(() => null) : Promise.resolve(null);
+  const b64 = (s) => { const p = "=".repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+  const iOS = /iP(ad|hone|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  window.cbPush = {
+    state: async () => { if (!("PushManager" in window) || !("Notification" in window)) return iOS && !standalone ? "home" : "unsupported"; const r = await reg; const s = r && await r.pushManager.getSubscription(); return s && Notification.permission === "granted" ? "on" : Notification.permission === "denied" ? "blocked" : "off"; },
+    enable: async () => {
+      if (!("PushManager" in window)) return iOS && !standalone ? "home" : "unsupported";
+      const p = await Notification.requestPermission(); if (p !== "granted") return "blocked";
+      const r = await reg; if (!r) return "unsupported";
+      const { key } = await (await fetch("/calendar/api/push/key")).json();
+      const sub = (await r.pushManager.getSubscription()) || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
+      await fetch("/calendar/api/push/sub", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sub: sub.toJSON(), device: navigator.userAgent.slice(0, 120), test: true }) });
+      return "on"; },
+    disable: async () => { const r = await reg, s = r && await r.pushManager.getSubscription(); if (s) { await fetch("/calendar/api/push/sub", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sub: s.toJSON(), off: true }) }); await s.unsubscribe(); } return "off"; }
+  };
 })();

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Documents · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="studio.css" />
+<style>
+.box{border:3px solid var(--ink);background:#fff;box-shadow:5px 5px 0 var(--ink);padding:18px 20px;margin-bottom:22px}
+.box h2{font-size:22px;margin-bottom:8px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tools select,.f input,.f select,.f textarea,.it input{font:15px Inter,system-ui,sans-serif;padding:9px 10px;border:1.5px solid #d8cfc4;border-radius:10px;background:#fff;min-width:0;width:100%}
+.tools select{width:auto}
+table.l{width:100%;border-collapse:collapse}.l th,.l td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);font-size:14.5px}.l th{font-size:12px;color:var(--ink-2);border-top:0}.l .r{text-align:right;font-variant-numeric:tabular-nums}.l tr.o{cursor:pointer}.l tr.o:hover td{background:#fff6ee}
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#f4ece2}.pill.sent{background:#fdf0d5;color:#8a5a00}.pill.paid{background:#dff3e6;color:#1c6b3a}.pill.over{background:#fde2e1;color:#a3261e}.pill.void{background:#eee;color:#666}
+.ed{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:start}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.f label{display:grid;gap:4px;font-size:13px;font-weight:600}.f .w{grid-column:1/-1}
+.it{display:grid;grid-template-columns:minmax(0,1fr) 64px 100px 30px;gap:6px;margin-bottom:6px;align-items:center}.it button{all:unset;cursor:pointer;text-align:center;font-size:18px;color:var(--ink-2)}
+.paper{border:1px solid var(--line);border-radius:12px;padding:22px;background:#fff;color:#161616;font:14px/1.5 Inter,system-ui,sans-serif;position:sticky;top:16px}
+.paper .top2{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}.paper h3{font:700 20px Inter,system-ui,sans-serif;margin:0;text-transform:none;letter-spacing:0}
+.paper table{width:100%;border-collapse:collapse;margin:12px 0}.paper td,.paper th{padding:7px 5px;border-bottom:1px solid #e6e6e4;text-align:left;font-size:13.5px}.paper .r{text-align:right}.paper .tot td{font-weight:700;border-bottom:0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+@media(max-width:900px){.ed{grid-template-columns:1fr}.paper{position:static}}
+@media print{body *{visibility:hidden}.paper,.paper *{visibility:visible}.paper{position:absolute;left:0;top:0;width:100%;border:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>Documents</h1><p>Every client’s agreement and invoices. Clients see what you send on the Documents page of their dashboard.</p></div></div>
+  <section class="box"><h2>Agreements</h2><div id="ags"><p class="note">Loading…</p></div></section>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 12px"><h2 style="font-size:26px">Invoices</h2><button class="btn hot" id="new">+ New invoice</button></div>
+  <p class="note" style="margin:-4px 0 12px;max-width:720px">Make invoices from your services, send them and mark them paid. Payment goes through a link from your own Stripe, PayPal or Square account; money never passes through the Studio.</p>
+  <section class="box" id="listBox"><div class="tools"><select id="fc" aria-label="Client"><option value="">All clients</option></select><select id="fs" aria-label="Status"><option value="">Any status</option><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option><option value="void">Void</option></select><span class="note" id="sum"></span></div><div id="list"><p class="note">Loading…</p></div></section>
+  <section class="box" id="edBox" hidden></section>
+  <section class="box"><h2>Your details on invoices</h2><div class="f" id="me"></div><div class="acts"><button class="btn sm" id="meSave">Save</button><span class="note" id="meMsg" aria-live="polite"></span></div></section>
+</div>
+<script>
+const API = "../calendar/api/";
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const put = async (p, d) => { const r = await fetch(API + "docs/" + p, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t save"); };
+const money = (n, c) => { try { return new Intl.NumberFormat("en-US", { style: "currency", currency: c || "USD" }).format(n || 0); } catch (e) { return (+n || 0).toFixed(2); } };
+const tot = (v) => { const sub = (v.items || []).reduce((a, i) => a + (+i.qty || 0) * (+i.price || 0), 0), tax = sub * (+v.tax || 0) / 100; return { sub, tax, total: sub + tax }; };
+const fmtD = (s) => s ? new Date(s + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+const today = () => new Date().toISOString().slice(0, 10), addDays = (d, n) => new Date(new Date(d + "T12:00").getTime() + n * 864e5).toISOString().slice(0, 10);
+let D = {}, cur = null, curId = null;
+const of = (c) => Object.entries(D).filter(([p, v]) => v && p.startsWith(c + "/")).map(([p, v]) => ({ id: p.slice(c.length + 1), ...v }));
+const clients = () => of("clients").sort((a, b) => String(a.client).localeCompare(b.client));
+const studioId = () => (clients().find((c) => /crescent\s*butterfly/i.test(c.client || "")) || {}).id;
+const services = () => of("products").filter((p) => p.clientId === studioId() && p.status !== "archived");
+const mine = () => D["settings/invoice"] || { name: "Crescent Butterfly LLC", email: "crescentbutterfly23@gmail.com", phone: "", address: "", payLink: "", prefix: "CB-", next: 1, currency: "USD", terms: 15 };
+const statusOf = (v) => v.status === "sent" && v.due && v.due < today() ? "over" : v.status || "draft";
+const PL = { draft: "Draft", sent: "Sent", over: "Overdue", paid: "Paid", void: "Void" };
+
+function paintList() {
+  const fc = $("#fc").value, fs = $("#fs").value;
+  const all = of("invoices").filter((v) => (!fc || v.clientId === fc) && (!fs || v.status === fs)).sort((a, b) => String(b.issued).localeCompare(String(a.issued)) || String(b.number).localeCompare(String(a.number)));
+  const open = of("invoices").filter((v) => v.status === "sent"), owed = open.reduce((a, v) => a + tot(v).total, 0);
+  $("#sum").textContent = open.length ? `${open.length} unpaid · ${money(owed)}` : "";
+  $("#list").innerHTML = all.length ? `<table class="l"><thead><tr><th>Number</th><th>Client</th><th>Date</th><th>Due</th><th class="r">Total</th><th></th></tr></thead><tbody>${all.map((v) => `<tr class="o" data-id="${esc(v.id)}" tabindex="0"><td><b>${esc(v.number)}</b></td><td>${esc((D["clients/" + v.clientId] || {}).client || "")}</td><td>${fmtD(v.issued)}</td><td>${fmtD(v.due)}</td><td class="r">${money(tot(v).total, v.currency)}</td><td class="r"><span class="pill ${statusOf(v)}">${PL[statusOf(v)]}</span></td></tr>`).join("")}</tbody></table>`
+    : `<p class="note">No invoices yet.</p>`;
+  $$("tr.o").forEach((r) => { r.onclick = () => edit(r.dataset.id); r.onkeydown = (e) => { if (e.key === "Enter") edit(r.dataset.id); }; });
+}
+
+function billTo(cid) { const c = D["clients/" + cid] || {}, co = D["company/" + cid] || {}; return [c.client, co.address, co.email || ((D["cinfo/" + cid] || {}).contact || {}).email].filter(Boolean).join("\n"); }
+function edit(id) {
+  const m = mine();
+  if (id) { curId = id; cur = JSON.parse(JSON.stringify(D["invoices/" + id])); }
+  else { curId = "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); const cid = $("#fc").value || ""; cur = { clientId: cid, number: (m.prefix || "CB-") + String(m.next || 1).padStart(4, "0"), issued: today(), due: addDays(today(), +m.terms || 15), currency: m.currency || "USD", items: [{ desc: "", qty: 1, price: 0 }], tax: 0, notes: "", payLink: m.payLink || "", status: "draft", billTo: cid ? billTo(cid) : "" }; }
+  const locked = cur.status === "paid" || cur.status === "void";
+  const B = $("#edBox"); B.hidden = false;
+  B.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><h2>${id ? "Invoice " + esc(cur.number) : "New invoice"} <span class="pill ${statusOf(cur)}">${PL[statusOf(cur)]}</span></h2><button class="btn sm" id="close">Close</button></div>
+  <div class="ed"><div>
+    <div class="f"><label class="w">Client<select id="e-c"${locked ? " disabled" : ""}><option value="">Pick a client</option>${clients().map((c) => `<option value="${esc(c.id)}"${c.id === cur.clientId ? " selected" : ""}>${esc(c.client)}</option>`).join("")}</select></label>
+      <label>Number<input id="e-n" value="${esc(cur.number)}"></label><label>Date<input id="e-i" type="date" value="${esc(cur.issued)}"></label><label>Due<input id="e-d" type="date" value="${esc(cur.due)}"></label>
+      <label>Currency<select id="e-cur">${["USD", "EUR", "MXN", "CAD", "GBP"].map((c) => `<option${c === cur.currency ? " selected" : ""}>${c}</option>`).join("")}</select></label><label>Tax %<input id="e-t" type="number" min="0" step="0.01" value="${esc(cur.tax)}"></label>
+      <label class="w">Bill to<textarea id="e-b" rows="3">${esc(cur.billTo)}</textarea></label></div>
+    <h3 style="font:700 15px Inter,system-ui,sans-serif;margin:16px 0 8px;text-transform:none;letter-spacing:0">Items</h3>
+    <div class="it" style="font-size:12px;color:var(--ink-2)"><span>Description</span><span>Qty</span><span>Price</span><span></span></div><div id="items"></div>
+    <div class="acts" style="margin-top:6px"><button class="btn sm" id="addI">+ Line</button>${services().length ? `<select id="addS" aria-label="Add one of your services" style="font:14px Inter,system-ui,sans-serif;padding:8px;border:1.5px solid #d8cfc4;border-radius:10px"><option value="">+ From your services…</option>${services().map((s) => `<option value="${esc(s.id)}">${esc(s.name)}${s.price ? " · " + esc(s.price) : ""}</option>`).join("")}</select>` : `<span class="note">Add your services to the Crescent Butterfly client to pick them here.</span>`}</div>
+    <div class="f" style="margin-top:14px"><label class="w">Payment link (from your Stripe, PayPal or Square account)<input id="e-p" type="url" placeholder="https://buy.stripe.com/…" value="${esc(cur.payLink)}"></label><label class="w">Notes<textarea id="e-o" rows="3" placeholder="e.g. Thank you! Payment by link or Zelle.">${esc(cur.notes)}</textarea></label></div>
+    <div class="acts">${cur.status === "draft" ? `<button class="btn" id="saveD">Save draft</button><button class="btn hot" id="send">Send to client</button>` : ""}${cur.status === "sent" ? `<button class="btn" id="saveD">Save changes</button><button class="btn hot" id="paid">Mark paid</button><button class="btn" id="unsend">Back to draft</button>` : ""}${cur.status === "paid" ? `<button class="btn" id="unpaid">Mark unpaid</button>` : ""}${cur.status !== "void" && id ? `<button class="btn" id="void">Void</button>` : ""}<button class="btn" id="prt">Print or PDF</button><span class="note" id="eMsg" aria-live="polite"></span></div>
+  </div><div class="paper" id="paper"></div></div>`;
+  const items = () => { $("#items").innerHTML = cur.items.map((i, n) => `<div class="it"><input data-n="${n}" data-f="desc" value="${esc(i.desc)}" placeholder="What it’s for" aria-label="Description"><input data-n="${n}" data-f="qty" type="number" min="0" step="any" value="${esc(i.qty)}" aria-label="Quantity"><input data-n="${n}" data-f="price" type="number" min="0" step="0.01" value="${esc(i.price)}" aria-label="Price"><button data-x="${n}" aria-label="Remove line">×</button></div>`).join("");
+    $$("#items [data-f]").forEach((x) => x.oninput = () => { cur.items[+x.dataset.n][x.dataset.f] = x.dataset.f === "desc" ? x.value : x.value; paper(); });
+    $$("#items [data-x]").forEach((x) => x.onclick = () => { cur.items.splice(+x.dataset.x, 1); items(); paper(); }); };
+  const read = () => { cur.clientId = $("#e-c").value; cur.number = $("#e-n").value.trim(); cur.issued = $("#e-i").value; cur.due = $("#e-d").value; cur.currency = $("#e-cur").value; cur.tax = +$("#e-t").value || 0; cur.billTo = $("#e-b").value; cur.payLink = $("#e-p").value.trim(); cur.notes = $("#e-o").value; cur.items = cur.items.map((i) => ({ desc: i.desc, qty: +i.qty || 0, price: +i.price || 0 })).filter((i, n, a) => i.desc || i.price || a.length === 1); };
+  const paper = () => { const t = tot({ ...cur, tax: +$("#e-t").value || 0, items: cur.items }), c = $("#e-cur").value;
+    $("#paper").innerHTML = `<div class="top2"><div><h3>Invoice ${esc($("#e-n").value)}</h3><div style="color:#555">Date: ${fmtD($("#e-i").value)}${$("#e-d").value ? " · Due: " + fmtD($("#e-d").value) : ""}</div></div><div style="text-align:right"><b>${esc(m.name)}</b>${m.email ? "<br>" + esc(m.email) : ""}${m.phone ? "<br>" + esc(m.phone) : ""}${m.address ? "<br>" + esc(m.address).replace(/\n/g, "<br>") : ""}</div></div>
+    <div><b>Bill to</b><br>${esc($("#e-b").value).replace(/\n/g, "<br>") || '<span style="color:#999">Pick a client</span>'}</div>
+    <table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Total</th></tr></thead><tbody>${cur.items.map((i) => `<tr><td>${esc(i.desc)}</td><td class="r">${esc(i.qty)}</td><td class="r">${money(i.price, c)}</td><td class="r">${money((+i.qty || 0) * (+i.price || 0), c)}</td></tr>`).join("")}
+    <tr><td colspan="3" class="r">Subtotal</td><td class="r">${money(t.sub, c)}</td></tr>${+$("#e-t").value ? `<tr><td colspan="3" class="r">Tax (${esc($("#e-t").value)}%)</td><td class="r">${money(t.tax, c)}</td></tr>` : ""}<tr class="tot"><td colspan="3" class="r">Total</td><td class="r">${money(t.total, c)}</td></tr></tbody></table>
+    ${$("#e-o").value ? `<p style="white-space:pre-wrap">${esc($("#e-o").value)}</p>` : ""}${$("#e-p").value ? `<p><b>Pay online:</b> ${esc($("#e-p").value)}</p>` : ""}`; };
+  items(); paper();
+  $$("#edBox input,#edBox select,#edBox textarea").forEach((x) => { if (!x.closest("#items")) x.addEventListener("input", paper); });
+  $("#e-c").onchange = () => { $("#e-b").value = billTo($("#e-c").value); paper(); };
+  $("#addI").onclick = () => { cur.items.push({ desc: "", qty: 1, price: 0 }); items(); paper(); };
+  const as = $("#addS"); if (as) as.onchange = () => { const s = D["products/" + as.value]; if (s) { const pr = parseFloat(String(s.price || "").replace(/[^\d.]/g, "")) || 0; if (cur.items.length === 1 && !cur.items[0].desc && !+cur.items[0].price) cur.items = []; cur.items.push({ desc: s.name, qty: 1, price: pr }); items(); paper(); } as.value = ""; };
+  $("#close").onclick = () => { B.hidden = true; cur = null; };
+  $("#prt").onclick = () => print();
+  const msg = (t) => $("#eMsg").textContent = t;
+  const save = async (st) => { read(); if (!cur.clientId) { msg("Pick a client first."); return false; } if (!cur.items.some((i) => i.desc && i.price)) { msg("Add at least one item with a price."); return false; }
+    if (st) cur.status = st; const isNew = !D["invoices/" + curId]; cur.updated = new Date().toISOString();
+    try { await put("invoices/" + curId, cur); D["invoices/" + curId] = JSON.parse(JSON.stringify(cur));
+      if (isNew) { const mm = mine(), num = parseInt(String(cur.number).replace(/^\D+/, ""), 10); if (num >= (mm.next || 1)) { const n2 = { ...mm, next: num + 1 }; await put("settings/invoice", n2); D["settings/invoice"] = n2; } }
+      paintList(); return true; } catch (x) { msg(x.message); return false; } };
+  const b = (s, f) => { const e = $(s); if (e) e.onclick = f; };
+  b("#saveD", async () => { if (await save()) { msg("Saved"); edit(curId); } });
+  b("#send", async () => { if (!(await save("sent"))) return; cur.sentAt = new Date().toISOString(); await put("invoices/" + curId, cur); D["invoices/" + curId] = { ...cur };
+    const mid = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t = tot(cur);
+    await put("msgs/" + mid, { clientId: cur.clientId, from: "designer", channel: "web", at: new Date().toISOString(), form: "invoice", invoice: curId, text: `Factura ${cur.number} por ${money(t.total, cur.currency)}, vence el ${fmtD(cur.due)}. / Invoice ${cur.number} for ${money(t.total, cur.currency)}, due ${fmtD(cur.due)}.` });
+    edit(curId); msg("Sent — it’s on their Documents page and in their messages"); });
+  b("#paid", async () => { cur.paidAt = today(); if (await save("paid")) edit(curId); });
+  b("#unpaid", async () => { delete cur.paidAt; cur.status = "sent"; await put("invoices/" + curId, cur); D["invoices/" + curId] = { ...cur }; paintList(); edit(curId); });
+  b("#unsend", async () => { if (await save("draft")) edit(curId); });
+  b("#void", async () => { if (!(await cbConfirm("Void this invoice? The client will see it as void."))) return; cur.status = "void"; await put("invoices/" + curId, cur); D["invoices/" + curId] = { ...cur }; paintList(); edit(curId); });
+  B.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function paintAgs() {
+  const st = (k) => !k || !k.status || k.status === "draft" ? ["Not sent", ""] : k.status === "sent" ? ["Waiting for signature", "sent"] : ["Signed", "paid"];
+  $("#ags").innerHTML = `<table class="l"><thead><tr><th>Client</th><th>Agreement</th><th>Details</th><th></th></tr></thead><tbody>${clients().map((c) => { const k = D["contracts/" + c.id], [l, cls] = st(k);
+    return `<tr><td><b>${esc(c.client)}</b></td><td><span class="pill ${cls}">${l}</span></td><td class="note">${k && k.signed ? "by " + esc(k.signed.name) + " · " + esc(new Date(k.signed.at).toLocaleDateString()) : k && k.sentAt ? "sent " + esc(new Date(k.sentAt).toLocaleDateString()) : ""}</td>
+      <td class="r"><a class="btn sm" href="clients.html?c=${encodeURIComponent(c.id)}#agbox">${!k || k.status === "draft" || !k.status ? "Prepare" : "Open"}</a>${k && k.status === "signed" ? ` <a class="btn sm" href="../calendar/documents.html?client=${encodeURIComponent(c.id)}#ag" target="_blank" rel="noopener">Signed copy</a>` : ""}</td></tr>`; }).join("")}</tbody></table>`; }
+function paintMe() { const m = mine();
+  $("#me").innerHTML = [["name", "Business name"], ["email", "Email"], ["phone", "Phone"], ["payLink", "Default payment link"], ["prefix", "Number prefix"], ["next", "Next number"], ["terms", "Days to pay"]].map(([k, l]) => `<label>${l}<input data-m="${k}" value="${esc(m[k] ?? "")}"${k === "next" || k === "terms" ? ' type="number" min="1"' : ""}></label>`).join("") + `<label class="w">Address<textarea data-m="address" rows="2">${esc(m.address || "")}</textarea></label>`; }
+$("#meSave").onclick = async () => { const m = { ...mine() }; $$("[data-m]").forEach((x) => m[x.dataset.m] = x.type === "number" ? +x.value || 1 : x.value.trim()); try { await put("settings/invoice", m); D["settings/invoice"] = m; $("#meMsg").textContent = "Saved"; } catch (x) { $("#meMsg").textContent = x.message; } };
+$("#new").onclick = () => edit(null);
+$("#fc").onchange = paintList; $("#fs").onchange = paintList;
+(async () => {
+  const d = await (await fetch(API + "docs?since=0")).json(); for (const r of d.docs) if (r.data) D[r.path] = r.data;
+  $("#fc").innerHTML += clients().map((c) => `<option value="${esc(c.id)}">${esc(c.client)}</option>`).join("");
+  paintList(); paintMe(); paintAgs();
+  const q = new URLSearchParams(location.search); if (q.get("client")) { $("#fc").value = q.get("client"); paintList(); } if (q.get("new")) edit(null);
+})();
+</script>
+</body>
+</html>

@@ -288,7 +288,7 @@ function renderDetail() {
   // ---- wiring
   const D = info[cur] = i;
   const ed = $("#editBtn"); if (ed) ed.onclick = () => { editing = true; renderDetail(); };
-  $("#done").onclick = () => { if (dirty && !confirm("Leave without saving?")) return; if (dirty) { dirty = false; load().then(() => { editing = false; renderDetail(); }); return; } editing = false; renderDetail(); };
+  $("#done").onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return; if (dirty) { dirty = false; load().then(() => { editing = false; renderDetail(); }); return; } editing = false; renderDetail(); };
   paintDrive();
   const mark = () => { dirty = true; $("#st").textContent = "Unsaved changes"; $("#st").className = "status"; };
   d.querySelectorAll("[data-tpl],#f-self").forEach((el) => el.addEventListener("change", mark));
@@ -373,7 +373,7 @@ function renderDetail() {
         dl.querySelector("[data-rs]").onclick = () => { dl.querySelector("#ag-t").value = CB_CONTRACT_DEFAULT[lang]; };
         dl.querySelector("[data-sv]").onclick = async () => { tpl[lang] = dl.querySelector("#ag-t").value; tpl.law = dl.querySelector("#ag-law").value.trim() || tpl.law; await api("docs/settings/contract", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ en: tpl.en, es: tpl.es, law: tpl.law, updated: new Date().toISOString() }) }); dl.close(); dl.remove(); }; };
     };
-    paint();
+    paint(); if (location.hash === "#agbox") ag.closest(".cgrp").scrollIntoView({ block: "start" });
   })().catch(() => {});
   // ask the client to fill in a list from their hub: a message with a button to the right page
   const askBtn = (form, text) => async (a) => { a.disabled = true; a.textContent = "Sending…";
@@ -422,9 +422,9 @@ async function paintDrive() {
   el.innerHTML = s.connected ? `<p class="note">✓ Their uploads and finished posts are backed up to your Google Drive${s.email ? ` (${esc(s.email)})` : ""} in <b>Crescent Butterfly / Clients / ${esc(name(cur))}</b>. <button class="btn sm" id="dDisc">Disconnect Drive</button></p>`
     : s.available ? `<p class="note">Back up what clients upload to your Google Drive. <a class="btn sm" href="../calendar/api/drive/start">Connect Google Drive</a></p>`
     : `<p class="note">Google Drive backup turns on once GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are added in Cloudflare.</p>`;
-  const b = $("#dDisc"); if (b) b.onclick = async () => { if (confirm("Stop backing up to Google Drive? Files already there stay.")) { await api("drive", { method: "DELETE" }); paintDrive(); } };
+  const b = $("#dDisc"); if (b) b.onclick = async () => { if ((await cbConfirm("Stop backing up to Google Drive? Files already there stay."))) { await api("drive", { method: "DELETE" }); paintDrive(); } };
 }
-{ const m = new URLSearchParams(location.search).get("drive"); if (m) { setTimeout(() => alert(m === "connected" ? "Google Drive connected. Client uploads will be backed up there." : m === "cancelled" ? "Google Drive wasn’t connected." : "Google Drive: " + m.replace(/^error:/, "")), 300); history.replaceState(null, "", location.pathname + location.hash); } }
+{ const m = new URLSearchParams(location.search).get("drive"); if (m) { setTimeout(() => (cbAlert(m === "connected" ? "Google Drive connected. Client uploads will be backed up there." : m === "cancelled" ? "Google Drive wasn’t connected." : "Google Drive: " + m.replace(/^error:/, ""))), 300); history.replaceState(null, "", location.pathname + location.hash); } }
 async function save() {
   grab();
   const st = $("#st"); st.textContent = "Saving…"; st.className = "status";
@@ -435,15 +435,15 @@ async function save() {
     dirty = false; st.textContent = "Saved ✓"; renderList(); editing = false; renderDetail();
   } catch (x) { st.textContent = "Couldn’t save: " + x.message; st.className = "status err"; }
 }
-$("#list").addEventListener("click", (e) => {
+$("#list").addEventListener("click", async (e) => {
   const b = e.target.closest(".ci"); if (!b) return;
-  if (dirty && !confirm("You have unsaved changes. Leave without saving?")) return;
+  if (dirty && !(await cbConfirm("You have unsaved changes. Leave without saving?"))) return;
   dirty = false; editing = false; cur = b.dataset.id; history.replaceState(null, "", "#" + cur); renderList(); renderDetail();
   if (innerWidth < 860) $("#detail").scrollIntoView({ behavior: "smooth" });
 });
 $("#q").oninput = (e) => { q = e.target.value.toLowerCase(); renderList(); };
-$("#new").onclick = () => {
-  if (dirty && !confirm("You have unsaved changes. Leave without saving?")) return;
+$("#new").onclick = async () => {
+  if (dirty && !(await cbConfirm("You have unsaved changes. Leave without saving?"))) return;
   cur = uid(); clients[cur] = { client: "", handles: {}, pillars: [], profiles: {} }; info[cur] = blank(); dirty = true; editing = true;
   renderList(); renderDetail(); $("#f-name").focus(); $("#st").textContent = "New client — add a name and tap Save.";
 };

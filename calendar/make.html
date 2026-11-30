@@ -134,7 +134,7 @@ async function submit(status,now){
   if((T.photo==='required'&&!photos.main)||(T.custom&&T.photoBoxes.some(b=>b.req&&!photos[b.id]))){say('Add a photo first.',1);return}
   const plats=[...document.querySelectorAll('.plats input:checked')].map(i=>i.value);if(!plats.length){say('Pick at least one place to post.',1);return}
   const when=$('#when').value;if(!when){say('Pick a date and time.',1);return}
-  if(now&&!confirm('Post this now? It goes live right away.'))return;
+  if(now&&!(await cbConfirm('Post this now? It goes live right away.')))return;
   document.querySelectorAll('.acts button').forEach(b=>b.disabled=true);say('Saving…');
   try{
     draw(1);const blob=await new Promise(r=>$('#cv').toBlob(r,'image/jpeg',.92));

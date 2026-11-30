@@ -413,7 +413,7 @@ async function stashImage(file, hint) {
   a.download = name;
   a.click();
   URL.revokeObjectURL(a.href);
-  alert(`Not connected to GitHub, so "${name}" went to your Downloads.\n\nMove it to:\n  site/${path}\n\nThen commit it. (Connect GitHub to skip this step.)`);
+  (await cbAlert(`Not connected to GitHub, so "${name}" went to your Downloads.\n\nMove it to:\n  site/${path}\n\nThen commit it. (Connect GitHub to skip this step.)`));
   return path;
 }
 
@@ -427,7 +427,7 @@ async function blockImage(bi, file) {
     touch(); render();
   } catch (err) {
     if (zone) zone.textContent = old;
-    alert("Upload failed:\n\n" + err.message);
+    (await cbAlert("Upload failed:\n\n" + err.message));
   }
 }
 
@@ -485,7 +485,7 @@ async function setCover(file) {
     drop.textContent = label;
   } catch (err) {
     drop.textContent = label;
-    alert("Upload failed:\n\n" + err.message);
+    (await cbAlert("Upload failed:\n\n" + err.message));
   }
 }
 
@@ -522,7 +522,7 @@ $("star").addEventListener("click", () => { p.featured = !p.featured; touch(); r
 $("download").addEventListener("click", () => { deskSave(projects); deskDownload(projects); });
 
 $("save").addEventListener("click", async () => {
-  if (!ghConnected()) return alert("Connect GitHub first (the bar under the toolbar), then Save publishes straight to the site.");
+  if (!ghConnected()) return (await cbAlert("Connect GitHub first (the bar under the toolbar), then Save publishes straight to the site."));
   const btn = $("save");
   const orig = btn.textContent;
   btn.disabled = true; btn.textContent = "Saving…";
@@ -534,7 +534,7 @@ $("save").addEventListener("click", async () => {
     btn.textContent = "Saved ✓";
     setTimeout(() => (btn.textContent = orig), 1800);
   } catch (e) {
-    alert("Couldn't save:\n\n" + e.message);
+    (await cbAlert("Couldn't save:\n\n" + e.message));
     btn.textContent = orig;
   } finally {
     btn.disabled = false;

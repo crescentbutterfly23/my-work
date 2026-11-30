@@ -1,3 +1,5 @@
+/* in-app dialogs (prompt / confirm / alert replacements) */
+if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { const s = document.createElement('script'); s.src = '/js/cb-dialog.js?v=2'; document.head.append(s); }
 /* Client hub look: neutral greys plus ONE accent from the client's own brand.
    No studio branding — the header shows the client's logo. */
 (function () {
@@ -46,8 +48,8 @@
     const s = document.createElement('style'); s.textContent = css; document.head.append(s);
     const b = document.createElement('button'); b.className = 'cbfb-b'; b.type = 'button';
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v3M12 13.5v.01"/></svg>' + esc(L.btn);
-    const nav = document.querySelector('header nav'), out = nav && nav.querySelector('a[href*="logout"]');
-    if (out) { b.className = 'cbfb-n'; nav.insertBefore(b, out); } else document.body.append(b);
+    const out = document.querySelector('header nav a[href*="logout"]');
+    if (out) { b.className = 'cbfb-n'; b.setAttribute('role', 'menuitem'); out.parentNode.insertBefore(b, out); } else document.body.append(b);
     const d = document.createElement('dialog'); d.className = 'cbfb-d';
     d.innerHTML = `<form method="dialog"><h2>${esc(L.title)}</h2><p>${esc(L.sub)}</p><div class="cbfb-t" role="radiogroup">${[['bug', L.bug], ['idea', L.idea], ['other', L.other]].map(([v, t], i) => `<label><input type="radio" name="ty" value="${v}"${i ? '' : ' checked'}> ${esc(t)}</label>`).join('')}</div>
       <textarea name="tx" required maxlength="4000" placeholder="${esc(L.ph)}" aria-label="${esc(L.title)}"></textarea><label class="f">${esc(L.shot)}<br><input type="file" name="sh" accept="image/*"></label>
@@ -68,4 +70,76 @@
       btn.disabled = false; };
   }
   if (!/\/desk\//.test(location.pathname)) document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();
+})();
+
+/* TEST AS CLIENT bar (owner only, temporary): start from a client's dashboard preview, stop any time; ends by itself after an hour. */
+(function () {
+  if (/\/desk\//.test(location.pathname)) return;
+  const go = async () => {
+    let me; try { me = await (await fetch('/calendar/api/me')).json(); } catch (e) { return; }
+    const cid = new URLSearchParams(location.search).get('client');
+    const bar = document.createElement('div'); bar.setAttribute('role', 'status');
+    bar.style.cssText = 'position:sticky;top:0;z-index:70;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 14px;font:600 14px Inter,system-ui,sans-serif;background:#ba132f;color:#fff';
+    const btn = (t) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = 'font:700 13px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:999px;border:0;background:#fff;color:#ba132f;cursor:pointer'; return b; };
+    if (me.testing) {
+      bar.append('Testing as the client — everything you send, sign or save here is done as them (recorded with your email). Ends on its own within an hour.');
+      const b = btn('Stop testing'); b.onclick = async () => { await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.href = location.pathname + '?client=' + encodeURIComponent(me.clientId) + location.hash; }; bar.append(b);
+      document.body.prepend(bar);
+    } else if (me.designer && me.owner && cid) {
+      bar.style.background = '#14100f';
+      bar.append('You’re previewing as the designer.');
+      const b = btn('Test as this client'); b.style.color = '#14100f'; b.onclick = async () => { const r = await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: cid }) }); if (r.ok) location.href = location.pathname + location.hash; }; bar.append(b);
+      document.body.prepend(bar);
+    }
+  };
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();
+})();
+
+/* Header: nine links joined into Dashboard · Posts ▾ · Brand guide · Business ▾ · Messages · More ▾.
+   The page's own links are moved (not copied), so each page still sets their addresses as before. */
+(function () {
+  const css = `header nav.cbn{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;margin-left:auto}
+header nav.cbn>a,.cbn-dd>summary{font-weight:600;font-size:14px;padding:7px 12px;border-radius:999px;text-decoration:none;color:inherit;cursor:pointer;list-style:none;display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+.cbn-dd>summary::-webkit-details-marker{display:none}.cbn-dd{position:relative}.cbn-dd>summary svg{width:12px;height:12px;transition:transform .15s}.cbn-dd[open]>summary svg{transform:rotate(180deg)}
+header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}header nav.cbn>a[aria-current],.cbn-dd.cur>summary{background:var(--rose2,#efefef);box-shadow:inset 0 -2px 0 var(--accent,#161616)}
+.cbn-m{position:absolute;right:0;top:calc(100% + 6px);z-index:80;min-width:210px;display:grid;padding:6px;border-radius:14px;background:var(--bg,#fff);border:1px solid var(--line,#e6e6e4);box-shadow:0 14px 40px rgba(0,0,0,.16)}
+.cbn-dd:not(.r) .cbn-m{left:0;right:auto}.cbn-m a,.cbn-m button{all:unset;cursor:pointer;display:block;padding:9px 12px;border-radius:9px;font:600 14px Inter,system-ui,sans-serif;color:var(--ink,#161616)}.cbn-m a:hover,.cbn-m button:hover,.cbn-m a:focus-visible,.cbn-m button:focus-visible{background:var(--panel,#f6f6f5)}.cbn-m a[aria-current]{background:var(--rose2,#efefef)}
+.cbn-m .cbfb-n{display:block;padding:9px 12px;border-radius:9px}
+.cbn-sub{display:flex;gap:6px;flex-wrap:wrap;max-width:1080px;margin:14px auto 0;padding:0 clamp(16px,4vw,40px);width:100%;box-sizing:border-box}.cbn-sub a{font:600 14px Inter,system-ui,sans-serif;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line,#e6e6e4);text-decoration:none;color:inherit}.cbn-sub a[aria-current]{background:var(--ink,#161616);color:var(--bg,#fff);border-color:var(--ink,#161616)}
+.cbn .s{display:none}
+@media(max-width:600px){header:has(nav.cbn){flex-wrap:wrap;row-gap:6px}header nav.cbn{margin-left:0;width:100%;justify-content:space-between;gap:0}header nav.cbn>a,.cbn-dd>summary{padding:6px 7px;font-size:13.5px}.cbn .l{display:none}.cbn .s{display:inline}.cbn-dd>summary svg.ch{display:none}header:has(nav.cbn){padding-inline:10px}}
+.cbn-m .cbfb-n{display:flex!important;gap:8px;align-items:center}`;
+  const CHEV = '<svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const file = (a) => { const h = a.getAttribute('href') || ''; if (/logout/.test(h)) return 'logout'; const f = h.split('?')[0].split('#')[0].replace(/^.*\//, ''); return f === '' || f === '.' ? 'index' : f.replace('.html', ''); };
+  const here = (location.pathname.replace(/^.*\//, '').replace('.html', '') || 'index');
+  function build() {
+    const nav = document.querySelector('header nav'); if (!nav || nav.classList.contains('cbn')) return !!nav;
+    const fb = nav.querySelector('.cbfb-n'); const A = {}; nav.querySelectorAll(':scope > a').forEach(a => { A[file(a)] = a; a.removeAttribute('aria-current'); });
+    if (!A.home || !A.messages) return true; // not a client hub header
+    const s = document.createElement('style'); s.textContent = css; document.head.append(s);
+    const dd = (label, keys, right) => { const d = document.createElement('details'); d.className = 'cbn-dd' + (right ? ' r' : '') + (keys.includes(here) ? ' cur' : '');
+      d.innerHTML = `<summary${right ? ' aria-label="More"' : ''}>${label}${CHEV}</summary><div class="cbn-m" role="menu"></div>`; const m = d.querySelector('.cbn-m');
+      keys.forEach(k => { const a = A[k]; if (!a) return; if (k === here) a.setAttribute('aria-current', 'page'); a.setAttribute('role', 'menuitem'); m.append(a); }); return d; };
+    const N = { index: 'Content calendar', make: 'Make a post', products: 'Products & services', events: 'Events', documents: 'Documents', logout: 'Sign out' };
+    for (const k in N) if (A[k]) A[k].textContent = N[k];
+    A.home.innerHTML = '<span class="l">Dashboard</span><span class="s">Home</span>'; if (A.brand) A.brand.innerHTML = '<span class="l">Brand guide</span><span class="s">Brand</span>';
+    nav.innerHTML = ''; nav.classList.add('cbn');
+    nav.append(A.home); if (here === 'home') A.home.setAttribute('aria-current', 'page');
+    nav.append(dd('Posts', ['index', 'make']));
+    if (A.brand) { nav.append(A.brand); if (here === 'brand') A.brand.setAttribute('aria-current', 'page'); }
+    nav.append(dd('Business', ['products', 'events', 'documents']));
+    nav.append(A.messages); if (here === 'messages') A.messages.setAttribute('aria-current', 'page');
+    const more = dd('<span class="l">More</span><span class="s" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>', ['logout'], true); if (fb) more.querySelector('.cbn-m').prepend(fb); nav.append(more);
+    document.addEventListener('click', e => nav.querySelectorAll('details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+    nav.addEventListener('keydown', e => { if (e.key === 'Escape') nav.querySelectorAll('details[open]').forEach(d => { d.open = false; d.querySelector('summary').focus(); }); });
+    if (['products', 'events', 'documents'].includes(here)) { // the Business pages share one set of tabs
+      const sub = document.createElement('nav'); sub.className = 'cbn-sub'; sub.setAttribute('aria-label', 'Business');
+      ['products', 'events', 'documents'].forEach(k => { const t = document.createElement('a'); t.textContent = N[k]; t.href = A[k].getAttribute('href'); if (k === here) t.setAttribute('aria-current', 'page');
+        t.addEventListener('click', e => { e.preventDefault(); location.href = A[k].href; }); sub.append(t); });
+      const pv = document.querySelector('.preview'), mainEl = document.querySelector('main'); (mainEl || pv).before(sub);
+    }
+    return true;
+  }
+  const tick = () => { if (!build()) setTimeout(tick, 60); }; let tries = 0; const go = () => { if (build() || ++tries > 50) return; setTimeout(go, 60); };
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();
 })();

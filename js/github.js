@@ -195,7 +195,7 @@ function ghMountConnect(mountId) {
       ghSetToken(val);
       const res = await ghCheck();
       if (res.ok) { paint(); document.dispatchEvent(new Event("gh-change")); }
-      else { ghClearToken(); btn.disabled = false; btn.textContent = "Connect"; alert("Couldn't connect: " + res.reason); }
+      else { ghClearToken(); btn.disabled = false; btn.textContent = "Connect"; (await cbAlert("Couldn't connect: " + res.reason)); }
     }
   });
 

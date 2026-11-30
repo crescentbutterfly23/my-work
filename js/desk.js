@@ -27,17 +27,17 @@ async function deskLoad() {
   return d.map(withBlocks);
 }
 
-function deskSave(projects) {
+async function deskSave(projects) {
   try {
     localStorage.setItem(DRAFT_KEY, JSON.stringify(projects));
     return true;
   } catch {
     // localStorage is ~5MB. Embedded data: URLs are what blow it.
-    alert(
+    (await cbAlert(
       "Couldn't save the draft — browser storage is full.\n\n" +
       "This usually means an image was embedded rather than linked. " +
       "Download projects.json now so you don't lose the work."
-    );
+    ));
     return false;
   }
 }

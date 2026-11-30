@@ -485,7 +485,7 @@ $("rows").addEventListener("click", async (e) => {
   if (act === "up" && i > 0) [projects[i - 1], projects[i]] = [projects[i], projects[i - 1]];
   if (act === "down" && i < projects.length - 1) [projects[i + 1], projects[i]] = [projects[i], projects[i + 1]];
   if (act === "del") {
-    if (!confirm(`Delete "${p.title}"? This only changes the file you export.`)) return;
+    if (!(await cbConfirm(`Delete "${p.title}"? This only changes the file you export.`))) return;
     projects.splice(i, 1);
   }
   touch(); render();
@@ -534,7 +534,7 @@ $("add").addEventListener("click", () => {
 });
 $("save").addEventListener("click", async () => {
   if (!ghConnected()) {
-    return alert("Connect GitHub first (the bar below the toolbar), then Save publishes straight to the site.");
+    return (await cbAlert("Connect GitHub first (the bar below the toolbar), then Save publishes straight to the site."));
   }
   const btn = $("save");
   const label = btn.textContent;
@@ -547,7 +547,7 @@ $("save").addEventListener("click", async () => {
     btn.textContent = "Saved ✓";
     setTimeout(() => (btn.textContent = label), 1800);
   } catch (e) {
-    alert("Couldn't save:\n\n" + e.message);
+    (await cbAlert("Couldn't save:\n\n" + e.message));
     btn.textContent = label;
   } finally {
     btn.disabled = false;
@@ -560,8 +560,8 @@ $("copy").addEventListener("click", async () => {
   setTimeout(() => ($("copy").textContent = "Copy JSON"), 1400);
 });
 $("discard").addEventListener("click", async () => {
-  if (!deskHasDraft()) return alert("There's no draft — you're looking at the published file.");
-  if (!confirm("Throw away every unpublished edit and reload the committed file?")) return;
+  if (!deskHasDraft()) return (await cbAlert("There's no draft — you're looking at the published file."));
+  if (!(await cbConfirm("Throw away every unpublished edit and reload the committed file?"))) return;
   deskDiscard();
   location.reload();
 });
