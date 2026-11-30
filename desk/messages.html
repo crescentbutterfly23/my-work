@@ -100,6 +100,8 @@ function paintSide() {
   const cur = (k) => sel && JSON.stringify(sel) === JSON.stringify(k);
   const item = (k, inner) => `<button class="it" data-k='${esc(JSON.stringify(k))}' aria-current="${cur(k)}">${inner}</button>`;
   let h = "";
+  const beta = of("beta").filter((a) => a.status !== "archived").sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  if (beta.length) h += `<div class="sec"><span>Beta applications</span><span>${beta.filter((a) => a.status === "new").length || ""}</span></div>` + beta.map((a) => item({ k: "beta", id: a.id }, `<span class="lg">${esc((a.business || a.name || "?")[0])}</span><span class="tx"><b>${esc(a.business || a.name)}</b><span class="s">${esc(a.name)}${a.industry ? " · " + esc(a.industry) : ""}</span></span>${a.status === "new" ? '<span class="dot" aria-label="New"></span>' : a.status === "accepted" ? '<span class="pill dn">Accepted</span>' : a.status === "declined" ? '<span class="pill">Declined</span>' : ""}`)).join("");
   if (briefs.length) h += `<div class="sec"><span>New requests</span></div>` + briefs.map((b) => item({ k: "brief", id: b.id }, `<span class="lg">${esc((b.name || "?")[0])}</span><span class="tx"><b>${esc(b.name)}</b><span class="s">${esc(b.services || b.message || "Project brief")}</span></span>${b.seen ? "" : '<span class="dot" aria-label="New"></span>'}`)).join("");
   h += `<div class="sec"><span>Feedback &amp; bugs</span></div>` + item({ k: "feedback" }, `<span class="lg">!</span><span class="tx"><b>From clients</b><span class="s">${fb.length ? esc((fb[0].type === "bug" ? "Bug: " : fb[0].type === "idea" ? "Idea: " : "") + fb[0].text) : "Nothing yet"}</span></span>${fbNew ? `<span class="n">${fbNew}</span>` : ""}`);
   h += `<div class="sec"><span>Clients</span></div>`;
@@ -164,6 +166,16 @@ function go(k) {
       <p class="empty" style="padding-top:12px">Sent from the project form on your website. When they become a client, add them on the Clients page and continue the conversation there.</p>`;
     if (!b.seen) put("briefs/" + k.id, { ...b, seen: true }).then(() => { D["briefs/" + k.id] = { ...b, seen: true }; paintSide(); }).catch(() => {});
     $("#bArc").onclick = async () => { await put("briefs/" + k.id, { ...D["briefs/" + k.id], seen: true, archived: true }); D["briefs/" + k.id].archived = true; sel = null; $("#who").textContent = "Pick a conversation"; acts.innerHTML = ""; body.innerHTML = ""; paintSide(); };
+  }
+  if (k.k === "beta") {
+    const a = D["beta/" + k.id]; if (!a) return;
+    $("#who").innerHTML = `${esc(a.business || a.name)}<small>Beta application · ${esc(when(a.at))}</small>`;
+    const subj = encodeURIComponent("Your Crescent Butterfly Studio beta application");
+    acts.innerHTML = `<a class="btn sm hot" href="mailto:${esc(a.email)}?subject=${subj}">Reply by email</a><span class="seg" role="group" aria-label="Decision">${[["new", "New"], ["accepted", "Accept"], ["declined", "Decline"]].map(([v, l]) => `<button data-bs="${v}" aria-pressed="${(a.status || "new") === v}">${l}</button>`).join("")}</span><button class="btn sm" id="bArc">Archive</button>`;
+    body.innerHTML = `<div class="card"><dl class="kv"><dt>Name</dt><dd>${esc(a.name)}</dd><dt>Email</dt><dd><a href="mailto:${esc(a.email)}">${esc(a.email)}</a></dd><dt>Business</dt><dd>${esc(a.business)}</dd>${a.industry ? `<dt>Industry</dt><dd>${esc(a.industry)}</dd>` : ""}${a.link ? `<dt>Online</dt><dd>${/^https?:\/\//.test(a.link) ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.link)}</a>` : esc(a.link)}</dd>` : ""}${(a.needs || []).length ? `<dt>Wants help with</dt><dd>${esc(a.needs.join(", "))}</dd>` : ""}${a.goal ? `<dt>Goal</dt><dd>${esc(a.goal)}</dd>` : ""}</dl></div>
+      <p class="empty" style="padding-top:12px">From the beta form on your Studio page. Accepting doesn’t send anything by itself: reply by email, then add them on the Clients page with their sign-in email.</p>`;
+    acts.querySelectorAll("[data-bs]").forEach((b) => b.onclick = async () => { const n = { ...D["beta/" + k.id], status: b.dataset.bs }; await put("beta/" + k.id, n); D["beta/" + k.id] = n; go(k); });
+    $("#bArc").onclick = async () => { await put("beta/" + k.id, { ...D["beta/" + k.id], status: "archived" }); D["beta/" + k.id].status = "archived"; sel = null; $("#who").textContent = "Pick a conversation"; acts.innerHTML = ""; body.innerHTML = ""; paintSide(); };
   }
   if (k.k === "feedback") {
     $("#who").innerHTML = `Feedback &amp; bugs<small>Sent by clients from the Feedback button in their dashboard</small>`;

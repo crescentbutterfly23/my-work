@@ -20,6 +20,7 @@
   <nav>
     <a href="work.html">Work</a>
     <a href="services.html">Services</a>
+    <a href="studio.html">Studio</a>
     <a class="nav-cta" href="start.html">Start a project</a>
   </nav>
 </header>
@@ -68,6 +69,7 @@
     document.getElementById("pTitle").textContent = "Project not found";
     return;
   }
+  if (p.page && !params.has("preview")) { location.replace(p.page); return; } // designed in the web builder
   document.title = `${p.title} · Crescent Butterfly`;
 
   // per-project design system: the story dresses in the project's brand
