@@ -93,7 +93,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 
@@ -983,6 +983,23 @@ export default {
         if (ctx) ctx.waitUntil(p); else await p;
         return json({ ok: true });
       }
+      if (path === '/api/figma' && req.method === 'GET') { // Figma frames → images in the studio's media (needs FIGMA_TOKEN)
+        if (!me.designer) return err(403, 'Designer only');
+        if (!env.FIGMA_TOKEN) return err(503, 'Figma isn’t connected yet: add FIGMA_TOKEN in Cloudflare (see the Trello card).');
+        const m = String(url.searchParams.get('url') || '').match(/figma\.com\/(?:design|file|proto)\/([\w-]+)/); if (!m) return err(400, 'That isn’t a Figma file link.');
+        const key = m[1], nid = (new URL(url.searchParams.get('url')).searchParams.get('node-id') || '').replace(/-/g, ':');
+        const F = async (p) => { const r = await fetch('https://api.figma.com/v1' + p, { headers: { 'X-Figma-Token': env.FIGMA_TOKEN } }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.err || d.message || 'Figma said no (' + r.status + ')'); return d; };
+        try {
+          const FR = ['FRAME', 'COMPONENT', 'INSTANCE', 'COMPONENT_SET'];
+          let nodes = [];
+          if (nid) { const d = await F(`/files/${key}/nodes?ids=${encodeURIComponent(nid)}&depth=2`), n = (d.nodes[nid] || {}).document; if (!n) throw new Error('That frame wasn’t found.'); nodes = FR.includes(n.type) ? [n] : (n.children || []).filter((c) => FR.includes(c.type)); }
+          else { const d = await F(`/files/${key}?depth=2`); nodes = ((d.document.children || [])[0] || {}).children?.filter((c) => FR.includes(c.type)) || []; }
+          nodes = nodes.slice(0, 20); if (!nodes.length) return json({ frames: [] });
+          const im = await F(`/images/${key}?ids=${encodeURIComponent(nodes.map((n) => n.id).join(','))}&format=png&scale=2`), out = [];
+          for (const n of nodes) { const src = im.images[n.id]; if (!src) continue; const r = await fetch(src); if (!r.ok) continue; const buf = await r.arrayBuffer(); if (buf.byteLength > MAX_UPLOAD) continue;
+            const k = hex(crypto.getRandomValues(new Uint8Array(16))) + '.png'; await putMedia(env, k, 'image/png', buf); out.push({ name: n.name, url: '/calendar/m/' + k }); }
+          return json({ frames: out });
+        } catch (e) { return err(502, e.message); } }
       if (path === '/api/upload' && req.method === 'POST') {
         if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
         const type = req.headers.get('content-type') || 'application/octet-stream';
