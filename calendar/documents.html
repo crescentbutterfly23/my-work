@@ -41,6 +41,7 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--accent)
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .doc{font:15px/1.65 Inter,system-ui,sans-serif;max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:16px 20px;background:var(--panel)}
 .doc h2{font-size:16px;margin:16px 0 4px}.doc ul{padding-left:20px}
+.sigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}.sig{display:grid;gap:3px}.sig span{font-size:12.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;font-weight:700}.sig .sn{font:italic 600 22px/1.2 Georgia,'Times New Roman',serif;border-bottom:1.5px solid var(--ink);padding-bottom:4px}.sig small{color:var(--mute);font-size:12.5px}.sig i{color:var(--mute);border-bottom:1.5px dashed var(--line);padding-bottom:6px}
 .agree{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin-top:12px}
 .inv{width:100%;border-collapse:collapse}.inv td,.inv th{text-align:left;padding:10px 8px;border-top:1px solid var(--line);font-size:14.5px}.inv th{font-size:12.5px;color:var(--mute);font-weight:600;border-top:0}.inv td.r,.inv th.r{text-align:right;font-variant-numeric:tabular-nums}
 .inv tr.open{cursor:pointer}.inv tr.open:hover td{background:var(--panel)}
@@ -97,11 +98,14 @@ function paintCompany() {
 function paintAgreement() {
   const k = docs["contracts/" + cid], el = $("#ag");
   if (!k || (k.status !== "sent" && k.status !== "signed")) { el.innerHTML = `<div class="ch"><h2>${tx("Acuerdo de servicios", "Service agreement")}</h2></div><p class="note">${tx("Cuando tu acuerdo esté listo aparecerá aquí para que lo leas y lo firmes.", "When your agreement is ready it will appear here for you to read and sign.")}</p>`; return; }
-  const body = `<div class="doc" id="agdoc">${cbContractHtml(k.text)}</div>`;
+  const S = k.studioSign, C = k.signed, dt = (s) => new Date(s).toLocaleString(ES ? "es" : "en", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const sig = `<div class="sigs"><div class="sig"><span>${tx("Por el estudio", "For the studio")}</span>${S ? `<b class="sn">${esc(S.name)}</b><small>${esc(S.org || "Crescent Butterfly LLC")} · ${esc(dt(S.at))}</small>` : `<i>${tx("Pendiente", "Not signed yet")}</i>`}</div>
+    <div class="sig"><span>${tx("Por el cliente", "For the client")}</span>${C ? `<b class="sn">${esc(C.name)}</b><small>${esc(C.email)} · ${esc(dt(C.at))}</small>` : `<i>${tx("Pendiente", "Not signed yet")}</i>`}</div></div>`;
+  const body = `<div class="doc" id="agdoc">${cbContractHtml(k.text)}${sig}</div>`;
   if (k.status === "signed") {
     el.innerHTML = `<div class="ch"><h2>${tx("Acuerdo de servicios", "Service agreement")}</h2><span class="pill ok">${tx("Firmado", "Signed")}</span></div>
-      <p class="note">${tx("Firmado por", "Signed by")} <b>${esc(k.signed.name)}</b> (${esc(k.signed.email)}) · ${esc(new Date(k.signed.at).toLocaleString(ES ? "es" : "en"))}</p>${body}
-      <div class="acts noprint"><button class="btn" id="agp">${tx("Imprimir o guardar PDF", "Print or save as PDF")}</button></div>`;
+      <p class="note">${tx("Firmado por ambas partes. Puedes guardarlo como PDF.", "Signed by both sides. You can save it as a PDF.")}</p>${body}
+      <div class="acts noprint"><button class="btn" id="agp">${tx("Descargar PDF", "Download PDF")}</button></div>`;
     $("#agp").onclick = () => printCard(el);
     return;
   }
@@ -139,7 +143,7 @@ function paintInvoices(openId) {
     : `<p class="note">${tx("Aún no tienes facturas.", "No invoices yet.")}</p>`);
   el.querySelectorAll("tr.open").forEach((r) => { r.onclick = () => paintInvoices(r.dataset.id); r.onkeydown = (e) => { if (e.key === "Enter") paintInvoices(r.dataset.id); }; });
 }
-function printCard(el) { el.classList.add("printing"); const done = () => { el.classList.remove("printing"); removeEventListener("afterprint", done); }; addEventListener("afterprint", done); print(); }
+function printCard(el) { const t0 = document.title, nm = ((docs["clients/" + cid] || {}).client || ""); document.title = (el.id === "ag" ? tx("Acuerdo de servicios", "Service agreement") : tx("Factura", "Invoice")) + (nm ? " - " + nm : ""); el.classList.add("printing"); const done = () => { el.classList.remove("printing"); document.title = t0; removeEventListener("afterprint", done); }; addEventListener("afterprint", done); print(); }
 
 async function load() {
   const d = await (await fetch("api/docs?since=0")).json(); docs = {};

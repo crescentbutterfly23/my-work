@@ -95,6 +95,7 @@ body{background:var(--n2)!important}
 dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.2)}.wd h2{font:600 20px/1.2 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0}
 .wd textarea{border:1px solid var(--n3);border-radius:8px}
 :focus-visible{outline:2px solid #5b8def!important;outline-offset:2px}
+.wb-dlg{border:0;border-radius:14px;padding:0;width:min(480px,92vw);box-shadow:0 24px 70px rgba(0,0,0,.28);position:fixed;inset:0;margin:auto;height:fit-content}.wb-dlg::backdrop{background:rgba(0,0,0,.4)}.wb-dlg form{display:grid;gap:12px;padding:22px;font:14.5px/1.5 Inter,system-ui,sans-serif}.wb-dlg h2{margin:0;font-size:18px}.wb-dlg p{margin:0;color:#555}.wb-dlg label{display:grid;gap:6px;font-weight:600}.wb-dlg select{font:15px Inter,system-ui,sans-serif;padding:9px;border:1px solid #ccc;border-radius:8px}.wb-dlg .a{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.wb-dlg button{font:600 14px Inter,system-ui,sans-serif;padding:9px 16px;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer}.wb-dlg .p{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
 .wb-top{flex-wrap:nowrap}.wb-top select{max-width:170px}.wb-top .nm{width:150px}
 @media(max-width:1400px){.wb-top h1{display:none}}@media(max-width:1200px){.wb-top .nm{display:none}.wb-top select{max-width:150px}.wb-st{min-width:0}}
 @media(max-width:900px){.wb-top{flex-wrap:wrap}.wb-top .nm{display:block}}
@@ -130,6 +131,7 @@ dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px r
     <span class="sp grow-hide"></span>
     <span class="wb-st" id="st" aria-live="polite"></span>
     <button class="wbtn" id="imp">Import HTML</button>
+    <button class="wbtn" id="pub" hidden>Publish to portfolio</button>
     <button class="wbtn hot" id="exp">Export</button>
   </div>
   <div class="wb-main">
@@ -261,6 +263,31 @@ document.addEventListener("click", async (e) => { const t = e.target.closest && 
   const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   try { await api("docs/msgs/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: site.clientId, from: "designer", channel: "web", at: new Date().toISOString(), form: "company", text: "Para tu página web y tus materiales necesito el teléfono y el email de tu negocio. Puedes añadirlos aquí. / For your website and materials I need your business phone and email. You can add them here." }) }); t.textContent = "Sent"; }
   catch (x) { t.disabled = false; t.textContent = "Couldn’t send — try again"; } });
+/* ---------- publish a studio page as a portfolio project page (/work/<project>) ---------- */
+const isStudio = () => !site || !site.clientId || site.clientId === studioId();
+function pubShow() { const b = $("#pub"); if (b) { b.hidden = !isStudio(); b.textContent = site && site.portfolio ? "Portfolio: " + site.portfolio : "Publish to portfolio"; } }
+function siteChrome(h) { // the public site's header and footer, unless the page has its own
+  const blocks = (site.blocks || []).map((b) => b.html).join("");
+  const head = /<header/i.test(blocks) ? "" : `<header style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px clamp(16px,4vw,40px);background:var(--b-bg);border-bottom:1px solid rgba(0,0,0,.08);position:sticky;top:0;z-index:40"><a href="/index.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit"><img src="/assets/mark_embossed.png" alt="" style="height:34px;width:auto"><img src="/assets/wordmark_embossed.png" alt="Crescent Butterfly, Graphic Design" style="height:30px;width:auto"></a><nav style="display:flex;gap:18px;flex-wrap:wrap;font:600 14px var(--b-body-f)"><a href="/work.html" style="color:inherit;text-decoration:none">Work</a><a href="/services.html" style="color:inherit;text-decoration:none">Services</a><a href="/studio.html" style="color:inherit;text-decoration:none">Studio</a><a href="/start.html" style="color:var(--b-accent);text-decoration:none">Start a project</a></nav></header>`;
+  const foot = /<footer/i.test(blocks) ? "" : `<footer style="padding:28px clamp(16px,4vw,40px);text-align:center;font:13px var(--b-body-f);opacity:.8">© ${new Date().getFullYear()} Crescent Butterfly Graphic Design · <a href="/work.html" style="color:inherit">More work</a> · <a href="mailto:crescentbutterfly23@gmail.com" style="color:inherit">crescentbutterfly23@gmail.com</a></footer>`;
+  return h.replace(/<body([^>]*)>/, (m) => m + head).replace("</body>", foot + "</body>");
+}
+document.addEventListener("click", async (e) => { if (!e.target.closest || !e.target.closest("#pub")) return;
+  const [projects, pages] = await Promise.all([fetch("/data/projects.json").then((r) => r.json()).catch(() => []), fetch("/work/pages.json").then((r) => r.json()).catch(() => [])]);
+  const d = document.createElement("dialog"); d.className = "wb-dlg";
+  const cur = site.portfolio || "";
+  d.innerHTML = `<form method="dialog"><h2>Publish to portfolio</h2><p>This page becomes the project’s page on your public site: the Work grid and the project link open it instead of the regular project page. Your site’s header and footer are added if the page doesn’t have its own.</p>
+    <label>Project<select name="p">${projects.map((p) => `<option value="${esc(p.id)}"${p.id === cur ? " selected" : ""}${p.passcodeHash ? " disabled" : ""}>${esc(p.title || p.id)}${p.passcodeHash ? " (passcode-protected — can’t publish)" : p.unlisted ? " (unlisted)" : ""}${pages.some((x) => x.id === p.id) ? " · has a page" : ""}</option>`).join("")}</select></label>
+    <p class="m" aria-live="polite"></p><div class="a">${cur ? '<button type="button" data-off>Unpublish</button>' : ""}<button type="button" data-x>Cancel</button><button class="p">Publish</button></div></form>`;
+  document.body.append(d); d.showModal(); const f = d.querySelector("form"), msg = d.querySelector(".m");
+  d.querySelector("[data-x]").onclick = () => { d.close(); d.remove(); };
+  const send = async (body) => { const r = await fetch("/calendar/api/portfolio/publish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Couldn’t publish"); return j; };
+  const off = d.querySelector("[data-off]"); if (off) off.onclick = async () => { try { await send({ projectId: cur, off: true }); site.portfolio = ""; dirty("portfolio", true); pubShow(); d.close(); d.remove(); } catch (x) { msg.textContent = x.message; } };
+  f.onsubmit = async (ev) => { ev.preventDefault(); const pid = f.p.value; if (!pid) { msg.textContent = "Pick a project"; return; }
+    msg.textContent = "Publishing…"; try { const proj = projects.find((p) => p.id === pid) || {}; const j = await send({ projectId: pid, title: proj.title || site.name, siteId: site.id, html: siteChrome(exportHtml()) });
+      if (cur && cur !== pid) await send({ projectId: cur, off: true }).catch(() => {});
+      site.portfolio = pid; dirty("portfolio", true); pubShow(); msg.innerHTML = `Published. <a href="${esc(j.url)}" target="_blank" rel="noopener">Open the page</a>`; f.querySelector(".p").textContent = "Publish again"; } catch (x) { msg.textContent = x.message; } };
+});
 /* ---------- canvas ---------- */
 const cv = $("#cv"), frame = $("#frame"), stage = $("#stage");
 const cdoc = () => cv.contentDocument;
@@ -437,7 +464,7 @@ function paintPages() {
   $("#br").innerHTML = `<option value="">Crescent Butterfly (studio)</option>` + Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)).map((id) => `<option value="${esc(id)}"${site && site.clientId === id ? " selected" : ""}>${esc(clients[id].client || id)}</option>`).join("");
   if (site) { $("#nm").value = site.name || ""; if (!site.clientId) $("#br").value = ""; }
 }
-function open(id) { site = sites[id]; hist = []; fut = []; sel = null; $("#undo").disabled = true; $("#redo").disabled = true; try { localStorage.setItem("cb-wb-last", id); } catch (e) {} paintPages(); paintLib(); paint(); }
+function open(id) { site = sites[id]; setTimeout(pubShow, 0); hist = []; fut = []; sel = null; $("#undo").disabled = true; $("#redo").disabled = true; try { localStorage.setItem("cb-wb-last", id); } catch (e) {} paintPages(); paintLib(); paint(); }
 function newPage() {
   const cid = $("#br").value || (site && site.clientId) || "", id = uid("s");
   sites[id] = { id, name: ((clients[cid] || {}).client || "Studio") + " page", clientId: cid, blocks: [], styles: {}, updated: new Date().toISOString() };

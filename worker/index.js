@@ -25,7 +25,7 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' ? String(d.clientId || '') : null;
 async function getDoc(env, path) { const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -92,7 +92,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'pushsubs']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'pushsubs', 'autos', 'pubpages']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 
@@ -136,6 +136,10 @@ async function write(env, me, path, body, req) {
     if (nw.length < old.length || nw.length > old.length + 5) return err(400, 'Bad reply');
     const add = nw.slice(old.length).map(m => ({ from: 'team', text: String(m.text || '').slice(0, 2000).trim(), at: new Date().toISOString(), by: me.email || '' })).filter(m => m.text);
     return json({ updated: await putDoc(env, path, { ...cur.data, msgs: [...old, ...add], unread: false, closed: !!body.closed }) });
+  }
+  if (col === 'autos') { // the client switches their own automations on or off
+    if (id !== me.clientId) return err(403, 'Not yours');
+    return json({ updated: await putDoc(env, path, { clientId: me.clientId, eventPosts: body.eventPosts === true, reminders: body.reminders === true, monthly: body.monthly === true, updated: new Date().toISOString(), by: me.email }) });
   }
   if (col === 'mreact') { // a reaction on a message: one per person per message, in their own thread
     const [mid, who] = id.split('--'); if (who !== 'client' || !mid) return err(403, 'Not yours');
@@ -642,6 +646,79 @@ async function chat(req, env, url) {
   return out({ msgs: view() });
 }
 
+/* ---------- client automations: once a day (after 8 am New York time) ----------
+   eventPosts — draft posts for upcoming events, written only from what the client entered for the event
+   reminders  — a message when posts have waited 2+ days for the client's OK (at most every 3 days)
+   monthly    — on the 1st, a short report with counts from the calendar (no invented numbers) */
+async function automations(env, force) {
+  await init(env);
+  const ny = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })), today = ny.toISOString().slice(0, 10);
+  const run = (await getDoc(env, 'settings/_autorun')) || { data: {} }, last = run.data;
+  if (!force && (ny.getHours() < 8 || last.day === today)) return { skipped: true };
+  const all = async (c) => (await env.DB.prepare('SELECT path, data, updated FROM docs WHERE col=? AND deleted=0').bind(c).all()).results.map(r => ({ id: r.path.split('/')[1], _u: r.updated, ...JSON.parse(r.data) }));
+  const [autos, clients, events, posts, msgs, contracts, topics] = await Promise.all(['autos', 'clients', 'events', 'posts', 'msgs', 'contracts', 'mtopics'].map(all));
+  const lang = (cid) => ((contracts.find(k => k.id === cid) || {}).lang) || 'es', done = [];
+  const say = async (cid, text, extra = {}) => { const id = 'm' + Date.now().toString(36) + hex(crypto.getRandomValues(new Uint8Array(3)));
+    await putDoc(env, 'msgs/' + id, { clientId: cid, from: 'designer', byName: 'Studio (automatic)', by: 'auto', channel: 'web', at: new Date().toISOString(), text, ...extra }); };
+  const day = (iso, L, o) => new Date(iso + 'T12:00').toLocaleDateString(L === 'es' ? 'es' : 'en-US', o || { weekday: 'long', day: 'numeric', month: 'long' });
+  for (const a of autos) {
+    const cid = a.id, c = clients.find(x => x.id === cid); if (!c) continue; const L = lang(cid);
+    const plats = Object.keys(c.profiles || {}).filter(k => ['instagram', 'facebook', 'tiktok', 'linkedin', 'threads', 'x', 'pinterest', 'youtube'].includes(k)); const P = plats.length ? plats : ['instagram'];
+    if (a.eventPosts) for (const ev of events.filter(e => e.clientId === cid && e.status !== 'archived' && e.date && e.date >= today)) {
+      const days = (Date.parse(ev.date + 'T12:00') - Date.parse(today + 'T12:00')) / 864e5; if (days > 21) continue;
+      const when = [day(ev.date, L), ev.start ? (L === 'es' ? 'a las ' : 'at ') + ev.start : ''].filter(Boolean).join(' '), where = ev.online ? (L === 'es' ? 'En línea' : 'Online') : ev.place || '';
+      const facts = [ev.title, when, where, ev.price, ev.link].filter(Boolean);
+      const desc = (ev.description || '').split(/\n/)[0].slice(0, 300);
+      const media = (ev.photos || []).slice(0, 1).map(f => ({ url: f.url, kind: 'image', type: 'image/jpeg' }));
+      const mk = async (suffix, dateIso, time, title, caption, fmt) => { const pid = 'ev-' + ev.id + '-' + suffix; if (posts.some(p => p.id === pid) || dateIso < today) return;
+        await putDoc(env, 'posts/' + pid, { id: pid, clientId: cid, title, status: 'Draft', date: dateIso + 'T' + time, pillar: L === 'es' ? 'Eventos' : 'Events', caption, platforms: fmt === 'story' ? (P.filter(k => k === 'instagram' || k === 'facebook').length ? P.filter(k => k === 'instagram' || k === 'facebook') : ['instagram']) : P, media, feedback: [], published: {}, auto: 'event', eventId: ev.id, ...(fmt ? { fmt } : {}) }); done.push(pid); };
+      const minus = (n) => new Date(Date.parse(ev.date + 'T12:00') - n * 864e5).toISOString().slice(0, 10);
+      const tomorrow = new Date(Date.parse(today + 'T12:00') + 864e5).toISOString().slice(0, 10);
+      await mk('a', days > 7 ? minus(7) : days >= 2 ? (ny.getHours() < 10 ? today : tomorrow) : today, days >= 2 || ny.getHours() < 10 ? '10:00' : String(Math.min(ny.getHours() + 1, 20)).padStart(2, '0') + ':00', (L === 'es' ? 'Anuncio: ' : 'Announcement: ') + ev.title, [facts[0], facts.slice(1, 3).join(' · '), desc, [ev.price, ev.link].filter(Boolean).join(' · ')].filter(Boolean).join('\n\n'));
+      if (days >= 1) await mk('r', minus(1), '10:00', (L === 'es' ? 'Recordatorio: ' : 'Reminder: ') + ev.title, [(L === 'es' ? 'Mañana: ' : 'Tomorrow: ') + ev.title, facts.slice(1, 3).join(' · '), ev.link].filter(Boolean).join('\n\n'));
+      await mk('d', ev.date, '09:00', (L === 'es' ? 'Hoy: ' : 'Today: ') + ev.title, [(L === 'es' ? 'Hoy: ' : 'Today: ') + ev.title, [ev.start, where].filter(Boolean).join(' · ')].filter(Boolean).join('\n'), 'story');
+    }
+    if (a.reminders) {
+      const waiting = posts.filter(p => p.clientId === cid && p.status === 'For review' && (p._u || 0) < Date.now() - 2 * 864e5);
+      const lastR = msgs.filter(m => m.clientId === cid && m.auto === 'reminder').map(m => m.at).sort().pop() || '';
+      if (waiting.length && (!lastR || Date.parse(lastR) < Date.now() - 3 * 864e5)) { await say(cid, L === 'es' ? `Tienes ${waiting.length} publicación${waiting.length > 1 ? 'es' : ''} esperando tu aprobación en el calendario.` : `You have ${waiting.length} post${waiting.length > 1 ? 's' : ''} waiting for your OK in the calendar.`, { auto: 'reminder' }); done.push('reminder:' + cid); }
+    }
+    if (a.monthly && ny.getDate() === 1 && !msgs.some(m => m.clientId === cid && m.auto === 'monthly' && m.at.slice(0, 7) === new Date().toISOString().slice(0, 7))) {
+      const pm = new Date(ny.getFullYear(), ny.getMonth() - 1, 1), key = pm.toISOString().slice(0, 7), name = pm.toLocaleDateString(L === 'es' ? 'es' : 'en-US', { month: 'long', year: 'numeric' });
+      const mine = posts.filter(p => p.clientId === cid && String(p.date || '').slice(0, 7) === key), pub = mine.filter(p => p.status === 'Published');
+      const by = {}; for (const p of pub) for (const k of p.platforms || []) by[k] = (by[k] || 0) + 1;
+      const tk = topics.filter(t => t.clientId === cid && t.status === 'done' && String(t.doneAt || '').slice(0, 7) === key).length;
+      const lines = L === 'es' ? [`Resumen de ${name}:`, `• Publicaciones publicadas: ${pub.length}${Object.keys(by).length ? ' (' + Object.entries(by).map(([k, n]) => k + ' ' + n).join(', ') + ')' : ''}`, `• Publicaciones planificadas en el mes: ${mine.length}`, `• Solicitudes completadas: ${tk}`, 'Las estadísticas de alcance llegarán aquí cuando conectemos Instagram y Facebook.']
+        : [`Your ${name} summary:`, `• Posts published: ${pub.length}${Object.keys(by).length ? ' (' + Object.entries(by).map(([k, n]) => k + ' ' + n).join(', ') + ')' : ''}`, `• Posts planned for the month: ${mine.length}`, `• Requests completed: ${tk}`, 'Reach and engagement numbers will show here once Instagram and Facebook are connected.'];
+      await say(cid, lines.join('\n'), { auto: 'monthly' }); done.push('monthly:' + cid);
+    }
+  }
+  await putDoc(env, 'settings/_autorun', { day: today, at: new Date().toISOString(), done });
+  if (done.length) notify(env, owners(env));
+  return { done };
+}
+
+/* ---------- beta applications from studio.html (public, no sign-in) ---------- */
+async function betaApply(req, env) {
+  const origin = req.headers.get('origin') || '', cors = { 'access-control-allow-origin': BRIEF_ORIGINS.includes(origin) ? origin : BRIEF_ORIGINS[0], 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' };
+  const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...cors } });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (req.method !== 'POST') return out({ error: 'Send the form' }, 405);
+  if (origin && !BRIEF_ORIGINS.includes(origin) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return out({ error: 'Not allowed' }, 403);
+  let b; try { const t = await req.text(); if (t.length > 12000) return out({ error: 'Too long' }, 413); b = JSON.parse(t); } catch (e) { return out({ error: 'Bad form' }, 400); }
+  if (b._gotcha) return out({ ok: true });
+  const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n).trim();
+  const d = { name: s(b.name, 120), email: s(b.email, 160), business: s(b.business, 140), industry: s(b.industry, 120), link: s(b.link, 200), goal: s(b.goal, 3000), needs: (Array.isArray(b.needs) ? b.needs : []).slice(0, 8).map(x => s(x, 40)), at: new Date().toISOString(), status: 'new' };
+  if (!d.name || !d.business || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return out({ error: 'Name, email and business are needed' }, 400);
+  await init(env);
+  const ip = req.headers.get('cf-connecting-ip') || '', h = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip + '|' + (env.MEDIA_SECRET || 'beta'))))).slice(0, 24);
+  const recent = await env.DB.prepare("SELECT data FROM docs WHERE col='beta' AND updated > ?").bind(now() - 86400000).all();
+  const mine = recent.results.map(r => JSON.parse(r.data)).filter(x => x.ip === h);
+  if (mine.length >= 5 || mine.some(x => Date.parse(x.at) > Date.now() - 60000)) return out({ error: 'Already received, thank you' }, 429);
+  d.ip = h; await putDoc(env, 'beta/a' + Date.now().toString(36) + hex(crypto.getRandomValues(new Uint8Array(3))), d); notify(env, owners(env));
+  return out({ ok: true });
+}
+
 export default {
   async fetch(req, env, ctx) {
     env.__ctx = ctx;
@@ -651,7 +728,13 @@ export default {
     // on purpose, so the one sign-in application on calendar/ never blocks them.
     if (url.pathname.startsWith('/p/')) return servePub(req, env, url.pathname.slice(3));
     if (url.pathname === '/chat') return chat(req, env, url); // website support chat, no sign-in
-    if (url.pathname === '/brief') return brief(req, env); // public project-brief form (start.html), no sign-in
+    if (url.pathname === '/brief') return brief(req, env);
+    if (url.pathname === '/beta') return betaApply(req, env);
+    const wp = url.pathname.match(/^\/work\/([\w-]+)\/?$/); // portfolio pages made in the web builder
+    if (wp || url.pathname === '/work/pages.json') { await init(env);
+      if (!wp) { const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='pubpages' AND deleted=0").all(); return new Response(JSON.stringify(results.map(r => { const d = JSON.parse(r.data); return { id: r.path.split('/')[1], url: '/work/' + r.path.split('/')[1], title: d.title || '' }; })), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*' } }); }
+      const d = await getDoc(env, 'pubpages/' + wp[1]); if (!d || !d.data.html) return env.ASSETS.fetch(req);
+      return new Response(d.data.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', 'x-content-type-options': 'nosniff' } }); } // public beta application (studio.html) // public project-brief form (start.html), no sign-in
     if (DESK_PAGES.includes(url.pathname) || url.pathname.startsWith('/desk/')) return desk(req, env, url);
     if (TOOL_PAGES.includes(url.pathname)) return withBar(req, env, await env.ASSETS.fetch(req));
     if (!url.pathname.startsWith('/calendar/')) {
@@ -674,6 +757,17 @@ export default {
     }
     try {
       if (path.startsWith('/m/') && req.method === 'GET') return serveMedia(env, path.slice(3));
+      if (path === '/api/portfolio/publish' && req.method === 'POST') { // web builder → public portfolio page
+        if (!me.designer) return err(403, 'Designer only');
+        const b = await req.json().catch(() => ({})), id = String(b.projectId || '').replace(/[^\w-]/g, '').slice(0, 80); if (!id) return err(400, 'Pick a project');
+        if (b.off) { await delDoc(env, 'pubpages/' + id); return json({ ok: true }); }
+        let html = String(b.html || ''); if (!html || html.length > 3e6) return err(400, 'No page to publish');
+        const origin = new URL(req.url).origin, keys = [...new Set(html.match(/(?:https?:\/\/[^"'\s)]*)?\/calendar\/(?:m|media)\/[\w.-]+/g) || [])];
+        for (const k of keys) html = html.split(k).join(await publicUrl(env, origin, k)); // private uploads → signed public links
+        await putDoc(env, 'pubpages/' + id, { projectId: id, title: String(b.title || '').slice(0, 140), html, siteId: String(b.siteId || '').slice(0, 60), at: new Date().toISOString(), by: me.email });
+        return json({ ok: true, url: '/work/' + id });
+      }
+      if (path === '/api/automations/run' && req.method === 'POST') { const dz = await designerOf(env, me.email); if (!dz || !dz.owner) return err(403, 'Owner only'); return json(await automations(env, true)); }
       if (path === '/api/push/key' && req.method === 'GET') { if (!me.designer) return err(403, 'Designer only'); return json({ key: (await vapid(env)).pub }); }
       if (path === '/api/push/sub' && req.method === 'POST') { if (!me.designer) return err(403, 'Designer only');
         const b = await req.json().catch(() => ({})), sub = b.sub || {}; if (!/^https:\/\//.test(sub.endpoint || '')) return err(400, 'Bad subscription');
@@ -691,7 +785,9 @@ export default {
         for (const m of ms) { if (m.from !== 'client' || m.at < since) continue; const t = m.topic ? tp[m.clientId + '-' + m.topic] : null, who = t ? t.assignee || owners(env)[0] : owners(env)[0];
           if (who !== me.email && !(own && !t)) continue; if (m.at <= (rd[m.clientId + '-designer' + (m.topic ? '-' + m.topic : '')] || '')) continue;
           items.push({ id: m.id, kind: 'msg', at: m.at, client: nm[m.clientId] || '', topic: t ? t.name : 'General', text: (m.text || (m.files || []).map(f => f.name).join(', ')).slice(0, 140), link: '/desk/messages.html#' + encodeURIComponent(JSON.stringify({ k: 'thread', cid: m.clientId, tp: m.topic || '' })) }); }
-        if (own) { for (const b of br) if (!b.seen && !b.archived) items.push({ id: b.id, kind: 'brief', at: b.at, client: b.name, topic: 'New request', text: (b.services || b.message || '').slice(0, 140), link: '/desk/messages.html#' + encodeURIComponent(JSON.stringify({ k: 'brief', id: b.id })) });
+        const ba = await q('beta');
+        if (own) { for (const a of ba) if (a.status === 'new') items.push({ id: a.id, kind: 'beta', at: a.at, client: a.name + (a.business ? ' · ' + a.business : ''), topic: 'Beta application', text: (a.goal || (a.needs || []).join(', ')).slice(0, 140), link: '/desk/messages.html#' + encodeURIComponent(JSON.stringify({ k: 'beta', id: a.id })) });
+          for (const b of br) if (!b.seen && !b.archived) items.push({ id: b.id, kind: 'brief', at: b.at, client: b.name, topic: 'New request', text: (b.services || b.message || '').slice(0, 140), link: '/desk/messages.html#' + encodeURIComponent(JSON.stringify({ k: 'brief', id: b.id })) });
           for (const f of fb) if (!f.status || f.status === 'new') items.push({ id: f.id, kind: 'feedback', at: f.at, client: nm[f.clientId] || '', topic: f.type === 'bug' ? 'Bug report' : 'Feedback', text: (f.text || '').slice(0, 140), link: '/desk/messages.html#' + encodeURIComponent(JSON.stringify({ k: 'feedback' })) });
           for (const c of ch) if (c.unread) { const l = (c.msgs || []).slice(-1)[0] || {}; items.push({ id: c.id + '@' + l.at, kind: 'chat', at: l.at, client: nm[c.clientId] || '', topic: 'Website chat', text: (l.text || '').slice(0, 140), link: '/desk/messages.html#' + encodeURIComponent(JSON.stringify({ k: 'web', cid: c.clientId })) }); } }
         items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -790,5 +886,5 @@ export default {
       return err(404, 'Not found');
     } catch (e) { return err(500, String(e.message || e)); }
   },
-  async scheduled(_e, env, ctx) { ctx.waitUntil(autopost(env)); }
+  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); }
 };

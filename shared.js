@@ -126,8 +126,14 @@ observeReveals();
 // Every project lives in data/projects.json — edit it via admin.html.
 // (Relative path on purpose: the site is served from /my-work/ on GitHub Pages.)
 async function loadProjects() {
-  const seed = await fetch("data/projects.json").then((r) => r.json()).catch(() => []);
-  return Array.isArray(seed) ? seed : [];
+  const [seed, pages] = await Promise.all([
+    fetch("data/projects.json").then((r) => r.json()).catch(() => []),
+    // project pages designed in the Studio web builder (only on the Cloudflare site)
+    /workers\.dev$|localhost|127\.0\.0\.1/.test(location.hostname) ? fetch("/work/pages.json").then((r) => r.ok ? r.json() : []).catch(() => []) : Promise.resolve([]),
+  ]);
+  const list = Array.isArray(seed) ? seed : [];
+  for (const pg of Array.isArray(pages) ? pages : []) { const p = list.find((x) => x.id === pg.id); if (p && !p.passcodeHash) p.page = pg.url; }
+  return list;
 }
 
 // Projects flagged `unlisted` are client previews — visible in the Studio desk
@@ -147,7 +153,7 @@ function renderCards(grid, projects) {
     const card = document.createElement("a");
     card.className = "card reveal";
     // every card opens the on-site project page — never links out
-    card.href = `project.html?id=${encodeURIComponent(p.id)}`;
+    card.href = p.page || `project.html?id=${encodeURIComponent(p.id)}`;
     card.style.setProperty("--d", `${(i % 3) * 0.06}s`);
     card.innerHTML = `
       <div class="thumb"><img ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} alt=""></div>
