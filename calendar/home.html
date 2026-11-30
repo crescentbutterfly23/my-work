@@ -85,6 +85,7 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(-
     <a href="brand.html" id="navBrand">Brand guide</a>
     <a href="products.html" id="navProd">Products</a>
     <a href="events.html" id="navEv">Events</a>
+    <a href="documents.html" id="navDoc">Documents</a>
     <a href="messages.html" id="navMsg">Messages</a>
     <a href="/cdn-cgi/access/logout">Sign out</a>
   </nav>
@@ -112,12 +113,12 @@ let me,clients=[],posts=[],inbox=[],brands={},cid;
 async function boot(){
   try{me=await api('api/me')}catch(e){$('#main').innerHTML=`<p class="empty">${esc(e.message)} — <a href="signin?to=/calendar/home.html">sign in</a>.</p>`;return}
   const d=await api('api/docs?since=0');
-  for(const r of d.docs){if(!r.data)continue;const [col]=r.path.split('/');if(col==='clients')clients.push(r.data);if(col==='posts')posts.push(r.data);if(col==='inbox')inbox.push(r.data);if(col==='brand')brands[r.path.split('/')[1]]=r.data}
+  for(const r of d.docs){if(!r.data)continue;const [col]=r.path.split('/');if(col==='clients')clients.push(r.data);if(col==='posts')posts.push(r.data);if(col==='inbox')inbox.push(r.data);if(col==='brand')brands[r.path.split('/')[1]]=r.data;if(col==='company'||col==='contracts')(window.__cbDocs=window.__cbDocs||{})[r.path]=r.data}
   clients.sort((a,b)=>String(a.client).localeCompare(b.client));
   cid=me.designer?(ME_Q.get('client')||(clients[0]||{}).id):me.clientId;
   if(me.designer){$('#pv').hidden=false;$('#pvSel').innerHTML=clients.map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc(c.client)}</option>`).join('');
     $('#pvSel').onchange=e=>{const u=new URL(location);u.searchParams.set('client',e.target.value);u.searchParams.delete('accounts');location=u}}
-  $('#navCal').href='./#'+encodeURIComponent(cid||'');const qq=me.designer?'?client='+encodeURIComponent(cid):'';$('#navMake').href='make.html'+qq;$('#navBrand').href='brand.html'+qq;$('#navProd').href='products.html'+qq;$('#navEv').href='events.html'+qq;$('#navMsg').href='messages.html'+qq;
+  $('#navCal').href='./#'+encodeURIComponent(cid||'');const qq=me.designer?'?client='+encodeURIComponent(cid):'';$('#navMake').href='make.html'+qq;$('#navBrand').href='brand.html'+qq;$('#navProd').href='products.html'+qq;$('#navEv').href='events.html'+qq;$('#navDoc').href='documents.html'+qq;$('#navMsg').href='messages.html'+qq;
   const msg=ME_Q.get('accounts');
   if(msg){const m={connected:'Connected! Your posts can now go straight to Instagram and Facebook.',cancelled:'No changes — the connection was cancelled.','no-pages':'Facebook didn’t share any Pages. Try again and tick your business Page (and its Instagram account) when Facebook asks.'}[msg]||('Something went wrong: '+msg.replace(/^error:/,''));toast(m);
     const u=new URL(location);u.searchParams.delete('accounts');history.replaceState(0,'',u)}
@@ -141,6 +142,10 @@ async function render(){
   const reviewedAny=mine.some(p=>['Approved','Scheduled','Published','Changes requested'].includes(p.status));
   const steps=[
     {done:true,t:'Sign in',s:'You’re in. This dashboard is private to you and your designer.'},
+    ...(()=>{const D=window.__cbDocs||{},co=D['company/'+cid]||{},k=D['contracts/'+cid],dq=me.designer?'?client='+encodeURIComponent(cid):'',out=[];
+      out.push({done:!!(co.phone&&co.email),t:'Add your business phone and email',s:'We use them on your website, posts and materials.',btn:co.phone&&co.email?'':`<a class="btn rose" href="documents.html${dq}#co">Add them</a>`});
+      if(k&&(k.status==='sent'||k.status==='signed'))out.push({done:k.status==='signed',t:'Sign your service agreement',s:k.status==='signed'?'Signed — you can find it any time in Documents.':'Read it in Documents and sign when you’re ready.',btn:k.status==='signed'?'':`<a class="btn rose" href="documents.html${dq}#ag">Review and sign</a>`});
+      return out})(),
     {done:!!m.connected,t:'Connect Instagram & Facebook',s:'So approved posts go out on time without anyone needing your password.',btn:m.connected?'':`<a class="btn rose" href="#accounts">Connect</a>`},
     {done:reviewedAny,t:'Review your first posts',s:'Approve them or leave a note — your designer gets it right away.',btn:reviewedAny?'':`<a class="btn" href="./#${encodeURIComponent(cid)}">Open calendar</a>`},
     {done:!!c.autopost,t:'Automatic posting is on',s:c.autopost?'Approved posts publish themselves at their scheduled time.':'Your designer switches this on once your accounts are connected.'}

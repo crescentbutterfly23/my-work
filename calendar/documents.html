@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Documents</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--panel:light-dark(#f6f6f5,#1c1c1c);--line:light-dark(#e6e6e4,#2e2e2e);
+--ink:light-dark(#161616,#f2f2f2);--mute:light-dark(#6b6b6b,#a3a3a3);--accent:#1a1a1a;--rose:var(--accent);--rose2:light-dark(#efefef,#262626);--on-accent:#fff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;display:flex;flex-direction:column}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;gap:14px;padding:14px clamp(16px,4vw,40px);border-bottom:1px solid var(--line);background:var(--bg)}
+header .mk{height:34px;width:auto;max-width:140px;object-fit:contain}.hubname{font-weight:700;font-size:16px}header .mk:not([hidden])+.hubname{display:none}
+header nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+header nav a{font-weight:600;font-size:14px;padding:7px 12px;border-radius:999px;text-decoration:none}
+header nav a[aria-current]{background:var(--rose2);box-shadow:inset 0 -2px 0 var(--accent)}
+.preview{background:var(--ink);color:var(--bg);padding:8px clamp(16px,4vw,40px);font-size:14px}
+main{flex:1;width:100%;max-width:960px;margin:0 auto;padding:0 clamp(16px,4vw,40px) 48px}
+.mh{padding:22px 0 8px}
+h1{font:650 26px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0}.sub{color:var(--mute);margin:2px 0 0;font-size:14px}
+h2{font:650 18px/1.3 Inter,system-ui,sans-serif;margin:0}
+.card{border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-top:16px;background:var(--bg)}
+.card.need{border-color:#e0b24a;background:light-dark(#fffaf0,#221d12)}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.note{color:var(--mute);font-size:13.5px;margin:4px 0}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;font-size:12.5px;background:var(--panel)}
+.pill.ok{background:light-dark(#dff3e6,#173322);color:light-dark(#1c6b3a,#8fdcaa)}.pill.wait{background:light-dark(#fdf0d5,#33280f);color:light-dark(#8a5a00,#f0c56b)}.pill.due{background:light-dark(#fde2e1,#3a1a1a);color:light-dark(#a3261e,#ff9d96)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:grid;gap:4px;font-size:13.5px;font-weight:600}
+input,textarea{font:16px Inter,system-ui,sans-serif;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 11px;width:100%;min-width:0}
+input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--accent);flex:none}
+.btn{font:600 14.5px Inter,system-ui,sans-serif;padding:10px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.btn:disabled{opacity:.5;cursor:default}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.doc{font:15px/1.65 Inter,system-ui,sans-serif;max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:16px 20px;background:var(--panel)}
+.doc h2{font-size:16px;margin:16px 0 4px}.doc ul{padding-left:20px}
+.agree{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin-top:12px}
+.inv{width:100%;border-collapse:collapse}.inv td,.inv th{text-align:left;padding:10px 8px;border-top:1px solid var(--line);font-size:14.5px}.inv th{font-size:12.5px;color:var(--mute);font-weight:600;border-top:0}.inv td.r,.inv th.r{text-align:right;font-variant-numeric:tabular-nums}
+.inv tr.open{cursor:pointer}.inv tr.open:hover td{background:var(--panel)}
+.paper{border:1px solid var(--line);border-radius:12px;padding:24px;background:#fff;color:#161616}
+.paper .top{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:18px}.paper table{width:100%;border-collapse:collapse;margin:14px 0}.paper td,.paper th{padding:8px 6px;border-bottom:1px solid #e6e6e4;text-align:left;font-size:14px}.paper .r{text-align:right}.paper .tot td{font-weight:700;border-bottom:0}
+.err{color:#b3261e;font-size:14px}
+@media(max-width:600px){header{padding:10px 14px;gap:8px}header nav a{padding:6px 9px;font-size:13px}.card{padding:16px}.inv .hm{display:none}}
+@media print{header,.preview,.mh,.noprint,.card:not(.printing){display:none!important}.card.printing{border:0;padding:0;margin:0}.doc{max-height:none;overflow:visible;border:0;background:none;padding:0}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<header>
+  <img class="mk" alt="" hidden><b class="hubname"></b>
+  <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand">Brand guide</a><a href="products.html" id="nProd">Products</a><a href="events.html" id="nEv">Events</a><a href="documents.html" id="nDoc" aria-current="page">Documents</a><a href="messages.html" id="nMsg">Messages</a><a href="/cdn-cgi/access/logout">Sign out</a></nav>
+</header>
+<div class="preview" id="pv" hidden>Previewing this client’s documents. Only the client can sign; business details you save here are saved for real.</div>
+<main>
+  <div class="mh"><h1 id="h1">Documents</h1><p class="sub" id="sub">Your business details, our agreement and your invoices, all in one place.</p></div>
+  <section class="card" id="co"></section>
+  <section class="card" id="ag"></section>
+  <section class="card" id="iv"></section>
+</main>
+<script src="hub.js"></script><script src="contract-default.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ES = /^es/.test(navigator.language || "") ;
+const tx = (es, en) => ES ? es : en;
+const put = async (p, d) => { const r = await fetch("api/docs/" + p, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.statusText); return j; };
+const money = (n, cur) => { try { return new Intl.NumberFormat(ES ? "es" : "en", { style: "currency", currency: cur || "USD" }).format(n || 0); } catch (e) { return (cur || "$") + " " + (+n || 0).toFixed(2); } };
+const invTotals = (v) => { const sub = (v.items || []).reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0), tax = sub * (+v.tax || 0) / 100; return { sub, tax, total: sub + tax }; };
+const fmtD = (s) => s ? new Date(s.length === 10 ? s + "T12:00" : s).toLocaleDateString(ES ? "es" : "en", { day: "numeric", month: "short", year: "numeric" }) : "";
+let me, cid, docs = {};
+if (!ES) { $("#h1").textContent = "Documents"; } else { $("#h1").textContent = "Documentos"; $("#sub").textContent = "Los datos de tu negocio, nuestro acuerdo y tus facturas, todo en un lugar."; $("#nDoc").textContent = "Documentos"; }
+
+/* ---------- business details: the phone and email are required ---------- */
+function paintCompany() {
+  const c = docs["company/" + cid] || {}, need = !c.phone || !c.email, el = $("#co");
+  el.className = "card" + (need ? " need" : "");
+  el.innerHTML = `<div class="ch"><h2>${tx("Datos de tu negocio", "Your business details")}</h2>${need ? `<span class="pill wait">${tx("Faltan datos", "Needed")}</span>` : `<span class="pill ok">${tx("Completo", "Complete")}</span>`}</div>
+    <p class="note">${tx("Los usamos en tu página web, tus publicaciones y tus materiales. El teléfono y el email son obligatorios.", "We use these on your website, posts and materials. Phone and email are required.")}</p>
+    <form id="cf"><div class="grid">
+      <label>${tx("Teléfono del negocio", "Business phone")} *<input name="phone" type="tel" autocomplete="tel" required value="${esc(c.phone)}"></label>
+      <label>${tx("Email del negocio", "Business email")} *<input name="email" type="email" autocomplete="email" required value="${esc(c.email)}"></label>
+      <label>WhatsApp<input name="whatsapp" type="tel" placeholder="${tx("Si es otro número", "If it's a different number")}" value="${esc(c.whatsapp)}"></label>
+      <label>${tx("Dirección", "Address")}<input name="address" autocomplete="street-address" value="${esc(c.address)}"></label>
+      <label>${tx("Horario", "Hours")}<input name="hours" placeholder="${tx("p. ej. Lun–Vie 9–6", "e.g. Mon–Fri 9–6")}" value="${esc(c.hours)}"></label>
+    </div><div class="acts"><button class="btn pri">${tx("Guardar", "Save")}</button><span class="note" id="cfm" aria-live="polite"></span></div></form>`;
+  $("#cf").onsubmit = async (e) => { e.preventDefault(); const f = e.target, m = $("#cfm"), d = { clientId: cid }; for (const k of ["phone", "email", "whatsapp", "address", "hours"]) d[k] = f[k].value.trim();
+    m.textContent = tx("Guardando…", "Saving…"); try { await put("company/" + cid, d); docs["company/" + cid] = d; paintCompany(); $("#cfm").textContent = tx("Guardado", "Saved"); } catch (x) { m.textContent = x.message; } };
+}
+
+/* ---------- agreement: review and sign ---------- */
+function paintAgreement() {
+  const k = docs["contracts/" + cid], el = $("#ag");
+  if (!k || (k.status !== "sent" && k.status !== "signed")) { el.innerHTML = `<div class="ch"><h2>${tx("Acuerdo de servicios", "Service agreement")}</h2></div><p class="note">${tx("Cuando tu acuerdo esté listo aparecerá aquí para que lo leas y lo firmes.", "When your agreement is ready it will appear here for you to read and sign.")}</p>`; return; }
+  const body = `<div class="doc" id="agdoc">${cbContractHtml(k.text)}</div>`;
+  if (k.status === "signed") {
+    el.innerHTML = `<div class="ch"><h2>${tx("Acuerdo de servicios", "Service agreement")}</h2><span class="pill ok">${tx("Firmado", "Signed")}</span></div>
+      <p class="note">${tx("Firmado por", "Signed by")} <b>${esc(k.signed.name)}</b> (${esc(k.signed.email)}) · ${esc(new Date(k.signed.at).toLocaleString(ES ? "es" : "en"))}</p>${body}
+      <div class="acts noprint"><button class="btn" id="agp">${tx("Imprimir o guardar PDF", "Print or save as PDF")}</button></div>`;
+    $("#agp").onclick = () => printCard(el);
+    return;
+  }
+  el.innerHTML = `<div class="ch"><h2>${tx("Acuerdo de servicios", "Service agreement")}</h2><span class="pill wait">${tx("Pendiente de firma", "Waiting for your signature")}</span></div>
+    <p class="note">${tx("Léelo con calma. Si tienes preguntas, escríbenos en Mensajes antes de firmar.", "Take your time to read it. If you have questions, message us before signing.")}</p>${body}
+    ${me.designer ? `<p class="note">${tx("Solo el cliente puede firmar.", "Only the client can sign.")}</p>` : `<form id="sf" class="noprint"><label class="agree"><input type="checkbox" name="ok" required> <span>${tx("He leído el acuerdo y acepto sus términos.", "I have read this agreement and agree to its terms.")}</span></label>
+    <div class="grid" style="margin-top:12px"><label>${tx("Escribe tu nombre completo para firmar", "Type your full name to sign")}<input name="nm" autocomplete="name" required minlength="3"></label></div>
+    <div class="acts"><button class="btn pri">${tx("Firmar acuerdo", "Sign agreement")}</button><span class="err" id="sfm" aria-live="polite"></span></div></form>`}`;
+  const sf = $("#sf"); if (sf) sf.onsubmit = async (e) => { e.preventDefault(); const b = sf.querySelector("button"); b.disabled = true; $("#sfm").textContent = "";
+    try { await put("contracts/" + cid, { sign: { name: sf.nm.value.trim(), agree: sf.ok.checked } }); await load(); } catch (x) { $("#sfm").textContent = x.message; b.disabled = false; } };
+}
+
+/* ---------- invoices ---------- */
+function paintInvoices(openId) {
+  const el = $("#iv"), list = Object.entries(docs).filter(([p, v]) => p.startsWith("invoices/") && v && v.clientId === cid && v.status && v.status !== "draft").map(([p, v]) => ({ id: p.split("/")[1], ...v })).sort((a, b) => String(b.issued).localeCompare(String(a.issued)));
+  const stP = (v) => v.status === "paid" ? `<span class="pill ok">${tx("Pagada", "Paid")}</span>` : v.status === "void" ? `<span class="pill">${tx("Anulada", "Void")}</span>` : v.due && v.due < new Date().toISOString().slice(0, 10) ? `<span class="pill due">${tx("Vencida", "Overdue")}</span>` : `<span class="pill wait">${tx("Por pagar", "Due")}</span>`;
+  const one = list.find((v) => v.id === openId);
+  if (one) {
+    const t = invTotals(one), studio = one.from || {};
+    el.innerHTML = `<div class="ch noprint"><button class="btn" id="ivb">← ${tx("Todas las facturas", "All invoices")}</button>${stP(one)}</div>
+      <div class="paper"><div class="top"><div><h2 style="font-size:22px">${tx("Factura", "Invoice")} ${esc(one.number)}</h2><p class="note" style="color:#555">${tx("Fecha", "Date")}: ${fmtD(one.issued)}${one.due ? ` · ${tx("Vence", "Due")}: ${fmtD(one.due)}` : ""}</p></div>
+      <div style="text-align:right;font-size:14px"><b>${esc(studio.name || "Crescent Butterfly LLC")}</b>${studio.email ? `<br>${esc(studio.email)}` : ""}${studio.phone ? `<br>${esc(studio.phone)}` : ""}</div></div>
+      <p style="font-size:14px;margin:0"><b>${tx("Para", "Bill to")}:</b> ${esc(one.billTo || "")}</p>
+      <table><thead><tr><th>${tx("Descripción", "Description")}</th><th class="r">${tx("Cant.", "Qty")}</th><th class="r">${tx("Precio", "Price")}</th><th class="r">Total</th></tr></thead><tbody>
+      ${(one.items || []).map((it) => `<tr><td>${esc(it.desc)}</td><td class="r">${esc(it.qty)}</td><td class="r">${money(it.price, one.currency)}</td><td class="r">${money((+it.qty || 0) * (+it.price || 0), one.currency)}</td></tr>`).join("")}
+      <tr><td colspan="3" class="r">Subtotal</td><td class="r">${money(t.sub, one.currency)}</td></tr>${+one.tax ? `<tr><td colspan="3" class="r">${tx("Impuesto", "Tax")} (${esc(one.tax)}%)</td><td class="r">${money(t.tax, one.currency)}</td></tr>` : ""}
+      <tr class="tot"><td colspan="3" class="r">Total</td><td class="r">${money(t.total, one.currency)}</td></tr></tbody></table>
+      ${one.notes ? `<p style="font-size:14px;white-space:pre-wrap">${esc(one.notes)}</p>` : ""}${one.status === "paid" && one.paidAt ? `<p style="font-size:14px"><b>${tx("Pagada el", "Paid on")} ${fmtD(one.paidAt)}</b></p>` : ""}</div>
+      <div class="acts noprint">${one.status !== "paid" && one.status !== "void" && /^https:\/\//.test(one.payLink || "") ? `<a class="btn pri" href="${esc(one.payLink)}" target="_blank" rel="noopener">${tx("Pagar", "Pay")} ${money(t.total, one.currency)}</a>` : ""}<button class="btn" id="ivp">${tx("Imprimir o guardar PDF", "Print or save as PDF")}</button></div>`;
+    $("#ivb").onclick = () => paintInvoices(); $("#ivp").onclick = () => printCard(el);
+    return;
+  }
+  el.innerHTML = `<div class="ch"><h2>${tx("Facturas", "Invoices")}</h2></div>` + (list.length ? `<table class="inv"><thead><tr><th>${tx("Número", "Number")}</th><th class="hm">${tx("Fecha", "Date")}</th><th class="hm">${tx("Vence", "Due")}</th><th class="r">Total</th><th></th></tr></thead><tbody>
+    ${list.map((v) => `<tr class="open" tabindex="0" data-id="${esc(v.id)}"><td><b>${esc(v.number)}</b></td><td class="hm">${fmtD(v.issued)}</td><td class="hm">${fmtD(v.due)}</td><td class="r">${money(invTotals(v).total, v.currency)}</td><td class="r">${stP(v)}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="note">${tx("Aún no tienes facturas.", "No invoices yet.")}</p>`);
+  el.querySelectorAll("tr.open").forEach((r) => { r.onclick = () => paintInvoices(r.dataset.id); r.onkeydown = (e) => { if (e.key === "Enter") paintInvoices(r.dataset.id); }; });
+}
+function printCard(el) { el.classList.add("printing"); const done = () => { el.classList.remove("printing"); removeEventListener("afterprint", done); }; addEventListener("afterprint", done); print(); }
+
+async function load() {
+  const d = await (await fetch("api/docs?since=0")).json(); docs = {};
+  for (const r of d.docs) if (r.data) docs[r.path] = r.data;
+  paintCompany(); paintAgreement(); paintInvoices(new URLSearchParams(location.search).get("invoice"));
+}
+(async () => {
+  me = await (await fetch("api/me")).json();
+  cid = me.designer ? new URLSearchParams(location.search).get("client") : me.clientId;
+  const q = me.designer ? "?client=" + encodeURIComponent(cid) : "";
+  for (const [id, h] of [["nHome", "home.html"], ["nMake", "make.html"], ["nBrand", "brand.html"], ["nProd", "products.html"], ["nEv", "events.html"], ["nDoc", "documents.html"], ["nMsg", "messages.html"]]) { const a = document.getElementById(id); if (a) a.href = h + q; }
+  const nc = document.getElementById("nCal"); if (nc) nc.href = "./#" + encodeURIComponent(cid || "");
+  if (me.designer) $("#pv").hidden = false;
+  await load();
+  cbApplyHub(docs["brand/" + cid], docs["clients/" + cid]);
+  if (location.hash) { const t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }
+})();
+</script>
+</body>
+</html>

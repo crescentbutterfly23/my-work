@@ -27,28 +27,33 @@ main{flex:1;display:flex;flex-direction:column;width:100%;max-width:860px;margin
 h1{font:650 26px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0}.sub{color:var(--mute);margin:2px 0 0;font-size:14px}
 #t{flex:1;display:flex;flex-direction:column;min-height:0}
 @media(max-width:600px){header{padding:10px 14px;gap:8px}header nav a{padding:6px 9px;font-size:13px}}
+.tabs{display:flex;gap:6px;margin:0 0 12px}.tabs button{font:600 14px Inter,system-ui,sans-serif;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:inherit;cursor:pointer}.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#wcn:not(:empty){display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:#d93636;color:#fff;font-size:11px;margin-left:4px;padding:0 5px}
 </style>
 </head>
 <body>
 <header>
   <img class="mk" alt="" hidden><b class="hubname"></b>
-  <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand">Brand guide</a><a href="products.html" id="nProd">Products</a><a href="events.html" id="nEv">Events</a><a href="messages.html" aria-current="page" id="nMsg">Messages</a><a href="/cdn-cgi/access/logout">Sign out</a></nav>
+  <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand">Brand guide</a><a href="products.html" id="nProd">Products</a><a href="events.html" id="nEv">Events</a><a href="documents.html" id="nDoc">Documents</a><a href="messages.html" aria-current="page" id="nMsg">Messages</a><a href="/cdn-cgi/access/logout">Sign out</a></nav>
 </header>
 <div class="preview" id="pv" hidden>Previewing this client’s messages. Anything you send here appears as from you, the designer.</div>
-<main><div class="mh"><h1>Messages</h1><p class="sub">Talk to your designer. Photos and files are welcome.</p></div><div id="t"></div></main>
-<script src="hub.js"></script><script src="shrink.js"></script><script src="messages.js"></script>
+<main><div class="mh"><h1>Messages</h1><p class="sub">Talk to your designer. Photos and files are welcome.</p></div><div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="t">Your designer</button><button role="tab" aria-selected="false" data-tab="wc">Website chats <span id="wcn"></span></button></div><div id="t"></div><div id="wc" hidden></div></main>
+<script src="hub.js"></script><script src="shrink.js"></script><script src="messages.js"></script><script src="sitechat.js"></script>
 <script>
 const st = document.createElement('style'); st.textContent = cbThreadCSS; document.head.append(st);
 (async () => {
   const me = await (await fetch('api/me')).json();
   const cid = me.designer ? new URLSearchParams(location.search).get('client') : me.clientId;
   const q = me.designer ? '?client=' + encodeURIComponent(cid) : '';
-  for (const [id, h] of [['nHome', 'home.html'], ['nMake', 'make.html'], ['nBrand', 'brand.html'], ['nProd', 'products.html'], ['nEv', 'events.html'], ['nMsg', 'messages.html']]) document.getElementById(id).href = h + q;
+  for (const [id, h] of [['nHome', 'home.html'], ['nMake', 'make.html'], ['nBrand', 'brand.html'], ['nProd', 'products.html'], ['nEv', 'events.html'], ['nDoc', 'documents.html'], ['nMsg', 'messages.html']]) document.getElementById(id).href = h + q;
   document.getElementById('nCal').href = './#' + encodeURIComponent(cid || '');
   if (me.designer) document.getElementById('pv').hidden = false;
   const d = await (await fetch('api/docs?since=0')).json(); let b, c;
   for (const r of d.docs) { if (r.path === 'brand/' + cid) b = r.data; if (r.path === 'clients/' + cid) c = r.data; }
   cbApplyHub(b, c);
+  const unread = d.docs.filter(r => r.data && r.path.startsWith('chats/') && r.data.clientId === cid && r.data.unread).length; document.getElementById('wcn').textContent = unread || '';
+  let wcOn = false; document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b)); document.getElementById('t').hidden = b.dataset.tab !== 't'; document.getElementById('wc').hidden = b.dataset.tab !== 'wc';
+    if (b.dataset.tab === 'wc' && !wcOn) { wcOn = true; cbSiteChats({ el: document.getElementById('wc'), api: 'api/', clientId: cid, side: me.designer ? 'designer' : 'client' }); } });
+  if (location.hash === '#web') document.querySelector('[data-tab=wc]').click();
   cbThread({ el: document.getElementById('t'), api: 'api/', clientId: cid, side: me.designer ? 'designer' : 'client', names: { designer: 'Your designer', client: (c || {}).client || 'Client' }, empty: 'No messages yet. Ask a question or share an idea.' });
 })();
 </script>

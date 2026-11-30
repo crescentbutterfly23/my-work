@@ -63,14 +63,14 @@ html.cb-nav:not(.cb-wide) #cb-side .foot a,html.cb-nav:not(.cb-wide) #cb-side .f
 /* storage: how full the free 500 MB database is */
 .cb-st{display:grid;gap:6px;padding:10px 12px 12px;color:rgba(244,236,226,.78);font-size:12.5px;font-weight:500}
 .cb-st .t{display:flex;justify-content:space-between;gap:8px}.cb-st b{font-weight:700;color:#f4ece2}
-.cb-st .bar{height:6px;border-radius:6px;background:rgba(244,236,226,.16);overflow:hidden}.cb-st .bar i{display:block;height:100%;width:0;border-radius:6px;background:#6fcf97}
-.cb-st.warn .bar i{background:#f2b84b}.cb-st.full .bar i{background:#ff6b81}.cb-st[hidden]{display:none}
+.cb-st .cb-sb{position:relative;height:6px;border-radius:6px;background:rgba(244,236,226,.16);overflow:hidden}.cb-st .cb-sb i{display:block;height:100%;width:0;border-radius:6px;background:#6fcf97}
+.cb-st .cb-sb::after{content:"";position:absolute;top:0;bottom:0;left:var(--stop,90%);width:2px;background:#ff6b81;opacity:.8}.cb-st.warn .cb-sb i{background:#f2b84b}.cb-st.full .cb-sb i{background:#ff6b81}.cb-st[hidden]{display:none}
 /* collapsed sidebar: a ring with the percentage in the middle */
 .cb-st .ring{display:none;position:relative;width:38px;height:38px;margin:0 auto!important}.cb-st .ring svg{width:38px!important;height:38px!important;transform:rotate(-90deg);stroke-width:4!important}
 .cb-st .ring .tr{stroke:rgba(244,236,226,.16)}.cb-st .ring .fl{stroke:#6fcf97;transition:stroke-dashoffset .4s ease}.cb-st.warn .ring .fl{stroke:#f2b84b}.cb-st.full .ring .fl{stroke:#ff6b81}
 .cb-st .ring em{position:absolute;inset:0;display:grid;place-items:center;font:700 10px/1 Inter,system-ui,sans-serif;font-style:normal;color:#f4ece2}
-html.cb-nav:not(.cb-wide) #cb-side .cb-st{padding:8px 0}html.cb-nav:not(.cb-wide) #cb-side .cb-st .t,html.cb-nav:not(.cb-wide) #cb-side .cb-st .bar{display:none}html.cb-nav:not(.cb-wide) #cb-side .cb-st .ring{display:block}
-#cb-sheet .cb-st{color:#5b5049;padding:12px 16px 4px}#cb-sheet .cb-st b{color:#14100f}#cb-sheet .cb-st .bar{background:#efe6dc}
+html.cb-nav:not(.cb-wide) #cb-side .cb-st{padding:8px 0}html.cb-nav:not(.cb-wide) #cb-side .cb-st .t,html.cb-nav:not(.cb-wide) #cb-side .cb-st .cb-sb{display:none}html.cb-nav:not(.cb-wide) #cb-side .cb-st .ring{display:block}
+#cb-sheet .cb-st{color:#5b5049;padding:12px 16px 4px}#cb-sheet .cb-st b{color:#14100f}#cb-sheet .cb-st .cb-sb{background:#efe6dc}
 #cb-tabs,#cb-sheet,#cb-scrim{display:none}
 html.cb-nav body{padding-left:72px!important;transition:padding-left .18s ease}html.cb-nav.cb-wide body{padding-left:220px!important}html.cb-wide #cb-side{width:220px}
 html.cb-nav:not(.cb-wide) #cb-side a>span,html.cb-nav:not(.cb-wide) #cb-side .home b{display:none}
@@ -100,7 +100,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const side = document.createElement("nav"); side.id = "cb-side"; side.setAttribute("aria-label", "Studio");
   side.innerHTML = `<a class="home" href="/desk/" aria-label="Studio home"><img src="/assets/mark_embossed.png" alt=""><b>Studio</b></a>
     ${GROUPS.map((g) => `<div class="grp">${g.map((x) => link(x)).join("")}</div>`).join("")}
-    <div class="foot"><div class="cb-st" hidden title="Storage"><span class="ring" aria-hidden="true"><svg viewBox="0 0 38 38"><circle class="tr" cx="19" cy="19" r="15"/><circle class="fl" cx="19" cy="19" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/></svg><em></em></span><div class="t"><span>Storage</span><b class="v"></b></div><div class="bar"><i></i></div></div><a href="/" target="_blank" rel="noopener" data-tip="Public site" aria-label="Public site">${IC.site}<span>Public site</span></a><a href="/cdn-cgi/access/logout" data-tip="Sign out" aria-label="Sign out">${IC.out}<span>Sign out</span></a>
+    <div class="foot"><div class="cb-st" hidden title="Storage"><span class="ring" aria-hidden="true"><svg viewBox="0 0 38 38"><circle class="tr" cx="19" cy="19" r="15"/><circle class="fl" cx="19" cy="19" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/></svg><em></em></span><div class="t"><span>Storage</span><b class="v"></b></div><div class="cb-sb"><i></i></div></div><a href="/" target="_blank" rel="noopener" data-tip="Public site" aria-label="Public site">${IC.site}<span>Public site</span></a><a href="/cdn-cgi/access/logout" data-tip="Sign out" aria-label="Sign out">${IC.out}<span>Sign out</span></a>
     <button class="tog" type="button" aria-label="Show page names" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Collapse</span></button></div>`;
   const tabs = document.createElement("nav"); tabs.id = "cb-tabs"; tabs.setAttribute("aria-label", "Studio");
   const moreOn = MORE.some(([k]) => on[k](P));
@@ -109,7 +109,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const scrim = document.createElement("div"); scrim.id = "cb-scrim";
   const sheet = document.createElement("div"); sheet.id = "cb-sheet"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "More");
   sheet.innerHTML = `<div class="grab" aria-hidden="true"></div>${MORE.slice(0, 4).map((x) => link(x)).join("")}<hr>${MORE.slice(4).map((x) => link(x)).join("")}<hr>
-    <a href="/" target="_blank" rel="noopener">${IC.site}<span>Public site</span></a><a href="/cdn-cgi/access/logout">${IC.out}<span>Sign out</span></a><div class="cb-st" hidden><div class="t"><span>Storage</span><b class="v"></b></div><div class="bar"><i></i></div></div>`;
+    <a href="/" target="_blank" rel="noopener">${IC.site}<span>Public site</span></a><a href="/cdn-cgi/access/logout">${IC.out}<span>Sign out</span></a><div class="cb-st" hidden><div class="t"><span>Storage</span><b class="v"></b></div><div class="cb-sb"><i></i></div></div>`;
   const moreBtn = tabs.querySelector("button");
   const setSheet = (o) => { sheet.classList.toggle("open", o); scrim.classList.toggle("open", o); moreBtn.setAttribute("aria-expanded", String(o)); if (o) sheet.querySelector("a").focus(); };
   moreBtn.onclick = () => setSheet(!sheet.classList.contains("open"));
@@ -124,12 +124,12 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const setWide = (v) => { wide = v; document.documentElement.classList.toggle("cb-wide", v); tog.setAttribute("aria-expanded", String(v)); tog.setAttribute("aria-label", v ? "Collapse sidebar" : "Show page names"); try { localStorage.setItem("cb-side-wide", v ? "1" : "0"); } catch (e) {} };
   tog.onclick = () => setWide(!wide);
   fetch("/calendar/api/storage", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).then((s) => { if (!s || !s.limit) return;
-    const mb = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB", pct = Math.min(100, s.used / s.limit * 100), m = s.media || {};
-    const tip = `${mb(s.used)} of ${mb(s.limit)} used` + (m.images ? ` · photos ${mb(m.images.bytes)}` : "") + (m.videos ? ` · videos ${mb(m.videos.bytes)}` : "");
-    document.querySelectorAll(".cb-st").forEach((el) => { el.hidden = false; el.classList.add(pct < 60 ? "ok" : pct < 85 ? "warn" : "full"); el.title = tip; el.setAttribute("aria-label", "Storage: " + tip);
+    const mb = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB", pct = Math.min(100, s.used / s.limit * 100), stop = s.stopAt ? s.stopAt / s.limit * 100 : 90, m = s.media || {};
+    const tip = `${mb(s.used)} of ${mb(s.limit)} used` + (m.images ? ` · photos ${mb(m.images.bytes)}` : "") + (m.videos ? ` · videos ${mb(m.videos.bytes)}` : "") + ` · uploads stop at ${mb(s.stopAt || s.limit * .9)}`;
+    document.querySelectorAll(".cb-st").forEach((el) => { el.hidden = false; el.classList.add(pct < 60 ? "ok" : pct < stop - 5 ? "warn" : "full"); el.title = tip; el.setAttribute("aria-label", "Storage: " + tip);
       el.querySelector(".v").textContent = `${mb(s.used)} / ${mb(s.limit)}`;
       const fl = el.querySelector(".ring .fl"); if (fl) { fl.style.strokeDashoffset = (94.25 * (1 - Math.max(pct, 2) / 100)).toFixed(2); el.querySelector(".ring em").textContent = Math.round(pct) + "%"; }
-      el.querySelector(".bar i").style.width = Math.max(2, pct).toFixed(1) + "%"; });
+      el.querySelector(".cb-sb i").style.width = Math.max(2, pct).toFixed(1) + "%"; const sb = el.querySelector(".cb-sb"); if (sb) sb.style.setProperty("--stop", stop + "%"); });
   }).catch(() => {});
   const put = () => {
     document.documentElement.classList.add("cb-nav"); document.documentElement.classList.toggle("cb-wide", wide); tog.setAttribute("aria-expanded", String(wide));

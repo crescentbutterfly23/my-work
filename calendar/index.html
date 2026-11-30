@@ -45,6 +45,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 .rose{background:var(--rose);border-color:var(--rose);color:#fff;font-weight:600}
 input,select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 11px;font-size:16px;width:100%}
+input[type=checkbox],input[type=radio]{width:18px!important;height:18px;padding:0;margin:0;border:0;border-radius:0;background:none;flex:none;accent-color:var(--ink);cursor:pointer}
 textarea{resize:vertical;min-height:110px}
 label{display:block;font-size:13px;color:var(--mute);font-weight:500;margin:12px 0 5px}
 .stripe{height:14px;background:repeating-linear-gradient(90deg,var(--lav) 0 14px,transparent 14px 22px)}
@@ -77,6 +78,15 @@ th.fbh,td.fbc{width:1%;padding-inline:6px}.fbi{display:inline-flex;align-items:c
 th.edh,td.edc{width:1%;padding-inline:6px 12px;text-align:right}
 .rowed{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;color:inherit}.rowed svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.rowed:hover,.rowed:focus-visible{background:#14100f;border-color:#14100f;color:#fff}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* tablets and narrow windows: when the table column is too narrow, each post becomes two lines — title, then status, date and platforms — so nothing scrolls sideways */
+section.left{container:cal/inline-size}
+@media(min-width:1001px) and (max-width:1400px){main{grid-template-columns:minmax(0,1fr) 340px;gap:18px}}
+@media(min-width:601px){@container cal (max-width:660px){
+ .stack thead{display:none}
+ #tb tr{display:grid!important;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"nm nm nm ed" "st dt pl fb";gap:6px 16px;padding:12px 14px!important;align-items:center;border-bottom:1px solid var(--line)}
+ #tb td{padding:0!important;border:0!important;max-width:none}#tb td::before{display:none!important}
+ #tb td.nm{grid-area:nm;min-width:0}#tb td:nth-child(2){grid-area:st}#tb td.dt{grid-area:dt;white-space:nowrap}#tb td:nth-child(4){grid-area:pl;min-width:0}#tb td.fbc{grid-area:fb}#tb td.edc{grid-area:ed;align-self:start}
+ #tb td.dt .dd,#tb td.dt .tt{display:inline}#tb td.dt .tt::before{content:" · "}#tb td:empty{display:none!important}}}
 /* phones: each post is a compact card — picture and title, then status, date and platforms in one row, edit top right */
 @media(max-width:600px){#tb tr{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm ed" "meta meta";gap:8px 10px;padding:12px!important;position:relative}
  #tb td{padding:0!important;border:0!important}#tb td::before{display:none!important}

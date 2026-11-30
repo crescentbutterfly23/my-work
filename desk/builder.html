@@ -168,7 +168,12 @@ const IC = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICO = { up: IC('<path d="M6 14l6-6 6 6"/>'), down: IC('<path d="M6 10l6 6 6-6"/>'), dup: IC('<rect x="8" y="8" width="12" height="12" rx="1"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>'), del: IC('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'), save: IC('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7"/>') };
 
 /* ---------- state ---------- */
-let sites = {}, brands = {}, clients = {}, infos = {}, products = {}, mine = {};
+let sites = {}, brands = {}, clients = {}, infos = {}, products = {}, mine = {}, company = {};
+const studioId = () => Object.keys(clients).find((k) => /crescent\s*butterfly/i.test((clients[k] || {}).client || "")) || "";
+function biz(cid) { // company details the client gave in their hub first, then what you saved on their page
+  cid = cid || studioId(); const co = company[cid] || {}, i = infos[cid] || {}, c = i.contact || {};
+  return { id: cid, phone: co.phone || c.phone || "", email: co.email || c.email || "", whatsapp: co.whatsapp || "", address: co.address || "", hours: co.hours || "", website: i.website || "" };
+}
 let site = null, dev = innerWidth <= 900 ? "m" : "d", sel = null, hist = [], fut = [], saveT = 0;
 const DEVW = { d: 1280, t: 820, m: 390 }, MQ = { t: "(max-width:1024px)", m: "(max-width:600px)" };
 
@@ -218,7 +223,13 @@ const LIB = [
   { k: "gallery", n: "Gallery", d: "Grid of photos", ic: "grid", make: (v) => ({ html: `<section class="cb-sec"><div class="cb-in"><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px">${[1, 2, 3, 4, 5, 6].map(() => `<img src="${ph(900, 900, v)}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover">`).join("")}</div></div></section>` }) },
   { k: "quote", n: "Quote", d: "A line that matters", ic: "quote", make: () => ({ html: `<section class="cb-sec" style="text-align:center"><div class="cb-in" style="max-width:820px"><p style="font-family:var(--b-head-f);font-size:clamp(26px,3.6vw,42px);line-height:1.25;margin:0">“Write the sentence your brand lives by.”</p></div></section>` }) },
   { k: "cta", n: "Call to action", d: "Colour band with a button", ic: "cta", make: () => ({ html: `<section class="cb-sec" style="background:var(--b-accent);color:var(--b-on-accent);text-align:center"><div class="cb-in" style="max-width:720px"><h2>Ready when you are</h2><p>One sentence that gives people a reason to act today.</p><p style="margin:0"><a class="cb-btn" href="#contact" style="background:var(--b-on-accent);color:var(--b-accent)">Book now</a></p></div></section>` }) },
-  { k: "contact", n: "Contact", d: "From their contact details", ic: "text", make: (v, cid) => { const i = infos[cid] || {}, c = i.contact || {}; const rows = [c.phone && `<p><b>Phone / WhatsApp</b><br><a href="tel:${esc(String(c.phone).replace(/[^\d+]/g, ""))}">${esc(c.phone)}</a></p>`, c.email && `<p><b>Email</b><br><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>`, i.website && `<p><b>Website</b><br><a href="${esc(i.website)}">${esc(String(i.website).replace(/^https?:\/\//, ""))}</a></p>`].filter(Boolean).join("") || `<p><b>Phone</b><br>+00 000 000 000</p><p><b>Email</b><br>hello@example.com</p>`; return { html: `<section class="cb-sec" id="contact" style="background:var(--b-soft)"><div class="cb-in" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:32px"><div><h2>Say hello</h2><p>Questions, orders or bookings — we answer quickly.</p></div><div>${rows}</div></div></section>` }; } },
+  { k: "contact", n: "Contact", d: "From their company details", ic: "text", make: (v, cid) => { const b = biz(cid), tel = (x) => esc(String(x).replace(/[^\d+]/g, ""));
+    const rows = [b.phone ? `<p><b>Phone</b><br><a href="tel:${tel(b.phone)}">${esc(b.phone)}</a></p>` : `<p><b>Phone</b><br>Add the company phone</p>`,
+      b.whatsapp && b.whatsapp !== b.phone ? `<p><b>WhatsApp</b><br><a href="https://wa.me/${esc(String(b.whatsapp).replace(/[^\d]/g, ""))}">${esc(b.whatsapp)}</a></p>` : "",
+      b.email ? `<p><b>Email</b><br><a href="mailto:${esc(b.email)}">${esc(b.email)}</a></p>` : `<p><b>Email</b><br>Add the company email</p>`,
+      b.address && `<p><b>Address</b><br>${esc(b.address)}</p>`, b.hours && `<p><b>Hours</b><br>${esc(b.hours)}</p>`].filter(Boolean).join("");
+    return { html: `<section class="cb-sec" id="contact" style="background:var(--b-soft)"><div class="cb-in" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:32px"><div><h2>Say hello</h2><p>Questions, orders or bookings — we answer quickly.</p></div><div>${rows}</div></div></section>` }; } },
+  { k: "chat", n: "Support chat", d: "Chat button; messages reach their hub", ic: "text", make: (v, cid) => { const b = biz(cid); return { html: `<div class="cb-chat" data-cb-chat="${esc(b.id)}" data-lang="auto"${b.whatsapp ? ` data-wa="${esc(String(b.whatsapp).replace(/[^\d]/g, ""))}"` : ""} style="position:fixed;right:16px;bottom:16px;z-index:50"><button type="button" style="font:600 15px/1 var(--b-body-f);background:var(--b-accent);color:var(--b-on-accent);border:0;border-radius:999px;padding:14px 20px;box-shadow:0 6px 20px rgba(0,0,0,.18)">Chat with us</button></div>` }; } },
   { k: "footer", n: "Footer", d: "Logo and small print", ic: "foot", make: (v) => ({ html: `<footer class="cb-sec" style="padding-block:40px;background:var(--b-ink);color:var(--b-bg)"><div class="cb-in" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between">${v.logo ? `<img src="${esc(absUrl(v.logo))}" alt="${esc(v.name)}" style="height:40px;width:auto">` : `<b>${esc(v.name)}</b>`}<p style="margin:0;opacity:.75;font-size:14px">© ${new Date().getFullYear()} ${esc(v.name)}</p></div></footer>` }) },
 ];
 
@@ -243,6 +254,13 @@ ${(s.blocks || []).map((b) => b.html).join("\n")}
 </body></html>`;
 }
 
+function missing() { const b = biz(site && site.clientId); if (!b.id || (b.phone && b.email)) return "";
+  const nm = esc((clients[b.id] || {}).client || "This client");
+  return `<div class="dnote" style="background:#fdf0d5;margin-bottom:10px">${nm} hasn’t given their company ${!b.phone && !b.email ? "phone and email" : !b.phone ? "phone" : "email"} yet, so the Contact block shows a reminder instead. ${site && site.clientId ? `<button type="button" class="btn sm" id="askCo" style="margin-top:8px">Ask them in Messages</button>` : "Add it on your client page."}</div>`; }
+document.addEventListener("click", async (e) => { const t = e.target.closest && e.target.closest("#askCo"); if (!t) return; t.disabled = true;
+  const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  try { await api("docs/msgs/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: site.clientId, from: "designer", channel: "web", at: new Date().toISOString(), form: "company", text: "Para tu página web y tus materiales necesito el teléfono y el email de tu negocio. Puedes añadirlos aquí. / For your website and materials I need your business phone and email. You can add them here." }) }); t.textContent = "Sent"; }
+  catch (x) { t.disabled = false; t.textContent = "Couldn’t send — try again"; } });
 /* ---------- canvas ---------- */
 const cv = $("#cv"), frame = $("#frame"), stage = $("#stage");
 const cdoc = () => cv.contentDocument;
@@ -361,7 +379,7 @@ const rgb2hex = (c) => { const m = String(c).match(/\d+(\.\d+)?/g); if (!m || m.
 function panelStyles() {
   const P = $("#sty"); if (!site) { P.innerHTML = ""; return; }
   const el = sel && cdoc() && cdoc().querySelector(`[data-e="${sel}"]`);
-  if (!el) { P.innerHTML = `<h2 style="padding:8px 0 0">Styles</h2><p class="note">Tap anything on the page to change its text, photo or look. Tap a text twice to type.</p><div class="dnote">Changes apply to <b>${DEVN[dev]}</b>${dev === "d" ? " and every smaller screen. Pick tablet or phone above to adjust just those." : " only, on top of desktop."}</div>`; return; }
+  if (!el) { P.innerHTML = `<h2 style="padding:8px 0 0">Styles</h2><p class="note">Tap anything on the page to change its text, photo or look. Tap a text twice to type.</p>${missing()}<div class="dnote">Changes apply to <b>${DEVN[dev]}</b>${dev === "d" ? " and every smaller screen. Pick tablet or phone above to adjust just those." : " only, on top of desktop."}</div>`; return; }
   const v = brandVars(site.clientId), own = (stylesFor(sel)[dev]) || {}, tag = el.tagName.toLowerCase(), img = tag === "img", link = tag === "a" ? el : null;
   const sw = (prop) => `<div class="sw">${[["Brand ink", v.ink], ["Brand accent", v.accent], ["Brand background", v.bg], ["Brand soft", v.soft], ["White", "#ffffff"], ["Black", "#000000"]].map(([n, c]) => `<button type="button" data-sw="${prop}" data-c="${c}" style="background:${c}" aria-label="${n}" title="${n}" aria-pressed="${(own[prop] || "").toLowerCase() === c.toLowerCase()}"></button>`).join("")}</div>`;
   const num = (prop, lab, unit) => `<label class="fl">${lab}<input type="number" data-n="${prop}" data-u="${unit || "px"}" value="${parseFloat(own[prop] || curStyle(prop)) || ""}" step="1" inputmode="decimal"></label>`;
@@ -450,7 +468,7 @@ $("#impGo").onclick = async (e) => {
 
 /* ---------- export ---------- */
 // keep the element markers your style changes point at; drop the rest so the code stays clean
-const exportHtml = () => { const used = new Set(Object.entries(site.styles || {}).filter(([, v]) => Object.values(v).some((x) => x && Object.keys(x).length)).map(([k]) => k)); return pageDoc(site, false).replace(/ data-e="([^"]*)"/g, (m, id) => used.has(id) ? m : ""); };
+const exportHtml = () => { const used = new Set(Object.entries(site.styles || {}).filter(([, v]) => Object.values(v).some((x) => x && Object.keys(x).length)).map(([k]) => k)); let h = pageDoc(site, false).replace(/ data-e="([^"]*)"/g, (m, id) => used.has(id) ? m : ""); if (/data-cb-chat=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-chat.js" defer><\/script>\n</body>`); return h; };
 $("#exp").onclick = () => { if (!site) return; const h = exportHtml(); $("#expT").value = h; $("#dExp").showModal(); };
 $("#expCp").onclick = async () => { const ta = $("#expT"); try { await navigator.clipboard.writeText(ta.value); $("#expCp").textContent = "Copied"; } catch (x) { ta.select(); document.execCommand("copy"); $("#expCp").textContent = "Copied"; } setTimeout(() => $("#expCp").textContent = "Copy code", 1800); };
 $("#expDl").onclick = () => { const b = new Blob([$("#expT").value], { type: "text/html" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = (site.name || "page").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".html"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
@@ -477,7 +495,7 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   $("#st").textContent = "Loading…";
   const d = await api("docs?since=0");
   for (const r of d.docs) { if (!r.data) continue; const [c, id] = r.path.split("/");
-    if (c === "sites") sites[id] = r.data; else if (c === "brand") brands[id] = r.data; else if (c === "clients") clients[id] = r.data; else if (c === "cinfo") infos[id] = r.data; else if (c === "products") products[id] = r.data; else if (c === "wblocks") mine[id] = r.data; }
+    if (c === "sites") sites[id] = r.data; else if (c === "brand") brands[id] = r.data; else if (c === "clients") clients[id] = r.data; else if (c === "cinfo") infos[id] = r.data; else if (c === "products") products[id] = r.data; else if (c === "wblocks") mine[id] = r.data; else if (c === "company") company[id] = r.data; }
   $$("[data-dev]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.dev === dev)));
   const want = new URLSearchParams(location.search).get("client");
   let last = ""; try { last = localStorage.getItem("cb-wb-last") || ""; } catch (e) {}
