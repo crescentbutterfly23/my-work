@@ -8,6 +8,8 @@
   "name": "my-work",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "browser": { "binding": "BROWSER" },
   "assets": {
     "directory": ".",
     "binding": "ASSETS",

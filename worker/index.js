@@ -1,3 +1,4 @@
+import puppeteer from '@cloudflare/puppeteer';
 // Crescent Butterfly — my-work site on Cloudflare.
 // The public site is plain static files (served without this Worker).
 // This Worker only runs for /calendar/: it serves the calendar app, keeps data and uploads in D1, checks every
@@ -554,6 +555,8 @@ async function withBar(req, env, res, email) {
   if (!(res.headers.get('content-type') || '').includes('text/html')) return res;
   if (email === undefined) email = await accessEmail(req, env).catch(() => null);
   if (!(await isDesigner(env, email))) return res;
+  const u = new URL(req.url); // a client's own pages look exactly as the client sees them: no studio sidebar
+  if (/^\/calendar\/(home|brand|files|settings|products|events|documents|messages|make)(\.html)?$/.test(u.pathname) || (/^\/calendar\/(index\.html)?$/.test(u.pathname) && u.searchParams.has('client'))) return res;
   const out = new HTMLRewriter().on('head', { element(e) { e.append(`<script src="/desk/bar.js?v=${BAR_V}" defer></script>`, { html: true }); } }).transform(res);
   const h = new Headers(out.headers); h.set('cache-control', 'no-cache'); // Studio pages always check for the latest version
   return new Response(out.body, { status: out.status, headers: h });
@@ -865,6 +868,19 @@ export default {
         return json({ ok: true, url: '/work/' + id });
       }
       if (path === '/api/automations/run' && req.method === 'POST') { const dz = await designerOf(env, me.email); if (!dz || !dz.owner) return err(403, 'Owner only'); return json(await automations(env, true)); }
+      if (path === '/api/brand/pdf' && req.method === 'POST') { // brand guide presentation → real PDF, made in Cloudflare's browser
+        if (!env.BROWSER) return err(503, 'The PDF maker isn’t switched on yet');
+        const b = await req.json().catch(() => ({})), html = String(b.html || '');
+        if (!html.startsWith('<!DOCTYPE html>') || html.length > 40e6) return err(400, 'Nothing to make');
+        let browser; try {
+          browser = await puppeteer.launch(env.BROWSER); const pg = await browser.newPage();
+          await pg.setViewport({ width: 1920, height: 1080 });
+          await pg.setContent(html, { waitUntil: 'networkidle0', timeout: 45000 }); await pg.evaluate(() => document.fonts.ready);
+          const pdf = await pg.pdf({ width: '1920px', height: '1080px', printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+          const name = String(b.name || 'Brand').replace(/[^\w .-]+/g, '').slice(0, 60) || 'Brand';
+          return new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${name} brand guide.pdf"`, 'cache-control': 'no-store' } });
+        } catch (e) { return err(503, /429|limit/i.test(e.message) ? 'Today’s PDF time is used up' : 'The PDF maker didn’t answer'); }
+        finally { try { browser && await browser.close(); } catch (e) {} } }
       if (path === '/api/push/key' && req.method === 'GET') { if (!me.designer) return err(403, 'Designer only'); return json({ key: (await vapid(env)).pub }); }
       if (path === '/api/push/sub' && req.method === 'POST') { if (!me.designer) return err(403, 'Designer only');
         const b = await req.json().catch(() => ({})), sub = b.sub || {}; if (!/^https:\/\//.test(sub.endpoint || '')) return err(400, 'Bad subscription');
