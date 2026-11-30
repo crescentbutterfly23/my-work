@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Video · Studio</title>
 <link rel="icon" href="../assets/favicon.ico" />
-<style>body.fill .tl .tools,body.fill #newp,body.fill #save,body.fill #fmt,body.fill [for=fmt],body.fill [for=cl],body.fill #cl{display:none}body.fill .clip .hd,body.fill .bar2 .hd{display:none!important}body.fill .clip,body.fill .bar2{cursor:pointer}.fillf{display:grid;gap:12px}.fillf .slot{border:2px dashed var(--ink);padding:10px;display:grid;gap:6px}</style>
+<style>body.fill .tl .tools,body.fill #newp,body.fill #presets,body.fill #save,body.fill #fmt,body.fill [for=fmt],body.fill [for=cl],body.fill #cl{display:none}body.fill .clip .hd,body.fill .bar2 .hd{display:none!important}body.fill .clip,body.fill .bar2{cursor:pointer}.fillf{display:grid;gap:12px}.fillf .slot{border:2px dashed var(--ink);padding:10px;display:grid;gap:6px}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
@@ -128,7 +128,9 @@ async function openClient() {
 }
 function paintList() {
   const mine = Object.values(projs).filter((p) => p.clientId === cid && (!FILL || p.template)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  $("#plist").innerHTML = mine.length ? mine.map((p) => `<button data-p="${esc(p.id)}" aria-current="${P && P.id === p.id}">${esc(p.name || "Untitled video")}${!FILL && p.template ? " · <b>template</b>" : ""}<small>${p.clips.length} clip${p.clips.length === 1 ? "" : "s"} · ${fmtT(p.clips.reduce((a, c) => a + len(c), 0))}</small></button>`).join("") : `<p class="note">${FILL ? "No video templates yet. Your designer will add them here." : "No videos yet."}</p>`;
+  $("#plist").innerHTML = mine.length ? mine.map((p) => `<button data-p="${esc(p.id)}" aria-current="${P && P.id === p.id}">${esc(p.name || "Untitled video")}${!FILL && p.template ? " · <b>template</b>" : ""}<small>${p.clips.length} clip${p.clips.length === 1 ? "" : "s"} · ${fmtT(p.clips.reduce((a, c) => a + len(c), 0))}</small></button>`).join("") : `<p class="note">${FILL ? "" : "No videos yet."}</p>`;
+  $("#plist").insertAdjacentHTML("beforeend", `<span class="lbl" style="margin-top:10px">Ready-made for ${esc((clients[cid] || {}).client || "this brand")}</span>` + PRESETS.map((p, i) => `<button data-pi="${i}" aria-current="${!!(P && P.name === p.n && !projs[P.id])}">${esc(p.n)}<small>${esc(p.d)}</small></button>`).join(""));
+  $("#plist").querySelectorAll("[data-pi]").forEach((b) => b.onclick = () => { if (dirty && !confirm("Leave without saving?")) return; usePreset(+b.dataset.pi); });
   $("#plist").querySelectorAll("[data-p]").forEach((b) => b.onclick = () => { if (dirty && !confirm("Leave without saving?")) return; P = JSON.parse(JSON.stringify(projs[b.dataset.p])); sel = null; t = 0; dirty = false; paintList(); setup(); });
 }
 $("#newp").onclick = () => { if (dirty && !confirm("Leave without saving?")) return; P = { id: "v" + Date.now().toString(36), clientId: cid, name: "New video", w: 1080, h: 1920, clips: [], layers: [], at: new Date().toISOString() }; sel = null; t = 0; mark("New video, not saved yet"); paintList(); setup(); };
@@ -169,10 +171,11 @@ $("#presets").onclick = () => { if (dirty && !confirm("Leave without saving?")) 
   const d = document.createElement("div"); d.className = "prog"; d.innerHTML = `<div style="width:min(620px,94vw)"><h2 style="font-size:22px">Start from a template</h2><p class="note">Each one is built with ${esc((clients[cid] || {}).client || "the client")}’s colours, fonts and logo. Change anything, then tick “Template for the client” if they should fill it in.</p>
     <div style="display:grid;gap:8px">${PRESETS.map((p, i) => `<button type="button" class="btn" data-pr="${i}" style="justify-content:flex-start;text-align:left;text-transform:none;font:600 14px Inter,system-ui,sans-serif;display:grid;gap:2px"><b style="font:700 13px 'Space Mono',monospace;text-transform:uppercase">${esc(p.n)}</b><span class="note">${esc(p.d)}</span></button>`).join("")}</div><div class="tools" style="justify-content:flex-end"><button class="btn" data-x>Cancel</button></div></div>`;
   document.body.append(d); d.querySelector("[data-x]").onclick = () => d.remove();
-  d.querySelectorAll("[data-pr]").forEach((b) => b.onclick = () => { const pr = PRESETS[+b.dataset.pr], m = pr.make(brandSet());
+  d.querySelectorAll("[data-pr]").forEach((b) => b.onclick = () => { usePreset(+b.dataset.pr); d.remove(); }); };
+function usePreset(i) { const pr = PRESETS[i], m = pr.make(brandSet());
     P = { id: "v" + Date.now().toString(36), clientId: cid, name: pr.n, w: 1080, h: 1920, template: true, at: new Date().toISOString(), clips: m.clips.map((c) => ({ id: uid(), name: c.slotLabel || "Colour card", ...c })), layers: m.layers.map((l) => ({ id: uid(), align: "center", ...l })) };
     if (!logoImg) P.layers = P.layers.filter((l) => l.type !== "logo");
-    sel = null; t = 0; d.remove(); mark("New from a template, not saved yet"); paintList(); setup(); seek(.8); }); };
+    sel = null; t = 0; mark(FILL ? "Fill in the words and add your clips, then export" : "New from a template, not saved yet"); paintList(); setup(); seek(.8); }
 $("#fmt").onchange = (e) => { if (!P) return; const [w, h] = e.target.value.split("x").map(Number); P.w = w; P.h = h; mark(); setup(); };
 
 /* media */
