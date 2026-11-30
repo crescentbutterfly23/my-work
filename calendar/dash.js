@@ -18,6 +18,7 @@ async function boot(){
   for(const r of d.docs){if(!r.data)continue;const [col]=r.path.split('/');if(col==='clients')clients.push(r.data);if(col==='posts')posts.push(r.data);if(col==='inbox')inbox.push(r.data);if(col==='brand')brands[r.path.split('/')[1]]=r.data;if(col==='company'||col==='contracts'||col==='autos')(window.__cbDocs=window.__cbDocs||{})[r.path]=r.data}
   clients.sort((a,b)=>String(a.client).localeCompare(b.client));
   cid=me.designer?(ME_Q.get('client')||(clients[0]||{}).id):me.clientId;
+  if(me.designer&&!clients.some(x=>x.id===cid)){const q=String(cid||'').toLowerCase(),f=clients.find(x=>String(x.client||'').toLowerCase()===q||String(x.id).toLowerCase()===q)||clients[0];cid=f&&f.id;const u=new URL(location);if(cid)u.searchParams.set('client',cid);history.replaceState(0,'',u)}
   if(me.designer){$('#pv').hidden=false;$('#pvSel').innerHTML=clients.map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc(c.client)}</option>`).join('');
     $('#pvSel').onchange=e=>{const u=new URL(location);u.searchParams.set('client',e.target.value);u.searchParams.delete('accounts');location=u}}
   $('#navCal').href='./#'+encodeURIComponent(cid||'');const qq=me.designer?'?client='+encodeURIComponent(cid):'';$('#navMake').href='make.html'+qq;$('#navBrand').href='brand.html'+qq;$('#navProd').href='products.html'+qq;$('#navEv').href='events.html'+qq;$('#navDoc').href='documents.html'+qq;$('#navMsg').href='messages.html'+qq;
