@@ -21,6 +21,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     type: I('<path d="M5 7V5h14v2M12 5v14M9 19h6"/>'),
     mold: I('<path d="M12 3.5l8 4.5v8l-8 4.5L4 16V8z"/><path d="M4 8l8 4.5L20 8M12 12.5v8"/>'),
     mockups: I('<rect x="3.5" y="5" width="17" height="12" rx="1.5"/><path d="M8 20h8M12 17v3"/>'),
+    video: I('<rect x="3.5" y="6" width="12" height="12" rx="1.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/>'),
     site: I('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
     out: I('<path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/>'),
     more: I('<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>'),
@@ -36,20 +37,20 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     team: (p) => p.startsWith("/desk/team"),
     invoices: (p) => p.startsWith("/desk/invoices"),
     portfolio: (p) => /^\/(admin|project-edit)/.test(p),
-    type: (p) => p.includes("typography-tool"), mold: (p) => p.includes("mold-box-studio"), mockups: (p) => p.startsWith("/mockups"),
+    type: (p) => p.includes("typography-tool"), mold: (p) => p.includes("mold-box-studio"), mockups: (p) => p.startsWith("/mockups"), video: (p) => p.startsWith("/desk/video"),
   };
   // Grouped like the work: clients, social, portfolio, tools.
   const GROUPS = [
     [["today", "Today", "/desk/"]],
     [["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"]],
-    [["calendar", "Content calendar", "/calendar/"], ["templates", "Templates", "/desk/templates.html"]],
+    [["calendar", "Content calendar", "/calendar/"], ["templates", "Templates", "/desk/templates.html"], ["video", "Video", "/desk/video.html"]],
     [["portfolio", "Portfolio", "/admin.html"], ["web", "Web builder", "/desk/builder.html"]],
     [["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"]],
   ];
   const TABS = [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["calendar", "Social", "/calendar/"], ["portfolio", "Portfolio", "/admin.html"]];
-  const MORE = [["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["templates", "Templates", "/desk/templates.html"], ["web", "Web builder", "/desk/builder.html"],
+  const MORE = [["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["templates", "Templates", "/desk/templates.html"], ["video", "Video", "/desk/video.html"], ["web", "Web builder", "/desk/builder.html"],
     ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"]];
-  const socialOn = (p) => on.calendar(p) || on.templates(p);
+  const socialOn = (p) => on.calendar(p) || on.templates(p) || on.video(p);
   const link = ([k, n, h], cls = "") => `<a class="${cls}" href="${h}" data-k="${k}" data-tip="${n}" aria-label="${n}"${on[k](P) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`;
 
   const css = `
