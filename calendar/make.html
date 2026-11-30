@@ -47,6 +47,7 @@ textarea{min-height:96px;resize:vertical}
 .drop{display:flex;gap:12px;align-items:center;border:1.5px dashed var(--line);border-radius:14px;padding:14px;cursor:pointer;background:var(--bg)}
 .drop img{width:56px;height:56px;object-fit:cover;border-radius:10px}
 .note{color:var(--mute);font-size:13.5px;margin:8px 0 0}
+.rb{margin:6px 0 4px;font:600 13px Inter,system-ui,sans-serif;padding:7px 12px;border:1.5px solid var(--line,#ccc);border-radius:999px;background:#fff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -57,7 +58,7 @@ textarea{min-height:96px;resize:vertical}
 <div class="preview" id="pv" hidden>Previewing the template builder as this client sees it. Anything you post here is marked as made by the client.</div>
 <main id="main"><p class="sub">Loading…</p></main>
 
-<script src="templates.js"></script><script src="hub.js"></script><script src="shrink.js"></script>
+<script src="../js/cb-bgremove.js"></script><script src="templates.js"></script><script src="hub.js"></script><script src="shrink.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -100,7 +101,7 @@ function pick(t){
   $('#work').innerHTML=`<div class="work"><div>
    <div class="card"><h2>${esc(t.name)}</h2>
     ${t.fields.map(f=>`<label class="l" for="f-${f.k}"><span>${esc(f.label)}${f.req?'':' <small>optional</small>'}</span><small id="c-${f.k}">0 / ${f.max}</small></label>${f.area?`<textarea id="f-${f.k}" data-f="${f.k}" maxlength="${f.max}" placeholder="${esc(f.ph)}"></textarea>`:`<input type="text" id="f-${f.k}" data-f="${f.k}" maxlength="${f.max}" placeholder="${esc(f.ph)}"${f.req?' required':''}>`}`).join('')}
-    ${pbs.map(b=>`<label class="l" for="ph-${b.id}"><span>${esc(b.label||'Photo')}${b.opt||(t.custom&&!b.req)?' <small>optional</small>':''}</span></label><label class="drop" for="ph-${b.id}"><span data-phv="${b.id}" style="display:grid;place-items:center;width:56px;height:56px;border-radius:10px;background:var(--panel);color:var(--mute)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b data-phn="${b.id}">Add a photo</b><br><small class="note" style="margin:0">JPG or PNG, up to 25 MB. It’s placed and cropped for you.</small></span></label><input type="file" id="ph-${b.id}" data-ph="${b.id}" accept="image/jpeg,image/png,image/webp" hidden>`).join('')}
+    ${pbs.map(b=>`<label class="l" for="ph-${b.id}"><span>${esc(b.label||'Photo')}${b.opt||(t.custom&&!b.req)?' <small>optional</small>':''}</span></label><label class="drop" for="ph-${b.id}"><span data-phv="${b.id}" style="display:grid;place-items:center;width:56px;height:56px;border-radius:10px;background:var(--panel);color:var(--mute)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b data-phn="${b.id}">Add a photo</b><br><small class="note" style="margin:0">JPG or PNG, up to 25 MB. It’s placed and cropped for you.</small></span></label><input type="file" id="ph-${b.id}" data-ph="${b.id}" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="rb" data-rb="${b.id}" hidden>Remove background</button>`).join('')}
     ${t.custom?'':`<label class="l">Look</label><div class="seg" role="group" aria-label="Look"><button data-s="bold" aria-pressed="true">Bold</button><button data-s="light" aria-pressed="false">Light</button></div>`}
    </div>
    <div class="card"><h2>Posting</h2>
@@ -118,9 +119,12 @@ function pick(t){
   $('#cap').oninput=e=>$('#c-cap').textContent=e.target.value.length+' / 2200';
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{style=b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
   document.querySelectorAll('[data-ph]').forEach(ph=>ph.onchange=async()=>{const f=ph.files[0],k=ph.dataset.ph;if(!f)return;if(f.size>25*1024*1024){say('That photo is over 25 MB.',1);return}
-    const im=await loadImg(URL.createObjectURL(f));photos[k]=im;document.querySelector(`[data-phn="${k}"]`).textContent=f.name;document.querySelector(`[data-phv="${k}"]`).innerHTML=`<img src="${im.src}" alt="">`;draw();
+    const im=await loadImg(URL.createObjectURL(f));photos[k]=im;(window.__phf=window.__phf||{})[k]=f;{const rb=document.querySelector(`[data-rb="${k}"]`);if(rb)rb.hidden=false;}document.querySelector(`[data-phn="${k}"]`).textContent=f.name;document.querySelector(`[data-phv="${k}"]`).innerHTML=`<img src="${im.src}" alt="">`;draw();
     // back it up right away (copied to the studio's Google Drive)
     (window.cbUploadPhoto?cbUploadPhoto('api/',f,'kind=upload'+(me.designer?'&client='+encodeURIComponent(cid):'')):fetch('api/upload?kind=upload&name='+encodeURIComponent(f.name)+(me.designer?'&client='+encodeURIComponent(cid):''),{method:'POST',headers:{'content-type':f.type},body:f})).catch(()=>{})});
+  document.querySelectorAll('[data-rb]').forEach(rb=>rb.onclick=async()=>{const k=rb.dataset.rb,f=(window.__phf||{})[k];if(!f||!window.cbRemoveBg)return;const out=await cbRemoveBg(f,f.name);if(!out)return;
+    const im=await loadImg(URL.createObjectURL(out));photos[k]=im;window.__phf[k]=out;document.querySelector(`[data-phv="${k}"]`).innerHTML=`<img src="${im.src}" alt="">`;draw();
+    (window.cbUploadPhoto?cbUploadPhoto('api/',out,'kind=upload'+(me.designer?'&client='+encodeURIComponent(cid):'')):fetch('api/upload?kind=upload',{method:'POST',headers:{'content-type':'image/png'},body:out})).catch(()=>{})});
   $('#dl').onclick=()=>{draw(1);$('#cv').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=slug()+'.jpg';a.click()},'image/jpeg',.92)};
   const go=(status,now)=>submit(status,now);
   const s=$('#sched');if(s)s.onclick=()=>go('Approved');const n=$('#now');if(n)n.onclick=()=>go('Approved',1);$('#rev').onclick=()=>go('For review');
