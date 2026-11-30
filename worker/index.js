@@ -236,6 +236,40 @@ async function publicUrl(env, origin, url) {
   const ext = (p.match(/\.\w+$/) || [''])[0];
   return `${origin}/p/${b64e(p)}.${await sign(env, p)}${ext}`;
 }
+/* Sign-in welcome pages, outside the sign-in itself: /signin is the studio's (designers), /signin/<client> is each client's,
+   dressed in their own brand. The button goes to the dashboard, where Cloudflare emails a one-time code. */
+async function signinPage(env, url, slug) {
+  await init(env); const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col IN ('clients','brand') AND deleted=0").all();
+  const D = {}; for (const r of results) D[r.path] = JSON.parse(r.data);
+  const key = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
+  const clients = Object.entries(D).filter(([p]) => p.startsWith('clients/')).map(([p, d]) => ({ id: p.slice(8), ...d }));
+  const studio = clients.find((c) => /crescent\s*butterfly/i.test(c.client || ''));
+  const c = slug ? clients.find((x) => key(x.client) === key(slug) || x.id === slug) : studio;
+  if (slug && !c) return new Response('Not found', { status: 404 });
+  const b = (c && D['brand/' + c.id]) || {}, g = b.guide || {}, cols = (g.colors || b.colors || []).map((x) => x.hex).filter((h) => /^#[0-9a-f]{6}$/i.test(h || ''));
+  const lum = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  const C = (a, z) => (Math.max(lum(a), lum(z)) + .05) / (Math.min(lum(a), lum(z)) + .05), sat = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return Math.max(...v) - Math.min(...v); };
+  const paper = cols.filter((h) => lum(h) > .7).sort((a, z) => lum(z) - lum(a))[0] || '#ffffff', ink = cols.filter((h) => C(h, paper) >= 7).sort((a, z) => lum(a) - lum(z))[0] || '#161616';
+  const accent = cols.filter((h) => C(h, '#ffffff') >= 4.5 && h !== ink).sort((a, z) => sat(z) - sat(a))[0] || ink;
+  const logos = g.logos || [], lg = logos.find((l) => l.bg && lum(/^#[0-9a-f]{6}$/i.test(l.bg) ? l.bg : '#ffffff') > .6) || logos[0] || (b.logo ? { url: b.logo } : null);
+  const logo = lg && lg.url ? await publicUrl(env, url.origin, lg.url).catch(() => '') : '';
+  const head = ((g.type || [])[0] || {}).name || 'Inter', body = ((g.type || [])[1] || (g.type || [])[0] || {}).name || 'Inter';
+  const name = (c && c.client) || 'Crescent Butterfly', es = g.lang === 'es', team = !slug;
+  const T = team ? { h: 'Studio sign-in', p: 'For the Crescent Butterfly team. Use your studio email; we’ll email you a one-time code.', b: 'Sign in to the Studio', go: '/desk/' }
+    : es ? { h: 'Bienvenido', p: 'Tu panel con Crescent Butterfly: publicaciones, marca, mensajes y documentos. Escribe tu correo y te enviaremos un código para entrar. Sin contraseñas.', b: 'Entrar', go: '/calendar/home.html' }
+    : { h: 'Welcome back', p: 'Your dashboard with Crescent Butterfly: posts, brand guide, messages and documents. Enter your email and we’ll send you a one-time code. No passwords.', b: 'Sign in', go: '/calendar/home.html' };
+  const e = (s) => String(s).replace(/[&<>"']/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));
+  const fam = (f) => encodeURIComponent(f).replace(/%20/g, '+');
+  const html = `<!DOCTYPE html><html lang="${es && !team ? 'es' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="${paper}"><meta name="robots" content="noindex"><title>${e(name)} · ${e(T.b)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${fam(head)}&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${fam(body)}:wght@400;600&display=swap">
+<style>*{box-sizing:border-box}html,body{margin:0;min-height:100%}body{min-height:100vh;display:grid;place-items:center;background:${paper};color:${ink};font-family:'${e(body)}',system-ui,sans-serif;padding:24px}
+main{width:min(460px,100%);display:grid;gap:22px;justify-items:center;text-align:center}.lg{max-width:260px;max-height:120px;object-fit:contain}
+h1{margin:8px 0 0;font-family:'${e(head)}',Georgia,serif;font-weight:400;font-size:clamp(34px,8vw,48px);line-height:1.05}p{margin:0;font-size:17px;line-height:1.55;opacity:.82}
+a.go{display:inline-flex;justify-content:center;align-items:center;min-height:52px;padding:0 34px;border-radius:999px;background:${accent};color:#fff;font-weight:600;font-size:17px;text-decoration:none;width:100%}a.go:focus-visible{outline:3px solid ${ink};outline-offset:3px}
+small{font-size:13px;opacity:.6}</style></head><body><main>${logo ? `<img class="lg" src="${e(logo)}" alt="${e(name)}">` : `<b style="font-family:'${e(head)}';font-size:28px">${e(name)}</b>`}
+<h1>${e(T.h)}</h1><p>${e(T.p)}</p><a class="go" href="${T.go}">${e(T.b)}</a><small>${team ? 'Crescent Butterfly Studio' : (es ? 'Con ' : 'With ') + 'Crescent Butterfly'}</small></main></body></html>`;
+  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
 async function servePub(req, env, rest) {
   const m = rest.match(/^([\w-]+)\.([0-9a-f]{40})(\.\w+)?$/); if (!m) return err(404, 'Not found');
   const p = new TextDecoder().decode(b64u(m[1]));
@@ -766,6 +800,7 @@ export default {
     if (url.pathname === '/chat') return chat(req, env, url); // website support chat, no sign-in
     if (url.pathname === '/brief') return brief(req, env);
     if (url.pathname === '/beta') return betaApply(req, env);
+    { const sm = url.pathname.match(/^\/signin(?:\/([\w-]+))?\/?$/); if (sm) return signinPage(env, url, sm[1] || ''); }
     const wp = url.pathname.match(/^\/work\/([\w-]+)\/?$/); // portfolio pages made in the web builder
     if (wp || url.pathname === '/work/pages.json') { await init(env);
       if (!wp) { const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='pubpages' AND deleted=0").all(); return new Response(JSON.stringify(results.map(r => { const d = JSON.parse(r.data); return { id: r.path.split('/')[1], url: '/work/' + r.path.split('/')[1], title: d.title || '' }; })), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*' } }); }
