@@ -101,7 +101,7 @@
       if (!v) continue;
       const fam = b.font === 'head' ? head : b.font === 'body' ? body : (b.font || body);
       c.fillStyle = b.colorGrad ? gradOn(c, b.colorGrad, x, y, w, h) : b.color || '#000'; c.globalAlpha = b.opacity != null ? b.opacity : 1;
-      textBox(c, v, { ...b, weight: b.weight || (b.font === 'head' ? 700 : 400) }, fam, x, y, w, h); c.globalAlpha = 1;
+      const af = b.alt && b.alt.font; textBox(c, v, { ...b, weight: b.weight || (b.font === 'head' ? 700 : 400), _altFam: !af ? fam : af === 'head' ? head : af === 'body' ? body : af }, fam, x, y, w, h); c.globalAlpha = 1;
     }
     return canvas;
   };
@@ -166,7 +166,25 @@
      resize: 'fixed' (shrink to fit the box) | 'height' (wrap, grow down) | 'width' (one line, shrink to width),
      paragraph spacing (px). */
   const CASE = { upper: s => s.toUpperCase(), lower: s => s.toLowerCase(), title: s => s.toLowerCase().replace(/(^|[\s\-‘“"(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) };
+  /* *words in stars* take the box's second style (b.alt: italic, colour, font, weight) — mixed styles in one box */
+  function richBox(c, v, b, fam, x, y, w, h) {
+    const A = { italic: true, ...(b.alt || {}) }, size0 = b.size || 60, wt = b.weight || 400, min = Math.max(10, Math.round(size0 * .4)), mode = b.resize || 'fixed', base0 = c.fillStyle;
+    const lhOf = s => b.lhPx ? b.lhPx * s / size0 : s * (b.lh || 1.15);
+    const fontOf = (alt, s) => alt ? `${A.italic ? 'italic ' : ''}${A.weight || wt} ${s * (A.scale || 1)}px "${b._altFam || fam}", Georgia, serif` : `${b.italic ? 'italic ' : ''}${wt} ${s}px "${fam}", Helvetica, sans-serif`;
+    if (CASE[b.case]) v = CASE[b.case](v);
+    const toks = []; String(v).split('\n').forEach((par, pi) => { par.split(/(\*[^*]*\*)/).forEach(seg => { const alt = /^\*[^*]*\*$/.test(seg); (alt ? seg.slice(1, -1) : seg).split(/(\s+)/).forEach(q => { if (q) toks.push({ t: q, alt, p: pi, sp: /^\s+$/.test(q) }); }); }); toks.push({ br: 1, p: pi + 1 }); });
+    const mw = (tk, s) => { c.font = fontOf(tk.alt, s); if ('letterSpacing' in c) c.letterSpacing = ((b.ls || 0) / 100 * s) + 'px'; return c.measureText(tk.sp ? ' ' : tk.t).width; };
+    const wrap = s => { const L = []; let cur = [], cw = 0; const push = () => { while (cur.length && cur[cur.length - 1].sp) { cw -= cur.pop().w; } L.push({ items: cur, w: cw }); cur = []; cw = 0; };
+      for (const tk of toks) { if (tk.br) { push(); continue; } const ww = mw(tk, s); if (tk.sp && !cur.length) continue; if (!tk.sp && cw + ww > w && cur.length && mode !== 'width') push(); if (tk.sp && !cur.length) continue; cur.push({ ...tk, w: ww }); cw += ww; } return L; };
+    let s = size0, lines = wrap(s); if (mode !== 'height') while (s > min && (lines.length * lhOf(s) > h + .5 || lines.some(l => l.w > w + .5))) { s -= 2; lines = wrap(s); }
+    const lh = lhOf(s), tot = lines.length * lh; let yy = b.valign === 'bottom' ? y + h - tot : b.valign === 'middle' ? y + (h - tot) / 2 : y;
+    c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+    for (const l of lines) { let xx = b.align === 'center' ? x + (w - l.w) / 2 : b.align === 'right' ? x + w - l.w : x; const base = yy + lh / 2 + s * .35;
+      for (const it of l.items) { c.font = fontOf(it.alt, s); c.fillStyle = it.alt && A.color ? A.color : base0; if (!it.sp) c.fillText(it.t, xx, base); xx += it.w; } yy += lh; }
+    c.fillStyle = base0; if ('letterSpacing' in c) c.letterSpacing = '0px';
+  }
   function textBox(c, v, b, fam, x, y, w, h) {
+    if (/\*[^*]+\*/.test(String(v))) return richBox(c, String(v), b, fam, x, y, w, h);
     v = String(v); if (b.upper && !b.case) b.case = 'upper'; if (CASE[b.case]) v = CASE[b.case](v);
     const size0 = b.size || 60, wt = b.weight || 400, mode = b.resize || 'fixed', min = Math.max(10, Math.round(size0 * .4));
     const lhOf = s => b.lhPx ? b.lhPx * s / size0 : s * (b.lh || 1.15), ps = b.para || 0;

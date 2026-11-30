@@ -286,6 +286,12 @@ function paintProps() {
     <label>What the client sees <input type="text" data-p="label" value="${esc(b.label)}" maxlength="40" placeholder="Product name" /></label>
     <label>Placeholder <span class="note">Shown in the empty field, e.g. “Headline”</span><input type="text" data-p="ph" value="${esc(b.ph || "")}" maxlength="60" /></label>
     <label>Sample text <span class="note">On-brand copy for previews</span><textarea data-p="sample" rows="2" maxlength="400">${esc(b.sample || "")}</textarea></label>
+    <div class="alt2"><div class="row" style="justify-content:space-between;align-items:center"><b class="st">Accent words</b><button type="button" class="btn sm" id="altWrap" title="Select words in the sample text first">Style selected words</button></div>
+      <p class="note" style="margin:2px 0 6px">Words in *stars* get this style, inside the same box. Clients can do the same with the Accent button on their field.</p>
+      <div class="sws">${["", ...cs].map((h) => `<button type="button" data-altc="${h}" aria-label="${h || "Same colour"}" aria-pressed="${((b.alt || {}).color || "") === h}" style="width:26px;height:26px;border:2px solid var(--ink);margin:0 4px 4px 0;cursor:pointer;background:${h || "linear-gradient(135deg,#fff 45%,#ba132f 45% 55%,#fff 55%)"}"></button>`).join("")}</div>
+      <div class="two"><select data-alt="font" aria-label="Accent font"><option value="">Same font</option><option value="head"${(b.alt || {}).font === "head" ? " selected" : ""}>Brand headline</option><option value="body"${(b.alt || {}).font === "body" ? " selected" : ""}>Brand body</option>${fonts.slice(2).map((f) => `<option${(b.alt || {}).font === f.name ? " selected" : ""}>${esc(f.name)}</option>`).join("")}</select>
+      <select data-alt="weight" aria-label="Accent weight"><option value="">Same weight</option>${WEIGHTS.map(([v, n]) => `<option value="${v}"${String((b.alt || {}).weight || "") === String(v) ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+      <label class="chk"><input type="checkbox" data-alt="italic"${(b.alt || {}).italic !== false ? " checked" : ""} /> Italic</label></div>
     <div class="row"><label>Max characters <input type="number" data-p="max" min="1" max="400" value="${b.max || 40}" /></label><label class="chk" style="margin-top:18px"><input type="checkbox" data-p="req"${b.req ? " checked" : ""} /> Required</label></div>
     <label class="chk"><input type="checkbox" data-p="pin"${b.pin === true || (b.pin == null && b.y + b.h >= 0.9) ? " checked" : ""} /> Stay in place <span class="note">when a field above is left empty</span></label>
     <label class="chk"><input type="checkbox" data-p="lines"${b.lines ? " checked" : ""} /> Let them add line breaks</label>
@@ -345,6 +351,11 @@ function paintProps() {
     <label>Align <select data-p="align">${["left", "center", "right"].map((v) => `<option${(b.align || "center") === v ? " selected" : ""}>${v}</option>`).join("")}</select></label>
     <button class="btn sm del" id="rm">Remove logo</button>`;
   const set = (k, v) => { b[k] = v; dirty = true; $("#st").textContent = "Unsaved changes"; };
+  if (b.type === "text") { const alt = () => (b.alt = b.alt || {});
+    P.querySelectorAll("[data-altc]").forEach((x) => x.onclick = () => { if (x.dataset.altc) alt().color = x.dataset.altc; else delete alt().color; dirty = true; render(); paintProps(); });
+    P.querySelectorAll("[data-alt]").forEach((x) => x.onchange = () => { const k = x.dataset.alt; if (x.type === "checkbox") alt().italic = x.checked; else if (x.value) alt()[k] = k === "weight" ? +x.value : x.value; else delete alt()[k]; dirty = true; render(); });
+    const aw = $("#altWrap"); if (aw) aw.onclick = () => { const ta = P.querySelector('[data-p="sample"]'); let a = ta.selectionStart, z = ta.selectionEnd; if (a === z) { $("#st").textContent = "Select some words in the sample text first."; return; }
+      ta.value = ta.value.slice(0, a) + "*" + ta.value.slice(a, z).replace(/\*/g, "") + "*" + ta.value.slice(z); ta.dispatchEvent(new Event("input", { bubbles: true })); }; }
   P.querySelectorAll("[data-p]").forEach((i) => i.addEventListener(i.type === "checkbox" || i.tagName === "SELECT" ? "change" : "input", async () => {
     let k = i.dataset.p, v = i.type === "checkbox" ? i.checked : i.type === "number" || i.type === "range" ? +i.value : i.value;
     if (k === "font" && v === "custom") v = "Archivo";
