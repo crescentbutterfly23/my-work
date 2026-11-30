@@ -76,7 +76,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
     <div class="track" id="track"><div id="tin" style="position:relative"><div class="ruler" id="ruler"></div><div class="lane" id="lane"></div><div class="lane ov" id="ovl"></div><div class="ph" id="ph"></div></div></div>
   </div>
 </div>
-<script src="../js/cb-grad.js"></script><script src="../calendar/templates.js"></script>
+<script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js"></script><script src="../calendar/templates.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const API = "../calendar/api/", uid = () => Math.random().toString(36).slice(2, 9);
@@ -283,7 +283,7 @@ function paintProps() {
       <label class="kv"><span>Shadow</span><input type="checkbox" data-l="shadow"${L.shadow ? " checked" : ""} style="width:auto"></label>`
     : L.type === "shape" ? `<div class="kv"><span>Shape</span><div class="seg"><button type="button" data-sh="rect" aria-pressed="${L.shape !== "ellipse"}">Box</button><button type="button" data-sh="ellipse" aria-pressed="${L.shape === "ellipse"}">Oval</button></div></div>
       <div class="kv"><span>Width</span><input type="range" min="0.05" max="1.2" step="0.01" data-l="w" value="${L.w}"></div><div class="kv"><span>Height</span><input type="range" min="0.02" max="2" step="0.01" data-l="h" value="${L.h}"></div>
-      ${L.shape !== "ellipse" ? `<div class="kv"><span>Corners</span><input type="range" min="0" max="1" step="0.01" data-l="r" value="${L.r || 0}"></div>` : ""}
+      ${L.shape !== "ellipse" ? `<div class="kv"><span>Corners</span><input type="range" min="0" max="1" step="0.01" data-l="r" value="${L.r || 0}"></div><button type="button" class="btn" id="rmbg">Remove background</button>` : ""}
       <div class="kv"><span>Fill</span><div class="seg"><button type="button" data-cm="solid" aria-pressed="${!L.grad}">Solid</button><button type="button" data-cm="grad" aria-pressed="${!!L.grad}">Gradient</button></div></div>${L.grad ? '<div id="gu"></div>' : swatches("fill")}`
     : L.type === "image" ? `<div class="kv"><span>Size</span><input type="range" min="0.08" max="1.2" step="0.01" data-l="w" value="${L.w}"></div><div class="kv"><span>Corners</span><input type="range" min="0" max="1" step="0.01" data-l="r" value="${L.r || 0}"></div>`
     : `<div class="kv"><span>Size</span><input type="range" min="0.08" max="1" step="0.01" data-l="w" value="${L.w}"></div>`}
@@ -293,6 +293,8 @@ function paintProps() {
     <div class="kv"><span>Goes out</span><div class="seg">${[["fade", "Fade"], ["slide", "Slide"], ["zoom", "Zoom"], ["drop", "Drop"], ["none", "Cut"]].map(([v, n]) => `<button type="button" data-out="${v}" aria-pressed="${(L.outAnim || "fade") === v}">${n}</button>`).join("")}</div></div>
     <div class="kv"><span>Shows from</span><input type="number" step="0.1" min="0" data-l="start" value="${L.start.toFixed(1)}"></div><div class="kv"><span>Until</span><input type="number" step="0.1" data-l="end" value="${L.end.toFixed(1)}"></div>
     <div class="tools"><button class="btn" id="ly-u">Forward</button><button class="btn" id="ly-d">Back</button><button class="btn" id="ly-pv">Preview</button></div>`;
+  const rb = $("#rmbg"); if (rb) rb.onclick = async () => { const out = await cbRemoveBg(L.url, L.name); if (!out) return; $("#msg").textContent = "Uploading…";
+    try { const up = await api("upload", { method: "POST", headers: { "content-type": "image/png" }, body: out }); L.url = "../calendar/" + String(up.url).replace(/^\/?calendar\//, ""); prep(L.url, "image"); mark(); $("#msg").textContent = "Background removed"; setTimeout(draw, 300); } catch (x) { $("#msg").textContent = x.message; } };
   const lt = $("#lt"); if (lt) lt.oninput = () => { L.text = lt.value; mark(); paintTL(); };
   el.querySelectorAll("[data-l]").forEach((i) => i.oninput = i.onchange = () => { const k = i.dataset.l; L[k] = i.type === "checkbox" ? i.checked : i.tagName === "SELECT" && k === "font" ? i.value : +i.value; if (k === "end" || k === "start") { L.end = Math.max(L.start + .3, L.end); paintTL(); } mark(); draw(); });
   el.querySelectorAll("[data-col]").forEach((b) => b.onclick = () => { L.color = b.dataset.col; mark(); draw(); });
