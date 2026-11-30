@@ -816,6 +816,10 @@ export default {
     if (url.pathname === '/chat') return chat(req, env, url); // website support chat, no sign-in
     if (url.pathname === '/brief') return brief(req, env);
     if (url.pathname === '/beta') return betaApply(req, env);
+    if (url.pathname === '/signout') { // sign out, then land on the right branded sign-in page
+      await init(env); let to = '/signin'; try { const me = await whoami(req, env); const cid = me && (me.clientId || null);
+        if (me && !me.designer && cid) { const c = await getDoc(env, 'clients/' + cid); const k = String((c && c.data.client) || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ''); if (k) to = '/signin/' + k; } } catch (e) {}
+      return new Response(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signing out</title><style>body{font:16px Inter,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;color:#555}</style></head><body><p>Signing out…</p><iframe src="/cdn-cgi/access/logout" hidden title="sign out" onload="setTimeout(function(){location.replace('${to}')},300)"></iframe><script>setTimeout(function(){location.replace('${to}')},4000)</script></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } }); }
     { const sm = url.pathname.match(/^\/signin(?:\/([\w-]+))?\/?$/); if (sm) return signinPage(env, url, sm[1] || ''); }
     const wp = url.pathname.match(/^\/work\/([\w-]+)\/?$/); // portfolio pages made in the web builder
     if (wp || url.pathname === '/work/pages.json') { await init(env);

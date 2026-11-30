@@ -63,6 +63,14 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
 #cb-side .home img{width:30px;height:auto}#cb-side .home b{font:400 17px/1 "Archivo Black",Impact,sans-serif;letter-spacing:-.02em;text-transform:uppercase}
 #cb-side .cb-tools .cb-ti{display:none;gap:2px}#cb-side .cb-tools.open .cb-ti{display:grid}#cb-side .cb-chev{margin-left:auto;transition:transform .15s;flex:none}#cb-side .cb-tools.open .cb-chev{transform:rotate(90deg)}html.cb-nav:not(.cb-wide) #cb-side .cb-chev{display:none}html.cb-nav:not(.cb-wide) #cb-side .cb-tools.open .cb-tt{background:rgba(244,236,226,.08)}
 html.cb-wide #cb-side .cb-ti a{padding-left:22px}html.cb-wide #cb-side .cb-ti a svg{width:18px;height:18px}#cb-side .cb-tools{padding:2px 0}#cb-side .grp.cb-tools+.grp.cb-tools{border-top:0}
+#cb-side .cb-fly{padding:2px 0}#cb-side .grp.cb-fly+.grp.cb-fly{border-top:0}
+#cb-side .cb-fb{all:unset;box-sizing:border-box;position:relative;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:10px;color:rgba(244,236,226,.78)}
+#cb-side .cb-fb:hover,#cb-side .cb-fb:focus-visible,#cb-side .cb-fb[aria-expanded=true]{background:rgba(244,236,226,.1);color:#fff}#cb-side .cb-fb.on{background:#f9c4d6;color:#14100f}
+#cb-side .cb-fb .tri{position:absolute;right:5px;bottom:5px;width:0;height:0;border-left:6px solid transparent;border-bottom:6px solid currentColor;opacity:.75}
+html.cb-nav:not(.cb-wide) #cb-side .cb-fb{justify-content:center;padding:11px 0}html.cb-nav:not(.cb-wide) #cb-side .cb-fb>span{display:none}
+.cb-fm{position:fixed;z-index:2147483003;min-width:210px;background:#1f1a19;border:1px solid rgba(244,236,226,.18);border-radius:12px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.45);display:grid;gap:2px}.cb-fm[hidden]{display:none}
+.cb-fm b{font:700 11px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:rgba(244,236,226,.55);padding:6px 10px 4px}
+#cb-side .cb-fm a{justify-content:flex-start!important;padding:10px 12px!important}#cb-side .cb-fm a>span{display:inline!important}
 #cb-side .grp{display:grid;gap:2px;padding:8px 0;border-top:1px solid rgba(244,236,226,.12)}#cb-side .grp:first-of-type{border-top:0}
 #cb-side a{display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%;gap:12px;padding:10px 12px;border-radius:10px;color:rgba(244,236,226,.78)}
 #cb-side a:hover,#cb-side a:focus-visible{background:rgba(244,236,226,.1);color:#fff;outline:none}
@@ -112,10 +120,10 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   side.innerHTML = `<a class="home" href="/desk/" aria-label="Studio home"><img src="/assets/mark_embossed.png" alt=""><b>Studio</b></a>
     ${(() => { let h = "", plain = []; const flush = () => { if (plain.length) h += `<div class="grp">${plain.map((x) => link(x)).join("")}</div>`; plain = []; };
       for (const g of GROUPS) { if (Array.isArray(g)) { plain.push(...g); continue; } flush();
-        let open = false; try { open = localStorage.getItem("cb-side-" + g.k) === "1"; } catch (e) {} if (g.items.some(([k]) => on[k](P))) open = true;
-        h += `<div class="grp cb-tools${open ? " open" : ""}" data-g="${g.k}"><a href="#" role="button" class="cb-tt" data-tip="${g.n}" aria-label="${g.n}" aria-expanded="${open}">${IC[g.ic]}<span>${g.n}</span><svg class="cb-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a><div class="cb-ti">${g.items.map((x) => link(x)).join("")}</div></div>`; }
+        const cur = g.items.find(([k]) => on[k](P));
+        h += `<div class="grp cb-fly" data-g="${g.k}"><button type="button" class="cb-fb${cur ? " on" : ""}" aria-haspopup="menu" aria-expanded="false" data-tip="${g.n}" aria-label="${g.n}: ${g.items.map((x) => x[1]).join(", ")}">${IC[cur ? cur[0] : g.ic]}<span>${cur ? cur[1] : g.n}</span><i class="tri" aria-hidden="true"></i></button><div class="cb-fm" role="menu" aria-label="${g.n}" hidden><b>${g.n}</b>${g.items.map((x) => link(x)).join("")}</div></div>`; }
       flush(); return h; })()}
-    <div class="foot"><div class="cb-st" hidden title="Storage"><span class="ring" aria-hidden="true"><svg viewBox="0 0 38 38"><circle class="tr" cx="19" cy="19" r="15"/><circle class="fl" cx="19" cy="19" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/></svg><em></em></span><div class="t"><span>Storage</span><b class="v"></b></div><div class="cb-sb"><i></i></div></div><a href="/" target="_blank" rel="noopener" data-tip="Public site" aria-label="Public site">${IC.site}<span>Public site</span></a><a href="/cdn-cgi/access/logout" data-tip="Sign out" aria-label="Sign out">${IC.out}<span>Sign out</span></a>
+    <div class="foot"><div class="cb-st" hidden title="Storage"><span class="ring" aria-hidden="true"><svg viewBox="0 0 38 38"><circle class="tr" cx="19" cy="19" r="15"/><circle class="fl" cx="19" cy="19" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/></svg><em></em></span><div class="t"><span>Storage</span><b class="v"></b></div><div class="cb-sb"><i></i></div></div><a href="/" target="_blank" rel="noopener" data-tip="Public site" aria-label="Public site">${IC.site}<span>Public site</span></a><a href="/signout" data-tip="Sign out" aria-label="Sign out">${IC.out}<span>Sign out</span></a>
     <button class="tog" type="button" aria-label="Show page names" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Collapse</span></button></div>`;
   const tabs = document.createElement("nav"); tabs.id = "cb-tabs"; tabs.setAttribute("aria-label", "Studio");
   const moreOn = MORE.some(([k]) => on[k](P));
@@ -124,7 +132,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const scrim = document.createElement("div"); scrim.id = "cb-scrim";
   const sheet = document.createElement("div"); sheet.id = "cb-sheet"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "More");
   sheet.innerHTML = `<div class="grab" aria-hidden="true"></div>${MORE.slice(0, 4).map((x) => link(x)).join("")}<hr>${MORE.slice(4).map((x) => link(x)).join("")}<hr>
-    <a href="/" target="_blank" rel="noopener">${IC.site}<span>Public site</span></a><a href="/cdn-cgi/access/logout">${IC.out}<span>Sign out</span></a><div class="cb-st" hidden><div class="t"><span>Storage</span><b class="v"></b></div><div class="cb-sb"><i></i></div></div>`;
+    <a href="/" target="_blank" rel="noopener">${IC.site}<span>Public site</span></a><a href="/signout">${IC.out}<span>Sign out</span></a><div class="cb-st" hidden><div class="t"><span>Storage</span><b class="v"></b></div><div class="cb-sb"><i></i></div></div>`;
   const moreBtn = tabs.querySelector("button");
   const setSheet = (o) => { sheet.classList.toggle("open", o); scrim.classList.toggle("open", o); moreBtn.setAttribute("aria-expanded", String(o)); if (o) sheet.querySelector("a").focus(); };
   moreBtn.onclick = () => setSheet(!sheet.classList.contains("open"));
@@ -138,7 +146,12 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const tog = side.querySelector(".tog");
   const setWide = (v) => { wide = v; document.documentElement.classList.toggle("cb-wide", v); tog.setAttribute("aria-expanded", String(v)); tog.setAttribute("aria-label", v ? "Collapse sidebar" : "Show page names"); try { localStorage.setItem("cb-side-wide", v ? "1" : "0"); } catch (e) {} };
   tog.onclick = () => setWide(!wide);
-  side.querySelectorAll(".cb-tt").forEach((t) => t.onclick = (e) => { e.preventDefault(); const g = t.closest(".cb-tools"), o = !g.classList.contains("open"); g.classList.toggle("open", o); t.setAttribute("aria-expanded", o); try { localStorage.setItem("cb-side-" + (g.dataset.g || "tools"), o ? "1" : "0"); } catch (x) {} });
+  const closeFly = () => side.querySelectorAll(".cb-fm").forEach((m) => { m.hidden = true; m.previousElementSibling.setAttribute("aria-expanded", "false"); });
+  side.querySelectorAll(".cb-fb").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const m = b.nextElementSibling, was = !m.hidden; closeFly(); if (was) return;
+    const r = b.getBoundingClientRect(), sr = side.getBoundingClientRect(); m.hidden = false; m.style.left = sr.right + 8 + "px"; m.style.top = Math.max(8, Math.min(r.top - 6, innerHeight - m.offsetHeight - 8)) + "px"; b.setAttribute("aria-expanded", "true"); const f = m.querySelector("a"); if (f && e.detail === 0) f.focus(); });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".cb-fm")) closeFly(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { const o = side.querySelector(".cb-fm:not([hidden])"); closeFly(); if (o) o.previousElementSibling.focus(); } });
+  side.addEventListener("scroll", closeFly);
   // notifications: new client messages on your tickets, new requests, feedback and website chats
   { const T0 = document.title.replace(/^\(\d+\)\s*/, ""); let seen; try { seen = new Set(JSON.parse(localStorage.getItem("cb-notif-seen") || "null") || []); } catch (e) { seen = new Set(); } const first = !localStorage.getItem("cb-notif-seen");
     const badge = (n) => { document.querySelectorAll('#cb-side a[data-k="messages"], #cb-sheet a[data-k="messages"]').forEach((a) => { let b = a.querySelector(".cb-badge"); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement("i"); b.className = "cb-badge"; a.append(b); } b.textContent = n > 99 ? "99+" : n; }); document.title = (n ? `(${n}) ` : "") + T0; };

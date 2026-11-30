@@ -13,7 +13,7 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": ["/calendar", "/calendar/*", "/admin", "/admin.html", "/project-edit", "/project-edit.html", "/desk", "/desk/*", "/p/*", "/signin", "/signin/*",
+    "run_worker_first": ["/calendar", "/calendar/*", "/admin", "/admin.html", "/project-edit", "/project-edit.html", "/desk", "/desk/*", "/p/*", "/signin", "/signin/*", "/signout",
       "/mockups", "/mockups/", "/mockups/index.html",
       "/assets/projects/typography-tool", "/assets/projects/typography-tool.html",
       "/assets/projects/mold-box-studio", "/assets/projects/mold-box-studio.html",
