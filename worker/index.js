@@ -377,6 +377,12 @@ async function readState(env, st) { const [s, sig] = String(st || '').split('.')
 
 async function metaStart(env, me, url) {
   const clientId = url.searchParams.get('client') || '';
+  if (url.searchParams.get('via') === 'ig' && env.META_IG_CONFIG_ID && env.META_APP_ID && env.META_APP_SECRET) { // Meta's Unified Login: Instagram or Facebook sign-in, no Page needed
+    if (!canUseClient(me, clientId)) return err(403, 'Not your client');
+    const state = await signState(env, { c: clientId, e: me.email, uni: 1, exp: now() + 15 * 60e3 });
+    const q = new URLSearchParams({ client_id: env.META_APP_ID, redirect_uri: env.PUBLIC_ORIGIN + '/calendar/api/connect/ig/callback', response_type: 'code', config_id: env.META_IG_CONFIG_ID, state });
+    return Response.redirect('https://www.facebook.com/v26.0/dialog/oauth?' + q, 302);
+  }
   if (url.searchParams.get('via') === 'ig') { // Instagram only: no Facebook account or Page needed
     if (!env.INSTAGRAM_APP_ID || !env.INSTAGRAM_APP_SECRET) return err(503, 'Instagram sign-in isn’t set up yet (INSTAGRAM_APP_ID / INSTAGRAM_APP_SECRET).');
     if (!canUseClient(me, clientId)) return err(403, 'Not your client');
@@ -396,7 +402,7 @@ async function metaCallback(env, me, url) {
   const back = (msg) => Response.redirect(env.PUBLIC_ORIGIN + '/calendar/settings.html?accounts=' + encodeURIComponent(msg || '') + (st ? '&client=' + encodeURIComponent(st.c) : ''), 302);
   if (!st || st.e !== me.email || !canUseClient(me, st.c)) return new Response('This connection link expired or belongs to someone else. Go back to the calendar and try again.', { status: 400 });
   if (url.searchParams.get('error')) return back('cancelled');
-  try { return await (st.ig ? igFinish : metaFinish)(env, me, url, st, back); } catch (e) { return back('error:' + String(e.message || e).slice(0, 200)); }
+  try { return await (st.uni ? uniFinish : st.ig ? igFinish : metaFinish)(env, me, url, st, back); } catch (e) { return back('error:' + String(e.message || e).slice(0, 200)); }
 }
 async function metaFinish(env, me, url, st, back) {
   const short = await graph('/oauth/access_token', { client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET, redirect_uri: env.PUBLIC_ORIGIN + '/calendar/api/connect/meta/callback', code: url.searchParams.get('code') });
@@ -408,6 +414,15 @@ async function metaFinish(env, me, url, st, back) {
   const pick = pages.find(p => p.ig) || pages[0];
   const info = { connected: true, at: new Date().toISOString(), by: me.email, pageId: pick.id, pages: pages.map(p => ({ id: p.id, name: p.name, pic: p.pic || '', ig: p.ig ? { id: p.ig.id, username: p.ig.username, pic: p.ig.profile_picture_url || '', followers: p.ig.followers_count, posts: p.ig.media_count } : null })) };
   await putConn(env, st.c, 'meta', info, { pages: pages.map(p => ({ id: p.id, token: p.token })) });
+  return back('connected');
+}
+async function uniFinish(env, me, url, st, back) {
+  const tok = await graph('/oauth/access_token', { client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET, redirect_uri: env.PUBLIC_ORIGIN + '/calendar/api/connect/ig/callback', code: url.searchParams.get('code') });
+  const accs = await graph('/me/assigned_instagram_accounts', { fields: 'id,username,profile_picture_url,followers_count,media_count', access_token: tok.access_token });
+  const a = (accs.data || [])[0]; if (!a) return back('no-instagram');
+  const igId = String(a.id);
+  const info = { connected: true, via: 'uni', at: new Date().toISOString(), by: me.email, pageId: 'ig', pages: [{ id: 'ig', name: '@' + (a.username || ''), pic: a.profile_picture_url || '', ig: { id: igId, username: a.username, pic: a.profile_picture_url || '', followers: a.followers_count, posts: a.media_count } }] };
+  await putConn(env, st.c, 'meta', info, { uni: { token: tok.access_token, exp: tok.expires_in ? now() + tok.expires_in * 1000 : 0, at: now() } });
   return back('connected');
 }
 async function igFinish(env, me, url, st, back) {
@@ -436,6 +451,7 @@ function metaSummary(info) {
 }
 async function metaTarget(env, clientId) {
   const c = await getConn(env, clientId, 'meta'); if (!c) return null;
+  if (c.info.via === 'uni') { const ig = c.info.pages[0].ig; return c.secret.uni ? { pageId: null, igId: ig.id, token: c.secret.uni.token, base: GRAPH } : null; }
   if (c.info.via === 'ig') { const ig = c.info.pages[0].ig; return c.secret.ig ? { pageId: null, igId: ig.id, token: c.secret.ig.token, base: IGRAPH } : null; }
   const page = (c.info.pages || []).find(x => x.id === c.info.pageId), key = (c.secret.pages || []).find(x => x.id === c.info.pageId);
   return page && key ? { pageId: page.id, igId: page.ig && page.ig.id, token: key.token } : null;
@@ -1021,7 +1037,7 @@ export default {
       const cm = path.match(/^\/api\/connections\/([\w-]+)(?:\/(meta))?$/);
       if (cm) {
         const cid = cm[1]; if (!canUseClient(me, cid)) return err(403, 'Not your client');
-        if (req.method === 'GET' && !cm[2]) { const r = await env.DB.prepare("SELECT info FROM connections WHERE client_id=? AND platform='meta'").bind(cid).first(); return json({ available: !!(env.META_APP_ID && env.META_APP_SECRET), igAvailable: !!(env.INSTAGRAM_APP_ID && env.INSTAGRAM_APP_SECRET), meta: metaSummary(r && JSON.parse(r.info)) }); }
+        if (req.method === 'GET' && !cm[2]) { const r = await env.DB.prepare("SELECT info FROM connections WHERE client_id=? AND platform='meta'").bind(cid).first(); return json({ available: !!(env.META_APP_ID && env.META_APP_SECRET && env.META_CONFIG_ID), igAvailable: !!((env.INSTAGRAM_APP_ID && env.INSTAGRAM_APP_SECRET) || (env.META_IG_CONFIG_ID && env.META_APP_ID && env.META_APP_SECRET)), meta: metaSummary(r && JSON.parse(r.info)) }); }
         if (req.method === 'DELETE' && cm[2]) { await env.DB.prepare('DELETE FROM connections WHERE client_id=? AND platform=?').bind(cid, cm[2]).run(); return json({ ok: true }); }
         if (req.method === 'PUT' && cm[2]) { // choose which Page / Instagram account to post to
           const { pageId } = await req.json(); const c = await getConn(env, cid, 'meta');
