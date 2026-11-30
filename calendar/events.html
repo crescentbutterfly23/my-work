@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Events</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--panel:light-dark(#f6f6f5,#1c1c1c);--line:light-dark(#e6e6e4,#2e2e2e);
+--ink:light-dark(#161616,#f2f2f2);--mute:light-dark(#6b6b6b,#a3a3a3);--accent:#1a1a1a;--rose:var(--accent);--rose2:light-dark(#efefef,#262626)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;display:flex;flex-direction:column}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;gap:14px;padding:14px clamp(16px,4vw,40px);border-bottom:1px solid var(--line);background:var(--bg)}
+header .mk{height:34px;width:auto;max-width:140px;object-fit:contain}.hubname{font-weight:700;font-size:16px}header .mk:not([hidden])+.hubname{display:none}
+header nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+header nav a{font-weight:600;font-size:14px;padding:7px 12px;border-radius:999px;text-decoration:none}
+header nav a[aria-current]{background:var(--rose2);box-shadow:inset 0 -2px 0 var(--accent)}
+.preview{background:var(--ink);color:var(--bg);padding:8px clamp(16px,4vw,40px);font-size:14px}
+main{flex:1;width:100%;max-width:1080px;margin:0 auto;padding:0 clamp(16px,4vw,40px) 40px}
+.mh{padding:22px 0 16px}
+h1{font:650 26px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0}.sub{color:var(--mute);margin:2px 0 0;font-size:14px}
+#t{flex:1;display:flex;flex-direction:column;min-height:0}
+@media(max-width:600px){header{padding:10px 14px;gap:8px}header nav a{padding:6px 9px;font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <img class="mk" alt="" hidden><b class="hubname"></b>
+  <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand">Brand guide</a><a href="products.html" id="nProd">Products</a><a href="events.html" id="nEv" aria-current="page">Events</a><a href="documents.html" id="nDoc">Documents</a><a href="messages.html" id="nMsg">Messages</a><a href="/cdn-cgi/access/logout">Sign out</a></nav>
+</header>
+<div class="preview" id="pv" hidden>Previewing this client’s events. Changes you make here are saved for real.</div>
+<main><div class="mh"><h1>Events</h1><p class="sub">Launches, sales, tastings, pop-ups and workshops. Add them early so your designer can plan posts and stories around them.</p></div><div id="pr"></div></main>
+<script src="hub.js"></script><script src="shrink.js"></script><script src="products.js"></script><script src="events.js"></script>
+<script>
+const st = document.createElement('style'); st.textContent = cbProductsCSS; document.head.append(st);
+(async () => {
+  const me = await (await fetch('api/me')).json();
+  const cid = me.designer ? new URLSearchParams(location.search).get('client') : me.clientId;
+  const q = me.designer ? '?client=' + encodeURIComponent(cid) : '';
+  for (const [id, h] of [['nHome', 'home.html'], ['nMake', 'make.html'], ['nBrand', 'brand.html'], ['nProd', 'products.html'], ['nEv', 'events.html'], ['nDoc', 'documents.html'], ['nMsg', 'messages.html']]) { const a = document.getElementById(id); if (a) a.href = h + q; }
+  const nc = document.getElementById('nCal'); if (nc) nc.href = './#' + encodeURIComponent(cid || '');
+  if (me.designer) document.getElementById('pv').hidden = false;
+  const d = await (await fetch('api/docs?since=0')).json(); let b, c;
+  for (const r of d.docs) { if (r.path === 'brand/' + cid) b = r.data; if (r.path === 'clients/' + cid) c = r.data; }
+  cbApplyHub(b, c);
+  cbEvents({ el: document.getElementById('pr'), api: 'api/', clientId: cid, side: me.designer ? 'designer' : 'client' });
+})();
+</script>
+</body>
+</html>

@@ -3,68 +3,194 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Messages · Studio</title>
+<title>Inbox · Studio</title>
 <link rel="icon" href="../assets/favicon.ico" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="studio.css" />
 <style>
 :root{--accent:var(--ink);--panel:#fffaf5;--bg:#fff;--mute:var(--ink-2)}
-.board{display:grid;grid-template-columns:300px minmax(0,1fr);height:calc(100vh - 170px);min-height:460px;border:3px solid var(--ink);background:#fff;box-shadow:5px 5px 0 var(--ink)}
-.people{border-right:3px solid var(--ink);overflow-y:auto}
-.person{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:#fff;cursor:pointer}
-.person[aria-current=true]{background:var(--blush)}
-.person .lg{flex:none;width:40px;height:40px;border:2px solid var(--ink);background:#fff center/contain no-repeat;display:grid;place-items:center;font-weight:700}
-.person .tx{flex:1;min-width:0;display:grid}.person b{font-size:14px}.person span{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.person .dot{width:10px;height:10px;border-radius:50%;background:var(--crimson);flex:none}
-.thread{display:flex;flex-direction:column;min-height:0}
-.th-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:3px solid var(--ink)}
-.th-h h2{font-size:22px}
-#t{flex:1;display:flex;flex-direction:column;min-height:0}
+.board{display:grid;grid-template-columns:320px minmax(0,1fr);height:calc(100vh - 170px);min-height:460px;border:3px solid var(--ink);background:#fff;box-shadow:5px 5px 0 var(--ink)}
+.side{border-right:3px solid var(--ink);overflow-y:auto}
+.sec{font:700 12px/1 Inter,system-ui,sans-serif;color:var(--ink-2);padding:14px 14px 6px;display:flex;justify-content:space-between;align-items:center}
+.it{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 14px;border:0;border-bottom:1px solid var(--line);background:#fff;cursor:pointer;font:inherit;color:inherit}
+.it[aria-current=true]{background:var(--blush)}
+.it .lg{flex:none;width:36px;height:36px;border:2px solid var(--ink);background:#fff center/contain no-repeat;display:grid;place-items:center;font-weight:700}
+.it .tx{flex:1;min-width:0;display:grid}.it b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it span.s{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--crimson);flex:none}
+.n{flex:none;min-width:20px;height:20px;border-radius:10px;background:var(--crimson);color:#fff;font-size:11.5px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.chev{flex:none;transition:transform .15s}.grp[open] .chev{transform:rotate(90deg)}
+.grp summary{list-style:none}.grp summary::-webkit-details-marker{display:none}
+.sub{padding:0 0 4px;border-bottom:1px solid var(--line)}
+.sub .it{padding:8px 14px 8px 60px;border:0;font-size:13.5px}.sub .it b{font-weight:600;font-size:13.5px}
+.sub .nt{all:unset;cursor:pointer;display:block;padding:6px 14px 8px 60px;font-size:13px;font-weight:600;color:var(--ink-2)}.sub .nt:hover{color:var(--ink)}
+.pane{display:flex;flex-direction:column;min-height:0}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:3px solid var(--ink);flex-wrap:wrap}
+.ph h2{font-size:20px}.ph small{display:block;font:500 13px Inter,system-ui,sans-serif;color:var(--ink-2);text-transform:none;letter-spacing:0}
+#body{flex:1;display:flex;flex-direction:column;min-height:0;overflow:auto}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 16px 0;background:#fff}.card h3{font:700 15px Inter,system-ui,sans-serif;margin:0 0 4px;text-transform:none;letter-spacing:0}
+.kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 12px;font-size:14px;margin:8px 0}.kv dt{color:var(--ink-2)}.kv dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ev{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px}.ev small{color:var(--ink-2);grid-column:1/-1}.ev a{font-weight:600}
+.empty{color:var(--ink-2);padding:24px 16px;margin:0}
+.fb-img{max-width:100%;max-height:260px;border:1px solid var(--line);border-radius:8px;margin-top:8px;display:block}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#f4ece2;margin-right:6px}.tag.bug{background:#fde2e1;color:#a3261e}.tag.idea{background:#e3eefc;color:#1d4f91}
+.pill{flex:none;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#fdf0d5;color:#8a5a00}.pill.pr{background:#e3eefc;color:#1d4f91}.pill.dn{background:#dff3e6;color:#1c6b3a}
+.sub .done{display:block}.sub .done summary{all:unset;cursor:pointer;display:block;padding:6px 14px 6px 60px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.seg{display:inline-flex;border:2px solid var(--ink)}.seg button{font:700 12px "Space Mono",monospace;text-transform:uppercase;padding:6px 10px;border:0;background:#fff;cursor:pointer}.seg button+button{border-left:2px solid var(--ink)}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.sum{margin:12px 16px 0;border:2px dashed var(--ink-2);background:#fffdf3;padding:10px 12px}.sum summary{cursor:pointer;font:700 13px Inter,system-ui,sans-serif;display:flex;justify-content:space-between;gap:8px}.sum summary small{font-weight:500;color:var(--ink-2)}
+.sum textarea{width:100%;min-height:90px;margin-top:8px;font:14.5px/1.5 Inter,system-ui,sans-serif;border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical;background:#fff}.sum .meta{font-size:12px;color:var(--ink-2);margin-top:4px}
+.thw{flex:1;display:flex;flex-direction:column;min-height:0}
 .back{display:none}
-@media(max-width:760px){.board{grid-template-columns:1fr;height:calc(100vh - 190px - env(safe-area-inset-bottom))}.board.open .people{display:none}.board:not(.open) .thread{display:none}.back{display:inline-flex}}
+/* the page itself never scrolls: only the conversation list and the open conversation do */
+html,body{height:100%;overflow:hidden}body{overscroll-behavior:none}
+.wrap{height:100dvh;display:flex;flex-direction:column;padding-bottom:20px}.top{margin-bottom:14px;flex:none}.top h1{font-size:clamp(32px,4.5vw,52px)}
+.board{flex:1;height:auto;min-height:0}.side,#body,.mt-list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media(max-height:820px){.top p{display:none}}
+@media(max-width:760px){.wrap{height:calc(100dvh - 68px - env(safe-area-inset-bottom));padding-top:14px}.board{grid-template-columns:1fr}.board.open .side{display:none}.board:not(.open) .pane{display:none}.back{display:inline-flex}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><div><h1>Messages</h1><p>One conversation with each client. They see it in their dashboard.</p></div></div>
-  <div class="board" id="board"><div class="people" id="people"><p class="note" style="padding:14px">Loading…</p></div>
-    <div class="thread"><div class="th-h"><div style="display:flex;gap:10px;align-items:center"><button class="btn sm back" id="back">All</button><h2 id="who">Pick a client</h2></div><span id="tlink"></span></div><div id="t"></div></div></div>
+  <div class="top"><div><h1>Inbox</h1><p>Every client conversation, new requests from your site, form answers and feedback in one place.</p></div></div>
+  <div class="board" id="board"><nav class="side" id="side" aria-label="Conversations"><p class="note" style="padding:14px">Loading…</p></nav>
+    <section class="pane"><div class="ph"><div style="display:flex;gap:10px;align-items:center"><button class="btn sm back" id="back">All</button><h2 id="who">Pick a conversation</h2></div><span id="acts" style="display:flex;gap:8px;flex-wrap:wrap"></span></div><div id="body"></div></section></div>
 </div>
-<script src="../calendar/messages.js"></script>
+<script src="../calendar/shrink.js"></script><script src="../calendar/messages.js"></script><script src="../calendar/sitechat.js"></script>
 <script>
+const API = "../calendar/api/";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const U = (u) => !u ? "" : /^(https?:|\/|data:)/.test(u) ? u : "../calendar/" + u;
+const when = (s) => s ? new Date(s).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+const put = async (p, d) => { const r = await fetch(API + "docs/" + p, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t save"); };
+const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 const st = document.createElement("style"); st.textContent = cbThreadCSS; document.head.append(st);
-let clients = {}, brands = {}, info = {}, last = {}, reads = {}, cur = null, thread = null;
+let D = {}, sel = null, thread = null, openGroups = new Set(), ME = {};
+const teamList = () => { const t = D["settings/team"] || {}, l = [...(t.members || [])]; if (t.by && !l.some((m) => m.email === t.by)) l.unshift({ email: t.by, name: t.ownerName || "" }); if (ME.email && !l.some((m) => m.email === ME.email)) l.unshift({ email: ME.email, name: ME.name || "" }); return l; };
+const nameOf = (e) => { const m = teamList().find((x) => x.email === e); return m && m.name ? m.name : e === ME.email ? "You" : String(e || "").split("@")[0]; };
+const ini = (e) => nameOf(e).split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+try { openGroups = new Set(JSON.parse(localStorage.getItem("cb-inbox-open") || "[]")); } catch (e) {}
+const keepOpen = () => { try { localStorage.setItem("cb-inbox-open", JSON.stringify([...openGroups])); } catch (e) {} };
+const of = (col) => Object.entries(D).filter(([p, v]) => v && p.startsWith(col + "/")).map(([p, v]) => ({ id: p.slice(col.length + 1), ...v }));
+const rd = (k) => (D["mread/" + k] || {}).at || "";
+
+/* ---------- what's in each client's group ---------- */
+function topics(cid) { return of("mtopics").filter((t) => t.clientId === cid).map((t) => ({ ...t, tp: t.id.slice(cid.length + 1), status: t.status || "open" })).sort((a, b) => String(a.at).localeCompare(String(b.at))); }
+const PILL = { open: '<span class="pill">Open</span>', progress: '<span class="pill pr">In progress</span>', done: '<span class="pill dn">Done</span>' };
+function msgsOf(cid, tp) { return of("msgs").filter((m) => m.clientId === cid && (m.topic || "") === tp).sort((a, b) => String(a.at).localeCompare(String(b.at))); }
+function unreadMsgs(cid, tp) { const r = rd(cid + "-designer" + (tp ? "-" + tp : "")); return msgsOf(cid, tp).filter((m) => m.from === "client" && m.at > r).length; }
+function forms(cid) { // things the client filled in or did themselves
+  const out = [], q = "?client=" + encodeURIComponent(cid);
+  const k = D["contracts/" + cid]; if (k && k.signed) out.push({ at: k.signed.at, t: "Signed the service agreement", s: "by " + k.signed.name, href: "../calendar/documents.html" + q + "#ag" });
+  const co = D["company/" + cid]; if (co && co.by === "client") out.push({ at: co.updated, t: "Business details", s: [co.phone, co.email].filter(Boolean).join(" · "), href: "../calendar/documents.html" + q + "#co" });
+  for (const p of of("products")) if (p.clientId === cid && p.clientEdit) out.push({ at: p.clientEdit.at, t: (p.clientEdit.added ? "Added " : "Updated ") + (p.kind === "service" ? "service" : "product") + ": " + (p.name || "untitled"), s: [p.price, p.category].filter(Boolean).join(" · "), href: "../calendar/products.html" + q });
+  for (const e of of("events")) if (e.clientId === cid && e.clientEdit) out.push({ at: e.clientEdit.at, t: (e.clientEdit.added ? "Added event: " : "Updated event: ") + (e.title || "untitled"), s: [e.date, e.place].filter(Boolean).join(" · "), href: "../calendar/events.html" + q });
+  return out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+const unreadForms = (cid) => { const r = rd(cid + "-designer-forms"); return forms(cid).filter((f) => f.at > r).length; };
+const chatsOf = (cid) => of("chats").filter((c) => c.clientId === cid);
+const unreadChats = (cid) => chatsOf(cid).filter((c) => c.unread).length;
+const lastAt = (cid) => [...of("msgs").filter((m) => m.clientId === cid).map((m) => m.at), ...forms(cid).map((f) => f.at), ...chatsOf(cid).map((c) => ((c.msgs || []).slice(-1)[0] || {}).at)].filter(Boolean).sort().pop() || "";
+const preview = (m) => m ? (m.from === "designer" ? (!m.by || m.by === ME.email ? "You: " : (m.byName || nameOf(m.by)).split(" ")[0] + ": ") : "") + (m.text || (m.files || []).map((f) => f.name).join(", ")) : "";
+
+/* ---------- left column ---------- */
+function paintSide() {
+  const cl = of("clients"), briefs = of("briefs").filter((b) => !b.archived).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const fb = of("feedback").sort((a, b) => String(b.at).localeCompare(String(a.at))), fbNew = fb.filter((f) => !f.status || f.status === "new").length;
+  const cur = (k) => sel && JSON.stringify(sel) === JSON.stringify(k);
+  const item = (k, inner) => `<button class="it" data-k='${esc(JSON.stringify(k))}' aria-current="${cur(k)}">${inner}</button>`;
+  let h = "";
+  if (briefs.length) h += `<div class="sec"><span>New requests</span></div>` + briefs.map((b) => item({ k: "brief", id: b.id }, `<span class="lg">${esc((b.name || "?")[0])}</span><span class="tx"><b>${esc(b.name)}</b><span class="s">${esc(b.services || b.message || "Project brief")}</span></span>${b.seen ? "" : '<span class="dot" aria-label="New"></span>'}`)).join("");
+  h += `<div class="sec"><span>Feedback &amp; bugs</span></div>` + item({ k: "feedback" }, `<span class="lg">!</span><span class="tx"><b>From clients</b><span class="s">${fb.length ? esc((fb[0].type === "bug" ? "Bug: " : fb[0].type === "idea" ? "Idea: " : "") + fb[0].text) : "Nothing yet"}</span></span>${fbNew ? `<span class="n">${fbNew}</span>` : ""}`);
+  h += `<div class="sec"><span>Clients</span></div>`;
+  for (const c of cl.sort((a, b) => lastAt(b.id).localeCompare(lastAt(a.id)) || String(a.client).localeCompare(b.client))) {
+    const cid = c.id, tps = topics(cid), lg = U((D["brand/" + cid] || {}).logo || c.avatar);
+    const nMsg = unreadMsgs(cid, "") + tps.reduce((a, t) => a + unreadMsgs(cid, t.tp), 0), nF = unreadForms(cid), nW = unreadChats(cid), tot = nMsg + nF + nW;
+    const last = of("msgs").filter((m) => m.clientId === cid).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
+    const isOpen = openGroups.has(cid) || (sel && sel.cid === cid);
+    const sub = (k, label, n, s) => item(k, `<span class="tx"><b>${esc(label)}</b>${s ? `<span class="s">${esc(s)}</span>` : ""}</span>${n ? `<span class="n">${n}</span>` : ""}`);
+    h += `<details class="grp" data-g="${esc(cid)}"${isOpen ? " open" : ""}><summary class="it"><span class="lg" style="${lg ? `background-image:url('${esc(lg)}');color:transparent` : ""}">${esc((c.client || "?")[0])}</span><span class="tx"><b>${esc(c.client)}</b><span class="s">${(() => { const o = tps.filter((t) => t.status !== "done").length; return o ? `${o} open ticket${o > 1 ? "s" : ""} · ` : ""; })()}${esc(preview(last) || "No messages yet")}</span></span>${tot ? `<span class="n">${tot}</span>` : ""}${CHEV}</summary>
+      <div class="sub">${sub({ k: "thread", cid, tp: "" }, "General", unreadMsgs(cid, ""))}${tps.filter((t) => t.status !== "done").map((t) => item({ k: "thread", cid, tp: t.tp }, `<span class="tx"><b>${esc(t.name)}</b></span>${t.assignee ? `<span class="pill" style="background:#ece6df;color:var(--ink)" title="${esc(nameOf(t.assignee))}">${esc(ini(t.assignee))}</span>` : ""}${PILL[t.status] || ""}${unreadMsgs(cid, t.tp) ? `<span class="n">${unreadMsgs(cid, t.tp)}</span>` : ""}`)).join("")}
+      ${(() => { const dn = tps.filter((t) => t.status === "done"); return dn.length ? `<details class="done"${dn.some((t) => sel && sel.tp === t.tp && sel.cid === cid) ? " open" : ""}><summary>Done (${dn.length})</summary>${dn.map((t) => sub({ k: "thread", cid, tp: t.tp }, t.name, unreadMsgs(cid, t.tp))).join("")}</details>` : ""; })()}
+      ${sub({ k: "forms", cid }, "Form answers", nF, forms(cid).length ? "" : "Nothing yet")}${chatsOf(cid).length ? sub({ k: "web", cid }, "Website chats", nW) : ""}
+      <button class="nt" data-new="${esc(cid)}">+ New ticket</button></div></details>`;
+  }
+  if (!cl.length) h += `<p class="empty">No clients yet.</p>`;
+  $("#side").innerHTML = h;
+  $("#side").querySelectorAll("[data-k]").forEach((b) => b.onclick = () => go(JSON.parse(b.dataset.k)));
+  $("#side").querySelectorAll("details.grp").forEach((d) => d.ontoggle = () => { d.open ? openGroups.add(d.dataset.g) : openGroups.delete(d.dataset.g); keepOpen(); });
+  $("#side").querySelectorAll("[data-new]").forEach((b) => b.onclick = () => newTopic(b.dataset.new));
+}
+async function newTopic(cid) {
+  const name = (prompt("What is this ticket about? e.g. Website redesign, Holiday menu") || "").trim(); if (!name) return;
+  const tp = name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "t" + Date.now().toString(36);
+  const id = cid + "-" + tp; if (D["mtopics/" + id]) return go({ k: "thread", cid, tp });
+  const t = { clientId: cid, name, by: "designer", at: new Date().toISOString(), status: "open" }; await put("mtopics/" + id, t); D["mtopics/" + id] = t;
+  openGroups.add(cid); keepOpen(); go({ k: "thread", cid, tp });
+}
+
+/* ---------- right side ---------- */
+function go(k) {
+  sel = k; if (thread) { thread.stop(); thread = null; }
+  history.replaceState(null, "", "#" + encodeURIComponent(JSON.stringify(k)));
+  $("#board").classList.add("open"); const body = $("#body"), acts = $("#acts"), c = k.cid ? D["clients/" + k.cid] || {} : {};
+  acts.innerHTML = ""; body.innerHTML = "";
+  if (k.k === "thread") {
+    const t = k.tp ? D["mtopics/" + k.cid + "-" + k.tp] : null;
+    $("#who").innerHTML = `${esc(c.client)}<small>${esc(t ? t.name : "General conversation")}</small>`;
+    const ts = t ? t.status || "open" : "";
+    acts.innerHTML = (t ? `<span class="seg" role="group" aria-label="Ticket status">${[["open", "Open"], ["progress", "In progress"], ["done", "Done"]].map(([v, l]) => `<button data-ts="${v}" aria-pressed="${ts === v}">${l}</button>`).join("")}</span><select id="asg" aria-label="Assigned to" style="font:600 13px Inter,system-ui,sans-serif;padding:6px 8px;border:2px solid var(--ink);background:#fff"><option value="">Unassigned</option>${teamList().map((m) => `<option value="${esc(m.email)}"${t.assignee === m.email ? " selected" : ""}>${esc(m.email === ME.email ? "Me" : (m.name || m.email))}</option>`).join("")}</select>` : "") + `<a class="btn sm" href="../calendar/home.html?client=${encodeURIComponent(k.cid)}" target="_blank" rel="noopener">Their dashboard</a>`;
+    const asg = acts.querySelector("#asg"); if (asg) asg.onchange = async () => { const p = "mtopics/" + k.cid + "-" + k.tp, n = { ...D[p], assignee: asg.value }; await put(p, n); D[p] = n; paintSide(); };
+    acts.querySelectorAll("[data-ts]").forEach((b) => b.onclick = async () => { const p = "mtopics/" + k.cid + "-" + k.tp, n = { ...D[p], status: b.dataset.ts, [b.dataset.ts === "done" ? "doneAt" : "movedAt"]: new Date().toISOString() }; await put(p, n); D[p] = n; acts.querySelectorAll("[data-ts]").forEach((x) => x.setAttribute("aria-pressed", x === b)); paintSide(); });
+    body.style.overflow = "hidden";
+    const nk = "tnotes/" + k.cid + "-" + (k.tp || "general"), nt = D[nk] || {}, started = t ? `Started ${when(t.at)} by ${t.by === "client" ? esc(c.client) : "you"}` : "";
+    body.innerHTML = `<details class="sum"${nt.text ? "" : " open"}><summary><span>Summary · only you see this</span><small>${started}</small></summary><textarea placeholder="What they’re asking for, decisions, what’s left to do…">${esc(nt.text || "")}</textarea><div class="meta" aria-live="polite">${nt.at ? "Last edited " + esc(when(nt.at)) + (nt.by ? " by " + esc(nameOf(nt.by)) : "") : ""}</div></details><div class="thw"></div>`;
+    const ta = body.querySelector(".sum textarea"), meta = body.querySelector(".sum .meta"); let sT = 0;
+    ta.oninput = () => { meta.textContent = "Saving…"; clearTimeout(sT); sT = setTimeout(async () => { const n = { clientId: k.cid, topic: k.tp || "", text: ta.value, at: new Date().toISOString(), by: ME.email }; try { await put(nk, n); D[nk] = n; meta.textContent = "Saved"; } catch (x) { meta.textContent = x.message; } }, 700); };
+    thread = cbThread({ el: body.querySelector(".thw"), api: API, author: { email: ME.email, name: ME.name || (teamList().find((m) => m.email === ME.email) || {}).name || "" }, assetBase: "../calendar/", clientId: k.cid, topic: k.tp, side: "designer", names: { designer: "You", client: c.client }, empty: t ? "No messages in this topic yet." : "No messages yet. Start the conversation.",
+      onRead: () => { D["mread/" + k.cid + "-designer" + (k.tp ? "-" + k.tp : "")] = { at: new Date().toISOString() }; paintSide(); } });
+  } else body.style.overflow = "auto";
+  if (k.k === "forms") {
+    $("#who").innerHTML = `${esc(c.client)}<small>Form answers</small>`;
+    const f = forms(k.cid), r = rd(k.cid + "-designer-forms");
+    body.innerHTML = f.length ? f.map((x) => `<div class="ev"><a href="${esc(x.href)}" target="_blank" rel="noopener">${esc(x.t)}</a>${x.at > r ? '<span class="dot" aria-label="New"></span>' : `<span style="font-size:12.5px;color:var(--ink-2)">${esc(when(x.at))}</span>`}${x.s ? `<small>${esc(x.s)}</small>` : ""}</div>`).join("")
+      : `<p class="empty">When ${esc(c.client)} fills in a form you send (products, events, business details, the agreement), it shows up here.</p>`;
+    const now = new Date().toISOString(); put("mread/" + k.cid + "-designer-forms", { clientId: k.cid, at: now }).then(() => { D["mread/" + k.cid + "-designer-forms"] = { at: now }; paintSide(); }).catch(() => {});
+  }
+  if (k.k === "web") { $("#who").innerHTML = `${esc(c.client)}<small>Website chats</small>`; const box = document.createElement("div"); box.style.padding = "12px 16px"; body.append(box); cbSiteChats({ el: box, api: API, clientId: k.cid, side: "designer" }); }
+  if (k.k === "brief") {
+    const b = D["briefs/" + k.id]; if (!b) return;
+    $("#who").innerHTML = `${esc(b.name)}<small>New request · ${esc(when(b.at))}</small>`;
+    const subj = encodeURIComponent("Your project with Crescent Butterfly");
+    acts.innerHTML = `<a class="btn sm hot" href="mailto:${esc(b.email)}?subject=${subj}">Reply by email</a><button class="btn sm" id="bArc">Archive</button>`;
+    body.innerHTML = `<div class="card"><dl class="kv"><dt>Email</dt><dd><a href="mailto:${esc(b.email)}">${esc(b.email)}</a></dd>${["services:Services", "stage:Stage", "timeline:Timeline", "budget:Budget", "message:Message"].map((x) => { const [f, l] = x.split(":"); return b[f] ? `<dt>${l}</dt><dd>${esc(b[f])}</dd>` : ""; }).join("")}</dl></div>
+      <p class="empty" style="padding-top:12px">Sent from the project form on your website. When they become a client, add them on the Clients page and continue the conversation there.</p>`;
+    if (!b.seen) put("briefs/" + k.id, { ...b, seen: true }).then(() => { D["briefs/" + k.id] = { ...b, seen: true }; paintSide(); }).catch(() => {});
+    $("#bArc").onclick = async () => { await put("briefs/" + k.id, { ...D["briefs/" + k.id], seen: true, archived: true }); D["briefs/" + k.id].archived = true; sel = null; $("#who").textContent = "Pick a conversation"; acts.innerHTML = ""; body.innerHTML = ""; paintSide(); };
+  }
+  if (k.k === "feedback") {
+    $("#who").innerHTML = `Feedback &amp; bugs<small>Sent by clients from the Feedback button in their dashboard</small>`;
+    const fb = of("feedback").sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    body.innerHTML = fb.length ? fb.map((f) => `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><span class="tag ${f.type === "bug" ? "bug" : f.type === "idea" ? "idea" : ""}">${f.type === "bug" ? "Bug" : f.type === "idea" ? "Idea" : "Feedback"}</span><b>${esc((D["clients/" + f.clientId] || {}).client || f.clientId)}</b> · <span class="note">${esc(when(f.at))}</span></span>
+      <select data-fs="${esc(f.id)}" aria-label="Status"><option value="new"${!f.status || f.status === "new" ? " selected" : ""}>New</option><option value="seen"${f.status === "seen" ? " selected" : ""}>Looking into it</option><option value="done"${f.status === "done" ? " selected" : ""}>Done</option></select></div>
+      <p style="white-space:pre-wrap;margin:8px 0 0">${esc(f.text)}</p>${f.page ? `<p class="note">On ${esc(f.page)}${f.device ? " · " + esc(f.device) : ""}</p>` : ""}${(f.files || []).map((x) => /^image\//.test(x.type || "") ? `<a href="${esc(U(x.url))}" target="_blank" rel="noopener"><img class="fb-img" src="${esc(U(x.url))}" alt="Screenshot"></a>` : `<a href="${esc(U(x.url))}" target="_blank" rel="noopener">${esc(x.name)}</a>`).join("")}</div>`).join("") + '<div style="height:16px"></div>'
+      : `<p class="empty">No feedback yet. Clients can send it from the Feedback button in their dashboard.</p>`;
+    body.querySelectorAll("[data-fs]").forEach((s) => s.onchange = async () => { const f = D["feedback/" + s.dataset.fs]; await put("feedback/" + s.dataset.fs, { ...f, status: s.value }); D["feedback/" + s.dataset.fs] = { ...f, status: s.value }; paintSide(); });
+  }
+  paintSide();
+}
+$("#back").onclick = () => $("#board").classList.remove("open");
+
 async function load() {
-  const r = await fetch("../calendar/api/docs?since=0"); if (!r.ok) throw new Error("Sign in again from the calendar.");
-  const { docs } = await r.json(); last = {}; reads = {};
-  for (const d of docs) { if (!d.data) continue; const [c, id] = d.path.split("/");
-    if (c === "clients") clients[id] = d.data; if (c === "brand") brands[id] = d.data; if (c === "cinfo") info[id] = d.data;
-    if (c === "msgs") { const m = d.data; if (!last[m.clientId] || m.at > last[m.clientId].at) last[m.clientId] = m; if (m.from === "client") (reads["c:" + m.clientId] = reads["c:" + m.clientId] || []).push(m.at); }
-    if (c === "mread") reads[id] = d.data.at; }
-  paintPeople();
+  const r = await fetch(API + "docs?since=0"); if (!r.ok) throw new Error("Sign in again from the calendar.");
+  const { docs } = await r.json(); D = {}; for (const d of docs) if (d.data) D[d.path] = d.data;
+  paintSide();
 }
-const unread = (id) => (reads["c:" + id] || []).some((at) => !reads[id + "-designer"] || at > reads[id + "-designer"]);
-function paintPeople() {
-  const ids = Object.keys(clients).sort((a, b) => String((last[b] || {}).at || "").localeCompare(String((last[a] || {}).at || "")) || String(clients[a].client).localeCompare(clients[b].client));
-  $("#people").innerHTML = ids.map((id) => { const lg = U((brands[id] || {}).logo || clients[id].avatar), m = last[id];
-    return `<button class="person" data-id="${esc(id)}" aria-current="${id === cur}"><span class="lg" style="${lg ? `background-image:url('${esc(lg)}');color:transparent` : ""}">${esc((clients[id].client || "?")[0])}</span>
-      <span class="tx"><b>${esc(clients[id].client)}</b><span>${m ? esc((m.from === "designer" ? "You: " : "") + (m.text || (m.files || []).map((f) => f.name).join(", "))) : "No messages yet"}</span></span>${unread(id) ? '<span class="dot" aria-label="Unread"></span>' : ""}</button>`; }).join("") || '<p class="note" style="padding:14px">No clients yet.</p>';
-  document.querySelectorAll(".person").forEach((b) => b.onclick = () => open(b.dataset.id));
-}
-function open(id) {
-  cur = id; if (thread) thread.stop(); history.replaceState(null, "", "#" + encodeURIComponent(id));
-  $("#who").textContent = clients[id].client; $("#board").classList.add("open");
-  $("#tlink").innerHTML = `<a class="btn sm" href="../calendar/home.html?client=${encodeURIComponent(id)}" target="_blank" rel="noopener">Their dashboard</a>`;
-  thread = cbThread({ el: $("#t"), api: "../calendar/api/", assetBase: "../calendar/", clientId: id, side: "designer", names: { designer: "You", client: clients[id].client }, empty: "No messages yet. Start the conversation.", onRead: () => { reads[id + "-designer"] = new Date().toISOString(); paintPeople(); } });
-  paintPeople();
-}
-$("#back").onclick = () => { $("#board").classList.remove("open"); };
-load().then(() => { const h = decodeURIComponent(location.hash.slice(1)); if (clients[h]) open(h); }).catch((e) => { $("#people").innerHTML = `<p class="note" style="padding:14px">${esc(e.message)}</p>`; });
-setInterval(() => load().catch(() => {}), 15000);
+fetch(API + "me").then((r) => r.json()).then((m) => { ME = m; }).catch(() => {}).then(load).then(() => {
+  let h = null; try { h = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) { const id = decodeURIComponent(location.hash.slice(1)); if (D["clients/" + id]) h = { k: "thread", cid: id, tp: "" }; }
+  if (h && h.k) go(h);
+}).catch((e) => { $("#side").innerHTML = `<p class="note" style="padding:14px">${esc(e.message)}</p>`; });
+setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 15000);
 </script>
 </body>
 </html>

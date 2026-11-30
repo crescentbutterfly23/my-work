@@ -45,6 +45,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 .rose{background:var(--rose);border-color:var(--rose);color:#fff;font-weight:600}
 input,select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 11px;font-size:16px;width:100%}
+input[type=checkbox],input[type=radio]{width:18px!important;height:18px;padding:0;margin:0;border:0;border-radius:0;background:none;flex:none;accent-color:var(--ink);cursor:pointer}
 textarea{resize:vertical;min-height:110px}
 label{display:block;font-size:13px;color:var(--mute);font-weight:500;margin:12px 0 5px}
 .stripe{height:14px;background:repeating-linear-gradient(90deg,var(--lav) 0 14px,transparent 14px 22px)}
@@ -77,6 +78,15 @@ th.fbh,td.fbc{width:1%;padding-inline:6px}.fbi{display:inline-flex;align-items:c
 th.edh,td.edc{width:1%;padding-inline:6px 12px;text-align:right}
 .rowed{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;color:inherit}.rowed svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.rowed:hover,.rowed:focus-visible{background:#14100f;border-color:#14100f;color:#fff}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* tablets and narrow windows: when the table column is too narrow, each post becomes two lines — title, then status, date and platforms — so nothing scrolls sideways */
+section.left{container:cal/inline-size}
+@media(min-width:1001px) and (max-width:1400px){main{grid-template-columns:minmax(0,1fr) 340px;gap:18px}}
+@media(min-width:601px){@container cal (max-width:660px){
+ .stack thead{display:none}
+ #tb tr{display:grid!important;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"nm nm nm ed" "st dt pl fb";gap:6px 16px;padding:12px 14px!important;align-items:center;border-bottom:1px solid var(--line)}
+ #tb td{padding:0!important;border:0!important;max-width:none}#tb td::before{display:none!important}
+ #tb td.nm{grid-area:nm;min-width:0}#tb td:nth-child(2){grid-area:st}#tb td.dt{grid-area:dt;white-space:nowrap}#tb td:nth-child(4){grid-area:pl;min-width:0}#tb td.fbc{grid-area:fb}#tb td.edc{grid-area:ed;align-self:start}
+ #tb td.dt .dd,#tb td.dt .tt{display:inline}#tb td.dt .tt::before{content:" · "}#tb td:empty{display:none!important}}}
 /* phones: each post is a compact card — picture and title, then status, date and platforms in one row, edit top right */
 @media(max-width:600px){#tb tr{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm ed" "meta meta";gap:8px 10px;padding:12px!important;position:relative}
  #tb td{padding:0!important;border:0!important}#tb td::before{display:none!important}
@@ -111,7 +121,8 @@ th.edh,td.edc{width:1%;padding-inline:6px 12px;text-align:right}
 .pf .ln{color:#2b5fa8;font-weight:600}
 .pbtn{display:flex;gap:6px;margin:12px 0}.pbtn button{flex:1;min-height:34px;padding:5px 10px;border-radius:9px;font-weight:600;font-size:14px;background:var(--panel);border:0}
 .pbtn .blue{background:#0a66ff;color:#fff}.pbtn .red{background:#fe2c55;color:#fff}.pbtn .dark{background:var(--ink);color:var(--bg)}
-.pf .hl{display:flex;gap:14px;overflow:hidden;margin:4px 0 12px;font-size:12px;text-align:center}.pf .hl span{display:block;width:60px;height:60px;border-radius:50%;border:1px solid var(--line);background:var(--panel);margin-bottom:4px}.pf .hl span{padding:2px;background-clip:content-box;overflow:hidden}.pf .hl span img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.pf .hl>div{max-width:66px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf .hl{display:flex;gap:14px;overflow:hidden;margin:4px 0 12px;font-size:12px;text-align:center}.pf .hl span{display:block;width:60px;height:60px;border-radius:50%;border:1px solid var(--line);background:var(--panel);margin-bottom:4px}.pf .hl span{padding:2px;background-clip:content-box;overflow:hidden}.pf .hl span img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.pf .hl>div{flex:none;width:66px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pf .hl span{margin-inline:auto}
+.pf .hl{overflow-x:auto!important;scrollbar-width:none;scroll-snap-type:x proximity;margin-inline:-14px;padding-inline:14px}.pf .hl::-webkit-scrollbar{display:none}.pf .hl>div{scroll-snap-align:start}.hlsave{margin:-4px 0 12px}.hlsave button{font-size:12.5px}
 .ptabs{display:flex;justify-content:space-around;border-top:1px solid var(--line);margin:0 -14px;padding:10px 0;color:var(--mute)}.ptabs .ik{width:22px;height:22px;color:var(--ink)}
 .ptabs.txt{justify-content:flex-start;gap:18px;padding:10px 14px;font-weight:600;font-size:14px;overflow:hidden;white-space:nowrap}.ptabs .on{color:var(--ink);box-shadow:inset 0 -3px var(--ink);padding-bottom:6px}
 .pf.c{text-align:center}.pf.c .av{margin:6px auto 8px;width:96px;height:96px}.pf.c .stats{display:flex;justify-content:center;gap:24px;margin:8px 0}.pf.c .pl{justify-content:center}
@@ -312,7 +323,7 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
 </nav>
 <div class="ov" id="ov"><div class="mod" id="mod" role="dialog" aria-modal="true"></div></div>
 
-<script src="local-store.js"></script><script src="cloud-store.js"></script><script src="store.js"></script><script src="save.js"></script>
+<script src="shrink.js"></script><script src="local-store.js"></script><script src="cloud-store.js"></script><script src="store.js"></script><script src="save.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -420,7 +431,7 @@ function profileHtml(k,n){
  const p=prof(k),S2=p.stats,ed=(des()?`<button class="pedit" data-prof>Edit ${esc(PL[k].n)} profile</button>`:`<button class="pedit" data-preq>Request changes to this profile</button>`)+notesHtml(k),bio=p.bio?`<div class="pb2">${esc(p.bio)}</div>`:'';
  const btn=(a,b)=>`<div class="pbtn"><button class="${a[1]||''}">${a[0]}</button>${b?`<button>${b}</button>`:''}</div>`;
  switch(k){
- case 'instagram':return `<div class="pf ig"><div class="hn">${esc(p.handle)}</div><div class="row">${avatar()}<div class="stats">${st(S2.posts||n,'posts')}${st(S2.followers,'followers')}${st(S2.following,'following')}</div></div><b class="nm2">${esc(p.name)}</b>${p.cat?`<div class="ct">${esc(p.cat)}</div>`:''}${bio}${lnk(p.links,'and {n} more')}${btn(['Follow','blue'],'Message')}${(r0(k).hl||[]).length?`<div class="hl">${r0(k).hl.map(x=>{const c=(r0(k).hlc||{})[x],sid=(storyPosts(k).find(s=>s.hl===x)||{}).id;return `<div${sid?` data-open="${esc(sid)}" style="cursor:pointer"`:''}><span>${c?`<img src="${esc(c)}" alt="">`:''}</span>${esc(x)}</div>`}).join('')}</div>`:''}<div class="ptabs">${IK.grid}<span>▶︎</span><span>◎</span></div>${ed}</div>`;
+ case 'instagram':return `<div class="pf ig"><div class="hn">${esc(p.handle)}</div><div class="row">${avatar()}<div class="stats">${st(S2.posts||n,'posts')}${st(S2.followers,'followers')}${st(S2.following,'following')}</div></div><b class="nm2">${esc(p.name)}</b>${p.cat?`<div class="ct">${esc(p.cat)}</div>`:''}${bio}${lnk(p.links,'and {n} more')}${btn(['Follow','blue'],'Message')}${(r0(k).hl||[]).length?`<div class="hl">${r0(k).hl.map(x=>{const c=(r0(k).hlc||{})[x],sid=(storyPosts(k).find(s=>s.hl===x)||{}).id;return `<div${sid?` data-open="${esc(sid)}" style="cursor:pointer"`:''}><span>${c?`<img src="${esc(c)}" alt="">`:''}</span>${esc(x)}</div>`}).join('')}</div>`:''}${des()&&Object.values(r0(k).hlc||{}).some(Boolean)?`<div class="cb-save hlsave"><button type="button" data-cbsave="hlc:${esc(k)}">Download highlight covers (${r0(k).hl.filter(x=>(r0(k).hlc||{})[x]).length})</button><span class="cb-save-msg" aria-live="polite"></span></div>`:''}<div class="ptabs">${IK.grid}<span>▶︎</span><span>◎</span></div>${ed}</div>`;
  case 'tiktok':return `<div class="pf tt c">${avatar()}<b class="hn">@${esc(p.handle)}</b><div class="stats">${st(S2.following,'Following')}${st(S2.followers,'Followers')}${st(S2.likes,'Likes')}</div>${btn(['Follow','red'],'Message')}${bio}${lnk(p.links)}<div class="ptabs">${IK.grid}<span>♡</span></div>${ed}</div>`;
  case 'facebook':return `<div class="pf fbk">${cover(p)}<div class="ov2">${avatar()}</div><b class="big">${esc(p.name)}</b><div class="mu"><b>${esc(S2.likes||'0')}</b> likes · <b>${esc(S2.followers||'0')}</b> followers</div>${btn(['Like','blue'],'Message')}<div class="intro"><b>Intro</b>${bio}${p.cat?`<div class="mu">Page · ${esc(p.cat)}</div>`:''}${lnk(p.links)}</div><div class="ptabs txt"><span class="on">Posts</span><span>About</span><span>Photos</span><span>Reels</span></div>${ed}</div>`;
  case 'linkedin':return `<div class="pf li">${cover(p)}<div class="ov2 sq">${avatar()}</div><b class="big">${esc(p.name)}</b>${bio}<div class="mu">${[p.cat,p.loc,S2.followers?esc(S2.followers)+' followers':'',S2.employees?esc(S2.employees)+' employees':''].filter(Boolean).map(x=>x===p.cat||x===p.loc?esc(x):x).join(' · ')}</div>${btn(['+ Follow','blue'],p.links.length?'Visit website ↗':'Message')}<div class="ptabs txt"><span>Home</span><span>About</span><span class="on">Posts</span><span>Jobs</span></div>${ed}</div>`;
@@ -535,11 +546,11 @@ function autoTips(rows,d){
  const saves=rows.reduce((a,r)=>a+N(r.saves),0);if(saves<rows.length*5)t.push({p:'Baja',title:'Contenido para guardar',detail:'Pocos guardados. Los carruseles con pasos, listas o notas se guardan más.'});
  return t}
 function renderInsights(){
- const el=$('#ins');if(!el)return;const d=INS[cur];const rows=insRows();
+ const el=$('#ins');if(!el)return;const d0=INS[cur],d=d0&&d0.source!=='sample'?d0:null;// sample numbers are never shownconst rows=insRows();
  const plats=d?[...new Set((d.posts||[]).map(r=>r.platform))]:[];
- const head=`<div class="ihead"><div><b style="font-size:20px">Insights · ${esc(S.client||'')}</b><div class="note">${d?(d.source==='sample'?'Datos de ejemplo — conecta Buffer y pulsa Actualizar para datos reales':'Datos de Buffer · actualizado '+fmt(d.updated)):'Sin datos todavía'}</div></div>${des()?`<button id="insRef">${mcp?'Actualizar desde Buffer':'Actualizar'}</button>`:''}</div>
- <div class="pick" style="margin-top:10px">${['all',...plats].map(k=>`<label style="cursor:pointer"><input type="radio" name="ip" value="${k}"${k===insPlat?' checked':''} style="width:auto">${k==='all'?'Todas':pb(k)+PL[k].n}</label>`).join('')}</div><div id="insMsg"></div>`;
- if(!d||!rows.length){el.innerHTML=head+`<div class="empty">${des()?'Cuando el cliente conecte Instagram en su panel, aquí verás alcance, me gusta, comentarios y qué mejorar.':'Tu diseñadora aún no ha cargado las estadísticas.'}</div>`;bindIns();return}
+ const head=`<div class="ihead"><div><b style="font-size:20px">Insights · ${esc(S.client||'')}</b><div class="note">${d?'Real numbers · updated '+fmt(d.updated):'No numbers yet'}</div></div>${des()&&mcp?`<button id="insRef">Update</button>`:''}</div>
+ <div class="pick" style="margin-top:10px">${['all',...plats].map(k=>`<label style="cursor:pointer"><input type="radio" name="ip" value="${k}"${k===insPlat?' checked':''} style="width:auto">${k==='all'?'All':pb(k)+PL[k].n}</label>`).join('')}</div><div id="insMsg"></div>`;
+ if(!d||!rows.length){el.innerHTML=head+`<div class="empty">${des()?'Real reach, likes, comments and followers show here once this client connects Instagram or Facebook from their dashboard. Nothing is estimated or made up.':'Your numbers will show here once your Instagram or Facebook is connected.'}</div>`;bindIns();return}
  const ch=d.channels||{},cs=insPlat==='all'?Object.values(ch):[ch[insPlat]].filter(Boolean);
  const sum=k=>rows.reduce((a,r)=>a+N(r[k]),0),reach=sum('reach'),E=rows.reduce((a,r)=>a+eng(r),0);
  const fol=cs.reduce((a,c)=>a+N(c.followers),0),fd=cs.reduce((a,c)=>a+N(c.followersDelta),0);
@@ -715,7 +726,8 @@ function editor(p,fmt0){
 }
 
 /* ---------- Buffer publishing ---------- */
-window.cbSaveWire&&cbSaveWire(id=>allPosts.find(x=>x.id===id)||posts.find(x=>x.id===id));
+// highlight covers download like a post's graphics: one file per cover, named after the highlight
+window.cbSaveWire&&cbSaveWire(id=>{if(String(id).startsWith('hlc:')){const k=id.slice(4),pr=r0(k)||{},hc=pr.hlc||{};return{id:id+'-'+(pr.hl||[]).join('|'),title:(S.client||'')+' highlight covers',media:(pr.hl||[]).filter(x=>hc[x]).map(x=>({url:hc[x],kind:'image',name:(S.client||'')+' '+x}))}}return allPosts.find(x=>x.id===id)||posts.find(x=>x.id===id)});
 function directBox(p){
  if(!window.CB_CLOUD||!(p.platforms||[]).some(k=>k==='instagram'||k==='facebook'))return '';
  const ks=p.platforms.filter(k=>k==='instagram'||k==='facebook'),pub=p.published||{};

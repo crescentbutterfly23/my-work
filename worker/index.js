@@ -7,7 +7,7 @@
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261129j'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261129l'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -25,7 +25,7 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' ? id : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' ? String(d.clientId || '') : null;
 async function getDoc(env, path) { const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -57,24 +57,32 @@ async function accessEmail(req, env) {
   if (!ok || pl.iss !== 'https://' + team || (env.ACCESS_AUD && !aud.includes(env.ACCESS_AUD)) || !pl.exp || pl.exp * 1000 < now()) return null;
   return lc(pl.email);
 }
+/* ---------- the studio team: owners come from the DESIGNERS setting; other designers are added in the Studio (settings/team) ---------- */
+const owners = (env) => String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean);
+async function teamDoc(env) { try { await init(env); const r = await env.DB.prepare("SELECT data FROM docs WHERE path='settings/team' AND deleted=0").first(); return r ? JSON.parse(r.data) : {}; } catch (e) { return {}; } }
+async function team(env) { try { const t = await teamDoc(env); return (t.members || []).filter(m => m && m.email && m.active !== false).map(m => ({ ...m, email: lc(m.email) })); } catch (e) { return []; } }
+async function designerOf(env, email) { if (!email) return null; if (owners(env).includes(email)) return { owner: true, name: (await teamDoc(env)).ownerName || '' }; const m = (await team(env)).find(x => x.email === email); return m ? { owner: false, name: m.name || '' } : null; }
 async function whoami(req, env) {
   const email = await accessEmail(req, env); if (!email) return null;
-  const designers = String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean);
-  if (designers.includes(email)) return { email, designer: true, clientId: null };
+  const dz = await designerOf(env, email);
+  if (dz) return { email, designer: true, owner: dz.owner, name: dz.name, clientId: null };
   const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all();
   for (const r of results) { const d = JSON.parse(r.data); if ((d.logins || []).map(lc).includes(email)) return { email, designer: false, clientId: r.path.split('/')[1] }; }
   return { email, designer: false, clientId: null };
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 
-async function write(env, me, path, body) {
+async function write(env, me, path, body, req) {
   const [col, id] = path.split('/');
   if (!COLS.includes(col) || !id || path.split('/').length !== 2) return err(400, 'Bad path');
-  if (me.designer) return json({ updated: await putDoc(env, path, body) });
+  if (me.designer) {
+    if (path === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team');
+    return json({ updated: await putDoc(env, path, body) });
+  }
   if (!me.clientId) return err(403, 'Not linked to a client');
   if (col === 'posts') { // clients may only approve / request changes / comment — or make their own posts from templates
     const cur = await getDoc(env, path);
@@ -93,15 +101,44 @@ async function write(env, me, path, body) {
     if (Array.isArray(body.feedback)) next.feedback = body.feedback.slice(-200).map(f => ({ ...f, byId: f.byId || me.email }));
     return json({ updated: await putDoc(env, path, next) });
   }
+  if (col === 'company') { // the client's own business contact details, used on their website and materials
+    if (id !== me.clientId) return err(403, 'Not yours');
+    const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').slice(0, n).trim();
+    const d = { clientId: id, phone: s(body.phone, 40), email: s(body.email, 160), whatsapp: s(body.whatsapp, 40), address: s(body.address, 300), hours: s(body.hours, 300), updated: new Date().toISOString(), by: 'client' };
+    if (!d.phone || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return err(400, 'Company phone and email are needed');
+    return json({ updated: await putDoc(env, path, d) });
+  }
+  if (col === 'chats') { // website chats: the client can reply and mark read, never change what visitors wrote
+    const cur = await getDoc(env, path);
+    if (!cur || cur.client_id !== me.clientId) return err(403, 'Not yours');
+    const old = cur.data.msgs || [], nw = Array.isArray(body.msgs) ? body.msgs : [];
+    if (nw.length < old.length || nw.length > old.length + 5) return err(400, 'Bad reply');
+    const add = nw.slice(old.length).map(m => ({ from: 'team', text: String(m.text || '').slice(0, 2000).trim(), at: new Date().toISOString(), by: me.email || '' })).filter(m => m.text);
+    return json({ updated: await putDoc(env, path, { ...cur.data, msgs: [...old, ...add], unread: false, closed: !!body.closed }) });
+  }
+  if (col === 'feedback') { // feedback and bug reports about the tool, sent from the hub
+    if (await getDoc(env, path)) return err(403, 'Already sent');
+    const s = (v, n) => String(v == null ? '' : v).slice(0, n).trim(), text = s(body.text, 4000); if (!text) return err(400, 'Write what happened');
+    return json({ updated: await putDoc(env, path, { clientId: me.clientId, by: me.email, at: new Date().toISOString(), status: 'new', type: ['bug', 'idea', 'other'].includes(body.type) ? body.type : 'other', text, page: s(body.page, 300), device: s(body.device, 200),
+      files: (Array.isArray(body.files) ? body.files : []).slice(0, 5).map(f => ({ name: s(f.name, 200), url: s(f.url, 300), type: s(f.type, 100) })) }) });
+  }
+  if (col === 'mtopics') { // conversation topics inside a client's messages; a client can start one, not rename yours
+    const cur = await getDoc(env, path); if (cur) return err(403, 'Already exists');
+    if (!id.startsWith(me.clientId + '-')) return err(403, 'Not yours');
+    const name = String(body.name || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80); if (!name) return err(400, 'Name the topic');
+    return json({ updated: await putDoc(env, path, { clientId: me.clientId, name, by: 'client', at: new Date().toISOString(), status: 'open' }) });
+  }
   if (col === 'msgs') { // message board: a client can send in their own thread, never edit
     if (await getDoc(env, path)) return err(403, 'Already sent');
     const next = { clientId: me.clientId, from: 'client', by: me.email, at: new Date().toISOString(), channel: 'web', text: String(body.text || '').slice(0, 4000),
       files: (Array.isArray(body.files) ? body.files : []).slice(0, 10).map(f => ({ name: String(f.name || '').slice(0, 200), url: String(f.url || '').slice(0, 300), type: String(f.type || '').slice(0, 100) })) };
+    const tp = String(body.topic || '').replace(/[^\w-]/g, '').slice(0, 40); if (tp) next.topic = tp;
     if (!next.text.trim() && !next.files.length) return err(400, 'Empty message');
+    if (tp) { const t = await getDoc(env, 'mtopics/' + me.clientId + '-' + tp); if (t && t.data.status === 'done') await putDoc(env, 'mtopics/' + me.clientId + '-' + tp, { ...t.data, status: 'open', reopenedAt: next.at }); } // writing in a closed ticket opens it again
     return json({ updated: await putDoc(env, path, next) });
   }
   if (col === 'mread') { // "read up to" marker, one per client and side
-    if (id !== me.clientId + '-client') return err(403, 'Not yours');
+    if (id !== me.clientId + '-client' && !id.startsWith(me.clientId + '-client-')) return err(403, 'Not yours');
     return json({ updated: await putDoc(env, path, { clientId: me.clientId, at: new Date().toISOString() }) });
   }
   if (col === 'inbox') { // files & wording a client sends the studio — they can add, not change
@@ -113,11 +150,32 @@ async function write(env, me, path, body) {
     const cur = await getDoc(env, path);
     if (cur && cur.client_id !== me.clientId) return err(403, 'Not your product');
     const s = (v, n) => String(v == null ? '' : v).slice(0, n);
-    const next = { ...(cur ? cur.data : {}), clientId: me.clientId, kind: body.kind === 'service' ? 'service' : 'product', name: s(body.name, 140), category: s(body.category, 80), price: s(body.price, 60),
+    const next = { ...(cur ? cur.data : {}), clientEdit: { at: new Date().toISOString(), added: !cur }, clientId: me.clientId, kind: body.kind === 'service' ? 'service' : 'product', name: s(body.name, 140), category: s(body.category, 80), price: s(body.price, 60),
       description: s(body.description, 3000), options: s(body.options, 2000), link: /^https:\/\//.test(body.link || '') ? s(body.link, 300) : '', sku: s(body.sku, 60),
       status: body.status === 'archived' ? 'archived' : 'active', photos: (Array.isArray(body.photos) ? body.photos : []).slice(0, 200).map(f => ({ url: s(f.url, 300), name: s(f.name, 200) })),
       updated: new Date().toISOString(), by: me.email };
     if (!next.name.trim()) return err(400, 'Name needed');
+    return json({ updated: await putDoc(env, path, next) });
+  }
+  if (col === 'events') { // a client keeps their own events list; the designer's private notes stay untouched
+    const cur = await getDoc(env, path);
+    if (cur && cur.client_id !== me.clientId) return err(403, 'Not your event');
+    const s = (v, n) => String(v == null ? '' : v).slice(0, n), dt = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '', tm = (v) => /^\d{2}:\d{2}$/.test(v || '') ? v : '', url = (v) => /^https:\/\//.test(v || '') ? s(v, 300) : '';
+    const next = { ...(cur ? cur.data : {}), clientEdit: { at: new Date().toISOString(), added: !cur }, clientId: me.clientId, title: s(body.title, 140), type: s(body.type, 40), price: s(body.price, 60), date: dt(body.date), dateEnd: dt(body.dateEnd), start: tm(body.start), end: tm(body.end),
+      place: s(body.place, 200), link: url(body.link), online: url(body.online), description: s(body.description, 3000), status: body.status === 'archived' ? 'archived' : 'active',
+      photos: (Array.isArray(body.photos) ? body.photos : []).slice(0, 200).map(f => ({ url: s(f.url, 300), name: s(f.name, 200) })), updated: new Date().toISOString(), by: me.email };
+    if (!next.title.trim()) return err(400, 'Name needed');
+    return json({ updated: await putDoc(env, path, next) });
+  }
+  if (col === 'contracts') { // a client can only sign the agreement the studio sent them; the server records who, when and what
+    if (id !== me.clientId) return err(403, 'Not yours');
+    const cur = await getDoc(env, path);
+    if (!cur || cur.data.status !== 'sent') return err(400, 'Nothing to sign');
+    const name = String((body.sign && body.sign.name) || '').trim().slice(0, 140);
+    if (!(body.sign && body.sign.agree === true) || name.length < 3) return err(400, 'Type your full name and tick that you agree');
+    const ip = req ? (req.headers.get('cf-connecting-ip') || '') : '';
+    const text = cur.data.text || '', digest = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))));
+    const next = { ...cur.data, status: 'signed', signed: { name, email: me.email, at: new Date().toISOString(), textSha256: digest, ip: hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip + '|' + (env.MEDIA_SECRET || 'c'))))).slice(0, 24) } };
     return json({ updated: await putDoc(env, path, next) });
   }
   if (col === 'pnotes') {
@@ -148,6 +206,7 @@ async function servePub(req, env, rest) {
 }
 // Uploads live in the database itself (no separate storage service needed),
 // split into parts because one database row holds at most 2 MB.
+const DRIVE_SUB = (k) => k === 'made' ? 'Made with templates' : k === 'product' ? 'Products' : k === 'event' ? 'Events' : 'Uploads';
 const PART = 1900000, MAX_UPLOAD = 50 * 1024 * 1024;
 async function putMedia(env, key, type, buf) {
   const bytes = new Uint8Array(buf), stmts = [];
@@ -426,11 +485,11 @@ const TOOL_PAGES = ['/mockups', '/mockups/', '/mockups/index.html',
   '/assets/projects/mold-box-studio', '/assets/projects/mold-box-studio.html',
   '/assets/projects/Velum/velum-brand-kit-web', '/assets/projects/Velum/velum-brand-kit-web.html',
   '/assets/projects/Velum/analopez-brand-kit-web', '/assets/projects/Velum/analopez-brand-kit-web.html'];
-const isDesigner = (env, email) => !!email && String(env.DESIGNERS || '').split(',').map(lc).includes(email);
+const isDesigner = async (env, email) => !!(await designerOf(env, email));
 async function withBar(req, env, res, email) {
   if (!(res.headers.get('content-type') || '').includes('text/html')) return res;
   if (email === undefined) email = await accessEmail(req, env).catch(() => null);
-  if (!isDesigner(env, email)) return res;
+  if (!(await isDesigner(env, email))) return res;
   const out = new HTMLRewriter().on('head', { element(e) { e.append(`<script src="/desk/bar.js?v=${BAR_V}" defer></script>`, { html: true }); } }).transform(res);
   const h = new Headers(out.headers); h.set('cache-control', 'no-cache'); // Studio pages always check for the latest version
   return new Response(out.body, { status: out.status, headers: h });
@@ -440,10 +499,11 @@ async function withBar(req, env, res, email) {
 const DESK_PAGES = ['/desk', '/admin', '/admin.html', '/project-edit', '/project-edit.html'];
 async function desk(req, env, url) {
   const email = await accessEmail(req, env);
-  const designers = String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean);
+  const dz = await designerOf(env, email);
   if (!email && !url.pathname.startsWith('/desk/api/')) return Response.redirect(url.origin + '/calendar/signin?to=' + encodeURIComponent(url.pathname + url.search), 302);
-  if (!email || !designers.includes(email)) return new Response('The studio desk is only for the designer. Sign in with your studio email.', { status: email ? 403 : 401 });
-  if (url.pathname === '/desk/api/me') return json({ email, github: !!env.GITHUB_TOKEN });
+  if (!email || !dz) return new Response('The studio desk is only for the design team. Sign in with your studio email.', { status: email ? 403 : 401 });
+  if (url.pathname === '/desk/api/me') return json({ email, owner: dz.owner, name: dz.name || '', github: !!env.GITHUB_TOKEN && dz.owner });
+  if (url.pathname.startsWith('/desk/api/github') && !dz.owner) return err(403, 'Only the studio owner can publish the public site');
   if (url.pathname === '/desk/api/github' && req.method === 'POST') {
     if (!env.GITHUB_TOKEN) return err(503, 'GITHUB_TOKEN is not set on the server');
     const { method = 'GET', url: target, body } = await req.json();
@@ -461,6 +521,69 @@ async function desk(req, env, url) {
 }
 
 /* ---------- routes ---------- */
+/* ---------- storage guard: the free plan's database holds 500 MB. Uploads stop at 450 MB so posts,
+   messages and settings always have room to save; past that, photos and videos must go elsewhere. */
+const DB_LIMIT = 500e6, UPLOAD_STOP = 450e6;
+const dbSize = async (env) => { const p = await env.DB.prepare('SELECT 1').run(); return (p.meta && p.meta.size_after) || 0; };
+/* ---------- project briefs from the public site (replaces Formspree) ----------
+   Saved in the Studio, shown on Today. Spam guards: a hidden field bots fill in, size limits,
+   and at most one brief a minute (and 10 a day) from the same connection. */
+const BRIEF_ORIGINS = ['https://my-work.crescentbutterfly23.workers.dev', 'https://crescentbutterfly23.github.io'];
+async function brief(req, env) {
+  const origin = req.headers.get('origin') || '', cors = { 'access-control-allow-origin': BRIEF_ORIGINS.includes(origin) ? origin : BRIEF_ORIGINS[0], 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' };
+  const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...cors } });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (req.method !== 'POST') return out({ error: 'Send the form' }, 405);
+  if (origin && !BRIEF_ORIGINS.includes(origin)) return out({ error: 'Not allowed' }, 403);
+  let b; try { const t = await req.text(); if (t.length > 20000) return out({ error: 'Too long' }, 413); b = JSON.parse(t); } catch (e) { return out({ error: 'Bad form' }, 400); }
+  if (b._gotcha) return out({ ok: true }); // a bot filled the hidden field: pretend it worked
+  const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n).trim();
+  const d = { name: s(b.name, 120), email: s(b.email, 160), services: s(b.services, 400), stage: s(b.stage, 120), timeline: s(b.timeline, 120), budget: s(b.budget, 120), message: s(b.message, 4000), at: new Date().toISOString(), seen: false };
+  if (!d.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return out({ error: 'Name and email needed' }, 400);
+  await init(env);
+  const ip = req.headers.get('cf-connecting-ip') || '', h = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip + '|' + (env.MEDIA_SECRET || 'brief'))))).slice(0, 24);
+  const recent = await env.DB.prepare("SELECT data FROM docs WHERE col='briefs' AND updated > ?").bind(now() - 86400000).all();
+  const mine = recent.results.map(r => JSON.parse(r.data)).filter(x => x.ip === h);
+  if (mine.length >= 10 || mine.some(x => Date.parse(x.at) > Date.now() - 60000)) return out({ error: 'Already received, thank you' }, 429);
+  d.ip = h;
+  await putDoc(env, 'briefs/b' + Date.now().toString(36) + hex(crypto.getRandomValues(new Uint8Array(3))), d);
+  return out({ ok: true });
+}
+
+/* ---------- website support chat (js/cb-chat.js on client sites, any domain) ----------
+   A visitor's browser keeps a random token; the thread id is derived from it, so only that
+   browser can read its thread. Replies come from the client hub or the Studio. */
+async function chat(req, env, url) {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type' };
+  const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors } });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  let b = {}; if (req.method === 'POST') { try { const t = await req.text(); if (t.length > 8000) return out({ error: 'Too long' }, 413); b = JSON.parse(t); } catch (e) { return out({ error: 'Bad message' }, 400); } }
+  const client = String(b.client || url.searchParams.get('client') || ''), token = String(b.token || url.searchParams.get('token') || '');
+  if (!/^[\w-]{1,60}$/.test(client) || !/^[A-Za-z0-9]{24,64}$/.test(token)) return out({ error: 'Bad chat' }, 400);
+  await init(env);
+  const biz = await getDoc(env, 'clients/' + client); if (!biz) return out({ error: 'Chat is not available' }, 404);
+  const id = client + '-' + hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token + '|' + (env.MEDIA_SECRET || 'chat'))))).slice(0, 24), path = 'chats/' + id;
+  const cur = await getDoc(env, path), msgs = cur ? cur.data.msgs || [] : [];
+  const view = () => msgs.map(m => ({ from: m.from === 'team' ? 'team' : 'you', text: m.text, at: m.at }));
+  if (req.method === 'GET') return out({ msgs: view() });
+  if (req.method !== 'POST') return out({ error: 'Not allowed' }, 405);
+  if (b._gotcha) return out({ msgs: view() }); // a bot filled the hidden field
+  const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n).trim();
+  const text = s(b.text, 2000); if (!text) return out({ error: 'Write a message' }, 400);
+  const name = s(b.name, 100), email = s(b.email, 160);
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return out({ error: 'Check the email' }, 400);
+  const day = Date.now() - 86400000, mineToday = msgs.filter(m => m.from !== 'team' && Date.parse(m.at) > day);
+  if (mineToday.length >= 40 || mineToday.some(m => Date.parse(m.at) > Date.now() - 2000)) return out({ error: 'One moment, please' }, 429);
+  const ip = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode((req.headers.get('cf-connecting-ip') || '') + '|' + (env.MEDIA_SECRET || 'chat'))))).slice(0, 24);
+  if (!cur) { const r = await env.DB.prepare("SELECT data FROM docs WHERE col='chats' AND updated > ?").bind(day).all();
+    if (r.results.map(x => JSON.parse(x.data)).filter(x => x.ip === ip && Date.parse(x.started) > day).length >= 5) return out({ error: 'Please try again tomorrow' }, 429); }
+  msgs.push({ from: 'visitor', text, at: new Date().toISOString() });
+  const d = { ...(cur ? cur.data : { clientId: client, started: new Date().toISOString(), ip, page: s(b.page, 300) }), msgs, unread: true, closed: false };
+  if (name) d.name = name; if (email) d.email = email;
+  await putDoc(env, path, d);
+  return out({ msgs: view() });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -468,6 +591,8 @@ export default {
     // Signed, unguessable image links Buffer fetches when posting. Outside /calendar
     // on purpose, so the one sign-in application on calendar/ never blocks them.
     if (url.pathname.startsWith('/p/')) return servePub(req, env, url.pathname.slice(3));
+    if (url.pathname === '/chat') return chat(req, env, url); // website support chat, no sign-in
+    if (url.pathname === '/brief') return brief(req, env); // public project-brief form (start.html), no sign-in
     if (DESK_PAGES.includes(url.pathname) || url.pathname.startsWith('/desk/')) return desk(req, env, url);
     if (TOOL_PAGES.includes(url.pathname)) return withBar(req, env, await env.ASSETS.fetch(req));
     if (!url.pathname.startsWith('/calendar/')) {
@@ -498,17 +623,16 @@ export default {
       if (path === '/api/docs' && req.method === 'GET') {
         const since = Number(url.searchParams.get('since') || 0);
         const { results } = await env.DB.prepare('SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ?').bind(since).all();
-        return json({ now: now(), docs: results.filter(r => visible(me, r)).map(r => { let d = r.deleted ? null : JSON.parse(r.data); if (d && !me.designer && r.col === 'products') { const { notes, ...rest } = d; d = rest; } return { path: r.path, data: d, updated: r.updated }; }) });
+        return json({ now: now(), docs: results.filter(r => visible(me, r)).map(r => { let d = r.deleted ? null : JSON.parse(r.data); if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
       }
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
-      if (dm && req.method === 'PUT') return write(env, me, dm[1], await req.json());
-      if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); await delDoc(env, dm[1]); return json({ ok: true }); }
+      if (dm && req.method === 'PUT') return write(env, me, dm[1], await req.json(), req);
+      if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); if (dm[1] === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team'); await delDoc(env, dm[1]); return json({ ok: true }); }
       if (path === '/api/storage' && req.method === 'GET') { // how full the free-plan database is (500 MB per database)
         if (!me.designer) return err(403, 'Designer only');
-        const probe = await env.DB.prepare('SELECT 1').run();
         const { results } = await env.DB.prepare("SELECT CASE WHEN type LIKE 'video/%' THEN 'videos' WHEN type LIKE 'image/%' THEN 'images' ELSE 'other' END k, COUNT(*) n, SUM(size) b FROM media WHERE part=0 GROUP BY k").all();
         const media = {}; for (const r of results) media[r.k] = { count: r.n, bytes: r.b || 0 };
-        return json({ used: (probe.meta && probe.meta.size_after) || 0, limit: 500 * 1000 * 1000, media });
+        return json({ used: await dbSize(env), limit: DB_LIMIT, stopAt: UPLOAD_STOP, media });
       }
       if (path === '/api/drive' && req.method === 'GET') { if (!me.designer) return err(403, 'Designer only'); const c = await getConn(env, '_studio', 'gdrive').catch(() => null); return json({ available: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), connected: !!c, at: c && c.info.at, email: c && c.info.email }); }
       if (path === '/api/drive' && req.method === 'DELETE') { if (!me.designer) return err(403, 'Designer only'); await env.DB.prepare("DELETE FROM connections WHERE client_id='_studio' AND platform='gdrive'").run(); return json({ ok: true }); }
@@ -518,6 +642,14 @@ export default {
         const b = await req.json(); try { return json(await driveSession(env, cid, 'Uploads', String(b.name || 'file'), String(b.type || 'application/octet-stream'), Number(b.size) || 0, req.headers.get('origin') || env.PUBLIC_ORIGIN)); } catch (e) { return err(503, String(e.message || e)); }
       }
       if (path === '/api/drive/callback') return driveCallback(env, me, url);
+      if (path === '/api/drive/original' && req.method === 'POST') { // full-size original of a photo that was stored smaller: straight to Drive, not kept here
+        if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
+        const forClient = me.designer ? url.searchParams.get('client') : me.clientId; if (!forClient) return json({ ok: false });
+        const buf = await req.arrayBuffer(); if (buf.byteLength > MAX_UPLOAD) return err(413, 'Too big');
+        const p = driveBackup(env, forClient, DRIVE_SUB(url.searchParams.get('kind')), decodeURIComponent(url.searchParams.get('name') || 'photo'), req.headers.get('content-type') || 'application/octet-stream', buf).catch(() => {});
+        if (ctx) ctx.waitUntil(p); else await p;
+        return json({ ok: true });
+      }
       if (path === '/api/upload' && req.method === 'POST') {
         if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
         const type = req.headers.get('content-type') || 'application/octet-stream';
@@ -526,10 +658,12 @@ export default {
         const buf = await req.arrayBuffer();
         if (buf.byteLength > MAX_UPLOAD) return err(413, 'That file is over 50 MB. Export a smaller version and try again.');
         if (!me.designer && buf.byteLength > 25 * 1024 * 1024) return err(413, 'That file is over 25 MB. Try a smaller photo or video.');
+        const used = await dbSize(env);
+        if (used + buf.byteLength * 1.05 > UPLOAD_STOP) return err(507, me.designer ? `Storage is nearly full (${Math.round(used / 1e6)} of ${DB_LIMIT / 1e6} MB). Uploads are paused at ${UPLOAD_STOP / 1e6} MB so posts and messages can still save. Free up space by deleting media from posts that are already published.` : 'Storage is full right now. Your designer has been told; please send the file in Messages later or share a link.');
         await putMedia(env, key, type, buf);
         // Client uploads and template-made graphics are also backed up to the studio's Google Drive.
         const forClient = me.designer ? url.searchParams.get('client') : me.clientId;
-        if (forClient && ctx) ctx.waitUntil(driveBackup(env, forClient, url.searchParams.get('kind') === 'made' ? 'Made with templates' : 'Uploads', decodeURIComponent(url.searchParams.get('name') || key), type, buf).catch(e => console.log('drive backup failed', e.message)));
+        if (forClient && ctx && !url.searchParams.get('nodrive')) ctx.waitUntil(driveBackup(env, forClient, DRIVE_SUB(url.searchParams.get('kind')), decodeURIComponent(url.searchParams.get('name') || key), type, buf).catch(e => console.log('drive backup failed', e.message)));
         return json({ id: key, url: '/calendar/m/' + key, contentType: type });
       }
       if (path === '/api/connect/meta/start') return metaStart(env, me, url);

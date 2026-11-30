@@ -337,7 +337,7 @@ $("#pkgf").onchange = async (ev) => {
         clients[c.id] = { ...rest, ...curC, id: c.id, client: curC.client || c.client, bio: c.bio || curC.bio, handles: { ...(c.handles || {}), ...(curC.handles || {}) }, profiles: c.profiles || curC.profiles || {}, pillars: c.pillars || curC.pillars || [], imgStyle: c.imgStyle || curC.imgStyle, avatar: c.avatar || curC.avatar, logins: curC.logins || c.logins };
         await put("clients/" + c.id, clients[c.id]); nc++; }
       for (const [col, list] of [["posts", cal.posts], ["pnotes", cal.pnotes], ["insights", cal.insights]])
-        for (const [i, d] of (list || []).entries()) { if (skip(d.clientId || d.id)) continue;
+        for (const [i, d] of (list || []).entries()) { if (skip(d.clientId || d.id)) continue; if (col === "insights" && d.source === "sample") continue; // made-up demo numbers stay behind
           if (have.has(col + "/" + d.id) && !(col === "posts" && await broken(cur[col + "/" + d.id]))) continue;
           say(`Adding ${col === "posts" ? "posts" : col === "pnotes" ? "notes" : "insights"}… ${i + 1} of ${list.length}`);
           const { id, ...data } = d;

@@ -99,6 +99,10 @@ textarea{min-height:96px;resize:vertical}
 @media(max-width:520px){.acts{gap:4px;flex-wrap:nowrap}.act{width:auto;flex:1;min-width:0;font-size:11.5px}.act>span{width:52px;height:52px}.chero #editBtn{position:static;justify-self:end;order:-1}}
 .act svg,.crow svg,.fi svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cgrp{background:#fff;border:2px solid var(--ink);border-radius:18px;overflow:hidden}
+.agbox{padding:4px 16px 16px;display:grid;gap:10px}.agbox .ag-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.agbox label{display:grid;gap:4px;font-size:13px;font-weight:600}.agbox input,.agbox select{font:15px Inter,system-ui,sans-serif;padding:9px 10px;border:1.5px solid #d8cfc4;border-radius:10px;background:#fff;min-width:0}
+.agbox .ag-st{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}.agbox .ag-pill{padding:4px 10px;border-radius:999px;font-weight:700;font-size:12.5px;background:#f4ece2}.agbox .ag-pill.ok{background:#dff3e6;color:#1c6b3a}.agbox .ag-pill.wait{background:#fdf0d5;color:#8a5a00}
+.agbox .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start}.agdlg{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:0;width:min(760px,94vw);max-height:90vh}.agdlg::backdrop{background:rgba(20,16,15,.5)}.agdlg .in{padding:20px;display:grid;gap:12px}.agdlg textarea{width:100%;min-height:52vh;font:13px/1.5 "Space Mono",monospace;border:2px solid var(--ink);padding:10px}
+.agdoc{font:15px/1.6 Inter,system-ui,sans-serif;max-height:60vh;overflow:auto;border:1.5px solid #e6ddd3;border-radius:12px;padding:16px 20px;background:#fff}.agdoc h2{font:700 17px/1.3 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0;margin:16px 0 4px}.agdoc ul{padding-left:20px}
 .prodbox{padding:4px 16px 16px;--ink:#14100f;--bg:#fff;--line:#e6ddd3;--panel:#f4ece2;--mute:#5b5049}
 .crow{display:flex;align-items:center;gap:12px;padding:12px 16px;text-decoration:none;color:inherit;border-top:1px solid var(--line)}.cgrp>.crow:first-child,.cgrp>.kith+.crow{border-top:0}
 a.crow:hover{background:var(--paper)}.crow .tx{flex:1;min-width:0;display:grid;gap:1px}.crow small{font-size:12.5px;color:var(--ink-2)}.crow b{font-size:16px;font-weight:600;overflow-wrap:anywhere}
@@ -126,7 +130,7 @@ a.crow:hover{background:var(--paper)}.crow .tx{flex:1;min-width:0;display:grid;g
 </div>
 
 <script src="../calendar/templates.js"></script>
-<script src="../calendar/products.js"></script>
+<script src="../calendar/shrink.js"></script><script src="../calendar/contract-default.js"></script><script src="../calendar/products.js"></script><script src="../calendar/sitechat.js"></script><script src="../calendar/events.js"></script>
 <script>{ const s = document.createElement("style"); s.textContent = cbProductsCSS; document.head.append(s); }</script>
 <script>
 const $ = (s, r = document) => r.querySelector(s);
@@ -136,7 +140,7 @@ const uid = () => "c-" + Math.random().toString(36).slice(2, 10);
 const url = (u) => !u ? "" : /^https?:|^\/|^data:/.test(u) ? u : "../calendar/" + u;
 const HEX = /^#[0-9a-f]{6}$/i;
 
-let clients = {}, info = {}, cur = new URLSearchParams(location.search).get("c") || location.hash.slice(1), q = "", dirty = false;
+let company = {}, clients = {}, info = {}, cur = new URLSearchParams(location.search).get("c") || location.hash.slice(1), q = "", dirty = false;
 
 async function api(path, opt = {}) {
   const r = await fetch(API + path, { credentials: "same-origin", cache: "no-store", ...opt });
@@ -152,6 +156,7 @@ async function load() {
     const [col, id] = d.path.split("/");
     if (col === "clients") clients[id] = d.data;
     if (col === "cinfo") info[id] = d.data;
+    if (col === "company") company[id] = d.data;
     if (col === "brand") brandDocs[id] = d.data;
     if (col === "inbox") (inbox[d.data.clientId] = inbox[d.data.clientId] || []).push({ id, ...d.data });
   }
@@ -180,11 +185,16 @@ function contactView(c, i) {
       <button class="btn sm" id="editBtn">Edit</button></div>
     <div class="acts">${act("msg", "Message", "messages.html#" + encodeURIComponent(id))}${act("call", "Call", ph && "tel:" + ph.replace(/[^\d+]/g, ""))}${act("wa", "WhatsApp", digits && "https://wa.me/" + digits, 1)}${act("mail", "Email", em && "mailto:" + em)}${act("web", "Website", web, 1)}</div>
     ${i.contact.name || ph || em || web ? `<div class="cgrp">${i.contact.name ? row("contact", i.contact.name) : ""}${ph ? row("phone · WhatsApp", ph, "tel:" + ph.replace(/[^\d+]/g, ""), "call") : ""}${em ? row("email", em, "mailto:" + em, "mail") : ""}${web ? row("website", web.replace(/^https?:\/\//, ""), web, "web", 1) : ""}</div>` : `<div class="cgrp"><div class="crow"><span class="tx"><b>No contact details yet</b><small>Tap Edit to add a phone, email and website.</small></span></div></div>`}
+    ${(() => { const co = company[id]; if (!co || !(co.phone || co.email)) return `<div class="cgrp"><div class="crow"><span class="tx"><b>Business phone and email not given yet</b><small>They fill these in under Documents in their hub. Used on their website and materials.</small></span></div></div>`;
+      return `<div class="cgrp"><div class="kith"><b>Business details</b><span class="note">from their hub</span></div>${co.phone ? row("business phone", co.phone, "tel:" + co.phone.replace(/[^\d+]/g, ""), "call") : ""}${co.email ? row("business email", co.email, "mailto:" + co.email, "mail") : ""}${co.whatsapp ? row("WhatsApp", co.whatsapp, "https://wa.me/" + co.whatsapp.replace(/[^\d]/g, ""), "go", 1) : ""}${co.address ? row("address", co.address) : ""}${co.hours ? row("hours", co.hours) : ""}</div>`; })()}
     ${handles.length ? `<div class="cgrp">${handles.map(([k, v]) => row(SOC[k][0].toLowerCase(), "@" + String(v).replace(/^@/, ""), SOC[k][1] + String(v).replace(/^@/, ""), "go", 1)).join("")}</div>` : ""}
     <div class="cgrp kitc"><div class="kith"><b>Brand kit</b><a class="btn sm hot" href="../calendar/brand.html?client=${encodeURIComponent(id)}" target="_blank" rel="noopener">Open</a></div>
       ${(i.colors || []).length ? `<div class="sw">${i.colors.map((k) => `<i style="background:${esc(k.hex)}" title="${esc(k.name)} ${esc(k.hex)}"></i>`).join("")}</div>` : '<p class="note">No colors yet.</p>'}
       ${(i.fonts || []).length ? `<p class="note">${i.fonts.map((f) => esc(f.name) + (f.use ? " · " + esc(f.use) : "")).join(" &nbsp;/&nbsp; ")}</p>` : ""}${g.tagline ? `<p class="tagl">${esc(g.tagline)}</p>` : ""}</div>
+    <div class="cgrp"><div class="kith"><b>Agreement</b><span class="note" id="agn"></span></div><div id="agbox" class="agbox"></div></div>
+    <div class="cgrp"><div class="kith"><b>Website chats</b><span class="note" id="wcn"></span></div><div id="wcbox" style="padding:4px 16px 16px"></div></div>
     <div class="cgrp"><div class="kith"><b>Products &amp; services</b><span class="note" id="prodn"></span></div><div id="prodbox" class="prodbox"></div></div>
+    <div class="cgrp"><div class="kith"><b>Events</b><span class="note" id="evn"></span></div><div id="evbox" class="prodbox"></div></div>
     ${files.length ? `<div class="cgrp"><div class="kith"><b>Assets</b><span class="note">${files.length} file${files.length === 1 ? "" : "s"}</span></div><div class="assets">${files.slice(0, 12).map((f) => `<a href="${esc(url(f.url))}" download="${esc(f.name)}" title="Download ${esc(f.name)}">${/^image\//.test(f.type || "") ? `<img src="${esc(url(f.url))}" alt="${esc(f.name)}" loading="lazy">` : `<span class="fi">${CIC.dl}</span>`}<span>${esc(f.name)}</span></a>`).join("")}</div></div>` : ""}
     ${(i.links || []).filter((l) => l.url).length ? `<div class="cgrp">${i.links.filter((l) => l.url).map((l) => row(l.name || "link", l.url.replace(/^https?:\/\//, ""), l.url, "go", 1)).join("")}</div>` : ""}
     <div class="cgrp work">${row("social", "Content calendar", "../calendar/#" + encodeURIComponent(id), "go")}${row("templates", "Their templates", "templates.html?client=" + encodeURIComponent(id), "go")}${row("client view", "Their dashboard", "../calendar/home.html?client=" + encodeURIComponent(id), "go", 1)}${(inbox[id] || []).length ? row("from " + name(id), (inbox[id] || []).length + " files and notes sent", null) : ""}</div>
@@ -326,7 +336,57 @@ function renderDetail() {
     try { await api("docs/cinfo/" + cur, { method: "DELETE" }); await api("docs/clients/" + cur, { method: "DELETE" }); delete clients[cur]; delete info[cur]; cur = ""; dirty = false; await load(); }
     catch (x) { $("#st").textContent = "Couldn’t delete: " + x.message; $("#st").className = "status err"; }
   };
+  // agreement: fill in this client's fees, preview, send for signature; see when and by whom it was signed
+  const ag = $("#agbox");
+  if (ag && !editing) (async () => {
+    const d = await api("docs?since=0"), get = (p) => (d.docs.find((x) => x.path === p) || {}).data;
+    let k = get("contracts/" + cur) || null; const tpl = { ...CB_CONTRACT_DEFAULT, ...(get("settings/contract") || {}) };
+    const ci = info[cur] || {}, today = new Date().toISOString().slice(0, 10);
+    const f0 = (k && k.fields) || { lang: "es", start: today, setupFee: "", monthlyFee: "", dueDay: "1", benefits: "" };
+    const fmtD = (s) => s ? new Date(s + "T12:00").toLocaleDateString(f0.lang === "es" ? "es" : "en", { day: "numeric", month: "long", year: "numeric" }) : "";
+    const fields = (f) => ({ client: name(cur), start: fmtD(f.start), setupFee: f.setupFee, monthlyFee: f.monthlyFee, dueDay: f.dueDay, benefits: f.benefits || (f.lang === "es" ? "los beneficios descritos en el plan elegido" : "the benefits described in the chosen plan"), law: tpl.law });
+    const show = (title, html, extra) => { const dl = document.createElement("dialog"); dl.className = "agdlg"; dl.innerHTML = `<div class="in"><h2 style="font-size:24px">${esc(title)}</h2>${html}<div class="acts" style="justify-content:flex-end">${extra || ""}<button class="btn" data-x>Close</button></div></div>`; document.body.append(dl); dl.showModal(); dl.querySelector("[data-x]").onclick = () => { dl.close(); dl.remove(); }; return dl; };
+    const paint = () => {
+      const st = k ? k.status : "none";
+      $("#agn").textContent = "";
+      if (st === "signed") { ag.innerHTML = `<div class="ag-st"><span class="ag-pill ok">Signed</span>by <b>${esc(k.signed.name)}</b> (${esc(k.signed.email)}) on ${esc(new Date(k.signed.at).toLocaleString())}</div><div class="acts"><a class="btn sm" href="../calendar/documents.html?client=${encodeURIComponent(cur)}" target="_blank" rel="noopener">View or print signed copy</a><button class="btn sm" data-new>Prepare a new version</button></div>`; }
+      else if (st === "sent") { ag.innerHTML = `<div class="ag-st"><span class="ag-pill wait">Waiting for signature</span>sent ${esc(new Date(k.sentAt).toLocaleDateString())} · ${k.lang === "es" ? "Español" : "English"}</div><div class="acts"><button class="btn sm" data-prev>Preview</button><button class="btn sm" data-back>Take back to edit</button></div>`; }
+      else ag.innerHTML = `<p class="note">Fill in this client's plan, preview, and send it. They review and sign it in their hub before starting. <b>This is a draft agreement written for you to review — have a lawyer check it before clients sign.</b></p>
+        <div class="ag-row"><label>Language<select id="ag-lang"><option value="es"${f0.lang === "es" ? " selected" : ""}>Español</option><option value="en"${f0.lang === "en" ? " selected" : ""}>English</option></select></label><label>Start date<input id="ag-start" type="date" value="${esc(f0.start)}"></label><label>Payment day<input id="ag-due" type="number" min="1" max="28" value="${esc(f0.dueDay)}"></label></div>
+        <div class="ag-row"><label>Setup payment<input id="ag-setup" placeholder="e.g. $300" value="${esc(f0.setupFee)}"></label><label>Monthly plan<input id="ag-month" placeholder="e.g. $150" value="${esc(f0.monthlyFee)}"></label></div>
+        <label>What the monthly plan includes besides social media<input id="ag-ben" placeholder="e.g. 2 extra designs a month, priority replies" value="${esc(f0.benefits)}"></label>
+        <div class="acts"><button class="btn sm" data-prev>Preview</button><button class="btn sm hot" data-send>Send for signature</button><button class="btn sm" data-tpl>Edit the agreement wording</button></div><p class="note" id="ag-msg" aria-live="polite"></p>`;
+      const rd = () => ({ lang: $("#ag-lang").value, start: $("#ag-start").value, dueDay: $("#ag-due").value, setupFee: $("#ag-setup").value.trim(), monthlyFee: $("#ag-month").value.trim(), benefits: $("#ag-ben").value.trim() });
+      const pv = ag.querySelector("[data-prev]"); if (pv) pv.onclick = () => { const f = st === "sent" ? k.fields : rd(); show(f.lang === "es" ? "Vista previa" : "Preview", `<div class="agdoc">${st === "sent" ? cbContractHtml(k.text) : cbContractHtml(tpl[f.lang], fields(f))}</div>`); };
+      const sd = ag.querySelector("[data-send]"); if (sd) sd.onclick = async () => { const f = rd(), m = $("#ag-msg");
+        if (!f.setupFee || !f.monthlyFee || !f.start) { m.textContent = "Add the start date, setup payment and monthly plan first."; return; }
+        sd.disabled = true; m.textContent = "Sending…";
+        const text = cbContractFill(tpl[f.lang], fields(f)); k = { clientId: cur, status: "sent", lang: f.lang, fields: f, text, sentAt: new Date().toISOString() };
+        try { await api("docs/contracts/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(k) });
+          const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          await api("docs/msgs/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: cur, from: "designer", channel: "web", at: new Date().toISOString(), form: "contract", text: f.lang === "es" ? "Aquí está nuestro acuerdo de servicios. Léelo con calma y fírmalo cuando estés listo; cualquier duda, escríbeme aquí." : "Here's our service agreement. Read it when you have a moment and sign it when you're ready; any questions, message me here." }) });
+          paint(); } catch (x) { sd.disabled = false; m.textContent = "Couldn’t send: " + x.message; } };
+      const bk = ag.querySelector("[data-back]"); if (bk) bk.onclick = async () => { k = { ...k, status: "draft" }; await api("docs/contracts/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(k) }); paint(); };
+      const nw = ag.querySelector("[data-new]"); if (nw) nw.onclick = async () => { k = { clientId: cur, status: "draft", fields: k.fields, previous: [...(k.previous || []), { text: k.text, signed: k.signed, lang: k.lang }] }; await api("docs/contracts/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(k) }); paint(); };
+      const tp = ag.querySelector("[data-tpl]"); if (tp) tp.onclick = () => { const lang = $("#ag-lang").value;
+        const dl = show(lang === "es" ? "Texto del acuerdo (español)" : "Agreement wording (English)", `<p class="note">Applies to every client. Fields in double braces are filled in per client: {{client}}, {{start}}, {{setupFee}}, {{monthlyFee}}, {{dueDay}}, {{benefits}}, {{law}}. "## " starts a heading, "- " a list item, **bold**.</p><label class="note">Governing law <input id="ag-law" value="${esc(tpl.law)}" style="width:100%;padding:8px;border:1.5px solid #d8cfc4"></label><textarea id="ag-t">${esc(tpl[lang])}</textarea>`, '<button class="btn hot" data-sv>Save wording</button><button class="btn" data-rs>Restore the starting draft</button>');
+        dl.querySelector("[data-rs]").onclick = () => { dl.querySelector("#ag-t").value = CB_CONTRACT_DEFAULT[lang]; };
+        dl.querySelector("[data-sv]").onclick = async () => { tpl[lang] = dl.querySelector("#ag-t").value; tpl.law = dl.querySelector("#ag-law").value.trim() || tpl.law; await api("docs/settings/contract", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ en: tpl.en, es: tpl.es, law: tpl.law, updated: new Date().toISOString() }) }); dl.close(); dl.remove(); }; };
+    };
+    paint();
+  })().catch(() => {});
+  // ask the client to fill in a list from their hub: a message with a button to the right page
+  const askBtn = (form, text) => async (a) => { a.disabled = true; a.textContent = "Sending…";
+    const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    try { await api("docs/msgs/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: cur, from: "designer", channel: "web", at: new Date().toISOString(), form, text }) }); a.textContent = "Sent to their Messages"; }
+    catch (x) { a.disabled = false; a.textContent = "Couldn’t send — try again"; } };
+  const eb = $("#evbox");
+  if (eb && !editing) cbEvents({ el: eb, api: API, clientId: cur, side: "designer", assetBase: "../calendar/",
+    extraButtons: '<button type="button" class="pr-btn ghost" data-ask>Ask client to add</button>',
+    onCount: (n) => { const e = $("#evn"); if (e) e.textContent = n ? n + " coming up" : ""; },
+    onPaint: (el) => { const a = el.querySelector("[data-ask]"); if (a) a.onclick = () => askBtn("events", "Do you have any launches, sales, tastings or pop-ups coming up? Add them here with the date and a few details, so I can plan posts and stories around them in time.")(a); } });
   // products & services: the full list, editable here; or ask the client to fill it in from their hub
+  if ($("#wcbox") && !editing) cbSiteChats({ el: $("#wcbox"), api: API, clientId: cur, side: "designer" });
   const pb = $("#prodbox");
   if (pb && !editing) {
     cbProducts({ el: pb, api: API, clientId: cur, side: "designer", assetBase: "../calendar/",

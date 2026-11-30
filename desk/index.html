@@ -52,6 +52,10 @@ main{padding:34px clamp(18px,4vw,48px) 90px;max-width:1240px;width:100%}
 .btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
 .btn.hot{background:var(--crimson);color:#fff;border-color:var(--ink)}
 
+/* ---------- briefs ---------- */
+.brief{border-top:1px solid var(--line);padding:10px 0}.brief:first-child{border-top:0}.brief summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}.brief summary::-webkit-details-marker{display:none}
+.brief summary span{color:var(--ink-2);font-size:13px}.brief summary em{color:var(--crimson);font-style:normal;font-weight:700}.brief>div{font-size:14px;margin-top:4px}.brief small{color:var(--ink-2);display:inline-block;min-width:70px}
+.brief p{margin:8px 0;font-size:14px;white-space:pre-wrap}.bact{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 /* ---------- tiles ---------- */
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:34px}
 .tile{position:relative;background:#fff;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:18px 18px 16px;text-decoration:none;display:flex;flex-direction:column;gap:6px;min-height:150px;transition:transform .15s var(--ease)}
@@ -174,6 +178,7 @@ section{margin-bottom:44px;scroll-margin-top:20px}
       </div>
       <div class="two" style="margin-top:16px">
         <div class="panel"><h3>From clients</h3><div id="fromcl"><p class="empty">Loading…</p></div></div>
+        <div class="panel" id="briefsP" hidden><h3>New project briefs</h3><div id="briefs"></div></div>
         <div class="panel"><h3>Clients</h3><div class="mini" id="clientgrid"><p class="empty">Loading…</p></div></div>
       </div>
     </section>
@@ -212,6 +217,17 @@ fetch("../calendar/api/docs?since=0", { credentials: "same-origin", cache: "no-s
   const cname = (id) => (clients[id] && clients[id].client) || "Client";
   const thumb = (p) => { const m = (p.media || [])[0]; const u = m && (m.kind === "video" ? m.poster : m.url); return u ? `<img class="th" src="${esc(calAsset(u))}" alt="" loading="lazy" />` : '<span class="th"></span>'; };
   const info = Object.fromEntries(by("cinfo").map((c) => [c.id, c]));
+  // project briefs from the public site's form: newest first; mark them read once you've replied
+  const briefs = by("briefs").sort((a, b) => String(b.at).localeCompare(String(a.at))), fresh = briefs.filter((b) => !b.seen);
+  if (briefs.length) {
+    $("#briefsP").hidden = false; $("#briefsP h3").textContent = fresh.length ? `New project briefs (${fresh.length})` : "Project briefs";
+    const line = (k, v) => v && v !== "—" ? `<div><small>${k}</small> ${esc(v)}</div>` : "";
+    $("#briefs").innerHTML = (fresh.length ? fresh : briefs.slice(0, 3)).slice(0, 8).map((b) => `<details class="brief"${b.seen ? "" : " open"}><summary><b>${esc(b.name)}</b><span>${esc(new Date(b.at).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}${b.seen ? "" : ' · <em>new</em>'}</span></summary>
+      ${line("Wants", b.services)}${line("Stage", b.stage)}${line("Timeline", b.timeline)}${line("Budget", b.budget)}${b.message && b.message !== "—" ? `<p>${esc(b.message)}</p>` : ""}
+      <div class="bact"><a class="btn sm hot" href="mailto:${esc(b.email)}?subject=${encodeURIComponent("Your project brief — Crescent Butterfly")}">Reply to ${esc(b.email)}</a>${b.seen ? "" : `<button class="btn sm" data-seen="${esc(b.id)}">Mark read</button>`}</div></details>`).join("");
+    document.querySelectorAll("[data-seen]").forEach((x) => x.onclick = async () => { const b = briefs.find((y) => y.id === x.dataset.seen); x.disabled = true;
+      try { await fetch("../calendar/api/docs/briefs/" + b.id, { method: "PUT", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...b, id: undefined, seen: true }) }); x.closest("details").open = false; x.remove(); } catch (e) { x.disabled = false; } });
+  }
   const brands = Object.fromEntries(by("brand").map((b) => [b.id, b]));
   const pair = (id) => { const g = (brands[id] || {}).guide; const l = g && (g.logos || [])[0]; return l ? { url: calAsset(l.url), bg: l.bg } : { url: logo(id), bg: "" }; };
   const tile = (id) => { const p = pair(id); return `${p.bg ? `background-color:${esc(p.bg)};` : ""}${p.url ? `background-image:url('${esc(p.url)}');color:transparent` : ""}`; };
