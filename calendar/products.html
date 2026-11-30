@@ -32,7 +32,7 @@ h1{font:650 26px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0}.
 <body>
 <header>
   <img class="mk" alt="" hidden><b class="hubname"></b>
-  <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand">Brand guide</a><a href="products.html" id="nProd" aria-current="page">Products</a><a href="messages.html" id="nMsg">Messages</a><a href="/cdn-cgi/access/logout">Sign out</a></nav>
+  <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand">Brand guide</a><a href="products.html" id="nProd" aria-current="page">Products</a><a href="events.html" id="nEv">Events</a><a href="messages.html" id="nMsg">Messages</a><a href="/cdn-cgi/access/logout">Sign out</a></nav>
 </header>
 <div class="preview" id="pv" hidden>Previewing this client’s products and services. Changes you make here are saved for real.</div>
 <main><div class="mh"><h1>Products &amp; services</h1><p class="sub">Everything you sell or offer, with photos and prices, so your designer has it all ready when creating posts, menus or your website.</p></div><div id="pr"></div></main>
@@ -43,7 +43,7 @@ const st = document.createElement('style'); st.textContent = cbProductsCSS; docu
   const me = await (await fetch('api/me')).json();
   const cid = me.designer ? new URLSearchParams(location.search).get('client') : me.clientId;
   const q = me.designer ? '?client=' + encodeURIComponent(cid) : '';
-  for (const [id, h] of [['nHome', 'home.html'], ['nMake', 'make.html'], ['nBrand', 'brand.html'], ['nProd', 'products.html'], ['nMsg', 'messages.html']]) { const a = document.getElementById(id); if (a) a.href = h + q; }
+  for (const [id, h] of [['nHome', 'home.html'], ['nMake', 'make.html'], ['nBrand', 'brand.html'], ['nProd', 'products.html'], ['nEv', 'events.html'], ['nMsg', 'messages.html']]) { const a = document.getElementById(id); if (a) a.href = h + q; }
   const nc = document.getElementById('nCal'); if (nc) nc.href = './#' + encodeURIComponent(cid || '');
   if (me.designer) document.getElementById('pv').hidden = false;
   const d = await (await fetch('api/docs?since=0')).json(); let b, c;

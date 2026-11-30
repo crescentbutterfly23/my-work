@@ -25,7 +25,7 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' ? id : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' ? id : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' ? String(d.clientId || '') : null;
 async function getDoc(env, path) { const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -67,7 +67,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 
@@ -120,6 +120,16 @@ async function write(env, me, path, body) {
     if (!next.name.trim()) return err(400, 'Name needed');
     return json({ updated: await putDoc(env, path, next) });
   }
+  if (col === 'events') { // a client keeps their own events list; the designer's private notes stay untouched
+    const cur = await getDoc(env, path);
+    if (cur && cur.client_id !== me.clientId) return err(403, 'Not your event');
+    const s = (v, n) => String(v == null ? '' : v).slice(0, n), dt = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '', tm = (v) => /^\d{2}:\d{2}$/.test(v || '') ? v : '', url = (v) => /^https:\/\//.test(v || '') ? s(v, 300) : '';
+    const next = { ...(cur ? cur.data : {}), clientId: me.clientId, title: s(body.title, 140), type: s(body.type, 40), price: s(body.price, 60), date: dt(body.date), dateEnd: dt(body.dateEnd), start: tm(body.start), end: tm(body.end),
+      place: s(body.place, 200), link: url(body.link), online: url(body.online), description: s(body.description, 3000), status: body.status === 'archived' ? 'archived' : 'active',
+      photos: (Array.isArray(body.photos) ? body.photos : []).slice(0, 200).map(f => ({ url: s(f.url, 300), name: s(f.name, 200) })), updated: new Date().toISOString(), by: me.email };
+    if (!next.title.trim()) return err(400, 'Name needed');
+    return json({ updated: await putDoc(env, path, next) });
+  }
   if (col === 'pnotes') {
     const cur = await getDoc(env, path);
     if ((cur && cur.client_id !== me.clientId) || body.clientId !== me.clientId) return err(403, 'Not your client');
@@ -148,7 +158,7 @@ async function servePub(req, env, rest) {
 }
 // Uploads live in the database itself (no separate storage service needed),
 // split into parts because one database row holds at most 2 MB.
-const DRIVE_SUB = (k) => k === 'made' ? 'Made with templates' : k === 'product' ? 'Products' : 'Uploads';
+const DRIVE_SUB = (k) => k === 'made' ? 'Made with templates' : k === 'product' ? 'Products' : k === 'event' ? 'Events' : 'Uploads';
 const PART = 1900000, MAX_UPLOAD = 50 * 1024 * 1024;
 async function putMedia(env, key, type, buf) {
   const bytes = new Uint8Array(buf), stmts = [];
@@ -525,7 +535,7 @@ export default {
       if (path === '/api/docs' && req.method === 'GET') {
         const since = Number(url.searchParams.get('since') || 0);
         const { results } = await env.DB.prepare('SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ?').bind(since).all();
-        return json({ now: now(), docs: results.filter(r => visible(me, r)).map(r => { let d = r.deleted ? null : JSON.parse(r.data); if (d && !me.designer && r.col === 'products') { const { notes, ...rest } = d; d = rest; } return { path: r.path, data: d, updated: r.updated }; }) });
+        return json({ now: now(), docs: results.filter(r => visible(me, r)).map(r => { let d = r.deleted ? null : JSON.parse(r.data); if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } return { path: r.path, data: d, updated: r.updated }; }) });
       }
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
       if (dm && req.method === 'PUT') return write(env, me, dm[1], await req.json());
