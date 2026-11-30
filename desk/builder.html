@@ -45,7 +45,7 @@ body{min-height:100vh}
 .lay .row button{width:30px;height:30px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center}.lay .row button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .lay .row button:hover{background:var(--paper)}
 .stage{position:relative;background:#d9d0c5;overflow:hidden;min-height:0;display:grid;justify-items:center;align-content:start;padding:12px}
-.frame{background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.18);transform-origin:top center;position:relative;border-radius:6px;overflow:hidden}
+.frame{background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.18);transform-origin:top left;justify-self:start;position:relative;border-radius:6px;overflow:hidden}
 .frame iframe{display:block;border:0;width:100%;background:#fff}
 .empty{max-width:420px;margin:60px auto;text-align:center;color:var(--ink-2)}
 .sty{padding:6px 14px 30px;display:grid;gap:14px}
@@ -69,6 +69,33 @@ dialog.wd{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:0;
 .wd form{display:grid;gap:12px;padding:18px}.wd h2{font-size:24px}.wd textarea{width:100%;min-height:220px;font:13px/1.45 "Space Mono",monospace;border:2px solid var(--ink);padding:10px}
 .wd .acts{justify-content:flex-end}
 .tb{display:none}
+/* neutral workspace: soft greys, thin lines, no studio colours, so the page being built is the only thing with character */
+:root{--n0:#ffffff;--n1:#f6f6f5;--n2:#ececea;--n3:#d9d9d6;--n4:#8a8a86;--n5:#2a2a28}.wb{font-family:Inter,system-ui,sans-serif;color:var(--n5)}
+body{background:var(--n2)!important}
+.wb-top{background:var(--n0);border-bottom:1px solid var(--n3)}.wb-top h1{font:600 15px/1 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0;color:var(--n5)}
+.wb-top select,.wb-top input{border:1px solid var(--n3);border-radius:8px;height:34px;font-size:13.5px}.wb-top .nm{font-weight:500}
+.ib{border:1px solid var(--n3);border-radius:8px;width:34px;height:34px;color:var(--n5)}.dev .ib{border-radius:0}.dev .ib:first-child{border-radius:8px 0 0 8px}.dev .ib:last-child{border-radius:0 8px 8px 0}
+.ib[aria-pressed="true"]{background:var(--n5);border-color:var(--n5)}
+.wbtn{border:1px solid var(--n3);border-radius:8px;min-height:34px;font:600 13px Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0;background:var(--n0);color:var(--n5)}
+.wbtn:hover{background:var(--n1)}.wbtn.hot{background:var(--n5);border-color:var(--n5);color:#fff}.wbtn.del{color:#a1261b;border-color:#e3c3bf}
+.pnl{background:var(--n0);border-right:1px solid var(--n3)}.pnl.r{border-left:1px solid var(--n3)}
+.pnl h2,.grp>b{font:600 11.5px Inter,system-ui,sans-serif;letter-spacing:.02em;text-transform:none;color:var(--n4)}
+.tabs{border-bottom:1px solid var(--n3)}.tabs button{font:600 13px Inter,system-ui,sans-serif;text-transform:none;color:var(--n4);background:var(--n0)}
+.tabs button[aria-selected="true"]{background:var(--n0);color:var(--n5);box-shadow:inset 0 -2px 0 var(--n5)}
+.blk{border:1px solid var(--n2);border-radius:10px}.blk:hover,.blk:focus-visible{border-color:var(--n3);background:var(--n1)}.blk small{color:var(--n4)}
+.blk i{border:1px solid var(--n3);border-radius:5px;background:var(--n1)}.blk i::before,.blk i::after{background:var(--n4)}.blk i.cta::before{background:var(--n4)}.blk i.cta::after{background:#fff}
+.lay .row{border:1px solid var(--n2);border-radius:10px}.lay .row[aria-current="true"]{border-color:var(--n5);background:var(--n1)}.lay .row button:hover{background:var(--n2)}
+.stage{background:var(--n2)}.frame{box-shadow:0 1px 3px rgba(0,0,0,.08),0 12px 36px rgba(0,0,0,.08)}
+.sty .crumb b{color:var(--n5)}.sty .crumb button{border:1px solid var(--n3);border-radius:6px}
+.grp{border-top:1px solid var(--n2)}.dnote{background:var(--n1);color:var(--n4);border-radius:8px}
+.fl{color:var(--n5)}.fl input,.fl select,.fl textarea{border:1px solid var(--n3);border-radius:7px}
+.seg button{border:1px solid var(--n3)}.seg button:first-child{border-radius:7px 0 0 7px}.seg button:last-child{border-radius:0 7px 7px 0}.seg button[aria-pressed="true"]{background:var(--n5);border-color:var(--n5)}
+.sw button{border:1px solid rgba(0,0,0,.18)}.sw button[aria-pressed="true"]{outline-color:var(--n5)}
+.note{color:var(--n4)}
+dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.2)}.wd h2{font:600 20px/1.2 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0}
+.wd textarea{border:1px solid var(--n3);border-radius:8px}
+:focus-visible{outline:2px solid #5b8def!important;outline-offset:2px}
+@media(max-width:900px){.pnl{border-top:1px solid var(--n3)!important;border-radius:14px 14px 0 0}.tb{border-top:1px solid var(--n3);background:var(--n0)}.tb button{background:var(--n0);color:var(--n5)}.tb button[aria-pressed="true"]{background:var(--n2)}}
 /* phone and small tablet: canvas full width, panels open as sheets from the bar at the bottom */
 @media(max-width:900px){
  .wb{height:auto;min-height:100dvh}
@@ -147,6 +174,7 @@ const lum = (h) => hx(h).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 :
 const sat = (h) => { const c = hx(h); return Math.max(...c) - Math.min(...c); };
 const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 function brandVars(cid) {
+  if (!cid) cid = Object.keys(clients).find((k) => /crescent\s*butterfly/i.test((clients[k] || {}).client || "")) || ""; // the studio page uses your own brand kit
   const b = brands[cid] || {}, cs = (b.colors || []).map((c) => c.hex).filter((h) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h || ""));
   const byL = cs.slice().sort((a, c) => lum(c) - lum(a));
   const bg = byL.find((h) => lum(h) > .7) || "#ffffff", ink = byL.slice().reverse().find((h) => con(h, bg) >= 7) || "#141414";
@@ -228,7 +256,7 @@ function fit() {
   const W = DEVW[dev], H = DEVH[dev], aw = stage.clientWidth - 24, ah = innerWidth <= 900 ? Infinity : stage.clientHeight - 24;
   const k = Math.min(1, aw / W, ah / H);
   cv.style.width = W + "px"; cv.style.height = H + "px"; frame.style.width = W + "px"; frame.style.height = H + "px";
-  frame.style.transform = `scale(${k})`; frame.style.marginBottom = (H * k - H) + "px"; frame.style.marginInline = ((W * k - W) / 2) + "px";
+  frame.style.transform = `scale(${k})`; frame.style.marginBottom = (H * k - H) + "px"; frame.style.marginLeft = Math.max(0, (aw - W * k) / 2) + "px"; frame.style.marginRight = (W * k - W) + "px";
 }
 addEventListener("resize", fit);
 function wireCanvas() {
