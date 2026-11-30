@@ -67,7 +67,7 @@ select{-webkit-appearance:none;appearance:none;border-radius:0;background:#fff u
   <div class="top"><h1>Video</h1><label class="st" for="cl">Client</label><select id="cl" style="width:auto"></select>
     <label class="st" for="fmt">Size</label><select id="fmt" style="width:auto"><option value="1080x1920">Reel / TikTok / Story · 9:16</option><option value="1080x1350">Feed · 4:5</option><option value="1080x1080">Square · 1:1</option><option value="1920x1080">Wide · 16:9</option></select>
     <span class="sp"></span><span class="st" id="msg"></span><button class="btn" id="save">Save</button><button class="btn hot" id="exp">Export video</button></div>
-  <aside class="side"><span class="lbl">Projects</span><div class="plist" id="plist"></div><button class="btn" id="newp">+ New video</button></aside>
+  <aside class="side"><span class="lbl">Projects</span><div class="plist" id="plist"></div><button class="btn" id="presets">Start from a template</button><button class="btn" id="newp">+ New video</button></aside>
   <main class="stage"><div class="phone" id="phone"><canvas id="cv" width="1080" height="1920"></canvas><div class="sel" id="selbox" hidden></div>
     <div class="pbar"><button type="button" id="play" aria-label="Play"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg></button><span id="tc">0:00.0 / 0:00.0</span></div></div></main>
   <aside class="props" id="props"></aside>
@@ -84,11 +84,11 @@ select{-webkit-appearance:none;appearance:none;border-radius:0;background:#fff u
       <button class="btn del" id="rmSel"><svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg>Delete</button>
       <span class="sp" style="flex:1"></span><span class="st">Zoom</span><input type="range" id="zoom" min="20" max="200" value="60" style="width:120px" aria-label="Timeline zoom">
     </div>
-    <div id="assetsBox" hidden style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:150px;overflow:auto;border:2px solid var(--ink);background:#fff;padding:6px"></div>
+    <div id="assetsBox" hidden style="max-height:none;border:2px solid var(--ink);background:#fff;padding:6px"></div>
     <div class="track" id="track"><div id="tin" style="position:relative"><div class="ruler" id="ruler"></div><div class="lane" id="lane"></div><div class="lane ov" id="ovl"></div><div class="ph" id="ph"></div></div></div>
   </div>
 </div>
-<script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js"></script><script src="../calendar/templates.js"></script>
+<script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js"></script><script src="../calendar/templates.js"></script><script src="../js/cb-assets.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const API = "../calendar/api/", uid = () => Math.random().toString(36).slice(2, 9);
@@ -99,12 +99,12 @@ const media = {}; // url → { el: <video>|<img>, ready }
 const brand = () => brands[cid] || {}, cols = () => ((brand().guide || {}).colors || brand().colors || []).map((c) => c.hex).filter((h) => /^#[0-9a-f]{6}$/i.test(h || ""));
 const fonts = () => { const g = (brand().guide || {}).type || [], f = brand().fonts || []; return { head: (g[0] || f[0] || {}).name || "Archivo Black", body: (g[1] || f[1] || g[0] || f[0] || {}).name || "Inter" }; };
 const mark = (m) => { dirty = true; $("#msg").textContent = m || "Unsaved changes"; };
-const len = (c) => c.kind === "image" ? c.dur : (c.out - c.in);
+const len = (c) => c.kind === "image" || c.kind === "blank" ? c.dur : (c.out - c.in);
 const total = () => (P ? P.clips.reduce((a, c) => a + len(c), 0) : 0) || 0;
 const startOf = (i) => P.clips.slice(0, i).reduce((a, c) => a + len(c), 0);
 const at = (time) => { let a = 0; for (let i = 0; i < P.clips.length; i++) { const L = len(P.clips[i]); if (time < a + L || i === P.clips.length - 1) return { i, c: P.clips[i], local: Math.min(L, Math.max(0, time - a)), s: a }; a += L; } return null; };
 
-let ME = {}, FILL = false;
+let ME = {}, FILL = false, REC = false;
 async function load() {
   try { ME = await api("me"); } catch (e) {} FILL = !ME.designer; document.body.classList.toggle("fill", FILL);
   if (!FILL && new URLSearchParams(location.search).get("client")) { const b = document.createElement("a"); b.className = "btn"; b.href = "/desk/templates.html?client=" + encodeURIComponent(new URLSearchParams(location.search).get("client")); b.textContent = "‹ Templates"; document.querySelector(".top").prepend(b); }
@@ -136,7 +136,43 @@ function setup() {
   const cv = $("#cv");
   if (!P) { $("#props").innerHTML = `<h2 style="font-size:22px">Video</h2><p class="note">Cut clips, join them and add titles in ${esc((clients[cid] || {}).client || "the client")}’s brand. Start with <b>+ New video</b>.</p>`; $("#lane").innerHTML = ""; $("#ovl").innerHTML = ""; cv.width = 1080; cv.height = 1920; $("#phone").style.aspectRatio = "9/16"; draw(); return; }
   cv.width = P.w; cv.height = P.h; $("#phone").style.aspectRatio = P.w + "/" + P.h; $("#fmt").value = P.w + "x" + P.h;
-  P.clips.forEach((c) => prep(c.url, c.kind)); P.layers.filter((l) => l.type === "image").forEach((l) => prep(l.url, "image")); paintTL(); paintProps(); seek(Math.min(t, total())); }
+  P.clips.forEach((c) => { if (c.kind !== "blank") prep(c.url, c.kind); }); P.layers.filter((l) => l.type === "image").forEach((l) => prep(l.url, "image")); paintTL(); paintProps(); seek(Math.min(t, total())); }
+/* ready-made templates, built from the client's own colours and fonts */
+function brandSet() { const cs = cols(), lum = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }, S = [...cs].sort((a, b) => lum(a) - lum(b));
+  const dark = S[0] || "#14100f", light = S[S.length - 1] || "#ffffff", sat = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return Math.max(...v) - Math.min(...v); }, accent = [...cs].sort((a, b) => sat(b) - sat(a))[0] || "#ba132f";
+  return { dark, light, accent, soft: S[Math.floor(S.length / 2)] || accent }; }
+const PRESETS = [
+  { n: "Product spotlight", d: "Their product video, its name and price, then the logo.", make: (B) => ({ clips: [{ kind: "blank", dur: 5, color: B.dark, slot: true, slotLabel: "A video or photo of the product" }, { kind: "blank", dur: 2.5, color: B.accent }],
+    layers: [{ type: "text", text: "Product name", edit: true, editLabel: "Product name", max: 30, font: "head", size: 110, weight: 700, color: B.light, x: .5, y: .72, start: .4, end: 5, anim: "slide", outAnim: "fade", shadow: true },
+      { type: "text", text: "$00", edit: true, editLabel: "Price", max: 12, font: "body", size: 70, weight: 600, color: B.dark, bg: B.light, x: .5, y: .82, start: 1.2, end: 5, anim: "pop", outAnim: "fade" },
+      { type: "logo", w: .45, x: .5, y: .5, start: 5.2, end: 7.5, anim: "zoom", outAnim: "none", loop: "pulse" }] }) },
+  { n: "Event announcement", d: "A bold title card with the date and place, then a clip from the event.", make: (B) => ({ clips: [{ kind: "blank", dur: 4, grad: { type: "linear", angle: 160, stops: [{ c: B.accent, p: 0 }, { c: B.dark, p: 100 }] } }, { kind: "blank", dur: 4, color: B.dark, slot: true, slotLabel: "A clip or photo from the venue" }],
+    layers: [{ type: "text", text: "Event name", edit: true, editLabel: "Event name", max: 40, font: "head", size: 120, weight: 700, color: B.light, x: .5, y: .4, start: .2, end: 4, anim: "drop", outAnim: "slide" },
+      { type: "text", text: "Saturday, Dec 12", edit: true, editLabel: "Date and time", max: 40, font: "body", size: 64, weight: 600, color: B.light, x: .5, y: .55, start: .9, end: 4, anim: "fade", outAnim: "fade" },
+      { type: "text", text: "Place", edit: true, editLabel: "Place", max: 40, font: "body", size: 56, weight: 400, color: B.light, bg: B.accent, x: .5, y: .85, start: 4.4, end: 8, anim: "slide", outAnim: "fade" },
+      { type: "logo", w: .3, x: .5, y: .12, start: 0, end: 8, anim: "fade", outAnim: "fade" }] }) },
+  { n: "Quote or review", d: "A customer’s words, typed out on the brand colours.", make: (B) => ({ clips: [{ kind: "blank", dur: 7, grad: { type: "radial", stops: [{ c: B.soft, p: 0 }, { c: B.dark, p: 100 }] } }],
+    layers: [{ type: "shape", shape: "rect", w: .84, h: .5, r: .08, fill: B.light, opacity: .12, x: .5, y: .48, start: .1, end: 7, anim: "zoom", outAnim: "fade" },
+      { type: "text", text: "“The best thing I’ve tried this year.”", edit: true, editLabel: "The quote", max: 120, font: "head", size: 84, weight: 700, color: B.light, x: .5, y: .44, start: .5, end: 7, anim: "type", outAnim: "fade" },
+      { type: "text", text: "— Customer name", edit: true, editLabel: "Who said it", max: 40, font: "body", size: 52, weight: 600, color: B.accent, x: .5, y: .62, start: 3, end: 7, anim: "fade", outAnim: "fade" },
+      { type: "logo", w: .28, x: .5, y: .86, start: 4, end: 7, anim: "fade", outAnim: "none" }] }) },
+  { n: "New arrival", d: "Three quick clips with a ‘New’ tag and the name.", make: (B) => ({ clips: [1, 2, 3].map((i) => ({ kind: "blank", dur: 2.5, color: B.dark, slot: true, slotLabel: "Clip or photo " + i })),
+    layers: [{ type: "text", text: "NEW", font: "head", size: 90, weight: 900, color: B.dark, bg: B.accent, x: .5, y: .12, start: .2, end: 7.5, anim: "pop", outAnim: "fade", loop: "wiggle" },
+      { type: "text", text: "Name of the new item", edit: true, editLabel: "What’s new", max: 40, font: "head", size: 96, weight: 700, color: B.light, x: .5, y: .78, start: 2.6, end: 7.5, anim: "slide", outAnim: "fade", shadow: true },
+      { type: "logo", w: .3, x: .5, y: .9, start: 5, end: 7.5, anim: "fade", outAnim: "none" }] }) },
+  { n: "Sale countdown", d: "Big offer, ending date and a call to action.", make: (B) => ({ clips: [{ kind: "blank", dur: 3, color: B.accent }, { kind: "blank", dur: 4, color: B.dark, slot: true, slotLabel: "A clip or photo of what’s on sale" }],
+    layers: [{ type: "text", text: "20% OFF", edit: true, editLabel: "The offer", max: 20, font: "head", size: 190, weight: 900, color: B.light, x: .5, y: .45, start: .1, end: 3, anim: "zoom", outAnim: "zoom", loop: "pulse" },
+      { type: "text", text: "This weekend only", edit: true, editLabel: "When it ends", max: 40, font: "body", size: 60, weight: 600, color: B.light, x: .5, y: .58, start: .8, end: 3, anim: "fade", outAnim: "fade" },
+      { type: "text", text: "Shop now", edit: true, editLabel: "Call to action", max: 24, font: "body", size: 64, weight: 700, color: B.dark, bg: B.light, x: .5, y: .84, start: 3.3, end: 7, anim: "pop", outAnim: "none", loop: "float" }] }) },
+];
+$("#presets").onclick = () => { if (dirty && !confirm("Leave without saving?")) return;
+  const d = document.createElement("div"); d.className = "prog"; d.innerHTML = `<div style="width:min(620px,94vw)"><h2 style="font-size:22px">Start from a template</h2><p class="note">Each one is built with ${esc((clients[cid] || {}).client || "the client")}’s colours, fonts and logo. Change anything, then tick “Template for the client” if they should fill it in.</p>
+    <div style="display:grid;gap:8px">${PRESETS.map((p, i) => `<button type="button" class="btn" data-pr="${i}" style="justify-content:flex-start;text-align:left;text-transform:none;font:600 14px Inter,system-ui,sans-serif;display:grid;gap:2px"><b style="font:700 13px 'Space Mono',monospace;text-transform:uppercase">${esc(p.n)}</b><span class="note">${esc(p.d)}</span></button>`).join("")}</div><div class="tools" style="justify-content:flex-end"><button class="btn" data-x>Cancel</button></div></div>`;
+  document.body.append(d); d.querySelector("[data-x]").onclick = () => d.remove();
+  d.querySelectorAll("[data-pr]").forEach((b) => b.onclick = () => { const pr = PRESETS[+b.dataset.pr], m = pr.make(brandSet());
+    P = { id: "v" + Date.now().toString(36), clientId: cid, name: pr.n, w: 1080, h: 1920, template: true, at: new Date().toISOString(), clips: m.clips.map((c) => ({ id: uid(), name: c.slotLabel || "Colour card", ...c })), layers: m.layers.map((l) => ({ id: uid(), align: "center", ...l })) };
+    if (!logoImg) P.layers = P.layers.filter((l) => l.type !== "logo");
+    sel = null; t = 0; d.remove(); mark("New from a template, not saved yet"); paintList(); setup(); seek(.8); }); };
 $("#fmt").onchange = (e) => { if (!P) return; const [w, h] = e.target.value.split("x").map(Number); P.w = w; P.h = h; mark(); setup(); };
 
 /* media */
@@ -166,7 +202,8 @@ const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 function frameFor(c, local) { const m = media[c.url]; if (!m || !m.ready) return null; return m.el; }
 function draw() {
   const cv = $("#cv"), g = cv.getContext("2d"), W = cv.width, H = cv.height; g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
-  if (P && P.clips.length) { const a = at(t); if (a) { const el = frameFor(a.c, a.local); if (el) { const iw = el.videoWidth || el.naturalWidth, ih = el.videoHeight || el.naturalHeight;
+  if (P && P.clips.length && at(t) && at(t).c.kind === "blank") { const a = at(t), c = a.c; g.fillStyle = c.grad ? cbGradCanvas(g, c.grad, 0, 0, W, H) : c.color || "#222"; g.fillRect(0, 0, W, H); if (c.slot && !REC) { g.fillStyle = "rgba(255,255,255,.55)"; g.font = `600 ${W * .035}px Inter`; g.textAlign = "center"; g.fillText(c.slotLabel || "Your clip here", W / 2, H * .62); } }
+  else if (P && P.clips.length) { const a = at(t); if (a) { const el = frameFor(a.c, a.local); if (el) { const iw = el.videoWidth || el.naturalWidth, ih = el.videoHeight || el.naturalHeight;
     if (iw) { const k = a.c.kb === true ? "in" : a.c.kb || "", q = a.local / len(a.c), fit = a.c.fit === "contain" ? Math.min(W / iw, H / ih) : Math.max(W / iw, H / ih);
       const z = k === "in" ? 1 + .1 * q : k === "out" ? 1.1 - .1 * q : k === "left" || k === "right" ? 1.12 : 1, s = fit * z, ox = k === "left" ? (.5 - q) * (iw * s - W) * .9 : k === "right" ? (q - .5) * (iw * s - W) * .9 : 0;
       g.drawImage(el, W / 2 - iw * s / 2 + Math.max(-Math.abs(iw * s - W) / 2, Math.min(Math.abs(iw * s - W) / 2, ox)), H / 2 - ih * s / 2, iw * s, ih * s); } } } }
@@ -222,7 +259,7 @@ function paintTL() {
   if (!P) return; const T = total(), Wp = Math.max(T * pxs + 120, $("#track").clientWidth); $("#tin").style.width = Wp + "px";
   const step = pxs >= 100 ? 1 : pxs >= 40 ? 2 : 5; let rh = ""; for (let s = 0; s <= T + step; s += step) rh += `<span style="left:${s * pxs + 2}px">${fmtT(s).replace(/\.\d$/, "")}</span>`; $("#ruler").innerHTML = rh;
   $("#lane").innerHTML = P.clips.map((c, i) => { const th = c.kind === "image" ? c.url : thumbCache[c.url] && thumbCache[c.url] !== "pending" ? thumbCache[c.url] : "";
-    return `<div class="clip" data-c="${c.id}" aria-current="${sel === c.id}" style="left:${startOf(i) * pxs}px;width:${Math.max(18, len(c) * pxs)}px;${th ? `background-image:url('${esc(th)}')` : ""}"><span class="n">${fmtT(len(c))}</span><span class="hd l" data-h="l"></span><span class="hd r" data-h="r"></span></div>`; }).join("") || `<p class="note" style="padding:20px 10px">Add clips to start. They play one after another; drag to reorder, tap one to trim it.</p>`;
+    return `<div class="clip" data-c="${c.id}" aria-current="${sel === c.id}" style="left:${startOf(i) * pxs}px;width:${Math.max(18, len(c) * pxs)}px;${c.kind === "blank" ? `background:${c.grad ? cbGradCss(c.grad) : esc(c.color || "#222")}` : th ? `background-image:url('${esc(th)}')` : ""}"><span class="n">${fmtT(len(c))}</span><span class="hd l" data-h="l"></span><span class="hd r" data-h="r"></span></div>`; }).join("") || `<p class="note" style="padding:20px 10px">Add clips to start. They play one after another; drag to reorder, tap one to trim it.</p>`;
   const rows = []; P.layers.forEach((L) => { let r = 0; while ((rows[r] || []).some((o) => !(L.end <= o.start || L.start >= o.end))) r++; (rows[r] = rows[r] || []).push(L); L._row = r; });
   $("#ovl").style.height = Math.max(30, rows.length * 26 + 6) + "px";
   $("#ovl").innerHTML = P.layers.map((L) => `<div class="bar2" data-l="${L.id}" aria-current="${sel === L.id}" style="left:${L.start * pxs}px;width:${Math.max(24, (L.end - L.start) * pxs)}px;top:${3 + L._row * 26}px">${esc(L.type === "text" ? L.text.split("\n")[0] || "Text" : ({ logo: "Logo", shape: "Shape", image: L.name || "Image" })[L.type])}<span class="hd l" data-h="l"></span><span class="hd r" data-h="r"></span></div>`).join("");
@@ -269,10 +306,7 @@ $("#figma").onclick = async () => { if (!P) $("#newp").onclick(); if (!P) return
     for (const f of r.frames) { const url = "../calendar/" + String(f.url).replace(/^\/?calendar\//, ""); if (asLayer) addImageLayer(url, f.name); else { prep(url, "image"); P.clips.push({ id: uid(), url, kind: "image", dur: 3, name: f.name }); } }
     mark(); paintTL(); paintProps(); $("#msg").textContent = r.frames.length + " frame" + (r.frames.length > 1 ? "s" : "") + " imported from Figma"; } catch (x) { $("#msg").textContent = x.message; } };
 $("#assetsBtn").onclick = () => { const box = $("#assetsBox"), open = box.hidden; box.hidden = !open; $("#assetsBtn").setAttribute("aria-expanded", String(open)); if (!open) return;
-  const b = brand(), g = b.guide || {}, L = [], seen = new Set(), add = (u, n) => { if (u && !seen.has(u)) { seen.add(u); L.push({ u, n }); } };
-  (g.logos || []).forEach((l) => add(l.url, l.name)); add(b.logo, "Logo"); (b.files || []).filter((f) => /^image|\.(png|jpe?g|webp|svg|gif)$/i.test(f.type || f.name || "")).forEach((f) => add(f.url, f.name)); ((g.photo || {}).samples || []).forEach((u, i) => add(u, "Photo " + (i + 1)));
-  box.innerHTML = L.length ? L.map((a, i) => `<button type="button" data-as="${i}" title="${esc(a.n || "")}" aria-label="Place ${esc(a.n || "asset")}" style="aspect-ratio:1;border:2px solid var(--ink);background:#fff url('${esc(a.u)}') center/contain no-repeat;cursor:copy"></button>`).join("") : '<p class="note">No logos or photos on the brand page yet.</p>';
-  box.querySelectorAll("[data-as]").forEach((x) => x.onclick = () => { if (!P) $("#newp").onclick(); if (!P) return; const a = L[+x.dataset.as]; addImageLayer(a.u, a.n); }); };
+  cbAssetPicker(box, { assets: () => cbAssets(brand()), onPick: (a) => { if (!P) $("#newp").onclick(); if (!P) return; addImageLayer(a.url, a.name); } }); };
 $("#split").onclick = () => { if (!P) return; const a = at(t); if (!a) return; const c = a.c; if (a.local < .2 || len(c) - a.local < .2) { $("#msg").textContent = "Move the playhead inside a clip to split it."; return; }
   const b = { ...c, id: uid() }; if (c.kind === "image") { b.dur = c.dur - a.local; c.dur = a.local; } else { b.in = c.in + a.local; c.out = b.in; } P.clips.splice(a.i + 1, 0, b); sel = b.id; mark(); paintTL(); paintProps(); };
 $("#rmSel").onclick = () => { if (!P || !sel) return; const n = P.clips.length; P.clips = P.clips.filter((c) => c.id !== sel); P.layers = P.layers.filter((l) => l.id !== sel); if (P.clips.length !== n) seek(Math.min(t, total())); sel = null; mark(); paintTL(); paintProps(); };
@@ -312,7 +346,7 @@ function paintProps() {
       <div class="kv"><span>Width</span><input type="range" min="0.05" max="1.2" step="0.01" data-l="w" value="${L.w}"></div><div class="kv"><span>Height</span><input type="range" min="0.02" max="2" step="0.01" data-l="h" value="${L.h}"></div>
       ${L.shape !== "ellipse" ? `<div class="kv"><span>Corners</span><input type="range" min="0" max="1" step="0.01" data-l="r" value="${L.r || 0}"></div>` : ""}
       <div class="kv"><span>Fill</span><div class="seg"><button type="button" data-cm="solid" aria-pressed="${!L.grad}">Solid</button><button type="button" data-cm="grad" aria-pressed="${!!L.grad}">Gradient</button></div></div>${L.grad ? '<div id="gu"></div>' : swatches("fill")}`
-    : L.type === "image" ? `<div class="kv"><span>Size</span><input type="range" min="0.08" max="1.2" step="0.01" data-l="w" value="${L.w}"></div><div class="kv"><span>Corners</span><input type="range" min="0" max="1" step="0.01" data-l="r" value="${L.r || 0}"></div><button type="button" class="btn" id="rmbg">Remove background</button>`
+    : L.type === "image" ? `<div class="kv"><span>Size</span><input type="range" min="0.08" max="1.2" step="0.01" data-l="w" value="${L.w}"></div><div class="kv"><span>Corners</span><input type="range" min="0" max="1" step="0.01" data-l="r" value="${L.r || 0}"></div><button type="button" class="btn" id="rmbg">Remove background</button><div id="svgc"></div>`
     : `<div class="kv"><span>Size</span><input type="range" min="0.08" max="1" step="0.01" data-l="w" value="${L.w}"></div>`}
     <div class="kv"><span>Opacity</span><input type="range" min="0.05" max="1" step="0.05" data-l="opacity" value="${L.opacity ?? 1}"></div>
     <span class="lbl">Comes in</span><div class="anims">${A.map(([v, n]) => `<button type="button" data-an="${v}" aria-pressed="${(L.anim || "fade") === v}">${n}</button>`).join("")}</div>
@@ -320,6 +354,7 @@ function paintProps() {
     <span class="lbl">Goes out</span><div class="anims">${[["fade", "Fade"], ["slide", "Slide"], ["zoom", "Zoom"], ["drop", "Drop"], ["none", "Cut"]].map(([v, n]) => `<button type="button" data-out="${v}" aria-pressed="${(L.outAnim || "fade") === v}">${n}</button>`).join("")}</div>
     <div class="kv"><span>Shows from</span><input type="number" step="0.1" min="0" data-l="start" value="${L.start.toFixed(1)}"></div><div class="kv"><span>Until</span><input type="number" step="0.1" data-l="end" value="${L.end.toFixed(1)}"></div>
     <div class="tools"><button class="btn" id="ly-u">Forward</button><button class="btn" id="ly-d">Back</button><button class="btn" id="ly-pv">Preview</button></div>`;
+  if (L && L.type === "image" && $("#svgc")) cbSvgColorUI($("#svgc"), L, cs, (u) => { prep(u, "image"); mark(); draw(); });
   const rb = $("#rmbg"); if (rb) rb.onclick = async () => { const out = await cbRemoveBg(L.url, L.name); if (!out) return; $("#msg").textContent = "Uploading…";
     try { const up = await api("upload", { method: "POST", headers: { "content-type": "image/png" }, body: out }); L.url = "../calendar/" + String(up.url).replace(/^\/?calendar\//, ""); prep(L.url, "image"); mark(); $("#msg").textContent = "Background removed"; setTimeout(draw, 300); } catch (x) { $("#msg").textContent = x.message; } };
   { const e1 = el.querySelector("[data-edit]"); if (e1) e1.onchange = () => { L.edit = e1.checked; mark(); paintProps(); }; const e2 = el.querySelector("[data-editl]"); if (e2) e2.oninput = () => { L.editLabel = e2.value; mark(); }; const e3 = el.querySelector("[data-editmax]"); if (e3) e3.oninput = () => { L.max = +e3.value; mark(); }; }
@@ -360,7 +395,7 @@ $("#exp").onclick = async () => {
   if (!P || !P.clips.length) { $("#msg").textContent = "Add clips first."; return; }
   if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { alert("This browser can’t export video. Try Safari or Chrome."); return; }
   const type = ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find((x) => MediaRecorder.isTypeSupported(x)); if (!type) { alert("This browser can’t export video."); return; }
-  stop(); sel = null; paintTL(); const cv = $("#cv"), stream = cv.captureStream(30);
+  stop(); sel = null; REC = true; paintTL(); const cv = $("#cv"), stream = cv.captureStream(30);
   let ac; try { ac = new (window.AudioContext || window.webkitAudioContext)(); const dest = ac.createMediaStreamDestination();
     for (const c of P.clips) { if (c.kind !== "video") continue; const m = media[c.url]; if (!m || m._src) continue; m._src = ac.createMediaElementSource(m.el); m._src.connect(ac.destination); }
     for (const m of Object.values(media)) if (m._src) m._src.connect(dest); dest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr)); } catch (e) {}
@@ -369,7 +404,7 @@ $("#exp").onclick = async () => {
   let cancelled = false; ov.querySelector("[data-x]").onclick = () => { cancelled = true; stop(); rec.stop(); };
   const bar = ov.querySelector("i"), T = total(), iv = setInterval(() => { bar.style.width = Math.min(100, t / T * 100) + "%"; }, 200);
   const done = new Promise((r) => rec.onstop = r); t = 0; seek(0); await new Promise((r) => setTimeout(r, 400)); rec.start(250); onEnd = () => setTimeout(() => rec.state !== "inactive" && rec.stop(), 300); play();
-  await done; clearInterval(iv);
+  await done; clearInterval(iv); REC = false;
   if (cancelled) { ov.remove(); return; }
   const blob = new Blob(parts, { type: type.split(";")[0] }), ext = /mp4/.test(type) ? "mp4" : "webm", name = (P.name || "video").replace(/[^\w -]+/g, "").trim() || "video";
   const url = URL.createObjectURL(blob);
