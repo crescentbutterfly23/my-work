@@ -93,6 +93,7 @@
     for (const b of t.boxes || []) {
       const [x, y, w, h] = px(b);
       if (b.type === 'shape') { if (!b._gone) cbDrawShape(c, b, x, y, w, h); continue; }
+      if (b.type === 'image') { const im = b.img; if (im && im.naturalWidth) { c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; if (b.fit === 'cover') cover(c, im, x, y, w, h); else { const s = Math.min(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s; c.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); } c.restore(); } continue; }
       if (b.type === 'logo') { logo(c, logoImg, b.align === 'left' ? x : b.align === 'right' ? x + w : x + w / 2, y + h / 2, w, h, b.align || 'center'); continue; }
       if (b.type !== 'text') continue;
       if (b._gone) continue;
@@ -155,6 +156,7 @@
   // load each template's background and on-brand placeholder photos (kept off the saved data)
   window.cbPrepTemplate = async (t, load) => {
     if (t.bg && !t.bgImg) t.bgImg = await load(t.bg);
+    for (const b of t.boxes || []) if (b.type === 'image' && b.url && !b.img) Object.defineProperty(b, 'img', { value: await load(b.url), writable: true, enumerable: false, configurable: true });
     for (const b of t.boxes || []) if (b.type === 'photo' && b.samplePhoto && !b.sampleImg) Object.defineProperty(b, 'sampleImg', { value: await load(b.samplePhoto), writable: true, enumerable: false, configurable: true });
     return t;
   };

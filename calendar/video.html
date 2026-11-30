@@ -68,12 +68,14 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
       <button class="btn" id="addText"><svg viewBox="0 0 20 20"><path d="M4 5h12M10 5v11"/></svg>Text</button>
       <button class="btn" id="addShape"><svg viewBox="0 0 20 20"><rect x="4" y="5" width="12" height="10"/></svg>Shape</button>
       <label class="btn"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12"/><path d="M3 13l4-4 3 3 2-2 5 5"/></svg>Image<input type="file" id="addImg" accept="image/*" hidden></label>
+      <button class="btn" id="assetsBtn" aria-expanded="false"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6"/><rect x="11" y="3" width="6" height="6"/><rect x="3" y="11" width="6" height="6"/><rect x="11" y="11" width="6" height="6"/></svg>Brand assets</button>
       <button class="btn" id="figma"><svg viewBox="0 0 20 20"><path d="M7 3h3v5H7a2.5 2.5 0 0 1 0-5zM10 3h3a2.5 2.5 0 0 1 0 5h-3zM7 8h3v5H7a2.5 2.5 0 0 1 0-5zM10 10.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0zM7 13h3v2.5A2.5 2.5 0 1 1 7 13z"/></svg>Figma</button>
       <button class="btn" id="addLogo"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6"/><circle cx="10" cy="10" r="2"/></svg>Logo</button>
       <button class="btn" id="split" title="Cut the selected clip at the playhead"><svg viewBox="0 0 20 20"><circle cx="5" cy="6" r="2.5"/><circle cx="5" cy="14" r="2.5"/><path d="M7 7.5l10 7M7 12.5l10-7"/></svg>Split</button>
       <button class="btn del" id="rmSel"><svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg>Delete</button>
       <span class="sp" style="flex:1"></span><span class="st">Zoom</span><input type="range" id="zoom" min="20" max="200" value="60" style="width:120px" aria-label="Timeline zoom">
     </div>
+    <div id="assetsBox" hidden style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:150px;overflow:auto;border:2px solid var(--ink);background:#fff;padding:6px"></div>
     <div class="track" id="track"><div id="tin" style="position:relative"><div class="ruler" id="ruler"></div><div class="lane" id="lane"></div><div class="lane ov" id="ovl"></div><div class="ph" id="ph"></div></div></div>
   </div>
 </div>
@@ -257,6 +259,11 @@ $("#figma").onclick = async () => { if (!P) $("#newp").onclick(); if (!P) return
     const asLayer = r.frames.length === 1 && P.clips.length && confirm("Put “" + r.frames[0].name + "” on top of the video as a layer? (Cancel adds it as a still clip.)");
     for (const f of r.frames) { const url = "../calendar/" + String(f.url).replace(/^\/?calendar\//, ""); if (asLayer) addImageLayer(url, f.name); else { prep(url, "image"); P.clips.push({ id: uid(), url, kind: "image", dur: 3, name: f.name }); } }
     mark(); paintTL(); paintProps(); $("#msg").textContent = r.frames.length + " frame" + (r.frames.length > 1 ? "s" : "") + " imported from Figma"; } catch (x) { $("#msg").textContent = x.message; } };
+$("#assetsBtn").onclick = () => { const box = $("#assetsBox"), open = box.hidden; box.hidden = !open; $("#assetsBtn").setAttribute("aria-expanded", String(open)); if (!open) return;
+  const b = brand(), g = b.guide || {}, L = [], seen = new Set(), add = (u, n) => { if (u && !seen.has(u)) { seen.add(u); L.push({ u, n }); } };
+  (g.logos || []).forEach((l) => add(l.url, l.name)); add(b.logo, "Logo"); (b.files || []).filter((f) => /^image|\.(png|jpe?g|webp|svg|gif)$/i.test(f.type || f.name || "")).forEach((f) => add(f.url, f.name)); ((g.photo || {}).samples || []).forEach((u, i) => add(u, "Photo " + (i + 1)));
+  box.innerHTML = L.length ? L.map((a, i) => `<button type="button" data-as="${i}" title="${esc(a.n || "")}" aria-label="Place ${esc(a.n || "asset")}" style="aspect-ratio:1;border:2px solid var(--ink);background:#fff url('${esc(a.u)}') center/contain no-repeat;cursor:copy"></button>`).join("") : '<p class="note">No logos or photos on the brand page yet.</p>';
+  box.querySelectorAll("[data-as]").forEach((x) => x.onclick = () => { if (!P) $("#newp").onclick(); if (!P) return; const a = L[+x.dataset.as]; addImageLayer(a.u, a.n); }); };
 $("#split").onclick = () => { if (!P) return; const a = at(t); if (!a) return; const c = a.c; if (a.local < .2 || len(c) - a.local < .2) { $("#msg").textContent = "Move the playhead inside a clip to split it."; return; }
   const b = { ...c, id: uid() }; if (c.kind === "image") { b.dur = c.dur - a.local; c.dur = a.local; } else { b.in = c.in + a.local; c.out = b.in; } P.clips.splice(a.i + 1, 0, b); sel = b.id; mark(); paintTL(); paintProps(); };
 $("#rmSel").onclick = () => { if (!P || !sel) return; const n = P.clips.length; P.clips = P.clips.filter((c) => c.id !== sel); P.layers = P.layers.filter((l) => l.id !== sel); if (P.clips.length !== n) seek(Math.min(t, total())); sel = null; mark(); paintTL(); paintProps(); };
