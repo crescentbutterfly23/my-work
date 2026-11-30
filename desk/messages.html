@@ -47,6 +47,7 @@ html,body{height:100%;overflow:hidden}body{overscroll-behavior:none}
 .board{flex:1;height:auto;min-height:0}.side,#body,.mt-list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 @media(max-height:820px){.top p{display:none}}
 @media(max-width:760px){.wrap{height:calc(100dvh - 68px - env(safe-area-inset-bottom));padding-top:14px}.board{grid-template-columns:1fr}.board.open .side{display:none}.board:not(.open) .pane{display:none}.back{display:inline-flex}}
+.tno{font:700 11px "Space Mono",monospace;color:var(--ink-2,#6b5f57);letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -75,6 +76,7 @@ const of = (col) => Object.entries(D).filter(([p, v]) => v && p.startsWith(col +
 const rd = (k) => (D["mread/" + k] || {}).at || "";
 
 /* ---------- what's in each client's group ---------- */
+const TNO = (t) => t && t.no ? "#" + String(t.no).padStart(4, "0") : "";
 function topics(cid) { return of("mtopics").filter((t) => t.clientId === cid).map((t) => ({ ...t, tp: t.id.slice(cid.length + 1), status: t.status || "open" })).sort((a, b) => String(a.at).localeCompare(String(b.at))); }
 const PILL = { open: '<span class="pill">Open</span>', progress: '<span class="pill pr">In progress</span>', done: '<span class="pill dn">Done</span>' };
 function msgsOf(cid, tp) { return of("msgs").filter((m) => m.clientId === cid && (m.topic || "") === tp).sort((a, b) => String(a.at).localeCompare(String(b.at))); }
@@ -104,6 +106,7 @@ function paintSide() {
   if (beta.length) h += `<div class="sec"><span>Beta applications</span><span>${beta.filter((a) => a.status === "new").length || ""}</span></div>` + beta.map((a) => item({ k: "beta", id: a.id }, `<span class="lg">${esc((a.business || a.name || "?")[0])}</span><span class="tx"><b>${esc(a.business || a.name)}</b><span class="s">${esc(a.name)}${a.industry ? " · " + esc(a.industry) : ""}</span></span>${a.status === "new" ? '<span class="dot" aria-label="New"></span>' : a.status === "accepted" ? '<span class="pill dn">Accepted</span>' : a.status === "declined" ? '<span class="pill">Declined</span>' : ""}`)).join("");
   if (briefs.length) h += `<div class="sec"><span>New requests</span></div>` + briefs.map((b) => item({ k: "brief", id: b.id }, `<span class="lg">${esc((b.name || "?")[0])}</span><span class="tx"><b>${esc(b.name)}</b><span class="s">${esc(b.services || b.message || "Project brief")}</span></span>${b.seen ? "" : '<span class="dot" aria-label="New"></span>'}`)).join("");
   h += `<div class="sec"><span>Feedback &amp; bugs</span></div>` + item({ k: "feedback" }, `<span class="lg">!</span><span class="tx"><b>From clients</b><span class="s">${fb.length ? esc((fb[0].type === "bug" ? "Bug: " : fb[0].type === "idea" ? "Idea: " : "") + fb[0].text) : "Nothing yet"}</span></span>${fbNew ? `<span class="n">${fbNew}</span>` : ""}`);
+  { const ar = of("mtopics").filter((t) => t.archived).length; h += item({ k: "archived" }, `<span class="lg"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="14" height="4"/><path d="M4.5 8v8h11V8M8 11h4"/></svg></span><span class="tx"><b>Archived</b><span class="s">${ar ? ar + " finished request" + (ar > 1 ? "s" : "") : "Nothing archived yet"}</span></span>`); }
   h += `<div class="sec"><span>Clients</span></div>`;
   for (const c of cl.sort((a, b) => lastAt(b.id).localeCompare(lastAt(a.id)) || String(a.client).localeCompare(b.client))) {
     const cid = c.id, tps = topics(cid), lg = U((D["brand/" + cid] || {}).logo || c.avatar);
@@ -112,9 +115,8 @@ function paintSide() {
     const isOpen = openGroups.has(cid) || (sel && sel.cid === cid);
     const sub = (k, label, n, s) => item(k, `<span class="tx"><b>${esc(label)}</b>${s ? `<span class="s">${esc(s)}</span>` : ""}</span>${n ? `<span class="n">${n}</span>` : ""}`);
     h += `<details class="grp" data-g="${esc(cid)}"${isOpen ? " open" : ""}><summary class="it"><span class="lg" style="${lg ? `background-image:url('${esc(lg)}');color:transparent` : ""}">${esc((c.client || "?")[0])}</span><span class="tx"><b>${esc(c.client)}</b><span class="s">${(() => { const o = tps.filter((t) => t.status !== "done" && !t.archived).length; return o ? `${o} open ticket${o > 1 ? "s" : ""} · ` : ""; })()}${esc(preview(last) || "No messages yet")}</span></span>${tot ? `<span class="n">${tot}</span>` : ""}${CHEV}</summary>
-      <div class="sub">${sub({ k: "thread", cid, tp: "" }, "General", unreadMsgs(cid, ""))}${tps.filter((t) => t.status !== "done" && !t.archived).map((t) => item({ k: "thread", cid, tp: t.tp }, `<span class="tx"><b>${esc(t.name)}</b></span>${t.assignee ? `<span class="pill" style="background:#ece6df;color:var(--ink)" title="${esc(nameOf(t.assignee))}">${esc(ini(t.assignee))}</span>` : ""}${PILL[t.status] || ""}${unreadMsgs(cid, t.tp) ? `<span class="n">${unreadMsgs(cid, t.tp)}</span>` : ""}`)).join("")}
+      <div class="sub">${sub({ k: "thread", cid, tp: "" }, "General", unreadMsgs(cid, ""))}${tps.filter((t) => t.status !== "done" && !t.archived).map((t) => item({ k: "thread", cid, tp: t.tp }, `<span class="tx"><b>${t.no ? `<small class="tno">${TNO(t)}</small> ` : ""}${esc(t.name)}</b></span>${t.assignee ? `<span class="pill" style="background:#ece6df;color:var(--ink)" title="${esc(nameOf(t.assignee))}">${esc(ini(t.assignee))}</span>` : ""}${PILL[t.status] || ""}${unreadMsgs(cid, t.tp) ? `<span class="n">${unreadMsgs(cid, t.tp)}</span>` : ""}`)).join("")}
       ${(() => { const dn = tps.filter((t) => t.status === "done" && !t.archived); return dn.length ? `<details class="done"${dn.some((t) => sel && sel.tp === t.tp && sel.cid === cid) ? " open" : ""}><summary>Done (${dn.length})</summary>${dn.map((t) => sub({ k: "thread", cid, tp: t.tp }, t.name, unreadMsgs(cid, t.tp))).join("")}</details>` : ""; })()}
-      ${(() => { const ar = tps.filter((t) => t.archived); return ar.length ? `<details class="done"${ar.some((t) => sel && sel.tp === t.tp && sel.cid === cid) ? " open" : ""}><summary>Archived (${ar.length})</summary>${ar.map((t) => sub({ k: "thread", cid, tp: t.tp }, t.name, unreadMsgs(cid, t.tp))).join("")}</details>` : ""; })()}
       ${sub({ k: "forms", cid }, "Form answers", nF, forms(cid).length ? "" : "Nothing yet")}${chatsOf(cid).length ? sub({ k: "web", cid }, "Website chats", nW) : ""}
       <button class="nt" data-new="${esc(cid)}">+ New ticket</button></div></details>`;
   }
@@ -140,7 +142,8 @@ function go(k) {
   acts.innerHTML = ""; body.innerHTML = "";
   if (k.k === "thread") {
     const t = k.tp ? D["mtopics/" + k.cid + "-" + k.tp] : null;
-    $("#who").innerHTML = `${esc(c.client)}<small>${esc(t ? t.name : "General conversation")}</small>`;
+    const ivs = t && t.no ? of("invoices").filter((v) => +v.ticketNo === t.no) : [];
+    $("#who").innerHTML = `${esc(c.client)}<small>${t ? `${TNO(t) ? TNO(t) + " · " : ""}${esc(t.name)}` : "General conversation"}${ivs.map((v) => ` · <a href="invoices.html#${esc(v.id || "")}">Invoice ${esc(v.number)}</a>`).join("")}</small>`;
     const ts = t ? t.status || "open" : "";
     acts.innerHTML = (t ? `<span class="seg" role="group" aria-label="Ticket status">${[["open", "Open"], ["progress", "In progress"], ["done", "Done"]].map(([v, l]) => `<button data-ts="${v}" aria-pressed="${ts === v}">${l}</button>`).join("")}</span><select id="asg" aria-label="Assigned to" style="font:600 13px Inter,system-ui,sans-serif;padding:6px 8px;border:2px solid var(--ink);background:#fff"><option value="">Unassigned</option>${teamList().map((m) => `<option value="${esc(m.email)}"${t.assignee === m.email ? " selected" : ""}>${esc(m.email === ME.email ? "Me" : (m.name || m.email))}</option>`).join("")}</select>` : "") + `<a class="btn sm" href="../calendar/home.html?client=${encodeURIComponent(k.cid)}" target="_blank" rel="noopener">Their dashboard</a>`;
     if (t) { const ab = document.createElement("button"); ab.className = "btn"; ab.type = "button"; ab.textContent = t.archived ? "Unarchive" : "Archive"; ab.style.cssText = "font:700 13px Inter,system-ui,sans-serif;padding:6px 12px"; ab.title = t.archived ? "Move back to the list" : "Done and put away. A new message brings it back.";
@@ -160,6 +163,17 @@ function go(k) {
     const now = new Date().toISOString(); put("mread/" + k.cid + "-designer-forms", { clientId: k.cid, at: now }).then(() => { D["mread/" + k.cid + "-designer-forms"] = { at: now }; paintSide(); }).catch(() => {});
   }
   if (k.k === "web") { $("#who").innerHTML = `${esc(c.client)}<small>Website chats</small>`; const box = document.createElement("div"); box.style.padding = "12px 16px"; body.append(box); cbSiteChats({ el: box, api: API, clientId: k.cid, side: "designer" }); }
+  if (k.k === "archived") {
+    $("#who").innerHTML = `Archived<small>Finished requests from every client</small>`;
+    const all = of("mtopics").filter((t) => t.archived).map((t) => ({ ...t, tp: t.id.slice(String(t.clientId).length + 1) })).sort((a, b) => String(b.archivedAt || b.at).localeCompare(String(a.archivedAt || a.at)));
+    const invs = of("invoices");
+    body.innerHTML = `<div style="padding:14px;display:grid;gap:10px;overflow:auto;height:100%"><input type="search" id="arq" placeholder="Search by ticket number, client or name" style="font:15px Inter,system-ui,sans-serif;padding:9px 10px;border:2px solid var(--ink)"><div id="arl"></div></div>`;
+    const list = () => { const q = $("#arq").value.trim().toLowerCase().replace(/^#/, "");
+      const rows = all.filter((t) => !q || [TNO(t), String(t.no || ""), t.name, (D["clients/" + t.clientId] || {}).client].join(" ").toLowerCase().includes(q));
+      $("#arl").innerHTML = rows.length ? rows.map((t) => { const iv = invs.filter((v) => +v.ticketNo === t.no); return `<button class="it" data-k='${esc(JSON.stringify({ k: "thread", cid: t.clientId, tp: t.tp }))}' style="width:100%"><span class="tx"><b>${TNO(t) ? `<small class="tno">${TNO(t)}</small> ` : ""}${esc(t.name)}</b><span class="s">${esc((D["clients/" + t.clientId] || {}).client || "")} · archived ${esc(new Date(t.archivedAt || t.at).toLocaleDateString())}${iv.length ? " · invoice " + iv.map((v) => esc(v.number)).join(", ") : ""}</span></span></button>`; }).join("") : `<p class="empty">${q ? "Nothing matches." : "Nothing archived yet. Archive a ticket once it’s done."}</p>`;
+      $("#arl").querySelectorAll("[data-k]").forEach((b) => b.onclick = () => go(JSON.parse(b.dataset.k))); };
+    $("#arq").oninput = list; list(); return;
+  }
   if (k.k === "brief") {
     const b = D["briefs/" + k.id]; if (!b) return;
     $("#who").innerHTML = `${esc(b.name)}<small>New request · ${esc(when(b.at))}</small>`;
@@ -206,6 +220,10 @@ async function load() {
   const r = await fetch(API + "docs?since=0"); if (!r.ok) throw new Error("Sign in again from the calendar.");
   const { docs } = await r.json(); D = {}; for (const d of docs) if (d.data) D[d.path] = d.data;
   paintSide();
+  // older tickets get their number the first time the inbox opens (oldest first)
+  const old = Object.entries(D).filter(([p, v]) => p.startsWith("mtopics/") && v && !v.no).sort((a, b) => String(a[1].at).localeCompare(String(b[1].at)));
+  for (const [p, v] of old) { try { await put(p, v); const r2 = await fetch(API + "docs?since=0"); const d2 = (await r2.json()).docs.find((x) => x.path === p); if (d2 && d2.data) D[p] = d2.data; } catch (e) { break; } }
+  if (old.length) paintSide();
 }
 fetch(API + "me").then((r) => r.json()).then((m) => { ME = m; }).catch(() => {}).then(load).then(() => {
   let h = null; try { h = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) { const id = decodeURIComponent(location.hash.slice(1)); if (D["clients/" + id]) h = { k: "thread", cid: id, tp: "" }; }

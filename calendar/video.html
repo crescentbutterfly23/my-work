@@ -53,7 +53,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 @media(max-width:1000px){.app{grid-template-columns:minmax(0,1fr) 280px;grid-template-rows:auto auto minmax(0,1fr) auto}.side{grid-column:1/-1;border-right:0;border-bottom:2px solid var(--ink);grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;align-items:center}.side .plist{grid-auto-flow:column}}
 .clip .hd,.bar2 .hd{display:flex;align-items:center;justify-content:center;gap:2px}.clip .hd::before,.clip .hd::after,.bar2 .hd::before,.bar2 .hd::after{content:"";width:1.5px;height:55%;max-height:22px;background:#fff;border-radius:1px}
 .clip[aria-current=true] .hd{display:flex}.bar2 .hd{width:12px}
-.props{overflow-x:hidden}.props>*{min-width:0;max-width:100%}
+.props{overflow-x:hidden}.props textarea{min-height:88px;resize:vertical;font:15px/1.4 Inter,system-ui,sans-serif;flex:none}.props .fillf textarea{min-height:64px}.props>*{min-width:0;max-width:100%}
 .props .kv{flex-wrap:wrap;row-gap:6px}.props .kv>span:first-child{flex:1 1 auto}.props .kv>*:last-child{max-width:100%;min-width:0}
 .props .kv input[type=range]{width:150px;max-width:100%}.props .kv input[type=number],.props .kv select{width:130px}
 .props .seg{flex-wrap:wrap;max-width:100%}.props .seg button{padding:6px 7px;font-size:10.5px}
