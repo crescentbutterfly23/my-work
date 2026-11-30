@@ -92,7 +92,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'pushsubs', 'autos', 'pubpages', 'webconn']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 
@@ -765,6 +765,7 @@ export default {
           if (!/^https?:$/.test(u.protocol) || /^(localhost|127\.|10\.|192\.168\.|169\.254\.|\[)/.test(u.hostname)) return err(400, 'Only public websites');
           const r = await fetch(u.href, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; CrescentButterflyStudio/1.0)', accept: 'text/html' }, redirect: 'follow' }).catch(() => null);
           if (!r || !r.ok) return err(502, 'Couldn’t open that page' + (r ? ' (' + r.status + ')' : ''));
+          if (b.css) { if (!/css|text\/plain/i.test(r.headers.get('content-type') || '')) return err(400, 'Not a stylesheet'); return json({ css: (await r.text()).slice(0, 2e6) }); }
           if (!/html/i.test(r.headers.get('content-type') || '')) return err(400, 'That address isn’t a web page');
           const html = (await r.text()).slice(0, 3e6);
           const wix = /static\.wixstatic\.com|wix-bolt|_wixCssImports|X-Wix/i.test(html) || /wix/i.test(r.headers.get('x-wix-request-id') ? 'wix' : ''), sq = /squarespace/i.test(html), wp = /wp-content|wp-includes/i.test(html), shop = /cdn\.shopify\.com/i.test(html);
@@ -795,6 +796,8 @@ export default {
             const files = (Array.isArray(b.files) ? b.files : []).slice(0, 200).map(f => ({ path: String(f.path || '').replace(/^\/+/, ''), html: String(f.html || '') }));
             if (!files.length) return err(400, 'Nothing to publish');
             for (const f of files) if (f.path.includes('..') || !/\.html?$/i.test(f.path) || (conn.dir && !f.path.startsWith(conn.dir + '/')) || (conn.studio && /^(admin|project-edit)\.html$|^(desk|calendar|worker)\//.test(f.path)) || !f.html || f.html.length > 3e6) return err(400, 'Can’t publish ' + f.path);
+            const origin = new URL(req.url).origin; // uploads in the Studio are private: give the live site signed public links
+            for (const f of files) { const keys = [...new Set(f.html.match(/(?:https?:\/\/[^"'\s)]*)?\/calendar\/(?:m|media)\/[\w.-]+/g) || [])]; for (const k of keys) f.html = f.html.split(k).join(await publicUrl(env, origin, k)); }
             const ref = await gh('/git/ref/heads/' + encodeURIComponent(conn.branch)); const rj = await ref.json(); if (!ref.ok) return err(ref.status, rj.message || 'Branch not found');
             const head = rj.object.sha, cm = await (await gh('/git/commits/' + head)).json();
             const tr = await gh('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: cm.tree.sha, tree: files.map(f => ({ path: f.path, mode: '100644', type: 'blob', content: f.html })) }) }); const tj = await tr.json(); if (!tr.ok) return err(tr.status, tj.message || 'GitHub said no');
@@ -890,7 +893,7 @@ export default {
       if (path === '/api/upload' && req.method === 'POST') {
         if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
         const type = req.headers.get('content-type') || 'application/octet-stream';
-        const ext = ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'video/quicktime': '.mov', 'image/svg+xml': '.svg', 'application/pdf': '.pdf' })[type] || '';
+        const ext = ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'video/quicktime': '.mov', 'image/svg+xml': '.svg', 'application/pdf': '.pdf', 'font/woff2': '.woff2', 'font/woff': '.woff' })[type] || '';
         const key = hex(crypto.getRandomValues(new Uint8Array(16))) + ext;
         const buf = await req.arrayBuffer();
         if (buf.byteLength > MAX_UPLOAD) return err(413, 'That file is over 50 MB. Export a smaller version and try again.');

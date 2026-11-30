@@ -95,6 +95,11 @@ body{background:var(--n2)!important}
 dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.2)}.wd h2{font:600 20px/1.2 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0}
 .wd textarea{border:1px solid var(--n3);border-radius:8px}
 :focus-visible{outline:2px solid #5b8def!important;outline-offset:2px}
+.sty .lnk,.sp .lnk{all:unset;cursor:pointer;text-decoration:underline;color:#2f6fed}
+.focal{position:relative;display:block;width:100%;cursor:crosshair;border-radius:6px;overflow:hidden;line-height:0;border:1px solid var(--n2,#ddd)}.focal img{width:100%;height:auto;display:block}.focal .crop{position:absolute;border:2px dashed rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none}.focal .crop span{position:absolute;left:2px;top:2px;font:700 9.5px/1.2 Inter,system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:1px 4px;border-radius:3px}.focal .crop[data-dv="t"]{border-color:#ffd166}.focal .crop[data-dv="t"] span{top:auto;bottom:2px}.focal .crop[data-dv="m"]{border-color:#4cc9f0}.focal .crop[data-dv="m"] span{left:auto;right:2px}.focal .crop.now{border-style:solid}
+.focal i{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#2f6fed;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.3);pointer-events:none}.focal:focus-visible{outline:2px solid #2f6fed;outline-offset:2px}
+#dsv{padding:0 6px}#dsv .fl{grid-template-columns:1fr;gap:4px}#dsv .colr{display:grid;grid-template-columns:40px minmax(0,1fr);gap:6px}#dsv .colr input{min-width:0;width:100%}#dsv select{width:100%;min-width:0}#dsv .acts{display:flex;gap:6px;flex-wrap:wrap;margin:0 4px}
+.ds-c{display:grid;gap:4px;margin:0 4px 10px}.ds-c b{font:600 13px Inter,system-ui,sans-serif}.ds-link{background:rgba(47,111,237,.08);border-radius:10px;padding:10px;margin:4px}.lk{display:grid;gap:6px;max-height:55vh;overflow:auto}.lk-r{display:grid;grid-template-columns:28px minmax(0,1fr) 150px;gap:8px;align-items:center}.lk-s{width:28px;height:28px;border-radius:6px;border:1px solid #ddd;display:grid;place-items:center;font:600 12px Georgia,serif}.lk-n{display:grid;min-width:0}.lk-n small{color:#777;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk-r select{font:13px Inter,system-ui,sans-serif;padding:6px;border:1px solid #ccc;border-radius:6px}
 .sp h2{font:700 12px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--n3,#777);margin:16px 4px 6px}.sp h2:first-child{margin-top:4px}.sp-row{display:flex;align-items:center;gap:4px;border-radius:8px}.sp-row.on{background:rgba(47,111,237,.1)}.sp-open{all:unset;cursor:pointer;flex:1;min-width:0;display:grid;padding:8px;border-radius:8px;font:600 14px Inter,system-ui,sans-serif}.sp-open:disabled{cursor:default;opacity:.6}.sp-open small{font-weight:400;font-size:12px;color:#777;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sp-open:hover:not(:disabled){background:rgba(0,0,0,.04)}.sp-acts{display:flex;gap:2px;flex:none}.sp-acts button{all:unset;cursor:pointer;font:600 11.5px Inter,system-ui,sans-serif;padding:5px 6px;border-radius:6px;color:#444}.sp-acts button:hover:not(:disabled){background:rgba(0,0,0,.06)}.sp-acts button:disabled{opacity:.3;cursor:default}.sp-tog{display:flex;gap:8px;align-items:center;flex:1;padding:6px 8px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif}.sp-tog span{display:grid}.sp-tog small{font-weight:400;font-size:12px;color:#777}.sp .note{margin:2px 8px 6px;font-size:12.5px;color:#777}.sp-foot{margin:16px 4px}
 .wd .dh{font:700 13px Inter,system-ui,sans-serif;margin:14px 0 2px;text-transform:uppercase;letter-spacing:.04em;color:#666}.wd .row2{display:flex;gap:8px}.wd .row2 input,.wd .row2 select{flex:1;min-width:0;font:15px Inter,system-ui,sans-serif;padding:9px 10px;border:1px solid #ccc;border-radius:8px}.wd .lnk{all:unset;cursor:pointer;text-decoration:underline;font-weight:600;color:#1a1a1a}.wd .warn{background:#fdf0d5;border-radius:8px;padding:8px 10px;color:#5a4200;margin-top:6px}
 .wb-dlg{border:0;border-radius:14px;padding:0;width:min(480px,92vw);box-shadow:0 24px 70px rgba(0,0,0,.28);position:fixed;inset:0;margin:auto;height:fit-content}.wb-dlg::backdrop{background:rgba(0,0,0,.4)}.wb-dlg form{display:grid;gap:12px;padding:22px;font:14.5px/1.5 Inter,system-ui,sans-serif}.wb-dlg h2{margin:0;font-size:18px}.wb-dlg p{margin:0;color:#555}.wb-dlg label{display:grid;gap:6px;font-weight:600}.wb-dlg select{font:15px Inter,system-ui,sans-serif;padding:9px;border:1px solid #ccc;border-radius:8px}.wb-dlg .a{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.wb-dlg button{font:600 14px Inter,system-ui,sans-serif;padding:9px 16px;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer}.wb-dlg .p{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
@@ -139,10 +144,11 @@ dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px r
   </div>
   <div class="wb-main">
     <aside class="pnl" id="pL" aria-label="Blocks and layers">
-      <div class="tabs" role="tablist"><button role="tab" id="tP" aria-selected="false">Pages</button><button role="tab" id="tA" aria-selected="true">Add</button><button role="tab" id="tY" aria-selected="false">Layers</button></div>
+      <div class="tabs" role="tablist"><button role="tab" id="tP" aria-selected="false">Pages</button><button role="tab" id="tD" aria-selected="false">Design</button><button role="tab" id="tA" aria-selected="true">Add</button><button role="tab" id="tY" aria-selected="false">Layers</button></div>
       <div id="libv"><h2>Blocks</h2><div class="lib" id="lib"></div><h2>Your blocks</h2><div class="lib" id="mylib"></div></div>
       <div id="layv" hidden><div class="lay" id="lay"></div></div>
       <div id="pagev" class="sp" hidden></div>
+      <div id="dsv" class="sp" hidden></div>
     </aside>
     <section class="stage" id="stage" aria-label="Page preview"><div class="frame" id="frame"><iframe id="cv" title="Page being edited" sandbox="allow-same-origin"></iframe></div></section>
     <aside class="pnl r" id="pR" aria-label="Styles"><div class="sty" id="sty"></div></aside>
@@ -184,7 +190,7 @@ const IC = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICO = { up: IC('<path d="M6 14l6-6 6 6"/>'), down: IC('<path d="M6 10l6 6 6-6"/>'), dup: IC('<rect x="8" y="8" width="12" height="12" rx="1"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>'), del: IC('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'), save: IC('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7"/>') };
 
 /* ---------- state ---------- */
-let sites = {}, brands = {}, clients = {}, infos = {}, products = {}, mine = {}, company = {};
+let sites = {}, brands = {}, clients = {}, infos = {}, products = {}, mine = {}, company = {}, wds = {};
 const studioId = () => Object.keys(clients).find((k) => /crescent\s*butterfly/i.test((clients[k] || {}).client || "")) || "";
 function biz(cid) { // company details the client gave in their hub first, then what you saved on their page
   cid = cid || studioId(); const co = company[cid] || {}, i = infos[cid] || {}, c = i.contact || {};
@@ -208,12 +214,18 @@ function brandVars(cid) {
   const fonts = (b.fonts || []).map((f) => f.name).filter(Boolean), guideT = ((b.guide || {}).type || []);
   const head = (guideT.find((t) => /head|display|title/i.test(t.role || "")) || {}).name || fonts[0] || "Georgia";
   const body = (guideT.find((t) => /body|text/i.test(t.role || "")) || {}).name || fonts[1] || fonts[0] || "Inter";
-  return { bg, ink, accent, soft, onAccent: con("#ffffff", accent) >= 3 ? "#ffffff" : ink, head, body, fonts: [...new Set([head, body, ...fonts])].slice(0, 4), logo: logoOf(cid), name: (b.name || (clients[cid] || {}).client || "Your brand") };
+  const base = { bg, ink, accent, soft, muted: ink, onAccent: con("#ffffff", accent) >= 3 ? "#ffffff" : ink, head, body, fonts: [...new Set([head, body, ...fonts])].slice(0, 4), logo: logoOf(cid), name: (b.name || (clients[cid] || {}).client || "Your brand") };
+  const ds = wds[cid]; if (!ds) return base; // this website's design system, on top of the brand kit
+  const c = ds.colors || {}, o = { ...base };
+  for (const k of ["bg", "ink", "accent", "soft", "muted", "onAccent"]) if (c[k] && /^#[0-9a-f]{3,8}$/i.test(c[k].light || "")) o[k] = c[k].light;
+  if (ds.fonts && ds.fonts.head) o.head = ds.fonts.head; if (ds.fonts && ds.fonts.body) o.body = ds.fonts.body;
+  o.custom = (ds.fonts && ds.fonts.custom) || []; o.fonts = [...new Set([o.head, o.body, ...base.fonts])].slice(0, 4); o.dark = ds.dark ? Object.fromEntries(Object.entries(c).filter(([, x]) => x && x.dark).map(([k, x]) => [k, x.dark])) : null; o.link = ds.link || {};
+  return o;
 }
 function logoOf(cid) { const g = ((brands[cid] || {}).guide || {}).logos || []; const l = g.find((x) => x.bg && lum(x.bg) > .6) || g[0]; return (l && l.url) || (brands[cid] || {}).logo || ""; }
 const absUrl = (u) => !u ? "" : /^(https?:|data:)/.test(u) ? u : new URL(u, location.origin + "/calendar/").href;
 function fontLinks(v) { // one stylesheet per family and weight, so a weight a font doesn't have can't break the others
-  const out = []; for (const f of v.fonts) if (!/^(Georgia|Inter|system-ui|Arial|Helvetica)$/i.test(f)) { const fam = encodeURIComponent(f).replace(/%20/g, "+"); out.push(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${fam}&display=swap">`); for (const w of [300, 500, 600, 700, 800]) out.push(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${fam}:wght@${w}&display=swap">`); }
+  const out = [], cust = new Set((v.custom || []).map((f) => f.family.toLowerCase())); for (const f of v.fonts) if (!/^(Georgia|Inter|system-ui|Arial|Helvetica)$/i.test(f) && !cust.has(f.toLowerCase())) { const fam = encodeURIComponent(f).replace(/%20/g, "+"); out.push(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${fam}&display=swap">`); for (const w of [300, 500, 600, 700, 800]) out.push(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${fam}:wght@${w}&display=swap">`); }
   if (v.fonts.some((f) => /^Inter$/i.test(f))) out.push('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap">');
   return out.join("\n");
 }
@@ -227,7 +239,10 @@ img{max-width:100%;display:block}a{color:inherit}h1,h2,h3{font-family:var(--b-he
 .cb-btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
 .cb-eye{font-size:14px;letter-spacing:.02em;opacity:.75;margin:0 0 10px}
 @media(max-width:600px){body{font-size:16px}.cb-sec{padding:48px 20px}}`;
-const varsCss = (v) => `:root{--b-bg:${v.bg};--b-ink:${v.ink};--b-accent:${v.accent};--b-soft:${v.soft};--b-on-accent:${v.onAccent};--b-head-f:"${v.head}",Georgia,serif;--b-body-f:"${v.body}",Inter,system-ui,sans-serif}`;
+const TOK = { bg: "--b-bg", ink: "--b-ink", accent: "--b-accent", soft: "--b-soft", muted: "--b-muted", onAccent: "--b-on-accent", head: "--b-head-f", body: "--b-body-f" };
+const varsCss = (v) => `${(v.custom || []).map((f) => `@font-face{font-family:"${f.family}";src:url("${absUrl(f.url)}") format("${/\.woff$/i.test(f.url) ? "woff" : "woff2"}");font-display:swap}`).join("")}:root{--b-bg:${v.bg};--b-ink:${v.ink};--b-accent:${v.accent};--b-soft:${v.soft};--b-muted:${v.muted || v.ink};--b-on-accent:${v.onAccent};--b-head-f:"${v.head}",Georgia,serif;--b-body-f:"${v.body}",Inter,system-ui,sans-serif}`
+  + (v.dark && Object.keys(v.dark).length ? `@media (prefers-color-scheme:dark){:root{${Object.entries(v.dark).map(([k, x]) => `${TOK[k]}:${x}`).join(";")}}}` : "")
+  + (v.link && Object.keys(v.link).length ? `:root{${Object.entries(v.link).filter(([n, t]) => /^--[\w-]+$/.test(n) && TOK[t]).map(([n, t]) => `${n}:var(${TOK[t]})`).join(";")}}` : "");
 
 /* ---------- block library (each fills itself from the brand, the client's info and products) ---------- */
 const LIB = [
@@ -278,7 +293,7 @@ function pageDoc(s, editing) {
   if (s.raw) { // a page copied from the client's site: their head, styles and scripts stay exactly as they were
     const noScripts = (h) => h.replace(/<script\b[\s\S]*?<\/script>/gi, "");
     const ed0 = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px}[contenteditable]{cursor:text;outline:2.5px solid #2f6fed!important}.reveal,.draw{opacity:1!important;transform:none!important;clip-path:none!important}[data-shared]{cursor:pointer}</style>` : "";
-    return `<!DOCTYPE html><html${s.raw.htmlAttrs || ""}><head>${editing && s.base ? `<base href="${esc(s.base)}">` : ""}${editing ? noScripts(s.raw.head) : s.raw.head}
+    return `<!DOCTYPE html><html${s.raw.htmlAttrs || ""}><head>${editing && s.base ? `<base href="${esc(s.base)}">` : ""}${!editing && s.portfolio ? '<base href="/">' : ""}${editing ? noScripts(s.raw.head) : s.raw.head}
 <style>${varsCss(v)}\n${css}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed0}</head><body${s.raw.bodyAttrs || ""}>
 ${blocksHtml(s, editing)}
 ${editing ? "" : s.raw.tail || ""}</body></html>`;
@@ -436,6 +451,37 @@ function setStyle(prop, val, live) {
   cdoc().getElementById("ov").textContent = overridesCss(site);
   if (!live) { dirty("Style"); }
 }
+/* ---------- crop preview: what part of a photo shows on desktop, tablet and phone ---------- */
+const boxCache = new Map();
+async function measureAt(e, k) { // the element's box at one screen size, from a hidden copy of the page
+  const key = e + "|" + k + "|" + (site.updated || "") + "|" + Object.keys(site.styles || {}).length; if (boxCache.has(key)) return boxCache.get(key);
+  let box = null;
+  if (k === dev) { const el = cdoc().querySelector(`[data-e="${e}"]`); if (el) { const r = el.getBoundingClientRect(); box = { w: r.width, h: r.height }; } }
+  else { const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-same-origin"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.style.cssText = `position:fixed;left:-20000px;top:0;width:${DEVW[k]}px;height:${DEVH[k]}px;border:0;visibility:hidden`;
+    document.body.append(f); f.srcdoc = pageDoc(site, true);
+    await new Promise((res) => { f.onload = res; setTimeout(res, 2500); });
+    const el = f.contentDocument && f.contentDocument.querySelector(`[data-e="${e}"]`);
+    if (el) { if (el.tagName === "IMG" && !el.complete) await new Promise((res) => { el.onload = el.onerror = res; setTimeout(res, 1500); }); const r = el.getBoundingClientRect(); box = { w: r.width, h: r.height, fit: f.contentDocument.defaultView.getComputedStyle(el) }; box = { w: r.width, h: r.height, fit: box.fit.getPropertyValue(el.tagName === "IMG" ? "object-fit" : "background-size") }; }
+    f.remove(); }
+  boxCache.set(key, box); return box;
+}
+async function showCrops(P, el, e) {
+  const f = P.querySelector("[data-focal]"); if (!f) return; const prop = f.dataset.focal, im = f.querySelector("img");
+  await (im.decode ? im.decode().catch(() => {}) : null); const iw = im.naturalWidth, ih = im.naturalHeight; if (!iw || !ih) return;
+  const S = site.styles[e] || {}, eff = (k, p2, def) => { for (const o of k === "m" ? ["m", "t", "d"] : k === "t" ? ["t", "d"] : ["d"]) { const v = (S[o] || {})[p2]; if (v) return v; } return def; };
+  const cur = cdoc().defaultView.getComputedStyle(el), fitP = prop === "object-position" ? "object-fit" : "background-size";
+  let shown = 0;
+  for (const k of ["d", "t", "m"]) {
+    const box = await measureAt(e, k); if (sel !== e || !f.isConnected) return; const b = f.querySelector(`[data-dv="${k}"]`); if (!box || !box.w || !box.h) continue;
+    const fit = eff(k, fitP, k === dev ? cur.getPropertyValue(fitP) : box.fit || cur.getPropertyValue(fitP));
+    if (!/cover/.test(fit)) continue; // only "cover" crops the photo
+    const sc = Math.max(box.w / iw, box.h / ih), vw = Math.min(1, box.w / sc / iw), vh = Math.min(1, box.h / sc / ih);
+    const pos = eff(k, prop, "50% 50%").replace(/center/g, "50%").replace(/(left|top)/g, "0%").replace(/(right|bottom)/g, "100%").split(/\s+/).map(parseFloat);
+    const px = isNaN(pos[0]) ? .5 : pos[0] / 100, py = isNaN(pos[1]) ? .5 : (pos[1] ?? 50) / 100;
+    Object.assign(b.style, { left: (1 - vw) * px * 100 + "%", top: (1 - vh) * py * 100 + "%", width: vw * 100 + "%", height: vh * 100 + "%" }); b.hidden = false; b.classList.toggle("now", k === dev); shown++;
+  }
+  const n = P.querySelector(".cropn"); if (n) n.textContent = shown ? "Boxes show what each screen size shows. Pick Tablet or Phone at the top to set a different focal point there." : "The whole photo shows at every size (it isn’t cropped).";
+}
 function curStyle(prop) { const el = cdoc().querySelector(`[data-e="${sel}"]`); return el ? cdoc().defaultView.getComputedStyle(el).getPropertyValue(prop) : ""; }
 const rgb2hex = (c) => { const m = String(c).match(/\d+(\.\d+)?/g); if (!m || m.length < 3) return "#000000"; return "#" + m.slice(0, 3).map((x) => (+x | 0).toString(16).padStart(2, "0")).join(""); };
 function panelStyles() {
@@ -446,12 +492,17 @@ function panelStyles() {
   const sw = (prop) => `<div class="sw">${[["Brand ink", v.ink], ["Brand accent", v.accent], ["Brand background", v.bg], ["Brand soft", v.soft], ["White", "#ffffff"], ["Black", "#000000"]].map(([n, c]) => `<button type="button" data-sw="${prop}" data-c="${c}" style="background:${c}" aria-label="${n}" title="${n}" aria-pressed="${(own[prop] || "").toLowerCase() === c.toLowerCase()}"></button>`).join("")}</div>`;
   const num = (prop, lab, unit) => `<label class="fl">${lab}<input type="number" data-n="${prop}" data-u="${unit || "px"}" value="${parseFloat(own[prop] || curStyle(prop)) || ""}" step="1" inputmode="decimal"></label>`;
   const fonts = [...new Set([...v.fonts, "Inter", "Georgia", "Playfair Display", "DM Serif Display", "Montserrat", "Poppins"])];
+  const txt = (prop, lab) => `<label class="fl">${lab}<input data-t="${prop}" value="${esc(own[prop] || "")}" placeholder="${esc(curStyle(prop) === "none" || curStyle(prop) === "auto" ? "auto" : curStyle(prop) || "auto")}" spellcheck="false"></label>`;
+  const bgUrl = (/url\(["']?([^"')]+)/.exec(own["background-image"] || curStyle("background-image") || "") || [])[1] || "";
+  const focal = (prop, src) => { const fp = (own[prop] || curStyle(prop) || "50% 50%").replace(/center/g, "50%").replace(/(left|top)/g, "0%").replace(/(right|bottom)/g, "100%"), [fx, fy] = fp.split(/\s+/).map((x) => parseFloat(x)); return `<div class="fl">Focal point<div><div class="focal" data-focal="${prop}" role="button" tabindex="0" aria-label="Pick the part of the photo to keep in view"><img src="${esc(src)}" alt=""><b class="crop" data-dv="d" hidden><span>Desktop</span></b><b class="crop" data-dv="t" hidden><span>Tablet</span></b><b class="crop" data-dv="m" hidden><span>Phone</span></b><i style="left:${isNaN(fx) ? 50 : fx}%;top:${isNaN(fy) ? 50 : fy}%"></i></div><span class="note cropn">Boxes show what each screen size shows.</span><span class="note">${esc(own[prop] || "50% 50%")} · <button type="button" class="lnk" data-fpr="${prop}">Reset to centre</button></span></div></div>`; };
   P.innerHTML = `<div class="crumb"><b>${tagName(el)}</b>${el.parentElement && el.parentElement !== cdoc().body ? `<button type="button" id="up">Select parent</button>` : ""}</div>
   <div class="dnote">Editing <b>${DEVN[dev]}</b>${dev === "d" ? " — applies to every screen size unless you change tablet or phone." : " — only this screen size."}</div>
   ${img ? `<div class="grp"><b>Photo</b><div class="acts"><label class="wbtn">Replace photo<input type="file" id="rep" accept="image/*" hidden></label></div>
     <label class="fl">Alt text<input id="alt" value="${esc(el.getAttribute("alt") || "")}" placeholder="What it shows"></label>
-    <label class="fl">Fit<select data-s="object-fit">${["", "cover", "contain"].map((x) => `<option${(own["object-fit"] || "") === x ? " selected" : ""} value="${x}">${x || "As designed"}</option>`).join("")}</select></label>
-    ${num("height", "Height")}${num("border-radius", "Corners")}</div>` : ""}
+    <label class="fl">Fit<select data-s="object-fit">${[["", "As designed"], ["cover", "Cover — fill and crop"], ["contain", "Contain — show it all"], ["fill", "Stretch"], ["none", "Original size"], ["scale-down", "Shrink to fit"]].map(([x, l]) => `<option${(own["object-fit"] || "") === x ? " selected" : ""} value="${x}">${l}</option>`).join("")}</select></label>
+    <label class="fl">Shape<select data-s="aspect-ratio">${[["", "As designed"], ["1 / 1", "Square 1:1"], ["4 / 5", "Portrait 4:5"], ["3 / 4", "Portrait 3:4"], ["4 / 3", "Landscape 4:3"], ["3 / 2", "Landscape 3:2"], ["16 / 9", "Wide 16:9"], ["9 / 16", "Tall 9:16"]].map(([x, l]) => `<option${(own["aspect-ratio"] || "") === x ? " selected" : ""} value="${x}">${l}</option>`).join("")}</select></label>
+    ${txt("object-position", "Position")}${focal("object-position", el.currentSrc || el.src)}
+    ${num("border-radius", "Corners")}</div>` : ""}
   ${link ? `<div class="grp"><b>Link</b><label class="fl">Goes to<input id="href" value="${esc(link.getAttribute("href") || "")}" placeholder="https:// or #contact"></label><label class="fl" style="grid-template-columns:auto 1fr"><input type="checkbox" id="blank" ${link.target === "_blank" ? "checked" : ""} style="width:auto;height:auto"> Open in a new tab</label></div>` : ""}
   ${!img ? `<div class="grp"><b>Typography</b>
     <label class="fl">Font<select data-s="font-family"><option value="">As designed</option>${fonts.map((f) => `<option value='"${esc(f)}"'${(own["font-family"] || "").includes(f) ? " selected" : ""}>${esc(f)}</option>`).join("")}</select></label>
@@ -462,14 +513,26 @@ function panelStyles() {
   <div class="grp"><b>Box</b>
     <div class="fl">Background<div style="display:grid;gap:6px">${sw("background-color")}<div class="colr"><input type="color" data-col="background-color" value="${rgb2hex(own["background-color"] || curStyle("background-color"))}"><input data-hex="background-color" value="${esc(own["background-color"] || "")}" placeholder="#hex or empty"></div></div></div>
     ${!img ? `<div class="acts"><label class="wbtn">Background photo<input type="file" id="bgimg" accept="image/*" hidden></label>${own["background-image"] ? '<button type="button" class="wbtn" id="bgclr">Remove photo</button>' : ""}</div>` : ""}
+    ${!img && bgUrl ? `<label class="fl">Photo fit<select data-s="background-size">${[["", "As designed"], ["cover", "Cover"], ["contain", "Contain"], ["auto", "Original size"]].map(([x, l]) => `<option${(own["background-size"] || "") === x ? " selected" : ""} value="${x}">${l}</option>`).join("")}</select></label>${focal("background-position", bgUrl)}` : ""}
     <div class="two">${num("padding-top", "Pad top")}${num("padding-bottom", "Pad bottom")}</div>
     <div class="two">${num("padding-left", "Pad left")}${num("padding-right", "Pad right")}</div>
-    <div class="two">${num("margin-top", "Gap above")}${num("max-width", "Max width")}</div>
+    <div class="two">${num("margin-top", "Gap above")}${num("margin-bottom", "Gap below")}</div>
     ${!img ? num("border-radius", "Corners") : ""}
     <label class="fl" style="grid-template-columns:auto 1fr"><input type="checkbox" id="hide" ${own.display === "none" ? "checked" : ""} style="width:auto;height:auto"> Hide on ${DEVN[dev].toLowerCase()}</label></div>
+  <div class="grp"><b>Size</b><p class="note" style="margin:0">Numbers are pixels; you can also type %, vw or auto.</p>
+    <div class="two">${txt("width", "Width")}${txt("height", "Height")}</div>
+    <div class="two">${txt("min-width", "Min width")}${txt("min-height", "Min height")}</div>
+    <div class="two">${txt("max-width", "Max width")}${txt("max-height", "Max height")}</div></div>
   <div class="grp"><b>Element</b><div class="acts"><button type="button" class="wbtn" id="dupE">Duplicate</button><button type="button" class="wbtn del" id="delE">Delete</button>${Object.keys(own).length ? '<button type="button" class="wbtn" id="reset">Reset styles</button>' : ""}</div></div>`;
   const up = $("#up"); if (up) up.onclick = () => { const p = el.parentElement.closest("[data-e]"); if (p) select(p.dataset.e); };
   $$("[data-s]", P).forEach((x) => x.onchange = () => setStyle(x.dataset.s, x.value));
+  $$("[data-t]", P).forEach((x) => x.onchange = () => { const v2 = x.value.trim(); setStyle(x.dataset.t, /^-?\d+(\.\d+)?$/.test(v2) ? v2 + "px" : v2); panelStyles(); });
+  $$("[data-focal]", P).forEach((f) => { const pick = (cx, cy) => { const r = f.querySelector("img").getBoundingClientRect(); const x = Math.round(Math.max(0, Math.min(1, (cx - r.left) / r.width)) * 100), y = Math.round(Math.max(0, Math.min(1, (cy - r.top) / r.height)) * 100);
+      setStyle(f.dataset.focal, `${x}% ${y}%`); if (f.dataset.focal === "object-position" && !own["object-fit"] && curStyle("object-fit") !== "cover") setStyle("object-fit", "cover"); panelStyles(); };
+    f.onclick = (e) => pick(e.clientX, e.clientY);
+    f.onkeydown = (e) => { const cur = (own[f.dataset.focal] || "50% 50%").split(/\s+/).map(parseFloat), st = 5, d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key]; if (!d) return; e.preventDefault(); setStyle(f.dataset.focal, `${Math.max(0, Math.min(100, (cur[0] || 50) + d[0]))}% ${Math.max(0, Math.min(100, (cur[1] || 50) + d[1]))}%`); panelStyles(); $(`[data-focal="${f.dataset.focal}"]`).focus(); }; });
+  $$("[data-fpr]", P).forEach((x) => x.onclick = () => { setStyle(x.dataset.fpr, "50% 50%"); panelStyles(); });
+  showCrops(P, el, sel);
   $$("[data-n]", P).forEach((x) => { x.oninput = () => setStyle(x.dataset.n, x.value === "" ? "" : x.value + x.dataset.u, 1); x.onchange = () => setStyle(x.dataset.n, x.value === "" ? "" : x.value + x.dataset.u); });
   $$("[data-al]", P).forEach((x) => x.onclick = () => { setStyle("text-align", own["text-align"] === x.dataset.al ? "" : x.dataset.al); panelStyles(); });
   $$("[data-sw]", P).forEach((x) => x.onclick = () => { setStyle(x.dataset.sw, x.dataset.c); panelStyles(); });
@@ -597,7 +660,7 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   $("#st").textContent = "Loading…";
   const d = await api("docs?since=0");
   for (const r of d.docs) { if (!r.data) continue; const [c, id] = r.path.split("/");
-    if (c === "sites") sites[id] = r.data; else if (c === "brand") brands[id] = r.data; else if (c === "clients") clients[id] = r.data; else if (c === "cinfo") infos[id] = r.data; else if (c === "products") products[id] = r.data; else if (c === "wblocks") mine[id] = r.data; else if (c === "company") company[id] = r.data; }
+    if (c === "sites") sites[id] = r.data; else if (c === "brand") brands[id] = r.data; else if (c === "clients") clients[id] = r.data; else if (c === "cinfo") infos[id] = r.data; else if (c === "products") products[id] = r.data; else if (c === "wblocks") mine[id] = r.data; else if (c === "company") company[id] = r.data; else if (c === "webds") wds[id] = r.data; }
   $$("[data-dev]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.dev === dev)));
   const want = new URLSearchParams(location.search).get("client");
   let last = ""; try { last = localStorage.getItem("cb-wb-last") || ""; } catch (e) {}
@@ -606,8 +669,71 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   $("#st").textContent = "Saved";
 })().catch((x) => { $("#st").textContent = "Couldn’t load: " + x.message; });
 
+
+/* ===== design system per website: fonts, brand colors (light / dark), link a copied site's own variables ===== */
+(function () {
+  const H = (s) => esc(s), cidNow = () => norm(site ? site.clientId || "" : $("#br").value || "");
+  const GF = ["Inter", "DM Sans", "Manrope", "Poppins", "Montserrat", "Lato", "Open Sans", "Nunito", "Work Sans", "Raleway", "Archivo", "Archivo Black", "Space Grotesk", "Space Mono", "Playfair Display", "DM Serif Display", "Cormorant Garamond", "Libre Baskerville", "Lora", "Fraunces", "Bodoni Moda", "Caveat", "Georgia", "Arial"];
+  const TOKS = [["bg", "Background"], ["ink", "Text"], ["accent", "Accent"], ["soft", "Soft"], ["muted", "Muted"], ["onAccent", "Text on accent"]];
+  let saveT = 0;
+  const save = (cid, ds) => { wds[cid] = ds; boxCache.clear(); paint(true); clearTimeout(saveT); saveT = setTimeout(async () => { try { ds.updated = new Date().toISOString(); await api("docs/webds/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(ds) }); $("#st").textContent = "Saved"; } catch (x) { $("#st").textContent = "Not saved: " + x.message; } }, 700); };
+  const hex6 = (c) => { c = String(c || "").trim(); if (/^#[0-9a-f]{3}$/i.test(c)) return "#" + c.slice(1).split("").map((x) => x + x).join(""); if (/^#[0-9a-f]{6}/i.test(c)) return c.slice(0, 7); const m = c.match(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/); return m ? "#" + [m[1], m[2], m[3]].map((x) => (+x).toString(16).padStart(2, "0")).join("") : ""; };
+  function paintDS() {
+    const box = $("#dsv"); if (!box || box.hidden) return; const cid = cidNow(), ds = wds[cid] || {}, v = brandVars(cid), cust = (ds.fonts && ds.fonts.custom) || [];
+    const fontOpts = (cur) => [...new Set([...v.fonts, ...cust.map((f) => f.family), ...GF])].map((f) => `<option${f === cur ? " selected" : ""}>${H(f)}</option>`).join("");
+    const linked = ds.link && Object.keys(ds.link).length;
+    box.innerHTML = `<h2>Design system</h2><p class="note">Fonts and colors for <b>${H(v.name)}</b>’s website. Blocks use them, so changing them restyles every page.${ds.updated ? "" : " Starts from their brand kit."}</p>
+      ${site && site.raw ? `<div class="ds-link"><p class="note" style="margin:0 0 8px">${linked ? `Linked to this site’s own styles (${Object.keys(ds.link).length} settings). Editing here restyles the whole site.` : "Copied a site? Link its own colors and fonts to this design system so editing here restyles the whole site."}</p><button class="wbtn hot" type="button" id="dsLink">${linked ? "Review the link" : "Link to this template"}</button></div>` : ""}
+      <h2>Fonts</h2><label class="fl">Headings<select data-df="head">${fontOpts(v.head)}</select></label><label class="fl">Body<select data-df="body">${fontOpts(v.body)}</select></label>
+      <h2>Custom fonts</h2>${cust.map((f, i) => `<div class="sp-row"><span class="sp-open" style="cursor:default">${H(f.family)}<small>${H(f.url.split("/").pop())}</small></span><span class="sp-acts"><button data-cfrm="${i}">Remove</button></span></div>`).join("")}
+      <div class="acts"><label class="wbtn">Upload WOFF2<input type="file" id="cfUp" accept=".woff2,.woff,font/woff2,font/woff" hidden></label><button class="wbtn" type="button" id="cfUrl">By URL</button></div>
+      <h2>Brand colors</h2><label class="fl" style="grid-template-columns:auto 1fr"><input type="checkbox" id="dsDark"${ds.dark ? " checked" : ""} style="width:auto;height:auto"> Also a dark version (for visitors using dark mode)</label>
+      ${TOKS.map(([k, l]) => { const c = (ds.colors || {})[k] || {}, lv = hex6(c.light) || hex6(v[k]) || "#000000"; return `<div class="ds-c"><b>${l}</b><div class="colr"><input type="color" data-dc="${k}" data-m="light" value="${lv}" aria-label="${l}"><input data-dh="${k}" data-m="light" value="${H(c.light || "")}" placeholder="${H(v[k])}" aria-label="${l} hex"></div>${ds.dark ? `<div class="colr"><input type="color" data-dc="${k}" data-m="dark" value="${hex6(c.dark) || lv}" aria-label="${l} dark"><input data-dh="${k}" data-m="dark" value="${H(c.dark || "")}" placeholder="dark" aria-label="${l} dark hex"></div>` : ""}</div>`; }).join("")}
+      <div class="sp-foot"><button class="wbtn" type="button" id="dsReset">Reset to brand kit</button></div>`;
+    const ds2 = () => JSON.parse(JSON.stringify(wds[cid] || { clientId: cid }));
+    box.querySelectorAll("[data-df]").forEach((x) => x.onchange = () => { const d = ds2(); d.fonts = { ...(d.fonts || {}), [x.dataset.df]: x.value }; save(cid, d); });
+    const setC = (k, m, val) => { const d = ds2(); d.colors = d.colors || {}; d.colors[k] = { ...(d.colors[k] || {}), [m]: val }; if (!val) delete d.colors[k][m]; save(cid, d); };
+    box.querySelectorAll("[data-dc]").forEach((x) => { x.oninput = () => { const t = box.querySelector(`[data-dh="${x.dataset.dc}"][data-m="${x.dataset.m}"]`); if (t) t.value = x.value; }; x.onchange = () => setC(x.dataset.dc, x.dataset.m, x.value); });
+    box.querySelectorAll("[data-dh]").forEach((x) => x.onchange = () => { const h = hex6(x.value); if (x.value && !h) { x.value = ""; return; } setC(x.dataset.dh, x.dataset.m, h); paintDS(); });
+    $("#dsDark").onchange = (e) => { const d = ds2(); d.dark = e.target.checked; save(cid, d); paintDS(); };
+    $("#dsReset").onclick = async () => { if (!(await cbConfirm("Go back to the brand kit’s fonts and colors for this website? Links to a copied site’s styles are removed too.", { ok: "Reset" }))) return; delete wds[cid]; try { await api("docs/webds/" + cid, { method: "DELETE" }); } catch (x) {} paint(true); paintDS(); };
+    box.querySelectorAll("[data-cfrm]").forEach((x) => x.onclick = () => { const d = ds2(); d.fonts.custom.splice(+x.dataset.cfrm, 1); save(cid, d); paintDS(); });
+    const addFont = (url, fam) => { const d = ds2(); d.fonts = d.fonts || {}; d.fonts.custom = [...(d.fonts.custom || []).filter((f) => f.family !== fam), { family: fam, url }]; save(cid, d); paintDS(); };
+    $("#cfUp").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const fam = await cbAsk("Font name, as you’ll pick it in the lists", { value: f.name.replace(/\.(woff2?|ttf|otf)$/i, "").replace(/[-_]+/g, " "), ok: "Add font" }); if (!fam) return;
+      $("#st").textContent = "Uploading font…"; try { const r = await fetch(API + "upload?kind=font&nodrive=1&name=" + encodeURIComponent(f.name), { method: "POST", headers: { "content-type": /\.woff$/i.test(f.name) ? "font/woff" : "font/woff2" }, body: f }); const j = await r.json(); if (!r.ok) throw new Error(j.error || "Upload failed"); addFont(j.url, fam); $("#st").textContent = "Saved"; } catch (x) { cbAlert(x.message); } };
+    $("#cfUrl").onclick = async () => { const url = await cbAsk("Address of the .woff2 file", { placeholder: "https://…/font.woff2", ok: "Next" }); if (!url || !/^https:\/\//.test(url)) return; const fam = await cbAsk("Font name", { ok: "Add font" }); if (fam) addFont(url, fam); };
+    const lk = $("#dsLink"); if (lk) lk.onclick = () => linkTemplate(cid);
+  }
+  async function linkTemplate(cid) { // read the copied site's own variables and connect them to the design system
+    const raw = site.raw, base = site.base || location.origin + "/"; let css = [...raw.head.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n");
+    const hrefs = [...raw.head.matchAll(/<link[^>]+rel=["']?stylesheet[^>]*>/gi)].map((m) => (/href=["']([^"']+)/i.exec(m[0]) || [])[1]).filter((h) => h && !/fonts\.googleapis/.test(h)).slice(0, 6);
+    $("#st").textContent = "Reading the site’s styles…";
+    for (const h of hrefs) { try { const r = await api("site/fetch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: new URL(h, base).href, css: true }) }); css += "\n" + r.css; } catch (x) {} }
+    $("#st").textContent = "";
+    const vars = {}; for (const m of css.matchAll(/(--[\w-]+)\s*:\s*([^;{}]+)/g)) if (!(m[1] in vars) && !/^--b-/.test(m[1])) vars[m[1]] = m[2].trim();
+    const colorish = (v) => /^(#[0-9a-f]{3,8}|rgba?\(|hsla?\()/i.test(v), fontish = (v) => !colorish(v) && /(serif|sans|mono|display|["'][^"']+["'])/i.test(v) && !/px|rem|em\b|%|var\(/i.test(v);
+    const list = Object.entries(vars).filter(([, v]) => colorish(v) || fontish(v)).slice(0, 40);
+    if (!list.length) { cbAlert("This site doesn’t use color or font variables, so there’s nothing to link. You can still change colors element by element in the Styles panel."); return; }
+    const ds = JSON.parse(JSON.stringify(wds[cid] || { clientId: cid })), link = ds.link || {};
+    const guess = (n, v) => { if (fontish(v)) return /head|display|title/i.test(n) ? "head" : /body|text|sans/i.test(n) ? "body" : ""; if (/bg|background|paper|cream|canvas|surface/i.test(n)) return "bg"; if (/ink|text|fg|foreground|dark|black/i.test(n)) return "ink"; if (/accent|brand|primary|crimson|red/i.test(n)) return "accent"; if (/soft|blush|light|tint/i.test(n)) return "soft"; if (/muted|gray|grey|subtle/i.test(n)) return "muted"; return ""; };
+    const opts = (n, v) => { const cur = link[n] ?? ""; const g = cur || (Object.keys(link).length ? "" : guess(n, v)); return (fontish(v) ? [["", "Not linked"], ["head", "Headings font"], ["body", "Body font"]] : [["", "Not linked"], ...TOKS]).map(([k, l]) => `<option value="${k}"${k === g ? " selected" : ""}>${l}</option>`).join(""); };
+    const d = document.createElement("dialog"); d.className = "wd"; d.innerHTML = `<form method="dialog"><h2>Link to this template</h2><p class="note">These are the colors and fonts this site already uses. Connect each to a design system setting; they keep their current look until you change the setting.</p>
+      <div class="lk">${list.map(([n, v]) => `<div class="lk-r"><span class="lk-s" style="${colorish(v) ? `background:${H(v)}` : ""}">${fontish(v) ? "Aa" : ""}</span><span class="lk-n"><b>${H(n)}</b><small>${H(v.slice(0, 50))}</small></span><select data-lv="${H(n)}" data-val="${H(v)}">${opts(n, v)}</select></div>`).join("")}</div>
+      <div class="acts"><button class="wbtn" value="cancel">Cancel</button><button class="wbtn hot" id="lkGo" value="ok">Link</button></div></form>`;
+    document.body.append(d); d.showModal(); d.addEventListener("close", () => d.remove());
+    d.querySelector("#lkGo").onclick = (e) => { e.preventDefault(); const nl = {}; ds.colors = ds.colors || {}; ds.fonts = ds.fonts || {};
+      d.querySelectorAll("[data-lv]").forEach((s) => { if (!s.value) return; nl[s.dataset.lv] = s.value; const val = s.dataset.val;
+        if (s.value === "head" || s.value === "body") { if (!ds.fonts[s.value]) ds.fonts[s.value] = val.split(",")[0].replace(/["']/g, "").trim(); }
+        else if (!(ds.colors[s.value] || {}).light) { const h = hex6(val); if (h) ds.colors[s.value] = { ...(ds.colors[s.value] || {}), light: h }; } });
+      ds.link = nl; save(cid, ds); d.close(); paintDS(); };
+  }
+  window.cbPaintDS = paintDS;
+  $("#tD").onclick = () => { $$("#pL .tabs [role=tab]").forEach((x) => x.setAttribute("aria-selected", String(x.id === "tD"))); ["libv", "layv", "pagev"].forEach((i) => $("#" + i).hidden = true); $("#dsv").hidden = false; paintDS(); };
+  for (const id of ["tA", "tY", "tP"]) $("#" + id).addEventListener("click", () => { $("#dsv").hidden = true; $("#tD").setAttribute("aria-selected", "false"); });
+  document.addEventListener("cb-site-open", paintDS);
+})();
 /* ===== client websites: Pages panel, shared header, product template, publish ===== */
-window.__wb = { get sites() { return sites; }, get site() { return site; }, importRaw: (...a) => importRaw(...a), exportHtml: (s) => exportHtml(s), open: (id) => open(id) }; // for checks from the console
+window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get site() { return site; }, importRaw: (...a) => importRaw(...a), exportHtml: (s) => exportHtml(s), open: (id) => open(id) }; // for checks from the console
 /* Web builder — a client's whole website: Pages panel (displayed navigation / hidden pages),
    the shared Header page, the Product page template, and publishing every changed page to GitHub
    in one commit. Loaded after builder.html's own script and uses its globals (sites, site, api, open…). */
@@ -657,10 +783,14 @@ window.__wb = { get sites() { return sites; }, get site() { return site; }, impo
       ${h ? (nav.length ? nav.map((x, i) => { const p = pages.find((q) => hrefKey(pathOf(q)) === hrefKey(x.href));
         return `<div class="sp-row${p && site && site.id === p.id ? " on" : ""}"><button class="sp-open" ${p ? `data-open="${H(p.id)}"` : "disabled"}>${H(x.label)}<small>${H(x.href)}${p ? "" : " · not in the builder"}</small></button><span class="sp-acts"><button data-up="${i}" aria-label="Move ${H(x.label)} up"${i ? "" : " disabled"}>↑</button><button data-dn="${i}" aria-label="Move ${H(x.label)} down"${i < nav.length - 1 ? "" : " disabled"}>↓</button><button data-ren="${i}" aria-label="Rename ${H(x.label)} in the menu">Rename</button><button data-hide="${i}" aria-label="Hide ${H(x.label)} from the menu">Hide</button></span></div>`; }).join("") : `<p class="note">The header’s menu is empty.</p>`) : `<p class="note">Make a shared header first; its menu becomes the site’s navigation.</p>`}
       <h2>Hidden pages</h2>
-      ${pages.filter((p) => !inNav.has(hrefKey(pathOf(p))) && !p.productId).map((p) => row(p, h ? `<span class="sp-acts"><button data-show="${H(p.id)}">Show in menu</button></span>` : "")).join("") || `<p class="note">None.</p>`}
+      ${pages.filter((p) => !inNav.has(hrefKey(pathOf(p))) && !p.productId && !p.portfolio).map((p) => row(p, h ? `<span class="sp-acts"><button data-show="${H(p.id)}">Show in menu</button></span>` : "")).join("") || `<p class="note">None.</p>`}
       ${prods.length ? `<h2>Product pages</h2>${prods.map((d) => { const sp = pages.find((p) => p.productId === d.id);
         return `<div class="sp-row"><label class="sp-tog"><input type="checkbox" data-ptpl="${H(d.id)}"${d.pageTemplate !== false ? " checked" : ""}> <span>${H(d.name || "Untitled")}<small>${d.pageTemplate !== false ? (tpl ? "Uses the template" : "Will use the template once you make it") : sp ? "Special page" : "Special page — not made yet"}</small></span></label>${d.pageTemplate === false ? `<span class="sp-acts">${sp ? `<button data-open="${H(sp.id)}">Edit</button>` : `<button data-mkspecial="${H(d.id)}">Make page</button>`}</span>` : ""}</div>`; }).join("")}<p class="note">Turn a product off to give it a special page of its own.</p>` : ""}
+      ${norm(cid) === studioId() ? `<h2>Portfolio</h2>${PROJ ? PROJ.filter((x) => !x.passcodeHash).map((x) => { const pp = Object.values(sites).find((s) => s.portfolio === x.id && norm(s.clientId) === norm(cid));
+        return `<div class="sp-row${pp && site && site.id === pp.id ? " on" : ""}"><button class="sp-open" ${pp ? `data-open="${H(pp.id)}"` : `data-mkproj="${H(x.id)}"`}>${H(x.title || x.id)}<small>${pp ? "Designed in the builder · /work/" + H(x.id) : "Automatic project page" + (x.unlisted ? " · unlisted" : "")}</small></button><span class="sp-acts">${pp ? `<button data-open="${H(pp.id)}">Edit</button>` : `<button data-mkproj="${H(x.id)}">Design page</button>`}</span></div>`; }).join("") + `<p class="note">Projects with a passcode keep their protected page. Add or edit projects in the portfolio editor.</p>` : `<p class="note">Loading projects…</p>`}` : ""}
       <div class="sp-foot"><button class="wbtn" data-newpage>+ New page</button></div>`;
+    if (norm(cid) === studioId() && !PROJ) fetch("/data/projects.json").then((r) => r.json()).then((j) => { PROJ = Array.isArray(j) ? j : []; paintSitePanel(); }).catch(() => { PROJ = []; });
+    box.querySelectorAll("[data-mkproj]").forEach((b) => b.onclick = () => makeProject(cid, PROJ.find((x) => x.id === b.dataset.mkproj)));
     box.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => open(b.dataset.open));
     const nv = (sel, f) => box.querySelectorAll(sel).forEach((b) => b.onclick = () => f(b));
     nv("[data-up]", (b) => setNav(cid, (n) => { const i = +b.dataset.up, it = n.items[i]; n.items[i - 1].before(it); }));
@@ -675,6 +805,29 @@ window.__wb = { get sites() { return sites; }, get site() { return site; }, impo
     box.querySelectorAll("[data-ptpl]").forEach((x) => x.onchange = async () => { const d = products[x.dataset.ptpl]; d.pageTemplate = x.checked; try { await api("docs/products/" + x.dataset.ptpl, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); } catch (e) { cbAlert(e.message); } paintSitePanel(); });
   }
   window.paintSitePanel = paintSitePanel;
+  let PROJ = null;
+  function makeProject(cid, x) { // a portfolio project as a builder page, from its own content
+    if (!x) return; const rootUrl = (u) => !u ? "" : /^(https?:|data:|\/)/.test(u) ? u : "/" + u.replace(/^\.?\//, "");
+    const para = (t, big) => String(t || "").split(/\n{2,}/).map((s) => `<p style="${big ? "font-size:1.3em;line-height:1.5;" : ""}max-width:760px;margin:0 0 18px">${H(s).replace(/\n/g, "<br>")}</p>`).join("");
+    const fig = (src, cap, st) => `<figure style="margin:0;${st || ""}"><img src="${H(rootUrl(src))}" alt="${H(cap || "")}" loading="lazy" style="width:100%;height:auto;display:block;border-radius:6px">${cap ? `<figcaption style="font-size:.9em;opacity:.75;margin-top:8px">${H(cap)}</figcaption>` : ""}</figure>`;
+    const wrap = (inner) => `<section style="max-width:1120px;margin:0 auto;padding:24px clamp(18px,4vw,40px)">${inner}</section>`;
+    const html = [wrap(`<p style="opacity:.7;margin:0 0 8px">${H([x.category, x.year].filter(Boolean).join(" · "))}</p><h1 style="margin:0 0 18px;line-height:1.05">${H(x.title || "")}</h1>${para(x.description, true)}`)];
+    if (x.image && !(x.blocks || []).some((b) => b.image === x.image)) html.push(wrap(fig(x.image, "")));
+    for (const b of x.blocks || []) {
+      if (b.type === "text" && String(b.text || "").trim() === String(x.description || "").trim()) continue;
+      if (b.type === "text") html.push(wrap(para(b.text, b.style === "lead")));
+      else if (b.type === "image") html.push(wrap(fig(b.image, b.caption, b.width === "full" ? "" : "max-width:820px;margin:0 auto")));
+      else if (b.type === "grid") html.push(wrap(`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">${(b.images || []).map((im) => fig(typeof im === "string" ? im : im.image, typeof im === "string" ? "" : im.caption)).join("")}</div>`));
+      else if (b.type === "split") { const a = fig(b.image, b.caption), t = `<div>${para(b.text)}</div>`; html.push(wrap(`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px;align-items:center">${b.side === "right" ? t + a : a + t}</div>`)); }
+    }
+    if (x.behance) html.push(wrap(`<p><a href="${H(x.behance)}" target="_blank" rel="noopener">See it on Behance</a></p>`));
+    const basePage = pagesOf(cid).find((s) => s.raw && /(^|\/)index\.html?$/.test(s.path || "")) || pagesOf(cid).find((s) => s.raw), foot = basePage ? basePage.blocks.find((b) => /^<footer/i.test(b.html || "")) : null;
+    const id = uid("s"), pg = { id, name: x.title || x.id, path: "work/" + x.id, portfolio: x.id, clientId: cid, blocks: [], styles: {}, base: basePage ? basePage.base : location.origin + "/", ...(basePage ? { raw: { ...basePage.raw, tail: ((basePage.raw.tail || "").match(/<script[^>]*src=["'][^"']*shared\.js["'][^>]*><\/script>/i) || [""])[0] } } : {}), updated: new Date().toISOString() };
+    if (headerOf(cid)) pg.blocks.push({ id: uid("b"), name: "Header (shared)", shared: "header", html: "", root: "" });
+    html.forEach((h, i) => { const b = mkBlock(h, i ? "Section " + i : "Intro"); if (b) pg.blocks.push(b); });
+    if (foot) { const b = mkBlock(foot.html.replace(/ data-e="[^"]*"/g, ""), "Footer"); if (b) pg.blocks.push(b); }
+    sites[id] = pg; savePage(pg).catch(() => {}); open(id); paintSitePanel();
+  }
 
   function makeHeader(cid) { // take the header from the open page, or start a blank one
     const hid = uid("s"), from = site && !site.role && norm(site.clientId) === norm(cid) ? site.blocks.findIndex((b) => /^<header|role="banner"/i.test(b.html)) : -1;
@@ -732,13 +885,17 @@ window.__wb = { get sites() { return sites; }, get site() { return site; }, impo
     const cid = curCid(); let conn; try { conn = await api("site/conn?cid=" + encodeURIComponent(norm(cid))); } catch (x) { cbAlert(x.message); return; }
     if (!conn.repo) { cbAlert("Connect this website’s GitHub repository on the client’s page first (Website card)."); return; }
     const files = [], dir = conn.dir ? conn.dir + "/" : "";
-    for (const p of pagesOf(cid)) { if (!p.source || p.source.type !== "github") { if (!p.path) continue; }
+    const port = [];
+    for (const p of pagesOf(cid)) { if (p.portfolio) { const html = exportHtml(p), hsh = fnv(html); if (hsh !== p.pubHash) port.push({ page: p, html, hsh }); continue; }
+      if (!p.source || p.source.type !== "github") { if (!p.path) continue; }
       const html = exportHtml(p), hsh = fnv(html); if (hsh !== p.pubHash) files.push({ path: p.source && p.source.path || dir + pathOf(p), html, page: p, hsh }); }
     const tpl = productTplOf(cid);
     if (tpl) for (const [pid, d] of Object.entries(products)) { if (norm(d.clientId) !== norm(cid) || d.status === "archived" || d.pageTemplate === false) continue;
       const html = fillProduct(exportHtml(tpl), d, cid), hsh = fnv(html); if (hsh !== (d.pagePubHash || "")) files.push({ path: dir + "products/" + slug(d.name) + ".html", html, product: pid, hsh }); }
-    if (!files.length) { cbAlert("Nothing has changed since the last publish."); return; }
-    if (!(await cbConfirm(`Publish ${files.length} page${files.length > 1 ? "s" : ""} to ${conn.repo} (${conn.branch})?\n\n${files.map((f) => "• " + f.path).join("\n")}\n\nIf the website publishes from this branch, the changes go live.`, { ok: "Publish" }))) return;
+    if (!files.length && !port.length) { cbAlert("Nothing has changed since the last publish."); return; }
+    if (!(await cbConfirm(`Publish ${files.length + port.length} page${files.length + port.length > 1 ? "s" : ""}?\n\n${files.map((f) => "• " + f.path + " (GitHub)").concat(port.map((f) => "• /work/" + f.page.portfolio + " (portfolio)")).join("\n")}\n\nThe changes go live.`, { ok: "Publish" }))) return;
+    for (const f of port) { try { const r = await fetch(API + "portfolio/publish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ projectId: f.page.portfolio, title: f.page.name, siteId: f.page.id, html: f.html }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t publish"); f.page.pubHash = f.hsh; await savePage(f.page).catch(() => {}); } catch (x) { cbAlert("/work/" + f.page.portfolio + ": " + x.message); return; } }
+    if (!files.length) { $("#st").textContent = "Published"; cbAlert(`Published ${port.length} portfolio page${port.length > 1 ? "s" : ""}.`); return; }
     $("#st").textContent = "Publishing…";
     try { const r = await post({ cid: norm(cid), op: "putmany", files: files.map((f) => ({ path: f.path, html: f.html })) });
       for (const f of files) { if (f.page) { f.page.pubHash = f.hsh; f.page.source = { ...(f.page.source || { type: "github" }), type: "github", path: f.path, repo: conn.repo }; await savePage(f.page).catch(() => {}); }
