@@ -45,6 +45,8 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     if (window.__cbfb) return; window.__cbfb = 1;
     let me; try { me = await (await fetch(API + 'me')).json(); } catch (e) { return; }
     if (!me || me.designer || !me.clientId) return;
+    { const c = new URLSearchParams(location.search).get('client'); A.insights = document.createElement('a'); A.insights.href = './?view=insights' + (c ? '&client=' + encodeURIComponent(c) + '#' + encodeURIComponent(c) : ''); }
+    if (here === 'index' && new URLSearchParams(location.search).get('view') === 'insights') A.index && (A.index.dataset.notcur = '1');
     const s = document.createElement('style'); s.textContent = css; document.head.append(s);
     const b = document.createElement('button'); b.className = 'cbfb-b'; b.type = 'button';
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v3M12 13.5v.01"/></svg>' + esc(L.btn);
@@ -122,13 +124,13 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     const s = document.createElement('style'); s.textContent = css; document.head.append(s);
     const dd = (label, keys, right) => { const d = document.createElement('details'); d.className = 'cbn-dd' + (right ? ' r' : '') + (keys.includes(here) ? ' cur' : '');
       d.innerHTML = `<summary${right ? ' aria-label="More"' : ''}><span class="cbn-sl">${label}${CHEV}</span></summary><div class="cbn-m" role="menu"></div>`; const m = d.querySelector('.cbn-m');
-      keys.forEach(k => { const a = A[k]; if (!a) return; if (k === here) a.setAttribute('aria-current', 'page'); a.setAttribute('role', 'menuitem'); m.append(a); }); return d; };
-    const N = { files: 'Send files', settings: 'Settings', index: 'Content calendar', make: 'Create a post or video', video: 'Create a post or video', products: 'Products & services', events: 'Events', documents: 'Documents', logout: 'Sign out' };
+      keys.forEach(k => { const a = A[k]; if (!a) return; if ((k === here && !a.dataset.notcur) || (k === 'insights' && A.index && A.index.dataset.notcur)) a.setAttribute('aria-current', 'page'); a.setAttribute('role', 'menuitem'); m.append(a); }); return d; };
+    const N = { insights: 'Insights', files: 'Send files', settings: 'Settings', index: 'Content calendar', make: 'Create a post or video', video: 'Create a post or video', products: 'Products & services', events: 'Events', documents: 'Documents', logout: 'Sign out' };
     for (const k in N) if (A[k]) A[k].textContent = N[k];
     A.home.innerHTML = '<span class="l">Dashboard</span><span class="s">Home</span>'; if (A.brand) A.brand.innerHTML = '<span class="l">Brand guide</span><span class="s">Brand</span>';
     nav.innerHTML = ''; nav.classList.add('cbn');
     nav.append(A.home); if (here === 'home') A.home.setAttribute('aria-current', 'page');
-    if (here === 'video') A.make && A.make.setAttribute('aria-current', 'page'); delete A.video; nav.append(dd('Posts', ['index', 'make', 'files'].concat(here === 'video' ? ['video'] : [])));
+    if (here === 'video') A.make && A.make.setAttribute('aria-current', 'page'); delete A.video; nav.append(dd('Posts', ['index', 'make', 'files', 'insights'].concat(here === 'video' ? ['video'] : [])));
     if (A.brand) { nav.append(A.brand); if (here === 'brand') A.brand.setAttribute('aria-current', 'page'); }
     nav.append(dd('Business', ['products', 'events', 'documents']));
     nav.append(A.messages); if (here === 'messages') A.messages.setAttribute('aria-current', 'page');
