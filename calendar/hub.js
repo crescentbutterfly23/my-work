@@ -87,6 +87,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
       document.body.prepend(bar);
     } else if (me.designer && me.owner && cid) {
       bar.style.background = '#14100f';
+      const back = document.createElement('a'); back.href = '/desk/clients.html#' + encodeURIComponent(cid); back.textContent = '‹ Studio'; back.style.cssText = 'color:#fff;font-weight:600;margin-right:auto;text-decoration:none'; bar.append(back);
       bar.append('You’re previewing as the designer.');
       const b = btn('Test as this client'); b.style.color = '#14100f'; b.onclick = async () => { const r = await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: cid }) }); if (r.ok) location.href = location.pathname + location.hash; }; bar.append(b);
       document.body.prepend(bar);
