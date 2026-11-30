@@ -51,6 +51,15 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 .prog{position:fixed;inset:0;z-index:200;background:rgba(20,16,15,.75);display:grid;place-items:center}.prog>div{background:var(--paper);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:22px;width:min(420px,92vw);display:grid;gap:12px}
 .prog .b{height:14px;border:2px solid var(--ink);background:#fff}.prog .b i{display:block;height:100%;background:var(--crimson);width:0}
 @media(max-width:1000px){.app{grid-template-columns:minmax(0,1fr) 280px;grid-template-rows:auto auto minmax(0,1fr) auto}.side{grid-column:1/-1;border-right:0;border-bottom:2px solid var(--ink);grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;align-items:center}.side .plist{grid-auto-flow:column}}
+.clip .hd,.bar2 .hd{display:flex;align-items:center;justify-content:center;gap:2px}.clip .hd::before,.clip .hd::after,.bar2 .hd::before,.bar2 .hd::after{content:"";width:1.5px;height:55%;max-height:22px;background:#fff;border-radius:1px}
+.clip[aria-current=true] .hd{display:flex}.bar2 .hd{width:12px}
+.props{overflow-x:hidden}.props>*{min-width:0;max-width:100%}
+.props .kv{flex-wrap:wrap;row-gap:6px}.props .kv>span:first-child{flex:1 1 auto}.props .kv>*:last-child{max-width:100%;min-width:0}
+.props .kv input[type=range]{width:150px;max-width:100%}.props .kv input[type=number],.props .kv select{width:130px}
+.props .seg{flex-wrap:wrap;max-width:100%}.props .seg button{padding:6px 7px;font-size:10.5px}
+select{-webkit-appearance:none;appearance:none;border-radius:0;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2314100f' stroke-width='2'/%3E%3C/svg%3E") right 9px center/12px 8px no-repeat;padding-right:28px}
+.anims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.anims button{font:700 10.5px "Space Mono",monospace;text-transform:uppercase;padding:7px 4px;border:2px solid var(--ink);background:#fff;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.anims button[aria-pressed=true]{background:var(--ink);color:#fff}
+.props .tools .btn{flex:1 1 auto}
 </style>
 </head>
 <body>
@@ -301,14 +310,14 @@ function paintProps() {
       <label class="kv"><span>Shadow</span><input type="checkbox" data-l="shadow"${L.shadow ? " checked" : ""} style="width:auto"></label>`
     : L.type === "shape" ? `<div class="kv"><span>Shape</span><div class="seg"><button type="button" data-sh="rect" aria-pressed="${L.shape !== "ellipse"}">Box</button><button type="button" data-sh="ellipse" aria-pressed="${L.shape === "ellipse"}">Oval</button></div></div>
       <div class="kv"><span>Width</span><input type="range" min="0.05" max="1.2" step="0.01" data-l="w" value="${L.w}"></div><div class="kv"><span>Height</span><input type="range" min="0.02" max="2" step="0.01" data-l="h" value="${L.h}"></div>
-      ${L.shape !== "ellipse" ? `<div class="kv"><span>Corners</span><input type="range" min="0" max="1" step="0.01" data-l="r" value="${L.r || 0}"></div><button type="button" class="btn" id="rmbg">Remove background</button>` : ""}
+      ${L.shape !== "ellipse" ? `<div class="kv"><span>Corners</span><input type="range" min="0" max="1" step="0.01" data-l="r" value="${L.r || 0}"></div>` : ""}
       <div class="kv"><span>Fill</span><div class="seg"><button type="button" data-cm="solid" aria-pressed="${!L.grad}">Solid</button><button type="button" data-cm="grad" aria-pressed="${!!L.grad}">Gradient</button></div></div>${L.grad ? '<div id="gu"></div>' : swatches("fill")}`
-    : L.type === "image" ? `<div class="kv"><span>Size</span><input type="range" min="0.08" max="1.2" step="0.01" data-l="w" value="${L.w}"></div><div class="kv"><span>Corners</span><input type="range" min="0" max="1" step="0.01" data-l="r" value="${L.r || 0}"></div>`
+    : L.type === "image" ? `<div class="kv"><span>Size</span><input type="range" min="0.08" max="1.2" step="0.01" data-l="w" value="${L.w}"></div><div class="kv"><span>Corners</span><input type="range" min="0" max="1" step="0.01" data-l="r" value="${L.r || 0}"></div><button type="button" class="btn" id="rmbg">Remove background</button>`
     : `<div class="kv"><span>Size</span><input type="range" min="0.08" max="1" step="0.01" data-l="w" value="${L.w}"></div>`}
     <div class="kv"><span>Opacity</span><input type="range" min="0.05" max="1" step="0.05" data-l="opacity" value="${L.opacity ?? 1}"></div>
-    <span class="lbl">Comes in</span><div class="sw" style="gap:4px">${A.map(([v, n]) => `<button type="button" class="btn" data-an="${v}" style="width:auto;height:auto;${(L.anim || "fade") === v ? "background:var(--ink);color:#fff" : ""}">${n}</button>`).join("")}</div>
+    <span class="lbl">Comes in</span><div class="anims">${A.map(([v, n]) => `<button type="button" data-an="${v}" aria-pressed="${(L.anim || "fade") === v}">${n}</button>`).join("")}</div>
     <div class="kv"><span>While on</span><select data-loop>${[["none", "Still"], ["float", "Float"], ["pulse", "Pulse"], ["grow", "Slow grow"], ["wiggle", "Wiggle"]].map(([v, n]) => `<option value="${v}"${(L.loop || "none") === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>
-    <div class="kv"><span>Goes out</span><div class="seg">${[["fade", "Fade"], ["slide", "Slide"], ["zoom", "Zoom"], ["drop", "Drop"], ["none", "Cut"]].map(([v, n]) => `<button type="button" data-out="${v}" aria-pressed="${(L.outAnim || "fade") === v}">${n}</button>`).join("")}</div></div>
+    <span class="lbl">Goes out</span><div class="anims">${[["fade", "Fade"], ["slide", "Slide"], ["zoom", "Zoom"], ["drop", "Drop"], ["none", "Cut"]].map(([v, n]) => `<button type="button" data-out="${v}" aria-pressed="${(L.outAnim || "fade") === v}">${n}</button>`).join("")}</div>
     <div class="kv"><span>Shows from</span><input type="number" step="0.1" min="0" data-l="start" value="${L.start.toFixed(1)}"></div><div class="kv"><span>Until</span><input type="number" step="0.1" data-l="end" value="${L.end.toFixed(1)}"></div>
     <div class="tools"><button class="btn" id="ly-u">Forward</button><button class="btn" id="ly-d">Back</button><button class="btn" id="ly-pv">Preview</button></div>`;
   const rb = $("#rmbg"); if (rb) rb.onclick = async () => { const out = await cbRemoveBg(L.url, L.name); if (!out) return; $("#msg").textContent = "Uploading…";
