@@ -194,7 +194,7 @@ async function render(){
     <section class="card s12"><h2>Recently posted</h2><div class="list">${posted.slice(0,5).map(p=>item(p,'<span class="pill ok">Posted</span>')).join('')||'<p class="empty">Your posted work will show up here.</p>'}</div></section>
   </div>`;
   wireSend();
-  const disc=$('#disc');if(disc)disc.onclick=async()=>{if(!confirm('Disconnect Instagram & Facebook? Scheduled posts won’t go out automatically until you connect again.'))return;await api('api/connections/'+encodeURIComponent(cid)+'/meta',{method:'DELETE'});toast('Disconnected.');render()};
+  const disc=$('#disc');if(disc)disc.onclick=async()=>{if(!(await cbConfirm('Disconnect Instagram & Facebook? Scheduled posts won’t go out automatically until you connect again.')))return;await api('api/connections/'+encodeURIComponent(cid)+'/meta',{method:'DELETE'});toast('Disconnected.');render()};
   const pg=$('#pg');if(pg)pg.onchange=async e=>{await api('api/connections/'+encodeURIComponent(cid)+'/meta',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({pageId:e.target.value})});toast('Saved.');render()};
   if(m.connected&&m.ig)api('api/stats/'+encodeURIComponent(cid)).then(r=>{const s=r.stats;if(!s){$('#insb').innerHTML='<p class="empty">No Instagram data yet.</p>';return}
     if(s.account&&s.account.followers_count!=null)$('#fol').textContent=Number(s.account.followers_count).toLocaleString();

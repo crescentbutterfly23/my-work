@@ -58,9 +58,9 @@ const st = document.createElement('style'); st.textContent = cbThreadCSS; docume
       + `<button type="button" data-newtp>+ New request</button>` + (chats.length ? `<button role="tab" aria-selected="${!!cur.web}" data-web>Website chats <span id="wcn">${unreadWeb || ''}</span></button>` : '');
     document.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => show({ tp: b.dataset.tp }));
     const w = document.querySelector('[data-web]'); if (w) w.onclick = () => show({ web: true });
-    document.querySelector('[data-newtp]').onclick = async () => { const n = (prompt('What do you need help with? e.g. New menu, Website changes') || '').trim(); if (!n) return;
+    document.querySelector('[data-newtp]').onclick = async () => { const n = ((await cbAsk('What do you need help with? e.g. New menu, Website changes')) || '').trim(); if (!n) return;
       const tp = n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 't' + Date.now().toString(36);
-      if (!tps.some(t => t.tp === tp)) { const r = await fetch('api/docs/mtopics/' + cid + '-' + tp, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: cid, name: n, by: me.designer ? 'designer' : 'client', at: new Date().toISOString() }) }); if (!r.ok) { alert('Couldn’t start the topic'); return; } tps.push({ tp, name: n, at: new Date().toISOString(), status: 'open' }); }
+      if (!tps.some(t => t.tp === tp)) { const r = await fetch('api/docs/mtopics/' + cid + '-' + tp, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: cid, name: n, by: me.designer ? 'designer' : 'client', at: new Date().toISOString() }) }); if (!r.ok) { (await cbAlert('Couldn’t start the topic')); return; } tps.push({ tp, name: n, at: new Date().toISOString(), status: 'open' }); }
       show({ tp }); }; };
   const show = (k) => { cur = k; if (th) { th.stop(); th = null; } document.getElementById('t').hidden = !!k.web; document.getElementById('wc').hidden = !k.web;
     if (k.web) { if (!wcOn) { wcOn = true; cbSiteChats({ el: document.getElementById('wc'), api: 'api/', clientId: cid, side: me.designer ? 'designer' : 'client' }); } }

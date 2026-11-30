@@ -33,7 +33,7 @@
       const L = el.querySelector(".sc-l"); L.scrollTop = L.scrollHeight;
       el.querySelector("[data-back]").onclick = () => { open = null; list(); };
       el.querySelector("[data-close]").onclick = async () => { await save(id, c, "", !c.closed); await get(); thread(id); };
-      const f = el.querySelector("form"); f.onsubmit = async (e) => { e.preventDefault(); const b = f.querySelector("button"); b.disabled = true; try { await save(id, c, f.t.value.trim(), false); await get(); thread(id); } catch (x) { b.disabled = false; alert(x.message); } };
+      const f = el.querySelector("form"); f.onsubmit = async (e) => { e.preventDefault(); const b = f.querySelector("button"); b.disabled = true; try { await save(id, c, f.t.value.trim(), false); await get(); thread(id); } catch (x) { b.disabled = false; (await cbAlert(x.message)); } };
       if (c.unread) save(id, c, "", c.closed).catch(() => {});
     }
     get().then(list).catch(() => { el.innerHTML = '<p class="sc-e">Couldn’t load website chats.</p>'; });

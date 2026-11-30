@@ -736,7 +736,7 @@ function directBox(p){
  <button class="rose" data-direct="${esc(p.id)}">Post now to ${ks.map(k=>PL[k].n).join(' & ')}</button> <a class="note" href="home.html?client=${encodeURIComponent(p.clientId)}#accounts">Accounts</a><p class="note" id="dres" role="status"></p></div>`;
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-direct]');if(!b)return;
- const p=allPosts.find(x=>x.id===b.dataset.direct)||posts.find(x=>x.id===b.dataset.direct)||{};if(!confirm('Post this now? It goes live right away.'))return;
+ const p=allPosts.find(x=>x.id===b.dataset.direct)||posts.find(x=>x.id===b.dataset.direct)||{};if(!(await cbConfirm('Post this now? It goes live right away.')))return;
  b.disabled=true;$('#dres').textContent='Posting…';
  try{const r=await fetch('api/publish',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:b.dataset.direct,platforms:(p.platforms||[]).filter(k=>k==='instagram'||k==='facebook')})}).then(r=>r.json());
   $('#dres').textContent=Object.entries(r.results||{}).map(([k,v])=>`${PL[k].n}: ${v.ok?'posted ✓':v.error}`).join(' · ')||r.error||'Done';}

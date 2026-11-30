@@ -7,6 +7,15 @@
     send: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-2-6z"/><path d="M12 14l8-10"/></svg>',
     file: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>'
   };
+  const RX = {
+    heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="#e2405a"/></svg>',
+    like: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.6 10H19a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7"/></svg>',
+    dislike: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" style="transform:rotate(180deg)"><path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.6 10H19a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7"/></svg>',
+    haha: '<b aria-hidden="true" style="font:800 11px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em">HA<br>HA</b>',
+    wow: '<b aria-hidden="true" style="font:900 17px/1 Inter,system-ui,sans-serif">!!</b>',
+    question: '<b aria-hidden="true" style="font:900 18px/1 Inter,system-ui,sans-serif">?</b>'
+  };
+  const RXN = { heart: 'Love', like: 'Like', dislike: 'Dislike', haha: 'Ha ha', wow: 'Wow', question: 'Question' };
   const day = d => new Date(d).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   const time = d => new Date(d).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   const linkify = t => esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>');
@@ -14,32 +23,101 @@
 
   /* opts: { el, api (base url of the calendar api, e.g. '../calendar/api/'), clientId, side: 'designer'|'client', names: {designer, client}, onRead } */
   window.cbThread = function (opts) {
-    const { el, api, clientId, side } = opts, topic = opts.topic || ''; let msgs = [], since = 0, timer = null, files = [];
+    const { el, api, clientId, side } = opts, topic = opts.topic || ''; let msgs = [], since = 0, timer = null, files = [], reacts = {}, replyTo = null;
     const call = async (p, o) => { const r = await fetch(api + p, o); if (!r.ok) { let m = ''; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || 'Error ' + r.status); } return r.json(); };
     el.innerHTML = `<div class="mt-list" role="log" aria-live="polite" aria-label="Messages"></div>
-      <form class="mt-box"><div class="mt-files"></div><div class="mt-row">
+      <form class="mt-box">${side === 'designer' ? '<div class="mt-mode" role="group" aria-label="Send as"><button type="button" data-mode="msg" aria-pressed="true">Message</button><button type="button" data-mode="note" aria-pressed="false">Internal note</button></div><span class="mt-nk" hidden role="group" aria-label="Kind of note"><button type="button" data-nk="note" aria-pressed="true">Note</button><button type="button" data-nk="status" aria-pressed="false">Status update</button><button type="button" data-nk="decision" aria-pressed="false">Decision</button></span>' : ''}<div class="mt-reply" hidden></div><div class="mt-files"></div><div class="mt-row">
         <label class="mt-attach" title="Attach a file">${ICON.clip}<span class="mt-sr">Attach a file</span><input type="file" multiple hidden></label>
         <textarea rows="1" maxlength="4000" placeholder="Write a message" aria-label="Message"></textarea>
         <button class="mt-send" type="submit" aria-label="Send">${ICON.send}</button></div>
         <p class="mt-st" role="status"></p></form>`;
-    const list = el.querySelector('.mt-list'), form = el.querySelector('form'), ta = form.querySelector('textarea'), fileIn = form.querySelector('input[type=file]'), st = form.querySelector('.mt-st'), fl = form.querySelector('.mt-files');
+    const rbar = el.querySelector('.mt-reply'), list = el.querySelector('.mt-list'), form = el.querySelector('form'), ta = form.querySelector('textarea'), fileIn = form.querySelector('input[type=file]'), st = form.querySelector('.mt-st'), fl = form.querySelector('.mt-files');
     const paint = () => {
       const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
       let last = '';
       list.innerHTML = msgs.length ? msgs.map(m => {
         const d = day(m.at), head = d !== last ? `<div class="mt-day">${esc(d)}</div>` : ''; last = d;
         const mine = (side === 'designer') === (m.from === 'designer');
-        return head + `<div class="mt-msg${mine ? ' me' : ''}"><div class="mt-b">${m.text ? `<p>${linkify(m.text)}</p>` : ''}${m.form === 'contract' || m.form === 'company' ? `<a class="mt-form" href="/calendar/documents.html${opts.side === 'designer' ? '?client=' + encodeURIComponent(opts.clientId) : ''}#${m.form === 'contract' ? 'ag' : 'co'}">${m.form === 'contract' ? (opts.side === 'designer' ? 'Open their documents' : 'Review and sign') : (opts.side === 'designer' ? 'Open their documents' : 'Add your business details')}</a>` : ''}${m.form === 'products' || m.form === 'events' ? `<a class="mt-form" href="/calendar/${m.form}.html${opts.side === 'designer' ? '?client=' + encodeURIComponent(opts.clientId) : ''}">${m.form === 'events' ? (opts.side === 'designer' ? 'Open their events' : 'Add your events') : (opts.side === 'designer' ? 'Open their products list' : 'Add your products &amp; services')}</a>` : ''}${(m.files || []).map(f => /^image\//.test(f.type) ? `<a href="${esc(asset(opts.assetBase || '', f.url))}" target="_blank" rel="noopener"><img src="${esc(asset(opts.assetBase || '', f.url))}" alt="${esc(f.name)}" loading="lazy"></a>` : `<a class="mt-f" href="${esc(asset(opts.assetBase || '', f.url))}" download="${esc(f.name)}">${ICON.file}${esc(f.name)}</a>`).join('')}</div>
-          <span class="mt-meta">${esc(m.from === 'designer' ? (side === 'designer' ? (!m.by || !opts.author || m.by === opts.author.email ? 'You' : (m.byName || m.by)) : (m.byName ? m.byName.split(' ')[0] : opts.names.designer)) : (mine ? 'You' : opts.names.client))} · ${esc(time(m.at))}${m.channel === 'whatsapp' ? ' · WhatsApp' : ''}</span></div>`;
+        if (m.note) return head + `<div class="mt-msg mt-note" data-id="${esc(m.id)}"><div class="mt-b"><span class="mt-nl">${esc(({ status: 'Status update', decision: 'Decision' })[m.kind] || 'Internal note')} · only the team sees this</span>${m.text ? `<p>${linkify(m.text)}</p>` : ''}${(m.files || []).map(f => `<a class="mt-f" href="${esc(asset(opts.assetBase || '', f.url))}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('')}</div><span class="mt-meta">${esc(m.by && opts.author && m.by !== opts.author.email ? (m.byName || m.by) : 'You')} · ${esc(time(m.at))}</span></div>`;
+        const q = m.reply ? msgs.find(x => x.id === m.reply) : null, rs = Object.values(reacts[m.id] || {}).filter(r => r.kind);
+        return head + `<div class="mt-msg${mine ? ' me' : ''}" data-id="${esc(m.id)}"><div class="mt-b" tabindex="0" aria-haspopup="menu" aria-label="Message. Press and hold, or press Enter, to react or reply">${m.reply ? `<button type="button" class="mt-q" data-go="${esc(m.reply)}"><b>${esc(q ? whoName(q) : 'Message')}</b>${esc(q ? (q.text || (q.files || []).map(f => f.name).join(', ')).slice(0, 120) : 'Earlier message')}</button>` : ''}${m.text ? `<p>${linkify(m.text)}</p>` : ''}${m.form === 'invoice' ? `<a class="mt-form" href="/calendar/documents.html?${opts.side === 'designer' ? 'client=' + encodeURIComponent(opts.clientId) + '&' : ''}invoice=${encodeURIComponent(m.invoice || '')}#iv">${opts.side === 'designer' ? 'Open invoice' : 'View and pay'}</a>` : ''}${m.form === 'contract' || m.form === 'company' ? `<a class="mt-form" href="/calendar/documents.html${opts.side === 'designer' ? '?client=' + encodeURIComponent(opts.clientId) : ''}#${m.form === 'contract' ? 'ag' : 'co'}">${m.form === 'contract' ? (opts.side === 'designer' ? 'Open their documents' : 'Review and sign') : (opts.side === 'designer' ? 'Open their documents' : 'Add your business details')}</a>` : ''}${m.form === 'products' || m.form === 'events' ? `<a class="mt-form" href="/calendar/${m.form}.html${opts.side === 'designer' ? '?client=' + encodeURIComponent(opts.clientId) : ''}">${m.form === 'events' ? (opts.side === 'designer' ? 'Open their events' : 'Add your events') : (opts.side === 'designer' ? 'Open their products list' : 'Add your products &amp; services')}</a>` : ''}${(m.files || []).map(f => /^image\//.test(f.type) ? `<a href="${esc(asset(opts.assetBase || '', f.url))}" target="_blank" rel="noopener"><img src="${esc(asset(opts.assetBase || '', f.url))}" alt="${esc(f.name)}" loading="lazy"></a>` : `<a class="mt-f" href="${esc(asset(opts.assetBase || '', f.url))}" download="${esc(f.name)}">${ICON.file}${esc(f.name)}</a>`).join('')}</div>
+          ${rs.length ? `<span class="mt-rx">${Object.entries(rs.reduce((a, r) => (a[r.kind] = (a[r.kind] || 0) + 1, a), {})).map(([k, n]) => `<span class="mt-rxc" title="${esc(RXN[k])}">${RX[k]}${n > 1 ? `<i>${n}</i>` : ''}</span>`).join('')}</span>` : ''}<span class="mt-meta">${esc(m.from === 'designer' ? (side === 'designer' ? (!m.by || !opts.author || m.by === opts.author.email ? 'You' : (m.byName || m.by)) : (m.byName ? m.byName.split(' ')[0] : opts.names.designer)) : (mine ? 'You' : opts.names.client))} · ${esc(time(m.at))}${m.channel === 'whatsapp' ? ' · WhatsApp' : ''}</span></div>`;
       }).join('') : `<p class="mt-empty">${esc(opts.empty || 'No messages yet. Say hello.')}</p>`;
       if (atBottom || !paint.once) list.scrollTop = list.scrollHeight; paint.once = true;
     };
+    const whoName = (m) => m.from === 'designer' ? (side === 'designer' ? (!m.by || !opts.author || m.by === opts.author.email ? 'You' : (m.byName || m.by)) : (m.byName ? m.byName.split(' ')[0] : opts.names.designer)) : (side === 'client' ? 'You' : opts.names.client);
+    const meKey = side === 'client' ? 'client' : 'd_' + String((opts.author && opts.author.email) || 'designer').replace(/[^\w]/g, '_');
+    const react = async (mid, kind) => { const cur = (reacts[mid] || {})[meKey], k = cur && cur.kind === kind ? '' : kind;
+      reacts[mid] = { ...(reacts[mid] || {}), [meKey]: { kind: k, who: meKey } }; paint();
+      try { await call('docs/mreact/' + mid + '--' + meKey, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId, msg: mid, who: meKey, name: (opts.author && opts.author.name) || '', kind: k, at: new Date().toISOString() }) }); } catch (e) { st.textContent = e.message; } };
+    const setReply = (mid) => { replyTo = mid; const m = msgs.find(x => x.id === mid); if (!m) { rbar.hidden = true; return; }
+      rbar.hidden = false; rbar.innerHTML = `<span><b>Replying to ${esc(whoName(m))}</b>${esc((m.text || (m.files || []).map(f => f.name).join(', ')).slice(0, 100))}</span><button type="button" aria-label="Cancel reply">×</button>`;
+      rbar.querySelector('button').onclick = () => { replyTo = null; rbar.hidden = true; }; ta.focus(); };
+    let menu = null;
+    const closeMenu = () => { if (menu) { menu.remove(); menu = null; } };
+    const openMenu = (bub) => { closeMenu(); const mid = bub.closest('.mt-msg').dataset.id, mine = ((reacts[mid] || {})[meKey] || {}).kind, m = msgs.find(x => x.id === mid);
+      menu = document.createElement('div'); menu.className = 'mt-menu'; menu.setAttribute('role', 'menu');
+      menu.innerHTML = `<div class="mt-rxbar">${Object.keys(RX).map(k => `<button type="button" role="menuitem" data-rx="${k}" aria-pressed="${mine === k}" aria-label="${RXN[k]}">${RX[k]}</button>`).join('')}</div><div class="mt-acts"><button type="button" role="menuitem" data-a="reply">Reply</button>${m && m.text ? '<button type="button" role="menuitem" data-a="copy">Copy</button>' : ''}</div>`;
+      document.body.append(menu);
+      const r = bub.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
+      menu.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; menu.style.top = (r.top - h - 8 > 8 ? r.top - h - 8 : Math.min(innerHeight - h - 8, r.bottom + 8)) + 'px';
+      menu.querySelectorAll('[data-rx]').forEach(b => b.onclick = () => { react(mid, b.dataset.rx); closeMenu(); });
+      menu.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { if (b.dataset.a === 'reply') setReply(mid); else if (navigator.clipboard) navigator.clipboard.writeText(m.text).catch(() => {}); closeMenu(); });
+      (menu.querySelector('[aria-pressed=true]') || menu.querySelector('button')).focus();
+      menu.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); bub.focus(); } });
+    };
+    let noteMode = false, noteKind = 'note'; const NK = { note: 'Internal note', status: 'Status update', decision: 'Decision' };
+    form.querySelectorAll('[data-nk]').forEach(b => b.onclick = () => { noteKind = b.dataset.nk; form.querySelectorAll('[data-nk]').forEach(x => x.setAttribute('aria-pressed', x === b)); ta.placeholder = noteKind === 'status' ? 'Where the project stands — only your team sees this' : noteKind === 'decision' ? 'What was decided — only your team sees this' : 'Internal note — only your team sees this'; ta.focus(); });
+    form.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { noteMode = b.dataset.mode === 'note'; form.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b)); form.classList.toggle('mt-noting', noteMode); const nkx = form.querySelector('.mt-nk'); if (nkx) nkx.hidden = !noteMode; ta.placeholder = noteMode ? 'Internal note — only your team sees this' : 'Write a message'; ta.focus(); });
+    // designer: the paperclip also sends forms, the agreement and invoices
+    const sendForm = async (extra, text) => { const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), m = { clientId, from: 'designer', text, at: new Date().toISOString(), channel: 'web', ...extra };
+      if (topic) m.topic = topic; if (opts.author) { m.by = opts.author.email; if (opts.author.name) m.byName = opts.author.name; }
+      await call('docs/msgs/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(m) }); msgs.push({ id, ...m }); paint(); list.scrollTop = list.scrollHeight; };
+    const money = (n, c) => { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: c || 'USD' }).format(n || 0); } catch (e) { return String(n); } };
+    const attachMenu = async (anchor) => { closeMenu(); let docs = []; try { docs = (await call('docs?since=0')).docs || []; } catch (e) {}
+      const k = (docs.find(x => x.path === 'contracts/' + clientId) || {}).data, invs = docs.filter(x => x.path.startsWith('invoices/') && x.data && x.data.clientId === clientId && x.data.status !== 'draft' && x.data.status !== 'void').map(x => ({ id: x.path.slice(9), ...x.data })).sort((a, b) => String(b.issued).localeCompare(String(a.issued))).slice(0, 5);
+      const drafts = docs.filter(x => x.path.startsWith('invoices/') && x.data && x.data.clientId === clientId && x.data.status === 'draft').length;
+      const tot = v => (v.items || []).reduce((a, i) => a + (+i.qty || 0) * (+i.price || 0), 0) * (1 + (+v.tax || 0) / 100);
+      menu = document.createElement('div'); menu.className = 'mt-menu mt-att'; menu.setAttribute('role', 'menu');
+      menu.innerHTML = `<div class="mt-list2"><button data-x="file" role="menuitem">${ICON.clip}<span><b>Photo or file</b></span></button>
+        <p>Ask them to fill in</p><button data-x="products" role="menuitem"><span><b>Products &amp; services</b></span></button><button data-x="events" role="menuitem"><span><b>Events</b></span></button><button data-x="company" role="menuitem"><span><b>Business phone, email &amp; address</b></span></button>
+        <p>Documents</p><button data-x="contract" role="menuitem"><span><b>Service agreement</b><small>${k && k.status === 'signed' ? 'Signed — send them the link' : k && k.status === 'sent' ? 'Waiting for their signature — send a reminder' : 'Not prepared yet — opens their client page'}</small></span></button>
+        ${invs.map(v => `<button data-inv="${esc(v.id)}" role="menuitem"><span><b>Invoice ${esc(v.number)}</b><small>${money(tot(v), v.currency)} · ${v.status === 'paid' ? 'Paid' : 'Due ' + esc(v.due || '')}</small></span></button>`).join('')}
+        <button data-x="newinv" role="menuitem"><span><b>${drafts ? 'Invoices (' + drafts + ' draft' + (drafts > 1 ? 's' : '') + ')' : 'New invoice'}</b><small>Opens the invoice maker for this client</small></span></button></div>`;
+      document.body.append(menu); const r = anchor.getBoundingClientRect(), h = menu.offsetHeight;
+      menu.style.left = Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, r.left)) + 'px'; menu.style.top = Math.max(8, r.top - h - 8) + 'px'; menu.querySelector('button').focus();
+      menu.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); anchor.focus(); } });
+      const TX = { products: 'Para crear tus materiales necesito tu lista de productos y servicios, con fotos y precios. Puedes añadirlos aquí. / Please add your products and services, with photos and prices.', events: '¿Tienes eventos próximos? Añádelos aquí para preparar las publicaciones. / Add your upcoming events here so I can prepare posts.', company: 'Para tu página web y tus materiales necesito el teléfono, email y dirección de tu negocio. / For your website and materials I need your business phone, email and address.' };
+      menu.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { const x = b.dataset.x; closeMenu();
+        try {
+          if (x === 'file') fileIn.click();
+          else if (TX[x]) await sendForm({ form: x }, TX[x]);
+          else if (x === 'contract') { if (k && (k.status === 'sent' || k.status === 'signed')) await sendForm({ form: 'contract' }, k.status === 'signed' ? 'Aquí tienes nuestro acuerdo firmado. / Here is our signed agreement.' : 'Te recuerdo revisar y firmar nuestro acuerdo de servicios. / A reminder to review and sign our service agreement.'); else location.href = '/desk/clients.html?c=' + encodeURIComponent(clientId); }
+          else if (x === 'newinv') window.open('/desk/invoices.html?client=' + encodeURIComponent(clientId) + (drafts ? '' : '&new=1'), '_blank');
+        } catch (e) { st.textContent = e.message; } });
+      menu.querySelectorAll('[data-inv]').forEach(b => b.onclick = async () => { const v = invs.find(i => i.id === b.dataset.inv); closeMenu();
+        try { await sendForm({ form: 'invoice', invoice: v.id }, `Factura ${v.number} por ${money(tot(v), v.currency)}${v.status === 'paid' ? ' (pagada)' : ', vence el ' + (v.due || '')}. / Invoice ${v.number} for ${money(tot(v), v.currency)}${v.status === 'paid' ? ' (paid)' : ', due ' + (v.due || '')}.`); } catch (e) { st.textContent = e.message; } });
+    };
+    if (side === 'designer') { const lab = form.querySelector('.mt-attach'); lab.setAttribute('role', 'button'); lab.tabIndex = 0; lab.title = 'Attach a file, form, agreement or invoice';
+      lab.addEventListener('click', e => { if (e.target === fileIn) return; e.preventDefault(); attachMenu(lab); });
+      lab.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); attachMenu(lab); } }); }
+    let pressT = 0, pressXY = null;
+    list.addEventListener('pointerdown', e => { const b = e.target.closest('.mt-b'); if (!b || b.closest('.mt-note') || e.target.closest('a,button.mt-q')) return; pressXY = [e.clientX, e.clientY]; clearTimeout(pressT); pressT = setTimeout(() => { if (navigator.vibrate) navigator.vibrate(10); openMenu(b); }, 450); });
+    list.addEventListener('pointermove', e => { if (pressXY && Math.hypot(e.clientX - pressXY[0], e.clientY - pressXY[1]) > 10) clearTimeout(pressT); });
+    ['pointerup', 'pointercancel', 'scroll'].forEach(ev => list.addEventListener(ev, () => clearTimeout(pressT), { passive: true }));
+    list.addEventListener('contextmenu', e => { const b = e.target.closest('.mt-b'); if (b && !b.closest('.mt-note')) { e.preventDefault(); openMenu(b); } });
+    list.addEventListener('keydown', e => { const b = e.target.closest('.mt-b'); if (b && e.target === b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMenu(b); } });
+    list.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; const t = list.querySelector(`.mt-msg[data-id="${CSS.escape(g.dataset.go)}"] .mt-b`); if (t) { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.classList.add('mt-flash'); setTimeout(() => t.classList.remove('mt-flash'), 1200); } });
+    document.addEventListener('pointerdown', e => { if (menu && !menu.contains(e.target)) closeMenu(); });
     const markRead = () => { const id = clientId + '-' + side + (topic ? '-' + topic : ''); call('docs/mread/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId, at: new Date().toISOString() }) }).then(() => opts.onRead && opts.onRead()).catch(() => {}); };
     const pull = async () => {
       try {
         const d = await call('docs?since=' + since); since = d.now || since;
         const fresh = (d.docs || []).filter(x => x.path.startsWith('msgs/') && x.data && x.data.clientId === clientId && (x.data.topic || '') === topic).map(x => ({ id: x.path.split('/')[1], ...x.data }));
-        if (fresh.length) { const ids = new Set(fresh.map(x => x.id)); msgs = msgs.filter(x => !ids.has(x.id)).concat(fresh).sort((a, b) => String(a.at).localeCompare(String(b.at))); paint(); if (document.visibilityState === 'visible') markRead(); }
+        if (side === 'designer') fresh.push(...(d.docs || []).filter(x => x.path.startsWith('tnotes/') && x.data && x.data.clientId === clientId && (x.data.topic || '') === topic && x.data.text).map(x => ({ id: 'n:' + x.path.slice(7), note: true, ...x.data, at: x.data.at })));
+        const fr = (d.docs || []).filter(x => x.path.startsWith('mreact/') && x.data && x.data.clientId === clientId);
+        for (const x of fr) { const r = x.data; reacts[r.msg] = { ...(reacts[r.msg] || {}), [r.who]: r }; }
+        if (fresh.length || fr.length) { const ids = new Set(fresh.map(x => x.id)); msgs = msgs.filter(x => !ids.has(x.id)).concat(fresh).sort((a, b) => String(a.at).localeCompare(String(b.at))); paint(); if (document.visibilityState === 'visible') markRead(); }
         else if (!paint.once) paint();
       } catch (e) { st.textContent = e.message; }
     };
@@ -54,9 +132,11 @@
       try {
         const up = [];
         for (const f of files) { if (f.size > 25 * 1024 * 1024) throw new Error(f.name + ' is over 25 MB.'); const q = 'kind=upload' + (side === 'designer' ? '&client=' + encodeURIComponent(clientId) : ''); const r = window.cbUploadPhoto ? await cbUploadPhoto(opts.api, f, q) : await call('upload?' + q + '&name=' + encodeURIComponent(f.name), { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f }); up.push({ name: f.name, url: r.url, type: f.type || '' }); }
-        const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), m = { clientId, from: side, text, files: up, at: new Date().toISOString(), channel: 'web' }; if (topic) m.topic = topic; if (side === 'designer' && opts.author) { m.by = opts.author.email; if (opts.author.name) m.byName = opts.author.name; }
-        await call('docs/msgs/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(m) });
-        msgs.push({ id, ...m }); ta.value = ''; grow(); files = []; fl.innerHTML = ''; st.textContent = ''; paint(); list.scrollTop = list.scrollHeight;
+        const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), m = { clientId, from: side, text, files: up, at: new Date().toISOString(), channel: 'web' }; if (topic) m.topic = topic; if (replyTo) m.reply = replyTo; if (side === 'designer' && opts.author) { m.by = opts.author.email; if (opts.author.name) m.byName = opts.author.name; }
+        if (noteMode) { const nid = 'n' + id.slice(1), n = { clientId, topic, kind: noteKind, text, files: up, at: m.at, by: (opts.author || {}).email || '', byName: (opts.author || {}).name || '' };
+          await call('docs/tnotes/' + nid, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(n) }); msgs.push({ id: 'n:' + nid, note: true, ...n }); }
+        else { await call('docs/msgs/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(m) });
+        msgs.push({ id, ...m }); } replyTo = null; rbar.hidden = true; ta.value = ''; grow(); files = []; fl.innerHTML = ''; st.textContent = ''; paint(); list.scrollTop = list.scrollHeight;
       } catch (x) { st.textContent = x.message; }
       btn.disabled = false; ta.focus();
     };
@@ -64,7 +144,22 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
     return { stop: () => clearInterval(timer) };
   };
-  window.cbThreadCSS = `.mt-form{display:inline-flex;align-items:center;gap:6px;margin-top:8px;min-height:40px;padding:8px 14px;border-radius:10px;background:var(--accent,#161616);color:#fff!important;font-weight:600;text-decoration:none}.mt-me .mt-form,.mt-msg.me .mt-form{background:#fff;color:#161616!important}
+  window.cbThreadCSS = `.mt-b{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:default;touch-action:manipulation}.mt-b p{-webkit-user-select:text;user-select:text}
+.mt-b:focus-visible{outline:2px solid var(--accent,#161616);outline-offset:2px}.mt-flash{animation:mtf 1.2s ease}@keyframes mtf{0%,60%{box-shadow:0 0 0 3px #f2b84b}100%{box-shadow:none}}
+.mt-q{all:unset;cursor:pointer;display:grid;gap:1px;font-size:13px;line-height:1.3;padding:6px 9px;border-left:3px solid currentColor;border-radius:6px;background:rgba(127,127,127,.14);opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis}.mt-q b{font-size:12px}
+.mt-rx{display:flex;gap:4px;margin-top:-6px}.mt-msg.me .mt-rx{justify-content:flex-end}.mt-rxc{display:inline-flex;align-items:center;gap:3px;height:26px;min-width:26px;padding:0 6px;border-radius:13px;background:var(--bg,#fff);border:1px solid var(--line,#e4e4e4);color:var(--ink,#161616);justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.08)}.mt-rxc svg{width:15px;height:15px}.mt-rxc i{font:700 11px Inter,system-ui,sans-serif;font-style:normal}
+.mt-menu{position:fixed;z-index:90;display:grid;gap:6px;justify-items:center;animation:mtm .14s ease}@keyframes mtm{from{opacity:0;transform:scale(.92)}}
+.mt-rxbar{display:flex;gap:2px;padding:6px;border-radius:999px;background:var(--bg,#fff);border:1px solid var(--line,#e4e4e4);box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.mt-rxbar button{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink,#161616)}.mt-rxbar button svg{width:22px;height:22px}.mt-rxbar button:hover,.mt-rxbar button:focus-visible{background:var(--panel,#f4f4f4)}.mt-rxbar button[aria-pressed=true]{background:var(--ink,#161616);color:var(--bg,#fff)}
+.mt-acts{display:flex;border-radius:12px;overflow:hidden;background:var(--bg,#fff);border:1px solid var(--line,#e4e4e4);box-shadow:0 10px 30px rgba(0,0,0,.16)}.mt-acts button{all:unset;cursor:pointer;padding:10px 18px;font:600 14px Inter,system-ui,sans-serif;color:var(--ink,#161616)}.mt-acts button+button{border-left:1px solid var(--line,#e4e4e4)}.mt-acts button:hover,.mt-acts button:focus-visible{background:var(--panel,#f4f4f4)}
+.mt-att{justify-items:stretch}.mt-list2{display:grid;min-width:270px;max-width:340px;max-height:70vh;overflow:auto;padding:6px;border-radius:14px;background:var(--bg,#fff);border:1px solid var(--line,#e4e4e4);box-shadow:0 14px 40px rgba(0,0,0,.22)}
+.mt-list2 p{margin:8px 10px 2px;font:700 11.5px Inter,system-ui,sans-serif;color:var(--mute,#6b6b6b);text-transform:uppercase;letter-spacing:.04em}.mt-list2 button{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:9px;color:var(--ink,#161616);font:14px Inter,system-ui,sans-serif}.mt-list2 button:hover,.mt-list2 button:focus-visible{background:var(--panel,#f4f4f4)}.mt-list2 span{display:grid}.mt-list2 small{color:var(--mute,#6b6b6b);font-size:12.5px}.mt-list2 svg{width:18px;height:18px}
+.mt-mode{display:inline-flex;margin-bottom:8px;border:1px solid var(--line,#e4e4e4);border-radius:999px;overflow:hidden}.mt-mode button{all:unset;cursor:pointer;padding:6px 14px;font:600 13px Inter,system-ui,sans-serif;color:var(--ink,#161616)}.mt-mode button[aria-pressed=true]{background:var(--ink,#161616);color:var(--bg,#fff)}.mt-mode button[data-mode=note][aria-pressed=true]{background:#f2c94c;color:#3d2e00}
+.mt-nk{display:inline-flex;gap:4px;margin:0 0 8px 8px;flex-wrap:wrap}.mt-nk button{all:unset;cursor:pointer;padding:5px 11px;border-radius:999px;font:600 12.5px Inter,system-ui,sans-serif;border:1px solid #e0b24a;color:#6b5000}.mt-nk button[aria-pressed=true]{background:#f2c94c;color:#3d2e00}
+.mt-noting textarea{background:#fff8dc!important;border-color:#e0b24a!important}.mt-noting .mt-send{background:#e0b24a;color:#3d2e00}
+.mt-note{align-self:stretch;max-width:none;justify-items:stretch}.mt-note .mt-b{background:#fff8dc;border:1.5px dashed #e0b24a;border-radius:12px;color:#3d2e00;-webkit-user-select:text;user-select:text}.mt-note .mt-meta{justify-self:end}.mt-nl{font:700 11.5px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#8a6a00}
+.mt-reply{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px;padding:8px 10px;border-left:3px solid var(--accent,#161616);background:var(--panel,#f4f4f4);border-radius:8px;font-size:13.5px}.mt-reply span{display:grid;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.mt-reply button{all:unset;cursor:pointer;font-size:20px;padding:0 6px}
+.mt-form{display:inline-flex;align-items:center;gap:6px;margin-top:8px;min-height:40px;padding:8px 14px;border-radius:10px;background:var(--accent,#161616);color:#fff!important;font-weight:600;text-decoration:none}.mt-me .mt-form,.mt-msg.me .mt-form{background:#fff;color:#161616!important}
 
 .mt-list{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;min-height:0}
 .mt-day{align-self:center;font-size:12px;color:var(--mute,#6b6b6b);padding:4px 10px;margin:6px 0}

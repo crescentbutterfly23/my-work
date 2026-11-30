@@ -93,7 +93,7 @@ async function load() {
   const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
   cid = new URLSearchParams(location.search).get("client") || ids[0] || "";
   $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
-  $("#cl").onchange = (e) => { if (dirty && !confirm("Leave without saving?")) { e.target.value = cid; return; } cid = e.target.value; T = null; dirty = false; history.replaceState(null, "", "?client=" + encodeURIComponent(cid)); openClient(); };
+  $("#cl").onchange = async (e) => { if (dirty && !(await cbConfirm("Leave without saving?"))) { e.target.value = cid; return; } cid = e.target.value; T = null; dirty = false; history.replaceState(null, "", "?client=" + encodeURIComponent(cid)); openClient(); };
   openClient();
 }
 const brand = () => brands[cid] || { colors: [], fonts: [] };
@@ -109,8 +109,8 @@ function paintList() {
   const mine = Object.values(tmpls).filter((t) => t.clientId === cid);
   $("#tl").innerHTML = mine.map((t) => `<button class="tc" data-id="${esc(t.id)}" aria-current="${T && T.id === t.id}"><canvas></canvas><b>${esc(t.name || "Untitled")}</b><small>${t.on === false ? "Hidden from client" : "Client can use"}</small></button>`).join("") + `<button class="tc new" id="newT">+ New template</button>`;
   $("#tl").querySelectorAll(".tc[data-id]").forEach((b) => { const t = tmpls[b.dataset.id]; cbRenderCustom(b.querySelector("canvas"), { ...t, preview: 1 }, brand(), {}, {}, logoImg);
-    b.onclick = () => { if (dirty && !confirm("Leave without saving?")) return; T = clone(t); sel = null; dirty = false; paintList(); paintEd(); }; });
-  $("#newT").onclick = () => { if (dirty && !confirm("Leave without saving?")) return;
+    b.onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return; T = clone(t); sel = null; dirty = false; paintList(); paintEd(); }; });
+  $("#newT").onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return;
     const b = brand(), cs = (b.colors || []).map((c) => c.hex);
     T = { id: "t" + Date.now().toString(36), clientId: cid, name: "New template", desc: "", w: 1080, h: 1350, fill: cs[0] || "#ffffff", bg: "", photoLayer: "under", on: true,
       boxes: [{ id: uid(), type: "text", x: .08, y: .62, w: .84, h: .16, label: "Headline", ph: "Headline", sample: "Headline", max: 40, req: true, font: "head", size: 96, color: cs[1] || "#14100f", align: "left" },
@@ -296,7 +296,7 @@ async function save() {
 }
 async function del() {
   if (!tmpls[T.id]) { T = null; dirty = false; paintEd(); return; }
-  if (!confirm("Delete this template? Posts already made with it stay.")) return;
+  if (!(await cbConfirm("Delete this template? Posts already made with it stay."))) return;
   await api("docs/tmpl/" + T.id, { method: "DELETE" }); delete tmpls[T.id]; T = null; dirty = false; openClient();
 }
 addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });

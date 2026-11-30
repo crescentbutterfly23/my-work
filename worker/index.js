@@ -7,7 +7,7 @@
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261129l'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261129o'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -25,7 +25,7 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' ? String(d.clientId || '') : null;
 async function getDoc(env, path) { const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -62,9 +62,29 @@ const owners = (env) => String(env.DESIGNERS || '').split(',').map(lc).filter(Bo
 async function teamDoc(env) { try { await init(env); const r = await env.DB.prepare("SELECT data FROM docs WHERE path='settings/team' AND deleted=0").first(); return r ? JSON.parse(r.data) : {}; } catch (e) { return {}; } }
 async function team(env) { try { const t = await teamDoc(env); return (t.members || []).filter(m => m && m.email && m.active !== false).map(m => ({ ...m, email: lc(m.email) })); } catch (e) { return []; } }
 async function designerOf(env, email) { if (!email) return null; if (owners(env).includes(email)) return { owner: true, name: (await teamDoc(env)).ownerName || '' }; const m = (await team(env)).find(x => x.email === email); return m ? { owner: false, name: m.name || '' } : null; }
+/* ---------- TEST AS CLIENT (owner only, temporary — remove this block and its two uses to take it out) ----------
+   A signed cookie, at most one hour, makes the owner act as one client on the client dashboard pages only
+   (never on /desk/ Studio pages). Everything sent is still recorded with the owner's email. */
+const TEST_COOKIE = 'cb_test_as';
+async function testAs(req, env) {
+  const m = (req.headers.get('cookie') || '').match(new RegExp(TEST_COOKIE + '=([\\w-]+)\\.(\\d+)\\.([a-f0-9]+)')); if (!m || !env.MEDIA_SECRET) return null;
+  const [, cid, exp, sig] = m; if (+exp < Date.now() || sig !== await sign(env, 'testas:' + cid + ':' + exp)) return null;
+  let ref = ''; try { ref = new URL(req.headers.get('referer') || '').pathname; } catch (e) {}
+  const page = new URL(req.url).pathname; const onHub = (p) => p.startsWith('/calendar/') && !p.startsWith('/calendar/api/');
+  if (!(onHub(page) || (page.startsWith('/calendar/api/') && onHub(ref)))) return null;
+  return (await getDoc(env, 'clients/' + cid)) ? cid : null;
+}
+async function testAsSet(env, me, body) {
+  const cid = String((body && body.clientId) || '').replace(/[^\w-]/g, '');
+  if (!cid) return new Response(JSON.stringify({ ok: true }), { headers: { 'content-type': 'application/json', 'set-cookie': `${TEST_COOKIE}=; Path=/calendar; Max-Age=0; HttpOnly; Secure; SameSite=Strict` } });
+  if (!(await getDoc(env, 'clients/' + cid))) return err(404, 'No such client');
+  const exp = Date.now() + 3600e3, v = `${cid}.${exp}.${await sign(env, 'testas:' + cid + ':' + exp)}`;
+  return new Response(JSON.stringify({ ok: true, until: exp }), { headers: { 'content-type': 'application/json', 'set-cookie': `${TEST_COOKIE}=${v}; Path=/calendar; Max-Age=3600; HttpOnly; Secure; SameSite=Strict` } });
+}
 async function whoami(req, env) {
   const email = await accessEmail(req, env); if (!email) return null;
   const dz = await designerOf(env, email);
+  if (dz && dz.owner) { const t = await testAs(req, env); if (t) return { email, designer: false, testing: true, clientId: t, by: email }; }
   if (dz) return { email, designer: true, owner: dz.owner, name: dz.name, clientId: null };
   const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all();
   for (const r of results) { const d = JSON.parse(r.data); if ((d.logins || []).map(lc).includes(email)) return { email, designer: false, clientId: r.path.split('/')[1] }; }
@@ -72,7 +92,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'pushsubs']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 
@@ -81,6 +101,7 @@ async function write(env, me, path, body, req) {
   if (!COLS.includes(col) || !id || path.split('/').length !== 2) return err(400, 'Bad path');
   if (me.designer) {
     if (path === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team');
+    if (col === 'mtopics' && body && !('assignee' in body)) body.assignee = owners(env)[0] || ''; // new tickets go to the owner for now
     return json({ updated: await putDoc(env, path, body) });
   }
   if (!me.clientId) return err(403, 'Not linked to a client');
@@ -116,9 +137,16 @@ async function write(env, me, path, body, req) {
     const add = nw.slice(old.length).map(m => ({ from: 'team', text: String(m.text || '').slice(0, 2000).trim(), at: new Date().toISOString(), by: me.email || '' })).filter(m => m.text);
     return json({ updated: await putDoc(env, path, { ...cur.data, msgs: [...old, ...add], unread: false, closed: !!body.closed }) });
   }
+  if (col === 'mreact') { // a reaction on a message: one per person per message, in their own thread
+    const [mid, who] = id.split('--'); if (who !== 'client' || !mid) return err(403, 'Not yours');
+    const msg = await getDoc(env, 'msgs/' + mid); if (!msg || msg.client_id !== me.clientId) return err(403, 'Not your message');
+    const kind = ['heart', 'like', 'dislike', 'haha', 'wow', 'question'].includes(body.kind) ? body.kind : '';
+    return json({ updated: await putDoc(env, path, { clientId: me.clientId, msg: mid, who: 'client', name: '', kind, at: new Date().toISOString() }) });
+  }
   if (col === 'feedback') { // feedback and bug reports about the tool, sent from the hub
     if (await getDoc(env, path)) return err(403, 'Already sent');
     const s = (v, n) => String(v == null ? '' : v).slice(0, n).trim(), text = s(body.text, 4000); if (!text) return err(400, 'Write what happened');
+    notify(env, owners(env));
     return json({ updated: await putDoc(env, path, { clientId: me.clientId, by: me.email, at: new Date().toISOString(), status: 'new', type: ['bug', 'idea', 'other'].includes(body.type) ? body.type : 'other', text, page: s(body.page, 300), device: s(body.device, 200),
       files: (Array.isArray(body.files) ? body.files : []).slice(0, 5).map(f => ({ name: s(f.name, 200), url: s(f.url, 300), type: s(f.type, 100) })) }) });
   }
@@ -126,14 +154,16 @@ async function write(env, me, path, body, req) {
     const cur = await getDoc(env, path); if (cur) return err(403, 'Already exists');
     if (!id.startsWith(me.clientId + '-')) return err(403, 'Not yours');
     const name = String(body.name || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80); if (!name) return err(400, 'Name the topic');
-    return json({ updated: await putDoc(env, path, { clientId: me.clientId, name, by: 'client', at: new Date().toISOString(), status: 'open' }) });
+    return json({ updated: await putDoc(env, path, { clientId: me.clientId, name, by: 'client', at: new Date().toISOString(), status: 'open', assignee: owners(env)[0] || '' }) });
   }
   if (col === 'msgs') { // message board: a client can send in their own thread, never edit
     if (await getDoc(env, path)) return err(403, 'Already sent');
     const next = { clientId: me.clientId, from: 'client', by: me.email, at: new Date().toISOString(), channel: 'web', text: String(body.text || '').slice(0, 4000),
       files: (Array.isArray(body.files) ? body.files : []).slice(0, 10).map(f => ({ name: String(f.name || '').slice(0, 200), url: String(f.url || '').slice(0, 300), type: String(f.type || '').slice(0, 100) })) };
     const tp = String(body.topic || '').replace(/[^\w-]/g, '').slice(0, 40); if (tp) next.topic = tp;
+    const rp = String(body.reply || '').replace(/[^\w-]/g, '').slice(0, 40); if (rp) next.reply = rp;
     if (!next.text.trim() && !next.files.length) return err(400, 'Empty message');
+    { const t0 = tp ? await getDoc(env, 'mtopics/' + me.clientId + '-' + tp) : null; notify(env, [(t0 && t0.data.assignee) || owners(env)[0]]); }
     if (tp) { const t = await getDoc(env, 'mtopics/' + me.clientId + '-' + tp); if (t && t.data.status === 'done') await putDoc(env, 'mtopics/' + me.clientId + '-' + tp, { ...t.data, status: 'open', reopenedAt: next.at }); } // writing in a closed ticket opens it again
     return json({ updated: await putDoc(env, path, next) });
   }
@@ -521,6 +551,34 @@ async function desk(req, env, url) {
 }
 
 /* ---------- routes ---------- */
+/* ---------- Web Push to the design team (works on iPad/iPhone when the Studio is added to the Home Screen) ----------
+   Pushes carry no content: the Studio's service worker asks /calendar/api/unread what's new and shows that.
+   The signing key is made on first use and kept sealed in the database, never in code. */
+const b64uBytes = (u8) => b64e(String.fromCharCode(...new Uint8Array(u8)));
+async function vapid(env) {
+  const row = await env.DB.prepare("SELECT data FROM docs WHERE path='settings/_vapid' AND deleted=0").first();
+  if (row) { const d = JSON.parse(row.data); const jwk = await unseal(env, d.sealed); return { pub: d.pub, key: await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']) }; }
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const pub = b64uBytes(await crypto.subtle.exportKey('raw', kp.publicKey)), jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+  await putDoc(env, 'settings/_vapid', { pub, sealed: await seal(env, jwk), at: new Date().toISOString() });
+  return { pub, key: kp.privateKey };
+}
+async function pushTo(env, emails) {
+  try {
+    emails = [...new Set(emails.filter(Boolean).map(lc))]; if (!emails.length) return;
+    const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='pushsubs' AND deleted=0").all();
+    const subs = results.map(r => ({ path: r.path, ...JSON.parse(r.data) })).filter(s => emails.includes(s.email) && s.sub && /^https:\/\//.test(s.sub.endpoint || ''));
+    if (!subs.length) return; const v = await vapid(env);
+    for (const s of subs) {
+      const aud = new URL(s.sub.endpoint).origin, head = b64e(JSON.stringify({ typ: 'JWT', alg: 'ES256' })), body = b64e(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:' + (owners(env)[0] || 'studio@example.com') }));
+      const sig = b64uBytes(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, v.key, new TextEncoder().encode(head + '.' + body)));
+      const r = await fetch(s.sub.endpoint, { method: 'POST', headers: { authorization: `vapid t=${head}.${body}.${sig}, k=${v.pub}`, ttl: '86400', urgency: 'high', 'content-length': '0' } }).catch(() => null);
+      if (r && (r.status === 404 || r.status === 410)) await delDoc(env, s.path); // that device unsubscribed
+    }
+  } catch (e) { console.log('push failed', e.message); }
+}
+const notify = (env, emails) => { const p = pushTo(env, emails); if (env.__ctx) env.__ctx.waitUntil(p); return p; };
+
 /* ---------- storage guard: the free plan's database holds 500 MB. Uploads stop at 450 MB so posts,
    messages and settings always have room to save; past that, photos and videos must go elsewhere. */
 const DB_LIMIT = 500e6, UPLOAD_STOP = 450e6;
@@ -545,7 +603,7 @@ async function brief(req, env) {
   const recent = await env.DB.prepare("SELECT data FROM docs WHERE col='briefs' AND updated > ?").bind(now() - 86400000).all();
   const mine = recent.results.map(r => JSON.parse(r.data)).filter(x => x.ip === h);
   if (mine.length >= 10 || mine.some(x => Date.parse(x.at) > Date.now() - 60000)) return out({ error: 'Already received, thank you' }, 429);
-  d.ip = h;
+  d.ip = h; notify(env, owners(env));
   await putDoc(env, 'briefs/b' + Date.now().toString(36) + hex(crypto.getRandomValues(new Uint8Array(3))), d);
   return out({ ok: true });
 }
@@ -580,12 +638,13 @@ async function chat(req, env, url) {
   msgs.push({ from: 'visitor', text, at: new Date().toISOString() });
   const d = { ...(cur ? cur.data : { clientId: client, started: new Date().toISOString(), ip, page: s(b.page, 300) }), msgs, unread: true, closed: false };
   if (name) d.name = name; if (email) d.email = email;
-  await putDoc(env, path, d);
+  await putDoc(env, path, d); notify(env, owners(env));
   return out({ msgs: view() });
 }
 
 export default {
   async fetch(req, env, ctx) {
+    env.__ctx = ctx;
     const url = new URL(req.url);
     if (url.pathname === '/calendar') return Response.redirect(url.origin + '/calendar/' + url.search, 301);
     // Signed, unguessable image links Buffer fetches when posting. Outside /calendar
@@ -615,6 +674,33 @@ export default {
     }
     try {
       if (path.startsWith('/m/') && req.method === 'GET') return serveMedia(env, path.slice(3));
+      if (path === '/api/push/key' && req.method === 'GET') { if (!me.designer) return err(403, 'Designer only'); return json({ key: (await vapid(env)).pub }); }
+      if (path === '/api/push/sub' && req.method === 'POST') { if (!me.designer) return err(403, 'Designer only');
+        const b = await req.json().catch(() => ({})), sub = b.sub || {}; if (!/^https:\/\//.test(sub.endpoint || '')) return err(400, 'Bad subscription');
+        const id = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sub.endpoint)))).slice(0, 24);
+        if (b.off) { await delDoc(env, 'pushsubs/' + id); return json({ ok: true }); }
+        await putDoc(env, 'pushsubs/' + id, { email: me.email, sub: { endpoint: sub.endpoint, keys: sub.keys || {} }, device: String(b.device || '').slice(0, 120), at: new Date().toISOString() });
+        if (b.test) notify(env, [me.email]); return json({ ok: true }); }
+      if (path === '/api/unread' && req.method === 'GET') { // Studio notifications: client messages you haven't read, on tickets that are yours
+        if (!me.designer) return err(403, 'Designer only');
+        const since = new Date(Date.now() - 45 * 864e5).toISOString(), own = owners(env).includes(me.email);
+        const q = async (c) => (await env.DB.prepare('SELECT path, data FROM docs WHERE col=? AND deleted=0 AND updated > ?').bind(c, Date.now() - 45 * 864e5).all()).results.map(r => ({ id: r.path.split('/')[1], ...JSON.parse(r.data) }));
+        const [ms, reads, tps, cl, br, fb, ch] = await Promise.all(['msgs', 'mread', 'mtopics', 'clients', 'briefs', 'feedback', 'chats'].map(q));
+        const rd = {}; for (const r of reads) rd[r.id] = r.at; const tp = {}; for (const t of tps) tp[t.id] = t; const nm = {}; for (const c of (await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all()).results) nm[c.path.split('/')[1]] = JSON.parse(c.data).client;
+        const items = [];
+        for (const m of ms) { if (m.from !== 'client' || m.at < since) continue; const t = m.topic ? tp[m.clientId + '-' + m.topic] : null, who = t ? t.assignee || owners(env)[0] : owners(env)[0];
+          if (who !== me.email && !(own && !t)) continue; if (m.at <= (rd[m.clientId + '-designer' + (m.topic ? '-' + m.topic : '')] || '')) continue;
+          items.push({ id: m.id, kind: 'msg', at: m.at, client: nm[m.clientId] || '', topic: t ? t.name : 'General', text: (m.text || (m.files || []).map(f => f.name).join(', ')).slice(0, 140), link: '/desk/messages.html#' + encodeURIComponent(JSON.stringify({ k: 'thread', cid: m.clientId, tp: m.topic || '' })) }); }
+        if (own) { for (const b of br) if (!b.seen && !b.archived) items.push({ id: b.id, kind: 'brief', at: b.at, client: b.name, topic: 'New request', text: (b.services || b.message || '').slice(0, 140), link: '/desk/messages.html#' + encodeURIComponent(JSON.stringify({ k: 'brief', id: b.id })) });
+          for (const f of fb) if (!f.status || f.status === 'new') items.push({ id: f.id, kind: 'feedback', at: f.at, client: nm[f.clientId] || '', topic: f.type === 'bug' ? 'Bug report' : 'Feedback', text: (f.text || '').slice(0, 140), link: '/desk/messages.html#' + encodeURIComponent(JSON.stringify({ k: 'feedback' })) });
+          for (const c of ch) if (c.unread) { const l = (c.msgs || []).slice(-1)[0] || {}; items.push({ id: c.id + '@' + l.at, kind: 'chat', at: l.at, client: nm[c.clientId] || '', topic: 'Website chat', text: (l.text || '').slice(0, 140), link: '/desk/messages.html#' + encodeURIComponent(JSON.stringify({ k: 'web', cid: c.clientId })) }); } }
+        items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+        return json({ total: items.length, items: items.slice(0, 20) });
+      }
+      if (path === '/api/test-as' && req.method === 'POST') { // owner only: start or stop testing as a client
+        const dz = await designerOf(env, me.email); if (!dz || !dz.owner) return err(403, 'Only the studio owner can test as a client');
+        return testAsSet(env, me, await req.json().catch(() => ({})));
+      }
       if (path === '/api/me') { // aud: which Access application this sign-in came through (for pinning ACCESS_AUD)
         const tok = req.headers.get('cf-access-jwt-assertion') || ''; let aud = null;
         try { aud = JSON.parse(new TextDecoder().decode(b64u(tok.split('.')[1]))).aud; } catch (e) {}
@@ -623,7 +709,7 @@ export default {
       if (path === '/api/docs' && req.method === 'GET') {
         const since = Number(url.searchParams.get('since') || 0);
         const { results } = await env.DB.prepare('SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ?').bind(since).all();
-        return json({ now: now(), docs: results.filter(r => visible(me, r)).map(r => { let d = r.deleted ? null : JSON.parse(r.data); if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
+        return json({ now: now(), docs: results.filter(r => visible(me, r) && r.path !== 'settings/_vapid' && r.col !== 'pushsubs').map(r => { let d = r.deleted ? null : JSON.parse(r.data); if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
       }
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
       if (dm && req.method === 'PUT') return write(env, me, dm[1], await req.json(), req);
