@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Video · Studio</title>
 <link rel="icon" href="../assets/favicon.ico" />
-<style>body.fill .tl .tools,body.fill #newp,body.fill #save,body.fill #fmt,body.fill [for=fmt],body.fill [for=cl],body.fill #cl{display:none}body.fill .clip .hd,body.fill .bar2 .hd{display:none!important}body.fill .clip,body.fill .bar2{cursor:pointer}.fillf{display:grid;gap:12px}.fillf .slot{border:2px dashed var(--ink);padding:10px;display:grid;gap:6px}</style>
+<style>.cbsw{display:inline-flex;border:2px solid var(--ink,#14100f);margin:6px 0 14px}.cbsw a{padding:8px 18px;font:700 12px "Space Mono",monospace;text-transform:uppercase;text-decoration:none;color:var(--ink,#14100f);background:#fff}.cbsw a[aria-selected=true]{background:var(--ink,#14100f);color:#fff}body.fill .tl .tools,body.fill #newp,body.fill #presets,body.fill #save,body.fill #fmt,body.fill [for=fmt],body.fill [for=cl],body.fill #cl{display:none}body.fill .clip .hd,body.fill .bar2 .hd{display:none!important}body.fill .clip,body.fill .bar2{cursor:pointer}.fillf{display:grid;gap:12px}.fillf .slot{border:2px dashed var(--ink);padding:10px;display:grid;gap:6px}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
@@ -74,6 +74,7 @@ select{-webkit-appearance:none;appearance:none;border-radius:0;background:#fff u
   <div class="tl">
     <div class="tools">
       <label class="btn"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg>Clips<input type="file" id="addf" accept="video/*,image/*" multiple hidden></label>
+      <button class="btn" id="addCard"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="12" height="14"/></svg>Colour card</button>
       <button class="btn" id="addText"><svg viewBox="0 0 20 20"><path d="M4 5h12M10 5v11"/></svg>Text</button>
       <button class="btn" id="addShape"><svg viewBox="0 0 20 20"><rect x="4" y="5" width="12" height="10"/></svg>Shape</button>
       <label class="btn"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12"/><path d="M3 13l4-4 3 3 2-2 5 5"/></svg>Image<input type="file" id="addImg" accept="image/*" hidden></label>
@@ -108,7 +109,7 @@ let ME = {}, FILL = false, REC = false;
 async function load() {
   try { ME = await api("me"); } catch (e) {} FILL = !ME.designer; document.body.classList.toggle("fill", FILL);
   if (!FILL && new URLSearchParams(location.search).get("client")) { const b = document.createElement("a"); b.className = "btn"; b.href = "/desk/templates.html?client=" + encodeURIComponent(new URLSearchParams(location.search).get("client")); b.textContent = "‹ Templates"; document.querySelector(".top").prepend(b); }
-  if (FILL) { document.querySelector(".top h1").textContent = "Make a video"; const b = document.createElement("a"); b.className = "btn"; b.href = "home.html"; b.textContent = "‹ Dashboard"; document.querySelector(".top").prepend(b); }
+  if (FILL) { document.querySelector(".top h1").textContent = "Create"; document.querySelector(".top h1").insertAdjacentHTML("afterend", `<div class="cbsw" role="tablist" aria-label="What to make" style="margin:0 0 0 12px"><a role="tab" href="make.html${location.search}" aria-selected="false">Graphic</a><a role="tab" href="video.html${location.search}" aria-selected="true">Video</a></div>`); const b = document.createElement("a"); b.className = "btn"; b.href = "home.html"; b.textContent = "‹ Dashboard"; document.querySelector(".top").prepend(b); }
   const { docs } = await api("docs?since=0");
   for (const d of docs) { if (!d.data) continue; const [col, id] = d.path.split("/"); if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "vproj") projs[id] = d.data; }
   const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
@@ -123,12 +124,15 @@ async function openClient() {
   const mine = Object.values(projs).filter((p) => p.clientId === cid && (!FILL || p.template)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
   const qs = new URLSearchParams(location.search), want = qs.get("id"), pick = (want && projs[want] && projs[want].clientId === cid ? projs[want] : null) || mine[0];
   P = pick ? JSON.parse(JSON.stringify(pick)) : null; sel = null; t = 0;
+  if (qs.get("preset") != null && !openClient.did && PRESETS[+qs.get("preset")]) { openClient.did = 1; usePreset(+qs.get("preset")); return; }
   if (!FILL && qs.get("new") === "template" && !openClient.did) { openClient.did = 1; P = { id: "v" + Date.now().toString(36), clientId: cid, name: "New video template", w: 1080, h: 1920, clips: [], layers: [], template: true, at: new Date().toISOString() }; mark("New video template, not saved yet"); }
   paintList(); setup();
 }
 function paintList() {
   const mine = Object.values(projs).filter((p) => p.clientId === cid && (!FILL || p.template)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  $("#plist").innerHTML = mine.length ? mine.map((p) => `<button data-p="${esc(p.id)}" aria-current="${P && P.id === p.id}">${esc(p.name || "Untitled video")}${!FILL && p.template ? " · <b>template</b>" : ""}<small>${p.clips.length} clip${p.clips.length === 1 ? "" : "s"} · ${fmtT(p.clips.reduce((a, c) => a + len(c), 0))}</small></button>`).join("") : `<p class="note">${FILL ? "No video templates yet. Your designer will add them here." : "No videos yet."}</p>`;
+  $("#plist").innerHTML = mine.length ? mine.map((p) => `<button data-p="${esc(p.id)}" aria-current="${P && P.id === p.id}">${esc(p.name || "Untitled video")}${!FILL && p.template ? " · <b>template</b>" : ""}<small>${p.clips.length} clip${p.clips.length === 1 ? "" : "s"} · ${fmtT(p.clips.reduce((a, c) => a + len(c), 0))}</small></button>`).join("") : `<p class="note">${FILL ? "" : "No videos yet."}</p>`;
+  $("#plist").insertAdjacentHTML("beforeend", `<span class="lbl" style="margin-top:10px">Ready-made for ${esc((clients[cid] || {}).client || "this brand")}</span>` + PRESETS.map((p, i) => `<button data-pi="${i}" aria-current="${!!(P && P.name === p.n && !projs[P.id])}">${esc(p.n)}<small>${esc(p.d)}</small></button>`).join(""));
+  $("#plist").querySelectorAll("[data-pi]").forEach((b) => b.onclick = () => { if (dirty && !confirm("Leave without saving?")) return; usePreset(+b.dataset.pi); });
   $("#plist").querySelectorAll("[data-p]").forEach((b) => b.onclick = () => { if (dirty && !confirm("Leave without saving?")) return; P = JSON.parse(JSON.stringify(projs[b.dataset.p])); sel = null; t = 0; dirty = false; paintList(); setup(); });
 }
 $("#newp").onclick = () => { if (dirty && !confirm("Leave without saving?")) return; P = { id: "v" + Date.now().toString(36), clientId: cid, name: "New video", w: 1080, h: 1920, clips: [], layers: [], at: new Date().toISOString() }; sel = null; t = 0; mark("New video, not saved yet"); paintList(); setup(); };
@@ -138,41 +142,55 @@ function setup() {
   cv.width = P.w; cv.height = P.h; $("#phone").style.aspectRatio = P.w + "/" + P.h; $("#fmt").value = P.w + "x" + P.h;
   P.clips.forEach((c) => { if (c.kind !== "blank") prep(c.url, c.kind); }); P.layers.filter((l) => l.type === "image").forEach((l) => prep(l.url, "image")); paintTL(); paintProps(); seek(Math.min(t, total())); }
 /* ready-made templates, built from the client's own colours and fonts */
-function brandSet() { const cs = cols(), lum = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }, S = [...cs].sort((a, b) => lum(a) - lum(b));
-  const dark = S[0] || "#14100f", light = S[S.length - 1] || "#ffffff", sat = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return Math.max(...v) - Math.min(...v); }, accent = [...cs].sort((a, b) => sat(b) - sat(a))[0] || "#ba132f";
-  return { dark, light, accent, soft: S[Math.floor(S.length / 2)] || accent }; }
-const PRESETS = [
-  { n: "Product spotlight", d: "Their product video, its name and price, then the logo.", make: (B) => ({ clips: [{ kind: "blank", dur: 5, color: B.dark, slot: true, slotLabel: "A video or photo of the product" }, { kind: "blank", dur: 2.5, color: B.accent }],
-    layers: [{ type: "text", text: "Product name", edit: true, editLabel: "Product name", max: 30, font: "head", size: 110, weight: 700, color: B.light, x: .5, y: .72, start: .4, end: 5, anim: "slide", outAnim: "fade", shadow: true },
-      { type: "text", text: "$00", edit: true, editLabel: "Price", max: 12, font: "body", size: 70, weight: 600, color: B.dark, bg: B.light, x: .5, y: .82, start: 1.2, end: 5, anim: "pop", outAnim: "fade" },
-      { type: "logo", w: .45, x: .5, y: .5, start: 5.2, end: 7.5, anim: "zoom", outAnim: "none", loop: "pulse" }] }) },
-  { n: "Event announcement", d: "A bold title card with the date and place, then a clip from the event.", make: (B) => ({ clips: [{ kind: "blank", dur: 4, grad: { type: "linear", angle: 160, stops: [{ c: B.accent, p: 0 }, { c: B.dark, p: 100 }] } }, { kind: "blank", dur: 4, color: B.dark, slot: true, slotLabel: "A clip or photo from the venue" }],
-    layers: [{ type: "text", text: "Event name", edit: true, editLabel: "Event name", max: 40, font: "head", size: 120, weight: 700, color: B.light, x: .5, y: .4, start: .2, end: 4, anim: "drop", outAnim: "slide" },
-      { type: "text", text: "Saturday, Dec 12", edit: true, editLabel: "Date and time", max: 40, font: "body", size: 64, weight: 600, color: B.light, x: .5, y: .55, start: .9, end: 4, anim: "fade", outAnim: "fade" },
-      { type: "text", text: "Place", edit: true, editLabel: "Place", max: 40, font: "body", size: 56, weight: 400, color: B.light, bg: B.accent, x: .5, y: .85, start: 4.4, end: 8, anim: "slide", outAnim: "fade" },
-      { type: "logo", w: .3, x: .5, y: .12, start: 0, end: 8, anim: "fade", outAnim: "fade" }] }) },
-  { n: "Quote or review", d: "A customer’s words, typed out on the brand colours.", make: (B) => ({ clips: [{ kind: "blank", dur: 7, grad: { type: "radial", stops: [{ c: B.soft, p: 0 }, { c: B.dark, p: 100 }] } }],
-    layers: [{ type: "shape", shape: "rect", w: .84, h: .5, r: .08, fill: B.light, opacity: .12, x: .5, y: .48, start: .1, end: 7, anim: "zoom", outAnim: "fade" },
-      { type: "text", text: "“The best thing I’ve tried this year.”", edit: true, editLabel: "The quote", max: 120, font: "head", size: 84, weight: 700, color: B.light, x: .5, y: .44, start: .5, end: 7, anim: "type", outAnim: "fade" },
-      { type: "text", text: "— Customer name", edit: true, editLabel: "Who said it", max: 40, font: "body", size: 52, weight: 600, color: B.accent, x: .5, y: .62, start: 3, end: 7, anim: "fade", outAnim: "fade" },
-      { type: "logo", w: .28, x: .5, y: .86, start: 4, end: 7, anim: "fade", outAnim: "none" }] }) },
-  { n: "New arrival", d: "Three quick clips with a ‘New’ tag and the name.", make: (B) => ({ clips: [1, 2, 3].map((i) => ({ kind: "blank", dur: 2.5, color: B.dark, slot: true, slotLabel: "Clip or photo " + i })),
-    layers: [{ type: "text", text: "NEW", font: "head", size: 90, weight: 900, color: B.dark, bg: B.accent, x: .5, y: .12, start: .2, end: 7.5, anim: "pop", outAnim: "fade", loop: "wiggle" },
-      { type: "text", text: "Name of the new item", edit: true, editLabel: "What’s new", max: 40, font: "head", size: 96, weight: 700, color: B.light, x: .5, y: .78, start: 2.6, end: 7.5, anim: "slide", outAnim: "fade", shadow: true },
-      { type: "logo", w: .3, x: .5, y: .9, start: 5, end: 7.5, anim: "fade", outAnim: "none" }] }) },
-  { n: "Sale countdown", d: "Big offer, ending date and a call to action.", make: (B) => ({ clips: [{ kind: "blank", dur: 3, color: B.accent }, { kind: "blank", dur: 4, color: B.dark, slot: true, slotLabel: "A clip or photo of what’s on sale" }],
-    layers: [{ type: "text", text: "20% OFF", edit: true, editLabel: "The offer", max: 20, font: "head", size: 190, weight: 900, color: B.light, x: .5, y: .45, start: .1, end: 3, anim: "zoom", outAnim: "zoom", loop: "pulse" },
-      { type: "text", text: "This weekend only", edit: true, editLabel: "When it ends", max: 40, font: "body", size: 60, weight: 600, color: B.light, x: .5, y: .58, start: .8, end: 3, anim: "fade", outAnim: "fade" },
-      { type: "text", text: "Shop now", edit: true, editLabel: "Call to action", max: 24, font: "body", size: 64, weight: 700, color: B.dark, bg: B.light, x: .5, y: .84, start: 3.3, end: 7, anim: "pop", outAnim: "none", loop: "float" }] }) },
-];
+function brandSet() { const cs = cols(), hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), lum = (h) => { const v = hx(h).map((x) => x / 255); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }, sat = (h) => { const v = hx(h); return Math.max(...v) - Math.min(...v); };
+  const S = [...cs].sort((a, b) => lum(a) - lum(b)), b = brand(), g = b.guide || {}, bg = S[S.length - 1] || "#f4ece4", ink = S[0] || "#14100f";
+  const con = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05), accent = [...cs].filter((h) => h !== bg && h !== ink && con(h, bg) >= 3).sort((a, b) => sat(b) - sat(a))[0] || ink, soft = cs.find((h) => h !== bg && h !== ink && h !== accent && lum(h) > .45) || bg;
+  return { bg, ink, accent, soft, light: bg, dark: ink, name: (clients[cid] || {}).client || "", tag: g.tagline || "" }; }
+/* the house style of the brand reels: the brand's own background, big stacked words in the heading font that
+   slide in one by one, a title on a colour block, then an end card with the logo, name, tagline and a button */
+const PRESETS = (() => {
+  const T = (o) => ({ type: "text", font: "head", weight: 800, align: "center", outAnim: "fade", ...o });
+  const end = (B, t0, t1, cta) => [
+    { type: "logo", w: .3, x: .5, y: .4, start: t0, end: t1, anim: "spin", outAnim: "none" },
+    T({ text: B.name, size: 64, weight: 700, color: B.accent, x: .5, y: .53, start: t0 + .25, end: t1, anim: "words", outAnim: "none" }),
+    ...(B.tag ? [T({ text: B.tag, font: "body", size: 40, weight: 500, color: B.ink, x: .5, y: .59, start: t0 + .45, end: t1, anim: "fade", outAnim: "none" })] : []),
+    T({ text: cta, edit: true, editLabel: "Button", max: 24, font: "body", size: 38, weight: 700, color: B.bg, bg: B.accent, x: .5, y: .68, start: t0 + .7, end: t1, anim: "bounce", outAnim: "none" })];
+  const words = (B, list, t0, t1, y0, gap, size) => list.map((s, i) => T({ text: s, edit: i === 0 || undefined, editLabel: i === 0 ? "Words" : undefined, size, color: i % 2 ? B.accent : B.ink, x: .5, y: y0 + i * gap, start: t0 + i * .22, end: t1, anim: "words", rot: i % 2 ? 2 : -2 }));
+  return [
+    { n: "Product spotlight", d: "Big words, the product clip, then the end card.", make: (B) => ({ clips: [{ kind: "blank", tex: "lines", dur: 3, color: B.bg }, { kind: "blank", tex: "lines", dur: 4, color: B.bg, slot: true, slotLabel: "A video or photo of the product" }, { kind: "blank", tex: "lines", dur: 3, color: B.bg }],
+      layers: [...words(B, ["MEET", "THE NEW", "FAVOURITE"], .2, 3, .38, .1, 130),
+        T({ text: "Product name", edit: true, editLabel: "Product name", max: 30, size: 72, color: B.bg, bg: B.accent, x: .5, y: .16, start: 3.2, end: 7, anim: "wipe" }),
+        T({ text: "$00", edit: true, editLabel: "Price", max: 12, font: "body", size: 54, weight: 700, color: B.ink, bg: B.bg, x: .5, y: .86, start: 3.8, end: 7, anim: "pop" }),
+        ...end(B, 7.1, 10, "Shop now")] }) },
+    { n: "Event announcement", d: "The event name on a colour block, date and place, a clip, the end card.", make: (B) => ({ clips: [{ kind: "blank", tex: "lines", dur: 3.5, color: B.bg }, { kind: "blank", tex: "lines", dur: 3.5, color: B.bg, slot: true, slotLabel: "A clip or photo from the venue" }, { kind: "blank", tex: "lines", dur: 3, color: B.bg }],
+      layers: [{ type: "shape", shape: "rect", w: 1, h: .2, r: 0, fill: B.soft, x: .5, y: .3, start: 0, end: 3.5, anim: "wipe", outAnim: "fade" },
+        T({ text: "EVENT NAME", edit: true, editLabel: "Event name", max: 30, size: 120, color: B.ink, x: .5, y: .3, start: .3, end: 3.5, anim: "words" }),
+        T({ text: "Saturday, Dec 12", edit: true, editLabel: "Date and time", max: 40, font: "body", size: 56, weight: 600, color: B.ink, x: .5, y: .47, start: .9, end: 3.5, anim: "fade" }),
+        T({ text: "Place", edit: true, editLabel: "Place", max: 40, font: "body", size: 44, weight: 700, color: B.bg, bg: B.accent, x: .5, y: .86, start: 3.8, end: 7, anim: "pop" }),
+        ...end(B, 7.1, 10, "Save your spot")] }) },
+    { n: "Quote or review", d: "A customer’s words typed out, who said it, the end card.", make: (B) => ({ clips: [{ kind: "blank", tex: "lines", dur: 6, color: B.bg }, { kind: "blank", tex: "lines", dur: 3, color: B.bg }],
+      layers: [T({ text: "“", size: 300, color: B.accent, x: .5, y: .27, start: .1, end: 6, anim: "drop" }),
+        T({ text: "The best thing I’ve tried this year.", edit: true, editLabel: "The quote", max: 120, size: 84, color: B.ink, x: .5, y: .44, start: .5, end: 6, anim: "type" }),
+        T({ text: "Customer name", edit: true, editLabel: "Who said it", max: 40, font: "body", size: 44, weight: 700, color: B.bg, bg: B.accent, x: .5, y: .62, start: 3.2, end: 6, anim: "pop" }),
+        ...end(B, 6.1, 9, "Read more")] }) },
+    { n: "New arrival", d: "Stacked words, three quick clips with the name, the end card.", make: (B) => ({ clips: [{ kind: "blank", tex: "lines", dur: 2.6, color: B.bg }, ...[1, 2, 3].map((i) => ({ kind: "blank", tex: "lines", dur: 1.8, color: B.bg, slot: true, slotLabel: "Clip or photo " + i })), { kind: "blank", tex: "lines", dur: 3, color: B.bg }],
+      layers: [...words(B, ["JUST", "IN"], .2, 2.6, .42, .12, 190),
+        T({ text: "Name of the new item", edit: true, editLabel: "What’s new", max: 40, size: 64, color: B.bg, bg: B.accent, x: .5, y: .86, start: 2.8, end: 8, anim: "slide" }),
+        ...end(B, 8.1, 11, "Shop now")] }) },
+    { n: "Sale", d: "The offer in big letters, a clip of what’s on sale, the end card.", make: (B) => ({ clips: [{ kind: "blank", tex: "lines", dur: 3, color: B.bg }, { kind: "blank", tex: "lines", dur: 3.5, color: B.bg, slot: true, slotLabel: "A clip or photo of what’s on sale" }, { kind: "blank", tex: "lines", dur: 3, color: B.bg }],
+      layers: [T({ text: "20% OFF", edit: true, editLabel: "The offer", max: 16, size: 200, weight: 900, color: B.accent, x: .5, y: .42, start: .15, end: 3, anim: "bounce", rot: -3 }),
+        T({ text: "This weekend only", edit: true, editLabel: "When it ends", max: 40, font: "body", size: 52, weight: 600, color: B.ink, x: .5, y: .55, start: .8, end: 3, anim: "fade" }),
+        T({ text: "20% OFF", size: 64, color: B.bg, bg: B.accent, x: .5, y: .14, start: 3.2, end: 6.5, anim: "drop" }),
+        ...end(B, 6.6, 9.5, "Shop the sale")] }) },
+  ]; })();
 $("#presets").onclick = () => { if (dirty && !confirm("Leave without saving?")) return;
   const d = document.createElement("div"); d.className = "prog"; d.innerHTML = `<div style="width:min(620px,94vw)"><h2 style="font-size:22px">Start from a template</h2><p class="note">Each one is built with ${esc((clients[cid] || {}).client || "the client")}’s colours, fonts and logo. Change anything, then tick “Template for the client” if they should fill it in.</p>
     <div style="display:grid;gap:8px">${PRESETS.map((p, i) => `<button type="button" class="btn" data-pr="${i}" style="justify-content:flex-start;text-align:left;text-transform:none;font:600 14px Inter,system-ui,sans-serif;display:grid;gap:2px"><b style="font:700 13px 'Space Mono',monospace;text-transform:uppercase">${esc(p.n)}</b><span class="note">${esc(p.d)}</span></button>`).join("")}</div><div class="tools" style="justify-content:flex-end"><button class="btn" data-x>Cancel</button></div></div>`;
   document.body.append(d); d.querySelector("[data-x]").onclick = () => d.remove();
-  d.querySelectorAll("[data-pr]").forEach((b) => b.onclick = () => { const pr = PRESETS[+b.dataset.pr], m = pr.make(brandSet());
+  d.querySelectorAll("[data-pr]").forEach((b) => b.onclick = () => { usePreset(+b.dataset.pr); d.remove(); }); };
+function usePreset(i) { const pr = PRESETS[i], m = pr.make(brandSet());
     P = { id: "v" + Date.now().toString(36), clientId: cid, name: pr.n, w: 1080, h: 1920, template: true, at: new Date().toISOString(), clips: m.clips.map((c) => ({ id: uid(), name: c.slotLabel || "Colour card", ...c })), layers: m.layers.map((l) => ({ id: uid(), align: "center", ...l })) };
-    if (!logoImg) P.layers = P.layers.filter((l) => l.type !== "logo");
-    sel = null; t = 0; d.remove(); mark("New from a template, not saved yet"); paintList(); setup(); seek(.8); }); };
+    sel = null; t = 0; mark(FILL ? "Fill in the words and add your clips, then export" : "New from a template, not saved yet"); paintList(); setup(); seek(.8); }
 $("#fmt").onchange = (e) => { if (!P) return; const [w, h] = e.target.value.split("x").map(Number); P.w = w; P.h = h; mark(); setup(); };
 
 /* media */
@@ -199,10 +217,16 @@ $("#addf").onchange = async (e) => { const fs = [...e.target.files]; e.target.va
 
 /* drawing: current clip frame, then the titles, shapes and logo with their motion */
 const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+const back = (x) => { x = Math.min(1, Math.max(0, x)); const c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); }; // overshoots a little, then settles
 function frameFor(c, local) { const m = media[c.url]; if (!m || !m.ready) return null; return m.el; }
 function draw() {
   const cv = $("#cv"), g = cv.getContext("2d"), W = cv.width, H = cv.height; g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
-  if (P && P.clips.length && at(t) && at(t).c.kind === "blank") { const a = at(t), c = a.c; g.fillStyle = c.grad ? cbGradCanvas(g, c.grad, 0, 0, W, H) : c.color || "#222"; g.fillRect(0, 0, W, H); if (c.slot && !REC) { g.fillStyle = "rgba(255,255,255,.55)"; g.font = `600 ${W * .035}px Inter`; g.textAlign = "center"; g.fillText(c.slotLabel || "Your clip here", W / 2, H * .62); } }
+  if (P && P.clips.length && at(t) && at(t).c.kind === "blank") { const a = at(t), c = a.c; g.fillStyle = c.grad ? cbGradCanvas(g, c.grad, 0, 0, W, H) : c.color || "#222"; g.fillRect(0, 0, W, H);
+    if (c.tex) { g.save(); g.globalAlpha = .07; g.fillStyle = g.strokeStyle = c.texColor || "#000"; g.lineWidth = W * .0015; const st = W * .028;
+      if (c.tex === "lines") for (let y = 0; y < H; y += st) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      else if (c.tex === "grid") for (let v = 0; v < Math.max(W, H); v += st) { g.beginPath(); g.moveTo(v, 0); g.lineTo(v, H); g.moveTo(0, v); g.lineTo(W, v); g.stroke(); }
+      else if (c.tex === "dots") { g.globalAlpha = .12; for (let y = st / 2; y < H; y += st * .6) for (let x = st / 2; x < W; x += st * .6) { g.beginPath(); g.arc(x, y, W * .0028, 0, 7); g.fill(); } }
+      g.restore(); } if (c.slot && !REC) { const hv = (c.color || "#222").slice(1), lt = (parseInt(hv.slice(0, 2), 16) * .3 + parseInt(hv.slice(2, 4), 16) * .59 + parseInt(hv.slice(4, 6), 16) * .11) > 150; g.fillStyle = lt ? "rgba(0,0,0,.4)" : "rgba(255,255,255,.55)"; g.strokeStyle = g.fillStyle; g.setLineDash([W * .02, W * .015]); g.lineWidth = W * .004; g.strokeRect(W * .12, H * .3, W * .76, H * .4); g.setLineDash([]); g.font = `600 ${W * .035}px Inter`; g.textAlign = "center"; g.fillText(c.slotLabel || "Your clip here", W / 2, H * .5); } }
   else if (P && P.clips.length) { const a = at(t); if (a) { const el = frameFor(a.c, a.local); if (el) { const iw = el.videoWidth || el.naturalWidth, ih = el.videoHeight || el.naturalHeight;
     if (iw) { const k = a.c.kb === true ? "in" : a.c.kb || "", q = a.local / len(a.c), fit = a.c.fit === "contain" ? Math.min(W / iw, H / ih) : Math.max(W / iw, H / ih);
       const z = k === "in" ? 1 + .1 * q : k === "out" ? 1.1 - .1 * q : k === "left" || k === "right" ? 1.12 : 1, s = fit * z, ox = k === "left" ? (.5 - q) * (iw * s - W) * .9 : k === "right" ? (q - .5) * (iw * s - W) * .9 : 0;
@@ -212,12 +236,14 @@ function draw() {
   $("#tc").textContent = fmtT(t) + " / " + fmtT(total()); const ph = $("#ph"); if (ph) ph.style.left = (t * pxs) + "px";
   const sb = $("#selbox"), Ls = P && P.layers.find((x) => x.id === sel); if (Ls && t >= Ls.start && t <= Ls.end && !playing) { const r = layerRect(Ls, W, H); Object.assign(sb.style, { left: r.x / W * 100 + "%", top: r.y / H * 100 + "%", width: r.w / W * 100 + "%", height: r.h / H * 100 + "%" }); sb.hidden = false; } else sb.hidden = true;
 }
-function anim(L) { const din = .45, dout = .35, pi = (t - L.start) / din, po = (L.end - t) / dout; let a = 1, dx = 0, dy = 0, s = 1, chars = 1;
-  const k = L.anim || "fade"; if (pi < 1) { const e = ease(pi); if (k === "fade") a = e; else if (k === "slide") { a = e; dy = (1 - e) * .06; } else if (k === "pop") { a = Math.min(1, pi * 2); s = .6 + .4 * (1 - Math.pow(1 - Math.min(1, pi), 2)) + Math.sin(Math.min(1, pi) * Math.PI) * .08; } else if (k === "left") { a = e; dx = -(1 - e) * .25; } else if (k === "type") chars = Math.min(1, (t - L.start) / Math.max(.4, (L.text || "").length * .045)); else if (k === "zoom") { const e = ease(pi); a = e; s = 1.6 - .6 * e; } else if (k === "drop") { const e = ease(pi); a = Math.min(1, pi * 3); dy = -(1 - e) * .3; } else if (k === "right") { const e = ease(pi); a = e; dx = (1 - e) * .25; } else if (k === "blur") { a = ease(pi); s = 1 + (1 - ease(pi)) * .15; } }
+function anim(L) { const din = L.anim === "wipe" ? .7 : .45, dout = .35, pi = (t - L.start) / din, po = (L.end - t) / dout; let a = 1, dx = 0, dy = 0, s = 1, chars = 1, rot = 0, wipe = 1, words = null;
+  const k = L.anim || "fade"; if (pi < 1) { const e = ease(pi); if (k === "fade") a = e; else if (k === "slide") { a = e; dy = (1 - e) * .06; } else if (k === "pop") { a = Math.min(1, pi * 2); s = .6 + .4 * (1 - Math.pow(1 - Math.min(1, pi), 2)) + Math.sin(Math.min(1, pi) * Math.PI) * .08; } else if (k === "left") { a = e; dx = -(1 - e) * .25; } else if (k === "type") chars = Math.min(1, (t - L.start) / Math.max(.4, (L.text || "").length * .045)); else if (k === "zoom") { const e = ease(pi); a = e; s = 1.6 - .6 * e; } else if (k === "drop") { const e = ease(pi); a = Math.min(1, pi * 3); dy = -(1 - e) * .3; } else if (k === "right") { const e = ease(pi); a = e; dx = (1 - e) * .25; } else if (k === "blur") { a = ease(pi); s = 1 + (1 - ease(pi)) * .15; }
+    else if (k === "bounce") { a = Math.min(1, pi * 3); s = .3 + .7 * back(pi); } else if (k === "spin") { a = Math.min(1, pi * 2); s = .4 + .6 * back(pi); rot = (1 - ease(pi)) * -25; } else if (k === "wipe") wipe = ease(pi * .8); }
+  if (k === "words") { words = t - L.start; a = 1; }
   if (po < 1 && (L.outAnim || "fade") !== "none") { const e = ease(po); a *= e; if (L.outAnim === "slide") dy -= (1 - e) * .06; if (L.outAnim === "zoom") s *= 1 + (1 - e) * .4; if (L.outAnim === "drop") dy += (1 - e) * .3; }
   const lt = t - L.start, lp = L.loop || "none"; // while on screen
-  if (lp === "float") dy += Math.sin(lt * 2.2) * .008; else if (lp === "pulse") s *= 1 + Math.sin(lt * 4) * .035; else if (lp === "grow") s *= 1 + lt * .04; else if (lp === "wiggle") dx += Math.sin(lt * 9) * .004;
-  return { a, dx, dy, s, chars }; }
+  if (lp === "float") dy += Math.sin(lt * 2.2) * .008; else if (lp === "pulse") s *= 1 + (1 - Math.cos(lt * 2.2)) * .012; else if (lp === "grow") s *= 1 + lt * .04; else if (lp === "wiggle") dx += Math.sin(lt * 9) * .004;
+  return { a, dx, dy, s, chars, rot, wipe, words }; }
 function layerRect(L, W, H) { const g = $("#cv").getContext("2d");
   if (L.type === "text") { const lines = textLines(g, L, W); const fs = L.size * W / 1080, lh = fs * 1.15, pad = L.bg && L.bg !== "none" ? fs * .35 : 0; const w = Math.max(...lines.map((s) => g.measureText(s).width), 10) + pad * 2, h = lines.length * lh + pad * 2; return { x: L.x * W - w / 2, y: L.y * H - h / 2, w, h, lines, fs, lh, pad }; }
   const im = L.type === "logo" ? logoImg : L.type === "image" && media[L.url] && media[L.url].ready ? media[L.url].el : null;
@@ -225,11 +251,14 @@ function layerRect(L, W, H) { const g = $("#cv").getContext("2d");
 function textLines(g, L, W) { const f = fonts(), fs = L.size * W / 1080; g.font = `${L.weight || 700} ${fs}px "${L.font === "body" ? f.body : f.head}", Inter, sans-serif`; const maxW = W * .86, out = [];
   for (const para of String(L.text || "").split("\n")) { let line = ""; for (const wd of para.split(" ")) { const tr = line ? line + " " + wd : wd; if (g.measureText(tr).width > maxW && line) { out.push(line); line = wd; } else line = tr; } out.push(line); } return out; }
 function drawLayer(g, L, W, H) { const A = anim(L), r = layerRect(L, W, H); g.save(); g.globalAlpha = A.a * (L.opacity ?? 1);
-  const cx = r.x + r.w / 2 + A.dx * W, cy = r.y + r.h / 2 + A.dy * H; g.translate(cx, cy); g.scale(A.s, A.s); g.translate(-r.w / 2, -r.h / 2);
+  const cx = r.x + r.w / 2 + A.dx * W, cy = r.y + r.h / 2 + A.dy * H; g.translate(cx, cy); if (L.rot || A.rot) g.rotate(((L.rot || 0) + A.rot) * Math.PI / 180); g.scale(A.s, A.s); g.translate(-r.w / 2, -r.h / 2); if (A.wipe < 1) { g.beginPath(); g.rect(-r.w * .1, -r.h, r.w * 1.2 * A.wipe, r.h * 3); g.clip(); }
   if (L.type === "text") { if (L.bg && L.bg !== "none") { g.fillStyle = L.bg; g.beginPath(); g.roundRect(0, 0, r.w, r.h, r.fs * .25); g.fill(); }
     g.fillStyle = L.grad ? cbGradCanvas(g, L.grad, 0, 0, r.w, r.h) : L.color || "#fff"; g.textBaseline = "top"; g.textAlign = L.align || "center";
     const tx = L.align === "left" ? r.pad : L.align === "right" ? r.w - r.pad : r.w / 2; let left = Math.ceil(String(L.text || "").length * A.chars);
-    r.lines.forEach((ln, i) => { const s = ln.slice(0, Math.max(0, left)); left -= ln.length + 1; if (L.shadow) { g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = r.fs * .15; g.shadowOffsetY = r.fs * .05; } g.fillText(s, tx, r.pad + i * r.lh + (r.lh - r.fs) / 2); }); }
+    if (L.shadow) { g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = r.fs * .15; g.shadowOffsetY = r.fs * .05; }
+    if (A.words != null) { let n = 0; const sp = g.measureText(" ").width; r.lines.forEach((ln, i) => { const ws = ln.split(" "), lw = g.measureText(ln).width; let x = L.align === "left" ? r.pad : L.align === "right" ? r.w - r.pad - lw : (r.w - lw) / 2; g.textAlign = "left";
+        ws.forEach((wd) => { const q = Math.min(1, Math.max(0, (A.words - n * .09) / .45)), ww = g.measureText(wd).width; if (q > 0) { g.save(); g.globalAlpha *= Math.min(1, q * 2); g.translate(x + ww / 2, r.pad + i * r.lh + r.lh / 2 + (1 - back(q)) * r.fs * .7); g.rotate((1 - ease(q)) * .12); g.fillText(wd, -ww / 2, (r.lh - r.fs) / 2 - r.lh / 2); g.restore(); } x += ww + sp; n++; }); }); }
+    else r.lines.forEach((ln, i) => { const s = ln.slice(0, Math.max(0, left)); left -= ln.length + 1; g.fillText(s, tx, r.pad + i * r.lh + (r.lh - r.fs) / 2); }); }
   else if (L.type === "shape") { g.fillStyle = L.grad ? cbGradCanvas(g, L.grad, 0, 0, r.w, r.h) : L.fill || "#fff"; g.beginPath(); if (L.shape === "ellipse") g.ellipse(r.w / 2, r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2); else g.roundRect(0, 0, r.w, r.h, Math.min(r.w, r.h) / 2 * (L.r || 0)); g.fill(); }
   else if (L.type === "logo" && logoImg) g.drawImage(logoImg, 0, 0, r.w, r.h);
   else if (L.type === "image") { const m = media[L.url]; if (m && m.ready) { if (L.r) { g.beginPath(); g.roundRect(0, 0, r.w, r.h, Math.min(r.w, r.h) / 2 * L.r); g.clip(); } g.drawImage(m.el, 0, 0, r.w, r.h); } }
@@ -291,6 +320,7 @@ $("#phone").onpointerdown = (e) => { if (!P || FILL || e.target.closest(".pbar")
 
 /* adding */
 const span = () => { const s = Math.min(t, Math.max(0, total() - .5)); return { start: s, end: Math.min(s + 3, Math.max(total(), s + 3)) }; };
+$("#addCard").onclick = () => { if (!P) $("#newp").onclick(); if (!P) return; const B = brandSet(), c = { id: uid(), kind: "blank", dur: 3, color: B.bg, tex: "lines", name: "Colour card" }; P.clips.push(c); sel = c.id; mark(); paintTL(); paintProps(); seek(startOf(P.clips.length - 1) + .1); };
 $("#addText").onclick = () => { if (!P) $("#newp").onclick(); if (!P) return; const c = cols(), L = { id: uid(), type: "text", text: "Your title", font: "head", weight: 700, size: 96, color: c.find((h) => h.toLowerCase() !== "#000000") || "#ffffff", bg: "none", align: "center", x: .5, y: .45, anim: "pop", outAnim: "fade", shadow: true, ...span() }; P.layers.push(L); sel = L.id; mark(); paintTL(); paintProps(); seek(L.start + .5); };
 $("#addShape").onclick = () => { if (!P) $("#newp").onclick(); if (!P) return; const c = cols(), L = { id: uid(), type: "shape", shape: "rect", w: .7, h: .12, r: .3, fill: c[1] || c[0] || "#ba132f", x: .5, y: .75, anim: "slide", outAnim: "fade", ...span() }; P.layers.unshift(L); sel = L.id; mark(); paintTL(); paintProps(); seek(L.start + .5); };
 $("#addLogo").onclick = () => { if (!P) $("#newp").onclick(); if (!P) return; if (!logoImg) { alert("This client has no logo on their brand page yet."); return; } const L = { id: uid(), type: "logo", w: .4, x: .5, y: .12, anim: "fade", outAnim: "fade", start: 0, end: Math.max(3, total()) }; P.layers.push(L); sel = L.id; mark(); paintTL(); paintProps(); seek(.5); };
@@ -322,16 +352,20 @@ function paintProps() {
     ${c.kind === "video" ? `<div class="kv"><span>Starts at</span><input type="number" step="0.1" min="0" data-c="in" value="${c.in.toFixed(1)}"></div><div class="kv"><span>Ends at</span><input type="number" step="0.1" data-c="out" value="${c.out.toFixed(1)}"></div><p class="note">Of ${c.src.toFixed(1)} s. You can also drag the red ends in the timeline.</p>
       <div class="kv"><span>Sound</span><input type="range" min="0" max="1" step="0.05" data-c="vol" value="${c.vol ?? 1}" aria-label="Volume"></div><label class="kv"><span>Mute</span><input type="checkbox" data-c="mute"${c.mute ? " checked" : ""} style="width:auto"></label>`
       : `<div class="kv"><span>Length (s)</span><input type="number" step="0.5" min="0.5" data-c="dur" value="${c.dur}"></div><div class="kv"><span>Motion</span><select data-cm2>${[["", "Still"], ["in", "Slow zoom in"], ["out", "Slow zoom out"], ["left", "Pan left"], ["right", "Pan right"]].map(([v, n]) => `<option value="${v}"${(c.kb === true ? "in" : c.kb || "") === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>`}
-    <div class="kv"><span>Fit</span><div class="seg"><button type="button" data-fit="cover" aria-pressed="${c.fit !== "contain"}">Fill</button><button type="button" data-fit="contain" aria-pressed="${c.fit === "contain"}">Whole</button></div></div>
+    ${c.kind === "blank" ? `<span class="lbl">Colour</span><div class="sws">${cols().map((h) => `<button type="button" data-cc="${h}" aria-label="${h}" aria-pressed="${(c.color || "").toLowerCase() === h.toLowerCase()}" style="background:${h};width:28px;height:28px;border:2px solid var(--ink);margin:0 4px 4px 0;cursor:pointer"></button>`).join("")}<input type="color" data-ccx value="${esc(c.color || "#222222")}" aria-label="Custom colour"></div>
+      <div class="kv"><span>Texture</span><select data-tex>${[["", "Plain"], ["lines", "Lines"], ["grid", "Grid"], ["dots", "Dots"]].map(([v, n]) => `<option value="${v}"${(c.tex || "") === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>` : `<div class="kv"><span>Fit</span><div class="seg"><button type="button" data-fit="cover" aria-pressed="${c.fit !== "contain"}">Fill</button><button type="button" data-fit="contain" aria-pressed="${c.fit === "contain"}">Whole</button></div></div>`}
     ${P.template ? `<label class="kv"><span>Client adds their own here</span><input type="checkbox" data-slot${c.slot ? " checked" : ""} style="width:auto"></label>${c.slot ? `<input type="text" data-slotl value="${esc(c.slotLabel || "")}" placeholder="What they add, e.g. A video of your dish">` : ""}` : ""}
     <div class="tools"><button class="btn" id="cl-l">Move earlier</button><button class="btn" id="cl-r">Move later</button></div>`;
+    el.querySelectorAll("[data-cc]").forEach((b) => b.onclick = () => { c.color = b.dataset.cc; delete c.grad; mark(); draw(); paintTL(); paintProps(); });
+    const ccx = el.querySelector("[data-ccx]"); if (ccx) ccx.oninput = () => { c.color = ccx.value; delete c.grad; mark(); draw(); paintTL(); };
+    const tx = el.querySelector("[data-tex]"); if (tx) tx.onchange = () => { if (tx.value) c.tex = tx.value; else delete c.tex; mark(); draw(); };
     el.querySelectorAll("[data-c]").forEach((i) => i.oninput = i.onchange = () => { const k = i.dataset.c; c[k] = i.type === "checkbox" ? i.checked : +i.value; if (c.kind === "video") { c.in = Math.max(0, Math.min(c.in, c.src - .3)); c.out = Math.max(c.in + .3, Math.min(c.out, c.src)); } mark(); paintTL(); });
     { const m2 = el.querySelector("[data-cm2]"); if (m2) m2.onchange = () => { c.kb = m2.value; mark(); draw(); }; }
     { const s1 = el.querySelector("[data-slot]"); if (s1) s1.onchange = () => { c.slot = s1.checked; mark(); paintProps(); }; const s2 = el.querySelector("[data-slotl]"); if (s2) s2.oninput = () => { c.slotLabel = s2.value; mark(); }; }
     el.querySelectorAll("[data-fit]").forEach((b) => b.onclick = () => { c.fit = b.dataset.fit; mark(); paintProps(); draw(); });
     const mvc = (d) => { const i = P.clips.indexOf(c), j = i + d; if (j < 0 || j >= P.clips.length) return; [P.clips[i], P.clips[j]] = [P.clips[j], P.clips[i]]; mark(); paintTL(); };
     $("#cl-l").onclick = () => mvc(-1); $("#cl-r").onclick = () => mvc(1); return; }
-  const A = [["none", "None"], ["fade", "Fade"], ["slide", "Slide up"], ["pop", "Pop"], ["zoom", "Zoom in"], ["drop", "Drop"], ["left", "From left"], ["right", "From right"], ["blur", "Soft in"]].concat(L.type === "text" ? [["type", "Typewriter"]] : []);
+  const A = [["none", "None"], ["fade", "Fade"], ["slide", "Slide up"], ["pop", "Pop"], ["bounce", "Bounce"], ["spin", "Spin in"], ["wipe", "Wipe"], ["zoom", "Zoom in"], ["drop", "Drop"], ["left", "From left"], ["right", "From right"], ["blur", "Soft in"]].concat(L.type === "text" ? [["words", "Word by word"], ["type", "Typewriter"]] : []);
   el.innerHTML = `<h2 style="font-size:20px">${({ text: "Text", logo: "Logo", shape: "Shape", image: "Image" })[L.type]}</h2>
     ${L.type === "text" ? `<textarea id="lt" rows="3">${esc(L.text)}</textarea>${P.template ? `<label class="kv"><span>Client can change this text</span><input type="checkbox" data-edit${L.edit ? " checked" : ""} style="width:auto"></label>${L.edit ? `<input type="text" data-editl value="${esc(L.editLabel || "")}" placeholder="Label for them, e.g. Dish name"><div class="kv"><span>Most letters</span><input type="number" min="3" max="200" data-editmax value="${L.max || 40}"></div>` : ""}` : ""}
       <div class="kv"><span>Font</span><select data-l="font"><option value="head"${L.font !== "body" ? " selected" : ""}>Headline · ${esc(fonts().head)}</option><option value="body"${L.font === "body" ? " selected" : ""}>Body · ${esc(fonts().body)}</option></select></div>
@@ -350,7 +384,7 @@ function paintProps() {
     : `<div class="kv"><span>Size</span><input type="range" min="0.08" max="1" step="0.01" data-l="w" value="${L.w}"></div>`}
     <div class="kv"><span>Opacity</span><input type="range" min="0.05" max="1" step="0.05" data-l="opacity" value="${L.opacity ?? 1}"></div>
     <span class="lbl">Comes in</span><div class="anims">${A.map(([v, n]) => `<button type="button" data-an="${v}" aria-pressed="${(L.anim || "fade") === v}">${n}</button>`).join("")}</div>
-    <div class="kv"><span>While on</span><select data-loop>${[["none", "Still"], ["float", "Float"], ["pulse", "Pulse"], ["grow", "Slow grow"], ["wiggle", "Wiggle"]].map(([v, n]) => `<option value="${v}"${(L.loop || "none") === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+    <div class="kv"><span>While on</span><select data-loop>${[["none", "Still"], ["float", "Float"], ["pulse", "Breathe"], ["grow", "Slow grow"], ["wiggle", "Wiggle"]].map(([v, n]) => `<option value="${v}"${(L.loop || "none") === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>
     <span class="lbl">Goes out</span><div class="anims">${[["fade", "Fade"], ["slide", "Slide"], ["zoom", "Zoom"], ["drop", "Drop"], ["none", "Cut"]].map(([v, n]) => `<button type="button" data-out="${v}" aria-pressed="${(L.outAnim || "fade") === v}">${n}</button>`).join("")}</div>
     <div class="kv"><span>Shows from</span><input type="number" step="0.1" min="0" data-l="start" value="${L.start.toFixed(1)}"></div><div class="kv"><span>Until</span><input type="number" step="0.1" data-l="end" value="${L.end.toFixed(1)}"></div>
     <div class="tools"><button class="btn" id="ly-u">Forward</button><button class="btn" id="ly-d">Back</button><button class="btn" id="ly-pv">Preview</button></div>`;
