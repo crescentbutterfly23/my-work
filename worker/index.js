@@ -346,7 +346,7 @@ async function metaStart(env, me, url) {
 }
 async function metaCallback(env, me, url) {
   const st = await readState(env, url.searchParams.get('state'));
-  const back = (msg) => Response.redirect(env.PUBLIC_ORIGIN + '/calendar/home.html?accounts=' + encodeURIComponent(msg || '') + (st ? '&client=' + encodeURIComponent(st.c) : ''), 302);
+  const back = (msg) => Response.redirect(env.PUBLIC_ORIGIN + '/calendar/settings.html?accounts=' + encodeURIComponent(msg || '') + (st ? '&client=' + encodeURIComponent(st.c) : ''), 302);
   if (!st || st.e !== me.email || !canUseClient(me, st.c)) return new Response('This connection link expired or belongs to someone else. Go back to the calendar and try again.', { status: 400 });
   if (url.searchParams.get('error')) return back('cancelled');
   try { return await metaFinish(env, me, url, st, back); } catch (e) { return back('error:' + String(e.message || e).slice(0, 200)); }

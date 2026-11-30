@@ -116,20 +116,22 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     const nav = document.querySelector('header nav'); if (!nav || nav.classList.contains('cbn')) return !!nav;
     const fb = nav.querySelector('.cbfb-n'); const A = {}; nav.querySelectorAll(':scope > a').forEach(a => { A[file(a)] = a; a.removeAttribute('aria-current'); });
     if (!A.home || !A.messages) return true; // not a client hub header
+    const cq = () => { const c = new URLSearchParams(location.search).get('client'); return c ? '?client=' + encodeURIComponent(c) : ''; };
+    for (const [k, t] of [['files', 'Send files'], ['settings', 'Settings']]) if (!A[k]) { const a = document.createElement('a'); a.href = k + '.html' + cq(); a.textContent = t; A[k] = a; }
     const s = document.createElement('style'); s.textContent = css; document.head.append(s);
     const dd = (label, keys, right) => { const d = document.createElement('details'); d.className = 'cbn-dd' + (right ? ' r' : '') + (keys.includes(here) ? ' cur' : '');
       d.innerHTML = `<summary${right ? ' aria-label="More"' : ''}>${label}${CHEV}</summary><div class="cbn-m" role="menu"></div>`; const m = d.querySelector('.cbn-m');
       keys.forEach(k => { const a = A[k]; if (!a) return; if (k === here) a.setAttribute('aria-current', 'page'); a.setAttribute('role', 'menuitem'); m.append(a); }); return d; };
-    const N = { index: 'Content calendar', make: 'Make a post', products: 'Products & services', events: 'Events', documents: 'Documents', logout: 'Sign out' };
+    const N = { files: 'Send files', settings: 'Settings', index: 'Content calendar', make: 'Make a post', products: 'Products & services', events: 'Events', documents: 'Documents', logout: 'Sign out' };
     for (const k in N) if (A[k]) A[k].textContent = N[k];
     A.home.innerHTML = '<span class="l">Dashboard</span><span class="s">Home</span>'; if (A.brand) A.brand.innerHTML = '<span class="l">Brand guide</span><span class="s">Brand</span>';
     nav.innerHTML = ''; nav.classList.add('cbn');
     nav.append(A.home); if (here === 'home') A.home.setAttribute('aria-current', 'page');
-    nav.append(dd('Posts', ['index', 'make']));
+    nav.append(dd('Posts', ['index', 'make', 'files']));
     if (A.brand) { nav.append(A.brand); if (here === 'brand') A.brand.setAttribute('aria-current', 'page'); }
     nav.append(dd('Business', ['products', 'events', 'documents']));
     nav.append(A.messages); if (here === 'messages') A.messages.setAttribute('aria-current', 'page');
-    const more = dd('<span class="l">More</span><span class="s" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>', ['logout'], true); if (fb) more.querySelector('.cbn-m').prepend(fb); nav.append(more);
+    const more = dd('<span class="l">More</span><span class="s" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>', ['settings', 'logout'], true); if (fb) more.querySelector('.cbn-m').prepend(fb); nav.append(more);
     document.addEventListener('click', e => nav.querySelectorAll('details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
     nav.addEventListener('keydown', e => { if (e.key === 'Escape') nav.querySelectorAll('details[open]').forEach(d => { d.open = false; d.querySelector('summary').focus(); }); });
     if (['products', 'events', 'documents'].includes(here)) { // the Business pages share one set of tabs
