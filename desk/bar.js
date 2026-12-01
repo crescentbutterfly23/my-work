@@ -164,6 +164,8 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
       if (navigator.setAppBadge) navigator.setAppBadge(d.total).catch(() => {});
       window.dispatchEvent(new CustomEvent("cb-unread", { detail: d })); } catch (e) {} };
     check(); setInterval(() => { if (!document.hidden || (window.Notification && Notification.permission === "granted")) check(); }, 30000); addEventListener("focus", check); }
+  // back in the Studio: end any "view as client" session so the calendar and tools open as the designer again
+  fetch("/calendar/api/test-as", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => {});
   fetch("/calendar/api/storage", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).then((s) => { if (!s || !s.limit) return;
     const mb = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB", pct = Math.min(100, s.used / s.limit * 100), stop = s.stopAt ? s.stopAt / s.limit * 100 : 90, m = s.media || {};
     const tip = `${mb(s.used)} of ${mb(s.limit)} used` + (m.images ? ` · photos ${mb(m.images.bytes)}` : "") + (m.videos ? ` · videos ${mb(m.videos.bytes)}` : "") + ` · uploads stop at ${mb(s.stopAt || s.limit * .9)}`;
