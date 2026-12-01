@@ -104,6 +104,8 @@ html.tws .actbar{display:none}
 @media(max-width:1000px){html.tws .ed{grid-template-columns:64px minmax(0,1fr)}html.tws #props{position:fixed;z-index:260;right:0;top:56px;bottom:0;width:min(330px,calc(100vw - 64px));transform:translateX(105%);transition:transform .2s ease;box-shadow:-12px 0 40px rgba(0,0,0,.35)}html.tws.tws-props #props{transform:none}html.tws .wstop .wl{display:none}}
 @media(min-width:1001px){html.tws [data-ws=props]{display:none!important}}
 @media(max-width:700px){html.tws .wstop .vbar button:nth-child(3){display:none}html.tws .wstop .wb>span{display:none}}
+#slides .slx{margin-left:6px;font-size:10px;opacity:.8}.slmenu{position:fixed;z-index:400;display:grid;min-width:180px;background:#1d1816f5;border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.4)}.slmenu button{all:unset;padding:9px 12px;border-radius:8px;color:#f4ece2;font:600 14px Inter,sans-serif;cursor:pointer}.slmenu button:hover{background:#ffffff1a}.slmenu button:disabled{opacity:.35;cursor:default}.slmenu .dl{color:#ff8a8a}
+html.tws.pc-r .wsslides{max-width:calc(100vw - 420px)!important}
 </style>
 </head>
 <body>
@@ -164,11 +166,8 @@ function paintList() { if (!$("#vl").hidden) paintVids();
   $("#tl").innerHTML = mine.map((t) => grp(t) ? `<button class="tc" data-id="${esc(t.id)}" aria-current="${!!(T && grp(T) === grp(t))}"><canvas></canvas><b>${esc(t.carousel.name || t.name || "Carousel")}</b><small>Carousel · ${slidesOf(grp(t)).length} slides · ${t.on === false ? "Hidden from client" : "Client can use"}</small></button>` : `<button class="tc" data-id="${esc(t.id)}" aria-current="${T && T.id === t.id}"><canvas></canvas><b>${esc(t.name || "Untitled")}</b><small>${t.on === false ? "Hidden from client" : "Client can use"}</small></button>`).join("") + `<button class="tc new" id="newT">+ New template</button>`;
   { let sl = document.getElementById("slides"); if (!sl) { sl = document.createElement("div"); sl.id = "slides"; sl.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0"; $("#tl").after(sl); }
     const g = T && grp(T); sl.hidden = !g;
-    if (g) { const S = slidesOf(g); sl.innerHTML = `<b style="margin-right:4px">${esc(T.carousel.name || "Carousel")}</b>` + S.map((x, i) => `<button class="btn sm" data-slide="${esc(x.id)}" aria-pressed="${x.id === T.id}">Slide ${i + 1}</button>`).join("") + `<button class="btn sm" id="addSlide">+ Add slide</button>` + (S.length > 1 ? `<button class="btn sm del" id="delSlide" title="Delete this slide">Delete slide</button>` : "");
-      sl.querySelectorAll("[data-slide]").forEach((b) => b.onclick = async () => { if (b.dataset.slide === T.id) return; if (dirty && !(await cbConfirm("Leave this slide without saving?"))) return; T = clone(tmpls[b.dataset.slide]); sel = null; dirty = false; paintList(); paintEd(); });
-      { const ds = $("#delSlide"); if (ds) ds.onclick = async () => { const i = S.findIndex((x) => x.id === T.id); if (!(await cbConfirm(`Delete Slide ${i + 1}? Posts already made stay.`))) return;
-        if (tmpls[T.id]) { await api("docs/tmpl/" + T.id, { method: "DELETE" }); delete tmpls[T.id]; }
-        const next = S.filter((x) => x.id !== T.id)[Math.max(0, i - 1)]; T = clone(tmpls[next.id] || next); sel = null; dirty = false; paintList(); paintEd(); }; }
+    if (g) { const S = slidesOf(g); sl.innerHTML = `<b style="margin-right:4px">${esc(T.carousel.name || "Carousel")}</b>` + S.map((x, i) => `<button class="btn sm" data-slide="${esc(x.id)}" aria-pressed="${x.id === T.id}">Slide ${i + 1}${x.id === T.id ? `<span class="slx" aria-hidden="true">▾</span>` : ""}</button>`).join("") + `<button class="btn sm" id="addSlide">+ Add slide</button>`;
+      sl.querySelectorAll("[data-slide]").forEach((b) => b.onclick = async () => { if (b.dataset.slide === T.id) { slideMenu(b, S); return; } if (dirty && !(await cbConfirm("Leave this slide without saving?"))) return; T = clone(tmpls[b.dataset.slide]); sel = null; dirty = false; paintList(); paintEd(); });
       $("#addSlide").onclick = async () => { if (dirty && !(await cbConfirm("Leave this slide without saving?"))) return; const n = S.length, src = tmpls[T.id] || T, c = clone(src); delete c.bgImg;
         c.id = "t" + Date.now().toString(36); c.carousel = { ...src.carousel, slide: (Math.max(...S.map((x) => x.carousel.slide || 0)) + 1) }; c.name = (src.carousel.name || "Carousel") + " · Slide " + (n + 1);
         await api("docs/tmpl/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(c) }); c.bgImg = src.bgImg; tmpls[c.id] = c; T = clone(c); sel = null; dirty = false; paintList(); paintEd(); }; } }
@@ -688,6 +687,22 @@ async function save() {
     tmpls[T.id] = clone(T); dirty = false; paintList(); $("#st").textContent = "Saved " + (T.on === false ? "(hidden from the client)" : "— it’s in their Make a post now."); }
   catch (x) { $("#st").textContent = "Couldn’t save: " + x.message; }
 }
+
+/* tap the open slide again: duplicate, move it, or delete it */
+function slideMenu(btn, S) { document.querySelector(".slmenu")?.remove(); const i = S.findIndex((x) => x.id === T.id), m = document.createElement("div"); m.className = "slmenu"; m.setAttribute("role", "menu");
+  m.innerHTML = `<button role="menuitem" data-m="dup">Duplicate slide</button><button role="menuitem" data-m="l"${i === 0 ? " disabled" : ""}>Move left</button><button role="menuitem" data-m="r"${i === S.length - 1 ? " disabled" : ""}>Move right</button><button role="menuitem" data-m="del" class="dl"${S.length < 2 ? " disabled" : ""}>Delete slide</button>`;
+  const r = btn.getBoundingClientRect(); m.style.left = Math.min(innerWidth - 190, r.left) + "px"; m.style.top = r.bottom + 6 + "px"; document.body.append(m);
+  setTimeout(() => addEventListener("pointerdown", function off(e) { if (!m.contains(e.target)) { m.remove(); removeEventListener("pointerdown", off, true); } }, true), 0);
+  const put = (t) => api("docs/tmpl/" + t.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify((({ bgImg, ...r }) => r)(t)) });
+  const renumber = async (list) => { for (let n = 0; n < list.length; n++) { const t = tmpls[list[n].id] || list[n]; if ((t.carousel.slide || 0) !== n) { t.carousel = { ...t.carousel, slide: n }; await put(t); } } };
+  m.onclick = async (e) => { const k = e.target.closest("[data-m]")?.dataset.m; if (!k) return; m.remove();
+    if (dirty && k !== "del" && !(await cbConfirm("Save this slide first? Unsaved changes will be lost."))) return;
+    const list = S.map((x) => tmpls[x.id] || x);
+    if (k === "dup") { const src = tmpls[T.id] || T, c = clone(src); delete c.bgImg; c.id = "t" + Date.now().toString(36); c.name = (src.carousel.name || "Carousel") + " · Copy"; list.splice(i + 1, 0, c); c.carousel = { ...src.carousel }; await put(c); c.bgImg = src.bgImg; tmpls[c.id] = c; await renumber(list); T = clone(c); }
+    else if (k === "l" || k === "r") { const j = k === "l" ? i - 1 : i + 1; [list[i], list[j]] = [list[j], list[i]]; await renumber(list); T = clone(tmpls[T.id]); }
+    else if (k === "del") { if (!(await cbConfirm(`Delete Slide ${i + 1}? Posts already made stay.`))) return; if (tmpls[T.id]) { await api("docs/tmpl/" + T.id, { method: "DELETE" }); delete tmpls[T.id]; }
+      list.splice(i, 1); await renumber(list); const nx = list[Math.max(0, i - 1)]; T = clone(tmpls[nx.id] || nx); }
+    sel = null; dirty = false; paintList(); paintEd(); }; }
 async function del() {
   if (!tmpls[T.id]) { T = null; dirty = false; paintEd(); return; }
   if (!(await cbConfirm("Delete this template? Posts already made with it stay."))) return;
