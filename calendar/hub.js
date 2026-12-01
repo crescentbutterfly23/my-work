@@ -83,7 +83,9 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     const btn = (t) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = 'font:700 13px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:999px;border:0;background:#fff;color:var(--accent,#14100f);cursor:pointer'; return b; };
     // Opening a client's dashboard from the Studio goes straight into "test as this client", so the owner sees exactly
     // what the client sees. "Designer view" (remembered for this tab) turns that off.
-    const want = (me.testing && cid && cid !== me.clientId) || (!me.testing && me.designer && me.owner && cid && sessionStorage.getItem('cb-designer-view') !== '1');
+    // only the client's dashboard itself opens in client view; Studio tools that take ?client= (videos, posts, documents) stay in designer view
+    const isDash = /\/calendar\/home\.html$/.test(location.pathname);
+    const want = (me.testing && cid && cid !== me.clientId) || (!me.testing && isDash && me.designer && me.owner && cid && sessionStorage.getItem('cb-designer-view') !== '1');
     const tries = +(sessionStorage.getItem('cb-testas-try') || 0); // never loop if the browser refuses the test cookie
     if (want && tries < 2) { sessionStorage.setItem('cb-testas-try', tries + 1);
       const r = await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: cid }) }).catch(() => null);
