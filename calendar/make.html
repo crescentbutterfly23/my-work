@@ -97,14 +97,32 @@ async function boot(){
   <div class="tpls" role="group" aria-label="Templates">${list.map(t=>`<button class="tpl" data-t="${t.id}" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span></button>`).join('')}</div>
   <div id="work"></div>`;
   document.querySelectorAll('.tpl').forEach(b=>{const t=list.find(x=>x.id===b.dataset.t),ph=Object.fromEntries(t.fields.map(f=>[f.k,f.ph]));t.custom?cbRenderCustom(b.querySelector('canvas'),{...t.custom,preview:1},brand,{},{},logoImg):cbRender(b.querySelector('canvas'),t.id,brand,ph,null,logoImg,'bold');b.onclick=()=>pick(t)});
-  { const want=new URLSearchParams(location.search).get('t');pick(list.find(x=>x.id===want)||list[0]);if(want)document.getElementById('work').scrollIntoView({block:'start'}); }
+  { const qs=new URLSearchParams(location.search),want=qs.get('t'),pid=qs.get('post');
+    let docs=[];try{docs=(await api('api/docs?since=0')).docs||[]}catch(e){}
+    const posts=docs.filter(d=>d.path.startsWith('posts/')&&d.data&&d.data.clientId===cid&&d.data.template&&d.data.template.id).map(d=>d.data);
+    // drafts made from templates (they also live in the calendar): carry on where you left off
+    const drafts=posts.filter(p=>p.status==='Draft').sort((a,b)=>String(b.dueAt||'').localeCompare(String(a.dueAt||''))).slice(0,12);
+    if(drafts.length){const d=document.createElement('div');d.className='card';d.style.margin='0 0 16px';d.innerHTML='<h2>Drafts</h2><p class="note">Started from a template. They’re also in the calendar, where only the studio sees them. Tap one to keep editing.</p><div style="display:flex;gap:8px;flex-wrap:wrap">'+drafts.map(p=>`<a class="tpl" style="text-decoration:none;padding:10px 12px;display:grid;gap:2px;max-width:220px" href="make.html?client=${encodeURIComponent(cid)}&post=${encodeURIComponent(p.id)}"><b>${esc(p.title||'Untitled')}</b><small>${p.date?esc(String(p.date).slice(0,10)):'No date yet'}</small></a>`).join('')+'</div>';const w=document.getElementById('work');if(w)w.before(d)}
+    const ep=pid&&posts.find(p=>p.id===pid),et=ep&&list.find(x=>x.id===ep.template.id);
+    if(ep&&et){EDIT=ep;pick(et);await reopen(ep)}else{pick(list.find(x=>x.id===want)||list[0]);if(ep&&!et)say('The template this post was made from was deleted, so it can’t be reopened here.',1)}
+    if(want||ep)document.getElementById('work').scrollIntoView({block:'start'}); }
 }
 document.addEventListener('pointerdown',e=>{if(e.target.closest('.acc'))e.preventDefault()}); // keep the selection in the field
 document.addEventListener('click',e=>{const b=e.target.closest('.acc');if(!b)return;e.preventDefault();const f=document.getElementById('f-'+b.dataset.acc);if(!f)return;let a=f.selectionStart,z=f.selectionEnd,v=f.value;
   if(a===z){const m=/\*[^*]*\*/.exec(v);if(m){f.value=v.replace(/\*/g,'')}else{f.value='*'+v+'*'}}else f.value=v.slice(0,a)+'*'+v.slice(a,z).replace(/\*/g,'')+'*'+v.slice(z);
   f.dispatchEvent(new Event('input',{bubbles:true}));f.focus()});
+async function reopen(p){const tp=p.template||{};F={...(tp.fields||{})};
+  document.querySelectorAll('[data-f]').forEach(i=>{if(F[i.dataset.f]!=null){i.value=F[i.dataset.f];const c=$('#c-'+i.dataset.f);if(c)c.textContent=i.value.length+' / '+i.maxLength}});
+  if($('#cap')){$('#cap').value=p.caption||'';$('#c-cap').textContent=(p.caption||'').length+' / 2200'}if($('#when')&&p.date)$('#when').value=String(p.date).slice(0,16);
+  document.querySelectorAll('.plats input').forEach(i=>i.checked=(p.platforms||[]).includes(i.value));
+  if(tp.style&&typeof style!=='undefined'){style=tp.style;document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===style))}
+  for(const [k,u] of Object.entries(tp.photos||{})){const im=await loadImg(u);if(!im)continue;photos[k]=im;PU[k]=u;const v=document.querySelector(`[data-phv="${k}"]`);if(v)v.innerHTML=`<img src="${esc(u)}" alt="">`;const rb=document.querySelector(`[data-rb="${k}"]`);if(rb)rb.hidden=false}
+  say('Editing “'+(p.title||'post')+'”. Save changes updates the same calendar post.'+(!Object.keys(tp.photos||{}).length&&T.photoBoxes&&T.photoBoxes.length?' Add the photo again: this post was made before photos were remembered.':''));
+  draw()}
+let EDIT=null,PU={}; // EDIT: the calendar post being changed (make.html?post=…); PU: uploaded photo links per box
 function pick(t){
-  T=t;F={};photos={};
+  if(EDIT&&EDIT.template&&EDIT.template.id!==t.id)EDIT=null;
+  T=t;F={};photos={};PU={};
   const pbs=t.custom?t.photoBoxes:(t.photo!=='none'?[{id:'main',label:'Photo',opt:t.photo==='optional'}]:[]);
   document.querySelectorAll('.tpl').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t.id));
   const handles=Object.keys(client.handles||{}).filter(k=>PN[k]&&client.handles[k]);const plats=handles.length?handles:['instagram','facebook'];
@@ -123,7 +141,7 @@ function pick(t){
     ${self?(client.autopost?'':`<p class="note">Scheduled posts go out when your designer has automatic posting on. Until then, your designer posts it for you.</p>`):`<p class="note">Your designer checks every post before it goes out.</p>`}
     <div class="acts">
      ${self?`<button class="rose" id="sched">Schedule</button>${conn&&conn.connected?`<button class="pri" id="now">Post now</button>`:''}<button id="rev">Ask my designer to check it</button>`:`<button class="rose" id="rev">Send to my designer</button>`}
-     ${me.designer?'<button id="draft">Add to calendar as draft</button>':''}
+     ${me.designer?'<button id="draft">Save as draft</button>':''}${EDIT?'<button class="pri" id="upd">Save changes</button>':''}
      <button id="dl">Download image</button>
     </div><p class="msg" id="msg" role="status"></p>
    </div></div>
@@ -134,13 +152,13 @@ function pick(t){
   document.querySelectorAll('[data-ph]').forEach(ph=>ph.onchange=async()=>{const f=ph.files[0],k=ph.dataset.ph;if(!f)return;if(f.size>25*1024*1024){say('That photo is over 25 MB.',1);return}
     const im=await loadImg(URL.createObjectURL(f));photos[k]=im;(window.__phf=window.__phf||{})[k]=f;{const rb=document.querySelector(`[data-rb="${k}"]`);if(rb)rb.hidden=false;}document.querySelector(`[data-phn="${k}"]`).textContent=f.name;document.querySelector(`[data-phv="${k}"]`).innerHTML=`<img src="${im.src}" alt="">`;draw();
     // back it up right away (copied to the studio's Google Drive)
-    (window.cbUploadPhoto?cbUploadPhoto('api/',f,'kind=upload'+(me.designer?'&client='+encodeURIComponent(cid):'')):fetch('api/upload?kind=upload&name='+encodeURIComponent(f.name)+(me.designer?'&client='+encodeURIComponent(cid):''),{method:'POST',headers:{'content-type':f.type},body:f})).catch(()=>{})});
+    (window.cbUploadPhoto?cbUploadPhoto('api/',f,'kind=upload'+(me.designer?'&client='+encodeURIComponent(cid):'')):fetch('api/upload?kind=upload&name='+encodeURIComponent(f.name)+(me.designer?'&client='+encodeURIComponent(cid):''),{method:'POST',headers:{'content-type':f.type},body:f})).then(r=>r&&typeof r.json==='function'?r.json():r).then(d=>{const u=d&&(d.url||(d.original&&d.original.url));if(u)PU[k]=u}).catch(()=>{})});
   document.querySelectorAll('[data-rb]').forEach(rb=>rb.onclick=async()=>{const k=rb.dataset.rb,f=(window.__phf||{})[k];if(!f||!window.cbRemoveBg)return;const out=await cbRemoveBg(f,f.name);if(!out)return;
     const im=await loadImg(URL.createObjectURL(out));photos[k]=im;window.__phf[k]=out;document.querySelector(`[data-phv="${k}"]`).innerHTML=`<img src="${im.src}" alt="">`;draw();
     (window.cbUploadPhoto?cbUploadPhoto('api/',out,'kind=upload'+(me.designer?'&client='+encodeURIComponent(cid):'')):fetch('api/upload?kind=upload',{method:'POST',headers:{'content-type':'image/png'},body:out})).catch(()=>{})});
   $('#dl').onclick=()=>{draw(1);for(let i=0;i<(T.carousel?T.carousel.length:1);i++)slideCv(i).toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=slug()+(T.carousel?'-'+(i+1):'')+'.jpg';a.click()},'image/jpeg',.92)};
   const go=(status,now)=>submit(status,now);
-  const s=$('#sched');if(s)s.onclick=()=>go('Approved');const n=$('#now');if(n)n.onclick=()=>go('Approved',1);$('#rev').onclick=()=>go('For review');const dr=$('#draft');if(dr)dr.onclick=()=>go('Draft');
+  const s=$('#sched');if(s)s.onclick=()=>go('Approved');const n=$('#now');if(n)n.onclick=()=>go('Approved',1);$('#rev').onclick=()=>go('For review');const dr=$('#draft');if(dr)dr.onclick=()=>go('Draft');const up=$('#upd');if(up)up.onclick=()=>go(EDIT.status);
   draw();
 }
 const slug=()=>String(F.title||F.offer||T.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'post';
@@ -149,10 +167,11 @@ const slideCv=i=>document.getElementById(i?'cv'+i:'cv');
 function draw(final){if(T.carousel){T.carousel.forEach((t,i)=>cbRenderCustom(slideCv(i),final?t:{...t,preview:1},brand,slideF(F,i),slideF(photos,i),logoImg));return}T.custom?cbRenderCustom($('#cv'),final?T.custom:{...T.custom,preview:1},brand,F,photos,logoImg):cbRender($('#cv'),T.id,brand,F,photos.main||null,logoImg,style)}
 function say(t,err){const m=$('#msg');m.textContent=t;m.className='msg'+(err?' err':'')}
 async function submit(status,now){
-  const miss=T.fields.find(f=>f.req&&!(F[f.k]||'').trim());if(miss){say(`Add the ${miss.label.toLowerCase()} first.`,1);$('#f-'+miss.k).focus();return}
-  if((T.photo==='required'&&!photos.main)||(T.custom&&T.photoBoxes.some(b=>b.req&&!photos[b.id]))){say('Add a photo first.',1);return}
-  const plats=[...document.querySelectorAll('.plats input:checked')].map(i=>i.value);if(!plats.length){say('Pick at least one place to post.',1);return}
-  const when=$('#when').value;if(!when){say('Pick a date and time.',1);return}
+  const dft=status==='Draft'; // a draft can be half-finished: no photo, empty fields or no date yet
+  const miss=!dft&&T.fields.find(f=>f.req&&!(F[f.k]||'').trim());if(miss){say(`Add the ${miss.label.toLowerCase()} first.`,1);$('#f-'+miss.k).focus();return}
+  if(!dft&&((T.photo==='required'&&!photos.main)||(T.custom&&T.photoBoxes.some(b=>b.req&&!photos[b.id])))){say('Add a photo first.',1);return}
+  const plats=[...document.querySelectorAll('.plats input:checked')].map(i=>i.value);if(!plats.length&&!dft){say('Pick at least one place to post.',1);return}
+  const when=$('#when').value;if(!when&&!dft){say('Pick a date and time.',1);return}
   if(now&&!(await cbConfirm('Post this now? It goes live right away.')))return;
   document.querySelectorAll('.acts button').forEach(b=>b.disabled=true);say('Saving…');
   try{
@@ -160,13 +179,15 @@ async function submit(status,now){
     for(let i=0;i<(T.carousel?T.carousel.length:1);i++){const blob=await new Promise(r=>slideCv(i).toBlob(r,'image/jpeg',.92));
       const u=await api('api/upload?kind=made&name='+encodeURIComponent(slug()+(T.carousel?'-'+(i+1):'')+'.jpg')+(me.designer?'&client='+encodeURIComponent(cid):''),{method:'POST',headers:{'content-type':'image/jpeg'},body:blob});
       media.push({id:u.id,url:u.url,kind:'image',type:'image/jpeg'})}
-    const id='cp'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    const id=EDIT?EDIT.id:'cp'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     const post={id,clientId:cid,by:me.designer?'designer':'client',title:F.title||F.offer||T.name,caption:$('#cap').value,date:now?new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):when,
-      dueAt:new Date(now?Date.now():when).toISOString(),platforms:plats,status,fmt:'post',pillar:'',template:{id:T.id,fields:F,style:T.custom?'':style},media,feedback:[],published:{}};
+      dueAt:new Date(now?Date.now():when||Date.now()).toISOString(),platforms:plats,status,fmt:'post',pillar:'',template:{id:T.id,fields:F,style:T.custom?'':style,photos:{...(EDIT&&EDIT.template&&EDIT.template.photos||{}),...PU}},media,feedback:EDIT?EDIT.feedback||[]:[],published:EDIT?EDIT.published||{}:{}};
+    if(EDIT){for(const k of ['pillar','fmt','stk','by'])if(EDIT[k]!=null)post[k]=EDIT[k];if(EDIT.status==='Published')post.status='Published';EDIT=post}
     const r=await api('api/docs/posts/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(post)});
     if(now){say('Posting…');const p=await api('api/publish',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,platforms:plats.filter(k=>k==='instagram'||k==='facebook')})});
       say(Object.entries(p.results||{}).map(([k,v])=>`${PN[k]}: ${v.ok?'posted ✓':v.error}`).join(' · ')||'Saved. Other platforms are posted by your designer.');}
-    else say(status==='Draft'?'Added to the calendar as a draft ✓':status==='For review'||client.selfPost===false?'Sent to your designer ✓':'Scheduled ✓ You’ll see it under “Coming up” on your dashboard.');
+    else if(EDIT&&status===EDIT.status)say('Saved ✓ The calendar post is updated.');
+    else say(status==='Draft'?'Saved as a draft ✓ It’s in the calendar (only the studio sees drafts) and under Drafts here.':status==='For review'||client.selfPost===false?'Sent to your designer ✓':'Scheduled ✓ You’ll see it under “Coming up” on your dashboard.');
   }catch(e){say(e.message,1)}
   document.querySelectorAll('.acts button').forEach(b=>b.disabled=false);
 }

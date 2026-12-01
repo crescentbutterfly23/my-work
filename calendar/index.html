@@ -756,6 +756,7 @@ function editor(p,fmt0){
   const story=isStory(p),K=p.stk,hls=((S.profiles||{}).instagram||{}).hl||[];
   open(`<h2>${isNew?(story?'New story':'New post'):(story?'Edit story':'Edit post')}</h2>
   <label>Format</label><div class="seg"><button type="button" data-fmt="post" aria-pressed="${!story}">Post / Reel</button><button type="button" data-fmt="story" aria-pressed="${story}">Story</button></div>
+  ${p.template&&p.template.id&&!isNew?`<a class="pri" style="display:block;text-align:center;text-decoration:none;padding:10px;margin:0 0 6px" href="make.html?client=${encodeURIComponent(p.clientId||cur)}&post=${encodeURIComponent(p.id)}">Edit the design (texts and photos)</a>`:''}
   <label for="e-t">Name</label><input id="e-t" value="${esc(p.title)}" placeholder="Matcha vibe">
   <div class="row2"><div><label for="e-s">Status</label><select id="e-s">${Object.keys(ST).map(s=>`<option${s===p.status?' selected':''}>${s}</option>`).join('')}</select></div>
   <div><label for="e-d">Schedule date</label><input id="e-d" type="datetime-local" value="${esc((p.date||'').slice(0,16))}"></div></div>

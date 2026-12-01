@@ -261,6 +261,13 @@ function wsApply() { const ed = $("#ed .ed"); document.documentElement.classList
   const st = $("#st"); if (st) top.append(st);
   const pb = document.createElement("button"); pb.type = "button"; pb.className = "wb"; pb.dataset.ws = "props"; pb.setAttribute("aria-pressed", "false"); pb.title = "Properties of the selected item"; pb.innerHTML = WSI.props + "<span>Properties</span>"; top.append(pb);
   const act = ed.parentElement.querySelector(".actbar"); if (act) act.querySelectorAll("a.btn,button.btn").forEach((b) => { b.classList.remove("btn", "sm"); b.classList.add("wb"); b.style.flex = "none"; top.append(b); });
+  { const dp = document.createElement("button"); dp.type = "button"; dp.className = "wb"; dp.title = "Make a copy to try a variation"; dp.innerHTML = '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></svg><span>Duplicate</span>';
+    dp.onclick = async () => { const c = clone(T); c.id = "t" + Date.now().toString(36); c.name = (T.name || "Template").replace(/( copy( \d+)?)?$/, "") + " copy"; delete c.carousel; c.at = new Date().toISOString();
+      const out = { ...c }; delete out.bgImg; $("#st").textContent = "Copying…";
+      try { await api("docs/tmpl/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(out) }); tmpls[c.id] = clone(c);
+        // the copy carries any unsaved changes; the original stays as it was last saved
+        T = clone(c); sel = null; dirty = false; paintList(); paintEd(); $("#st").textContent = "You’re editing the copy: “" + c.name + "”."; } catch (x) { $("#st").textContent = "Couldn’t copy: " + x.message; } };
+    const del = top.querySelector("#t-del"); if (del) del.before(dp); else top.append(dp); }
   top.querySelectorAll("[data-view]").forEach((x) => x.onclick = () => { view = x.dataset.view; render(); });
   const nm = top.querySelector(".nm"); nm.oninput = () => { T.name = nm.value; const f = $("#t-name"); if (f) f.value = nm.value; dirty = true; $("#st").textContent = "Unsaved changes"; };
   const drw = (k, on) => { const h = document.documentElement, c = k === "set" ? "tws-set" : "tws-props"; on = on ?? !h.classList.contains(c); h.classList.toggle(c, on); top.querySelector(`[data-ws=${k}]`).setAttribute("aria-pressed", String(on)); if (on) drw(k === "set" ? "props" : "set", false); };
