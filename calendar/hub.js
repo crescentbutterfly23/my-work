@@ -81,15 +81,30 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     const bar = document.createElement('div'); bar.setAttribute('role', 'status');
     bar.style.cssText = 'position:sticky;top:0;z-index:70;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 14px;font:600 14px Inter,system-ui,sans-serif;background:var(--accent,#14100f);color:#fff';
     const btn = (t) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = 'font:700 13px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:999px;border:0;background:#fff;color:var(--accent,#14100f);cursor:pointer'; return b; };
+    // Opening a client's dashboard from the Studio goes straight into "test as this client", so the owner sees exactly
+    // what the client sees. "Designer view" (remembered for this tab) turns that off.
+    const want = (me.testing && cid && cid !== me.clientId) || (!me.testing && me.designer && me.owner && cid && sessionStorage.getItem('cb-designer-view') !== '1');
+    const tries = +(sessionStorage.getItem('cb-testas-try') || 0); // never loop if the browser refuses the test cookie
+    if (want && tries < 2) { sessionStorage.setItem('cb-testas-try', tries + 1);
+      const r = await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: cid }) }).catch(() => null);
+      if (r && r.ok) { location.replace(location.pathname + location.search + location.hash); return; } }
+    sessionStorage.removeItem('cb-testas-try');
     if (me.testing) {
-      bar.append('Testing as the client — everything you send, sign or save here is done as them (recorded with your email). Ends on its own within an hour.');
-      const b = btn('Stop testing'); b.onclick = async () => { await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.href = location.pathname + '?client=' + encodeURIComponent(me.clientId) + location.hash; }; bar.append(b);
+      bar.style.background = '#ba132f';
+      const back = document.createElement('a'); back.href = '/desk/clients.html#' + encodeURIComponent(me.clientId); back.textContent = '‹ Studio'; back.style.cssText = 'color:#fff;font-weight:600;margin-right:auto;text-decoration:none';
+      back.onclick = async (e) => { e.preventDefault(); await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.href = back.href; }; bar.append(back);
+      bar.append('Viewing as the client: exactly what they see. Anything you send or save is done as them (recorded with your email).');
+      // switch to another client without leaving
+      const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Client'); sel.style.cssText = 'font:600 13px Inter,system-ui,sans-serif;padding:5px 8px;border-radius:999px;border:0;color:#14100f';
+      fetch('/calendar/api/test-as').then((r) => r.ok ? r.json() : null).then((d) => { if (!d || !d.clients) return; sel.innerHTML = d.clients.map((c) => `<option value="${String(c.id).replace(/"/g, '')}"${c.id === me.clientId ? ' selected' : ''}>${String(c.name).replace(/[<&]/g, '')}</option>`).join(''); }).catch(() => {});
+      sel.onchange = async () => { await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: sel.value }) }); location.href = location.pathname + '?client=' + encodeURIComponent(sel.value) + location.hash; }; bar.append(sel);
+      const b = btn('Designer view'); b.title = 'See this dashboard with your designer tools instead'; b.onclick = async () => { sessionStorage.setItem('cb-designer-view', '1'); await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.href = location.pathname + '?client=' + encodeURIComponent(me.clientId) + location.hash; }; bar.append(b);
       document.body.prepend(bar);
     } else if (me.designer && me.owner && cid) {
       bar.style.background = '#14100f';
       const back = document.createElement('a'); back.href = '/desk/clients.html#' + encodeURIComponent(cid); back.textContent = '‹ Studio'; back.style.cssText = 'color:#fff;font-weight:600;margin-right:auto;text-decoration:none'; bar.append(back);
-      bar.append('You’re previewing as the designer.');
-      const b = btn('Test as this client'); b.style.color = '#14100f'; b.onclick = async () => { const r = await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: cid }) }); if (r.ok) location.href = location.pathname + location.hash; }; bar.append(b);
+      bar.append('Designer view of this dashboard.');
+      const b = btn('View as the client'); b.style.color = '#14100f'; b.onclick = async () => { sessionStorage.removeItem('cb-designer-view'); const r = await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: cid }) }); if (r.ok) location.href = location.pathname + location.hash; }; bar.append(b);
       document.body.prepend(bar);
     }
   };

@@ -1106,6 +1106,10 @@ export default {
         items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
         return json({ total: items.length, items: items.slice(0, 20) });
       }
+      if (path === '/api/test-as' && req.method === 'GET') { // owner only: the clients to switch between while testing
+        const dz = await designerOf(env, me.email); if (!dz || !dz.owner) return err(403, 'Owner only');
+        const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all();
+        return json({ clients: results.map((r) => ({ id: r.path.split('/')[1], name: JSON.parse(r.data).client || r.path.split('/')[1] })).sort((a, b) => String(a.name).localeCompare(b.name)) }); }
       if (path === '/api/test-as' && req.method === 'POST') { // owner only: start or stop testing as a client
         const dz = await designerOf(env, me.email); if (!dz || !dz.owner) return err(403, 'Only the studio owner can test as a client');
         return testAsSet(env, me, await req.json().catch(() => ({})));
