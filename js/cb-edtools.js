@@ -69,6 +69,7 @@
     const up = (e) => { if (!F.delete(e.pointerId) || F.size) return; if (far || e.timeStamp - t0 > 450) return;
       if (most === 3) { undo(); flash("Undo"); } else if (most === 4) { redo(); flash("Redo"); } };
     addEventListener("pointerup", up, true); addEventListener("pointercancel", (e) => { F.delete(e.pointerId); far = true; }, true);
+    window.cbToast = (t) => flash(t);
     function flash(t) { let n = document.querySelector(".cbtoast"); if (!n) { n = document.createElement("div"); n.className = "cbtoast"; n.style.cssText = "position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#1d1816f2;color:#fff;font:600 13px Inter,sans-serif;padding:7px 14px;border-radius:99px;z-index:9999;pointer-events:none;transition:opacity .3s"; document.body.append(n); }
       n.textContent = t; n.style.opacity = "1"; clearTimeout(n._t); n._t = setTimeout(() => n.style.opacity = "0", 700); } }
   /* tapping empty canvas or the grey around it clears the selection */

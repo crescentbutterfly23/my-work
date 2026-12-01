@@ -119,7 +119,7 @@
     const adds = [...rail.querySelectorAll("[data-add]")].map((b) => ({ el: lab(b) }));
     const shapes = [...rail.querySelectorAll("[data-shape]"), rail.querySelector("#penBtn")].filter(Boolean).map((b) => ({ el: lab(b) }));
     const devB = [...rail.querySelectorAll("button")].find((b) => /device/i.test(b.getAttribute("aria-label") || ""));
-    tb("add", "Add text, photo or logo", (b) => pop(b, adds)); tb("shapes", "Shapes, pen and device frames", (b) => pop(b, [...shapes, "|", ...(typeof DEVK !== "undefined" ? Object.entries(DEVK).map(([k, [n]]) => ({ label: n + " frame", icon: devB ? devB.innerHTML : "", run: () => addDevice(k) })) : [])]));
+    tb("add", "Add text, image, photo spot or logo", (b) => pop(b, [{ label: "Image from Photos or Files", icon: I('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/>'), run: () => window.cbAddImage && cbAddImage() }, ...adds])); tb("shapes", "Shapes, pen and device frames", (b) => pop(b, [...shapes, "|", ...(typeof DEVK !== "undefined" ? Object.entries(DEVK).map(([k, [n]]) => ({ label: n + " frame", icon: devB ? devB.innerHTML : "", run: () => addDevice(k) })) : [])]));
     const br = rail.querySelector("#brushBtn"); tb("brush", "Brush (tap again for brush options)", () => br && br.click()).dataset.brush = 1;
     tb("lib", "Library: logos, icons, patterns, photos, slogans", () => toggle("lib"), "lib"); tb("layers", "Layers", () => toggle("layers"), "layers"); tb("props", "Properties of the selected layer", () => toggle("props"), "props"); { const cb = tb("lib", "Colours: brand palette, picker, recent", () => toggle("colors"), "colors"); cb.innerHTML = '<span class="ccirc"></span>'; }
     top.append(tools); if (save) tools.before(save);
