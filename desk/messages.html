@@ -48,13 +48,58 @@ html,body{height:100%;overflow:hidden}body{overscroll-behavior:none}
 @media(max-height:820px){.top p{display:none}}
 @media(max-width:760px){.wrap{height:calc(100dvh - 68px - env(safe-area-inset-bottom));padding-top:14px}.board{grid-template-columns:1fr}.board.open .side{display:none}.board:not(.open) .pane{display:none}.back{display:inline-flex}}
 .tno{font:700 11px "Space Mono",monospace;color:var(--ink-2,#6b5f57);letter-spacing:.02em}
+
+/* Texting feel (iMessage / WhatsApp) */
+#body .mt-list{gap:4px;padding:14px 12px}
+#body .mt-msg{max-width:min(78%,520px)}
+#body .mt-msg+.mt-msg:not(.me),#body .mt-msg.me+.mt-msg.me{margin-top:-1px}
+#body .mt-b{background:#e9e9eb;border:0;border-radius:20px;padding:9px 14px;font-size:16px;line-height:1.35;color:#14100f}
+#body .mt-msg.me .mt-b{background:var(--crimson);color:#fff}
+#body .mt-msg.me .mt-form{background:#fff;color:#14100f!important}
+#body .mt-meta{font-size:11.5px;padding:0 6px}
+#body .mt-day{font-size:12px;font-weight:600}
+#body .mt-box{border-top:0;background:#fff;padding:8px 10px}
+#body .mt-box textarea{border-radius:20px;padding:9px 14px;font-size:16px;min-height:40px}
+#body .mt-attach,#body .mt-send{width:40px;height:40px}
+#body .mt-send{background:var(--crimson)}
+#body .mt-mode{margin-bottom:6px}#body .mt-mode button{padding:4px 12px;font-size:12.5px}
+#info{display:none}
+@media(max-width:760px){
+ .board.open{position:fixed;inset:0;z-index:60;border:0;box-shadow:none;background:#fff;padding-top:env(safe-area-inset-top)}
+ .board.open .pane{height:100%}
+ .board.open .ph{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.96)}
+ .board.open .ph>div{display:contents}
+ #back{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;grid-column:1;grid-row:1}
+ #back svg,#info svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+ #who{grid-column:2;grid-row:1;text-align:center;font:700 16px/1.2 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ #who small{font-size:12px;overflow:hidden;text-overflow:ellipsis}
+ #info{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;grid-column:3;grid-row:1}
+ #acts{display:none!important}
+ #who{cursor:pointer}
+ .ph.more #acts{display:flex!important;flex-direction:column;align-items:stretch;gap:0!important;position:fixed;inset:0;z-index:70;background:#f2f2f7;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+ .pf-top{display:flex;justify-content:flex-end}.pf-top button{all:unset;cursor:pointer;font:600 17px Inter,system-ui,sans-serif;color:var(--crimson);padding:8px 4px}
+ .pf-hd{display:grid;justify-items:center;gap:6px;text-align:center;margin:6px 0 22px}
+ .pf-av{width:88px;height:88px;border-radius:50%;background:#fff center/contain no-repeat;border:1px solid var(--line);display:grid;place-items:center;font:700 34px Inter,system-ui,sans-serif}
+ .pf-hd b{font:700 22px/1.2 Inter,system-ui,sans-serif}.pf-hd small{font-size:14px;color:var(--ink-2)}
+ .pf-lb{font:600 13px Inter,system-ui,sans-serif;color:var(--ink-2);text-transform:uppercase;letter-spacing:.03em;margin:14px 14px 6px}
+ .ph.more #acts .seg{display:grid;grid-template-columns:repeat(3,1fr);border:0;background:#e3e3e8;border-radius:10px;padding:2px}
+ .ph.more #acts .seg button{border:0!important;border-radius:8px;background:transparent;font:600 14px Inter,system-ui,sans-serif;text-transform:none;padding:9px 4px;color:var(--ink)}
+ .ph.more #acts .seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+ .ph.more #acts select{width:100%;border:0!important;border-radius:12px;padding:14px!important;font:500 16px Inter,system-ui,sans-serif!important;background:#fff!important}
+ .ph.more #acts .btn{all:unset;cursor:pointer;display:block;background:#fff;padding:15px 16px;font:500 16px Inter,system-ui,sans-serif!important;color:var(--ink)}
+ .ph.more #acts .pf-grp{display:grid;border-radius:12px;overflow:hidden;margin-top:22px}
+ .ph.more #acts .pf-grp .btn+.btn{border-top:1px solid var(--line)}
+ .ph.more #acts .btn.hot{color:var(--crimson);background:#fff}
+ #body .mt-box{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+ .it{padding:12px 14px}.it .lg{width:48px;height:48px;border-radius:50%;border-width:1px;overflow:hidden}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top"><div><h1>Inbox</h1><p>Every client conversation, new requests from your site, form answers and feedback in one place.</p></div><button class="btn sm" id="notif" hidden>Turn on notifications</button></div>
   <div class="board" id="board"><nav class="side" id="side" aria-label="Conversations"><p class="note" style="padding:14px">Loading…</p></nav>
-    <section class="pane"><div class="ph"><div style="display:flex;gap:10px;align-items:center"><button class="btn sm back" id="back">All</button><h2 id="who">Pick a conversation</h2></div><span id="acts" style="display:flex;gap:8px;flex-wrap:wrap"></span></div><div id="body"></div></section></div>
+    <section class="pane"><div class="ph"><div style="display:flex;gap:10px;align-items:center"><button class="btn sm back" id="back" aria-label="Back to conversations"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="who">Pick a conversation</h2></div><button id="info" type="button" aria-label="Details and status" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button><span id="acts" style="display:flex;gap:8px;flex-wrap:wrap"></span></div><div id="body"></div></section></div>
 </div>
 <script src="../calendar/shrink.js"></script><script src="../calendar/messages.js"></script><script src="../calendar/sitechat.js"></script>
 <script>
@@ -136,7 +181,7 @@ async function newTopic(cid) {
 
 /* ---------- right side ---------- */
 function go(k) {
-  sel = k; if (thread) { thread.stop(); thread = null; }
+  profile(false); sel = k; if (thread) { thread.stop(); thread = null; }
   history.replaceState(null, "", "#" + encodeURIComponent(JSON.stringify(k)));
   $("#board").classList.add("open"); const body = $("#body"), acts = $("#acts"), c = k.cid ? D["clients/" + k.cid] || {} : {};
   acts.innerHTML = ""; body.innerHTML = "";
@@ -214,7 +259,24 @@ function go(k) {
     if (s === "on") { if (await cbConfirm("Turn off notifications on this device?", { ok: "Turn off" })) show(await cbPush.disable()); return; }
     const r = await cbPush.enable(); show(r); if (r === "on") cbAlert("Notifications are on for this device. You’ll get one when a client writes on a ticket that’s yours, and for new requests, feedback and website chats."); else if (r === "blocked" || r === "home") { b.dataset.s = r; b.click(); } };
 })();
-$("#back").onclick = () => $("#board").classList.remove("open");
+$("#back").onclick = () => { profile(false); $("#board").classList.remove("open"); };
+// Phone: the conversation's options live on a clean profile screen (tap the name or ⓘ), like a contact card.
+function profile(on) {
+  const ph = $(".ph"), acts = $("#acts"); ph.classList.toggle("more", on); $("#info").setAttribute("aria-expanded", on);
+  acts.querySelectorAll(".pf-grp>*").forEach((x) => acts.append(x)); acts.querySelectorAll(".pf-x").forEach((x) => x.remove());
+  if (!on) return;
+  const k = sel || {}, c = k.cid ? D["clients/" + k.cid] || {} : {}, lg = k.cid ? U((D["brand/" + k.cid] || {}).logo || c.avatar) : "";
+  const who = $("#who"), nm = who.childNodes[0] ? who.childNodes[0].textContent : "", sub = who.querySelector("small");
+  const top = document.createElement("div"); top.className = "pf-x"; top.innerHTML = `<div class="pf-top"><button type="button">Done</button></div><div class="pf-hd"><span class="pf-av"${lg ? ` style="background-image:url('${esc(lg)}')"` : ""}>${lg ? "" : esc((nm || "?").trim()[0] || "?")}</span><b>${esc(nm)}</b>${sub ? `<small>${sub.innerHTML}</small>` : ""}</div>`;
+  top.querySelector("button").onclick = () => profile(false);
+  const seg = acts.querySelector(".seg"), asg = acts.querySelector("#asg"), rest = [...acts.children].filter((x) => x !== seg && x !== asg);
+  acts.prepend(top);
+  if (seg) { const l = document.createElement("p"); l.className = "pf-lb pf-x"; l.textContent = "Status"; seg.before(l); }
+  if (asg) { const l = document.createElement("p"); l.className = "pf-lb pf-x"; l.textContent = "Assigned to"; asg.before(l); }
+  const g = document.createElement("div"); g.className = "pf-grp pf-x"; rest.forEach((x) => g.append(x)); acts.append(g);
+}
+$("#info").onclick = () => profile(!$(".ph").classList.contains("more"));
+$("#who").onclick = () => { if (innerWidth <= 760 && sel) profile(true); };
 
 async function load() {
   const r = await fetch(API + "docs?since=0"); if (!r.ok) throw new Error("Sign in again from the calendar.");
