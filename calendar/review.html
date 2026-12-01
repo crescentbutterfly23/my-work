@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Review your website</title>
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--panel:#f6f6f5;--line:#e6e6e4;--ink:#161616;--mute:#6b6b6b;--accent:#1a1a1a;--rose:var(--accent);--rose2:#efefef}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--panel);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+a{color:inherit}button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;gap:12px;padding:10px clamp(14px,3vw,28px);border-bottom:1px solid var(--line);background:var(--bg)}
+header .mk{height:30px;width:auto;max-width:120px;object-fit:contain}.hubname{font-weight:700}header .mk:not([hidden])+.hubname{display:none}
+header h1{font:650 16px/1.2 Inter,system-ui,sans-serif;margin:0 0 0 auto;text-align:right}header h1 small{display:block;font-weight:500;color:var(--mute);font-size:12.5px}
+header .back{font-weight:600;font-size:14px;text-decoration:none;padding:7px 12px;border-radius:999px;background:var(--rose2)}
+.banner{background:var(--ink);color:#fff;padding:9px clamp(14px,3vw,28px);font-size:14px}
+.tools{display:flex;gap:6px;padding:8px clamp(10px,3vw,28px);background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tools button{flex:none;display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer}
+.tools button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tools svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hint{padding:8px clamp(14px,3vw,28px);font-size:13.5px;color:var(--mute);background:var(--bg);border-bottom:1px solid var(--line)}
+.stage{flex:1;min-height:0;display:flex}
+#fr{flex:1;width:100%;border:0;background:#fff}
+aside{width:340px;flex:none;border-left:1px solid var(--line);background:var(--bg);overflow-y:auto;padding:14px}
+aside h2{font:650 15px Inter,system-ui,sans-serif;margin:4px 0 8px}
+aside ol,aside ul{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
+.it{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:4px;font-size:14px}
+.it b{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.it .rm{justify-self:start;border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;padding:0;font-size:13px}
+.it img{width:52px;height:52px;object-fit:cover;border-radius:6px;vertical-align:middle}
+.sec{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 12px;font-size:14px}.sec span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec button{border:1px solid var(--line);background:var(--bg);border-radius:8px;width:34px;height:34px;cursor:pointer}.sec button:disabled{opacity:.3}
+.empty{color:var(--mute);font-size:14px;margin:0 0 16px}
+.act{display:flex;gap:8px;align-items:center;padding:10px clamp(12px,3vw,28px) calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.act .n{flex:1;font-size:14px;color:var(--mute);border:0;background:none;text-align:left;padding:0;cursor:pointer}
+.btn{border:1.5px solid var(--ink);background:var(--bg);border-radius:999px;padding:10px 16px;font-weight:650;font-size:14.5px;cursor:pointer}.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}.btn:disabled{opacity:.45;cursor:default}
+.done{margin:auto;max-width:460px;text-align:center;padding:30px 20px}.done h2{font:650 22px Inter,system-ui,sans-serif;margin:0 0 6px}.done p{color:var(--mute);margin:0 0 16px}
+@media(max-width:820px){aside{position:fixed;left:0;right:0;bottom:0;width:auto;max-height:70vh;border:0;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.2);z-index:5;padding:16px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .2s}aside.open{transform:none}header h1{font-size:15px}}
+</style>
+</head>
+<body>
+<header><img class="mk" alt="" hidden><b class="hubname"></b><h1 id="ttl">Review your website<small id="sub"></small></h1><a class="back" id="back" href="messages.html">Messages</a></header>
+<div class="banner" id="pv" hidden></div>
+<div class="tools" id="tools" role="group" aria-label="What to do"></div>
+<div class="hint" id="hint" aria-live="polite"></div>
+<div class="stage" id="stage"><iframe id="fr" title="Your website page" sandbox="allow-same-origin allow-scripts"></iframe><aside id="side" aria-label="Your changes"></aside></div>
+<div class="act" id="act"><button type="button" class="n" id="cnt"></button><button type="button" class="btn" id="bReq"></button><button type="button" class="btn p" id="bOk"></button></div>
+<input type="file" id="pic" accept="image/*" hidden>
+<script src="hub.js"></script><script src="shrink.js"></script>
+<script>
+(async () => {
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const ES = /^es/.test(navigator.language || '');
+const L = ES ? {
+  t: 'Revisa tu página web', c: 'Comentar', x: 'Cambiar texto', p: 'Cambiar foto', m: 'Mover secciones',
+  hc: 'Toca cualquier parte de la página para dejar un comentario.', hx: 'Toca un texto para cambiarlo. Toca fuera cuando termines.', hp: 'Toca una foto para cambiarla por otra.', hm: 'Usa las flechas para cambiar el orden de las secciones.',
+  req: 'Pedir cambios', ok: 'Aprobar', list: 'Tus cambios', secs: 'Orden de las secciones', none: 'Aún no hay cambios. Usa las herramientas de arriba.',
+  ask: 'Tu comentario', del: 'Quitar', cm: 'Comentario', tx: 'Texto', ph: 'Foto', ord: 'Nuevo orden de secciones', up: 'Subir', down: 'Bajar',
+  n: (k) => k ? `${k} cambio${k > 1 ? 's' : ''} · ver` : 'Sin cambios', saved: 'Guardado. Puedes volver luego para terminar.', upl: 'Subiendo la foto…',
+  sureReq: 'Enviar tus cambios a tu diseñadora? Ella los revisará y los aplicará. Tu web no cambia hasta entonces.', note: '¿Algo más que quieras decir? (opcional)', sureOk: '¿Aprobar esta página tal como está? Tu diseñadora podrá publicarla.',
+  needOne: 'Añade al menos un comentario o cambio, o apruébala tal como está.', sent: '¡Enviado!', sentP: 'Tu diseñadora recibió tus cambios. Te avisará cuando estén listos.', okd: '¡Aprobada!', okdP: 'Gracias. Tu diseñadora ya puede publicar la página.',
+  closed: 'Esta revisión ya está cerrada.', closedP: 'Si quieres cambiar algo más, escríbele a tu diseñadora en Mensajes.', gone: 'No encontramos esta revisión.', noText: 'Esa parte no se puede editar aquí. Deja un comentario.', noPic: 'Toca una foto.', label: (s) => s
+} : {
+  t: 'Review your website', c: 'Comment', x: 'Change text', p: 'Swap photo', m: 'Move sections',
+  hc: 'Tap anywhere on the page to leave a comment.', hx: 'Tap any text to change it. Tap outside when you’re done.', hp: 'Tap a photo to replace it with another one.', hm: 'Use the arrows to change the order of the sections.',
+  req: 'Request changes', ok: 'Approve', list: 'Your changes', secs: 'Section order', none: 'No changes yet. Use the tools above.',
+  ask: 'Your comment', del: 'Remove', cm: 'Comment', tx: 'Text', ph: 'Photo', ord: 'New section order', up: 'Move up', down: 'Move down',
+  n: (k) => k ? `${k} change${k > 1 ? 's' : ''} · view` : 'No changes yet', saved: 'Saved. You can come back later to finish.', upl: 'Uploading the photo…',
+  sureReq: 'Send your changes to your designer? She’ll review and apply them. Your live site doesn’t change until then.', note: 'Anything else you want to say? (optional)', sureOk: 'Approve this page as it is? Your designer can then publish it.',
+  needOne: 'Add at least one comment or change, or approve the page as it is.', sent: 'Sent!', sentP: 'Your designer has your changes and will let you know when they’re live.', okd: 'Approved!', okdP: 'Thank you. Your designer can now publish the page.',
+  closed: 'This review is closed.', closedP: 'If you’d like anything else changed, message your designer.', gone: 'We couldn’t find this review.', noText: 'That part can’t be edited here. Leave a comment instead.', noPic: 'Tap a photo.'
+};
+document.title = L.t;
+const me = await (await fetch('api/me')).json();
+const id = new URLSearchParams(location.search).get('id') || '';
+const all = await (await fetch('api/docs?since=0')).json();
+const doc = (p) => (all.docs.find((r) => r.path === p) || {}).data;
+const rv = doc('sreview/' + id);
+const cid = rv ? rv.clientId : me.clientId;
+cbApplyHub(doc('brand/' + cid), doc('clients/' + cid));
+const q = me.designer ? '?client=' + encodeURIComponent(cid || '') : ''; $('#back').href = 'messages.html' + q;
+$('#ttl').firstChild.textContent = L.t;
+const stop = (h, p) => { $('#tools').hidden = $('#hint').hidden = $('#act').hidden = true; $('#stage').innerHTML = `<div class="done"><h2>${esc(h)}</h2><p>${esc(p || '')}</p><a class="btn" href="messages.html${q}">Messages</a></div>`; };
+if (!rv) { stop(L.gone); return; }
+$('#sub').textContent = rv.page || '';
+const ro = me.designer || rv.status !== 'sent';
+if (me.designer) { $('#pv').hidden = false; $('#pv').textContent = 'This is what your client sees. Their changes so far are shown; apply them from the web builder.'; }
+
+/* the page: a copy, with every script and handler taken out */
+const clean = (html) => { const d = new DOMParser().parseFromString(html || '', 'text/html');
+  d.querySelectorAll('script,noscript,iframe[src^="javascript"],object,embed,meta[http-equiv]').forEach((n) => n.remove());
+  d.querySelectorAll('*').forEach((n) => [...n.attributes].forEach((a) => { if (/^on/i.test(a.name) || (/^(href|src|action|formaction)$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) n.removeAttribute(a.name); }));
+  d.querySelectorAll('form').forEach((f) => f.setAttribute('onsubmit', 'return false'));
+  return '<!DOCTYPE html>' + d.documentElement.outerHTML; };
+const fr = $('#fr'); let fd = null;
+const state = { comments: (rv.comments || []).slice(), text: {}, img: {}, order: null, note: rv.note || '' };
+for (const x of rv.edits || []) { if (x.kind === 'text') state.text[x.e] = x; else if (x.kind === 'img') state.img[x.e] = x; else if (x.kind === 'order') state.order = x; }
+const orig = {}; let topIds = [];
+const q1 = (e) => fd && fd.querySelector(`[data-e="${CSS.escape(e)}"]`);
+const lab = (el) => { if (!el) return ''; if (el.tagName === 'IMG') return el.alt ? `“${el.alt.slice(0, 40)}” (${L.ph.toLowerCase()})` : L.ph; const t = (el.textContent || '').replace(/\s+/g, ' ').trim(); return t ? '“' + t.slice(0, 50) + (t.length > 50 ? '…' : '') + '”' : el.tagName.toLowerCase(); };
+const secName = (n) => { const h = n.querySelector('h1,h2,h3,h4'); const t = ((h && h.textContent) || n.getAttribute('aria-label') || n.id || n.textContent || '').replace(/\s+/g, ' ').trim(); return t.slice(0, 40) || n.tagName.toLowerCase(); };
+
+fr.addEventListener('load', () => {
+  fd = fr.contentDocument; if (!fd || !fd.body) return;
+  const st = fd.createElement('style'); st.textContent = `[data-rvhov]{outline:2px dashed ${getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#1a1a1a'}!important;outline-offset:2px;cursor:pointer}[contenteditable]{outline:2px solid #2f80ed!important;outline-offset:3px;background:rgba(47,128,237,.06)}.rv-pin{position:absolute;z-index:2147483000;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#e5484d;color:#fff;font:700 13px/26px Inter,system-ui,sans-serif;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none}`; fd.head.append(st);
+  topIds = [...fd.body.children].filter((n) => n.dataset && n.dataset.e && !/^(HEADER|FOOTER|NAV|SCRIPT|STYLE)$/.test(n.tagName)).map((n) => n.dataset.e);
+  // put back what they did last time
+  for (const [e, x] of Object.entries(state.text)) { const el = q1(e); if (el) { orig[e] = orig[e] || { html: el.innerHTML, text: el.textContent }; el.innerHTML = x.to; } }
+  for (const [e, x] of Object.entries(state.img)) { const el = q1(e); if (el) { el.src = x.to; el.removeAttribute('srcset'); } }
+  if (state.order) reorder(state.order.ids);
+  fd.addEventListener('mouseover', (ev) => { if (ro || mode === 'm') return; const t = target(ev.target); fd.querySelectorAll('[data-rvhov]').forEach((n) => n.removeAttribute('data-rvhov')); if (t) t.setAttribute('data-rvhov', ''); });
+  fd.addEventListener('click', onTap, true);
+  fd.addEventListener('focusout', (ev) => { const el = ev.target; if (el && el.hasAttribute && el.hasAttribute('contenteditable')) doneText(el); });
+  fd.defaultView.addEventListener('resize', pins);
+  pins(); side();
+});
+fr.srcdoc = clean(rv.html);
+
+/* tools */
+let mode = 'c';
+const ICON = { c: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>', x: '<path d="M4 7V5h16v2M9 19h6M12 5v14"/>', p: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/>', m: '<path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/>' };
+$('#tools').innerHTML = ['c', 'x', 'p', 'm'].map((k) => `<button type="button" data-m="${k}" aria-pressed="${k === mode}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${L[k]}</button>`).join('');
+const setMode = (k) => { mode = k; document.querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === k))); $('#hint').textContent = L['h' + k]; if (fd) fd.querySelectorAll('[contenteditable]').forEach(doneText); if (k === 'm') { side(); $('#side').classList.add('open'); } };
+document.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => setMode(b.dataset.m));
+if (ro) { $('#tools').hidden = true; $('#hint').hidden = true; } else setMode('c');
+
+const TEXTY = /^(H1|H2|H3|H4|H5|H6|P|SPAN|A|LI|BUTTON|LABEL|STRONG|EM|B|I|SMALL|FIGCAPTION|BLOCKQUOTE|TD|TH|DT|DD)$/;
+const textOnly = (el) => ![...el.querySelectorAll('*')].some((n) => !/^(B|STRONG|I|EM|U|BR|SPAN|A|SMALL|SUP|SUB)$/.test(n.tagName));
+function target(n) {
+  if (!n || n.nodeType !== 1) return null;
+  if (mode === 'p') { const im = n.closest('img') || (n.querySelector && n.querySelector(':scope > img')); return im && im.dataset.e ? im : null; }
+  if (mode === 'x') { for (let el = n; el && el !== fd.body; el = el.parentElement) if (el.dataset && el.dataset.e && TEXTY.test(el.tagName) && textOnly(el) && el.textContent.trim()) return el; return null; }
+  return n.closest('[data-e]');
+}
+async function onTap(ev) {
+  const a = ev.target.closest && ev.target.closest('a,button,input,select,textarea,label,summary'); if (a && !(a.isContentEditable)) ev.preventDefault();
+  if (ro || mode === 'm') return; if (ev.target.isContentEditable) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const el = target(ev.target);
+  if (mode === 'c') { const t = await cbAsk(L.ask, { multiline: true }); if (!t || !t.trim()) return; const e = el ? el.dataset.e : '';
+    state.comments.push({ e, label: lab(el), text: t.trim(), at: new Date().toISOString(), x: ev.pageX, y: ev.pageY }); pins(); changed(); return; }
+  if (mode === 'x') { if (!el) { hint(L.noText); return; } const e = el.dataset.e; orig[e] = orig[e] || { html: el.innerHTML, text: el.textContent };
+    if (el.tagName === 'A') el.removeAttribute('href'); el.setAttribute('contenteditable', 'true'); el.focus(); return; }
+  if (mode === 'p') { if (!el) { hint(L.noPic); return; } picFor = el; $('#pic').value = ''; $('#pic').click(); }
+}
+const hint = (t) => { $('#hint').textContent = t; clearTimeout(hint.t); hint.t = setTimeout(() => $('#hint').textContent = L['h' + mode], 3500); };
+function doneText(el) { el.removeAttribute('contenteditable'); const e = el.dataset.e, o = orig[e]; if (!o) return;
+  if (el.innerHTML === o.html) delete state.text[e]; else state.text[e] = { kind: 'text', e, to: el.innerHTML, fromText: o.text.replace(/\s+/g, ' ').trim().slice(0, 400), toText: el.textContent.replace(/\s+/g, ' ').trim().slice(0, 400) };
+  changed(); }
+let picFor = null;
+$('#pic').onchange = async () => { const f = $('#pic').files[0], el = picFor; if (!f || !el) return; hint(L.upl);
+  try { const r = window.cbUploadPhoto ? await cbUploadPhoto('api/', f, 'kind=upload') : await (await fetch('api/upload?kind=upload&name=' + encodeURIComponent(f.name), { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f })).json();
+    if (!r || !r.url) throw new Error('Upload failed'); const e = el.dataset.e, from = (state.img[e] && state.img[e].from) || el.currentSrc || el.src;
+    const url = new URL(r.url, location.href).href; el.src = url; el.removeAttribute('srcset'); state.img[e] = { kind: 'img', e, from, to: url }; changed(); hint(L.saved);
+  } catch (x) { hint(x.message); } };
+
+/* sections */
+function reorder(ids) { if (!fd) return; const nodes = ids.map(q1).filter(Boolean); if (!nodes.length) return; const slots = topIds.map(q1).filter(Boolean); const anchor = fd.createComment('rv'); slots[0].before(anchor);
+  slots.forEach((n) => n.remove()); const rest = slots.filter((n) => !nodes.includes(n)); let at = anchor; for (const n of [...nodes, ...rest]) { at.after(n); at = n; } anchor.remove(); }
+const curOrder = () => [...fd.body.children].filter((n) => topIds.includes(n.dataset && n.dataset.e)).map((n) => n.dataset.e);
+function move(i, d) { const o = curOrder(), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; reorder(o);
+  const same = o.join() === topIds.join(); state.order = same ? null : { kind: 'order', ids: o, names: o.map((e) => secName(q1(e))) }; changed(); pins(); }
+
+/* pins on the page for each comment */
+function pins() { if (!fd || !fd.body) return; fd.querySelectorAll('.rv-pin').forEach((n) => n.remove());
+  state.comments.forEach((c, i) => { const el = c.e && q1(c.e); let x = c.x, y = c.y; if (el) { const r = el.getBoundingClientRect(); x = r.left + fd.defaultView.scrollX + 14; y = r.top + fd.defaultView.scrollY + 14; } if (x == null) return;
+    const p = fd.createElement('div'); p.className = 'rv-pin'; p.textContent = i + 1; p.style.left = x + 'px'; p.style.top = y + 'px'; fd.body.append(p); }); }
+
+/* the list of changes, and the section order */
+const edits = () => [...Object.values(state.text), ...Object.values(state.img), ...(state.order ? [state.order] : [])];
+const count = () => state.comments.length + edits().length;
+function side() {
+  const s = $('#side'), es = edits();
+  let h = `<h2>${L.list}</h2>`;
+  if (!count()) h += `<p class="empty">${L.none}</p>`;
+  else h += `<ol>${state.comments.map((c, i) => `<li class="it"><b>${L.cm} ${i + 1}</b><span>${esc(c.text)}</span>${c.label ? `<small>${esc(c.label)}</small>` : ''}${ro ? '' : `<button class="rm" data-rc="${i}">${L.del}</button>`}</li>`).join('')}
+    ${es.map((x) => `<li class="it"><b>${x.kind === 'text' ? L.tx : x.kind === 'img' ? L.ph : L.ord}</b>${x.kind === 'text' ? `<span><s>${esc(x.fromText)}</s><br>${esc(x.toText)}</span>` : x.kind === 'img' ? `<span>${x.from ? `<img src="${esc(x.from)}" alt="">` : ''} → <img src="${esc(x.to)}" alt=""></span>` : `<span>${esc(x.names.join(' → '))}</span>`}${ro ? '' : `<button class="rm" data-re="${esc(x.kind === 'order' ? '#order' : x.e)}">${L.del}</button>`}</li>`).join('')}</ol>`;
+  if (!ro && fd && topIds.length > 1) { const o = curOrder(); h += `<h2>${L.secs}</h2><ul>${o.map((e, i) => `<li class="sec"><span>${esc(secName(q1(e)))}</span><button data-mv="${i}" data-d="-1" aria-label="${L.up}"${i ? '' : ' disabled'}>↑</button><button data-mv="${i}" data-d="1" aria-label="${L.down}"${i < o.length - 1 ? '' : ' disabled'}>↓</button></li>`).join('')}</ul>`; }
+  s.innerHTML = h; $('#cnt').textContent = L.n(count());
+}
+$('#side').onclick = (ev) => { const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.rc) { state.comments.splice(+b.dataset.rc, 1); pins(); changed(); }
+  else if (b.dataset.re) { const e = b.dataset.re;
+    if (e === '#order') { state.order = null; reorder(topIds); }
+    else if (state.text[e]) { const el = q1(e); if (el && orig[e]) el.innerHTML = orig[e].html; delete state.text[e]; }
+    else if (state.img[e]) { const el = q1(e); if (el && state.img[e].from) el.src = state.img[e].from; delete state.img[e]; }
+    pins(); changed(); }
+  else if (b.dataset.mv) move(+b.dataset.mv, +b.dataset.d); };
+$('#cnt').onclick = () => $('#side').classList.toggle('open');
+addEventListener('click', (ev) => { if (innerWidth <= 820 && !ev.target.closest('#side,#cnt,.tools')) $('#side').classList.remove('open'); });
+
+/* saving: a draft as they go, then the answer */
+const body = (status) => JSON.stringify({ status, note: state.note, comments: state.comments.map(({ e, label, text, at }) => ({ e, label, text, at })), edits: edits() });
+const put = async (status) => { const r = await fetch('api/docs/sreview/' + encodeURIComponent(id), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: body(status) }); if (!r.ok) { let m = ''; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || 'Error ' + r.status); } };
+let saveT = 0; function changed() { side(); if (ro) return; clearTimeout(saveT); saveT = setTimeout(() => put('sent').catch((x) => hint(x.message)), 1500); }
+
+$('#bReq').textContent = L.req; $('#bOk').textContent = L.ok;
+if (ro) { $('#bReq').hidden = $('#bOk').hidden = true; if (!me.designer) { const ok = rv.status === 'approved'; $('#hint').hidden = false; $('#hint').textContent = rv.status === 'changes' ? L.sentP : ok ? L.okdP : L.closedP; } }
+$('#bReq').onclick = async () => { if (fd) fd.querySelectorAll('[contenteditable]').forEach(doneText);
+  if (!count()) { cbAlert(L.needOne); return; } if (!(await cbConfirm(L.sureReq, { ok: L.req }))) return;
+  const n = await cbAsk(L.note, { multiline: true, value: state.note }); if (n != null) state.note = String(n).trim();
+  try { clearTimeout(saveT); await put('changes'); stop(L.sent, L.sentP); } catch (x) { cbAlert(x.message); } };
+$('#bOk').onclick = async () => { if (fd) fd.querySelectorAll('[contenteditable]').forEach(doneText);
+  if (!(await cbConfirm(L.sureOk, { ok: L.ok }))) return;
+  try { clearTimeout(saveT); await put('approved'); stop(L.okd, L.okdP); } catch (x) { cbAlert(x.message); } };
+side();
+})();
+</script>
+</body>
+</html>

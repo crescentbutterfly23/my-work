@@ -156,6 +156,8 @@ details.sp-g{margin:2px 0}details.sp-g>summary{list-style:none;display:flex;alig
     <button class="ib" id="vVer" title="Saved versions" aria-label="Saved versions"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 14h8M8 17h5"/></svg></button>
     <button class="ib" id="exp" title="Export code" aria-label="Export code"><svg viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg></button>
     </span>
+    <button class="wbtn" id="revOpen" hidden>Client feedback</button>
+    <button class="wbtn" id="revSend" hidden>Send to client for approval</button>
     <button class="wbtn" id="pub" hidden>Publish to portfolio</button>
     <button class="wbtn hot" id="ghSave" hidden>Publish</button>
   </div>
@@ -206,7 +208,7 @@ const IC = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICO = { up: IC('<path d="M6 14l6-6 6 6"/>'), down: IC('<path d="M6 10l6 6 6-6"/>'), dup: IC('<rect x="8" y="8" width="12" height="12" rx="1"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>'), del: IC('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'), save: IC('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7"/>') };
 
 /* ---------- state ---------- */
-let sites = {}, brands = {}, clients = {}, infos = {}, products = {}, mine = {}, company = {}, wds = {};
+let reviews = {}, revSince = 0, sites = {}, brands = {}, clients = {}, infos = {}, products = {}, mine = {}, company = {}, wds = {};
 const studioId = () => Object.keys(clients).find((k) => /crescent\s*butterfly/i.test((clients[k] || {}).client || "")) || "";
 function biz(cid) { // company details the client gave in their hub first, then what you saved on their page
   cid = cid || studioId(); const co = company[cid] || {}, i = infos[cid] || {}, c = i.contact || {};
@@ -846,13 +848,16 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   $("#st").textContent = "Loading…";
   const d = await api("docs?since=0");
   for (const r of d.docs) { if (!r.data) continue; const [c, id] = r.path.split("/");
-    if (c === "sites") sites[id] = r.data; else if (c === "brand") brands[id] = r.data; else if (c === "clients") clients[id] = r.data; else if (c === "cinfo") infos[id] = r.data; else if (c === "products") products[id] = r.data; else if (c === "wblocks") mine[id] = r.data; else if (c === "company") company[id] = r.data; else if (c === "webds") wds[id] = r.data; }
+    if (c === "sites") sites[id] = r.data; else if (c === "brand") brands[id] = r.data; else if (c === "clients") clients[id] = r.data; else if (c === "cinfo") infos[id] = r.data; else if (c === "products") products[id] = r.data; else if (c === "wblocks") mine[id] = r.data; else if (c === "company") company[id] = r.data; else if (c === "webds") wds[id] = r.data; else if (c === "sreview") reviews[id] = r.data; }
+  revSince = d.now || 0;
   $$("[data-dev]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.dev === dev)));
   const want = new URLSearchParams(location.search).get("client");
   let last = ""; try { last = localStorage.getItem("cb-wb-last") || ""; } catch (e) {}
-  const pick = want ? Object.values(sites).find((s) => s.clientId === want) : sites[last] || Object.values(sites)[0];
+  const wantRv = reviews[new URLSearchParams(location.search).get("review") || ""];
+  const pick = wantRv && sites[wantRv.siteId] ? sites[wantRv.siteId] : want ? Object.values(sites).find((s) => s.clientId === want) : sites[last] || Object.values(sites)[0];
   if (pick) open(pick.id); else { if (want) $("#br").value = want; paintPages(); if (want) { $("#br").value = want; } newPage(); }
   $("#st").textContent = "Saved";
+  if (wantRv && sites[wantRv.siteId]) setTimeout(() => $("#revOpen").click(), 300);
 })().catch((x) => { $("#st").textContent = "Couldn’t load: " + x.message; });
 
 
@@ -1205,6 +1210,8 @@ window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get si
     if (tpl) for (const [pid, d] of Object.entries(products)) { if (norm(d.clientId) !== norm(cid) || d.status === "archived" || d.pageTemplate === false) continue;
       const html = fillProduct(exportHtml(tpl), d, cid), hsh = fnv(html); if (hsh !== (d.pagePubHash || "")) files.push({ path: dir + "products/" + slug(d.name) + ".html", html, product: pid, hsh }); }
     if (!files.length && !port.length) { cbAlert("Nothing has changed since the last publish."); return; }
+    const unok = files.filter((f) => f.page && !isStudio() && !approvedNow(f.page)).map((f) => f.page.name || f.path);
+    if (unok.length && !(await cbConfirm(`Your client hasn’t approved the latest version of:\n\n${unok.map((n) => "• " + n).join("\n")}\n\nSend it with “Send to client for approval” first, or publish anyway?`, { ok: "Publish anyway" }))) return;
     if (!(await cbConfirm(`Publish ${files.length + port.length} page${files.length + port.length > 1 ? "s" : ""}?\n\n${files.map((f) => "• " + f.path + " (GitHub)").concat(port.map((f) => "• /work/" + f.page.portfolio + " (portfolio)")).join("\n")}\n\nThe changes go live.`, { ok: "Publish" }))) return;
     for (const f of port) { try { const r = await fetch(API + "portfolio/publish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ projectId: f.page.portfolio, title: f.page.name, siteId: f.page.id, html: f.html }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t publish"); f.page.pubHash = f.hsh; await savePage(f.page).catch(() => {}); cbSaveVersion(f.page, "Published " + new Date().toLocaleString(), true).catch(() => {}); } catch (x) { cbAlert("/work/" + f.page.portfolio + ": " + x.message); return; } }
     if (!files.length) { $("#st").textContent = "Published"; cbAlert(`Published ${port.length} portfolio page${port.length > 1 ? "s" : ""}.`); return; }
@@ -1233,6 +1240,99 @@ window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get si
   document.addEventListener("cb-site-open", () => { paintSitePanel(); showPub(); });
   showPub();
 })();
+
+/* ===== client approval: send a page for review, read their requests, apply them =====
+   The client sees a copy of the page. Nothing they do changes the page here or live
+   until you apply it. */
+const revOf = (pid) => Object.entries(reviews).filter(([, r]) => r.siteId === pid).map(([id, r]) => ({ id, ...r })).sort((a, b) => (b.sentAt || "").localeCompare(a.sentAt || ""));
+const pageHash = (p) => fnv(exportHtml(p));
+const approvedNow = (p) => { const h = pageHash(p); return revOf(p.id).some((r) => (r.status === "approved" && r.hash === h) || (r.appliedHash && r.appliedHash === h)); };
+const revItems = (r) => [...(r.comments || []).map((c, i) => ({ t: "c", i, ...c })), ...(r.edits || []).map((x, i) => ({ t: "e", i, ...x }))];
+const revOpenN = (r) => r.status === "changes" ? revItems(r).filter((x) => !x.applied && !x.done).length : 0;
+function revShow() {
+  const s = $("#revSend"), o = $("#revOpen"); if (!s || !o) return;
+  const on = !!site && !isStudio() && !site.role; s.hidden = !on; const rs = on ? revOf(site.id) : [];
+  o.hidden = !rs.length; const n = rs.reduce((a, r) => a + revOpenN(r), 0), last = rs[0];
+  o.textContent = n ? `Client changes · ${n}` : last && last.status === "approved" ? "Approved by client" : last && last.status === "sent" ? "Waiting on client" : "Client feedback";
+  o.classList.toggle("hot", !!n);
+}
+function revSnap(p) { let h = pageDoc(p, false);
+  if (p.base && !/<base\s/i.test(h)) h = h.replace(/<head([^>]*)>/i, (m) => m + `<base href="${esc(p.base)}">`);
+  return h; }
+const revClean = (html) => { const t = document.createElement("template"); t.innerHTML = String(html || "");
+  const ok = /^(B|STRONG|I|EM|U|BR|SPAN|A|SMALL|SUP|SUB)$/;
+  [...t.content.querySelectorAll("*")].reverse().forEach((n) => { if (!ok.test(n.tagName)) { n.replaceWith(...n.childNodes); return; }
+    [...n.attributes].forEach((a) => { if (!(n.tagName === "A" && a.name === "href" && /^(https?:|mailto:|tel:|\/|#)/i.test(a.value))) n.removeAttribute(a.name); }); });
+  return t.innerHTML; };
+function revApply(ed) {
+  if (ed.kind === "order") { const ids = (ed.ids || []).map(String), pos = (b) => ids.indexOf(b.root);
+    const mv = site.blocks.filter((b) => pos(b) >= 0).sort((a, b) => pos(a) - pos(b)); if (!mv.length) return false; let i = 0;
+    site.blocks = site.blocks.map((b) => pos(b) >= 0 ? mv[i++] : b); return true; }
+  for (const p of [site, headerOf(site.clientId)].filter(Boolean)) for (const b of p.blocks || []) {
+    if (!b.html) continue; const t = document.createElement("template"); t.innerHTML = b.html;
+    const el = t.content.querySelector(`[data-e="${CSS.escape(String(ed.e || ""))}"]`); if (!el) continue;
+    if (ed.kind === "text") el.innerHTML = revClean(ed.to);
+    else if (ed.kind === "img") { if (!/^(https?:|\/)/i.test(String(ed.to || ""))) return false; el.setAttribute("src", ed.to); el.removeAttribute("srcset"); el.closest("picture") && el.closest("picture").querySelectorAll("source").forEach((x) => x.remove()); }
+    else return false;
+    b.html = t.innerHTML; if (p !== site) { p.updated = new Date().toISOString(); savePage(p).catch(() => {}); } return true; }
+  return false;
+}
+const revSave = (r) => { const { id, ...d } = r; reviews[id] = d; return api("docs/sreview/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); };
+function revFinish(r) { if (r.status === "changes" && !revItems(r).some((x) => !x.applied && !x.done)) { r.status = "applied"; r.appliedHash = pageHash(site); r.appliedAt = new Date().toISOString(); } }
+
+$("#revSend").onclick = async () => {
+  if (!site || isStudio()) return; const cid = site.clientId, who = (clients[cid] && clients[cid].client) || "your client", pg = site.name || "Page";
+  const wait = revOf(site.id).find((r) => r.status === "sent");
+  if (!(await cbConfirm(`Send “${pg}” to ${who} for approval?\n\nThey get a link in Messages. They can comment anywhere on the page, swap photos and text, and move sections, then request changes or approve it. Nothing changes on this page or their live site until you apply it.${wait ? "\n\nThe copy you sent earlier is replaced by this one." : ""}`, { ok: "Send for approval" }))) return;
+  $("#st").textContent = "Sending…";
+  try {
+    if (wait) { wait.status = "replaced"; await revSave(wait); }
+    const id = uid("r"), r = { clientId: cid, siteId: site.id, page: pg, html: revSnap(site), hash: pageHash(site), status: "sent", sentAt: new Date().toISOString(), comments: [], edits: [] };
+    await api("docs/sreview/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(r) }); reviews[id] = r;
+    const mid = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await api("docs/msgs/" + mid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: cid, from: "designer", channel: "web", at: new Date().toISOString(), form: "review", review: id, page: pg,
+      text: `Tu página web “${pg}” está lista para que la revises. Puedes dejar comentarios, cambiar fotos y textos o mover secciones, y luego pedir cambios o aprobarla. Nada cambia en tu web hasta que yo lo aplique. / Your website page “${pg}” is ready for your review. Leave comments, swap photos or text, or move sections, then request changes or approve it. Nothing changes on your live site until I apply it.` }) });
+    $("#st").textContent = "Sent for approval"; revShow();
+  } catch (x) { $("#st").textContent = ""; cbAlert(x.message); }
+};
+
+$("#revOpen").onclick = () => {
+  if (!site) return; let d = $("#dRev"); if (!d) { d = document.createElement("dialog"); d.className = "wd"; d.id = "dRev"; document.body.append(d); }
+  const ST = { sent: "Waiting on the client", changes: "Changes requested", approved: "Approved", applied: "Changes applied", replaced: "Replaced by a newer copy" };
+  const draw = () => {
+    const rs = revOf(site.id).filter((r) => r.status !== "replaced").slice(0, 6);
+    const it = (r, x) => { const k = `${r.id}|${x.t}|${x.i}`, gone = x.applied || x.done;
+      const body = x.t === "c" ? `<b>Comment</b> <span>${esc(x.text || "")}</span>${x.label ? `<i>on ${esc(x.label)}</i>` : ""}`
+        : x.kind === "text" ? `<b>Text</b> <span><s>${esc(x.fromText || "")}</s> → ${esc(x.toText || "")}</span>`
+        : x.kind === "img" ? `<b>Photo</b> <span class="rv-im">${x.from ? `<img src="${esc(x.from)}" alt="Old photo">` : ""} → <img src="${esc(x.to)}" alt="New photo"></span>`
+        : x.kind === "order" ? `<b>Section order</b> <span>${esc((x.names || []).join(" → "))}</span>` : "";
+      const acts = gone ? `<em>${x.applied ? "Applied" : "Done"}</em>` : x.t === "c" ? `${x.e ? `<button type="button" class="wbtn" data-show="${esc(x.e)}">Show</button>` : ""}<button type="button" class="wbtn" data-done="${esc(k)}">Mark done</button>` : `<button type="button" class="wbtn hot" data-apply="${esc(k)}">Apply</button><button type="button" class="wbtn" data-done="${esc(k)}">Skip</button>`;
+      return `<li class="rv-it${gone ? " gone" : ""}"><div>${body}</div><div class="rv-a">${acts}</div></li>`; };
+    d.innerHTML = `<form method="dialog"><h2>Client approval · ${esc(site.name || "Page")}</h2>
+      <p class="note">What your client asked for. Their changes aren’t on the page until you apply them. You can also make them by hand and mark them done.</p>
+      ${rs.map((r) => { const items = revItems(r), open = r.status === "changes" && items.some((x) => !x.applied && !x.done && x.t === "e");
+        return `<section class="rv"><div class="rv-h"><b>${esc(ST[r.status] || r.status)}</b><span>Sent ${esc(new Date(r.sentAt).toLocaleDateString())}${r.submittedAt ? " · answered " + esc(new Date(r.submittedAt).toLocaleDateString()) : ""}</span>${open ? `<button type="button" class="wbtn hot" data-all="${esc(r.id)}">Apply all</button>` : ""}</div>
+        ${r.note ? `<p class="rv-n">“${esc(r.note)}”</p>` : ""}${items.length ? `<ul>${items.map((x) => it(r, x)).join("")}</ul>` : `<p class="note">${r.status === "sent" ? "They haven’t answered yet." : "No changes asked for."}</p>`}</section>`; }).join("") || '<p class="note">Nothing sent yet.</p>'}
+      <div class="a"><button class="wbtn">Close</button></div></form>`;
+  };
+  const find = (k) => { const [rid, t, i] = k.split("|"), r = revOf(site.id).find((x) => x.id === rid); if (!r) return []; return [r, (t === "c" ? r.comments : r.edits)[+i]]; };
+  d.onclick = async (e) => { const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.show) { d.close(); select(b.dataset.show); const el = cdoc() && cdoc().querySelector(`[data-e="${CSS.escape(b.dataset.show)}"]`); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+    if (b.dataset.done) { const [r, x] = find(b.dataset.done); if (!x) return; x.done = true; revFinish(r); await revSave(r).catch((y) => cbAlert(y.message)); draw(); revShow(); return; }
+    let list = []; if (b.dataset.apply) list = [find(b.dataset.apply)];
+    if (b.dataset.all) { const r = revOf(site.id).find((x) => x.id === b.dataset.all); list = (r.edits || []).filter((x) => !x.applied && !x.done).map((x) => [r, x]); }
+    if (!list.length) return; let miss = 0;
+    for (const [, x] of list) { if (revApply(x)) x.applied = true; else miss++; }
+    paint(true); dirty("Client changes");
+    const r = list[0][0]; revFinish(r); await revSave(r).catch((y) => cbAlert(y.message)); draw(); revShow();
+    if (miss) cbAlert(`${miss} change${miss > 1 ? "s" : ""} couldn’t be applied because that part of the page has changed since you sent it. Make ${miss > 1 ? "them" : "it"} by hand, then mark ${miss > 1 ? "them" : "it"} done.`);
+  };
+  draw(); d.showModal();
+};
+{ const cs = document.createElement("style"); cs.textContent = `#dRev{width:min(640px,94vw)}#dRev .rv{border:1px solid var(--n2,#e6e6e4);border-radius:12px;padding:12px;margin:10px 0}#dRev .rv-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#dRev .rv-h span{color:#6b6b6b;font-size:13px}#dRev .rv-h button{margin-left:auto}#dRev ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}#dRev .rv-it{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;border-top:1px solid var(--n2,#eee);padding-top:8px}#dRev .rv-it.gone{opacity:.55}#dRev .rv-it b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#6b6b6b}#dRev .rv-it i{display:block;font-size:12.5px;color:#6b6b6b}#dRev .rv-a{display:flex;gap:6px;flex:none}#dRev .rv-im img{width:56px;height:56px;object-fit:cover;border-radius:6px;vertical-align:middle}#dRev .rv-n{font-style:italic;margin:8px 0 0}`; document.head.append(cs); }
+document.addEventListener("cb-site-open", revShow); setTimeout(revShow, 0);
+// keep up with the client's answers while the builder is open
+setInterval(async () => { if (document.hidden) return; try { const d = await api("docs?since=" + (revSince || 0)); for (const r of d.docs || []) { const [c, id] = r.path.split("/"); if (c === "sreview" && r.data) reviews[id] = r.data; } if (d.now) revSince = d.now; revShow(); } catch (e) {} }, 60000);
 
 }
 </script>
