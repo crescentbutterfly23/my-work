@@ -92,7 +92,7 @@
     if (t.photoLayer === 'over') drawPhotos();
     for (const b of t.boxes || []) {
       const [x, y, w, h] = px(b);
-      if (b.rot) { c.save(); c.translate(x + w / 2, y + h / 2); c.rotate(b.rot * Math.PI / 180); c.translate(-(x + w / 2), -(y + h / 2)); }
+      const tf = b.rot || b.flipX || b.flipY; if (tf) { c.save(); c.translate(x + w / 2, y + h / 2); if (b.rot) c.rotate(b.rot * Math.PI / 180); if (b.flipX || b.flipY) c.scale(b.flipX ? -1 : 1, b.flipY ? -1 : 1); c.translate(-(x + w / 2), -(y + h / 2)); }
       try {
       if (b.type === 'shape') { if (!b._gone) cbDrawShape(c, b, x, y, w, h); continue; }
       if (b.type === 'device') { cbDrawDevice(c, b, (b.slot && photos[b.id]) || b.img || null, x, y, w, h, t.preview, cover); continue; }
@@ -105,7 +105,7 @@
       const fam = b.font === 'head' ? head : b.font === 'body' ? body : (b.font || body);
       c.fillStyle = b.colorGrad ? gradOn(c, b.colorGrad, x, y, w, h) : b.color || '#000'; c.globalAlpha = b.opacity != null ? b.opacity : 1;
       const af = b.alt && b.alt.font; textBox(c, v, { ...b, weight: b.weight || (b.font === 'head' ? 700 : 400), _altFam: !af ? fam : af === 'head' ? head : af === 'body' ? body : af }, fam, x, y, w, h); c.globalAlpha = 1;
-      } finally { if (b.rot) c.restore(); }
+      } finally { if (tf) c.restore(); }
     }
     return canvas;
   };
@@ -124,6 +124,8 @@
     else if (k === 'polygon' || k === 'star') { const n = Math.max(3, Math.min(24, b.sides || (k === 'star' ? 5 : 6))), inner = k === 'star' ? Math.min(.95, Math.max(.1, b.inner || .45)) : 1, m = k === 'star' ? n * 2 : n;
       for (let i = 0; i < m; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / m, rr = k === 'star' && i % 2 ? inner : 1; const px = x + w / 2 + Math.cos(a) * w / 2 * rr, py = y + h / 2 + Math.sin(a) * h / 2 * rr; i ? p.lineTo(px, py) : p.moveTo(px, py); } p.closePath(); }
     else if (k === 'line') { p.moveTo(x, y + h / 2); p.lineTo(x + w, y + h / 2); }
+    else if (k === 'path' && Array.isArray(b.paths) && b.paths.length) { // brush strokes: many small pieces that all wind the same way, so overlaps add up instead of leaving holes
+      for (const P of b.paths) { if (!P || P.length < 3) continue; P.forEach((q, i) => i ? p.lineTo(x + q[0] * w, y + q[1] * h) : p.moveTo(x + q[0] * w, y + q[1] * h)); p.closePath(); } }
     else if (k === 'path') { const P = b.pts || [], X = (v) => x + v * w, Y = (v) => y + v * h;
       P.forEach((q, i) => { if (!i) { p.moveTo(X(q.x), Y(q.y)); return; } const o = P[i - 1]; p.bezierCurveTo(X(o.ox ?? o.x), Y(o.oy ?? o.y), X(q.ix ?? q.x), Y(q.iy ?? q.y), X(q.x), Y(q.y)); });
       if (b.closed && P.length > 2) { const o = P[P.length - 1], q = P[0]; p.bezierCurveTo(X(o.ox ?? o.x), Y(o.oy ?? o.y), X(q.ix ?? q.x), Y(q.iy ?? q.y), X(q.x), Y(q.y)); p.closePath(); } }
