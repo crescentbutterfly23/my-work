@@ -516,6 +516,10 @@ async function metaStats(env, clientId) {
     for (let i = 0; i < 6; i++) { const pg = await graph('/' + t.igId + '/media', { fields: 'id,caption,media_type,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url', limit: 50, after: after || null, access_token: t.token }, 'GET', t.base || GRAPH);
       media.data.push(...(pg.data || [])); after = pg.paging && pg.paging.next && pg.paging.cursors && pg.paging.cursors.after; if (!after) break; }
   } catch (e) { mediaErr = String(e.message || e); }
+  if (!media.data.length && !mediaErr && acc.media_count) { // some business tokens only return posts when asked through the account itself
+    try { const r = await graph('/' + t.igId, { fields: 'media.limit(100){id,caption,media_type,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url}', access_token: t.token }, 'GET', t.base || GRAPH);
+      media.data = (r.media && r.media.data) || []; } catch (e) { mediaErr = String(e.message || e); }
+    if (!media.data.length && !mediaErr) mediaErr = `Instagram says this account has ${acc.media_count} posts but didn’t send them. Reconnect Instagram from Settings and make sure you approve access to posts.`; }
   // reach, saves, shares and views per post need the instagram_manage_insights permission; skipped quietly without it
   let insOk = true; const ins = media.data.slice(0, 30);
   for (let i = 0; i < ins.length && insOk; i += 6) await Promise.all(ins.slice(i, i + 6).map(async (m) => { if (!insOk) return;
