@@ -104,6 +104,8 @@ html.tws .actbar{display:none}
 @media(max-width:1000px){html.tws .ed{grid-template-columns:64px minmax(0,1fr)}html.tws #props{position:fixed;z-index:260;right:0;top:56px;bottom:0;width:min(330px,calc(100vw - 64px));transform:translateX(105%);transition:transform .2s ease;box-shadow:-12px 0 40px rgba(0,0,0,.35)}html.tws.tws-props #props{transform:none}html.tws .wstop .wl{display:none}}
 @media(min-width:1001px){html.tws [data-ws=props]{display:none!important}}
 @media(max-width:700px){html.tws .wstop .vbar button:nth-child(3){display:none}html.tws .wstop .wb>span{display:none}}
+#slides .slx{display:inline-grid;place-items:center;width:18px;height:18px;margin:-2px -4px -2px 8px;border-radius:50%;background:#0003;font-size:10px;line-height:1;cursor:pointer}#slides .slx:hover{background:#0006}
+html.tws.pc-r .wsslides{max-width:calc(100vw - 420px)!important}
 </style>
 </head>
 <body>
@@ -164,9 +166,9 @@ function paintList() { if (!$("#vl").hidden) paintVids();
   $("#tl").innerHTML = mine.map((t) => grp(t) ? `<button class="tc" data-id="${esc(t.id)}" aria-current="${!!(T && grp(T) === grp(t))}"><canvas></canvas><b>${esc(t.carousel.name || t.name || "Carousel")}</b><small>Carousel · ${slidesOf(grp(t)).length} slides · ${t.on === false ? "Hidden from client" : "Client can use"}</small></button>` : `<button class="tc" data-id="${esc(t.id)}" aria-current="${T && T.id === t.id}"><canvas></canvas><b>${esc(t.name || "Untitled")}</b><small>${t.on === false ? "Hidden from client" : "Client can use"}</small></button>`).join("") + `<button class="tc new" id="newT">+ New template</button>`;
   { let sl = document.getElementById("slides"); if (!sl) { sl = document.createElement("div"); sl.id = "slides"; sl.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0"; $("#tl").after(sl); }
     const g = T && grp(T); sl.hidden = !g;
-    if (g) { const S = slidesOf(g); sl.innerHTML = `<b style="margin-right:4px">${esc(T.carousel.name || "Carousel")}</b>` + S.map((x, i) => `<button class="btn sm" data-slide="${esc(x.id)}" aria-pressed="${x.id === T.id}">Slide ${i + 1}</button>`).join("") + `<button class="btn sm" id="addSlide">+ Add slide</button>` + (S.length > 1 ? `<button class="btn sm del" id="delSlide" title="Delete this slide">Delete slide</button>` : "");
+    if (g) { const S = slidesOf(g); sl.innerHTML = `<b style="margin-right:4px">${esc(T.carousel.name || "Carousel")}</b>` + S.map((x, i) => `<button class="btn sm" data-slide="${esc(x.id)}" aria-pressed="${x.id === T.id}">Slide ${i + 1}${x.id === T.id && S.length > 1 ? `<span class="slx" id="delSlide" role="button" tabindex="0" title="Delete this slide" aria-label="Delete slide ${i + 1}">✕</span>` : ""}</button>`).join("") + `<button class="btn sm" id="addSlide">+ Add slide</button>`;
       sl.querySelectorAll("[data-slide]").forEach((b) => b.onclick = async () => { if (b.dataset.slide === T.id) return; if (dirty && !(await cbConfirm("Leave this slide without saving?"))) return; T = clone(tmpls[b.dataset.slide]); sel = null; dirty = false; paintList(); paintEd(); });
-      { const ds = $("#delSlide"); if (ds) ds.onclick = async () => { const i = S.findIndex((x) => x.id === T.id); if (!(await cbConfirm(`Delete Slide ${i + 1}? Posts already made stay.`))) return;
+      { const ds = $("#delSlide"); if (ds) ds.onclick = async (ev) => { ev.stopPropagation(); const i = S.findIndex((x) => x.id === T.id); if (!(await cbConfirm(`Delete Slide ${i + 1}? Posts already made stay.`))) return;
         if (tmpls[T.id]) { await api("docs/tmpl/" + T.id, { method: "DELETE" }); delete tmpls[T.id]; }
         const next = S.filter((x) => x.id !== T.id)[Math.max(0, i - 1)]; T = clone(tmpls[next.id] || next); sel = null; dirty = false; paintList(); paintEd(); }; }
       $("#addSlide").onclick = async () => { if (dirty && !(await cbConfirm("Leave this slide without saving?"))) return; const n = S.length, src = tmpls[T.id] || T, c = clone(src); delete c.bgImg;

@@ -268,23 +268,45 @@
 window.cbDrawDevice = function (c, b, im, x, y, w, h, preview, cover) {
   const rr = (X, Y, W, H, R) => { c.beginPath(); c.roundRect(X, Y, W, H, Math.max(0, Math.min(R, W / 2, H / 2))); };
   const k = b.kind || 'phone', fc = b.frame || '#14100f', sc = b.screenBg || '#ffffff';
+  const lin = (x0, y0, x1, y1, st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, col]) => g.addColorStop(o, col)); return g; };
+  const shade = (on) => { if (on && b.shadow !== false) { c.shadowColor = 'rgba(0,0,0,.30)'; c.shadowBlur = w * .05; c.shadowOffsetY = w * .025; } else c.shadowColor = 'transparent'; };
+  const rim = (X, Y, W, H, R, lw) => { rr(X, Y, W, H, R); c.lineWidth = lw; c.strokeStyle = lin(X, Y, X + W, Y + H, [[0, '#d9d6d2'], [.5, '#8f8b87'], [1, '#cfcac5']]); c.stroke(); };
   c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1;
-  if (b.shadow !== false) { c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = w * .06; c.shadowOffsetY = w * .03; }
-  let S; // screen rectangle [x, y, w, h, radius]
-  if (k === 'laptop') { const lw = w * .84, lx = x + (w - lw) / 2, lh = h * .9; rr(lx, y, lw, lh, w * .025); c.fillStyle = fc; c.fill(); c.shadowColor = 'transparent';
-    c.beginPath(); c.moveTo(x + w * .02, y + lh); c.lineTo(x + w * .98, y + lh); c.lineTo(x + w, y + h * .97); c.quadraticCurveTo(x + w, y + h, x + w * .985, y + h); c.lineTo(x + w * .015, y + h); c.quadraticCurveTo(x, y + h, x, y + h * .97); c.closePath(); c.fillStyle = b.base || '#c9c4bf'; c.fill();
-    c.fillStyle = 'rgba(0,0,0,.18)'; rr(x + w * .43, y + lh, w * .14, h * .025, h * .012); c.fill();
-    const bz = lw * .03; S = [lx + bz, y + bz, lw - bz * 2, lh - bz * 2.2, w * .006]; }
-  else if (k === 'browser') { rr(x, y, w, h, w * .02); c.fillStyle = fc; c.fill(); c.shadowColor = 'transparent'; const bar = Math.min(h * .1, w * .06);
-    ['#ff5f57', '#febc2e', '#28c840'].forEach((d, i) => { c.beginPath(); c.arc(x + bar * (.7 + i * .55), y + bar / 2, bar * .17, 0, 7); c.fillStyle = d; c.fill(); });
-    c.fillStyle = 'rgba(255,255,255,.14)'; rr(x + bar * 2.6, y + bar * .25, w - bar * 3.2, bar * .5, bar * .25); c.fill(); S = [x + w * .006, y + bar, w - w * .012, h - bar - w * .006, w * .012]; }
-  else { const tab = k === 'tablet', R = w * (tab ? .07 : .15), bz = w * (tab ? .045 : .035); rr(x, y, w, h, R); c.fillStyle = fc; c.fill(); c.shadowColor = 'transparent';
-    S = [x + bz, y + bz, w - bz * 2, h - bz * 2, R - bz];
-    if (!tab) { c.save(); rr(S[0], S[1], S[2], S[3], S[4]); c.clip(); } }
+  let S; // screen [x, y, w, h, radius]
+  if (k === 'laptop') {
+    const lw = w * .82, lx = x + (w - lw) / 2, lh = h * .9, R = lw * .03;
+    shade(true); rr(lx, y, lw, lh, R); c.fillStyle = fc; c.fill(); shade(false);
+    rim(lx, y, lw, lh, R, Math.max(1, w * .004));
+    const bz = lw * .034; S = [lx + bz, y + bz * 1.25, lw - bz * 2, lh - bz * 2.4, R * .25];
+    c.fillStyle = '#2a2a2a'; c.beginPath(); c.arc(lx + lw / 2, y + bz * .62, Math.max(1, bz * .16), 0, 7); c.fill();
+    // hinge and the aluminium base, a little wider than the lid
+    c.fillStyle = lin(0, y + lh, 0, y + lh + h * .02, [[0, '#4a4744'], [1, '#77726e']]); c.fillRect(lx + lw * .02, y + lh - 1, lw * .96, h * .02);
+    const by = y + lh + h * .012, bh = y + h - by;
+    shade(true); c.beginPath(); c.moveTo(x, by); c.lineTo(x + w, by); c.lineTo(x + w, by + bh * .45); c.quadraticCurveTo(x + w, by + bh, x + w * .97, by + bh); c.lineTo(x + w * .03, by + bh); c.quadraticCurveTo(x, by + bh, x, by + bh * .45); c.closePath();
+    c.fillStyle = lin(0, by, 0, by + bh, [[0, b.base || '#e4e1de'], [.5, b.base || '#cbc7c3'], [1, '#9a9692']]); c.fill(); shade(false);
+    c.fillStyle = 'rgba(0,0,0,.16)'; rr(x + w * .42, by, w * .16, bh * .38, bh * .2); c.fill();
+  } else if (k === 'browser') {
+    const R = w * .016, bar = Math.min(h * .1, w * .07);
+    shade(true); rr(x, y, w, h, R); c.fillStyle = '#ffffff'; c.fill(); shade(false);
+    c.save(); rr(x, y, w, h, R); c.clip(); c.fillStyle = b.frame || '#ecebe9'; c.fillRect(x, y, w, bar); c.fillStyle = 'rgba(0,0,0,.10)'; c.fillRect(x, y + bar - 1, w, 1); c.restore();
+    ['#ff5f57', '#febc2e', '#28c840'].forEach((d, i) => { c.beginPath(); c.arc(x + bar * (.6 + i * .5), y + bar / 2, bar * .15, 0, 7); c.fillStyle = d; c.fill(); });
+    const ux = x + bar * 2.3, uw = w - bar * 3.4; c.fillStyle = 'rgba(255,255,255,.9)'; rr(ux, y + bar * .22, uw, bar * .56, bar * .28); c.fill(); c.strokeStyle = 'rgba(0,0,0,.08)'; c.lineWidth = 1; c.stroke();
+    c.fillStyle = 'rgba(0,0,0,.45)'; c.font = `500 ${Math.max(8, bar * .3)}px Helvetica`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.url || 'yourbrand.com', ux + uw / 2, y + bar / 2);
+    rr(x, y, w, h, R); c.strokeStyle = 'rgba(0,0,0,.14)'; c.lineWidth = Math.max(1, w * .002); c.stroke();
+    S = [x, y + bar, w, h - bar, 0];
+  } else {
+    const tab = k === 'tablet', R = w * (tab ? .055 : .16), rimW = w * (tab ? .01 : .016), bz = w * (tab ? .05 : .05);
+    if (!tab) { c.fillStyle = '#8f8b87'; [[.2, .07], [.3, .11], [.43, .11]].forEach(([t, l]) => rr(x - w * .012, y + h * t, w * .02, h * l, w * .01) || c.fill()); rr(x + w * .992, y + h * .3, w * .02, h * .16, w * .01); c.fill(); }
+    shade(true); rr(x, y, w, h, R); c.fillStyle = lin(x, y, x + w, y + h, [[0, '#cfcac5'], [.5, '#8a8682'], [1, '#c6c1bc']]); c.fill(); shade(false);
+    rr(x + rimW, y + rimW, w - rimW * 2, h - rimW * 2, R - rimW); c.fillStyle = fc; c.fill();
+    S = [x + bz, y + bz, w - bz * 2, h - bz * 2, Math.max(2, R - bz)];
+    if (tab) { c.fillStyle = '#2a2a2a'; c.beginPath(); c.arc(x + w / 2, y + bz * .55, Math.max(1, bz * .14), 0, 7); c.fill(); }
+  }
   c.save(); rr(S[0], S[1], S[2], S[3], S[4]); c.clip(); c.fillStyle = sc; c.fillRect(S[0], S[1], S[2], S[3]);
   if (im && (im.naturalWidth || im.width)) { if (b.fit === 'contain') { const sc2 = Math.min(S[2] / (im.naturalWidth || im.width), S[3] / (im.naturalHeight || im.height)), dw = (im.naturalWidth || im.width) * sc2, dh = (im.naturalHeight || im.height) * sc2; c.drawImage(im, S[0] + (S[2] - dw) / 2, S[1] + (S[3] - dh) / 2, dw, dh); } else cover(c, im, S[0], S[1], S[2], S[3]); }
-  else if (preview) { c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(S[0], S[1], S[2], S[3]); c.fillStyle = 'rgba(0,0,0,.45)'; c.font = `600 ${Math.max(14, S[2] * .07)}px Helvetica`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.slot ? (b.label || 'Screen') : 'Add a screen image', S[0] + S[2] / 2, S[1] + S[3] / 2); }
+  else if (preview) { c.fillStyle = 'rgba(0,0,0,.06)'; c.fillRect(S[0], S[1], S[2], S[3]); c.fillStyle = 'rgba(0,0,0,.4)'; c.font = `600 ${Math.max(12, S[2] * .06)}px Helvetica`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.slot ? (b.label || 'Screen') : 'Add a screen image', S[0] + S[2] / 2, S[1] + S[3] / 2); }
+  if (k !== 'browser') { c.fillStyle = lin(S[0], S[1], S[0] + S[2] * .6, S[1] + S[3] * .6, [[0, 'rgba(255,255,255,.10)'], [.5, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0)']]); c.fillRect(S[0], S[1], S[2], S[3]); }
   c.restore();
-  if (k === 'phone') { c.restore(); c.fillStyle = fc; rr(x + w * .36, S[1] + w * .025, w * .28, w * .075, w * .04); c.fill(); }
+  if (k === 'phone') { c.fillStyle = '#050505'; rr(x + w * .36, S[1] + w * .03, w * .28, w * .08, w * .04); c.fill(); }
   c.restore();
 };
