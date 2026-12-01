@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="bws">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -131,10 +131,22 @@ details.sp-g{margin:2px 0}details.sp-g>summary{list-style:none;display:flex;alig
  .tb button[aria-pressed="true"]{background:var(--blush)}
 }
 </style>
+<style>
+/* designer workspace: the page you're building fills the screen on a dark surround; dark top bar; the Studio menu steps aside (‹ Studio to go back) */
+html.bws #cb-side,html.bws #cb-tabs,html.bws #cb-sheet,html.bws #cb-scrim{display:none!important}html.bws body{padding:0!important}html.bws{--cb-side:0px!important;--cbtab:0px!important}
+html.bws .wb{left:0}
+html.bws .wb-top{background:#14100f;border-bottom:2px solid #ba132f;color:#f4ece2;padding-top:max(8px,env(safe-area-inset-top))}
+html.bws .wb-top h1{color:#f4ece2}html.bws .wb-top select,html.bws .wb-top input{background:#2b2523;color:#f4ece2;border-color:#f4ece244}html.bws .wb-top .wb-st{color:#f9c4d6}
+html.bws .wb-top .ib,html.bws .wb-top button{color:#f4ece2;background:transparent;border-color:transparent}html.bws .wb-top .ib:hover,html.bws .wb-top button:hover,html.bws .wb-top [aria-pressed=true]{background:#2b2523}
+html.bws .wb-top .bws-back{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;border-radius:10px;font:600 13px Inter,sans-serif;color:#f4ece2;flex:none}html.bws .wb-top .bws-back:hover{background:#2b2523}html.bws .wb-top .bws-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html.bws .stage{background:radial-gradient(circle at 50% 30%,#3a322f,#221d1b)}html.bws .frame{box-shadow:0 18px 60px rgba(0,0,0,.55)}
+html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{background:#14100f;color:#f4ece2}html.bws .tb button[aria-pressed="true"]{background:#2b2523}
+</style>
 </head>
 <body>
 <div class="wb">
   <div class="wb-top">
+    <a class="bws-back" href="/desk/" title="Back to the Studio" onclick="if(history.length>1&&document.referrer.startsWith(location.origin)){event.preventDefault();history.back()}"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Studio</a>
     <h1>Web builder</h1>
     <select id="br" aria-label="Whose website"></select>
     <select id="pg" aria-label="Page" hidden></select>

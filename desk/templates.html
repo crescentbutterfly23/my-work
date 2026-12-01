@@ -70,6 +70,31 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 .typo .sw button{width:26px;height:26px;border:2px solid var(--ink)}
 .st{font-family:"Space Mono";font-size:12px;font-weight:700}
 .empty{padding:40px;text-align:center;color:var(--ink-2)}
+
+/* ---------- workspace: an open template fills the screen, like a new canvas in Photoshop / Procreate ---------- */
+html.tws,html.tws body{overflow:hidden;overscroll-behavior:none}html.tws #cb-side,html.tws #cb-tabs,html.tws #cb-sheet,html.tws #cb-scrim{display:none!important}html.tws body{padding:0!important}
+html.tws .ed{position:fixed;inset:0;z-index:250;background:#2b2523;display:grid;grid-template-columns:64px minmax(0,1fr) 320px;grid-template-rows:56px minmax(0,1fr);gap:0;align-items:stretch}
+.wstop,.wsrail{display:none}
+html.tws .wstop{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:0 12px;padding-top:env(safe-area-inset-top);background:#14100f;color:#f4ece2;border-bottom:2px solid #ba132f;min-width:0}
+html.tws .wstop .nm{all:unset;font:700 15px Inter,sans-serif;min-width:60px;max-width:260px;flex:0 1 auto;padding:6px 8px;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html.tws .wstop .nm:focus{background:#2b2523;outline:2px solid #f9c4d6}
+html.tws .wstop .sp{flex:1}html.tws .wstop #st{font-size:12px;color:#f9c4d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+html.tws .wstop .wb{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:10px;font:600 13px Inter,sans-serif;color:#f4ece2;flex:none}html.tws .wstop .wb:hover,html.tws .wstop .wb[aria-pressed=true]{background:#2b2523}html.tws .wstop .wb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html.tws .wstop .wb:focus-visible{outline:2px solid #f9c4d6}html.tws .wstop .wb.hot{background:#ba132f;color:#fff}html.tws .wstop .wb.del{color:#f9a3b4}
+html.tws .wstop .vbar{margin:0;box-shadow:none;border-color:#f4ece255;background:transparent;flex:none}html.tws .wstop .vbar button{color:#f4ece2;padding:7px 10px;font-size:10.5px}html.tws .wstop .vbar button+button{border-left-color:#f4ece255}html.tws .wstop .vbar button[aria-pressed=true]{background:#f4ece2;color:#14100f}
+html.tws .wsrail{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:#1d1816;overflow-y:auto;border-right:1px solid #f4ece21a}
+html.tws .wsrail hr{width:32px;border:0;border-top:1px solid #f4ece233;margin:4px 0}
+html.tws .wsrail .btn{all:unset;cursor:pointer;width:46px;height:46px;display:grid;place-items:center;border-radius:12px;color:#f4ece2;flex:none;position:relative}html.tws .wsrail .btn:hover{background:#f4ece214}
+html.tws .wsrail .btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}html.tws .wsrail .btn[aria-pressed=true]{background:#ba132f;color:#fff}html.tws .wsrail .btn:focus-visible{outline:2px solid #f9c4d6}
+html.tws .stagewrap{grid-column:2;grid-row:2;position:static;border:0;padding:20px;background:radial-gradient(circle at 50% 40%,#3a322f,#241f1d);display:grid;place-items:center;overflow:auto;min-width:0}
+html.tws .stagewrap>.vbar{display:none}html.tws .stage{max-width:none}html.tws .stage canvas{box-shadow:0 18px 60px rgba(0,0,0,.5)}
+html.tws #props{grid-column:3;grid-row:2;border:0;border-left:1px solid #0003;overflow-y:auto;align-content:start;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+html.tws .ed .side{position:fixed;z-index:260;left:64px;top:56px;bottom:0;width:min(330px,calc(100vw - 64px));overflow-y:auto;border:0;border-right:3px solid var(--ink);align-content:start;transform:translateX(calc(-100% - 70px));transition:transform .2s ease;box-shadow:12px 0 40px rgba(0,0,0,.35);padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+html.tws.tws-set .ed .side{transform:none}
+html.tws .ed .side .row:has([data-add]),html.tws .ed .side .shp{display:none}
+html.tws .actbar{display:none}
+@media(max-width:1000px){html.tws .ed{grid-template-columns:64px minmax(0,1fr)}html.tws #props{position:fixed;z-index:260;right:0;top:56px;bottom:0;width:min(330px,calc(100vw - 64px));transform:translateX(105%);transition:transform .2s ease;box-shadow:-12px 0 40px rgba(0,0,0,.35)}html.tws.tws-props #props{transform:none}html.tws .wstop .wl{display:none}}
+@media(min-width:1001px){html.tws [data-ws=props]{display:none!important}}
+@media(max-width:700px){html.tws .wstop .vbar button:nth-child(3){display:none}html.tws .wstop .wb>span{display:none}}
 </style>
 </head>
 <body>
@@ -135,13 +160,13 @@ function paintList() { if (!$("#vl").hidden) paintVids();
         c.id = "t" + Date.now().toString(36); c.carousel = { ...src.carousel, slide: (Math.max(...S.map((x) => x.carousel.slide || 0)) + 1) }; c.name = (src.carousel.name || "Carousel") + " · Slide " + (n + 1);
         await api("docs/tmpl/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(c) }); c.bgImg = src.bgImg; tmpls[c.id] = c; T = clone(c); sel = null; dirty = false; paintList(); paintEd(); }; } }
   $("#tl").querySelectorAll(".tc[data-id]").forEach((b) => { const t = tmpls[b.dataset.id]; cbRenderCustom(b.querySelector("canvas"), { ...t, preview: 1 }, brand(), {}, {}, logoImg);
-    b.onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return; T = clone(t); sel = null; dirty = false; paintList(); paintEd(); }; });
+    b.onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return; T = clone(t); sel = null; dirty = false; WS = true; paintList(); paintEd(); }; });
   $("#newT").onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return;
     const b = brand(), cs = (b.colors || []).map((c) => c.hex);
     T = { id: "t" + Date.now().toString(36), clientId: cid, name: "New template", desc: "", w: 1080, h: 1350, fill: cs[0] || "#ffffff", bg: "", photoLayer: "under", on: true,
       boxes: [{ id: uid(), type: "text", x: .08, y: .62, w: .84, h: .16, label: "Headline", ph: "Headline", sample: "Headline", max: 40, req: true, font: "head", size: 96, color: cs[1] || "#14100f", align: "left" },
               { id: uid(), type: "logo", x: .62, y: .86, w: .3, h: .09, align: "right" }] };
-    sel = T.boxes[0].id; dirty = true; paintList(); paintEd(); };
+    sel = T.boxes[0].id; dirty = true; WS = true; paintList(); paintEd(); };
 }
 let view = "edit"; // edit: boxes and labels · preview: the finished post · empty: optional fields left blank (shows auto layout)
 /* the brand's own logos, photos and files, ready to place */
@@ -154,7 +179,10 @@ function paintAssets() { const el = $("#agrid"); if (!el) return;
     const r = (im.naturalWidth || 1) / (im.naturalHeight || 1), tr = (T.w || 1080) / (T.h || 1350), bw = Math.min(.8, r >= 1 ? .5 : .5 * r / tr), bh = Math.min(.8, bw * tr / r);
     const box = { id: uid(), type: "image", url: a.url, label: a.name || "Image", x: (1 - bw) / 2, y: (1 - bh) / 2, w: bw, h: bh, fit: "contain", pin: true }; Object.defineProperty(box, "img", { value: im, writable: true, enumerable: false, configurable: true });
     T.boxes.push(box); sel = box.id; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); paintProps(); } }); }
-function fitStage() { const sg = $("#stage"); if (!sg || !T) return; const avail = Math.max(320, innerHeight - 64 - 120); sg.style.width = `min(100%, 560px, ${Math.round(avail * (T.w || 1080) / (T.h || 1350))}px)`; }
+let WS = false; // the open template fills the screen
+function fitStage() { const sg = $("#stage"); if (!sg || !T) return;
+  if (WS) { const w = sg.parentElement.clientWidth - 40, h = sg.parentElement.clientHeight - 40, r = (T.w || 1080) / (T.h || 1350); sg.style.width = Math.max(200, Math.min(w, h * r)) + "px"; return; }
+  const avail = Math.max(320, innerHeight - 64 - 120); sg.style.width = `min(100%, 560px, ${Math.round(avail * (T.w || 1080) / (T.h || 1350))}px)`; }
 addEventListener("resize", () => { fitStage(); });
 function render() { const cv = $("#cv"), sg = $("#stage"); fitStage(); if (cv) cbRenderCustom(cv, { ...T, preview: 1, emptyOptional: view === "empty" ? 1 : 0 }, brand(), {}, {}, logoImg);
   const bx = $("#bxs"); if (bx) bx.hidden = view !== "edit";
@@ -215,7 +243,32 @@ function paintEd() {
   $("#t-save").onclick = save; $("#t-del").onclick = del;
   if (false) $("#dupTo").onchange = async (e) => { const to = e.target.value; if (!to) return; const c = { ...clone(T), id: "t" + Date.now().toString(36), clientId: to, bgImg: undefined };
     try { await api("docs/tmpl/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(c) }); c.bgImg = T.bgImg; tmpls[c.id] = c; $("#st").textContent = "Copied to " + clients[to].client + " ✓ (fonts and colors stay as set here — adjust them there)"; } catch (x) { $("#st").textContent = x.message; } e.target.value = ""; };
-  render(); paintProps();
+  wsApply(); render(); paintProps();
+}
+const WSI = { back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', set: '<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>', props: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M14 4v16"/></svg>',
+  text: '<svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg>', photo: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg>', logo: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>' };
+/* workspace: top bar (back, name, view, save), a tool rail on the left, settings in a drawer, properties on the right */
+function wsApply() { const ed = $("#ed .ed"); document.documentElement.classList.toggle("tws", WS && !!ed); if (!WS || !ed) { document.documentElement.classList.remove("tws-set", "tws-props"); return; }
+  const top = document.createElement("div"); top.className = "wstop";
+  top.innerHTML = `<button type="button" class="wb" data-ws="back" title="Back to all templates">${WSI.back}<span>Templates</span></button><input class="nm" value="${esc(T.name)}" aria-label="Template name" maxlength="40"><button type="button" class="wb" data-ws="set" aria-pressed="false" title="Template settings, layers and brand library">${WSI.set}<span>Settings</span></button><span class="sp"></span>`;
+  ed.prepend(top);
+  const vb = ed.querySelector(".stagewrap .vbar"); if (vb) top.append(vb.cloneNode(true));
+  const st = $("#st"); if (st) top.append(st);
+  const pb = document.createElement("button"); pb.type = "button"; pb.className = "wb"; pb.dataset.ws = "props"; pb.setAttribute("aria-pressed", "false"); pb.title = "Properties of the selected item"; pb.innerHTML = WSI.props + "<span>Properties</span>"; top.append(pb);
+  const act = ed.parentElement.querySelector(".actbar"); if (act) act.querySelectorAll("a.btn,button.btn").forEach((b) => { b.classList.remove("btn", "sm"); b.classList.add("wb"); b.style.flex = "none"; top.append(b); });
+  top.querySelectorAll("[data-view]").forEach((x) => x.onclick = () => { view = x.dataset.view; render(); });
+  const nm = top.querySelector(".nm"); nm.oninput = () => { T.name = nm.value; const f = $("#t-name"); if (f) f.value = nm.value; dirty = true; $("#st").textContent = "Unsaved changes"; };
+  const drw = (k, on) => { const h = document.documentElement, c = k === "set" ? "tws-set" : "tws-props"; on = on ?? !h.classList.contains(c); h.classList.toggle(c, on); top.querySelector(`[data-ws=${k}]`).setAttribute("aria-pressed", String(on)); if (on) drw(k === "set" ? "props" : "set", false); };
+  top.querySelector("[data-ws=set]").onclick = () => drw("set"); pb.onclick = () => drw("props");
+  if (document.documentElement.classList.contains("tws-set")) top.querySelector("[data-ws=set]").setAttribute("aria-pressed", "true");
+  top.querySelector("[data-ws=back]").onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return; WS = false; if (dirty && tmpls[T.id]) T = clone(tmpls[T.id]); dirty = false; paintList(); paintEd(); scrollTo(0, 0); };
+  const rail = document.createElement("div"); rail.className = "wsrail"; rail.setAttribute("role", "toolbar"); rail.setAttribute("aria-label", "Tools"); rail.setAttribute("aria-orientation", "vertical");
+  ed.querySelectorAll(".side [data-add]").forEach((b) => { const k = b.dataset.add, n = { text: "Add text", photo: "Add a photo box", logo: "Add the logo" }[k]; b.innerHTML = WSI[k] || b.innerHTML; b.title = n; b.setAttribute("aria-label", n); rail.append(b); });
+  rail.append(document.createElement("hr"));
+  ed.querySelectorAll(".side .shp .btn").forEach((b) => rail.append(b));
+  ed.insertBefore(rail, ed.querySelector(".stagewrap"));
+  ed.querySelector(".stagewrap").addEventListener("pointerdown", () => { if (document.documentElement.classList.contains("tws-set")) drw("set", false); });
+  if (!wsApply.k) { wsApply.k = 1; addEventListener("keydown", (e) => { if (e.key === "Escape" && WS && !document.querySelector("dialog[open]")) { const h = document.documentElement; if (h.classList.contains("tws-set") || h.classList.contains("tws-props")) { h.classList.remove("tws-set", "tws-props"); document.querySelectorAll("[data-ws=set],[data-ws=props]").forEach((b) => b.setAttribute("aria-pressed", "false")); } } }); }
 }
 const LYI = { image: '<svg class="lyi" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10"/><circle cx="6" cy="7" r="1.3"/><path d="M14 11l-3.5-3.5L4 13"/></svg>', text: '<svg class="lyi" viewBox="0 0 16 16"><path d="M3 3.5h10M8 3.5v9"/></svg>', photo: '<svg class="lyi" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10"/><path d="M2 11l3.5-3.5 3 3 2-2L14 12"/></svg>', logo: '<svg class="lyi" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2"/></svg>', shape: '<svg class="lyi" viewBox="0 0 16 16"><path d="M8 2l5.5 9.5h-11z"/></svg>' };
 const SHN = { rect: "Rectangle", ellipse: "Ellipse", polygon: "Polygon", star: "Star", line: "Line", path: "Pen shape" };

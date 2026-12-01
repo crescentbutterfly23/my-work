@@ -61,6 +61,25 @@ select{-webkit-appearance:none;appearance:none;border-radius:0;background:#fff u
 .anims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.anims button{font:700 10.5px "Space Mono",monospace;text-transform:uppercase;padding:7px 4px;border:2px solid var(--ink);background:#fff;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.anims button[aria-pressed=true]{background:var(--ink);color:#fff}
 .props .tools .btn{flex:1 1 auto}
 </style>
+<style>
+/* designer workspace: dark chrome, artboard centre, tool rail, projects in a drawer (Studio only; client fill-in and embeds keep the light page) */
+html.vws #cb-side,html.vws #cb-tabs,html.vws #cb-sheet,html.vws #cb-scrim{display:none!important}html.vws body{padding:0!important;overflow:hidden}
+html.vws .app{grid-template-columns:64px minmax(0,1fr) 310px;grid-template-rows:56px minmax(0,1fr) auto;background:#2b2523}
+html.vws .top{background:#14100f;color:#f4ece2;border-bottom:2px solid #ba132f;flex-wrap:nowrap;padding:0 12px;padding-top:env(safe-area-inset-top);overflow-x:auto;scrollbar-width:none}
+html.vws .top h1{color:#f4ece2;font-size:18px}html.vws .top .st{color:#f9c4d6}html.vws .top select{background:#2b2523;color:#f4ece2;border-color:#f4ece255;padding:6px 8px}
+html.vws .top .btn{background:transparent;color:#f4ece2;border:0;box-shadow:none;border-radius:10px;height:38px;flex:none}html.vws .top .btn:hover,html.vws .top .btn[aria-pressed=true]{background:#2b2523}html.vws .top .btn.hot{background:#ba132f;color:#fff}
+html.vws .vrail{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;background:#1d1816;border-right:1px solid #f4ece21a;overflow-y:auto}
+html.vws .vrail .btn{all:unset;cursor:pointer;width:46px;height:46px;display:grid;place-items:center;border-radius:12px;color:#f4ece2;font-size:0;flex:none;position:relative}html.vws .vrail .btn:hover{background:#f4ece214}html.vws .vrail .btn[aria-expanded=true]{background:#ba132f}
+html.vws .vrail .btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}html.vws .vrail .btn:focus-within,html.vws .vrail .btn:focus-visible{outline:2px solid #f9c4d6}
+html.vws .stage{grid-column:2;background:radial-gradient(circle at 50% 40%,#3a322f,#221d1b);padding:24px}html.vws .phone{border:0;box-shadow:0 18px 60px rgba(0,0,0,.55);border-radius:6px}
+html.vws .props{grid-column:3;border-left:1px solid #0004;background:var(--paper)}
+html.vws .side{position:fixed;z-index:60;left:64px;top:56px;bottom:0;width:min(300px,calc(100vw - 64px));background:var(--paper);border-right:3px solid var(--ink);box-shadow:12px 0 40px rgba(0,0,0,.35);transform:translateX(calc(-100% - 70px));transition:transform .2s ease;grid-auto-flow:row!important}
+html.vws.vws-p .side{transform:none}
+html.vws .tl{background:#1d1816;border-top:1px solid #f4ece21a;color:#f4ece2}html.vws .tl .st{color:#f4ece2aa}html.vws .tl .btn{background:#2b2523;color:#f4ece2;border-color:#f4ece244;box-shadow:none}html.vws .tl .btn.del{color:#f9a3b4;border-color:#f9a3b466}
+html.vws .track{background:#14100f;border-color:#f4ece233}html.vws .ruler{color:#f4ece288;border-bottom-color:#f4ece222}html.vws #assetsBox{background:#2b2523!important;border-color:#f4ece233!important}
+@media(max-width:1000px){html.vws .app{grid-template-columns:64px minmax(0,1fr)}html.vws .props{position:fixed;z-index:60;right:0;top:56px;bottom:0;width:min(320px,calc(100vw - 64px));transform:translateX(105%);transition:transform .2s ease;box-shadow:-12px 0 40px rgba(0,0,0,.35)}html.vws.vws-r .props{transform:none}}
+@media(min-width:1001px){html.vws #vwsR{display:none}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -107,7 +126,7 @@ const at = (time) => { let a = 0; for (let i = 0; i < P.clips.length; i++) { con
 
 let ME = {}, FILL = false, REC = false;
 async function load() {
-  try { ME = await api("me"); } catch (e) {} FILL = !ME.designer; document.body.classList.toggle("fill", FILL);
+  try { ME = await api("me"); } catch (e) {} FILL = !ME.designer; document.body.classList.toggle("fill", FILL); if (!FILL) { window.vwsReady = 1; if (window.vwsRun) window.vwsRun(); }
   if (!FILL && new URLSearchParams(location.search).get("client")) { const b = document.createElement("a"); b.className = "btn"; b.href = "/desk/templates.html?client=" + encodeURIComponent(new URLSearchParams(location.search).get("client")); b.textContent = "‹ Templates"; document.querySelector(".top").prepend(b); }
   if (FILL) { document.querySelector(".top h1").textContent = "Create"; document.querySelector(".top h1").insertAdjacentHTML("afterend", `<div class="cbsw" role="tablist" aria-label="What to make" style="margin:0 0 0 12px"><a role="tab" href="make.html${location.search}" aria-selected="false">Graphic</a><a role="tab" href="video.html${location.search}" aria-selected="true">Video</a></div>`); const b = document.createElement("a"); b.className = "btn"; b.href = "home.html"; b.textContent = "‹ Dashboard"; document.querySelector(".top").prepend(b); }
   const { docs } = await api("docs?since=0");
@@ -472,5 +491,28 @@ load().catch((x) => { $("#props").innerHTML = `<p class="note">${esc(x.message)}
 </script>
 <script>if (document.fonts) document.fonts.addEventListener("loadingdone", () => { try { draw(); } catch (e) {} });</script>
 <script src="/js/cb-scrub.js"></script>
+<script>
+/* designer workspace (see the style above). Moves the add-tools into a rail and Projects into a drawer. */
+(() => { const q = new URLSearchParams(location.search); if (q.get("embed") || document.body.classList.contains("fill")) return;
+  const run = () => { if (document.body.classList.contains("fill") || document.documentElement.classList.contains("embed") || document.querySelector(".vrail")) return;
+    const h = document.documentElement, app = document.querySelector(".app"), top = app.querySelector(".top"); h.classList.add("vws");
+    const ic = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
+    const back = document.createElement("a"); back.className = "btn"; back.href = "/desk/"; back.title = "Back to the Studio"; back.innerHTML = ic('<path d="M15 5l-7 7 7 7"/>') + "Studio"; back.onclick = (e) => { if (history.length > 1 && document.referrer.startsWith(location.origin)) { e.preventDefault(); history.back(); } };
+    const pj = document.createElement("button"); pj.type = "button"; pj.className = "btn"; pj.setAttribute("aria-pressed", "false"); pj.innerHTML = ic('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>') + "Projects";
+    const rp = document.createElement("button"); rp.type = "button"; rp.id = "vwsR"; rp.className = "btn"; rp.setAttribute("aria-pressed", "false"); rp.innerHTML = ic('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M14 4v16"/>') + "Properties";
+    top.prepend(back, pj); top.querySelector("#exp").before(rp);
+    const tg = (c, b, on) => { on = on ?? !h.classList.contains(c); h.classList.toggle(c, on); b.setAttribute("aria-pressed", String(on)); };
+    pj.onclick = () => { tg("vws-p", pj); if (h.classList.contains("vws-p")) tg("vws-r", rp, false); }; rp.onclick = () => { tg("vws-r", rp); if (h.classList.contains("vws-r")) tg("vws-p", pj, false); };
+    app.querySelector(".side").addEventListener("click", (e) => { if (e.target.closest(".plist button,#presets,#newp")) setTimeout(() => tg("vws-p", pj, false), 50); });
+    app.querySelector(".stage").addEventListener("pointerdown", () => { tg("vws-p", pj, false); });
+    const rail = document.createElement("div"); rail.className = "vrail"; rail.setAttribute("role", "toolbar"); rail.setAttribute("aria-orientation", "vertical"); rail.setAttribute("aria-label", "Add to the video");
+    const tools = app.querySelector(".tl .tools");
+    [...tools.children].filter((b) => b.classList.contains("btn") && !["split", "rmSel"].includes(b.id)).forEach((b) => { const n = b.textContent.trim(); b.title = n; if (b.tagName === "BUTTON") b.setAttribute("aria-label", n); else b.setAttribute("aria-label", n); b.querySelectorAll("svg").forEach((s) => s.setAttribute("viewBox", "0 0 20 20")); rail.append(b); });
+    app.insertBefore(rail, app.querySelector(".stage"));
+    addEventListener("keydown", (e) => { if (e.key === "Escape") { tg("vws-p", pj, false); tg("vws-r", rp, false); } });
+  };
+  window.vwsRun = run; if (window.vwsReady) run();
+})();
+</script>
 </body>
 </html>
