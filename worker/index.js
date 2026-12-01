@@ -671,7 +671,7 @@ async function withBar(req, env, res, email) {
   if (!(await isDesigner(env, email))) return res;
   const u = new URL(req.url); // a client's own pages look exactly as the client sees them: no studio sidebar
   if (/^\/calendar\/(home|brand|files|settings|products|events|documents|messages|make)(\.html)?$/.test(u.pathname) || (/^\/calendar\/(index\.html)?$/.test(u.pathname) && u.searchParams.has('client'))) return res;
-  const out = new HTMLRewriter().on('head', { element(e) { e.append(`<script src="/desk/bar.js?v=${BAR_V}" defer></script>`, { html: true }); } }).transform(res);
+  const out = new HTMLRewriter().on('head', { element(e) { e.prepend('<script>document.documentElement.classList.add("cb-studio")</script>', { html: true }); e.append(`<script src="/desk/bar.js?v=${BAR_V}" defer></script>`, { html: true }); } }).transform(res);
   const h = new Headers(out.headers); h.set('cache-control', 'no-cache'); // Studio pages always check for the latest version
   return new Response(out.body, { status: out.status, headers: h });
 }
