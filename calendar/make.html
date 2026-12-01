@@ -87,10 +87,10 @@ async function boot(){
   const carList=Object.entries(groups).map(([g,ts])=>{ts.sort((a,b)=>(a.carousel.slide||0)-(b.carousel.slide||0));
     return {id:'c-'+g,name:ts[0].carousel.name||ts[0].name,desc:(ts[0].carousel.desc||ts[0].desc||'')+' · '+ts.length+' slides',custom:ts[0],carousel:ts,
       fields:[].concat(...ts.map((t,i)=>(t.boxes||[]).filter(b=>b.type==='text'&&!b.fixed).map(b=>({k:i+':'+b.id,label:'Slide '+(i+1)+' · '+(b.label||'Text'),max:b.max||60,req:b.req,ph:b.ph||'',area:(b.max||60)>80||b.lines})))),
-      photoBoxes:[].concat(...ts.map((t,i)=>(t.boxes||[]).filter(b=>b.type==='photo').map(b=>({...b,id:i+':'+b.id,label:'Slide '+(i+1)+' · '+(b.label||'Photo')}))))}});
+      photoBoxes:[].concat(...ts.map((t,i)=>(t.boxes||[]).filter(b=>b.type==='photo'&&!b.fixed).map(b=>({...b,id:i+':'+b.id,label:'Slide '+(i+1)+' · '+(b.label||'Photo')}))))}});
   const list=carList.concat(customs.filter(t=>!(t.carousel&&t.carousel.group)).map(t=>({id:'x-'+t.id,name:t.name||'Template',desc:t.desc||'',custom:t,
      fields:(t.boxes||[]).filter(b=>b.type==='text'&&!b.fixed).map(b=>({k:b.id,label:b.label||'Text',max:b.max||60,req:b.req,ph:b.ph||'',area:(b.max||60)>80||b.lines})),
-     photoBoxes:(t.boxes||[]).filter(b=>b.type==='photo')}))).concat(TPL_LIST.filter(t=>(brand.templates||[]).includes(t.id)));
+     photoBoxes:(t.boxes||[]).filter(b=>b.type==='photo'&&!b.fixed)}))).concat(TPL_LIST.filter(t=>(brand.templates||[]).includes(t.id)));
   window.LIST=list;
   if(!list.length){$('#main').innerHTML='<h1>Create</h1><div class="cbsw" role="tablist" aria-label="What to make"><a role="tab" href="make.html'+(location.search||'')+'" aria-selected="true">Graphic</a><a role="tab" href="video.html'+(location.search||'')+'" aria-selected="false">Video</a></div><p class="sub">Your designer is still preparing your graphic templates. Tap Video for ready-made videos.</p>';return}
   $('#main').innerHTML=`<h1>Create</h1><div class="cbsw" role="tablist" aria-label="What to make"><a role="tab" href="make.html${location.search||''}" aria-selected="true">Graphic</a><a role="tab" href="video.html${location.search||''}" aria-selected="false">Video</a></div><p class="sub">Pick a template, fill in a few words, and it’s ready in your brand.</p>
