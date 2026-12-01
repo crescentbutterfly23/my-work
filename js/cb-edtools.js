@@ -128,9 +128,32 @@
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   function layersPanel() { const sw = $q(".stagewrap"); if (!sw || !T) return; let pn = sw.querySelector(".cblay");
     if (!pn) { pn = document.createElement("div"); pn.className = "cblay"; pn.hidden = (() => { try { return localStorage.getItem("cb-lay") === "0"; } catch (e) { return false; } })();
-      pn.innerHTML = '<div class="cblh"><b>Layers</b><span class="note">Drag to reorder</span><button type="button" data-lx aria-label="Close layers">✕</button></div><div class="cbll" role="list"></div>'; sw.append(pn);
-      pn.querySelector("[data-lx]").onclick = () => togLayers(false); hookLayers(pn.querySelector(".cbll")); }
+      const D = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
+      pn.innerHTML = '<div class="cblh" title="Drag to move the panel"><span class="grip" aria-hidden="true">⋮⋮</span><b>Layers</b><span class="note">Drag rows to reorder</span>'
+        + `<button type="button" data-dock="left" title="Dock on the left" aria-label="Dock on the left">${D('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>')}</button>`
+        + `<button type="button" data-dock="float" title="Float (drag it anywhere)" aria-label="Float the panel">${D('<rect x="6" y="6" width="12" height="12" rx="2"/>')}</button>`
+        + `<button type="button" data-dock="right" title="Dock on the right" aria-label="Dock on the right">${D('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>')}</button>`
+        + '<button type="button" data-lx aria-label="Close layers">✕</button></div><div class="cbll" role="list"></div>'; sw.append(pn);
+      pn.querySelector("[data-lx]").onclick = () => togLayers(false); hookLayers(pn.querySelector(".cbll")); dockable(pn); }
     paintLayers(); }
+  /* Layers panel placement: dock left / right, or float anywhere by dragging its header.
+     Dragging it close to the left or right edge docks it. Remembered on this device. */
+  const POS = () => { try { return JSON.parse(localStorage.getItem("cb-lay-pos") || "null") || { dock: "float" }; } catch (e) { return { dock: "float" }; } };
+  function place(pn, P) { pn.classList.remove("dk-left", "dk-right", "dk-float"); pn.classList.add("dk-" + P.dock); pn.style.left = pn.style.top = "";
+    if (P.dock === "float") { const w = pn.offsetWidth || 250, h = pn.offsetHeight || 200, x = P.x ?? innerWidth - w - 340, y = P.y ?? 70; pn.style.left = Math.max(4, Math.min(innerWidth - w - 4, x)) + "px"; pn.style.top = Math.max(60, Math.min(innerHeight - Math.min(h, 120), y)) + "px"; }
+    pn.querySelectorAll("[data-dock]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dock === P.dock))); }
+  const save = (P) => { try { localStorage.setItem("cb-lay-pos", JSON.stringify(P)); } catch (e) {} };
+  function dockable(pn) { place(pn, POS());
+    pn.querySelectorAll("[data-dock]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const P = { ...POS(), dock: b.dataset.dock }; save(P); place(pn, P); });
+    const hd = pn.querySelector(".cblh");
+    hd.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; e.preventDefault(); const r = pn.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top; let moved = false;
+      const mv = (ev) => { if (!moved && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return; if (!moved) { moved = true; pn.classList.remove("dk-left", "dk-right"); pn.classList.add("dk-float", "moving"); }
+        pn.style.left = Math.max(0, Math.min(innerWidth - pn.offsetWidth, ev.clientX - ox)) + "px"; pn.style.top = Math.max(56, Math.min(innerHeight - 60, ev.clientY - oy)) + "px";
+        const edge = ev.clientX < 90 ? "left" : ev.clientX > innerWidth - 90 ? "right" : ""; pn.dataset.hint = edge; };
+      const up = (ev) => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); pn.classList.remove("moving"); if (!moved) return; const edge = pn.dataset.hint; delete pn.dataset.hint;
+        const P = edge ? { ...POS(), dock: edge } : { dock: "float", x: parseFloat(pn.style.left), y: parseFloat(pn.style.top) }; save(P); place(pn, P); };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up); });
+    addEventListener("resize", () => { if (document.body.contains(pn)) place(pn, POS()); }); }
   function togLayers(on) { const pn = $q(".cblay"); if (!pn) return; pn.hidden = !(on ?? pn.hidden); try { localStorage.setItem("cb-lay", pn.hidden ? "0" : "1"); } catch (e) {} paintLayers(); }
   act.layers = () => togLayers();
   function hookLayers(list) {
@@ -194,15 +217,17 @@
 .cbsb button:focus-visible{outline:2px solid #f9c4d6}.cbsb svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.cbsb i{width:1px;height:22px;background:#f4ece233;margin:0 4px;flex:none}
 .stagewrap{position:relative}.bx.lk{border-style:dotted!important;cursor:default}.bx.lk .h{display:none}.bx.lk::after{content:"🔒";position:absolute;right:2px;top:2px;font-size:11px}
 .bx.msel{outline:2px solid #ff3d8b;outline-offset:2px}
-.cblay{position:absolute;top:12px;right:12px;z-index:8;width:250px;max-height:calc(100% - 90px);display:flex;flex-direction:column;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden;font:13px Inter,system-ui,sans-serif;color:#14100f}
-.cblh{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid #eee5dc}.cblh .note{flex:1;font-size:11px;color:#8a7f77}.cblh button{all:unset;cursor:pointer;width:24px;height:24px;display:grid;place-items:center;border-radius:6px}.cblh button:hover{background:#f4ece2}
+.cblay{position:fixed;z-index:240;width:250px;max-height:calc(100vh - 140px);display:flex;flex-direction:column;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden;font:13px Inter,system-ui,sans-serif;color:#14100f}
+.cblh{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 8px;border-bottom:1px solid #eee5dc;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.cblh .grip{color:#b5aaa1;letter-spacing:-3px;margin-right:4px}.cblh b{margin-right:4px}.cblh button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7}.cblh button[aria-pressed=true]{background:#f9c4d6}
+.cblay.dk-float{box-shadow:0 10px 30px rgba(0,0,0,.35)}.cblay.moving{opacity:.92;cursor:grabbing;transition:none}.cblay[data-hint=left]{outline:3px solid #ba132f;outline-offset:-3px}.cblay[data-hint=right]{outline:3px solid #ba132f;outline-offset:-3px}
+.cblay.dk-left,.cblay.dk-right{top:56px;bottom:0;max-height:none;border-radius:0;box-shadow:0 0 30px rgba(0,0,0,.3)}.cblay.dk-left{left:64px}.cblay.dk-right{right:320px}@media(max-width:1000px){.cblay.dk-right{right:0}}html:not(.tws) .cblay.dk-left,html:not(.tws) .cblay.dk-right{top:0}.cblh .note{flex:1;font-size:11px;color:#8a7f77;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cblh button{all:unset;cursor:pointer;width:24px;height:24px;display:grid;place-items:center;border-radius:6px}.cblh button:hover{background:#f4ece2}
 .cbll{position:relative;overflow-y:auto;padding:4px;touch-action:none}.cbr{display:flex;align-items:center;gap:7px;padding:0 6px;min-height:38px;border-radius:8px;cursor:grab;user-select:none;-webkit-user-select:none}.cbr:hover{background:#f7f1ea}.cbr.on{background:#f9c4d6}.cbr.in{padding-left:24px}.cbr.dragging{opacity:.35}
 .cbr>svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.cbr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cbr button{all:unset;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;border-radius:6px;color:#b5aaa1;flex:none}.cbr button:hover{background:#0000000d}.cbr button.on{color:#ba132f}.cbr button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.cbr .ce.na{width:28px;text-align:center;color:#d6ccc3;flex:none}
 .cbr.g{font-weight:600}.cbr .tw{width:18px;color:#14100f}.cbr .ug{width:auto;padding:0 6px;font-size:11px;color:#6b5f57}.cbr:focus-visible,.cbr button:focus-visible{outline:2px solid #ba132f}
 .cbr.ghost{position:fixed;z-index:9999;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.3);pointer-events:none;opacity:.95}.cbmark{position:absolute;left:6px;right:6px;height:2px;background:#ba132f;pointer-events:none}
 html.tws .ed .side h2:has(+ .row [data-add]),html.tws .ed .side .layers,html.tws .ed .side h2:nth-of-type(2){display:none}
-@media(max-width:700px){.cblay{width:calc(100% - 24px)}}
+@media(max-width:700px){.cblay.dk-float{width:calc(100% - 24px)}}
 html:not(.tws) .cbsb{position:sticky;bottom:8px;left:auto;transform:none;margin:10px auto 0;width:max-content}`;
   document.head.append(css);
   function bar() { const sw = $q(".stagewrap"); if (!sw) return; let b = sw.querySelector(".cbsb");
