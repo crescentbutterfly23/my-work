@@ -17,7 +17,7 @@
   const TITLE = { colors: "Colours", settings: "Settings", lib: "Library", layers: "Layers", props: "Properties" };
 
   function docks() { let L = $q("#cbdL"), R = $q("#cbdR"); if (!L) { L = document.createElement("div"); L.id = "cbdL"; L.className = "cbdock"; document.body.append(L); } if (!R) { R = document.createElement("div"); R.id = "cbdR"; R.className = "cbdock"; document.body.append(R); } return [L, R]; }
-  function shell(id) { let p = $q(`.cbp[data-pid="${id}"]`); if (p) return p;
+  const SH = {}; function shell(id) { let p = SH[id] || $q(`.cbp[data-pid="${id}"]`); if (p) return (SH[id] = p);
     p = document.createElement("section"); p.className = "cbp"; p.dataset.pid = id; p.setAttribute("aria-label", TITLE[id]);
     p.innerHTML = `<header class="cbph" title="Drag to move"><span class="grip" aria-hidden="true">⋮⋮</span><b>${TITLE[id]}</b><span class="sp"></span>`
       + `<button type="button" data-d="left" title="Dock left" aria-label="Dock left">${I('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>')}</button>`
@@ -35,7 +35,7 @@
       const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); p.classList.remove("moving"); if (!moved) return; const ed = p.dataset.hint; delete p.dataset.hint;
         keep(id, ed ? { dock: ed } : { dock: "float", x: parseFloat(p.style.left), y: parseFloat(p.style.top) }); place(id); };
       addEventListener("pointermove", mv); addEventListener("pointerup", up); });
-    return p; }
+    return (SH[id] = p); }
   function place(id) { const p = shell(id), P = pref(id), [L, R] = docks(); p.hidden = !P.open; p.classList.toggle("fl", P.dock === "float"); p.style.left = p.style.top = p.style.width = "";
     p.querySelectorAll("[data-d]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.d === P.dock)));
     if (P.dock === "left") L.append(p); else if (P.dock === "right") R.append(p);

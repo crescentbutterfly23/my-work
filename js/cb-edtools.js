@@ -61,6 +61,16 @@
     addEventListener("pointermove", (e) => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size !== 2 || !d0) return; const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       const want = z0 * d / d0, cur = window.cbZoom || 1; if (Math.abs(want - cur) / cur > .02) zoom(want / cur, m[0], m[1]); const sw = $q(".stagewrap"); sw.scrollLeft += (m0[0] - m[0]) * .5; sw.scrollTop += (m0[1] - m[1]) * .5; m0 = m; }, true);
     const end = (e) => { P.delete(e.pointerId); if (P.size < 2) d0 = 0; }; addEventListener("pointerup", end, true); addEventListener("pointercancel", end, true); }
+  /* finger taps on the canvas, Procreate style: three-finger tap undoes, four-finger tap redoes */
+  { const F = new Map(); let t0 = 0, most = 0, far = false;
+    const on = (e) => e.pointerType === "touch" && e.target.closest && e.target.closest(".stagewrap") && !e.target.closest(".cblay,.cbsb,.cbp");
+    addEventListener("pointerdown", (e) => { if (!on(e)) return; if (!F.size) { t0 = e.timeStamp; most = 0; far = false; } F.set(e.pointerId, [e.clientX, e.clientY]); most = Math.max(most, F.size); }, true);
+    addEventListener("pointermove", (e) => { const p = F.get(e.pointerId); if (p && Math.hypot(e.clientX - p[0], e.clientY - p[1]) > 24) far = true; }, true);
+    const up = (e) => { if (!F.delete(e.pointerId) || F.size) return; if (far || e.timeStamp - t0 > 450) return;
+      if (most === 3) { undo(); flash("Undo"); } else if (most === 4) { redo(); flash("Redo"); } };
+    addEventListener("pointerup", up, true); addEventListener("pointercancel", (e) => { F.delete(e.pointerId); far = true; }, true);
+    function flash(t) { let n = document.querySelector(".cbtoast"); if (!n) { n = document.createElement("div"); n.className = "cbtoast"; n.style.cssText = "position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#1d1816f2;color:#fff;font:600 13px Inter,sans-serif;padding:7px 14px;border-radius:99px;z-index:9999;pointer-events:none;transition:opacity .3s"; document.body.append(n); }
+      n.textContent = t; n.style.opacity = "1"; clearTimeout(n._t); n._t = setTimeout(() => n.style.opacity = "0", 700); } }
   addEventListener("resize", () => {});
   window.cbEd = act;
 
