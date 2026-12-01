@@ -565,7 +565,8 @@ function autoTips(rows,d){
  const saves=rows.reduce((a,r)=>a+N(r.saves),0);if(d.source!=='instagram'&&saves<rows.length*5)t.push({p:'Baja',title:'Contenido para guardar',detail:'Pocos guardados. Los carruseles con pasos, listas o notas se guardan más.'});
  return t}
 function renderInsights(){
- const el=$('#ins');if(!el)return;if(!(INS[cur]&&INS[cur].source==='buffer'))liveIns(cur);const d=insData(cur);// sample numbers are never shownconst rows=insRows();
+ const el=$('#ins');if(!el)return;if(!(INS[cur]&&INS[cur].source==='buffer'))liveIns(cur);const d=insData(cur); // sample numbers are never shown
+ const rows=insRows();
  const plats=d?[...new Set((d.posts||[]).map(r=>r.platform))]:[];
  const head=`<div class="ihead"><div><b style="font-size:20px">Insights · ${esc(S.client||'')}</b><div class="note">${d?(d.source==='instagram'?'Live from Instagram':'Real numbers')+' · updated '+fmt(d.updated):LIVE[cur]&&LIVE[cur].busy?'Loading from Instagram…':'No numbers yet'}</div></div><span style="display:flex;gap:8px">${des()?`<button id="insBrief">Strategy brief</button>`:''}${des()&&mcp?`<button id="insRef">Update</button>`:''}</span></div>
  <div class="pick" style="margin-top:10px">${['all',...plats].map(k=>`<label style="cursor:pointer"><input type="radio" name="ip" value="${k}"${k===insPlat?' checked':''} style="width:auto">${k==='all'?'All':pb(k)+PL[k].n}</label>`).join('')}</div><div id="insMsg"></div>`;
