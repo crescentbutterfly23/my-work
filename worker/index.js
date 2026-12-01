@@ -556,6 +556,29 @@ async function metaStats(env, clientId) {
   await putDoc(env, 'igstats/' + clientId, { clientId, updated: new Date().toISOString(), ...out }).catch(() => {});
   return out;
 }
+/* Stay on the free plan: once a day, video copies on posts published 60+ days ago are moved to the
+   studio's Google Drive and taken out of the database. Only when Drive is connected (nothing is ever
+   deleted without a copy), only videos, and never a file another newer post still uses. */
+async function mediaCleanup(env, force) {
+  const h = new Date().getUTCHours(), m = new Date().getUTCMinutes(); if (!force && (h !== 9 || m < 10 || m >= 15)) return { skipped: true };
+  const conn = env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? await getConn(env, '_studio', 'gdrive').catch(() => null) : null;
+  const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='posts' AND deleted=0").all();
+  const posts = results.map(r => ({ path: r.path, p: JSON.parse(r.data) })), cut = Date.now() - 60 * 864e5, keyOf = (u) => (String(u || '').match(/^\/calendar\/m\/([\w.-]+)$/) || [])[1];
+  const pubAt = (p) => { const t = Object.values(p.published || {}).map(v => v && Date.parse(v.at)).filter(Boolean); if (t.length) return Math.max(...t); return p.status === 'Published' && p.date ? Date.parse(p.date) : 0; };
+  const keep = new Set(); for (const { p } of posts) { const a = pubAt(p); if (!a || a > cut) for (const x of p.media || []) { const k = keyOf(x.url); if (k) keep.add(k); } }
+  const out = { moved: 0, bytes: 0, waiting: 0, waitingBytes: 0 };
+  for (const { path, p } of posts) { const a = pubAt(p); if (!a || a > cut) continue;
+    const vids = (p.media || []).filter(x => x && (x.kind === 'video' || /^video\//.test(x.type || '')) && keyOf(x.url) && !keep.has(keyOf(x.url))); if (!vids.length) continue;
+    for (const v of vids) { const k = keyOf(v.url), row = await env.DB.prepare('SELECT type, size FROM media WHERE key=? AND part=0').bind(k).first(); if (!row) continue;
+      if (!conn) { out.waiting++; out.waitingBytes += row.size || 0; continue; }
+      const { results: parts } = await env.DB.prepare('SELECT data FROM media WHERE key=? ORDER BY part').bind(k).all(); const buf = new Uint8Array(row.size); let o = 0; for (const r of parts) { const d = new Uint8Array(r.data); buf.set(d, o); o += d.length; }
+      try { if (!(await driveBackup(env, p.clientId, 'Published videos', (p.title || 'video').replace(/[^\w -]+/g, '').slice(0, 60) + '-' + k, row.type || 'video/mp4', buf.buffer))) throw new Error('Drive is not connected'); } catch (e) { console.log('cleanup: drive copy failed, keeping', k, e.message); continue; }
+      await env.DB.prepare('DELETE FROM media WHERE key=?').bind(k).run(); out.moved++; out.bytes += row.size || 0;
+      p.media = (p.media || []).filter(x => x !== v); p.archivedMedia = [...(p.archivedMedia || []), { name: v.name || k, kind: 'video', size: row.size, at: new Date().toISOString(), where: 'Google Drive · Published videos' }]; }
+    if (vids.some(v => !p.media.includes(v))) await putDoc(env, path, p); }
+  if (out.moved) console.log('cleanup: moved', out.moved, 'videos,', Math.round(out.bytes / 1e6), 'MB');
+  return out;
+}
 async function igSnapshots(env) { // once a day, refresh the saved Instagram numbers for every connected client
   const h = new Date().getUTCHours(), m = new Date().getUTCMinutes(); if (h !== 9 || m >= 5) return;
   const { results } = await env.DB.prepare("SELECT client_id FROM connections WHERE platform='meta'").all();
@@ -613,6 +636,7 @@ async function driveBackup(env, clientId, sub, name, type, buf) {
   const init = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json', 'x-upload-content-type': type }, body: JSON.stringify({ name: new Date().toISOString().slice(0, 10) + ' ' + name, parents: [folder] }) });
   const loc = init.headers.get('location'); if (!loc) throw new Error('Drive upload didn’t start (' + init.status + ')');
   const up = await fetch(loc, { method: 'PUT', headers: { 'content-type': type }, body: buf }); if (!up.ok) throw new Error('Drive upload failed (' + up.status + ')');
+  return true;
 }
 
 /* ---------- auto-posting (cron) ---------- */
@@ -1104,7 +1128,7 @@ export default {
         if (!me.designer) return err(403, 'Designer only');
         const { results } = await env.DB.prepare("SELECT CASE WHEN type LIKE 'video/%' THEN 'videos' WHEN type LIKE 'image/%' THEN 'images' ELSE 'other' END k, COUNT(*) n, SUM(size) b FROM media WHERE part=0 GROUP BY k").all();
         const media = {}; for (const r of results) media[r.k] = { count: r.n, bytes: r.b || 0 };
-        return json({ used: await dbSize(env), limit: DB_LIMIT, stopAt: UPLOAD_STOP, media });
+        return json({ used: await dbSize(env), limit: DB_LIMIT, stopAt: UPLOAD_STOP, media, cleanup: url.searchParams.get('cleanup') && me.designer ? await (async () => { const dz = await designerOf(env, me.email); return dz && dz.owner ? mediaCleanup(env, true) : { error: 'Owner only' }; })() : undefined });
       }
       if (path === '/api/drive' && req.method === 'GET') { if (!me.designer) return err(403, 'Designer only'); const c = await getConn(env, '_studio', 'gdrive').catch(() => null); return json({ available: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), connected: !!c, at: c && c.info.at, email: c && c.info.email }); }
       if (path === '/api/drive' && req.method === 'DELETE') { if (!me.designer) return err(403, 'Designer only'); await env.DB.prepare("DELETE FROM connections WHERE client_id='_studio' AND platform='gdrive'").run(); return json({ ok: true }); }
@@ -1197,5 +1221,5 @@ export default {
       return err(404, 'Not found');
     } catch (e) { return err(500, String(e.message || e)); }
   },
-  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(stickerReminders(env).catch(e => console.log('sticker reminders failed', e.message))); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); ctx.waitUntil(igRefresh(env).catch(() => {})); ctx.waitUntil(igSnapshots(env).catch(() => {})); }
+  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(stickerReminders(env).catch(e => console.log('sticker reminders failed', e.message))); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); ctx.waitUntil(igRefresh(env).catch(() => {})); ctx.waitUntil(igSnapshots(env).catch(() => {})); ctx.waitUntil(mediaCleanup(env).catch(e => console.log('cleanup failed', e.message))); }
 };
