@@ -17,6 +17,7 @@
     for (const k of Object.keys(T)) if (k !== "bgImg") delete T[k]; Object.assign(T, n); T.bgImg = bg;
     T.boxes.forEach((b) => { const o = old.get(b.id); for (const k of ["img", "sampleImg"]) { const v = o && o[k]; if (v) Object.defineProperty(b, k, { value: v, writable: true, enumerable: false, configurable: true }); }
       if (!b.img && b.url && typeof loadImg === "function") loadImg(b.url).then((im) => { if (im) { Object.defineProperty(b, "img", { value: im, writable: true, enumerable: false, configurable: true }); render(); } }); });
+    if (T.bg && !T.bgImg && typeof loadImg === "function") loadImg(T.bg).then((im) => { T.bgImg = im; render(); }); if (!T.bg) T.bgImg = null;
     if (sel && !T.boxes.some((b) => b.id === sel)) sel = null; last = s; changed(); restoring = false; }
   const undo = () => { watch(); if (!H.length) return; R.push(last); restore(H.pop()); };
   const redo = () => { if (!R.length) return; H.push(last); restore(R.pop()); };
@@ -37,6 +38,10 @@
     align(k) { const b = box(); if (!b || b.lock) return; if (k === "l") b.x = 0; if (k === "c") b.x = (1 - b.w) / 2; if (k === "r") b.x = 1 - b.w; if (k === "t") b.y = 0; if (k === "m") b.y = (1 - b.h) / 2; if (k === "b") b.y = 1 - b.h; changed(); },
     rot(d) { const b = box(); if (!b || b.lock) return; b.rot = ((((b.rot || 0) + d) % 360) + 360) % 360; if (b.rot === 0) delete b.rot; changed(); },
     lock() { const b = box(); if (!b) return; b.lock = !b.lock || undefined; changed(); },
+    flip(ax) { const I = ids(); if (!I.length) return; const L = T.boxes.filter((q) => I.includes(q.id) && !q.lock); if (!L.length) return; const k = ax === "y" ? "flipY" : "flipX";
+      // several layers flip as one picture: mirror their positions inside the selection too
+      if (L.length > 1) { const x0 = Math.min(...L.map((q) => q.x)), x1 = Math.max(...L.map((q) => q.x + q.w)), y0 = Math.min(...L.map((q) => q.y)), y1 = Math.max(...L.map((q) => q.y + q.h)); L.forEach((q) => { if (ax === "y") q.y = y0 + y1 - q.y - q.h; else q.x = x0 + x1 - q.x - q.w; }); }
+      L.forEach((q) => { q[k] = !q[k] || undefined; if (q.rot) q.rot = (360 - q.rot) % 360 || undefined; }); changed(); },
     // even out the spaces between every unlocked layer, left→right (or top→bottom when they stack)
     distribute() { const L = T.boxes.filter((b) => !b.lock && !(b.w >= .95 && b.h >= .95)); // full-bleed backgrounds stay put if (L.length < 3) return;
       const sx = Math.max(...L.map((b) => b.x)) - Math.min(...L.map((b) => b.x)), sy = Math.max(...L.map((b) => b.y)) - Math.min(...L.map((b) => b.y)), ax = sx >= sy ? "x" : "y", sz = ax === "x" ? "w" : "h";
@@ -83,6 +88,12 @@
   /* ---------- drag with snapping + smart guides (replaces the page's own drag) ---------- */
   const SNAP = 6; // screen pixels
   function guides(lines) { const g = $q("#bxs"); if (!g) return; g.querySelectorAll(".cbg").forEach((x) => x.remove()); for (const [ax, v] of lines) { const d = document.createElement("div"); d.className = "cbg"; d.style.cssText = ax === "x" ? `left:${v * 100}%;top:0;bottom:0;width:0;border-left:1px solid #ff3d8b` : `top:${v * 100}%;left:0;right:0;height:0;border-top:1px solid #ff3d8b`; d.style.position = "absolute"; d.style.pointerEvents = "none"; d.style.zIndex = 9; g.append(d); } }
+  // rotate handle: drag the round knob above the selected layer
+  document.addEventListener("pointerdown", (e) => { const rh = e.target.closest && e.target.closest(".rh"); if (!rh || !T) return; e.preventDefault(); e.stopImmediatePropagation();
+    const el = rh.closest(".bx"), b = T.boxes.find((q) => q.id === el.dataset.b); if (!b || b.lock) return; const st = $q("#stage").getBoundingClientRect(), cx = st.left + (b.x + b.w / 2) * st.width, cy = st.top + (b.y + b.h / 2) * st.height;
+    const mv = (ev) => { let a = Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI + 90; a = ((a % 360) + 360) % 360; if (shiftOn(ev)) a = Math.round(a / 15) * 15; else { const n = Math.round(a / 45) * 45; if (Math.abs(a - n) < 4) a = n; } a = Math.round(a) % 360; b.rot = a || undefined; render(); el.style.transform = a ? `rotate(${a}deg)` : ""; const s = $q("#st"); if (s) s.textContent = "Rotation " + a + "°"; dirty = true; };
+    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); paintProps(); const s = $q("#st"); if (s) s.textContent = "Unsaved changes"; };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up); }, true);
   document.addEventListener("pointerdown", (e) => {
     const el = e.target.closest && e.target.closest(".bx"); if (!el || !T || (e.pointerType === "touch" && !e.isPrimary)) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -175,6 +186,8 @@
     ["ds", "Even out the spaces between layers", I('<path d="M4 4v16M20 4v16"/><rect x="9" y="7" width="6" height="10"/>'), () => act.distribute()], ["|"],
     ["rl", "Rotate left 15°", I('<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>'), () => act.rot(-15), 1],
     ["rr", "Rotate right 15°", I('<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/>'), () => act.rot(15), 1],
+    ["fh", "Flip horizontally", I('<path d="M12 3v18"/><path d="M9 7L4 12l5 5z"/><path d="M15 7l5 5-5 5z" fill="none"/>'), () => act.flip("x"), 1],
+    ["fv", "Flip vertically", I('<path d="M3 12h18"/><path d="M7 9l5-5 5 5z"/><path d="M7 15l5 5 5-5z" fill="none"/>'), () => act.flip("y"), 1],
     ["fw", "Bring forward (⌘])", I('<rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/>'), () => act.order(1), 1],
     ["bk", "Send backward (⌘[)", I('<rect x="4" y="4" width="12" height="12"/><path d="M20 8v12H8"/>'), () => act.order(-1), 1],
     ["dp", "Duplicate (⌘D)", I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>'), () => act.dup(), 1],
@@ -193,6 +206,7 @@
 .cbsb button{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:8px;color:#f4ece2;flex:none}.cbsb button:hover{background:#2b2523}.cbsb button:disabled{opacity:.3;cursor:default}.cbsb button[aria-pressed=true]{background:#ba132f}
 .cbsb button:focus-visible{outline:2px solid #f9c4d6}.cbsb svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.cbsb i{width:1px;height:22px;background:#f4ece233;margin:0 4px;flex:none}
 .stagewrap{position:relative}.bx.lk{border-style:dotted!important;cursor:default}.bx.lk .h{display:none}.bx.lk::after{content:"🔒";position:absolute;right:2px;top:2px;font-size:11px}
+.rh{position:absolute;left:50%;top:-30px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;border:2px solid #ba132f;cursor:grab;touch-action:none}.rh::after{content:"";position:absolute;left:50%;top:14px;width:2px;height:14px;margin-left:-1px;background:#ba132f}
 .bx.msel{outline:2px solid #ff3d8b;outline-offset:2px}
 .cblay{position:absolute;top:12px;right:12px;z-index:8;width:250px;max-height:calc(100% - 90px);display:flex;flex-direction:column;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden;font:13px Inter,system-ui,sans-serif;color:#14100f}
 .cblh{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid #eee5dc}.cblh .note{flex:1;font-size:11px;color:#8a7f77}.cblh button{all:unset;cursor:pointer;width:24px;height:24px;display:grid;place-items:center;border-radius:6px}.cblh button:hover{background:#f4ece2}
@@ -215,6 +229,7 @@ html:not(.tws) .cbsb{position:sticky;bottom:8px;left:auto;transform:none;margin:
     { const sig = T ? JSON.stringify([T.boxes.map((q) => [q.id, q.label, q.group, q.lock, q.fixed, q.type]), T.groups, sel, [...MS], [...fold]]) : ""; if (sig !== bar.sig || !$q(".cblay")) { bar.sig = sig; layersPanel(); } }
     b.querySelector('[data-k="undo"]').disabled = !H.length && snap() === last; b.querySelector('[data-k="redo"]').disabled = !R.length; const lk = b.querySelector('[data-k="lk"]'); lk.setAttribute("aria-pressed", String(!!(s && s.lock)));
     // boxes: show rotation and lock
-    if (T) T.boxes.forEach((q) => { const el = $q(`.bx[data-b="${q.id}"]`); if (!el) return; el.classList.toggle("lk", !!q.lock); el.style.transform = q.rot ? `rotate(${q.rot}deg)` : ""; }); }
+    if (T) T.boxes.forEach((q) => { const el = $q(`.bx[data-b="${q.id}"]`); if (!el) return; el.classList.toggle("lk", !!q.lock); el.style.transform = q.rot ? `rotate(${q.rot}deg)` : "";
+      const want = q.id === sel && !q.lock && MS.size < 2; let rh = el.querySelector(".rh"); if (want && !rh) { rh = document.createElement("span"); rh.className = "rh"; rh.title = "Drag to rotate (⇧ for 15° steps)"; el.append(rh); } else if (!want && rh) rh.remove(); }); }
   setInterval(() => { try { bar(); } catch (e) {} }, 250);
 })();
