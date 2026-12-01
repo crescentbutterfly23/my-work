@@ -50,9 +50,9 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 .shp{flex-wrap:wrap;gap:6px}.btn.ic{width:38px;height:34px;padding:0;display:inline-grid;place-items:center}.btn.ic svg,.lyi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}.btn.ic[aria-pressed=true]{background:var(--ink);color:var(--paper,#fff)}
 .lyi{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
 #pen{position:absolute;inset:0;z-index:6;cursor:crosshair;touch-action:none}#pen svg,#pts svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#pts{position:absolute;inset:0;z-index:5;pointer-events:none}#pts .a,#pts .hd{pointer-events:all;cursor:grab}
-#brush{position:absolute;inset:0;z-index:6;cursor:crosshair;touch-action:none}#brush svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.penbar select,.penbar input{font:inherit}.penbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:7;display:flex;gap:6px;align-items:center;background:var(--paper,#fff);border:2px solid var(--ink);padding:5px 8px;font:600 13px Inter,system-ui,sans-serif}
+#brush{position:absolute;inset:0;z-index:6;cursor:crosshair;touch-action:none}#brush svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.penbar select,.penbar input{font:inherit}.penbar{flex-wrap:wrap;max-width:calc(100% - 16px)}.bopt{flex-basis:100%;display:grid;gap:6px;padding:6px 2px 2px;border-top:1px solid var(--line);font-size:12px}.bopt label{display:grid;gap:2px}.bopt label span{display:flex;justify-content:space-between}.bopt input{width:100%}.penbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:7;display:flex;gap:6px;align-items:center;background:var(--paper,#fff);border:2px solid var(--ink);padding:5px 8px;font:600 13px Inter,system-ui,sans-serif}
 .actbar{position:sticky;bottom:0;z-index:20;background:var(--paper,#f3ebe3);border-top:2px solid var(--ink);padding:12px 0 max(12px,env(safe-area-inset-bottom));margin-bottom:-12px}
-.assets{display:grid;gap:8px;margin:6px 0}.agrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:190px;overflow:auto}.agrid button{aspect-ratio:1;border:2px solid var(--ink);background:#fff center/contain no-repeat;cursor:copy;padding:0}.agrid button:hover{outline:3px solid var(--crimson)}.agrid .note{grid-column:1/-1}
+.assets{display:grid;gap:8px;margin:6px 0}.agrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:190px;overflow:auto}.agrid button{aspect-ratio:1;border:2px solid var(--ink);background:#fff center/contain no-repeat;cursor:copy;padding:0}.agrid button:hover{outline:3px solid var(--crimson)}.agrid .note{grid-column:1/-1}#agrid:has(.cba-chips){display:block;max-height:none;overflow:visible}
 .bx .h{position:absolute;right:-8px;bottom:-8px;width:16px;height:16px;background:#fff;border:2px solid var(--crimson);cursor:nwse-resize}
 .sw{display:flex;gap:6px;flex-wrap:wrap}.sw button{width:28px;height:28px;border:2px solid var(--ink);cursor:pointer}
 .layers{display:grid;gap:6px}.layers button{text-align:left;background:var(--paper);border:2px solid var(--ink);padding:6px 8px;cursor:pointer;font-size:13px}.layers button[aria-current=true]{background:var(--blush)}
@@ -71,6 +71,11 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 .st{font-family:"Space Mono";font-size:12px;font-weight:700}
 .empty{padding:40px;text-align:center;color:var(--ink-2)}
 
+/* gallery: cards wrap into a grid instead of one long scrolling row */
+html:not(.tws) #tl{flex-wrap:wrap;overflow:visible}html:not(.tws) #tl .tc{width:180px}
+/* library drawer */
+html.tws .ed .wslib{position:fixed;z-index:260;left:64px;top:56px;bottom:0;width:min(360px,calc(100vw - 64px));overflow-y:auto;border:0;border-right:3px solid var(--ink);align-content:start;transform:translateX(calc(-100% - 70px));transition:transform .2s ease;box-shadow:12px 0 40px rgba(0,0,0,.35);padding-bottom:calc(14px + env(safe-area-inset-bottom))}html.tws.tws-lib .ed .wslib{transform:none}.wslib{display:none}html.tws .wslib{display:grid}
+.snips{display:grid;gap:6px}.snip{display:flex;gap:4px}.snt{flex:1;text-align:left;background:#fff;border:2px solid var(--ink);padding:8px 10px;cursor:copy;font:500 13.5px Inter,sans-serif}.snt:hover{background:var(--blush)}.snx{border:0;background:none;cursor:pointer;color:var(--crimson);padding:0 8px}
 /* ---------- workspace: an open template fills the screen, like a new canvas in Photoshop / Procreate ---------- */
 html.tws,html.tws body{overflow:hidden;overscroll-behavior:none}html.tws #cb-side,html.tws #cb-tabs,html.tws #cb-sheet,html.tws #cb-scrim{display:none!important}html.tws body{padding:0!important}
 html.tws .ed{position:fixed;inset:0;z-index:250;background:#2b2523;display:grid;grid-template-columns:64px minmax(0,1fr) 320px;grid-template-rows:56px minmax(0,1fr);gap:0;align-items:stretch}
@@ -86,7 +91,7 @@ html.tws .wsrail hr{width:32px;border:0;border-top:1px solid #f4ece233;margin:4p
 html.tws .wsrail .btn{all:unset;cursor:pointer;width:46px;height:46px;display:grid;place-items:center;border-radius:12px;color:#f4ece2;flex:none;position:relative}html.tws .wsrail .btn:hover{background:#f4ece214}
 html.tws .wsrail .btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}html.tws .wsrail .btn[aria-pressed=true]{background:#ba132f;color:#fff}html.tws .wsrail .btn:focus-visible{outline:2px solid #f9c4d6}
 html.tws .stagewrap{grid-column:2;grid-row:2;position:static;border:0;padding:20px;background:radial-gradient(circle at 50% 40%,#3a322f,#241f1d);display:grid;place-items:center;overflow:auto;min-width:0}
-html.tws .stagewrap>.vbar{display:none}html.tws .stage{max-width:none}html.tws .stage canvas{box-shadow:0 18px 60px rgba(0,0,0,.5)}
+html.tws .stagewrap>.vbar{display:none}html.tws .stagewrap{place-items:start;padding:20px 20px 80px}html.tws .stage{margin:auto}html.tws .stage{max-width:none}html.tws .stage canvas{box-shadow:0 18px 60px rgba(0,0,0,.5)}
 html.tws #props{grid-column:3;grid-row:2;border:0;border-left:1px solid #0003;overflow-y:auto;align-content:start;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 html.tws .ed .side{position:fixed;z-index:260;left:64px;top:56px;bottom:0;width:min(330px,calc(100vw - 64px));overflow-y:auto;border:0;border-right:3px solid var(--ink);align-content:start;transform:translateX(calc(-100% - 70px));transition:transform .2s ease;box-shadow:12px 0 40px rgba(0,0,0,.35);padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 html.tws.tws-set .ed .side{transform:none}
@@ -181,7 +186,7 @@ function paintAssets() { const el = $("#agrid"); if (!el) return;
     T.boxes.push(box); sel = box.id; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); paintProps(); } }); }
 let WS = false; // the open template fills the screen
 function fitStage() { const sg = $("#stage"); if (!sg || !T) return;
-  if (WS) { const w = sg.parentElement.clientWidth - 40, h = sg.parentElement.clientHeight - 40, r = (T.w || 1080) / (T.h || 1350); sg.style.width = Math.max(200, Math.min(w, h * r)) + "px"; return; }
+  if (WS) { const w = sg.parentElement.clientWidth - 40, h = sg.parentElement.clientHeight - 40, r = (T.w || 1080) / (T.h || 1350); sg.style.width = Math.max(120, Math.min(w, h * r) * (window.cbZoom || 1)) + "px"; return; }
   const avail = Math.max(320, innerHeight - 64 - 120); sg.style.width = `min(100%, 560px, ${Math.round(avail * (T.w || 1080) / (T.h || 1350))}px)`; }
 addEventListener("resize", () => { fitStage(); });
 function render() { const cv = $("#cv"), sg = $("#stage"); fitStage(); if (cv) cbRenderCustom(cv, { ...T, preview: 1, emptyOptional: view === "empty" ? 1 : 0 }, brand(), {}, {}, logoImg);
@@ -191,6 +196,8 @@ function render() { const cv = $("#cv"), sg = $("#stage"); fitStage(); if (cv) c
 function paintEd() {
   const ed = $("#ed");
   if (!T) { ed.innerHTML = `<div class="pane empty">No templates for ${esc((clients[cid] || {}).client || "this client")} yet. Tap <b>+ New template</b>.</div>`; return; }
+  // the editor only opens as the full-screen workspace; the page itself is just the gallery
+  if (!WS) { ed.innerHTML = ""; document.documentElement.classList.remove("tws", "tws-set", "tws-props", "tws-lib"); return; }
   const b = brand(), cs = (b.colors || []).map((c) => c.hex);
   ed.innerHTML = `<div class="ed">
    <div class="pane side"><h2>Template</h2>
@@ -235,9 +242,7 @@ function paintEd() {
       : k === "photo" ? { id: uid(), type: "photo", x: 0, y: 0, w: 1, h: .55, label: n > 1 ? "Photo " + n : "Photo", req: true } : { id: uid(), type: "logo", x: .35, y: .05, w: .3, h: .1, align: "center" };
     T.boxes.push(box); sel = box.id; mark(); render(); paintProps(); });
   const bc = (brand().colors || []).map((c) => c.hex);
-  ed.querySelectorAll("[data-shape]").forEach((x) => x.onclick = () => { const k = x.dataset.shape, n = T.boxes.filter((q) => q.type === "shape").length + 1;
-    const box = { id: uid(), type: "shape", shape: k, label: SHN[k] + (n > 1 ? " " + n : ""), x: .3, y: k === "line" ? .48 : .35, w: .4, h: k === "line" ? .04 : k === "rect" ? .2 : .3, fill: k === "line" ? "none" : bc[2] || bc[0] || "#ba132f", stroke: k === "line" ? bc[1] || "#14100f" : "none", sw: k === "line" ? 8 : 0, r: 0, sides: k === "star" ? 5 : 6, inner: .45, pin: true };
-    T.boxes.push(box); sel = box.id; mark(); render(); paintProps(); });
+  ed.querySelectorAll("[data-shape]").forEach((x) => { x.setAttribute("aria-pressed", "false"); x.onclick = () => shapeDraw(x.dataset.shape, x); });
   $("#penBtn").onclick = () => penMode(!$("#pen")); $("#brushBtn").onclick = () => brushMode(!$("#brush"));
   paintAssets();
   $("#t-save").onclick = save; $("#t-del").onclick = del;
@@ -264,10 +269,25 @@ function wsApply() { const ed = $("#ed .ed"); document.documentElement.classList
   top.querySelector("[data-ws=back]").onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return; WS = false; if (dirty && tmpls[T.id]) T = clone(tmpls[T.id]); dirty = false; paintList(); paintEd(); scrollTo(0, 0); };
   const rail = document.createElement("div"); rail.className = "wsrail"; rail.setAttribute("role", "toolbar"); rail.setAttribute("aria-label", "Tools"); rail.setAttribute("aria-orientation", "vertical");
   ed.querySelectorAll(".side [data-add]").forEach((b) => { const k = b.dataset.add, n = { text: "Add text", photo: "Add a photo box", logo: "Add the logo" }[k]; b.innerHTML = WSI[k] || b.innerHTML; b.title = n; b.setAttribute("aria-label", n); rail.append(b); });
+  { const lb = document.createElement("button"); lb.type = "button"; lb.className = "btn"; lb.title = "Brand library: logos, icons, patterns, graphics, photos, text and slogans"; lb.setAttribute("aria-label", "Brand library"); lb.setAttribute("aria-pressed", "false");
+    lb.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg>'; rail.append(lb);
+    const dr = document.createElement("div"); dr.className = "pane wslib"; dr.innerHTML = '<div class="row" style="justify-content:space-between;align-items:center"><h2>Library</h2><button type="button" class="btn sm" data-lbx>Close</button></div><div class="wsl-a"></div><h2 style="margin-top:8px">Text &amp; slogans</h2><p class="note">Brand lines you reuse: slogans, taglines, hours, hashtags. Tap one to add it as fixed text.</p><div class="snips"></div><div class="row"><input type="text" class="snipin" placeholder="New slogan or line" maxlength="140"><button type="button" class="btn sm" data-sn>Add</button></div>'; ed.append(dr);
+    const as = ed.querySelector(".side .assets"); if (as) dr.querySelector(".wsl-a").append(as);
+    const tog = (on) => { on = on ?? !document.documentElement.classList.contains("tws-lib"); document.documentElement.classList.toggle("tws-lib", on); lb.setAttribute("aria-pressed", String(on)); if (on) { document.documentElement.classList.remove("tws-set"); top.querySelector("[data-ws=set]").setAttribute("aria-pressed", "false"); } };
+    lb.onclick = () => tog(); dr.querySelector("[data-lbx]").onclick = () => tog(false); if (document.documentElement.classList.contains("tws-lib")) lb.setAttribute("aria-pressed", "true");
+    const lines = () => { const b = brand(), g = b.guide || {}; return [...new Set([g.tagline, ...(b.snippets || [])].filter(Boolean).map(String))]; };
+    const paintSn = () => { const L = lines(); dr.querySelector(".snips").innerHTML = L.length ? L.map((t, i) => `<div class="snip"><button type="button" class="snt" data-si="${i}">${esc(t)}</button>${(brand().snippets || []).includes(t) ? `<button type="button" class="snx" data-sx="${esc(t)}" aria-label="Remove">✕</button>` : ""}</div>`).join("") : '<p class="note">No lines yet.</p>';
+      dr.querySelectorAll("[data-si]").forEach((x) => x.onclick = () => { const t = L[+x.dataset.si], cs = (brand().colors || []).map((c) => c.hex), n = T.boxes.filter((q) => q.type === "text").length + 1;
+        const bx = { id: uid(), type: "text", x: .1, y: .45, w: .8, h: .1, label: t.slice(0, 24), ph: t, sample: t, text: t, fixed: true, max: Math.max(40, t.length), font: "head", size: 54, color: cs[1] || "#14100f", align: "center" };
+        T.boxes.push(bx); sel = bx.id; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); paintProps(); });
+      dr.querySelectorAll("[data-sx]").forEach((x) => x.onclick = async () => { const b0 = brands[cid] = brands[cid] || { colors: [], fonts: [] }; b0.snippets = (b0.snippets || []).filter((t) => t !== x.dataset.sx); paintSn(); await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(b0) }).catch((e) => $("#st").textContent = e.message); }); };
+    dr.querySelector("[data-sn]").onclick = async () => { const i = dr.querySelector(".snipin"), t = i.value.trim(); if (!t) return; const b0 = brands[cid] = brands[cid] || { colors: [], fonts: [] }; b0.snippets = [...new Set([...(b0.snippets || []), t])]; i.value = ""; paintSn();
+      try { await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(b0) }); $("#st").textContent = "Saved to the brand library"; } catch (e) { $("#st").textContent = e.message; } };
+    paintSn(); }
   rail.append(document.createElement("hr"));
   ed.querySelectorAll(".side .shp .btn").forEach((b) => rail.append(b));
   ed.insertBefore(rail, ed.querySelector(".stagewrap"));
-  ed.querySelector(".stagewrap").addEventListener("pointerdown", () => { if (document.documentElement.classList.contains("tws-set")) drw("set", false); });
+  ed.querySelector(".stagewrap").addEventListener("pointerdown", (e) => { if (e.target.closest(".cblay,.cbsb")) return; if (document.documentElement.classList.contains("tws-set")) drw("set", false); document.documentElement.classList.remove("tws-lib"); });
   if (!wsApply.k) { wsApply.k = 1; addEventListener("keydown", (e) => { if (e.key === "Escape" && WS && !document.querySelector("dialog[open]")) { const h = document.documentElement; if (h.classList.contains("tws-set") || h.classList.contains("tws-props")) { h.classList.remove("tws-set", "tws-props"); document.querySelectorAll("[data-ws=set],[data-ws=props]").forEach((b) => b.setAttribute("aria-pressed", "false")); } } }); }
 }
 const LYI = { image: '<svg class="lyi" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10"/><circle cx="6" cy="7" r="1.3"/><path d="M14 11l-3.5-3.5L4 13"/></svg>', text: '<svg class="lyi" viewBox="0 0 16 16"><path d="M3 3.5h10M8 3.5v9"/></svg>', photo: '<svg class="lyi" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10"/><path d="M2 11l3.5-3.5 3 3 2-2L14 12"/></svg>', logo: '<svg class="lyi" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2"/></svg>', shape: '<svg class="lyi" viewBox="0 0 16 16"><path d="M8 2l5.5 9.5h-11z"/></svg>' };
@@ -295,6 +315,7 @@ document.addEventListener("pointerdown", (e) => {
    finger and mouse strokes get a steady width (Marker) or a speed-based taper (Pen).
    Each stroke becomes a filled Pen shape, so it moves, recolours and saves like any other shape. */
 const BRUSHES = { pen: { n: "Pen", min: .25, max: 1.6, taper: 1 }, marker: { n: "Marker", min: 1, max: 1, taper: 0 }, pencil: { n: "Pencil", min: .3, max: .9, taper: 1, op: .85 }, highlighter: { n: "Highlighter", min: 1, max: 1, taper: 0, op: .4, w: 2.5 } };
+let BOPT = (() => { try { return { stab: 35, op: 100, pSize: 100, pOp: 20, taper: 40, space: 0, ...JSON.parse(localStorage.getItem("cb-brush-opt") || "{}") }; } catch (e) { return { stab: 35, op: 100, pSize: 100, pOp: 20, taper: 40, space: 0 }; } })(); // brush settings, kept on this device
 let brushPick = "pen", brushSize = 12, brushColor = "", BLIB = []; // BLIB: imported brushes (Procreate, GIMP, PNG tips), shared by the whole studio
 async function saveBLib() { await api("docs/settings/brushes", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ list: BLIB }) }); }
 async function importBrushes(files) { const st = $("#st"); let n = 0;
@@ -307,7 +328,7 @@ function brushMode(on) {
   const bc = (brand().colors || []).map((c) => c.hex); if (!brushColor) brushColor = bc[1] || bc[0] || "#14100f";
   const ov = document.createElement("div"); ov.id = "brush"; ov.innerHTML = '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>'; st.append(ov);
   const bar = document.createElement("div"); bar.className = "penbar br";
-  bar.innerHTML = `<select aria-label="Brush"><optgroup label="Smooth (vector)">${Object.entries(BRUSHES).map(([k, b]) => `<option value="${k}"${k === brushPick ? " selected" : ""}>${b.n}</option>`).join("")}</optgroup>${BLIB.length ? `<optgroup label="Imported (textured)">${BLIB.map((b) => `<option value="lib:${esc(b.id)}"${"lib:" + b.id === brushPick ? " selected" : ""}>${esc(b.name)}${b.from ? " · " + esc(b.from) : ""}</option>`).join("")}</optgroup>` : ""}<option value="+import">+ Import brushes…</option>${BLIB.length ? '<option value="+manage">Remove a brush…</option>' : ""}</select><input type="file" accept=".brush,.brushset,.zip,.gbr,.abr,image/png,image/jpeg,image/webp" multiple hidden data-bf><input type="range" min="2" max="200" value="${brushSize}" aria-label="Brush size" style="width:90px"><input type="color" value="${brushColor}" aria-label="Brush colour" style="width:34px;height:28px;padding:0;border:0"><span>${bc.slice(0, 5).map((c) => `<button type="button" data-bc="${c}" aria-label="${c}" style="width:20px;height:20px;border-radius:50%;border:1px solid #0003;background:${c};padding:0;margin:0 1px"></button>`).join("")}</span><button class="btn sm" type="button" data-bd>Done</button>`;
+  bar.innerHTML = `<select aria-label="Brush"><optgroup label="Smooth (vector)">${Object.entries(BRUSHES).map(([k, b]) => `<option value="${k}"${k === brushPick ? " selected" : ""}>${b.n}</option>`).join("")}</optgroup>${BLIB.length ? `<optgroup label="Imported (textured)">${BLIB.map((b) => `<option value="lib:${esc(b.id)}"${"lib:" + b.id === brushPick ? " selected" : ""}>${esc(b.name)}${b.from ? " · " + esc(b.from) : ""}</option>`).join("")}</optgroup>` : ""}<option value="+import">+ Import brushes…</option>${BLIB.length ? '<option value="+manage">Remove a brush…</option>' : ""}</select><input type="file" accept=".brush,.brushset,.zip,.gbr,.abr,image/png,image/jpeg,image/webp" multiple hidden data-bf><input type="range" min="2" max="200" value="${brushSize}" aria-label="Brush size" style="width:90px"><input type="color" value="${brushColor}" aria-label="Brush colour" style="width:34px;height:28px;padding:0;border:0"><span>${bc.slice(0, 5).map((c) => `<button type="button" data-bc="${c}" aria-label="${c}" style="width:20px;height:20px;border-radius:50%;border:1px solid #0003;background:${c};padding:0;margin:0 1px"></button>`).join("")}</span><button class="btn sm ic" type="button" data-bo aria-expanded="false" title="Brush settings" aria-label="Brush settings"><svg viewBox="0 0 20 20"><path d="M3 6h9M16 6h1M3 14h3M10 14h7"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg></button><button class="btn sm" type="button" data-bd>Done</button><div class="bopt" hidden>${[["stab", "Stabilisation", 0, 95, "Smooths shaky lines; higher follows your hand more slowly"], ["op", "Opacity", 5, 100, ""], ["pSize", "Pressure → size", 0, 100, "How much pressing harder makes the line wider (Apple Pencil)"], ["pOp", "Pressure → opacity", 0, 100, "Textured brushes: pressing harder makes paint stronger"], ["taper", "Taper ends", 0, 100, "Smooth brushes: thin start and finish"], ["space", "Spacing", 0, 200, "Textured brushes: gap between stamps (0 = the brush's own)"]].map(([k, n, a, z, t]) => `<label title="${t}"><span>${n} <b data-ov="${k}">${BOPT[k]}${k === "space" && !BOPT[k] ? " (auto)" : ""}</b></span><input type="range" min="${a}" max="${z}" value="${BOPT[k]}" data-o="${k}"></label>`).join("")}<button class="btn sm" type="button" data-or>Reset</button></div>`;
   st.append(bar);
   bar.querySelector("select").onchange = async (e) => { const v = e.target.value;
     if (v === "+import") { e.target.value = brushPick; bar.querySelector("[data-bf]").click(); return; }
@@ -319,6 +340,10 @@ function brushMode(on) {
   const col = bar.querySelector("input[type=color]"); col.oninput = (e) => brushColor = e.target.value;
   bar.querySelectorAll("[data-bc]").forEach((b) => b.onclick = () => { brushColor = b.dataset.bc; col.value = brushColor; });
   bar.querySelector("[data-bd]").onclick = () => brushMode(false);
+  { const bo = bar.querySelector(".bopt"), bb = bar.querySelector("[data-bo]"); bb.onclick = () => { bo.hidden = !bo.hidden; bb.setAttribute("aria-expanded", String(!bo.hidden)); };
+    const keep = () => { try { localStorage.setItem("cb-brush-opt", JSON.stringify(BOPT)); } catch (e) {} };
+    bo.querySelectorAll("[data-o]").forEach((i) => i.oninput = () => { BOPT[i.dataset.o] = +i.value; bo.querySelector(`[data-ov="${i.dataset.o}"]`).textContent = i.value + (i.dataset.o === "space" && !+i.value ? " (auto)" : ""); keep(); });
+    bo.querySelector("[data-or]").onclick = () => { BOPT = { stab: 35, op: 100, pSize: 100, pOp: 20, taper: 40, space: 0 }; keep(); brushMode(false); brushMode(true); }; }
   const svg = ov.querySelector("svg"), R2 = () => st.getBoundingClientRect();
   let pts = null, pid = null, last = 0;
   const outline = (P, r) => { // P: [{x,y,w}] in stage pixels → polygon around the stroke
@@ -330,20 +355,23 @@ function brushMode(on) {
     const ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
     return [...L, ...cap(e, ang(P[P.length - 2], e) + Math.PI / 2), ...Rt.reverse(), ...cap(s0, ang(P[1], s0) + Math.PI / 2)];
   };
-  const smooth = (P) => P.map((q, i) => { if (!i || i === P.length - 1) return q; const a = P[i - 1], b = P[i + 1]; return { x: (a.x + 2 * q.x + b.x) / 4, y: (a.y + 2 * q.y + b.y) / 4, w: (a.w + 2 * q.w + b.w) / 4 }; });
+  const smooth0 = (P) => P.map((q, i) => { if (!i || i === P.length - 1) return q; const a = P[i - 1], b = P[i + 1]; return { x: (a.x + 2 * q.x + b.x) / 4, y: (a.y + 2 * q.y + b.y) / 4, w: (a.w + 2 * q.w + b.w) / 4 }; });
+  const smooth = (P) => { const S = smooth0(P), n = Math.round(Math.min(S.length / 3, 4 + BOPT.taper / 6)); if (!BOPT.taper || S.length < 4) return S;
+    return S.map((q, i) => { const e = Math.min(i, S.length - 1 - i); if (e >= n) return q; const f = .25 + .75 * Math.pow(e / n, .8) , k = 1 - (1 - f) * BOPT.taper / 100; return { ...q, w: q.w * k }; }); };
   const width = (e, sp) => { const B = BRUSHES[brushPick], base = brushSize * (B.w || 1);
-    if (e.pointerType === "pen" && e.pressure > 0) return base * (B.min + (B.max - B.min) * Math.min(1, e.pressure * 1.25));
+    if (e.pointerType === "pen" && e.pressure > 0) { const f = B.min + (B.max - B.min) * Math.min(1, e.pressure * 1.25), mid = (B.min + B.max) / 2, a = BOPT.pSize / 100; return base * (mid + (f - mid) * a); }
     if (!B.taper) return base; return base * Math.max(B.min, Math.min(B.max, 1.3 - sp / 2.2)); }; // faster = thinner, like ink
-  const paint = () => { const r = R2(), poly = outline(smooth(pts), r); svg.innerHTML = `<path d="M${poly.map((q) => `${q[0] / r.width * 1000} ${q[1] / r.height * 1000}`).join("L")}Z" fill="${brushColor}" fill-opacity="${BRUSHES[brushPick].op || 1}"/>`; };
-  const add = (e) => { const r = R2(), x = e.clientX - r.left, y = e.clientY - r.top, t = e.timeStamp, p0 = pts[pts.length - 1];
+  const paint = () => { const r = R2(), poly = outline(smooth(pts), r); svg.innerHTML = `<path d="M${poly.map((q) => `${q[0] / r.width * 1000} ${q[1] / r.height * 1000}`).join("L")}Z" fill="${brushColor}" fill-opacity="${(BRUSHES[brushPick].op || 1) * BOPT.op / 100}"/>`; };
+  const stab = (x, y, p0) => { const k = Math.min(.95, BOPT.stab / 100); return p0 ? [p0.x + (x - p0.x) * (1 - k), p0.y + (y - p0.y) * (1 - k)] : [x, y]; };
+  const add = (e) => { const r = R2(), p0 = pts[pts.length - 1], [x, y] = stab(e.clientX - r.left, e.clientY - r.top, p0), t = e.timeStamp;
     if (p0 && Math.hypot(x - p0.x, y - p0.y) < 1.5) return; const sp = p0 ? Math.hypot(x - p0.x, y - p0.y) / Math.max(1, t - last) : 0; last = t;
     const w = width(e, sp), w0 = p0 ? p0.w : w; pts.push({ x, y, w: p0 ? w0 + (w - w0) * .35 : w }); };
   /* textured (imported) brushes: stamp the tip along the stroke, then save it as an image layer */
-  const LB = () => brushPick.startsWith("lib:") && BLIB.find((b) => "lib:" + b.id === brushPick);
+  const LB = () => { const b = brushPick.startsWith("lib:") && BLIB.find((q) => "lib:" + q.id === brushPick); return b && { ...b, flow: b.flow * BOPT.op / 100, pSize: (b.pSize ?? .6) * BOPT.pSize / 100 * 1.6, pFlow: BOPT.pOp / 100, spacing: BOPT.space ? BOPT.space / 100 : b.spacing }; };
   let lc = null, lpts = null, lg = null;
   const lstart = (e) => { const r = R2(), dpr = devicePixelRatio || 1; lc = document.createElement("canvas"); lc.width = r.width * dpr; lc.height = r.height * dpr; lc.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none"; ov.append(lc); lg = lc.getContext("2d"); lg.scale(dpr, dpr); lpts = []; ladd(e); };
   const lp = (e) => e.pointerType === "pen" && e.pressure > 0 ? e.pressure : e.pointerType === "touch" && e.pressure > 0 && e.pressure !== .5 ? e.pressure : .5;
-  const ladd = (e) => { const r = R2(), q = { x: e.clientX - r.left, y: e.clientY - r.top, p: lp(e) }, l = lpts[lpts.length - 1]; if (l && Math.hypot(q.x - l.x, q.y - l.y) < 1) return; lpts.push(q); cbBrushes.stamp(lg, LB(), l ? [l, q] : [q], brushColor, brushSize); };
+  const ladd = (e) => { const r = R2(), l = lpts[lpts.length - 1], [sx, sy] = stab(e.clientX - r.left, e.clientY - r.top, l), q = { x: sx, y: sy, p: lp(e) }; if (l && Math.hypot(q.x - l.x, q.y - l.y) < 1) return; lpts.push(q); cbBrushes.stamp(lg, LB(), l ? [l, q] : [q], brushColor, brushSize); };
   const lend = async () => { const b = LB(), P = lpts, r = R2(); lpts = null; if (!P || !P.length || !b) { lc && lc.remove(); return; }
     const k = (T.w || 1080) / r.width, W = T.w || 1080, H = T.h || 1350, sz = brushSize * k, pad = sz * (1 + (b.scatter || 0) * 2);
     const xs = P.map((q) => q.x * k), ys = P.map((q) => q.y * k), x0 = Math.max(0, Math.floor(Math.min(...xs) - pad)), y0 = Math.max(0, Math.floor(Math.min(...ys) - pad)), x1 = Math.min(W, Math.ceil(Math.max(...xs) + pad)), y1 = Math.min(H, Math.ceil(Math.max(...ys) + pad));
@@ -364,9 +392,31 @@ function brushMode(on) {
     const xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), bw = Math.max(.002, Math.max(...xs) - x0), bh = Math.max(.002, Math.max(...ys) - y0);
     const n = T.boxes.filter((q) => q.label && q.label.startsWith("Brush stroke")).length + 1, B = BRUSHES[brushPick];
     const box = { id: uid(), type: "shape", shape: "path", label: "Brush stroke" + (n > 1 ? " " + n : ""), x: x0, y: y0, w: bw, h: bh, pts: poly.map((q) => ({ x: (q[0] - x0) / bw, y: (q[1] - y0) / bh })), closed: true, fill: brushColor, stroke: "none", sw: 0, pin: true };
-    if (B.op) box.opacity = B.op;
+    if (B.op || BOPT.op < 100) box.opacity = (B.op || 1) * BOPT.op / 100;
     T.boxes.push(box); dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); };
   ov.onpointerup = end; ov.onpointercancel = end;
+}
+/* Shapes are drawn like in Photoshop: pick the tool, then drag it out on the canvas.
+   Shift (keyboard or the on-screen ⇧ button) makes squares, circles and 45° lines; a plain tap drops a default size. */
+function shapeDraw(k, btn) {
+  const st = $("#stage"); $("#shp") && $("#shp").remove(); document.querySelectorAll("[data-shape]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+  if (!k || (btn && btn.dataset.on === "1")) { if (btn) btn.dataset.on = ""; return; }
+  document.querySelectorAll("[data-shape]").forEach((b) => b.dataset.on = ""); if (btn) { btn.dataset.on = "1"; btn.setAttribute("aria-pressed", "true"); }
+  if ($("#pen")) penMode(false); if ($("#brush")) brushMode(false);
+  const ov = document.createElement("div"); ov.id = "shp"; ov.style.cssText = "position:absolute;inset:0;z-index:6;cursor:crosshair;touch-action:none"; ov.innerHTML = '<div style="position:absolute;border:2px solid #ba132f;background:rgba(186,19,47,.12);display:none;pointer-events:none"></div>'; st.append(ov);
+  const pv = ov.firstChild, bc = (brand().colors || []).map((c) => c.hex), shift = (e) => e.shiftKey || window.cbShift;
+  ov.onpointerdown = (e) => { e.preventDefault(); ov.setPointerCapture(e.pointerId); const r = st.getBoundingClientRect(), x0 = e.clientX - r.left, y0 = e.clientY - r.top; let x1 = x0, y1 = y0;
+    const geo = (ev) => { let dx = x1 - x0, dy = y1 - y0; if (shift(ev)) { if (k === "line") { const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4, L = Math.hypot(dx, dy); dx = Math.cos(a) * L; dy = Math.sin(a) * L; } else { const m = Math.max(Math.abs(dx), Math.abs(dy)); dx = Math.sign(dx || 1) * m; dy = Math.sign(dy || 1) * m; } } return { dx, dy }; };
+    const show = (ev) => { const { dx, dy } = geo(ev); pv.style.display = "block"; if (k === "line") { const L = Math.hypot(dx, dy); Object.assign(pv.style, { left: x0 + "px", top: y0 - 1 + "px", width: L + "px", height: "0px", transformOrigin: "0 0", transform: `rotate(${Math.atan2(dy, dx)}rad)` }); }
+      else Object.assign(pv.style, { left: Math.min(x0, x0 + dx) + "px", top: Math.min(y0, y0 + dy) + "px", width: Math.abs(dx) + "px", height: Math.abs(dy) + "px", transform: "", borderRadius: k === "ellipse" ? "50%" : "0" }); };
+    ov.onpointermove = (ev) => { x1 = ev.clientX - r.left; y1 = ev.clientY - r.top; show(ev); };
+    ov.onpointerup = (ev) => { ov.onpointermove = ov.onpointerup = null; const { dx, dy } = geo(ev), tap = Math.hypot(dx, dy) < 8, W = r.width, Hh = r.height, n = T.boxes.filter((q) => q.type === "shape").length + 1;
+      const box = { id: uid(), type: "shape", shape: k, label: SHN[k] + (n > 1 ? " " + n : ""), fill: k === "line" ? "none" : bc[2] || bc[0] || "#ba132f", stroke: k === "line" ? bc[1] || "#14100f" : "none", sw: k === "line" ? 8 : 0, r: 0, sides: k === "star" ? 5 : 6, inner: .45, pin: true };
+      if (k === "line") { const L = tap ? W * .4 : Math.hypot(dx, dy), cx = tap ? x0 : x0 + dx / 2, cy = tap ? y0 : y0 + dy / 2, hpx = Math.max(12, W * .04); Object.assign(box, { w: L / W, h: hpx / Hh, x: (cx - L / 2) / W, y: (cy - hpx / 2) / Hh }); const deg = Math.round(Math.atan2(dy, dx) * 180 / Math.PI); if (!tap && deg) box.rot = (deg + 360) % 360; }
+      else if (tap) { const w = .3, h = .3 * W / Hh; Object.assign(box, { w, h, x: Math.max(0, Math.min(1 - w, x0 / W - w / 2)), y: Math.max(0, Math.min(1 - h, y0 / Hh - h / 2)) }); }
+      else Object.assign(box, { x: Math.max(0, Math.min(x0, x0 + dx) / W), y: Math.max(0, Math.min(y0, y0 + dy) / Hh), w: Math.min(1, Math.abs(dx) / W), h: Math.min(1, Math.abs(dy) / Hh) });
+      T.boxes.push(box); sel = box.id; dirty = true; $("#st").textContent = "Unsaved changes"; shapeDraw(null, btn); render(); paintBoxes(); paintProps(); };
+  };
 }
 function penMode(on) {
   const st = $("#stage"); $("#pen") && $("#pen").remove(); $(".penbar") && $(".penbar").remove(); $("#penBtn") && $("#penBtn").setAttribute("aria-pressed", String(!!on)); if (!on) return;

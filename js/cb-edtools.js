@@ -43,12 +43,27 @@
       const s = [...L].sort((a, b) => a[ax] - b[ax]), a0 = s[0][ax], a1 = s[s.length - 1][ax] + s[s.length - 1][sz], gap = (a1 - a0 - s.reduce((t, b) => t + b[sz], 0)) / (s.length - 1);
       let p = a0; for (const b of s) { b[ax] = p; p += b[sz] + gap; } changed(); },
   };
+  /* ---------- zoom: buttons, ⌘+ / ⌘- / ⌘0, pinch with two fingers, ⌘/Ctrl + scroll; scroll or two-finger drag to move around ---------- */
+  function zoom(f, cx, cy) { const sw = $q(".stagewrap"), sg = $q("#stage"); if (!sw || !sg) return; const z0 = window.cbZoom || 1, z = f === 0 ? 1 : Math.min(6, Math.max(.2, z0 * f));
+    const r = sw.getBoundingClientRect(), px = (cx ?? r.left + r.width / 2) - r.left, py = (cy ?? r.top + r.height / 2) - r.top, ax = (sw.scrollLeft + px) / Math.max(1, sw.scrollWidth), ay = (sw.scrollTop + py) / Math.max(1, sw.scrollHeight);
+    window.cbZoom = z; fitStage(); render(); sw.scrollLeft = ax * sw.scrollWidth - px; sw.scrollTop = ay * sw.scrollHeight - py; const v = $q(".cbsb .zv"); if (v) v.textContent = Math.round(z * 100) + "%"; }
+  act.zoom = zoom;
+  addEventListener("keydown", (e) => { if (!(e.metaKey || e.ctrlKey) || !$q("#stage")) return; if (e.key === "=" || e.key === "+") { e.preventDefault(); zoom(1.25); } if (e.key === "-") { e.preventDefault(); zoom(1 / 1.25); } if (e.key === "0") { e.preventDefault(); zoom(0); } });
+  addEventListener("wheel", (e) => { const sw = e.target.closest && e.target.closest(".stagewrap"); if (!sw || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); zoom(Math.exp(-e.deltaY / 300), e.clientX, e.clientY); }, { passive: false });
+  { const P = new Map(); let d0 = 0, z0 = 1, m0 = null, s0 = null;
+    addEventListener("pointerdown", (e) => { if (e.pointerType !== "touch") return; const sw = e.target.closest && e.target.closest(".stagewrap"); if (!sw || e.target.closest(".cblay,.cbsb,.penbar")) return; P.set(e.pointerId, [e.clientX, e.clientY]);
+      if (P.size === 2) { const [a, b] = [...P.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = window.cbZoom || 1; m0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; s0 = [sw.scrollLeft, sw.scrollTop]; } }, true);
+    addEventListener("pointermove", (e) => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size !== 2 || !d0) return; const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const want = z0 * d / d0, cur = window.cbZoom || 1; if (Math.abs(want - cur) / cur > .02) zoom(want / cur, m[0], m[1]); const sw = $q(".stagewrap"); sw.scrollLeft += (m0[0] - m[0]) * .5; sw.scrollTop += (m0[1] - m[1]) * .5; m0 = m; }, true);
+    const end = (e) => { P.delete(e.pointerId); if (P.size < 2) d0 = 0; }; addEventListener("pointerup", end, true); addEventListener("pointercancel", end, true); }
+  addEventListener("resize", () => {});
   window.cbEd = act;
 
   /* ---------- keyboard ---------- */
   addEventListener("keydown", (e) => { if (!T || !$q("#stage")) return; const t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)); if (typing || document.querySelector("dialog[open]") || $q("#pen") || $q("#pts")) return;
     const m = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
     if (m && k === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; } if (m && k === "y") { e.preventDefault(); redo(); return; }
+    if (m && k === "g") { e.preventDefault(); e.shiftKey ? act.ungroup() : act.group(); return; }
     if (m && k === "d") { e.preventDefault(); act.dup(); return; } if (m && k === "c") { act.copy(); return; } if (m && k === "v") { e.preventDefault(); act.paste(); return; }
     if (m && e.key === "]") { e.preventDefault(); act.order(e.shiftKey ? "front" : 1); return; } if (m && e.key === "[") { e.preventDefault(); act.order(e.shiftKey ? "back" : -1); return; }
     if (!sel) return;
@@ -56,29 +71,95 @@
     const st = e.shiftKey ? 10 : 1; if (e.key === "ArrowLeft") { e.preventDefault(); act.nudge(-st, 0); } if (e.key === "ArrowRight") { e.preventDefault(); act.nudge(st, 0); } if (e.key === "ArrowUp") { e.preventDefault(); act.nudge(0, -st); } if (e.key === "ArrowDown") { e.preventDefault(); act.nudge(0, st); }
     if (e.key === "Escape" && !document.documentElement.classList.contains("tws-set") && !document.documentElement.classList.contains("tws-props")) { sel = null; paintBoxes(); paintProps(); } });
 
+  /* ---------- selection: one layer, a group, or several (Shift-tap / the ⇧ button) ---------- */
+  const MS = new Set(); window.cbMS = MS;
+  const ids = () => { const b = box(); if (MS.size > 1) return [...MS]; if (b && b.group) return T.boxes.filter((q) => q.group === b.group).map((q) => q.id); return b ? [b.id] : []; };
+  const shiftOn = (e) => !!(e && e.shiftKey) || !!window.cbShift;
+  act.group = () => { const I = ids(); if (I.length < 2) return; const g = "g" + nid(), L = T.boxes.filter((q) => I.includes(q.id)), top = Math.max(...L.map((q) => T.boxes.indexOf(q)));
+    T.boxes = T.boxes.filter((q) => !I.includes(q.id)); const at = Math.min(T.boxes.length, top - L.length + 1); L.forEach((q) => q.group = g); T.boxes.splice(at, 0, ...L);
+    T.groups = { ...(T.groups || {}), [g]: "Group " + (Object.keys(T.groups || {}).length + 1) }; MS.clear(); changed(); };
+  act.ungroup = () => { const b = box(); if (!b || !b.group) return; const g = b.group; T.boxes.forEach((q) => { if (q.group === g) delete q.group; }); if (T.groups) delete T.groups[g]; changed(); };
+
   /* ---------- drag with snapping + smart guides (replaces the page's own drag) ---------- */
   const SNAP = 6; // screen pixels
   function guides(lines) { const g = $q("#bxs"); if (!g) return; g.querySelectorAll(".cbg").forEach((x) => x.remove()); for (const [ax, v] of lines) { const d = document.createElement("div"); d.className = "cbg"; d.style.cssText = ax === "x" ? `left:${v * 100}%;top:0;bottom:0;width:0;border-left:1px solid #ff3d8b` : `top:${v * 100}%;left:0;right:0;height:0;border-top:1px solid #ff3d8b`; d.style.position = "absolute"; d.style.pointerEvents = "none"; d.style.zIndex = 9; g.append(d); } }
   document.addEventListener("pointerdown", (e) => {
-    const el = e.target.closest && e.target.closest(".bx"); if (!el || !T) return;
+    const el = e.target.closest && e.target.closest(".bx"); if (!el || !T || (e.pointerType === "touch" && !e.isPrimary)) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    const b = T.boxes.find((q) => q.id === el.dataset.b); if (!b) return; sel = b.id; paintBoxes(); paintProps();
-    if (b.lock) return;
-    const st = $q("#stage").getBoundingClientRect(), resize = !!e.target.closest("[data-h]"), sx = e.clientX, sy = e.clientY, o = { ...b }, ratio = o.w / o.h;
-    const tx = SNAP / st.width, ty = SNAP / st.height, others = T.boxes.filter((q) => q !== b);
+    const b = T.boxes.find((q) => q.id === el.dataset.b); if (!b) return;
+    if (shiftOn(e) && !e.target.closest("[data-h]")) { if (!MS.size && sel) MS.add(sel); MS.has(b.id) ? MS.delete(b.id) : MS.add(b.id); sel = b.id; paintBoxes(); paintProps(); return; }
+    if (!MS.has(b.id)) MS.clear(); sel = b.id; paintBoxes(); paintProps();
+    const st = $q("#stage").getBoundingClientRect(), resize = !!e.target.closest("[data-h]") && !b.lock, sx = e.clientX, sy = e.clientY;
+    const I = resize ? [b.id] : ids(), L = T.boxes.filter((q) => I.includes(q.id) && !q.lock); if (!L.length) return;
+    const O = new Map(L.map((q) => [q.id, { ...q }])), o = O.get(b.id) || { ...b }, ratio = o.w / o.h;
+    const U = { x: Math.min(...L.map((q) => q.x)), y: Math.min(...L.map((q) => q.y)) }; U.w = Math.max(...L.map((q) => q.x + q.w)) - U.x; U.h = Math.max(...L.map((q) => q.y + q.h)) - U.y;
+    // a tap (Apple Pencil wobble included) only selects: nothing moves until the pointer travels a little
+    const slop = e.pointerType === "mouse" ? 3 : 9; let moving = false;
+    const tx = SNAP / st.width, ty = SNAP / st.height, others = T.boxes.filter((q) => !I.includes(q.id));
     const XS = [0, .5, 1, ...others.flatMap((q) => [q.x, q.x + q.w / 2, q.x + q.w])], YS = [0, .5, 1, ...others.flatMap((q) => [q.y, q.y + q.h / 2, q.y + q.h])];
-    const near = (vals, cands, tol) => { let best = null; for (const [v, off] of vals) for (const c of cands) { const d = c - v; if (Math.abs(d) <= tol && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, c }; } return best; };
-    const mv = (ev) => { let dx = (ev.clientX - sx) / st.width, dy = (ev.clientY - sy) / st.height; const cl = (v, a, z) => Math.min(z, Math.max(a, v)), free = ev.altKey, lines = [];
-      if (resize) { let w = cl(o.w + dx, .02, 1 - o.x), h = cl(o.h + dy, .015, 1 - o.y); if (ev.shiftKey || b.type === "logo" || b.type === "image") { h = w / ratio; if (o.y + h > 1) { h = 1 - o.y; w = h * ratio; } }
-        if (!free) { const sxr = near([[o.x + w, 0]], XS, tx), syb = near([[o.y + h, 0]], YS, ty); if (sxr) { w += sxr.d; lines.push(["x", sxr.c]); } if (syb && !(ev.shiftKey || b.type === "logo" || b.type === "image")) { h += syb.d; lines.push(["y", syb.c]); } }
+    const near = (vals, cands, tol) => { let best = null; for (const [v] of vals) for (const c of cands) { const d = c - v; if (Math.abs(d) <= tol && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, c }; } return best; };
+    const mv = (ev) => { if (!moving) { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < slop) return; moving = true; }
+      let dx = (ev.clientX - sx) / st.width, dy = (ev.clientY - sy) / st.height; const cl = (v, a, z) => Math.min(z, Math.max(a, v)), free = ev.altKey, lines = [], keep = shiftOn(ev) || b.type === "logo" || b.type === "image";
+      if (resize) { let w = cl(o.w + dx, .02, 1 - o.x), h = cl(o.h + dy, .015, 1 - o.y); if (keep) { h = w / ratio; if (o.y + h > 1) { h = 1 - o.y; w = h * ratio; } }
+        if (!free) { const sxr = near([[o.x + w]], XS, tx), syb = near([[o.y + h]], YS, ty); if (sxr) { w += sxr.d; lines.push(["x", sxr.c]); if (keep) h = w / ratio; } if (syb && !keep) { h += syb.d; lines.push(["y", syb.c]); } }
         b.w = w; b.h = h; }
-      else { if (ev.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; } let x = cl(o.x + dx, 0, 1 - o.w), y = cl(o.y + dy, 0, 1 - o.h);
-        if (!free) { const s1 = near([[x, 0], [x + o.w / 2, 0], [x + o.w, 0]], XS, tx), s2 = near([[y, 0], [y + o.h / 2, 0], [y + o.h, 0]], YS, ty); if (s1) { x += s1.d; lines.push(["x", s1.c]); } if (s2) { y += s2.d; lines.push(["y", s2.c]); } }
-        b.x = cl(x, 0, 1 - b.w); b.y = cl(y, 0, 1 - b.h); }
+      else { if (shiftOn(ev)) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; } dx = cl(dx, -U.x, 1 - U.w - U.x); dy = cl(dy, -U.y, 1 - U.h - U.y); let x = U.x + dx, y = U.y + dy;
+        if (!free) { const s1 = near([[x], [x + U.w / 2], [x + U.w]].map((v, i) => [v[0], i]), XS, tx), s2 = near([[y], [y + U.h / 2], [y + U.h]].map((v, i) => [v[0], i]), YS, ty); if (s1) { dx += s1.d; lines.push(["x", s1.c]); } if (s2) { dy += s2.d; lines.push(["y", s2.c]); } }
+        for (const q of L) { const oo = O.get(q.id); q.x = cl(oo.x + dx, 0, 1 - q.w); q.y = cl(oo.y + dy, 0, 1 - q.h); } }
       dirty = true; const s = $q("#st"); if (s) s.textContent = "Unsaved changes"; render(); guides(lines); };
-    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); guides([]); paintProps(); };
+    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); guides([]); if (moving) paintProps(); };
     addEventListener("pointermove", mv); addEventListener("pointerup", up);
   }, true);
+
+  /* ---------- Layers panel: front at the top, drag a row to reorder, groups fold, Canva-style client lock ---------- */
+  const LI = { text: '<path d="M5 6h14M12 6v13"/>', photo: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/>', logo: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', image: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-6-6-9 8"/>', shape: '<path d="M12 4l8 15H4z"/>', group: '<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M7 11v4h6M17 13V9h-6"/>' };
+  const nameOf = (q) => q.type === "logo" ? "Logo" : q.label || (typeof SHN !== "undefined" && SHN[q.shape]) || q.type;
+  const clientEditable = (q) => q.type === "text" || q.type === "photo";
+  const fold = new Set();
+  function paintLayers() { const pn = $q(".cblay"); if (!pn || !T) return; const list = pn.querySelector(".cbll"), I = new Set(ids()), rows = [], seen = new Set();
+    for (const q of [...T.boxes].reverse()) { if (q.group) { if (seen.has(q.group)) continue; seen.add(q.group); const M = [...T.boxes].reverse().filter((x) => x.group === q.group);
+        rows.push(`<div class="cbr g${M.every((x) => I.has(x.id)) ? " on" : ""}" data-g="${q.group}"><button type="button" class="tw" data-fold="${q.group}" aria-label="Show or hide the layers in this group" aria-expanded="${!fold.has(q.group)}">${fold.has(q.group) ? "▸" : "▾"}</button><svg viewBox="0 0 24 24">${LI.group}</svg><span>${esc((T.groups || {})[q.group] || "Group")}</span><button type="button" class="ug" data-ug="${q.group}" title="Ungroup">Ungroup</button></div>`);
+        if (!fold.has(q.group)) M.forEach((x) => rows.push(row(x, I, 1))); }
+      else rows.push(row(q, I, 0)); }
+    list.innerHTML = rows.join("") || '<p class="note" style="padding:8px">No layers yet.</p>'; }
+  const row = (q, I, ind) => `<div class="cbr${I.has(q.id) || q.id === sel ? " on" : ""}${ind ? " in" : ""}" data-id="${q.id}"><svg viewBox="0 0 24 24">${LI[q.type] || LI.shape}</svg><span>${esc(nameOf(q))}</span>
+    <button type="button" class="lk${q.lock ? " on" : ""}" data-lk="${q.id}" title="${q.lock ? "Locked in the editor: tap to unlock" : "Lock in the editor"}" aria-label="Lock position" aria-pressed="${!!q.lock}"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 ${q.lock ? "8 0v4" : "7.5-1.5"}"/></svg></button>
+    ${clientEditable(q) ? `<button type="button" class="ce${q.fixed ? " on" : ""}" data-ce="${q.id}" title="${q.fixed ? "Client can't change this: tap to let them" : "Client can change this: tap to lock it for clients"}" aria-label="Lock for clients" aria-pressed="${!!q.fixed}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6"/>${q.fixed ? '<rect x="13" y="14" width="8" height="7" rx="1.5"/><path d="M14.5 14v-1.5a2.5 2.5 0 0 1 5 0V14"/>' : '<path d="M14 20l6-6M17 14h3v3"/>'}</svg></button>` : `<span class="ce na" title="Clients never edit this">—</span>`}</div>`;
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  function layersPanel() { const sw = $q(".stagewrap"); if (!sw || !T) return; let pn = sw.querySelector(".cblay");
+    if (!pn) { pn = document.createElement("div"); pn.className = "cblay"; pn.hidden = (() => { try { return localStorage.getItem("cb-lay") === "0"; } catch (e) { return false; } })();
+      pn.innerHTML = '<div class="cblh"><b>Layers</b><span class="note">Drag to reorder</span><button type="button" data-lx aria-label="Close layers">✕</button></div><div class="cbll" role="list"></div>'; sw.append(pn);
+      pn.querySelector("[data-lx]").onclick = () => togLayers(false); hookLayers(pn.querySelector(".cbll")); }
+    paintLayers(); }
+  function togLayers(on) { const pn = $q(".cblay"); if (!pn) return; pn.hidden = !(on ?? pn.hidden); try { localStorage.setItem("cb-lay", pn.hidden ? "0" : "1"); } catch (e) {} paintLayers(); }
+  act.layers = () => togLayers();
+  function hookLayers(list) {
+    list.addEventListener("click", (e) => { const t = e.target.closest("button"); if (!t) return; e.stopPropagation();
+      if (t.dataset.fold) { fold.has(t.dataset.fold) ? fold.delete(t.dataset.fold) : fold.add(t.dataset.fold); paintLayers(); return; }
+      if (t.dataset.ug) { const q = T.boxes.find((x) => x.group === t.dataset.ug); if (q) { sel = q.id; act.ungroup(); } return; }
+      if (t.dataset.lk) { const q = T.boxes.find((x) => x.id === t.dataset.lk); q.lock = !q.lock || undefined; changed(); return; }
+      if (t.dataset.ce) { const q = T.boxes.find((x) => x.id === t.dataset.ce); q.fixed = !q.fixed || undefined; changed(); return; } });
+    list.addEventListener("dblclick", async (e) => { const r = e.target.closest(".cbr"); if (!r || !window.cbAsk) return; if (r.dataset.g) { const n = await cbAsk("Group name", { value: (T.groups || {})[r.dataset.g] || "Group", ok: "Rename" }); if (n) { T.groups = { ...(T.groups || {}), [r.dataset.g]: n.slice(0, 40) }; changed(); } return; }
+      const q = T.boxes.find((x) => x.id === r.dataset.id); if (!q || q.type === "logo") return; const n = await cbAsk("Layer name", { value: q.label || "", ok: "Rename" }); if (n) { q.label = n.slice(0, 40); changed(); } });
+    list.addEventListener("pointerdown", (e) => { const r = e.target.closest(".cbr"); if (!r || e.target.closest("button")) return; e.preventDefault();
+      const sx = e.clientX, sy = e.clientY, slop = e.pointerType === "mouse" ? 4 : 8; let drag = false, ghost = null, mark = null;
+      const pick = () => { if (r.dataset.g) { const M = T.boxes.filter((x) => x.group === r.dataset.g); MS.clear(); M.forEach((x) => MS.add(x.id)); sel = M[M.length - 1].id; }
+        else if (shiftOn(e)) { if (!MS.size && sel) MS.add(sel); MS.has(r.dataset.id) ? MS.delete(r.dataset.id) : MS.add(r.dataset.id); sel = r.dataset.id; } else { MS.clear(); sel = r.dataset.id; } paintBoxes(); paintProps(); paintLayers(); };
+      const rowsNow = () => [...list.querySelectorAll(".cbr")].filter((x) => x !== r);
+      const mv = (ev) => { if (!drag) { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < slop) return; drag = true; ghost = r.cloneNode(true); ghost.classList.add("ghost"); ghost.style.width = r.offsetWidth + "px"; document.body.append(ghost); r.classList.add("dragging"); mark = document.createElement("div"); mark.className = "cbmark"; list.append(mark); }
+        ghost.style.left = r.getBoundingClientRect().left + "px"; ghost.style.top = ev.clientY - r.offsetHeight / 2 + "px";
+        const R = rowsNow(), lr = list.getBoundingClientRect(); let before = R.find((x) => ev.clientY < x.getBoundingClientRect().top + x.offsetHeight / 2); mark.style.top = (before ? before.getBoundingClientRect().top : (R.length ? R[R.length - 1].getBoundingClientRect().bottom : lr.top)) - lr.top + list.scrollTop - 1 + "px"; mark._b = before || null;
+        if (ev.clientY < lr.top + 24) list.scrollTop -= 8; if (ev.clientY > lr.bottom - 24) list.scrollTop += 8; };
+      const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); if (!drag) { pick(); return; }
+        ghost.remove(); r.classList.remove("dragging"); const before = mark._b; mark.remove();
+        // rows run front → back; T.boxes runs back → front
+        const moving = r.dataset.g ? T.boxes.filter((x) => x.group === r.dataset.g) : [T.boxes.find((x) => x.id === r.dataset.id)];
+        let rest = T.boxes.filter((x) => !moving.includes(x)), at;
+        if (!before) at = 0; else { const bq = before.dataset.g ? rest.filter((x) => x.group === before.dataset.g) : [rest.find((x) => x.id === before.dataset.id)]; at = Math.max(...bq.map((x) => rest.indexOf(x))) + 1; }
+        if (!r.dataset.g) { const m = moving[0], inGroup = before && before.classList.contains("in") ? T.boxes.find((x) => x.id === before.dataset.id).group : null; if (inGroup) m.group = inGroup; else delete m.group; }
+        rest.splice(at, 0, ...moving); T.boxes = rest; if (T.groups) for (const g of Object.keys(T.groups)) if (!T.boxes.some((x) => x.group === g)) delete T.groups[g]; changed(); };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up); });
+  }
 
   /* ---------- floating selection bar + rotation/lock shown on the boxes ---------- */
   const I = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
@@ -98,13 +179,30 @@
     ["bk", "Send backward (⌘[)", I('<rect x="4" y="4" width="12" height="12"/><path d="M20 8v12H8"/>'), () => act.order(-1), 1],
     ["dp", "Duplicate (⌘D)", I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>'), () => act.dup(), 1],
     ["lk", "Lock / unlock", I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'), () => act.lock(), 1],
-    ["dl", "Delete (⌫)", I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), () => act.del(), 1],
+    ["dl", "Delete (⌫)", I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), () => act.del(), 1], ["|"],
+    ["gp", "Group the selected layers (⌘G)", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M7 11v4h6M17 13V9h-6"/>'), () => act.group()],
+    ["ug", "Ungroup (⇧⌘G)", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>'), () => act.ungroup()],
+    ["sh", "Shift: keep proportions, straight lines, and tap layers to select several", '<b style="font:700 15px Inter,sans-serif">⇧</b>', () => { window.cbShift = !window.cbShift; }],
+    ["zo", "Zoom out", I('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/>'), () => zoom(1 / 1.25)],
+    ["zf", "Fit to screen (tap) — current zoom", '<b class="zv" style="font:600 12px Inter,sans-serif;min-width:34px;text-align:center">100%</b>', () => zoom(0)],
+    ["zi", "Zoom in", I('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/>'), () => zoom(1.25)],
+    ["ly", "Layers panel", I('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'), () => act.layers()],
   ];
   const css = document.createElement("style");
   css.textContent = `.cbsb{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:8;display:flex;gap:2px;align-items:center;background:#14100f;border-radius:12px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none}
 .cbsb button{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:8px;color:#f4ece2;flex:none}.cbsb button:hover{background:#2b2523}.cbsb button:disabled{opacity:.3;cursor:default}.cbsb button[aria-pressed=true]{background:#ba132f}
 .cbsb button:focus-visible{outline:2px solid #f9c4d6}.cbsb svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.cbsb i{width:1px;height:22px;background:#f4ece233;margin:0 4px;flex:none}
 .stagewrap{position:relative}.bx.lk{border-style:dotted!important;cursor:default}.bx.lk .h{display:none}.bx.lk::after{content:"🔒";position:absolute;right:2px;top:2px;font-size:11px}
+.bx.msel{outline:2px solid #ff3d8b;outline-offset:2px}
+.cblay{position:absolute;top:12px;right:12px;z-index:8;width:250px;max-height:calc(100% - 90px);display:flex;flex-direction:column;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden;font:13px Inter,system-ui,sans-serif;color:#14100f}
+.cblh{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid #eee5dc}.cblh .note{flex:1;font-size:11px;color:#8a7f77}.cblh button{all:unset;cursor:pointer;width:24px;height:24px;display:grid;place-items:center;border-radius:6px}.cblh button:hover{background:#f4ece2}
+.cbll{position:relative;overflow-y:auto;padding:4px;touch-action:none}.cbr{display:flex;align-items:center;gap:7px;padding:0 6px;min-height:38px;border-radius:8px;cursor:grab;user-select:none;-webkit-user-select:none}.cbr:hover{background:#f7f1ea}.cbr.on{background:#f9c4d6}.cbr.in{padding-left:24px}.cbr.dragging{opacity:.35}
+.cbr>svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.cbr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cbr button{all:unset;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;border-radius:6px;color:#b5aaa1;flex:none}.cbr button:hover{background:#0000000d}.cbr button.on{color:#ba132f}.cbr button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.cbr .ce.na{width:28px;text-align:center;color:#d6ccc3;flex:none}
+.cbr.g{font-weight:600}.cbr .tw{width:18px;color:#14100f}.cbr .ug{width:auto;padding:0 6px;font-size:11px;color:#6b5f57}.cbr:focus-visible,.cbr button:focus-visible{outline:2px solid #ba132f}
+.cbr.ghost{position:fixed;z-index:9999;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.3);pointer-events:none;opacity:.95}.cbmark{position:absolute;left:6px;right:6px;height:2px;background:#ba132f;pointer-events:none}
+html.tws .ed .side h2:has(+ .row [data-add]),html.tws .ed .side .layers,html.tws .ed .side h2:nth-of-type(2){display:none}
+@media(max-width:700px){.cblay{width:calc(100% - 24px)}}
 html:not(.tws) .cbsb{position:sticky;bottom:8px;left:auto;transform:none;margin:10px auto 0;width:max-content}`;
   document.head.append(css);
   function bar() { const sw = $q(".stagewrap"); if (!sw) return; let b = sw.querySelector(".cbsb");
@@ -112,6 +210,9 @@ html:not(.tws) .cbsb{position:sticky;bottom:8px;left:auto;transform:none;margin:
       b.innerHTML = BTN.map((x) => x[0] === "|" ? "<i></i>" : `<button type="button" data-k="${x[0]}" title="${x[1]}" aria-label="${x[1]}">${x[2]}</button>`).join(""); sw.append(b);
       b.querySelectorAll("button").forEach((el) => { const x = BTN.find((y) => y[0] === el.dataset.k); el.onclick = () => x[3](); }); }
     const s = box(); b.querySelectorAll("button").forEach((el) => { const x = BTN.find((y) => y[0] === el.dataset.k); if (x[4]) el.disabled = !s || (!!s.lock && !["lk", "dp", "fw", "bk"].includes(x[0])); });
+    { const I2 = ids(); b.querySelector('[data-k="gp"]').disabled = I2.length < 2 || (MS.size < 2); b.querySelector('[data-k="ug"]').disabled = !(s && s.group); b.querySelector('[data-k="sh"]').setAttribute("aria-pressed", String(!!window.cbShift)); const lp = $q(".cblay"); b.querySelector('[data-k="ly"]').setAttribute("aria-pressed", String(!!lp && !lp.hidden)); }
+    if (T) { const I3 = new Set(ids()); document.querySelectorAll(".bx").forEach((el) => el.classList.toggle("msel", I3.size > 1 && I3.has(el.dataset.b))); }
+    { const sig = T ? JSON.stringify([T.boxes.map((q) => [q.id, q.label, q.group, q.lock, q.fixed, q.type]), T.groups, sel, [...MS], [...fold]]) : ""; if (sig !== bar.sig || !$q(".cblay")) { bar.sig = sig; layersPanel(); } }
     b.querySelector('[data-k="undo"]').disabled = !H.length && snap() === last; b.querySelector('[data-k="redo"]').disabled = !R.length; const lk = b.querySelector('[data-k="lk"]'); lk.setAttribute("aria-pressed", String(!!(s && s.lock)));
     // boxes: show rotation and lock
     if (T) T.boxes.forEach((q) => { const el = $q(`.bx[data-b="${q.id}"]`); if (!el) return; el.classList.toggle("lk", !!q.lock); el.style.transform = q.rot ? `rotate(${q.rot}deg)` : ""; }); }
