@@ -510,8 +510,9 @@ async function postDirect(env, origin, clientId, platform, p) {
 async function metaStats(env, clientId) {
   const t = await metaTarget(env, clientId); if (!t || !t.igId) return null;
   const acc = await graph('/' + t.igId, { fields: 'username,followers_count,follows_count,media_count', access_token: t.token }, 'GET', t.base || GRAPH);
-  const media = await graph('/' + t.igId + '/media', { fields: 'id,caption,media_type,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url', limit: 30, access_token: t.token }, 'GET', t.base || GRAPH);
-  return { account: acc, media: media.data || [] };
+  let media = { data: [] }, mediaErr = '';
+  try { media = await graph('/' + t.igId + '/media', { fields: 'id,caption,media_type,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url', limit: 30, access_token: t.token }, 'GET', t.base || GRAPH); } catch (e) { mediaErr = String(e.message || e); }
+  return { account: acc, media: media.data || [], mediaErr };
 }
 
 /* ---------- Google Drive backup (the studio's own Drive) ----------
