@@ -232,7 +232,7 @@ function paintEd() {
    <div class="pane" id="props"></div>
   </div>
   <div class="row actbar" style="margin-top:18px;justify-content:flex-end;flex:none"><span class="st" id="st" style="flex:1"></span>
-   <button class="btn sm del" id="t-del" style="flex:none">Delete</button><a class="btn sm" style="flex:none" href="../calendar/make.html?client=${encodeURIComponent(cid)}&t=${encodeURIComponent(T.carousel && T.carousel.group ? "c-" + T.carousel.group : "x-" + T.id)}" target="_blank" rel="noopener" title="Fill it in and add it to the calendar">Make a post</a><button class="btn hot" id="t-save" style="flex:none">Save template</button></div>`;
+   <button class="btn sm del" id="t-del" style="flex:none">Delete</button><a class="btn sm" style="flex:none" href="../calendar/make.html?client=${encodeURIComponent(cid)}&t=${encodeURIComponent(T.carousel && T.carousel.group ? "c-" + T.carousel.group : "x-" + T.id)}" target="_blank" rel="noopener" title="Add it to the calendar" onclick="if(window.cbQuickPost){event.preventDefault();cbQuickPost()}">Make a post</a><button class="btn hot" id="t-save" style="flex:none">Save template</button></div>`;
   const mark = () => { dirty = true; $("#st").textContent = "Unsaved changes"; };
   $("#t-name").oninput = (e) => { T.name = e.target.value; mark(); };
   $("#t-desc").oninput = (e) => { T.desc = e.target.value; mark(); };
@@ -810,6 +810,6 @@ $("#pkgf").onchange = async (ev) => {
 };
 load().catch((e) => { $("#ed").innerHTML = `<div class="pane empty">${esc(e.message)}</div>`; });
 </script>
-<script src="/js/cb-scrub.js"></script><script src="/js/cb-edtools.js"></script><script src="/js/cb-svgsplit.js"></script><script src="/js/cb-procreate.js"></script>
+<script src="/js/cb-scrub.js"></script><script src="/js/cb-edtools.js"></script><script src="/js/cb-svgsplit.js"></script><script src="/js/cb-procreate.js"></script><script src="/js/cb-quickpost.js"></script>
 </body>
 </html>
