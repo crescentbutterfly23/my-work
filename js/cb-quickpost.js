@@ -52,14 +52,14 @@
 
   /* ---------- the sheet ---------- */
   const css = `.qp-bg{position:fixed;inset:0;background:rgba(20,16,15,.45);z-index:9000;display:grid;place-items:center;padding:16px}
-  .qp{background:#fff;color:#14100f;border-radius:18px;width:min(760px,100%);max-height:calc(100dvh - 32px);overflow:auto;display:grid;grid-template-columns:220px 1fr;gap:20px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.3);font:15px/1.4 system-ui,-apple-system,sans-serif}
-  .qp h2{margin:0 0 4px;font-size:20px}.qp .nt{color:#6b625c;font-size:13px;margin:2px 0 0}
-  .qp .pvs{display:grid;gap:8px;align-content:start}.qp .pvs canvas{width:100%;height:auto;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
-  .qp label.l{display:flex;justify-content:space-between;font-weight:600;font-size:13px;margin:12px 0 4px}.qp label.l small{font-weight:400;color:#6b625c}
-  .qp input[type=text],.qp input[type=datetime-local],.qp select,.qp textarea{width:100%;box-sizing:border-box;border:1px solid #d9d1ca;border-radius:10px;padding:10px;font:inherit;background:#fff;color:inherit}
-  .qp textarea{min-height:120px;resize:vertical}.qp .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .qp .sug{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13px;color:#6b625c}.qp .sug button{border:1px solid #d9d1ca;background:#faf6f2;border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer}
-  .qp .plats{display:flex;flex-wrap:wrap;gap:6px}.qp .plats label{display:flex;gap:6px;align-items:center;border:1px solid #d9d1ca;border-radius:999px;padding:6px 10px;font-size:13px;cursor:pointer}
+  .qp{background:#fff;color:#14100f;border-radius:18px;width:min(760px,100%);max-height:calc(100dvh - 32px);overflow:auto;display:grid;grid-template-columns:200px 1fr;align-items:start;gap:20px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.3);font:15px/1.4 system-ui,-apple-system,sans-serif}
+  .qp h2{margin:0 0 4px;font-size:20px;text-transform:none;letter-spacing:0}.qp label.l,.qp h2{font-family:system-ui,-apple-system,sans-serif}.qp .nt{color:#6b625c;font-size:13px;margin:2px 0 0}
+  .qp .pvs{display:grid;gap:8px;align-content:start;position:sticky;top:0;max-height:calc(100dvh - 72px);overflow:auto}.qp .pvs canvas{width:100%;height:auto;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+  .qp label.l{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:13px;margin:12px 0 4px}.qp label.l small{font-weight:400;color:#6b625c}
+  .qp input[type=text],.qp input[type=datetime-local],.qp select,.qp textarea{width:100%;min-height:44px;margin:0;text-align:left;-webkit-appearance:none;appearance:none;box-sizing:border-box;border:1px solid #d9d1ca;border-radius:10px;padding:10px;font:inherit;background:#fff;color:inherit}
+  .qp select{background:#fff url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27%3E%3Cpath d=%27M1 1l5 5 5-5%27 fill=%27none%27 stroke=%27%236b625c%27 stroke-width=%271.5%27/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:32px}.qp textarea{min-height:120px;resize:vertical}.qp .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .qp .sug{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:6px;font-size:13px;color:#6b625c}.qp .sug button{flex:none;border:1px solid #d9d1ca;background:#faf6f2;border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer}
+  .qp .plats{display:flex;flex-wrap:wrap;gap:6px}.qp .plats label{display:flex;margin:0;font-weight:500;gap:6px;align-items:center;border:1px solid #d9d1ca;border-radius:999px;padding:6px 10px;font-size:13px;cursor:pointer}
   .qp .plats input{margin:0}.qp .over{color:#b3261e}
   .qp .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}.qp .acts button{border:1px solid #d9d1ca;background:#fff;border-radius:999px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
   .qp .acts .hot{background:#c8102e;border-color:#c8102e;color:#fff}.qp .acts button:disabled{opacity:.5}
@@ -70,7 +70,7 @@
     if (typeof T === "undefined" || !T || !cid) return;
     if (!document.getElementById("qp-css")) { const s = document.createElement("style"); s.id = "qp-css"; s.textContent = css; document.head.append(s); }
     const S = slides(), cl = (typeof clients !== "undefined" && clients[cid]) || {}, pillars = cl.pillars && cl.pillars.length ? cl.pillars : ["Product", "Lifestyle", "Education", "Behind the scenes"];
-    const conn = Object.keys(cl.handles || {}).filter((k) => PN[k]), on = conn.length ? conn : ["instagram"];
+    const on = ["instagram"]; // Instagram is where posts go out directly; tick others per post
     const name = (T.carousel && T.carousel.group ? T.carousel.name : T.name) || "Post";
     const bg = document.createElement("div"); bg.className = "qp-bg";
     bg.innerHTML = `<div class="qp" role="dialog" aria-modal="true" aria-labelledby="qp-h">
@@ -78,10 +78,10 @@
       <div><h2 id="qp-h">Make a post</h2><p class="nt">Adds this design to ${e(cl.name || cl.client || "the client")}’s content calendar. You stay here.</p>
         <label class="l" for="qp-t">Name</label><input type="text" id="qp-t" maxlength="80" value="${e(name)}">
         <label class="l" for="qp-c">Description <small id="qp-cn">0</small></label><textarea id="qp-c" maxlength="2200" placeholder="The caption people will read under the post."></textarea>
-        <div class="row"><div><label class="l" for="qp-w">Schedule</label><input type="datetime-local" id="qp-w"><div class="sug" id="qp-s">Looking up the agreed schedule…</div></div>
-          <div><label class="l" for="qp-f">Format</label><select id="qp-f"><option value="post">Feed post${S.length > 1 ? " (carousel)" : ""}</option><option value="story">Story</option></select></div></div>
+        <label class="l" for="qp-w">Schedule</label><input type="datetime-local" id="qp-w"><div class="sug" id="qp-s">Looking up the agreed schedule…</div>
         <label class="l">Platforms</label><div class="plats">${Object.keys(PN).map((k) => `<label><input type="checkbox" value="${k}"${on.includes(k) ? " checked" : ""}>${PN[k]}</label>`).join("")}</div>
-        <label class="l" for="qp-p">Content pillar</label><select id="qp-p"><option value="">—</option>${pillars.map((p) => `<option>${e(p)}</option>`).join("")}</select>
+        <div class="row"><div><label class="l" for="qp-p">Content pillar</label><select id="qp-p"><option value="">None</option>${pillars.map((p) => `<option>${e(p)}</option>`).join("")}</select></div>
+          <div><label class="l" for="qp-f">Format</label><select id="qp-f"><option value="post">Feed post${S.length > 1 ? " (carousel)" : ""}</option><option value="story">Story</option></select></div></div>
         <p class="msg" id="qp-m" role="status"></p>
         <div class="acts"><button type="button" data-x>Cancel</button><button type="button" id="qp-d">Save as draft</button><button type="button" class="hot" id="qp-r">Send for review</button></div>
       </div></div>`;
@@ -98,7 +98,7 @@
     $("#qp-c").oninput = count; bg.querySelectorAll(".plats input").forEach((i) => (i.onchange = count)); count(); $("#qp-c").focus();
     // suggested time from the strategy
     schedule().then((sc) => { const t = nextSlot(sc), s = $("#qp-s"); if (!s) return;
-      if (t) { $("#qp-w").value = local(t); s.innerHTML = `Suggested from the ${e(sc.name)}: <b>${e(t.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}</b> <button type="button">Use</button>`;
+      if (t) { $("#qp-w").value = local(t); s.innerHTML = `<span>Suggested: <b>${e(t.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}</b> · from ${e(sc.name)}</span><button type="button">Use</button>`;
         s.querySelector("button").onclick = () => ($("#qp-w").value = local(t)); }
       else s.textContent = sc.slots.length ? "Every agreed slot in the next few weeks already has a post." : "No posting schedule in this client’s strategy yet."; });
 

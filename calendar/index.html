@@ -99,6 +99,8 @@ section.left{container:cal/inline-size}
 .empty{padding:40px 20px;text-align:center;color:var(--mute)}
 /* phone */
 .side{position:sticky;top:12px}
+/* the whole phone fits the screen (no page scroll to see it on iPad); the post scrolls inside it */
+@media(min-width:901px){.side{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}.side .phone{flex:1 1 auto;min-height:420px;height:auto;max-height:760px}}
 .plats{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:8px}
 .plats button{flex:none;border-radius:999px;padding:6px 12px;min-height:36px;font-size:13.5px;display:flex;gap:6px;align-items:center}
 .plats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
