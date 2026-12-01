@@ -531,13 +531,24 @@ function detailHtml(p){
 }
 const rvp={};
 /* ---------- insights ---------- */
-let INS={},insPlat='all';
+let INS={},LIVE={},insPlat='all';
+// Live numbers straight from the client's connected Instagram (likes, comments, followers).
+// Buffer numbers saved with Update still win when they exist.
+const insData=id=>{const b=INS[id];return b&&b.source!=='sample'?b:LIVE[id]&&LIVE[id].d||null};
+async function liveIns(id){const L=LIVE[id];if(L&&(L.busy||Date.now()-L.at<5*60e3))return;LIVE[id]={...(L||{}),busy:1,at:Date.now()};
+ try{const r=await fetch('api/stats/'+encodeURIComponent(id),{credentials:'same-origin'}).then(r=>r.json());const s=r&&r.stats;
+  if(s){const own=allPosts.filter(p=>p.clientId===id);
+   LIVE[id].d={source:'instagram',updated:new Date().toISOString(),channels:{instagram:{followers:N(s.account&&s.account.followers_count)}},
+    posts:(s.media||[]).map(x=>{const cal=own.find(p=>Object.values(p.published||{}).some(v=>v&&String(v.id)===String(x.id)));
+     return{postId:cal?cal.id:'',platform:'instagram',title:cal?cal.title:(String(x.caption||'').split('\n')[0].slice(0,60)||'Instagram post'),date:x.timestamp,likes:x.like_count,comments:x.comments_count,format:x.media_type==='VIDEO'?'video':'',thumb:x.thumbnail_url||x.media_url,link:x.permalink}})}}
+ }catch(e){}finally{LIVE[id].busy=0}
+ if(cur===id&&view==='insights')renderInsights()}
 if(location.protocol.startsWith('http'))fetch('api/docs?since=0',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;(d.docs||[]).forEach(x=>{if(x.path.startsWith('brand/')&&!x.deleted)BRANDS[x.path.slice(6)]=x.data});try{render()}catch(e){}}).catch(()=>{});
 const N=v=>{const n=+v;return isFinite(n)?n:0};
 const fmtN=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'K':n>=1e3?(n/1e3).toFixed(1)+'K':String(Math.round(n));
 const eng=x=>N(x.likes)+N(x.comments)+N(x.shares)+N(x.saves);
 const DAYS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-function insRows(){const d=INS[cur];if(!d)return[];return (d.posts||[]).filter(x=>insPlat==='all'||x.platform===insPlat)}
+function insRows(){const d=insData(cur);if(!d)return[];return (d.posts||[]).filter(x=>insPlat==='all'||x.platform===insPlat)}
 function autoTips(rows,d){
  const t=[];if(!rows.length)return t;
  const byP={};rows.forEach(r=>{(byP[r.platform]=byP[r.platform]||[]).push(r)});
@@ -550,24 +561,25 @@ function autoTips(rows,d){
  if(lowC>rows.length/2)t.push({p:'Media',title:'Pocos comentarios',detail:'Más de la mitad de las publicaciones tienen menos de 3 comentarios. Termina con una pregunta concreta o una encuesta.'});
  const vids=rows.filter(r=>r.format==='video'||r.format==='reel'),imgs=rows.filter(r=>!(r.format==='video'||r.format==='reel'));
  if(!vids.length)t.push({p:'Media',title:'Prueba Reels y video corto',detail:'Ninguna publicación en video en este periodo. Los Reels/TikTok suelen alcanzar más gente nueva.'});
- const saves=rows.reduce((a,r)=>a+N(r.saves),0);if(saves<rows.length*5)t.push({p:'Baja',title:'Contenido para guardar',detail:'Pocos guardados. Los carruseles con pasos, listas o notas se guardan más.'});
+ const saves=rows.reduce((a,r)=>a+N(r.saves),0);if(d.source!=='instagram'&&saves<rows.length*5)t.push({p:'Baja',title:'Contenido para guardar',detail:'Pocos guardados. Los carruseles con pasos, listas o notas se guardan más.'});
  return t}
 function renderInsights(){
- const el=$('#ins');if(!el)return;const d0=INS[cur],d=d0&&d0.source!=='sample'?d0:null;// sample numbers are never shownconst rows=insRows();
+ const el=$('#ins');if(!el)return;if(!(INS[cur]&&INS[cur].source==='buffer'))liveIns(cur);const d=insData(cur);// sample numbers are never shownconst rows=insRows();
  const plats=d?[...new Set((d.posts||[]).map(r=>r.platform))]:[];
- const head=`<div class="ihead"><div><b style="font-size:20px">Insights · ${esc(S.client||'')}</b><div class="note">${d?'Real numbers · updated '+fmt(d.updated):'No numbers yet'}</div></div>${des()&&mcp?`<button id="insRef">Update</button>`:''}</div>
+ const head=`<div class="ihead"><div><b style="font-size:20px">Insights · ${esc(S.client||'')}</b><div class="note">${d?(d.source==='instagram'?'Live from Instagram':'Real numbers')+' · updated '+fmt(d.updated):LIVE[cur]&&LIVE[cur].busy?'Loading from Instagram…':'No numbers yet'}</div></div>${des()&&mcp?`<button id="insRef">Update</button>`:''}</div>
  <div class="pick" style="margin-top:10px">${['all',...plats].map(k=>`<label style="cursor:pointer"><input type="radio" name="ip" value="${k}"${k===insPlat?' checked':''} style="width:auto">${k==='all'?'All':pb(k)+PL[k].n}</label>`).join('')}</div><div id="insMsg"></div>`;
  if(!d||!rows.length){el.innerHTML=head+`<div class="empty">${des()?'Real reach, likes, comments and followers show here once this client connects Instagram or Facebook from their dashboard. Nothing is estimated or made up.':'Your numbers will show here once your Instagram or Facebook is connected.'}</div>`;bindIns();return}
  const ch=d.channels||{},cs=insPlat==='all'?Object.values(ch):[ch[insPlat]].filter(Boolean);
  const sum=k=>rows.reduce((a,r)=>a+N(r[k]),0),reach=sum('reach'),E=rows.reduce((a,r)=>a+eng(r),0);
  const fol=cs.reduce((a,c)=>a+N(c.followers),0),fd=cs.reduce((a,c)=>a+N(c.followersDelta),0);
  const k=(v,l,x)=>`<div class="kpi"><b>${v}</b><span>${l}</span>${x||''}</div>`;
- const kp=`<div class="kp">${k(fmtN(fol),'Seguidores',fd?`<i class="${fd>0?'up':'dn'}"> ${fd>0?'+':''}${fmtN(fd)} este mes</i>`:'')}${k(fmtN(reach),'Alcance')}${k(fmtN(sum('impressions')),'Impresiones')}${k(reach?(E/reach*100).toFixed(1)+'%':'—','Tasa de interacción')}${k(fmtN(sum('likes')),'Me gusta')}${k(fmtN(sum('comments')),'Comentarios')}${k(fmtN(sum('shares')),'Compartidos')}${k(fmtN(sum('saves')),'Guardados')}${k(rows.length,'Publicaciones')}</div>`;
+ const live=d.source==='instagram'; // Instagram gives likes, comments and followers; reach/saves need the insights permission
+ const kp=`<div class="kp">${k(fmtN(fol),'Seguidores',fd?`<i class="${fd>0?'up':'dn'}"> ${fd>0?'+':''}${fmtN(fd)} este mes</i>`:'')}${live?'':k(fmtN(reach),'Alcance')+k(fmtN(sum('impressions')),'Impresiones')+k(reach?(E/reach*100).toFixed(1)+'%':'—','Tasa de interacción')}${k(fmtN(sum('likes')),'Me gusta')}${k(fmtN(sum('comments')),'Comentarios')}${live?'':k(fmtN(sum('shares')),'Compartidos')+k(fmtN(sum('saves')),'Guardados')}${k(rows.length,'Publicaciones')}</div>`;
  const sorted=[...rows].sort((a,b)=>new Date(a.date)-new Date(b.date)),mx=Math.max(1,...sorted.map(eng));
  const trend=`<div class="isec"><h3>Interacciones por publicación</h3><div class="spark" style="margin-bottom:20px">${sorted.slice(-16).map(r=>`<div style="height:${eng(r)/mx*100}%" title="${esc(r.title)}: ${eng(r)}"><span>${new Date(r.date).getDate()}/${new Date(r.date).getMonth()+1}</span></div>`).join('')}</div></div>`;
- const thumb=r=>{const p=allPosts.find(x=>x.id===r.postId);const m=p&&(p.media||[])[0];return m&&safeUrl(m.url)?`<img src="${esc(m.url)}" alt="">`:''};
+ const thumb=r=>{const p=allPosts.find(x=>x.id===r.postId);const m=p&&(p.media||[])[0];const u=m&&m.url||r.thumb;return u&&safeUrl(u)?`<img src="${esc(u)}" alt="">`:''};
  const top=[...rows].sort((a,b)=>eng(b)-eng(a)).slice(0,5);
- const topH=`<div class="isec"><h3>Mejores publicaciones</h3>${top.map(r=>`<div class="tp"><div class="th">${thumb(r)}</div><div><b>${esc(r.title)}</b> ${pb(r.platform)}<div class="ms"><span><b>${fmtN(N(r.likes))}</b> me gusta</span><span><b>${fmtN(N(r.comments))}</b> comentarios</span><span><b>${fmtN(N(r.shares))}</b> compartidos</span><span><b>${fmtN(N(r.saves))}</b> guardados</span><span><b>${fmtN(N(r.reach))}</b> alcance</span><span><b>${N(r.reach)?(eng(r)/N(r.reach)*100).toFixed(1):'—'}%</b> interacción</span></div></div></div>`).join('')}</div>`;
+ const topH=`<div class="isec"><h3>Mejores publicaciones</h3>${top.map(r=>`<div class="tp"><div class="th">${thumb(r)}</div><div><b>${esc(r.title)}</b> ${pb(r.platform)}<div class="ms"><span><b>${fmtN(N(r.likes))}</b> me gusta</span><span><b>${fmtN(N(r.comments))}</b> comentarios</span>${live?(r.link&&/^https:/.test(r.link)?`<a href="${esc(r.link)}" target="_blank" rel="noopener">Ver en Instagram</a>`:''):`<span><b>${fmtN(N(r.shares))}</b> compartidos</span><span><b>${fmtN(N(r.saves))}</b> guardados</span><span><b>${fmtN(N(r.reach))}</b> alcance</span><span><b>${N(r.reach)?(eng(r)/N(r.reach)*100).toFixed(1):'—'}%</b> interacción</span>`}</div></div></div>`).join('')}</div>`;
  const bars=(title,map)=>{const e=Object.entries(map).filter(([,v])=>v.n);const m=Math.max(1,...e.map(([,v])=>v.s/v.n));return `<div class="isec"><h3>${title}</h3><div class="bars">${e.map(([l,v])=>`<div class="bar"><span>${esc(l)}</span><div class="tr"><i style="width:${(v.s/v.n)/m*100}%"></i></div><b>${Math.round(v.s/v.n)}</b></div>`).join('')}</div><p class="note">Interacciones medias por publicación</p></div>`};
  const byDay={};DAYS.forEach(x=>byDay[x]={s:0,n:0});rows.forEach(r=>{const x=byDay[DAYS[new Date(r.date).getDay()]];x.s+=eng(r);x.n++});
  const byHour={};rows.forEach(r=>{const h=new Date(r.date).getHours(),b=h<12?'Mañana (antes 12)':h<17?'Tarde (12–17)':'Noche (17+)';(byHour[b]=byHour[b]||{s:0,n:0});byHour[b].s+=eng(r);byHour[b].n++});
@@ -609,7 +621,7 @@ async function refreshInsights(btn){
 }
 async function aiTips(btn){
  const s=await claude.use('sample').catch(()=>null);if(!s){say2('El análisis con Claude no está disponible en esta vista.','err');return}
- const d=JSON.parse(JSON.stringify(INS[cur]||{})),rows=insRows();btn.disabled=true;btn.textContent='Analizando…';
+ const d=JSON.parse(JSON.stringify(insData(cur)||{})),rows=insRows();btn.disabled=true;btn.textContent='Analizando…';
  const brief={marca:S.client,bio:S.bio,pilares:S.pillars,estilo:S.imgStyle,plataforma:insPlat,canales:d.channels,publicaciones:rows.map(r=>({titulo:r.title,plataforma:r.platform,fecha:r.date,me_gusta:r.likes,comentarios:r.comments,compartidos:r.shares,guardados:r.saves,alcance:r.reach,formato:r.format})),proximas:allPosts.filter(p=>p.clientId===cur&&!['Published'].includes(p.status)).map(p=>({titulo:p.title,estado:p.status,fecha:p.date,plataformas:p.platforms}))};
  try{
   const out=await s.json(`Eres estratega senior de redes sociales. Analiza estas estadísticas de la marca y su calendario. Devuelve SOLO JSON: un array de 5 a 7 objetos {"p":"Alta"|"Media"|"Baja","title":"...","detail":"..."} en español, concretos y accionables, citando cifras de los datos y adaptados a la voz de la marca. No inventes cifras.\n\nDATOS:\n${JSON.stringify(brief)}`,{modelTier:'default'});
