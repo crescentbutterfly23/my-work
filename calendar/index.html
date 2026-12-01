@@ -281,6 +281,14 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
 @media(prefers-reduced-motion:no-preference){.tile img{transition:transform .25s}.tile:hover img{transform:scale(1.04)}}
 .cmore .cm-b{background:none;border:0;padding:0;font:inherit;color:#8e8e8e;cursor:pointer}.pfb .cm-b,.pli .cm-b{color:#65676b;font-weight:600}.vcap .cm-b,.rlcap .cm-b{color:#fff;font-weight:600}
 .mute{position:absolute;right:10px;bottom:10px;z-index:3;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;cursor:pointer}.mute svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:900px){html.cb-studio .tabs{position:static;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;border:0;background:none;padding:2px 16px 10px;z-index:auto}
+ html.cb-studio .tabs::-webkit-scrollbar{display:none}
+ html.cb-studio .tabs button{flex:none;display:flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--ink);background:var(--bg)}
+ html.cb-studio .tabs button svg{width:16px;height:16px}
+ html.cb-studio .tabs button[aria-pressed=true]{background:var(--rose2);border-color:var(--rose)}
+ html.cb-studio .tabs .plus{max-width:none;border-color:var(--rose)}
+ html.cb-studio .tabs .n{position:static;margin-left:2px}
+ html.cb-studio main{padding-bottom:24px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -324,6 +332,7 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
  <button data-v="insights"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Insights</button>
  <button class="des" data-set><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Settings</button>
 </nav>
+<script>/* in the Studio the bottom bar is the Studio's own; this page's sections sit under the header instead */if(document.documentElement.classList.contains('cb-studio'))document.querySelector('header').after(document.querySelector('nav.tabs'))</script>
 <div class="ov" id="ov"><div class="mod" id="mod" role="dialog" aria-modal="true"></div></div>
 
 <script src="../js/cb-crop.js"></script><script src="shrink.js"></script><script src="local-store.js"></script><script src="cloud-store.js"></script><script src="store.js"></script><script src="save.js"></script>
