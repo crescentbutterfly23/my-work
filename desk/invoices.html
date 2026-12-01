@@ -9,6 +9,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="studio.css" />
 <style>
+/* folders: Documents → a folder per client (and one for the studio) → its files */
+.classic,.studio-only{display:none}body.fstudio .studio-only{display:block}
+.crumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;font:600 15px Inter,system-ui,sans-serif}.crumbs a{color:var(--ink-2);text-decoration:none}.crumbs a:hover{text-decoration:underline}.crumbs span{color:var(--ink-2)}
+.fbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}.fbar .grow{flex:1}.fbar input{font:15px Inter,system-ui,sans-serif;padding:9px 12px;border:1.5px solid #d8cfc4;border-radius:10px;background:#fff;min-width:200px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
+.fo,.fi{all:unset;cursor:pointer;display:grid;justify-items:center;gap:8px;padding:14px 8px 12px;border-radius:14px;text-align:center;position:relative}.fo:hover,.fi:hover,.fo:focus-visible,.fi:focus-visible{background:#fff6ee;outline:none;box-shadow:0 0 0 2px var(--ink) inset}
+.fo svg{width:92px;height:74px}.fo b,.fi b{font:600 14px/1.25 Inter,system-ui,sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fo small,.fi small{font:12px/1.3 Inter,system-ui,sans-serif;color:var(--ink-2)}
+.fo .due{position:absolute;top:10px;right:22px;background:var(--crimson);color:#fff;font:700 11px Inter,sans-serif;border-radius:999px;padding:2px 7px}
+.doc{width:78px;height:98px;border-radius:6px 18px 6px 6px;background:#fff;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);display:grid;place-items:center;position:relative;overflow:hidden}
+.doc::before{content:"";position:absolute;top:-2px;right:-2px;width:18px;height:18px;background:var(--paper-2,#e9dccb);border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);border-radius:0 0 0 6px}
+.doc i{font:800 11px "Space Mono",monospace;letter-spacing:.06em;padding:3px 6px;border-radius:4px;color:#fff;position:absolute;bottom:10px}.doc img{width:100%;height:100%;object-fit:cover}
+.doc.ag i{background:#14100f}.doc.inv i{background:var(--crimson)}.doc.st i{background:#5b4bb7}.doc.new{border-style:dashed;box-shadow:none;color:var(--ink-2);font-size:34px}.doc.new::before{display:none}
+.fi .pill{font-size:11px;padding:2px 8px}
+.newm{position:relative}.newm .mn{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);min-width:240px;display:grid;padding:6px}.newm .mn button,.newm .mn a{all:unset;cursor:pointer;padding:10px 12px;font:600 14px Inter,system-ui,sans-serif;display:flex;gap:10px;align-items:center}.newm .mn button:hover,.newm .mn a:hover,.newm .mn :focus-visible{background:#fff6ee}
+.sect{font:700 12px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);margin:22px 0 10px;grid-column:1/-1}
+
 .box{border:3px solid var(--ink);background:#fff;box-shadow:5px 5px 0 var(--ink);padding:18px 20px;margin-bottom:22px}
 .box h2{font-size:22px;margin-bottom:8px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
@@ -30,12 +46,13 @@ table.l{width:100%;border-collapse:collapse}.l th,.l td{text-align:left;padding:
 <body>
 <div class="wrap">
   <div class="top"><div><h1>Documents</h1><p>Every client’s agreement and invoices. Clients see what you send on the Documents page of their dashboard.</p></div></div>
-  <section class="box"><h2>Agreements</h2><div id="ags"><p class="note">Loading…</p></div></section>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 12px"><h2 style="font-size:26px">Invoices</h2><button class="btn hot" id="new">+ New invoice</button></div>
-  <p class="note" style="margin:-4px 0 12px;max-width:720px">Make invoices from your services, send them and mark them paid. Payment goes through a link from your own Stripe, PayPal or Square account; money never passes through the Studio.</p>
-  <section class="box" id="listBox"><div class="tools"><select id="fc" aria-label="Client"><option value="">All clients</option></select><select id="fs" aria-label="Status"><option value="">Any status</option><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option><option value="void">Void</option></select><span class="note" id="sum"></span></div><div id="list"><p class="note">Loading…</p></div></section>
+  <div id="fx"></div>
+  <section class="box classic"><h2>Agreements</h2><div id="ags"><p class="note">Loading…</p></div></section>
+  <div class="classic" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 12px"><h2 style="font-size:26px">Invoices</h2><button class="btn hot" id="new">+ New invoice</button></div>
+  <p class="note classic" style="margin:-4px 0 12px;max-width:720px">Make invoices from your services, send them and mark them paid. Payment goes through a link from your own Stripe, PayPal or Square account; money never passes through the Studio.</p>
+  <section class="box classic" id="listBox"><div class="tools"><select id="fc" aria-label="Client"><option value="">All clients</option></select><select id="fs" aria-label="Status"><option value="">Any status</option><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option><option value="void">Void</option></select><span class="note" id="sum"></span></div><div id="list"><p class="note">Loading…</p></div></section>
   <section class="box" id="edBox" hidden></section>
-  <section class="box"><h2>Your details on invoices</h2><div class="f" id="me"></div><div class="acts"><button class="btn sm" id="meSave">Save</button><span class="note" id="meMsg" aria-live="polite"></span></div></section>
+  <section class="box studio-only" id="meBox"><h2>Your details on invoices</h2><div class="f" id="me"></div><div class="acts"><button class="btn sm" id="meSave">Save</button><span class="note" id="meMsg" aria-live="polite"></span></div></section>
 </div>
 <script>
 const API = "../calendar/api/";
@@ -131,13 +148,54 @@ function paintAgs() {
 function paintMe() { const m = mine();
   $("#me").innerHTML = [["name", "Business name"], ["email", "Email"], ["phone", "Phone"], ["payLink", "Default payment link"], ["prefix", "Number prefix"], ["next", "Next number"], ["terms", "Days to pay"]].map(([k, l]) => `<label>${l}<input data-m="${k}" value="${esc(m[k] ?? "")}"${k === "next" || k === "terms" ? ' type="number" min="1"' : ""}></label>`).join("") + `<label class="w">Address<textarea data-m="address" rows="2">${esc(m.address || "")}</textarea></label>`; }
 $("#meSave").onclick = async () => { const m = { ...mine() }; $$("[data-m]").forEach((x) => m[x.dataset.m] = x.type === "number" ? +x.value || 1 : x.value.trim()); try { await put("settings/invoice", m); D["settings/invoice"] = m; $("#meMsg").textContent = "Saved"; } catch (x) { $("#meMsg").textContent = x.message; } };
+
+/* ---------- folders ---------- */
+const FOLD = (c) => `<svg viewBox="0 0 92 74" aria-hidden="true"><path d="M4 12a6 6 0 0 1 6-6h22l8 8h42a6 6 0 0 1 6 6v6H4z" fill="${c}" opacity=".75"/><rect x="4" y="20" width="84" height="50" rx="6" fill="${c}"/><rect x="4" y="20" width="84" height="50" rx="6" fill="none" stroke="#14100f" stroke-width="2.5"/></svg>`;
+const brandC = (cid) => { const b = D["brand/" + cid] || {}, c = (b.colors || []).map((x) => x.hex).find((h) => /^#[0-9a-f]{6}$/i.test(h) && !/^#(f|e)/i.test(h)); return c || "#f9c4d6"; };
+const strategies = (cid) => Object.entries(D).filter(([p, v]) => v && p.startsWith("strategy/") && (v.clientId || p.slice(9).split("--")[0]) === cid && (v.url || v.html)).map(([p, v]) => ({ id: p.slice(9), ...v })).sort((a, b) => String(b.date || b.at || "").localeCompare(String(a.date || a.at || "")));
+const invOf = (cid) => of("invoices").filter((v) => v.clientId === cid).sort((a, b) => String(b.issued).localeCompare(String(a.issued)));
+function folderHome() { document.body.classList.remove("fstudio"); if (!$("#edBox").hidden) $("#edBox").hidden = true;
+  const q = ($("#fq") && $("#fq").value || "").toLowerCase(), C = clients().filter((c) => !q || String(c.client).toLowerCase().includes(q));
+  const unpaid = of("invoices").filter((v) => v.status === "sent"), owed = unpaid.reduce((a, v) => a + tot(v).total, 0);
+  $("#fx").innerHTML = `<div class="fbar"><input id="fq" type="search" placeholder="Search folders" aria-label="Search folders" value="${esc(q)}"><span class="grow"></span>${unpaid.length ? `<span class="pill sent">${unpaid.length} unpaid · ${money(owed)}</span>` : ""}</div>
+    <div class="fgrid">${C.map((c) => { const k = D["contracts/" + c.id], n = invOf(c.id).length + strategies(c.id).length + (k ? 1 : 0), due = invOf(c.id).filter((v) => statusOf(v) === "over" || v.status === "sent").length;
+      return `<a class="fo" href="?f=${encodeURIComponent(c.id)}" data-f="${esc(c.id)}">${FOLD(brandC(c.id))}${due ? `<span class="due" title="Unpaid invoices">${due}</span>` : ""}<b>${esc(c.client)}</b><small>${n ? n + " file" + (n === 1 ? "" : "s") : "Empty"}</small></a>`; }).join("")}
+      <a class="fo" href="?f=_studio" data-f="_studio">${FOLD("#14100f")}<b>Studio</b><small>Your details on invoices</small></a></div>`;
+  $("#fq").oninput = () => { const pos = $("#fq").selectionStart; folderHome(); const i = $("#fq"); i.focus(); try { i.setSelectionRange(pos, pos); } catch (e) {} };
+  $$("[data-f]").forEach((a) => a.onclick = (e) => { e.preventDefault(); go(a.dataset.f); }); }
+function go(f) { history.pushState({ f }, "", f ? "?f=" + encodeURIComponent(f) : location.pathname); f ? folder(f) : folderHome(); scrollTo(0, 0); }
+addEventListener("popstate", () => { const f = new URLSearchParams(location.search).get("f"); f ? folder(f) : folderHome(); });
+function folder(cid) { if (!$("#edBox").hidden) $("#edBox").hidden = true;
+  if (cid === "_studio") { document.body.classList.add("fstudio"); $("#fx").innerHTML = `<nav class="crumbs" aria-label="Folders"><a href="?" data-home>Documents</a><span>›</span><b>Studio</b></nav>`; $("[data-home]").onclick = (e) => { e.preventDefault(); go(""); }; return; }
+  document.body.classList.remove("fstudio");
+  const c = D["clients/" + cid] || {}, k = D["contracts/" + cid], st = !k || !k.status || k.status === "draft" ? ["Draft", ""] : k.status === "sent" ? ["Waiting for signature", "sent"] : ["Signed", "paid"];
+  const S = strategies(cid), V = invOf(cid), files = [];
+  if (k) files.push(`<a class="fi" href="agreement.html?client=${encodeURIComponent(cid)}"><span class="doc ag"><i>AGREEMENT</i></span><b>Agreement</b><span class="pill ${st[1]}">${st[0]}</span>${k.signed ? `<small>Signed by ${esc(k.signed.name)} · ${esc(new Date(k.signed.at).toLocaleDateString())}</small>` : k.sentAt ? `<small>Sent ${esc(new Date(k.sentAt).toLocaleDateString())}</small>` : ""}</a>`);
+  if (k && k.status === "signed") files.push(`<a class="fi" href="../calendar/documents.html?client=${encodeURIComponent(cid)}#ag" target="_blank" rel="noopener"><span class="doc ag"><i>PDF</i></span><b>Signed agreement</b><small>Both signatures</small></a>`);
+  S.forEach((v) => { const d = v.date || String(v.at || "").slice(0, 10), href = v.url ? v.url : "../calendar/strategy.html?id=" + encodeURIComponent(v.id);
+    files.push(`<a class="fi" href="${esc(href)}" target="_blank" rel="noopener"><span class="doc st">${v.preview ? `<img src="${esc(v.preview)}" alt="">` : ""}<i>STRATEGY</i></span><b>Strategy ${esc(d ? fmtD(d) : "")}</b><span class="pill ${v.shared ? "paid" : ""}">${v.shared ? "Shared" : "Private"}</span></a>`); });
+  V.forEach((v) => files.push(`<button type="button" class="fi" data-inv="${esc(v.id)}"><span class="doc inv"><i>INVOICE</i></span><b>${esc(v.number)}</b><span class="pill ${statusOf(v)}">${PL[statusOf(v)]}</span><small>${money(tot(v).total, v.currency)} · ${fmtD(v.issued)}</small></button>`));
+  $("#fx").innerHTML = `<nav class="crumbs" aria-label="Folders"><a href="?" data-home>Documents</a><span>›</span><b>${esc(c.client || "Client")}</b></nav>
+    <div class="fbar"><span class="grow note">${files.length} file${files.length === 1 ? "" : "s"}</span><div class="newm"><button type="button" class="btn hot" id="nw" aria-haspopup="menu" aria-expanded="false">+ New</button><div class="mn" role="menu" hidden>
+      <a role="menuitem" href="agreement.html?client=${encodeURIComponent(cid)}">📄 ${k ? "Open the agreement" : "New agreement"}</a><button type="button" role="menuitem" data-ni>🧾 New invoice</button><a role="menuitem" href="clients.html?client=${encodeURIComponent(cid)}#stbox">📊 New strategy (request or upload)</a></div></div></div>
+    <div class="fgrid">${files.join("") || ""}${!k ? `<a class="fi" href="agreement.html?client=${encodeURIComponent(cid)}"><span class="doc new">+</span><b>New agreement</b><small>Not prepared yet</small></a>` : ""}<button type="button" class="fi" data-ni><span class="doc new">+</span><b>New invoice</b></button></div>`;
+  $("[data-home]").onclick = (e) => { e.preventDefault(); go(""); };
+  const nw = $("#nw"), mn = $(".newm .mn"); nw.onclick = (e) => { e.stopPropagation(); mn.hidden = !mn.hidden; nw.setAttribute("aria-expanded", String(!mn.hidden)); }; document.addEventListener("click", () => { mn.hidden = true; nw.setAttribute("aria-expanded", "false"); }, { once: true });
+  $$("[data-ni]").forEach((b) => b.onclick = () => { $("#fc").value = cid; edit(null); $("#edBox").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  $$("[data-inv]").forEach((b) => b.onclick = () => { edit(b.dataset.inv); $("#edBox").scrollIntoView({ behavior: "smooth", block: "start" }); });
+}
+// keep the folder view fresh after the classic code saves something
+const refreshF = () => { const f = new URLSearchParams(location.search).get("f"); f ? folder(f) : folderHome(); };
+const _paintList = paintList; paintList = function () { _paintList(); if ($("#edBox").hidden) refreshF(); };
+new MutationObserver(() => { if ($("#edBox").hidden) refreshF(); }).observe($("#edBox"), { attributes: true, attributeFilter: ["hidden"] });
 $("#new").onclick = () => edit(null);
 $("#fc").onchange = paintList; $("#fs").onchange = paintList;
 (async () => {
   const d = await (await fetch(API + "docs?since=0")).json(); for (const r of d.docs) if (r.data) D[r.path] = r.data;
   $("#fc").innerHTML += clients().map((c) => `<option value="${esc(c.id)}">${esc(c.client)}</option>`).join("");
-  paintList(); paintMe(); paintAgs();
-  const q = new URLSearchParams(location.search); if (q.get("client")) { $("#fc").value = q.get("client"); paintList(); } if (q.get("new")) edit(null);
+  paintMe(); paintAgs();
+  const q = new URLSearchParams(location.search), f = q.get("f") || q.get("client"); if (q.get("client")) $("#fc").value = q.get("client");
+  f ? folder(f) : folderHome(); _paintList(); if (q.get("new")) { if (f) $("#fc").value = f; edit(null); }
 })();
 </script>
 </body>
