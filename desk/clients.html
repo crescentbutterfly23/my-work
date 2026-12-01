@@ -98,6 +98,15 @@ textarea{min-height:96px;resize:vertical}
 .act{display:grid;justify-items:center;gap:6px;width:74px;text-decoration:none;font-size:12.5px;font-weight:600;color:var(--ink)}
 .act>span{width:60px;height:60px;border-radius:50%;border:2px solid var(--ink);background:#fff;display:grid;place-items:center;box-shadow:2px 2px 0 var(--ink)}
 .act:hover>span{background:var(--blush)}.act.off{opacity:.35}.act.off>span{box-shadow:none}
+
+/* Phone: list and client are separate screens, like Contacts */
+#back{display:none}
+@media (max-width:860px){
+ .layout:not(.open) #detail,.layout:not(.open) #back{display:none}
+ .layout.open .side,body.cl-open .top{display:none}
+ #back{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:600 16px/1 Inter,system-ui,sans-serif;color:var(--ink);padding:6px 4px 14px}
+ #back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+}
 @media(max-width:520px){.acts{gap:4px;flex-wrap:nowrap}.act{width:auto;flex:1;min-width:0;font-size:11.5px}.act>span{width:52px;height:52px}.chero #editBtn{position:static;justify-self:end;order:-1}}
 .act svg,.crow svg,.fi svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cgrp{background:#fff;border:2px solid var(--ink);border-radius:18px;overflow:hidden}
@@ -127,7 +136,7 @@ a.crow:hover{background:var(--paper)}.crow .tx{flex:1;min-width:0;display:grid;g
       <input class="search" id="q" type="search" placeholder="Search clients" aria-label="Search clients" />
       <div class="list" id="list" style="margin-top:14px"></div>
     </div>
-    <div id="detail"></div>
+    <div><button id="back" type="button" aria-label="Back to clients"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Clients</button><div id="detail"></div></div>
   </div>
 </div>
 
@@ -338,7 +347,7 @@ function renderDetail() {
   $("#save").onclick = save;
   const del = $("#del"); del.onclick = async () => {
     if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = "Tap again: delete " + name(cur) + "?"; return; }
-    try { await api("docs/cinfo/" + cur, { method: "DELETE" }); await api("docs/clients/" + cur, { method: "DELETE" }); delete clients[cur]; delete info[cur]; cur = ""; dirty = false; await load(); }
+    try { await api("docs/cinfo/" + cur, { method: "DELETE" }); await api("docs/clients/" + cur, { method: "DELETE" }); delete clients[cur]; delete info[cur]; cur = ""; dirty = false; history.replaceState(null, "", location.pathname); showList(); await load(); }
     catch (x) { $("#st").textContent = "Couldn’t delete: " + x.message; $("#st").className = "status err"; }
   };
   // social media strategies: one dated PDF per version (strategy/<client>--<date>); you decide which ones the client can see.
@@ -508,15 +517,29 @@ async function save() {
 $("#list").addEventListener("click", async (e) => {
   const b = e.target.closest(".ci"); if (!b) return;
   if (dirty && !(await cbConfirm("You have unsaved changes. Leave without saving?"))) return;
-  dirty = false; editing = false; cur = b.dataset.id; history.replaceState(null, "", "#" + cur); renderList(); renderDetail();
-  if (innerWidth < 860) $("#detail").scrollIntoView({ behavior: "smooth" });
+  dirty = false; editing = false; cur = b.dataset.id; renderList(); renderDetail(); showClient(true);
 });
 $("#q").oninput = (e) => { q = e.target.value.toLowerCase(); renderList(); };
 $("#new").onclick = async () => {
   if (dirty && !(await cbConfirm("You have unsaved changes. Leave without saving?"))) return;
   cur = uid(); clients[cur] = { client: "", handles: {}, pillars: [], profiles: {} }; info[cur] = blank(); dirty = true; editing = true;
-  renderList(); renderDetail(); $("#f-name").focus(); $("#st").textContent = "New client — add a name and tap Save.";
+  renderList(); renderDetail(); showClient(true); $("#f-name").focus(); $("#st").textContent = "New client — add a name and tap Save.";
 };
+
+const phone = () => innerWidth < 860;
+function showClient(push) {
+  $(".layout").classList.add("open"); document.body.classList.add("cl-open");
+  if (push && phone()) history.pushState({ c: cur }, "", "#" + cur); else history.replaceState({ c: cur }, "", "#" + cur);
+  scrollTo(0, 0);
+}
+function showList() { $(".layout").classList.remove("open"); document.body.classList.remove("cl-open"); }
+$("#back").onclick = async () => {
+  if (dirty && !(await cbConfirm("You have unsaved changes. Leave without saving?"))) return;
+  dirty = false; editing = false;
+  if (history.state && history.state.c) history.back(); else { history.replaceState(null, "", location.pathname); showList(); }
+};
+addEventListener("popstate", () => { if (!location.hash) { dirty = false; editing = false; showList(); } });
+if (location.hash.length > 1 || new URLSearchParams(location.search).get("c")) showClient(false);
 addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 load().catch((x) => { $("#detail").innerHTML = `<div class="empty">Couldn’t load clients: ${esc(x.message)}. Open the calendar to sign in again, then come back.</div>`; });
 </script>
