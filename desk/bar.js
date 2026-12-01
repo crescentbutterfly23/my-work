@@ -49,8 +49,8 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     { k: "web", n: "Websites", ic: "web", items: [["portfolio", "Portfolio", "/admin.html"], ["web", "Web builder", "/desk/builder.html"]] },
     { k: "tools", n: "Tools", ic: "tools", items: [["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"]] },
   ];
-  const TABS = [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["calendar", "Social", "/calendar/"], ["portfolio", "Portfolio", "/admin.html"]];
-  const MORE = [["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["templates", "Templates", "/desk/templates.html"], ["video", "Video", "/calendar/video.html"], ["web", "Web builder", "/desk/builder.html"],
+  const TABS = [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["calendar", "Social", "/calendar/"], ["messages", "Messages", "/desk/messages.html"]];
+  const MORE = [["portfolio", "Portfolio", "/admin.html"], ["brand", "Brand kits", "/desk/brands.html"], ["templates", "Templates", "/desk/templates.html"], ["video", "Video", "/calendar/video.html"], ["web", "Web builder", "/desk/builder.html"],
     ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"]];
   const socialOn = (p) => on.calendar(p) || on.templates(p) || on.video(p);
   const link = ([k, n, h], cls = "") => `<a class="${cls}" href="${h}" data-k="${k}" data-tip="${n}" aria-label="${n}"${on[k](P) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`;
@@ -102,9 +102,10 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
 #cb-side a[data-tip]{position:relative}html.cb-nav:not(.cb-wide) #cb-side{overflow:visible}html.cb-nav:not(.cb-wide) #cb-side a[data-tip]:hover::after,html.cb-nav:not(.cb-wide) #cb-side a[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);background:#14100f;color:#fff;padding:6px 10px;border-radius:8px;white-space:nowrap;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none}
 @media (max-width:899px){
  #cb-side{display:none}html.cb-nav body{padding-left:0!important;padding-bottom:calc(68px + env(safe-area-inset-bottom))!important}
+ html.cb-modal #cb-tabs{display:none!important}
  #cb-tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#14100f;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 0 #ba132f}
  #cb-tabs a,#cb-tabs button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:4px;padding:6px 2px;font:600 11.5px/1.1 Inter,system-ui,sans-serif;color:rgba(244,236,226,.66);text-align:center;border-radius:12px}
- #cb-tabs svg{width:24px;height:24px}
+ #cb-tabs svg{width:24px;height:24px}#cb-tabs a{position:relative}#cb-tabs .cb-badge{top:0;left:calc(50% + 4px)}
  #cb-tabs [aria-current=page],#cb-tabs .on{color:#fff}#cb-tabs [aria-current=page] svg,#cb-tabs .on svg{stroke:#f9c4d6}
  #cb-tabs :focus-visible{outline:2px solid #f9c4d6}
  #cb-scrim{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.45)}#cb-scrim.open{display:block}
@@ -129,7 +130,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
     <button class="tog" type="button" aria-label="Show page names" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Collapse</span></button></div>`;
   const tabs = document.createElement("nav"); tabs.id = "cb-tabs"; tabs.setAttribute("aria-label", "Studio");
   const moreOn = MORE.some(([k]) => on[k](P));
-  tabs.innerHTML = TABS.map(([k, n, h]) => `<a href="${h}"${(k === "calendar" ? socialOn(P) : on[k](P)) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`).join("")
+  tabs.innerHTML = TABS.map(([k, n, h]) => `<a data-k="${k}" href="${h}"${(k === "calendar" ? socialOn(P) : on[k](P)) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`).join("")
     + `<button type="button" aria-haspopup="dialog" aria-expanded="false"${moreOn ? ' class="on"' : ""}>${IC.more}<span>More</span></button>`;
   const scrim = document.createElement("div"); scrim.id = "cb-scrim";
   const sheet = document.createElement("div"); sheet.id = "cb-sheet"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "More");
@@ -156,7 +157,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   side.addEventListener("scroll", closeFly);
   // notifications: new client messages on your tickets, new requests, feedback and website chats
   { const T0 = document.title.replace(/^\(\d+\)\s*/, ""); let seen; try { seen = new Set(JSON.parse(localStorage.getItem("cb-notif-seen") || "null") || []); } catch (e) { seen = new Set(); } const first = !localStorage.getItem("cb-notif-seen");
-    const badge = (n) => { document.querySelectorAll('#cb-side a[data-k="messages"], #cb-sheet a[data-k="messages"]').forEach((a) => { let b = a.querySelector(".cb-badge"); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement("i"); b.className = "cb-badge"; a.append(b); } b.textContent = n > 99 ? "99+" : n; }); document.title = (n ? `(${n}) ` : "") + T0; };
+    const badge = (n) => { document.querySelectorAll('#cb-side a[data-k="messages"], #cb-sheet a[data-k="messages"], #cb-tabs a[data-k="messages"]').forEach((a) => { let b = a.querySelector(".cb-badge"); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement("i"); b.className = "cb-badge"; a.append(b); } b.textContent = n > 99 ? "99+" : n; }); document.title = (n ? `(${n}) ` : "") + T0; };
     const check = async () => { try { const r = await fetch("/calendar/api/unread", { credentials: "same-origin" }); if (!r.ok) return; const d = await r.json(); badge(d.total);
       const fresh = d.items.filter((x) => !seen.has(x.id)); d.items.forEach((x) => seen.add(x.id)); localStorage.setItem("cb-notif-seen", JSON.stringify([...seen].slice(-300)));
       if (!first && fresh.length && window.Notification && Notification.permission === "granted" && document.hidden) { const r = await navigator.serviceWorker?.getRegistration("/desk/"); const sub = r && await r.pushManager?.getSubscription(); if (!sub) for (const x of fresh.slice(0, 3)) try { new Notification(`${x.client}${x.topic ? " · " + x.topic : ""}`, { body: x.text, tag: x.id, icon: "/desk/icon-192.png" }); } catch (e) {} }
@@ -202,4 +203,25 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
       return "on"; },
     disable: async () => { const r = await reg, s = r && await r.pushManager.getSubscription(); if (s) { await fetch("/calendar/api/push/sub", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sub: s.toJSON(), off: true }) }); await s.unsubscribe(); } return "off"; }
   };
+})();
+
+/* Phone: hide the tab bar while any page pop-up/sheet is open, so its bottom (Send, Save…) isn't covered. */
+(() => {
+  const mine = (el) => el.closest("#cb-tabs,#cb-sheet,#cb-scrim,#cb-side,.cb-fm");
+  let q = 0;
+  const check = () => { q = 0;
+    if (!matchMedia("(max-width:899px)").matches) return document.documentElement.classList.remove("cb-modal");
+    const W = innerWidth, H = innerHeight; let open = false;
+    for (const el of document.body.querySelectorAll("*")) {
+      if (mine(el)) continue;
+      const cs = getComputedStyle(el);
+      if (cs.position !== "fixed" || cs.display === "none" || cs.visibility === "hidden" || +cs.opacity === 0) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width >= W * .9 && (r.height >= H * .5) && r.bottom >= H - 2) { open = true; break; }
+    }
+    document.documentElement.classList.toggle("cb-modal", open);
+  };
+  const go = () => { if (!q) q = requestAnimationFrame(check); };
+  const start = () => { new MutationObserver(go).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "open"] }); addEventListener("resize", go); go(); };
+  document.body ? start() : addEventListener("DOMContentLoaded", start);
 })();
