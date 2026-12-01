@@ -92,7 +92,7 @@
     if (t.photoLayer === 'over') drawPhotos();
     for (const b of t.boxes || []) {
       const [x, y, w, h] = px(b);
-      if (b.rot) { c.save(); c.translate(x + w / 2, y + h / 2); c.rotate(b.rot * Math.PI / 180); c.translate(-(x + w / 2), -(y + h / 2)); }
+      const tf = b.rot || b.flipX || b.flipY; if (tf) { c.save(); c.translate(x + w / 2, y + h / 2); if (b.rot) c.rotate(b.rot * Math.PI / 180); if (b.flipX || b.flipY) c.scale(b.flipX ? -1 : 1, b.flipY ? -1 : 1); c.translate(-(x + w / 2), -(y + h / 2)); }
       try {
       if (b.type === 'shape') { if (!b._gone) cbDrawShape(c, b, x, y, w, h); continue; }
       if (b.type === 'device') { cbDrawDevice(c, b, (b.slot && photos[b.id]) || b.img || null, x, y, w, h, t.preview, cover); continue; }
@@ -105,7 +105,7 @@
       const fam = b.font === 'head' ? head : b.font === 'body' ? body : (b.font || body);
       c.fillStyle = b.colorGrad ? gradOn(c, b.colorGrad, x, y, w, h) : b.color || '#000'; c.globalAlpha = b.opacity != null ? b.opacity : 1;
       const af = b.alt && b.alt.font; textBox(c, v, { ...b, weight: b.weight || (b.font === 'head' ? 700 : 400), _altFam: !af ? fam : af === 'head' ? head : af === 'body' ? body : af }, fam, x, y, w, h); c.globalAlpha = 1;
-      } finally { if (b.rot) c.restore(); }
+      } finally { if (tf) c.restore(); }
     }
     return canvas;
   };

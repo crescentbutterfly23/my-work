@@ -183,7 +183,7 @@ async function uploadAssets(fs, cat) { const b0 = brands[cid] = brands[cid] || {
   try { for (const f of fs) { const type = f.type || (/\.svg$/i.test(f.name) ? "image/svg+xml" : "application/octet-stream"), up = await api("upload?client=" + encodeURIComponent(cid), { method: "POST", headers: { "content-type": type }, body: f }); b0.files = (b0.files || []).concat({ name: f.name, url: up.url, type, ...(cat ? { cat } : {}) }); }
     await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(b0) }); $("#st").textContent = "Added to the brand library"; } catch (x) { $("#st").textContent = x.message; } }
 function paintAssets() { const el = $("#agrid"); if (!el) return;
-  cbAssetPicker(el, { assets: assetList, onUpload: uploadAssets, onPick: async (a) => { const dv = T.boxes.find((q) => q.id === sel && q.type === "device"); if (dv) { await setDeviceImg(dv, a.url); return; } const im = await loadImg(a.url); if (!im) { $("#st").textContent = "That file couldn’t be opened."; return; }
+  cbAssetPicker(el, { assets: assetList, onUpload: uploadAssets, onPick: async (a) => { const dv = T.boxes.find((q) => q.id === sel && q.type === "device"); if (dv) { await setDeviceImg(dv, a.url); return; } const ri = window.cbShift && T.boxes.find((q) => q.id === sel && q.type === "image"); if (ri) { const im2 = await loadImg(a.url); ri.url = a.url; Object.defineProperty(ri, "img", { value: im2, writable: true, enumerable: false, configurable: true }); delete ri.recolor; dirty = true; $("#st").textContent = "Swapped the image ✓"; render(); paintProps(); return; } const im = await loadImg(a.url); if (!im) { $("#st").textContent = "That file couldn’t be opened."; return; }
     const r = (im.naturalWidth || 1) / (im.naturalHeight || 1), tr = (T.w || 1080) / (T.h || 1350), bw = Math.min(.8, r >= 1 ? .5 : .5 * r / tr), bh = Math.min(.8, bw * tr / r);
     const box = { id: uid(), type: "image", url: a.url, label: a.name || "Image", x: (1 - bw) / 2, y: (1 - bh) / 2, w: bw, h: bh, fit: "contain", pin: true }; Object.defineProperty(box, "img", { value: im, writable: true, enumerable: false, configurable: true });
     T.boxes.push(box); sel = box.id; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); paintProps(); } }); }
@@ -209,7 +209,7 @@ function paintEd() {
     <label>What it’s for <span class="note">Shown to the client</span><input type="text" id="t-desc" value="${esc(T.desc || "")}" maxlength="80" placeholder="New arrivals, with a photo" /></label>
     <label>Size <select id="t-size">${SIZES.map(([v, n]) => `<option value="${v}"${v === T.w + "x" + T.h ? " selected" : ""}>${n}</option>`).join("")}</select></label>
     <label>Background design <span class="note">SVG keeps text editable; PNG/JPG work too</span></label>
-    <div class="row"><button class="btn sm" id="t-bg">${T.bg ? "Replace" : "Import"} design</button>${T.bg ? `<button class="btn sm del" id="t-bgx">Remove</button>` : ""}</div>
+    <div class="row"><button class="btn sm" id="t-bg">${T.bg ? "Replace" : "Import"} design</button>${T.bg ? `<button class="btn sm del" id="t-bgx">Remove</button>` : ""}</div>${T.bg && /svg/i.test(T.bg) ? `<button class="btn sm" id="t-split" title="Turn each part of the design (devices, stickers, photos…) into its own layer">Break apart into layers</button>` : ""}
     <label>Background color <span class="note">Shows behind and around the design</span> <button type="button" class="btn sm" id="t-fg" aria-pressed="${!!T.fillGrad}" style="margin-left:6px">${T.fillGrad ? "Solid colour" : "Gradient"}</button></label>${T.fillGrad ? '<div id="t-fgui"></div>' : ""}
     <div class="sw">${cs.map((h) => `<button style="background:${esc(h)}" data-fill="${esc(h)}" aria-label="Use ${esc(h)}"></button>`).join("")}<input type="color" id="t-fill" value="${esc(/^#[0-9a-f]{6}$/i.test(T.fill) ? T.fill : "#ffffff")}" aria-label="Custom background color" style="width:40px;height:30px;padding:0;border:2px solid var(--ink)" /></div>
     <label>Client photos sit <select id="t-layer"><option value="under"${T.photoLayer !== "over" ? " selected" : ""}>Behind the design (use a PNG/SVG with see-through spots)</option><option value="over"${T.photoLayer === "over" ? " selected" : ""}>On top of the design</option></select></label>
@@ -240,6 +240,8 @@ function paintEd() {
   ed.querySelectorAll("[data-view]").forEach((x) => x.onclick = () => { view = x.dataset.view; render(); });
   $("#t-bg").onclick = () => $("#bgf").click();
   const bx = $("#t-bgx"); if (bx) bx.onclick = () => { T.bg = ""; T.bgImg = null; mark(); paintEd(); };
+  const sp = $("#t-split"); if (sp) sp.onclick = async () => { if (!(await cbConfirm("Break the design into separate layers? Each part becomes a layer you can move, swap or delete. You can undo with ⌘Z before saving.", { ok: "Break apart" }))) return;
+    sp.disabled = true; try { await cbBreakApart(); paintEd(); } catch (x) { await cbAlert(x.message); sp.disabled = false; } };
   ed.querySelectorAll("[data-add]").forEach((x) => x.onclick = () => {
     const k = x.dataset.add, n = T.boxes.filter((q) => q.type === k).length + 1;
     const box = k === "text" ? { id: uid(), type: "text", x: .1, y: .4, w: .8, h: .1, label: n > 1 ? "Text " + n : "Description", ph: n > 1 ? "Text " + n : "Description", max: 40, font: "body", size: 54, color: cs[1] || "#14100f", align: "left" }
@@ -552,7 +554,7 @@ function paintProps() {
     <p class="note">Fixed and auto-width boxes shrink long text to fit, down to 40% of the size.</p>
     <button class="btn sm del" id="rm">Remove field</button>`
   : b.type === "image" ? `<h2>Image</h2>
-    <label>Name <input type="text" data-p="label" value="${esc(b.label || "")}" maxlength="40" /></label>
+    <label>Name <input type="text" data-p="label" value="${esc(b.label || "")}" maxlength="40" /></label><div class="row"><button type="button" class="btn sm" id="rimg">Replace image</button><input type="file" accept="image/*" hidden id="rimgf"></div><p class="note">Or tap an image in the Library while this layer is selected and hold ⇧ (or turn on the ⇧ button) to swap it.</p>
     <label>Fit <select data-p="fit"><option value="contain">Whole image</option><option value="cover"${b.fit === "cover" ? " selected" : ""}>Fill the box (crops edges)</option></select></label>
     <div class="kv"><span>Opacity</span><input type="range" data-p="opacity" min="0.05" max="1" step="0.05" value="${b.opacity != null ? b.opacity : 1}" aria-label="Opacity" style="max-width:150px" /></div><div id="svgc"></div>
     <div class="row"><button class="btn sm" id="imRb">Remove background</button><button class="btn sm" data-ord2="up">Forward</button><button class="btn sm" data-ord2="down">Back</button></div>
@@ -614,6 +616,8 @@ function paintProps() {
   P.querySelectorAll("[data-col]").forEach((x) => x.onclick = () => { set("color", x.dataset.col); render(); paintProps(); });
   P.querySelectorAll("[data-seg]").forEach((x) => x.onclick = () => { set(x.dataset.seg, x.dataset.seg === "italic" ? !!x.dataset.v : x.dataset.v); if (x.dataset.seg === "case") delete b.upper; render(); paintProps(); });
   if (b.type === "image") {
+    { const f = $("#rimgf"); $("#rimg").onclick = () => f.click(); f.onchange = async () => { const file = f.files[0]; f.value = ""; if (!file) return; $("#st").textContent = "Uploading…";
+      try { const up = await api("upload?client=" + encodeURIComponent(cid) + "&nodrive=1", { method: "POST", headers: { "content-type": file.type || "image/png" }, body: file }); const im = await loadImg(up.url); b.url = up.url; Object.defineProperty(b, "img", { value: im, writable: true, enumerable: false, configurable: true }); delete b.recolor; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintProps(); } catch (x) { $("#st").textContent = x.message; } }; }
     cbSvgColorUI($("#svgc"), b, cs, async (u) => { b.img = await loadImg(u); dirty = true; $("#st").textContent = "Unsaved changes"; render(); });
     P.querySelectorAll("[data-ord2]").forEach((x) => x.onclick = () => { const i = T.boxes.indexOf(b), j = x.dataset.ord2 === "up" ? i + 1 : i - 1; if (j < 0 || j >= T.boxes.length) return; [T.boxes[i], T.boxes[j]] = [T.boxes[j], T.boxes[i]]; dirty = true; render(); paintBoxes(); });
     $("#imRb").onclick = async () => { const out = await cbRemoveBg(b.url, b.label); if (!out) return; $("#st").textContent = "Uploading…";
@@ -747,6 +751,6 @@ $("#pkgf").onchange = async (ev) => {
 };
 load().catch((e) => { $("#ed").innerHTML = `<div class="pane empty">${esc(e.message)}</div>`; });
 </script>
-<script src="/js/cb-scrub.js"></script><script src="/js/cb-edtools.js"></script>
+<script src="/js/cb-scrub.js"></script><script src="/js/cb-edtools.js"></script><script src="/js/cb-svgsplit.js"></script>
 </body>
 </html>
