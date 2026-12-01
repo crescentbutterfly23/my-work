@@ -93,7 +93,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['strategy', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver', 'sreview']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['strategy', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver', 'sreview', 'pproj']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 // Posts a client sees: from For review onward, plus posts they made themselves. Idea / Write / Design / Draft stay with the studio.
@@ -778,6 +778,24 @@ async function brief(req, env) {
   return out({ ok: true });
 }
 
+/* ---------- private portfolio projects ----------
+   Kept only in the Studio database (docs 'pproj/<id>'), never on GitHub. The public project page
+   asks for the passcode and sends it here; images come back as signed links that expire with the key. */
+const pjTries = new Map();
+async function privateProject(req, env, id) {
+  const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+  if (req.method !== 'POST') return out({ error: 'Send the passcode' }, 405);
+  const ip = req.headers.get('cf-connecting-ip') || '', k = ip + '|' + id, t = pjTries.get(k) || [], nowT = Date.now(), recent = t.filter(x => nowT - x < 10 * 60e3);
+  if (recent.length >= 8) return out({ error: 'Too many tries. Wait a few minutes.' }, 429);
+  let b = {}; try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch (e) {}
+  await init(env); const d = await getDoc(env, 'pproj/' + id);
+  const hash = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(b.code || '')))));
+  if (!d || !d.data.passcodeHash || hash !== d.data.passcodeHash) { recent.push(nowT); pjTries.set(k, recent); return out({ error: 'That passcode isn’t right.' }, 403); }
+  const signM = async (u) => { const m = String(u || '').match(/^\/calendar\/m\/([\w.-]+)$/); if (!m) return u; const pth = 'm/' + m[1]; return '/p/' + b64e(pth) + '.' + await sign(env, pth) + (m[1].match(/\.\w+$/) || [''])[0]; };
+  const walk = async (v) => { if (typeof v === 'string') return signM(v); if (Array.isArray(v)) return Promise.all(v.map(walk)); if (v && typeof v === 'object') { const o = {}; for (const [kk, vv] of Object.entries(v)) if (kk !== 'passcodeHash') o[kk] = await walk(vv); return o; } return v; };
+  return out({ project: await walk(d.data) });
+}
+
 /* ---------- website support chat (js/cb-chat.js on client sites, any domain) ----------
    A visitor's browser keeps a random token; the thread id is derived from it, so only that
    browser can read its thread. Replies come from the client hub or the Studio. */
@@ -901,6 +919,7 @@ export default {
         if (me && !me.designer && cid) { const c = await getDoc(env, 'clients/' + cid); const k = String((c && c.data.client) || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ''); if (k) to = '/signin/' + k; } } catch (e) {}
       return new Response(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signing out</title><style>body{font:16px Inter,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;color:#555}</style></head><body><p>Signing out…</p><iframe src="/cdn-cgi/access/logout" hidden title="sign out" onload="setTimeout(function(){location.replace('${to}')},300)"></iframe><script>setTimeout(function(){location.replace('${to}')},4000)</script></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } }); }
     { const sm = url.pathname.match(/^\/signin(?:\/([\w-]+))?\/?$/); if (sm) return signinPage(env, url, sm[1] || ''); }
+    { const pv = url.pathname.match(/^\/work\/private\/([\w-]+)\.json$/); if (pv) return privateProject(req, env, pv[1]); } // private portfolio projects: only with the passcode
     const wp = url.pathname.match(/^\/work\/([\w-]+)\/?$/); // portfolio pages made in the web builder
     if (wp || url.pathname === '/work/pages.json') { await init(env);
       if (!wp) { const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='pubpages' AND deleted=0").all(); return new Response(JSON.stringify(results.map(r => { const d = JSON.parse(r.data); return { id: r.path.split('/')[1], url: '/work/' + r.path.split('/')[1], title: d.title || '' }; })), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*' } }); }
