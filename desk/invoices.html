@@ -41,6 +41,7 @@ table.l{width:100%;border-collapse:collapse}.l th,.l td{text-align:left;padding:
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
 @media(max-width:900px){.ed{grid-template-columns:1fr}.paper{position:static}}
 @media print{body *{visibility:hidden}.paper,.paper *{visibility:visible}.paper{position:absolute;left:0;top:0;width:100%;border:0}}
+.pfh{margin:26px 0 2px}.fi.pf{position:relative}.doc.pv{background:#efe9e2;overflow:hidden}.doc.pv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85}.fi.pf .pfx{display:block;margin:2px auto 0}.pfx{font:600 11px Inter,sans-serif;background:none;border:0;color:#a3122b;padding:2px 6px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -174,14 +175,31 @@ function folder(cid) { if (!$("#edBox").hidden) $("#edBox").hidden = true;
   if (k && k.status === "signed") files.push(`<a class="fi" href="../calendar/documents.html?client=${encodeURIComponent(cid)}#ag" target="_blank" rel="noopener"><span class="doc ag"><i>PDF</i></span><b>Signed agreement</b><small>Both signatures</small></a>`);
   S.forEach((v) => { const d = v.date || String(v.at || "").slice(0, 10), href = v.url ? v.url : "../calendar/strategy.html?id=" + encodeURIComponent(v.id);
     files.push(`<a class="fi" href="${esc(href)}" target="_blank" rel="noopener"><span class="doc st">${v.preview ? `<img src="${esc(v.preview)}" alt="">` : ""}<i>STRATEGY</i></span><b>Strategy ${esc(d ? fmtD(d) : "")}</b><span class="pill ${v.shared ? "paid" : ""}">${v.shared ? "Shared" : "Private"}</span></a>`); });
+  const P = Object.entries(D).filter(([k, v]) => k.startsWith("dfiles/") && v && v.clientId === cid).map(([k, v]) => ({ ...v, id: k.slice(7) })).sort((a, b) => (b.at || 0) - (a.at || 0));
+  const ico = (t, n) => /pdf/.test(t) ? "PDF" : /image/.test(t) ? "IMAGE" : /video/.test(t) ? "VIDEO" : /zip/.test(t) ? "ZIP" : (String(n).split(".").pop() || "FILE").toUpperCase().slice(0, 5);
+  const pf = P.map((v) => `<div class="fi pf"><a href="${esc(String(v.url).replace(/^\/calendar\//, "../calendar/"))}" target="_blank" rel="noopener" style="display:contents"><span class="doc pv">${/image/.test(v.type) ? `<img src="${esc(String(v.url).replace(/^\/calendar\//, "../calendar/"))}" alt="">` : ""}<i>${esc(ico(v.type, v.name))}</i></span><b>${esc(v.name)}</b></a><small>${v.sentAt ? "Sent " + esc(new Date(v.sentAt).toLocaleDateString()) : "Only you"} · ${esc(new Date(v.at).toLocaleDateString())}</small><button type="button" class="pfx" data-pfs="${esc(v.id)}">${v.sentAt ? "Send again" : "Send to Messages"}</button><button type="button" class="pfx" data-pfx="${esc(v.id)}" aria-label="Delete ${esc(v.name)}">Delete</button></div>`).join("");
   V.forEach((v) => files.push(`<button type="button" class="fi" data-inv="${esc(v.id)}"><span class="doc inv"><i>INVOICE</i></span><b>${esc(v.number)}</b><span class="pill ${statusOf(v)}">${PL[statusOf(v)]}</span><small>${money(tot(v).total, v.currency)} · ${fmtD(v.issued)}</small></button>`));
   $("#fx").innerHTML = `<nav class="crumbs" aria-label="Folders"><a href="?" data-home>Documents</a><span>›</span><b>${esc(c.client || "Client")}</b></nav>
     <div class="fbar"><span class="grow note">${files.length} file${files.length === 1 ? "" : "s"}</span><div class="newm"><button type="button" class="btn hot" id="nw" aria-haspopup="menu" aria-expanded="false">+ New</button><div class="mn" role="menu" hidden>
-      <a role="menuitem" href="agreement.html?client=${encodeURIComponent(cid)}">📄 ${k ? "Open the agreement" : "New agreement"}</a><button type="button" role="menuitem" data-ni>🧾 New invoice</button><a role="menuitem" href="clients.html?client=${encodeURIComponent(cid)}#stbox">📊 New strategy (request or upload)</a></div></div></div>
-    <div class="fgrid">${files.join("") || ""}${!k ? `<a class="fi" href="agreement.html?client=${encodeURIComponent(cid)}"><span class="doc new">+</span><b>New agreement</b><small>Not prepared yet</small></a>` : ""}<button type="button" class="fi" data-ni><span class="doc new">+</span><b>New invoice</b></button></div>`;
+      <a role="menuitem" href="agreement.html?client=${encodeURIComponent(cid)}">📄 ${k ? "Open the agreement" : "New agreement"}</a><button type="button" role="menuitem" data-ni>🧾 New invoice</button><a role="menuitem" href="clients.html?client=${encodeURIComponent(cid)}#stbox">📊 New strategy (request or upload)</a><button type="button" role="menuitem" data-up>🔒 Add a private file</button></div></div></div>
+    <div class="fgrid">${files.join("") || ""}${!k ? `<a class="fi" href="agreement.html?client=${encodeURIComponent(cid)}"><span class="doc new">+</span><b>New agreement</b><small>Not prepared yet</small></a>` : ""}<button type="button" class="fi" data-ni><span class="doc new">+</span><b>New invoice</b></button></div>
+    <h2 class="pfh">Private files</h2><p class="note">Only you see these: files the client gave you, references, anything to keep on hand. Send one to their Messages when they need it.</p>
+    <div class="fgrid">${pf}<button type="button" class="fi" data-up><span class="doc new">+</span><b>Add files</b><small>Only you</small></button></div><input type="file" id="pfin" multiple hidden>`;
   $("[data-home]").onclick = (e) => { e.preventDefault(); go(""); };
   const nw = $("#nw"), mn = $(".newm .mn"); nw.onclick = (e) => { e.stopPropagation(); mn.hidden = !mn.hidden; nw.setAttribute("aria-expanded", String(!mn.hidden)); }; document.addEventListener("click", () => { mn.hidden = true; nw.setAttribute("aria-expanded", "false"); }, { once: true });
   $$("[data-ni]").forEach((b) => b.onclick = () => { $("#fc").value = cid; edit(null); $("#edBox").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  $$("[data-up]").forEach((b) => b.onclick = () => $("#pfin").click());
+  $("#pfin").onchange = async (e) => { const fs = [...e.target.files]; for (const f of fs) { try {
+      const r = await (await fetch(API + "upload?client=" + encodeURIComponent(cid) + "&nodrive=1", { method: "POST", headers: { "content-type": f.type || "application/octet-stream" }, body: f })).json(); if (!r.url) throw new Error(r.error || "Upload failed");
+      const id = "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), doc = { clientId: cid, name: f.name, type: f.type, size: f.size, url: r.url, at: Date.now() };
+      await fetch(API + "docs/dfiles/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(doc) }); D["dfiles/" + id] = doc;
+    } catch (er) { (window.cbAlert || alert)("Couldn’t add " + f.name + ": " + er.message); } } folder(cid); };
+  $$("[data-pfs]").forEach((b) => b.onclick = async () => { const id = b.dataset.pfs, v = D["dfiles/" + id]; if (!(await (window.cbConfirm ? cbConfirm(`Send ${v.name} to ${c.client || "the client"}’s Messages?`) : confirm("Send?")))) return;
+    b.disabled = true; const mid = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await fetch(API + "docs/msgs/" + mid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: cid, from: "designer", channel: "web", at: new Date().toISOString(), text: "", files: [{ name: v.name, url: v.url, type: v.type }] }) });
+    v.sentAt = Date.now(); await fetch(API + "docs/dfiles/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(v) }); folder(cid); });
+  $$("[data-pfx]").forEach((b) => b.onclick = async () => { const id = b.dataset.pfx, v = D["dfiles/" + id]; if (!(await (window.cbConfirm ? cbConfirm(`Delete ${v.name}?`) : confirm(`Delete ${v.name}?`)))) return;
+    await fetch(API + "docs/dfiles/" + id, { method: "DELETE" }); delete D["dfiles/" + id]; folder(cid); });
   $$("[data-inv]").forEach((b) => b.onclick = () => { edit(b.dataset.inv); $("#edBox").scrollIntoView({ behavior: "smooth", block: "start" }); });
 }
 // keep the folder view fresh after the classic code saves something
