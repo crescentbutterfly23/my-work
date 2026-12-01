@@ -123,8 +123,17 @@ function paintVids() {
 }
 document.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { const v = b.dataset.kind === "vid"; document.querySelectorAll("[data-kind]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); $("#tl").hidden = v; $("#ed").hidden = v; $("#vl").hidden = !v; if (v) paintVids(); });
 function paintList() { if (!$("#vl").hidden) paintVids();
-  const mine = Object.values(tmpls).filter((t) => t.clientId === cid);
-  $("#tl").innerHTML = mine.map((t) => `<button class="tc" data-id="${esc(t.id)}" aria-current="${T && T.id === t.id}"><canvas></canvas><b>${esc(t.name || "Untitled")}</b><small>${t.on === false ? "Hidden from client" : "Client can use"}</small></button>`).join("") + `<button class="tc new" id="newT">+ New template</button>`;
+  // carousels: slides that share carousel.group show as one card; open it to edit each slide
+  const all = Object.values(tmpls).filter((t) => t.clientId === cid), grp = (t) => t.carousel && t.carousel.group, seen = new Set(), slidesOf = (g) => all.filter((x) => grp(x) === g).sort((a, b) => (a.carousel.slide || 0) - (b.carousel.slide || 0));
+  const mine = all.filter((t) => { const g = grp(t); if (!g) return true; if (seen.has(g)) return false; seen.add(g); return true; }).map((t) => grp(t) ? slidesOf(grp(t))[0] : t);
+  $("#tl").innerHTML = mine.map((t) => grp(t) ? `<button class="tc" data-id="${esc(t.id)}" aria-current="${!!(T && grp(T) === grp(t))}"><canvas></canvas><b>${esc(t.carousel.name || t.name || "Carousel")}</b><small>Carousel · ${slidesOf(grp(t)).length} slides · ${t.on === false ? "Hidden from client" : "Client can use"}</small></button>` : `<button class="tc" data-id="${esc(t.id)}" aria-current="${T && T.id === t.id}"><canvas></canvas><b>${esc(t.name || "Untitled")}</b><small>${t.on === false ? "Hidden from client" : "Client can use"}</small></button>`).join("") + `<button class="tc new" id="newT">+ New template</button>`;
+  { let sl = document.getElementById("slides"); if (!sl) { sl = document.createElement("div"); sl.id = "slides"; sl.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0"; $("#tl").after(sl); }
+    const g = T && grp(T); sl.hidden = !g;
+    if (g) { const S = slidesOf(g); sl.innerHTML = `<b style="margin-right:4px">${esc(T.carousel.name || "Carousel")}</b>` + S.map((x, i) => `<button class="btn sm" data-slide="${esc(x.id)}" aria-pressed="${x.id === T.id}">Slide ${i + 1}</button>`).join("") + `<button class="btn sm" id="addSlide">+ Add slide</button>`;
+      sl.querySelectorAll("[data-slide]").forEach((b) => b.onclick = async () => { if (b.dataset.slide === T.id) return; if (dirty && !(await cbConfirm("Leave this slide without saving?"))) return; T = clone(tmpls[b.dataset.slide]); sel = null; dirty = false; paintList(); paintEd(); });
+      $("#addSlide").onclick = async () => { if (dirty && !(await cbConfirm("Leave this slide without saving?"))) return; const n = S.length, src = tmpls[T.id] || T, c = clone(src); delete c.bgImg;
+        c.id = "t" + Date.now().toString(36); c.carousel = { ...src.carousel, slide: (Math.max(...S.map((x) => x.carousel.slide || 0)) + 1) }; c.name = (src.carousel.name || "Carousel") + " · Slide " + (n + 1);
+        await api("docs/tmpl/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(c) }); c.bgImg = src.bgImg; tmpls[c.id] = c; T = clone(c); sel = null; dirty = false; paintList(); paintEd(); }; } }
   $("#tl").querySelectorAll(".tc[data-id]").forEach((b) => { const t = tmpls[b.dataset.id]; cbRenderCustom(b.querySelector("canvas"), { ...t, preview: 1 }, brand(), {}, {}, logoImg);
     b.onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return; T = clone(t); sel = null; dirty = false; paintList(); paintEd(); }; });
   $("#newT").onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return;
@@ -177,7 +186,7 @@ function paintEd() {
    <div class="pane" id="props"></div>
   </div>
   <div class="row actbar" style="margin-top:18px;justify-content:flex-end;flex:none"><span class="st" id="st" style="flex:1"></span>
-   <button class="btn sm del" id="t-del" style="flex:none">Delete</button><a class="btn sm" style="flex:none" href="../calendar/make.html?client=${encodeURIComponent(cid)}" target="_blank" rel="noopener">See it as the client</a><button class="btn hot" id="t-save" style="flex:none">Save template</button></div>`;
+   <button class="btn sm del" id="t-del" style="flex:none">Delete</button><a class="btn sm" style="flex:none" href="../calendar/make.html?client=${encodeURIComponent(cid)}&t=${encodeURIComponent(T.carousel && T.carousel.group ? "c-" + T.carousel.group : "x-" + T.id)}" target="_blank" rel="noopener" title="Fill it in and add it to the calendar">Make a post</a><button class="btn hot" id="t-save" style="flex:none">Save template</button></div>`;
   const mark = () => { dirty = true; $("#st").textContent = "Unsaved changes"; };
   $("#t-name").oninput = (e) => { T.name = e.target.value; mark(); };
   $("#t-desc").oninput = (e) => { T.desc = e.target.value; mark(); };
