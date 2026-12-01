@@ -70,7 +70,7 @@
     if (typeof T === "undefined" || !T || !cid) return;
     if (!document.getElementById("qp-css")) { const s = document.createElement("style"); s.id = "qp-css"; s.textContent = css; document.head.append(s); }
     const S = slides(), cl = (typeof clients !== "undefined" && clients[cid]) || {}, pillars = cl.pillars && cl.pillars.length ? cl.pillars : ["Product", "Lifestyle", "Education", "Behind the scenes"];
-    const conn = Object.entries(cl.handles || {}).filter(([k, v]) => PN[k] && v && String(v).trim()).map(([k]) => k), on = conn.length ? conn : ["instagram"];
+    const on = ["instagram"]; // Instagram is where posts go out directly; tick others per post
     const name = (T.carousel && T.carousel.group ? T.carousel.name : T.name) || "Post";
     const bg = document.createElement("div"); bg.className = "qp-bg";
     bg.innerHTML = `<div class="qp" role="dialog" aria-modal="true" aria-labelledby="qp-h">
