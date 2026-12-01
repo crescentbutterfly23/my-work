@@ -66,7 +66,9 @@ html,body{height:100%;overflow:hidden}body{overscroll-behavior:none}
 #info{display:none}
 .who-av{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff center/contain no-repeat;border:1px solid var(--line);vertical-align:middle;margin-right:8px;font:700 14px Inter,system-ui,sans-serif}
 @media(max-width:760px){
- .board.open{position:fixed;inset:0;z-index:60;border:0;box-shadow:none;background:#fff;padding-top:env(safe-area-inset-top)}
+ html:has(.board.open),html:has(.board.open) body{background:#fff!important}
+ .board.open .pane,.board.open #body,.board.open .ph{border-left:0!important;border-right:0!important;outline:0}
+ .board.open{position:fixed;inset:0;z-index:60;border:0!important;box-shadow:none!important;outline:0;background:#fff;padding-top:env(safe-area-inset-top)}
  .board.open .pane{height:100%}
  .board.open .ph{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.96)}
  .board.open .ph>div{display:contents!important}
