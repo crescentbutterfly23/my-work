@@ -102,11 +102,24 @@
 
   /* ---------- drag with snapping + smart guides (replaces the page's own drag) ---------- */
   const SNAP = 6; // screen pixels
+  /* layout grid: a visual guide over the artboard (off → columns → square grid), also snapped to when snapping is on */
+  let gridMode = "off"; try { gridMode = localStorage.getItem("cb-grid") || "off"; } catch (e) {}
+  const GRID = { cols: 6, margin: .06, gutter: .02, sq: 12 };
+  const gridLines = () => { if (gridMode === "cols") { const { cols, margin: m, gutter: g } = GRID, cw = (1 - m * 2 - g * (cols - 1)) / cols, xs = [m, 1 - m]; for (let i = 0; i < cols; i++) xs.push(m + i * (cw + g), m + i * (cw + g) + cw); return { xs, ys: [m, .5, 1 - m] }; }
+    if (gridMode === "sq") { const xs = [], ys = [], r = (T && T.h && T.w ? T.h / T.w : 1.25), n = GRID.sq; for (let i = 1; i < n; i++) xs.push(i / n); for (let i = 1; i < Math.round(n * r); i++) ys.push(i / Math.round(n * r)); return { xs, ys }; } return { xs: [], ys: [] }; };
+  function paintGrid() { const st = $q("#stage"); if (!st) return; let o = st.querySelector(".cbgrid"); if (gridMode === "off" || (typeof view !== "undefined" && view !== "edit")) { if (o) o.remove(); return; }
+    if (!o) { o = document.createElement("div"); o.className = "cbgrid"; o.setAttribute("aria-hidden", "true"); st.append(o); }
+    const { cols, margin: m, gutter: g } = GRID, key = gridMode + (T ? T.w + "x" + T.h : ""); if (o.dataset.k === key) return; o.dataset.k = key;
+    if (gridMode === "cols") { const cw = (1 - m * 2 - g * (cols - 1)) / cols; o.innerHTML = Array.from({ length: cols }, (_, i) => `<i style="left:${(m + i * (cw + g)) * 100}%;width:${cw * 100}%"></i>`).join("") + `<b style="inset:${m * 100}%"></b>`; o.style.backgroundImage = ""; }
+    else { const r = T && T.w ? T.h / T.w : 1.25, n = GRID.sq; o.innerHTML = ""; o.style.backgroundImage = "linear-gradient(to right,rgba(186,19,47,.28) 1px,transparent 1px),linear-gradient(to bottom,rgba(186,19,47,.28) 1px,transparent 1px)"; o.style.backgroundSize = `${100 / n}% ${100 / Math.round(n * r)}%`; } }
+  setInterval(paintGrid, 400);
+  const gst = document.createElement("style"); gst.textContent = ".cbgrid{position:absolute;inset:0;pointer-events:none;z-index:3}.cbgrid i{position:absolute;top:0;bottom:0;background:rgba(186,19,47,.08);border-left:1px solid rgba(186,19,47,.35);border-right:1px solid rgba(186,19,47,.35)}.cbgrid b{position:absolute;border:1px dashed rgba(186,19,47,.5)}"; document.head.append(gst);
+  let snapOn = true; try { snapOn = localStorage.getItem("cb-snap") !== "off"; } catch (e) {} window.cbSnapOn = () => snapOn;
   function guides(lines) { const g = $q("#bxs"); if (!g) return; g.querySelectorAll(".cbg").forEach((x) => x.remove()); for (const [ax, v] of lines) { const d = document.createElement("div"); d.className = "cbg"; d.style.cssText = ax === "x" ? `left:${v * 100}%;top:0;bottom:0;width:0;border-left:1px solid #ff3d8b` : `top:${v * 100}%;left:0;right:0;height:0;border-top:1px solid #ff3d8b`; d.style.position = "absolute"; d.style.pointerEvents = "none"; d.style.zIndex = 9; g.append(d); } }
   // rotate handle: drag the round knob above the selected layer
   document.addEventListener("pointerdown", (e) => { const rh = e.target.closest && e.target.closest(".rh"); if (!rh || !T) return; e.preventDefault(); e.stopImmediatePropagation();
     const el = rh.closest(".bx"), b = T.boxes.find((q) => q.id === el.dataset.b); if (!b || b.lock) return; const st = $q("#stage").getBoundingClientRect(), cx = st.left + (b.x + b.w / 2) * st.width, cy = st.top + (b.y + b.h / 2) * st.height;
-    const mv = (ev) => { let a = Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI + 90; a = ((a % 360) + 360) % 360; if (shiftOn(ev)) a = Math.round(a / 15) * 15; else { const n = Math.round(a / 45) * 45; if (Math.abs(a - n) < 4) a = n; } a = Math.round(a) % 360; b.rot = a || undefined; render(); el.style.transform = a ? `rotate(${a}deg)` : ""; const s = $q("#st"); if (s) s.textContent = "Rotation " + a + "°"; dirty = true; };
+    const mv = (ev) => { let a = Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI + 90; a = ((a % 360) + 360) % 360; if (snapOn && shiftOn(ev)) a = Math.round(a / 15) * 15; else if (snapOn) { const n = Math.round(a / 45) * 45; if (Math.abs(a - n) < 2) a = n; } a = Math.round(a) % 360; b.rot = a || undefined; render(); el.style.transform = a ? `rotate(${a}deg)` : ""; const s = $q("#st"); if (s) s.textContent = "Rotation " + a + "°"; dirty = true; };
     const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); paintProps(); const s = $q("#st"); if (s) s.textContent = "Unsaved changes"; };
     addEventListener("pointermove", mv); addEventListener("pointerup", up); }, true);
   document.addEventListener("pointerdown", (e) => {
@@ -122,10 +135,10 @@
     // a tap (Apple Pencil wobble included) only selects: nothing moves until the pointer travels a little
     const slop = e.pointerType === "mouse" ? 3 : 9; let moving = false;
     const tx = SNAP / st.width, ty = SNAP / st.height, others = T.boxes.filter((q) => !I.includes(q.id));
-    const XS = [0, .5, 1, ...others.flatMap((q) => [q.x, q.x + q.w / 2, q.x + q.w])], YS = [0, .5, 1, ...others.flatMap((q) => [q.y, q.y + q.h / 2, q.y + q.h])];
+    const GL = gridLines(), XS = [0, .5, 1, ...GL.xs, ...others.flatMap((q) => [q.x, q.x + q.w / 2, q.x + q.w])], YS = [0, .5, 1, ...GL.ys, ...others.flatMap((q) => [q.y, q.y + q.h / 2, q.y + q.h])];
     const near = (vals, cands, tol) => { let best = null; for (const [v] of vals) for (const c of cands) { const d = c - v; if (Math.abs(d) <= tol && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, c }; } return best; };
     const mv = (ev) => { if (!moving) { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < slop) return; moving = true; }
-      let dx = (ev.clientX - sx) / st.width, dy = (ev.clientY - sy) / st.height; const cl = (v, a, z) => Math.min(z, Math.max(a, v)), free = ev.altKey, lines = [], keep = shiftOn(ev) || b.type === "logo" || b.type === "image";
+      let dx = (ev.clientX - sx) / st.width, dy = (ev.clientY - sy) / st.height; const cl = (v, a, z) => Math.min(z, Math.max(a, v)), free = ev.altKey || !snapOn, lines = [], keep = shiftOn(ev) || b.type === "logo" || b.type === "image";
       if (resize) { let w = cl(o.w + dx, .02, 1 - o.x), h = cl(o.h + dy, .015, 1 - o.y); if (keep) { h = w / ratio; if (o.y + h > 1) { h = 1 - o.y; w = h * ratio; } }
         if (!free) { const sxr = near([[o.x + w]], XS, tx), syb = near([[o.y + h]], YS, ty); if (sxr) { w += sxr.d; lines.push(["x", sxr.c]); if (keep) h = w / ratio; } if (syb && !keep) { h += syb.d; lines.push(["y", syb.c]); } }
         b.w = w; b.h = h; }
@@ -242,6 +255,8 @@
     ["dl", "Delete (⌫)", I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), () => act.del(), 1], ["|"],
     ["gp", "Group the selected layers (⌘G)", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M7 11v4h6M17 13V9h-6"/>'), () => act.group()],
     ["ug", "Ungroup (⇧⌘G)", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>'), () => act.ungroup()],
+    ["gr", "Grid: off, columns, square", I('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'), () => { gridMode = gridMode === "off" ? "cols" : gridMode === "cols" ? "sq" : "off"; try { localStorage.setItem("cb-grid", gridMode); } catch (e) {} paintGrid(); const k = document.querySelector('.cbsb [data-k="gr"]'); if (k) k.setAttribute("aria-pressed", String(gridMode !== "off")); if (window.cbToast) cbToast(gridMode === "off" ? "Grid off" : gridMode === "cols" ? "Column grid" : "Square grid"); }],
+    ["sn", "Snapping on/off: guides and rotation steps", I('<path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/>'), () => { snapOn = !snapOn; try { localStorage.setItem("cb-snap", snapOn ? "on" : "off"); } catch (e) {} const k = document.querySelector('.cbsb [data-k="sn"]'); if (k) k.setAttribute("aria-pressed", String(snapOn)); if (window.cbToast) cbToast(snapOn ? "Snapping on" : "Snapping off"); }],
     ["sh", "Shift: keep proportions, straight lines, and tap layers to select several", '<b style="font:700 15px Inter,sans-serif">⇧</b>', () => { window.cbShift = !window.cbShift; }],
     ["zo", "Zoom out", I('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/>'), () => zoom(1 / 1.25)],
     ["zf", "Fit to screen (tap) — current zoom", '<b class="zv" style="font:600 12px Inter,sans-serif;min-width:34px;text-align:center">100%</b>', () => zoom(0)],
@@ -278,7 +293,7 @@ html:not(.tws) .cbsb{position:sticky;bottom:8px;left:auto;transform:none;margin:
       b.innerHTML = BTN.map((x) => x[0] === "|" ? "<i></i>" : `<button type="button" data-k="${x[0]}" title="${x[1]}" aria-label="${x[1]}">${x[2]}</button>`).join(""); sw.append(b);
       b.querySelectorAll("button").forEach((el) => { const x = BTN.find((y) => y[0] === el.dataset.k); el.onclick = () => x[3](); }); }
     const s = box(); b.querySelectorAll("button").forEach((el) => { const x = BTN.find((y) => y[0] === el.dataset.k); if (x[4]) el.disabled = !s || (!!s.lock && !["lk", "dp", "fw", "bk"].includes(x[0])); });
-    { const I2 = ids(); b.querySelector('[data-k="gp"]').disabled = I2.length < 2 || (MS.size < 2); b.querySelector('[data-k="ug"]').disabled = !(s && s.group); b.querySelector('[data-k="sh"]').setAttribute("aria-pressed", String(!!window.cbShift)); const lp = $q(".cblay"); b.querySelector('[data-k="ly"]').setAttribute("aria-pressed", String(!!lp && !lp.hidden)); }
+    { const I2 = ids(); b.querySelector('[data-k="gp"]').disabled = I2.length < 2 || (MS.size < 2); b.querySelector('[data-k="ug"]').disabled = !(s && s.group); b.querySelector('[data-k="sh"]').setAttribute("aria-pressed", String(!!window.cbShift)); b.querySelector('[data-k="sn"]').setAttribute("aria-pressed", String(snapOn)); b.querySelector('[data-k="gr"]').setAttribute("aria-pressed", String(gridMode !== "off")); const lp = $q(".cblay"); b.querySelector('[data-k="ly"]').setAttribute("aria-pressed", String(!!lp && !lp.hidden)); }
     if (T) { const I3 = new Set(ids()); document.querySelectorAll(".bx").forEach((el) => el.classList.toggle("msel", I3.size > 1 && I3.has(el.dataset.b))); }
     { const sig = T ? JSON.stringify([T.boxes.map((q) => [q.id, q.label, q.group, q.lock, q.fixed, q.type]), T.groups, sel, [...MS], [...fold]]) : ""; if (sig !== bar.sig || !$q(".cblay")) { bar.sig = sig; layersPanel(); } }
     b.querySelector('[data-k="undo"]').disabled = !H.length && snap() === last; b.querySelector('[data-k="redo"]').disabled = !R.length; const lk = b.querySelector('[data-k="lk"]'); lk.setAttribute("aria-pressed", String(!!(s && s.lock)));
