@@ -73,6 +73,9 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 
 /* gallery: cards wrap into a grid instead of one long scrolling row */
 html:not(.tws) #tl{flex-wrap:wrap;overflow:visible}html:not(.tws) #tl .tc{width:180px}
+/* carousel slides inside the workspace: a strip over the artboard */
+html.tws .wsslides{position:sticky;top:0;z-index:7;margin:0 auto 12px!important;background:#14100fe6;padding:6px 8px!important;border-radius:12px;width:max-content;max-width:100%;overflow-x:auto;flex-wrap:nowrap!important;color:#f4ece2;grid-column:1/-1}
+html.tws .wsslides .btn{background:#2b2523;color:#f4ece2;border-color:#f4ece244;box-shadow:none}html.tws .wsslides .btn[aria-current=true],html.tws .wsslides [aria-pressed=true]{background:#ba132f;border-color:#ba132f;color:#fff}
 /* library drawer */
 html.tws .ed .wslib{position:fixed;z-index:260;left:64px;top:56px;bottom:0;width:min(360px,calc(100vw - 64px));overflow-y:auto;border:0;border-right:3px solid var(--ink);align-content:start;transform:translateX(calc(-100% - 70px));transition:transform .2s ease;box-shadow:12px 0 40px rgba(0,0,0,.35);padding-bottom:calc(14px + env(safe-area-inset-bottom))}html.tws.tws-lib .ed .wslib{transform:none}.wslib{display:none}html.tws .wslib{display:grid}
 .snips{display:grid;gap:6px}.snip{display:flex;gap:4px}.snt{flex:1;text-align:left;background:#fff;border:2px solid var(--ink);padding:8px 10px;cursor:copy;font:500 13.5px Inter,sans-serif}.snt:hover{background:var(--blush)}.snx{border:0;background:none;cursor:pointer;color:var(--crimson);padding:0 8px}
@@ -180,7 +183,7 @@ async function uploadAssets(fs, cat) { const b0 = brands[cid] = brands[cid] || {
   try { for (const f of fs) { const type = f.type || (/\.svg$/i.test(f.name) ? "image/svg+xml" : "application/octet-stream"), up = await api("upload?client=" + encodeURIComponent(cid), { method: "POST", headers: { "content-type": type }, body: f }); b0.files = (b0.files || []).concat({ name: f.name, url: up.url, type, ...(cat ? { cat } : {}) }); }
     await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(b0) }); $("#st").textContent = "Added to the brand library"; } catch (x) { $("#st").textContent = x.message; } }
 function paintAssets() { const el = $("#agrid"); if (!el) return;
-  cbAssetPicker(el, { assets: assetList, onUpload: uploadAssets, onPick: async (a) => { const im = await loadImg(a.url); if (!im) { $("#st").textContent = "That file couldn’t be opened."; return; }
+  cbAssetPicker(el, { assets: assetList, onUpload: uploadAssets, onPick: async (a) => { const dv = T.boxes.find((q) => q.id === sel && q.type === "device"); if (dv) { await setDeviceImg(dv, a.url); return; } const im = await loadImg(a.url); if (!im) { $("#st").textContent = "That file couldn’t be opened."; return; }
     const r = (im.naturalWidth || 1) / (im.naturalHeight || 1), tr = (T.w || 1080) / (T.h || 1350), bw = Math.min(.8, r >= 1 ? .5 : .5 * r / tr), bh = Math.min(.8, bw * tr / r);
     const box = { id: uid(), type: "image", url: a.url, label: a.name || "Image", x: (1 - bw) / 2, y: (1 - bh) / 2, w: bw, h: bh, fit: "contain", pin: true }; Object.defineProperty(box, "img", { value: im, writable: true, enumerable: false, configurable: true });
     T.boxes.push(box); sel = box.id; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); paintProps(); } }); }
@@ -196,6 +199,7 @@ function render() { const cv = $("#cv"), sg = $("#stage"); fitStage(); if (cv) c
 function paintEd() {
   const ed = $("#ed");
   if (!T) { ed.innerHTML = `<div class="pane empty">No templates for ${esc((clients[cid] || {}).client || "this client")} yet. Tap <b>+ New template</b>.</div>`; return; }
+  { const sl = document.getElementById("slides"); if (sl && ed.contains(sl)) { sl.classList.remove("wsslides"); $("#tl").after(sl); } } // keep the carousel strip alive across repaints
   // the editor only opens as the full-screen workspace; the page itself is just the gallery
   if (!WS) { ed.innerHTML = ""; document.documentElement.classList.remove("tws", "tws-set", "tws-props", "tws-lib"); return; }
   const b = brand(), cs = (b.colors || []).map((c) => c.hex);
@@ -258,6 +262,7 @@ function wsApply() { const ed = $("#ed .ed"); document.documentElement.classList
   top.innerHTML = `<button type="button" class="wb" data-ws="back" title="Back to all templates">${WSI.back}<span>Templates</span></button><input class="nm" value="${esc(T.name)}" aria-label="Template name" maxlength="40"><button type="button" class="wb" data-ws="set" aria-pressed="false" title="Template settings, layers and brand library">${WSI.set}<span>Settings</span></button><span class="sp"></span>`;
   ed.prepend(top);
   const vb = ed.querySelector(".stagewrap .vbar"); if (vb) top.append(vb.cloneNode(true));
+  { const sl = document.getElementById("slides"); if (sl && sl.children.length) { sl.classList.add("wsslides"); ed.querySelector(".stagewrap").prepend(sl); } }
   const st = $("#st"); if (st) top.append(st);
   const pb = document.createElement("button"); pb.type = "button"; pb.className = "wb"; pb.dataset.ws = "props"; pb.setAttribute("aria-pressed", "false"); pb.title = "Properties of the selected item"; pb.innerHTML = WSI.props + "<span>Properties</span>"; top.append(pb);
   const act = ed.parentElement.querySelector(".actbar"); if (act) act.querySelectorAll("a.btn,button.btn").forEach((b) => { b.classList.remove("btn", "sm"); b.classList.add("wb"); b.style.flex = "none"; top.append(b); });
@@ -291,6 +296,13 @@ function wsApply() { const ed = $("#ed .ed"); document.documentElement.classList
     dr.querySelector("[data-sn]").onclick = async () => { const i = dr.querySelector(".snipin"), t = i.value.trim(); if (!t) return; const b0 = brands[cid] = brands[cid] || { colors: [], fonts: [] }; b0.snippets = [...new Set([...(b0.snippets || []), t])]; i.value = ""; paintSn();
       try { await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(b0) }); $("#st").textContent = "Saved to the brand library"; } catch (e) { $("#st").textContent = e.message; } };
     paintSn(); }
+  { const db = document.createElement("button"); db.type = "button"; db.className = "btn"; db.title = "Device frame: phone, tablet, laptop or browser, with a screen you can fill"; db.setAttribute("aria-label", "Add a device frame"); db.setAttribute("aria-haspopup", "menu");
+    db.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="13" height="10" rx="1.5"/><path d="M1.5 17h16"/><rect x="17" y="8" width="5.5" height="11" rx="1.2"/></svg>'; rail.append(db);
+    db.onclick = (e) => { e.stopPropagation(); document.querySelectorAll(".devmenu").forEach((m) => m.remove()); const m = document.createElement("div"); m.className = "devmenu"; m.setAttribute("role", "menu"); const r = db.getBoundingClientRect();
+      m.style.cssText = `position:fixed;left:${r.right + 8}px;top:${r.top}px;z-index:300;background:#14100f;border-radius:12px;padding:6px;display:grid;gap:2px;box-shadow:0 10px 30px rgba(0,0,0,.4)`;
+      m.innerHTML = Object.entries(DEVK).map(([k, [n]]) => `<button type="button" role="menuitem" data-dk="${k}" style="all:unset;cursor:pointer;color:#f4ece2;font:600 14px Inter,sans-serif;padding:10px 16px;border-radius:8px">${n}</button>`).join(""); document.body.append(m);
+      m.querySelectorAll("[data-dk]").forEach((x) => { x.onmouseenter = () => x.style.background = "#2b2523"; x.onmouseleave = () => x.style.background = ""; x.onclick = () => { m.remove(); addDevice(x.dataset.dk); }; });
+      setTimeout(() => addEventListener("pointerdown", function off(ev) { if (!m.contains(ev.target)) { m.remove(); removeEventListener("pointerdown", off); } }), 0); }; }
   rail.append(document.createElement("hr"));
   ed.querySelectorAll(".side .shp .btn").forEach((b) => rail.append(b));
   ed.insertBefore(rail, ed.querySelector(".stagewrap"));
@@ -425,6 +437,29 @@ function shapeDraw(k, btn) {
       T.boxes.push(box); sel = box.id; dirty = true; $("#st").textContent = "Unsaved changes"; shapeDraw(null, btn); render(); paintBoxes(); paintProps(); };
   };
 }
+/* Device frames: phone, tablet, laptop, browser. The screen holds an image you can swap any time. */
+const DEVK = { phone: ["Phone", .3, 2.05], tablet: ["Tablet", .5, 1.36], laptop: ["Laptop", .78, .64], browser: ["Browser", .74, .66] };
+function addDevice(k) { const [n, w, r] = DEVK[k], W = T.w || 1080, H = T.h || 1350, h = Math.min(.9, w * r * W / H), c = T.boxes.filter((q) => q.type === "device").length + 1;
+  const box = { id: uid(), type: "device", kind: k, label: n + (c > 1 ? " " + c : ""), x: (1 - w) / 2, y: (1 - h) / 2, w, h, frame: "#14100f", pin: true };
+  T.boxes.push(box); sel = box.id; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); paintProps(); }
+function paintDevice(P, b) { const cs = (brand().colors || []).map((c) => c.hex), ch = () => { dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); };
+  P.innerHTML = `<h2>Device frame</h2><label>Name <input type="text" data-dv="label" value="${esc(b.label || "")}" maxlength="40"></label>
+    <div class="kv"><span>Device</span><select data-dv="kind">${Object.entries(DEVK).map(([k, [n]]) => `<option value="${k}"${b.kind === k ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+    <b class="st">Screen</b><div class="row"><button type="button" class="btn sm" data-dimg>${b.url ? "Replace image" : "Add image"}</button>${b.url ? '<button type="button" class="btn sm del" data-dx>Remove</button>' : ""}<input type="file" accept="image/*" hidden data-df></div>
+    <p class="note">Or tap an image in the Library while this frame is selected.</p>
+    <div class="kv"><span>Fit</span><select data-dv="fit"><option value="cover"${b.fit !== "contain" ? " selected" : ""}>Fill the screen</option><option value="contain"${b.fit === "contain" ? " selected" : ""}>Show all</option></select></div>
+    <label class="chk"><input type="checkbox" data-dck="slot"${b.slot ? " checked" : ""}> Client can put their own picture on the screen</label>
+    <b class="st">Frame colour</b><div class="sw">${cs.concat(["#14100f", "#e8e4df", "#ffffff"]).map((h) => `<button style="background:${esc(h)}" data-dfc="${esc(h)}" aria-label="Frame ${esc(h)}"></button>`).join("")}<input type="color" data-dv="frame" value="${esc(/^#[0-9a-f]{6}$/i.test(b.frame || "") ? b.frame : "#14100f")}" aria-label="Custom frame colour" style="width:40px;height:30px;padding:0;border:2px solid var(--ink)"></div>
+    <label class="chk"><input type="checkbox" data-dck="shadow"${b.shadow === false ? "" : " checked"}> Soft shadow</label>`;
+  P.querySelectorAll("[data-dv]").forEach((i) => i.oninput = i.onchange = () => { b[i.dataset.dv] = i.value; if (i.dataset.dv === "kind") { const [, w, r] = DEVK[i.value], W = T.w || 1080, H = T.h || 1350; b.h = Math.min(.95, b.w * r * W / H); } ch(); });
+  P.querySelectorAll("[data-dck]").forEach((i) => i.onchange = () => { const k = i.dataset.dck; if (k === "shadow") b.shadow = i.checked ? undefined : false; else b.slot = i.checked || undefined; ch(); });
+  P.querySelectorAll("[data-dfc]").forEach((x) => x.onclick = () => { b.frame = x.dataset.dfc; ch(); });
+  const f = P.querySelector("[data-df]"); P.querySelector("[data-dimg]").onclick = () => f.click();
+  f.onchange = async () => { const file = f.files[0]; f.value = ""; if (!file) return; $("#st").textContent = "Uploading…";
+    try { const up = await api("upload?client=" + encodeURIComponent(cid) + "&nodrive=1", { method: "POST", headers: { "content-type": file.type || "image/png" }, body: file }); await setDeviceImg(b, up.url); } catch (x) { $("#st").textContent = x.message; } };
+  const dx = P.querySelector("[data-dx]"); if (dx) dx.onclick = () => { delete b.url; b.img = null; ch(); paintProps(); };
+}
+async function setDeviceImg(b, url) { const im = await loadImg(url); b.url = url; Object.defineProperty(b, "img", { value: im, writable: true, enumerable: false, configurable: true }); dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); paintProps(); }
 function penMode(on) {
   const st = $("#stage"); $("#pen") && $("#pen").remove(); $(".penbar") && $(".penbar").remove(); $("#penBtn") && $("#penBtn").setAttribute("aria-pressed", String(!!on)); if (!on) return;
   editPoints(null);
@@ -472,6 +507,7 @@ function editPoints(b) {
 function paintProps() {
   const P = $("#props"), b = T.boxes.find((q) => q.id === sel);
   if (!b) { P.innerHTML = `<h2>Layer</h2><p class="note">Tap a box on the design, or add one. Drag to move it, and drag its corner to resize.</p>`; return; }
+  if (b.type === "device") return paintDevice(P, b);
   const cs = (brand().colors || []).map((c) => c.hex), fonts = (brand().fonts || []).filter((f) => f.name);
   const fontOpt = b.font === "head" || b.font === "body" ? b.font : "custom";
   const seg = (k, opts, cur) => `<div class="seg" role="group" aria-label="${k}">${opts.map(([v, ic, n]) => `<button type="button" data-seg="${k}" data-v="${v}" aria-pressed="${String(cur) === String(v)}" title="${n}" aria-label="${n}">${ic}</button>`).join("")}</div>`;

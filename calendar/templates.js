@@ -95,6 +95,7 @@
       if (b.rot) { c.save(); c.translate(x + w / 2, y + h / 2); c.rotate(b.rot * Math.PI / 180); c.translate(-(x + w / 2), -(y + h / 2)); }
       try {
       if (b.type === 'shape') { if (!b._gone) cbDrawShape(c, b, x, y, w, h); continue; }
+      if (b.type === 'device') { cbDrawDevice(c, b, (b.slot && photos[b.id]) || b.img || null, x, y, w, h, t.preview, cover); continue; }
       if (b.type === 'image') { const im = b.img; if (im && im.naturalWidth) { c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; if (b.fit === 'cover') cover(c, im, x, y, w, h); else { const s = Math.min(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s; c.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); } c.restore(); } continue; }
       if (b.type === 'logo') { logo(c, logoImg, b.align === 'left' ? x : b.align === 'right' ? x + w : x + w / 2, y + h / 2, w, h, b.align || 'center'); continue; }
       if (b.type !== 'text') continue;
@@ -159,7 +160,7 @@
   // load each template's background and on-brand placeholder photos (kept off the saved data)
   window.cbPrepTemplate = async (t, load) => {
     if (t.bg && !t.bgImg) t.bgImg = await load(t.bg);
-    for (const b of t.boxes || []) if (b.type === 'image' && b.url && !b.img) Object.defineProperty(b, 'img', { value: await load(b.url), writable: true, enumerable: false, configurable: true });
+    for (const b of t.boxes || []) if ((b.type === 'image' || b.type === 'device') && b.url && !b.img) Object.defineProperty(b, 'img', { value: await load(b.url), writable: true, enumerable: false, configurable: true });
     for (const b of t.boxes || []) if (b.type === 'photo' && b.samplePhoto && !b.sampleImg) Object.defineProperty(b, 'sampleImg', { value: await load(b.samplePhoto), writable: true, enumerable: false, configurable: true });
     return t;
   };
@@ -259,3 +260,29 @@
     return canvas;
   };
 })();
+
+/* Device frames (phone, tablet, laptop, browser) with a screen that holds an image.
+   The screen is the editable part: the designer drops an image in, and when b.slot is on the client can replace it. */
+window.cbDrawDevice = function (c, b, im, x, y, w, h, preview, cover) {
+  const rr = (X, Y, W, H, R) => { c.beginPath(); c.roundRect(X, Y, W, H, Math.max(0, Math.min(R, W / 2, H / 2))); };
+  const k = b.kind || 'phone', fc = b.frame || '#14100f', sc = b.screenBg || '#ffffff';
+  c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1;
+  if (b.shadow !== false) { c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = w * .06; c.shadowOffsetY = w * .03; }
+  let S; // screen rectangle [x, y, w, h, radius]
+  if (k === 'laptop') { const lw = w * .84, lx = x + (w - lw) / 2, lh = h * .9; rr(lx, y, lw, lh, w * .025); c.fillStyle = fc; c.fill(); c.shadowColor = 'transparent';
+    c.beginPath(); c.moveTo(x + w * .02, y + lh); c.lineTo(x + w * .98, y + lh); c.lineTo(x + w, y + h * .97); c.quadraticCurveTo(x + w, y + h, x + w * .985, y + h); c.lineTo(x + w * .015, y + h); c.quadraticCurveTo(x, y + h, x, y + h * .97); c.closePath(); c.fillStyle = b.base || '#c9c4bf'; c.fill();
+    c.fillStyle = 'rgba(0,0,0,.18)'; rr(x + w * .43, y + lh, w * .14, h * .025, h * .012); c.fill();
+    const bz = lw * .03; S = [lx + bz, y + bz, lw - bz * 2, lh - bz * 2.2, w * .006]; }
+  else if (k === 'browser') { rr(x, y, w, h, w * .02); c.fillStyle = fc; c.fill(); c.shadowColor = 'transparent'; const bar = Math.min(h * .1, w * .06);
+    ['#ff5f57', '#febc2e', '#28c840'].forEach((d, i) => { c.beginPath(); c.arc(x + bar * (.7 + i * .55), y + bar / 2, bar * .17, 0, 7); c.fillStyle = d; c.fill(); });
+    c.fillStyle = 'rgba(255,255,255,.14)'; rr(x + bar * 2.6, y + bar * .25, w - bar * 3.2, bar * .5, bar * .25); c.fill(); S = [x + w * .006, y + bar, w - w * .012, h - bar - w * .006, w * .012]; }
+  else { const tab = k === 'tablet', R = w * (tab ? .07 : .15), bz = w * (tab ? .045 : .035); rr(x, y, w, h, R); c.fillStyle = fc; c.fill(); c.shadowColor = 'transparent';
+    S = [x + bz, y + bz, w - bz * 2, h - bz * 2, R - bz];
+    if (!tab) { c.save(); rr(S[0], S[1], S[2], S[3], S[4]); c.clip(); } }
+  c.save(); rr(S[0], S[1], S[2], S[3], S[4]); c.clip(); c.fillStyle = sc; c.fillRect(S[0], S[1], S[2], S[3]);
+  if (im && (im.naturalWidth || im.width)) { if (b.fit === 'contain') { const sc2 = Math.min(S[2] / (im.naturalWidth || im.width), S[3] / (im.naturalHeight || im.height)), dw = (im.naturalWidth || im.width) * sc2, dh = (im.naturalHeight || im.height) * sc2; c.drawImage(im, S[0] + (S[2] - dw) / 2, S[1] + (S[3] - dh) / 2, dw, dh); } else cover(c, im, S[0], S[1], S[2], S[3]); }
+  else if (preview) { c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(S[0], S[1], S[2], S[3]); c.fillStyle = 'rgba(0,0,0,.45)'; c.font = `600 ${Math.max(14, S[2] * .07)}px Helvetica`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.slot ? (b.label || 'Screen') : 'Add a screen image', S[0] + S[2] / 2, S[1] + S[3] / 2); }
+  c.restore();
+  if (k === 'phone') { c.restore(); c.fillStyle = fc; rr(x + w * .36, S[1] + w * .025, w * .28, w * .075, w * .04); c.fill(); }
+  c.restore();
+};
