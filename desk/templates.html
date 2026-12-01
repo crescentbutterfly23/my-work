@@ -50,7 +50,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 .shp{flex-wrap:wrap;gap:6px}.btn.ic{width:38px;height:34px;padding:0;display:inline-grid;place-items:center}.btn.ic svg,.lyi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}.btn.ic[aria-pressed=true]{background:var(--ink);color:var(--paper,#fff)}
 .lyi{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
 #pen{position:absolute;inset:0;z-index:6;cursor:crosshair;touch-action:none}#pen svg,#pts svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#pts{position:absolute;inset:0;z-index:5;pointer-events:none}#pts .a,#pts .hd{pointer-events:all;cursor:grab}
-.penbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:7;display:flex;gap:6px;align-items:center;background:var(--paper,#fff);border:2px solid var(--ink);padding:5px 8px;font:600 13px Inter,system-ui,sans-serif}
+#brush{position:absolute;inset:0;z-index:6;cursor:crosshair;touch-action:none}#brush svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.penbar select,.penbar input{font:inherit}.penbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:7;display:flex;gap:6px;align-items:center;background:var(--paper,#fff);border:2px solid var(--ink);padding:5px 8px;font:600 13px Inter,system-ui,sans-serif}
 .actbar{position:sticky;bottom:0;z-index:20;background:var(--paper,#f3ebe3);border-top:2px solid var(--ink);padding:12px 0 max(12px,env(safe-area-inset-bottom));margin-bottom:-12px}
 .assets{display:grid;gap:8px;margin:6px 0}.agrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:190px;overflow:auto}.agrid button{aspect-ratio:1;border:2px solid var(--ink);background:#fff center/contain no-repeat;cursor:copy;padding:0}.agrid button:hover{outline:3px solid var(--crimson)}.agrid .note{grid-column:1/-1}
 .bx .h{position:absolute;right:-8px;bottom:-8px;width:16px;height:16px;background:#fff;border:2px solid var(--crimson);cursor:nwse-resize}
@@ -179,7 +179,7 @@ function paintEd() {
     <h2 style="margin-top:6px">Layers</h2>
     <div class="row"><button class="btn sm" data-add="text">+ Text</button><button class="btn sm" data-add="photo">+ Photo</button><button class="btn sm" data-add="logo">+ Logo</button></div>
     <div class="assets"><div class="row" style="justify-content:space-between;align-items:center"><b class="st">Brand library</b><a class="btn sm" href="assets.html?c=${encodeURIComponent(cid)}" target="_blank">Open library</a></div><div class="agrid" id="agrid"></div></div>
-    <div class="row shp" role="group" aria-label="Shapes"><button class="btn sm ic" data-shape="rect" title="Rectangle" aria-label="Rectangle"><svg viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="10"/></svg></button><button class="btn sm ic" data-shape="ellipse" title="Ellipse" aria-label="Ellipse"><svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="7" ry="5.5"/></svg></button><button class="btn sm ic" data-shape="polygon" title="Polygon" aria-label="Polygon"><svg viewBox="0 0 20 20"><path d="M10 3l6.7 4.9-2.6 7.9H5.9L3.3 7.9z"/></svg></button><button class="btn sm ic" data-shape="star" title="Star" aria-label="Star"><svg viewBox="0 0 20 20"><path d="M10 2.5l2.2 4.8 5.3.6-3.9 3.6 1.1 5.2L10 14l-4.7 2.7 1.1-5.2-3.9-3.6 5.3-.6z"/></svg></button><button class="btn sm ic" data-shape="line" title="Line" aria-label="Line"><svg viewBox="0 0 20 20"><path d="M3 16L17 4"/></svg></button><button class="btn sm ic" id="penBtn" title="Pen: tap to add points, drag for curves" aria-label="Pen tool" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M4 16l2.5-6.5L13 3l4 4-6.5 6.5z"/><path d="M4 16l4.5-4.5"/><circle cx="9.6" cy="10.4" r="1.1"/></svg></button></div>
+    <div class="row shp" role="group" aria-label="Shapes"><button class="btn sm ic" data-shape="rect" title="Rectangle" aria-label="Rectangle"><svg viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="10"/></svg></button><button class="btn sm ic" data-shape="ellipse" title="Ellipse" aria-label="Ellipse"><svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="7" ry="5.5"/></svg></button><button class="btn sm ic" data-shape="polygon" title="Polygon" aria-label="Polygon"><svg viewBox="0 0 20 20"><path d="M10 3l6.7 4.9-2.6 7.9H5.9L3.3 7.9z"/></svg></button><button class="btn sm ic" data-shape="star" title="Star" aria-label="Star"><svg viewBox="0 0 20 20"><path d="M10 2.5l2.2 4.8 5.3.6-3.9 3.6 1.1 5.2L10 14l-4.7 2.7 1.1-5.2-3.9-3.6 5.3-.6z"/></svg></button><button class="btn sm ic" data-shape="line" title="Line" aria-label="Line"><svg viewBox="0 0 20 20"><path d="M3 16L17 4"/></svg></button><button class="btn sm ic" id="brushBtn" title="Brush: draw freehand. Apple Pencil pressure changes the width" aria-label="Brush tool" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M16.5 3.5c-2 1-6 5-7.5 7l1.5 1.5c2-1.5 6-5.5 7-7.5z"/><path d="M8.5 11.5c-2 0-3 1.5-3 3s-1 2-2.5 2c2 1.5 6.5 1 6.5-3.5z"/></svg></button><button class="btn sm ic" id="penBtn" title="Pen: tap to add points, drag for curves" aria-label="Pen tool" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M4 16l2.5-6.5L13 3l4 4-6.5 6.5z"/><path d="M4 16l4.5-4.5"/><circle cx="9.6" cy="10.4" r="1.1"/></svg></button></div>
     <div class="layers" id="layers"></div>
    </div>
    <div class="stagewrap"><div class="vbar" role="group" aria-label="View"><button type="button" data-view="edit">Edit</button><button type="button" data-view="preview">Preview</button><button type="button" data-view="empty">Preview with empty fields</button></div><div class="stage" id="stage"><canvas id="cv"></canvas><div id="bxs"></div></div></div>
@@ -210,7 +210,7 @@ function paintEd() {
   ed.querySelectorAll("[data-shape]").forEach((x) => x.onclick = () => { const k = x.dataset.shape, n = T.boxes.filter((q) => q.type === "shape").length + 1;
     const box = { id: uid(), type: "shape", shape: k, label: SHN[k] + (n > 1 ? " " + n : ""), x: .3, y: k === "line" ? .48 : .35, w: .4, h: k === "line" ? .04 : k === "rect" ? .2 : .3, fill: k === "line" ? "none" : bc[2] || bc[0] || "#ba132f", stroke: k === "line" ? bc[1] || "#14100f" : "none", sw: k === "line" ? 8 : 0, r: 0, sides: k === "star" ? 5 : 6, inner: .45, pin: true };
     T.boxes.push(box); sel = box.id; mark(); render(); paintProps(); });
-  $("#penBtn").onclick = () => penMode(!$("#pen"));
+  $("#penBtn").onclick = () => penMode(!$("#pen")); $("#brushBtn").onclick = () => brushMode(!$("#brush"));
   paintAssets();
   $("#t-save").onclick = save; $("#t-del").onclick = del;
   if (false) $("#dupTo").onchange = async (e) => { const to = e.target.value; if (!to) return; const c = { ...clone(T), id: "t" + Date.now().toString(36), clientId: to, bgImg: undefined };
@@ -238,6 +238,54 @@ document.addEventListener("pointerdown", (e) => {
 });
 /* Pen tool: tap to add points, drag while adding to pull out a curve, tap the first point to close,
    Finish (or Enter) to keep an open line. The path becomes a shape layer. */
+/* Brush: freehand drawing. With Apple Pencil the stroke gets wider the harder you press;
+   finger and mouse strokes get a steady width (Marker) or a speed-based taper (Pen).
+   Each stroke becomes a filled Pen shape, so it moves, recolours and saves like any other shape. */
+const BRUSHES = { pen: { n: "Pen", min: .25, max: 1.6, taper: 1 }, marker: { n: "Marker", min: 1, max: 1, taper: 0 }, pencil: { n: "Pencil", min: .3, max: .9, taper: 1, op: .85 }, highlighter: { n: "Highlighter", min: 1, max: 1, taper: 0, op: .4, w: 2.5 } };
+let brushPick = "pen", brushSize = 12, brushColor = "";
+function brushMode(on) {
+  const st = $("#stage"); $("#brush") && $("#brush").remove(); $(".penbar.br") && $(".penbar.br").remove(); $("#brushBtn") && $("#brushBtn").setAttribute("aria-pressed", String(!!on)); if (!on) return;
+  if ($("#pen")) penMode(false); editPoints(null);
+  const bc = (brand().colors || []).map((c) => c.hex); if (!brushColor) brushColor = bc[1] || bc[0] || "#14100f";
+  const ov = document.createElement("div"); ov.id = "brush"; ov.innerHTML = '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>'; st.append(ov);
+  const bar = document.createElement("div"); bar.className = "penbar br";
+  bar.innerHTML = `<select aria-label="Brush">${Object.entries(BRUSHES).map(([k, b]) => `<option value="${k}"${k === brushPick ? " selected" : ""}>${b.n}</option>`).join("")}</select><input type="range" min="2" max="60" value="${brushSize}" aria-label="Brush size" style="width:90px"><input type="color" value="${brushColor}" aria-label="Brush colour" style="width:34px;height:28px;padding:0;border:0"><span>${bc.slice(0, 5).map((c) => `<button type="button" data-bc="${c}" aria-label="${c}" style="width:20px;height:20px;border-radius:50%;border:1px solid #0003;background:${c};padding:0;margin:0 1px"></button>`).join("")}</span><button class="btn sm" type="button" data-bd>Done</button>`;
+  st.append(bar);
+  bar.querySelector("select").onchange = (e) => brushPick = e.target.value;
+  bar.querySelector("input[type=range]").oninput = (e) => brushSize = +e.target.value;
+  const col = bar.querySelector("input[type=color]"); col.oninput = (e) => brushColor = e.target.value;
+  bar.querySelectorAll("[data-bc]").forEach((b) => b.onclick = () => { brushColor = b.dataset.bc; col.value = brushColor; });
+  bar.querySelector("[data-bd]").onclick = () => brushMode(false);
+  const svg = ov.querySelector("svg"), R2 = () => st.getBoundingClientRect();
+  let pts = null, pid = null, last = 0;
+  const outline = (P, r) => { // P: [{x,y,w}] in stage pixels → polygon around the stroke
+    if (P.length === 1) { const q = P[0], k = 10; return Array.from({ length: k }, (_, i) => [q.x + Math.cos(i / k * 6.283) * q.w / 2, q.y + Math.sin(i / k * 6.283) * q.w / 2]); }
+    const L = [], Rt = [];
+    for (let i = 0; i < P.length; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, h = P[i].w / 2;
+      L.push([P[i].x + nx * h, P[i].y + ny * h]); Rt.push([P[i].x - nx * h, P[i].y - ny * h]); }
+    const e = P[P.length - 1], s0 = P[0], cap = (q, a0) => Array.from({ length: 6 }, (_, i) => { const t = a0 + (i + 1) / 7 * Math.PI; return [q.x + Math.cos(t) * q.w / 2, q.y + Math.sin(t) * q.w / 2]; });
+    const ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+    return [...L, ...cap(e, ang(P[P.length - 2], e) + Math.PI / 2), ...Rt.reverse(), ...cap(s0, ang(P[1], s0) + Math.PI / 2)];
+  };
+  const smooth = (P) => P.map((q, i) => { if (!i || i === P.length - 1) return q; const a = P[i - 1], b = P[i + 1]; return { x: (a.x + 2 * q.x + b.x) / 4, y: (a.y + 2 * q.y + b.y) / 4, w: (a.w + 2 * q.w + b.w) / 4 }; });
+  const width = (e, sp) => { const B = BRUSHES[brushPick], base = brushSize * (B.w || 1);
+    if (e.pointerType === "pen" && e.pressure > 0) return base * (B.min + (B.max - B.min) * Math.min(1, e.pressure * 1.25));
+    if (!B.taper) return base; return base * Math.max(B.min, Math.min(B.max, 1.3 - sp / 2.2)); }; // faster = thinner, like ink
+  const paint = () => { const r = R2(), poly = outline(smooth(pts), r); svg.innerHTML = `<path d="M${poly.map((q) => `${q[0] / r.width * 1000} ${q[1] / r.height * 1000}`).join("L")}Z" fill="${brushColor}" fill-opacity="${BRUSHES[brushPick].op || 1}"/>`; };
+  const add = (e) => { const r = R2(), x = e.clientX - r.left, y = e.clientY - r.top, t = e.timeStamp, p0 = pts[pts.length - 1];
+    if (p0 && Math.hypot(x - p0.x, y - p0.y) < 1.5) return; const sp = p0 ? Math.hypot(x - p0.x, y - p0.y) / Math.max(1, t - last) : 0; last = t;
+    const w = width(e, sp), w0 = p0 ? p0.w : w; pts.push({ x, y, w: p0 ? w0 + (w - w0) * .35 : w }); };
+  ov.onpointerdown = (e) => { if (pts) return; e.preventDefault(); pid = e.pointerId; ov.setPointerCapture(pid); pts = []; last = e.timeStamp; add(e); paint(); };
+  ov.onpointermove = (e) => { if (!pts || e.pointerId !== pid) return; (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).forEach(add); paint(); };
+  const end = (e) => { if (!pts || e.pointerId !== pid) return; const P = smooth(pts); pts = null; svg.innerHTML = "";
+    const r = R2(), poly = outline(P, r).map((q) => [Math.max(0, Math.min(1, q[0] / r.width)), Math.max(0, Math.min(1, q[1] / r.height))]);
+    const xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), bw = Math.max(.002, Math.max(...xs) - x0), bh = Math.max(.002, Math.max(...ys) - y0);
+    const n = T.boxes.filter((q) => q.label && q.label.startsWith("Brush stroke")).length + 1, B = BRUSHES[brushPick];
+    const box = { id: uid(), type: "shape", shape: "path", label: "Brush stroke" + (n > 1 ? " " + n : ""), x: x0, y: y0, w: bw, h: bh, pts: poly.map((q) => ({ x: (q[0] - x0) / bw, y: (q[1] - y0) / bh })), closed: true, fill: brushColor, stroke: "none", sw: 0, pin: true };
+    if (B.op) box.opacity = B.op;
+    T.boxes.push(box); dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); };
+  ov.onpointerup = end; ov.onpointercancel = end;
+}
 function penMode(on) {
   const st = $("#stage"); $("#pen") && $("#pen").remove(); $(".penbar") && $(".penbar").remove(); $("#penBtn") && $("#penBtn").setAttribute("aria-pressed", String(!!on)); if (!on) return;
   editPoints(null);
