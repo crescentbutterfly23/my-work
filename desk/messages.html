@@ -99,6 +99,7 @@ html,body{height:100%;overflow:hidden}body{overscroll-behavior:none}
  #body .mt-box{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
  .it{padding:12px 14px}.it .lg{width:48px;height:48px;border-radius:50%;border-width:1px;overflow:hidden}
 }
+details.fa{flex:1 1 100%}details.fa summary{cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:3px}details.fa[open] summary{margin-bottom:8px}.fadl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0 0 8px;font-size:14px}.fadl dt{color:var(--ink-2,#555);font-weight:600}.fadl dd{margin:0;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -134,12 +135,20 @@ function msgsOf(cid, tp) { return of("msgs").filter((m) => m.clientId === cid &&
 function unreadMsgs(cid, tp) { const r = rd(cid + "-designer" + (tp ? "-" + tp : "")); return msgsOf(cid, tp).filter((m) => m.from === "client" && m.at > r).length; }
 function forms(cid) { // things the client filled in or did themselves
   const out = [], q = "?client=" + encodeURIComponent(cid);
-  const k = D["contracts/" + cid]; if (k && k.signed) out.push({ at: k.signed.at, t: "Signed the service agreement", s: "by " + k.signed.name, href: "../calendar/documents.html" + q + "#ag" });
-  const co = D["company/" + cid]; if (co && co.by === "client") out.push({ at: co.updated, t: "Business details", s: [co.phone, co.email].filter(Boolean).join(" · "), href: "../calendar/documents.html" + q + "#co" });
-  for (const p of of("products")) if (p.clientId === cid && p.clientEdit) out.push({ at: p.clientEdit.at, t: (p.clientEdit.added ? "Added " : "Updated ") + (p.kind === "service" ? "service" : "product") + ": " + (p.name || "untitled"), s: [p.price, p.category].filter(Boolean).join(" · "), href: "../calendar/products.html" + q });
-  for (const e of of("events")) if (e.clientId === cid && e.clientEdit) out.push({ at: e.clientEdit.at, t: (e.clientEdit.added ? "Added event: " : "Updated event: ") + (e.title || "untitled"), s: [e.date, e.place].filter(Boolean).join(" · "), href: "../calendar/events.html" + q });
+  const k = D["contracts/" + cid]; if (k && k.signed) out.push({ at: k.signed.at, t: "Signed the service agreement", s: "by " + k.signed.name, href: "agreement.html" + q, d: { "Signed by": k.signed.name, "Signed on": new Date(k.signed.at).toLocaleString() } });
+  const co = D["company/" + cid]; if (co && co.by === "client") out.push({ at: co.updated, t: "Business details", s: [co.phone, co.email].filter(Boolean).join(" · "), href: "", d: co });
+  for (const p of of("products")) if (p.clientId === cid && p.clientEdit) out.push({ at: p.clientEdit.at, t: (p.clientEdit.added ? "Added " : "Updated ") + (p.kind === "service" ? "service" : "product") + ": " + (p.name || "untitled"), s: [p.price, p.category].filter(Boolean).join(" · "), href: "../calendar/products.html" + q, d: p });
+  for (const e of of("events")) if (e.clientId === cid && e.clientEdit) out.push({ at: e.clientEdit.at, t: (e.clientEdit.added ? "Added event: " : "Updated event: ") + (e.title || "untitled"), s: [e.date, e.place].filter(Boolean).join(" · "), href: "../calendar/events.html" + q, d: e });
   return out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
 }
+
+/* a client's form answer, shown right here instead of opening their dashboard */
+const ANS_SKIP = /^(id|clientId|by|at|updated|clientEdit|kind|img|images|photo|photos|order|sort|_.*)$/;
+const ansLabel = (k) => k.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ").replace(/^./, (c) => c.toUpperCase());
+function ansOf(d) { if (!d || typeof d !== "object") return ""; const rows = Object.entries(d).filter(([k, v]) => !ANS_SKIP.test(k) && v !== "" && v != null && !(Array.isArray(v) && !v.length)).map(([k, v]) => {
+    const val = Array.isArray(v) ? v.map((x) => typeof x === "object" ? Object.values(x).filter(Boolean).join(" · ") : x).join(", ") : typeof v === "object" ? Object.entries(v).filter(([, y]) => y && typeof y !== "object").map(([a, y]) => ansLabel(a) + ": " + y).join(" · ") : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v);
+    return val ? `<dt>${esc(ansLabel(k))}</dt><dd>${/^https?:\/\//.test(val) ? `<a href="${esc(val)}" target="_blank" rel="noopener">${esc(val)}</a>` : esc(val)}</dd>` : ""; }).join("");
+  return rows ? `<dl class="fadl">${rows}</dl>` : '<p class="note">No details.</p>'; }
 const unreadForms = (cid) => { const r = rd(cid + "-designer-forms"); return forms(cid).filter((f) => f.at > r).length; };
 const chatsOf = (cid) => of("chats").filter((c) => c.clientId === cid);
 const unreadChats = (cid) => chatsOf(cid).filter((c) => c.unread).length;
@@ -209,7 +218,7 @@ function go(k) {
   if (k.k === "forms") {
     $("#who").innerHTML = `${esc(c.client)}<small>Form answers</small>`;
     const f = forms(k.cid), r = rd(k.cid + "-designer-forms");
-    body.innerHTML = f.length ? f.map((x) => `<div class="ev"><a href="${esc(x.href)}" target="_blank" rel="noopener">${esc(x.t)}</a>${x.at > r ? '<span class="dot" aria-label="New"></span>' : `<span style="font-size:12.5px;color:var(--ink-2)">${esc(when(x.at))}</span>`}${x.s ? `<small>${esc(x.s)}</small>` : ""}</div>`).join("")
+    body.innerHTML = f.length ? f.map((x) => `<div class="ev"><details class="fa"><summary>${esc(x.t)}</summary>${ansOf(x.d)}${x.href && /agreement/.test(x.href) ? `<a href="${esc(x.href)}">Open the agreement</a>` : ""}</details>${x.at > r ? '<span class="dot" aria-label="New"></span>' : `<span style="font-size:12.5px;color:var(--ink-2)">${esc(when(x.at))}</span>`}${x.s ? `<small>${esc(x.s)}</small>` : ""}</div>`).join("")
       : `<p class="empty">When ${esc(c.client)} fills in a form you send (products, events, business details, the agreement), it shows up here.</p>`;
     const now = new Date().toISOString(); put("mread/" + k.cid + "-designer-forms", { clientId: k.cid, at: now }).then(() => { D["mread/" + k.cid + "-designer-forms"] = { at: now }; paintSide(); }).catch(() => {});
   }
