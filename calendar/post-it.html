@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Post your Story</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;font:16px/1.5 Inter,system-ui,sans-serif;background:#f6f3f0;color:#1d1a1b}
+  main{max-width:520px;margin:0 auto;padding:22px 18px 60px}
+  h1{font-size:24px;margin:0 0 4px}.sub{color:#6b6467;margin:0 0 18px}
+  .pv{border-radius:18px;overflow:hidden;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.15);margin-bottom:18px}
+  .pv img,.pv video{display:block;width:100%}
+  .card{background:#fff;border:1px solid #e7e1dc;border-radius:16px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:16px;margin:0 0 8px}
+  ol{margin:0;padding-left:20px}ol li{margin:6px 0}
+  .row{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .val{flex:1;min-width:0;background:#f6f3f0;border-radius:10px;padding:10px 12px;font-weight:600;word-break:break-word}
+  button,.btn{font:600 15px Inter,system-ui,sans-serif;border:0;border-radius:999px;padding:12px 18px;cursor:pointer;background:#ece6e1;color:inherit;text-decoration:none;display:inline-block;text-align:center}
+  .pri{background:#b5132e;color:#fff;width:100%;font-size:17px;padding:15px}
+  .done{background:#1d1a1b;color:#fff;width:100%}
+  .msg{min-height:1.4em;color:#6b6467;font-size:14px;margin:8px 0 0}
+</style>
+</head>
+<body>
+<main id="m"><p>Loading…</p></main>
+<script>
+const $ = (s) => document.querySelector(s), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const NAME = { link: "Link", question: "Questions", poll: "Poll", countdown: "Countdown", tag: "Mention" };
+(async () => {
+  const id = new URLSearchParams(location.search).get("post"), m = $("#m");
+  try {
+    const d = await (await fetch("api/docs?since=0", { credentials: "same-origin", cache: "no-store" })).json();
+    const hit = (d.docs || []).find((x) => x.path === "posts/" + id && x.data), p = hit && hit.data;
+    if (!p) { m.innerHTML = "<p>This Story isn't available. It may have been changed or removed.</p>"; return; }
+    const md = (p.media || [])[0] || {}, k = p.stk || {}, isVid = /video/.test(md.type || md.kind || "");
+    const rows = [["Sticker text", k.text], ["Link", k.url], ["Option 1", k.a], ["Option 2", k.b]].filter(([, v]) => v);
+    const posted = (p.published || {}).instagram;
+    m.innerHTML = `<h1>Post this Story in Instagram</h1>
+      <p class="sub">“${esc(p.title || "Story")}” has a ${esc((NAME[k.type] || "sticker").toLowerCase())} sticker. Instagram only lets you add stickers in its own app, so this one is posted by hand.</p>
+      <div class="pv">${md.url ? (isVid ? `<video src="${esc(md.url)}" controls playsinline muted></video>` : `<img src="${esc(md.url)}" alt="The Story image">`) : ""}</div>
+      <button class="pri" id="share">Share to Instagram</button><p class="msg" id="sm" role="status"></p>
+      <div class="card"><h2>Then, in Instagram</h2><ol>
+        <li>Choose <b>Story</b> (on a computer, save the image and post it from your phone).</li>
+        <li>Tap the <b>sticker</b> icon at the top and pick <b>${esc(NAME[k.type] || "the sticker")}</b>.</li>
+        <li>Paste what's below, place it where the design leaves room, and share.</li></ol>
+        ${rows.map(([l, v], i) => `<div class="row"><div class="val"><small style="display:block;font-weight:500;color:#6b6467">${esc(l)}</small>${esc(v)}</div><button data-copy="${i}">Copy</button></div>`).join("")}</div>
+      ${p.caption ? `<div class="card"><h2>Caption</h2><div class="row"><div class="val" style="font-weight:500">${esc(p.caption)}</div><button data-copy="cap">Copy</button></div></div>` : ""}
+      <button class="done" id="done"${posted ? " disabled" : ""}>${posted ? "Marked as posted ✓" : "I posted it"}</button><p class="msg" id="dm" role="status"></p>`;
+    const copy = async (v, b) => { try { await navigator.clipboard.writeText(v); b.textContent = "Copied ✓"; setTimeout(() => (b.textContent = "Copy"), 1500); } catch (e) { prompt("Copy this:", v); } };
+    m.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => copy(b.dataset.copy === "cap" ? p.caption : rows[+b.dataset.copy][1], b)));
+    $("#share").onclick = async () => {
+      const sm = $("#sm"); sm.textContent = "Getting the image ready…";
+      // copy the main sticker text first so it's ready to paste in Instagram
+      if (rows[0]) { try { await navigator.clipboard.writeText(rows[0][1]); } catch (e) {} }
+      try {
+        const blob = await (await fetch(md.url, { credentials: "same-origin" })).blob();
+        const file = new File([blob], (p.title || "story").replace(/[^\w-]+/g, "-") + (isVid ? ".mp4" : ".jpg"), { type: blob.type || (isVid ? "video/mp4" : "image/jpeg") });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); sm.textContent = rows[0] ? "Pick Instagram, then Story. The sticker text is already copied." : "Pick Instagram, then Story."; return; }
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+        sm.innerHTML = "Saved. On your phone, <a href=\"instagram://story-camera\">open Instagram</a> and post it as a Story.";
+      } catch (e) { if (e && e.name === "AbortError") { sm.textContent = ""; return; } sm.textContent = "Couldn't share it: " + e.message; }
+    };
+    const dn = $("#done"); if (!posted) dn.onclick = async () => { dn.disabled = true;
+      try { const r = await fetch("api/posts/" + encodeURIComponent(id) + "/posted", { method: "POST", credentials: "same-origin" }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+        dn.textContent = "Marked as posted ✓"; $("#dm").textContent = "Thanks! It now shows as published on the calendar."; } catch (e) { dn.disabled = false; $("#dm").textContent = e.message; } };
+  } catch (e) { m.innerHTML = "<p>Couldn't load this Story: " + esc(e.message) + "</p>"; }
+})();
+</script>
+</body>
+</html>
