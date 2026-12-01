@@ -76,6 +76,7 @@ html:not(.tws) #tl{flex-wrap:wrap;overflow:visible}html:not(.tws) #tl .tc{width:
 /* carousel slides inside the workspace: a strip over the artboard */
 html.tws .wsslides{position:sticky;top:0;z-index:7;margin:0 auto 12px!important;background:#14100fe6;padding:6px 8px!important;border-radius:12px;width:max-content;max-width:100%;overflow-x:auto;flex-wrap:nowrap!important;color:#f4ece2;grid-column:1/-1}
 html.tws .wsslides .btn{background:#2b2523;color:#f4ece2;border-color:#f4ece244;box-shadow:none}html.tws .wsslides .btn[aria-current=true],html.tws .wsslides [aria-pressed=true]{background:#ba132f;border-color:#ba132f;color:#fff}
+.devmenu button{all:unset!important;cursor:pointer!important;color:#f4ece2!important;background:transparent!important;font:600 14px Inter,sans-serif!important;padding:10px 16px!important;border-radius:8px!important;display:block!important}.devmenu button:hover,.devmenu button:focus-visible{background:#3a322f!important;color:#fff!important}
 /* library drawer */
 html.tws .ed .wslib{position:fixed;z-index:260;left:64px;top:56px;bottom:0;width:min(360px,calc(100vw - 64px));overflow-y:auto;border:0;border-right:3px solid var(--ink);align-content:start;transform:translateX(calc(-100% - 70px));transition:transform .2s ease;box-shadow:12px 0 40px rgba(0,0,0,.35);padding-bottom:calc(14px + env(safe-area-inset-bottom))}html.tws.tws-lib .ed .wslib{transform:none}.wslib{display:none}html.tws .wslib{display:grid}
 .snips{display:grid;gap:6px}.snip{display:flex;gap:4px}.snt{flex:1;text-align:left;background:#fff;border:2px solid var(--ink);padding:8px 10px;cursor:copy;font:500 13.5px Inter,sans-serif}.snt:hover{background:var(--blush)}.snx{border:0;background:none;cursor:pointer;color:var(--crimson);padding:0 8px}
@@ -310,6 +311,7 @@ function wsApply() { const ed = $("#ed .ed"); document.documentElement.classList
   ed.insertBefore(rail, ed.querySelector(".stagewrap"));
   ed.querySelector(".stagewrap").addEventListener("pointerdown", (e) => { if (e.target.closest(".cblay,.cbsb")) return; if (document.documentElement.classList.contains("tws-set")) drw("set", false); document.documentElement.classList.remove("tws-lib"); });
   if (!wsApply.k) { wsApply.k = 1; addEventListener("keydown", (e) => { if (e.key === "Escape" && WS && !document.querySelector("dialog[open]")) { const h = document.documentElement; if (h.classList.contains("tws-set") || h.classList.contains("tws-props")) { h.classList.remove("tws-set", "tws-props"); document.querySelectorAll("[data-ws=set],[data-ws=props]").forEach((b) => b.setAttribute("aria-pressed", "false")); } } }); }
+  if (window.cbLayout) cbLayout(ed, top, rail);
 }
 const LYI = { image: '<svg class="lyi" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10"/><circle cx="6" cy="7" r="1.3"/><path d="M14 11l-3.5-3.5L4 13"/></svg>', text: '<svg class="lyi" viewBox="0 0 16 16"><path d="M3 3.5h10M8 3.5v9"/></svg>', photo: '<svg class="lyi" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10"/><path d="M2 11l3.5-3.5 3 3 2-2L14 12"/></svg>', logo: '<svg class="lyi" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2"/></svg>', shape: '<svg class="lyi" viewBox="0 0 16 16"><path d="M8 2l5.5 9.5h-11z"/></svg>' };
 const SHN = { rect: "Rectangle", ellipse: "Ellipse", polygon: "Polygon", star: "Star", line: "Line", path: "Pen shape" };
@@ -460,7 +462,10 @@ function paintDevice(P, b) { const cs = (brand().colors || []).map((c) => c.hex)
     <div class="kv"><span>Fit</span><select data-dv="fit"><option value="cover"${b.fit !== "contain" ? " selected" : ""}>Fill the screen</option><option value="contain"${b.fit === "contain" ? " selected" : ""}>Show all</option></select></div>
     <label class="chk"><input type="checkbox" data-dck="slot"${b.slot ? " checked" : ""}> Client can put their own picture on the screen</label>
     <b class="st">Frame colour</b><div class="sw">${cs.concat(["#14100f", "#e8e4df", "#ffffff"]).map((h) => `<button style="background:${esc(h)}" data-dfc="${esc(h)}" aria-label="Frame ${esc(h)}"></button>`).join("")}<input type="color" data-dv="frame" value="${esc(/^#[0-9a-f]{6}$/i.test(b.frame || "") ? b.frame : "#14100f")}" aria-label="Custom frame colour" style="width:40px;height:30px;padding:0;border:2px solid var(--ink)"></div>
-    <label class="chk"><input type="checkbox" data-dck="shadow"${b.shadow === false ? "" : " checked"}> Soft shadow</label>`;
+    <label class="chk"><input type="checkbox" data-dck="shadow"${b.shadow === false ? "" : " checked"}> Soft shadow</label>
+    <div class="row" style="margin-top:6px"><button type="button" class="btn sm" data-ddup>Duplicate</button><button type="button" class="btn sm del" data-drm>Remove frame</button></div>`;
+  P.querySelector("[data-drm]").onclick = () => { T.boxes = T.boxes.filter((q) => q !== b); sel = null; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); paintProps(); };
+  P.querySelector("[data-ddup]").onclick = () => window.cbEd ? cbEd.dup() : null;
   P.querySelectorAll("[data-dv]").forEach((i) => i.oninput = i.onchange = () => { b[i.dataset.dv] = i.value; if (i.dataset.dv === "kind") { const [, w, r] = DEVK[i.value], W = T.w || 1080, H = T.h || 1350; b.h = Math.min(.95, b.w * r * W / H); } ch(); });
   P.querySelectorAll("[data-dck]").forEach((i) => i.onchange = () => { const k = i.dataset.dck; if (k === "shadow") b.shadow = i.checked ? undefined : false; else b.slot = i.checked || undefined; ch(); });
   P.querySelectorAll("[data-dfc]").forEach((x) => x.onclick = () => { b.frame = x.dataset.dfc; ch(); });
@@ -759,6 +764,6 @@ $("#pkgf").onchange = async (ev) => {
 };
 load().catch((e) => { $("#ed").innerHTML = `<div class="pane empty">${esc(e.message)}</div>`; });
 </script>
-<script src="/js/cb-scrub.js"></script><script src="/js/cb-edtools.js"></script><script src="/js/cb-svgsplit.js"></script>
+<script src="/js/cb-scrub.js"></script><script src="/js/cb-edtools.js"></script><script src="/js/cb-svgsplit.js"></script><script src="/js/cb-procreate.js"></script>
 </body>
 </html>
