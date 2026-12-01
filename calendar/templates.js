@@ -96,7 +96,7 @@
       try {
       if (b.type === 'shape') { if (!b._gone) cbDrawShape(c, b, x, y, w, h); continue; }
       if (b.type === 'device') { cbDrawDevice(c, b, (b.slot && photos[b.id]) || b.img || null, x, y, w, h, t.preview, cover); continue; }
-      if (b.type === 'image') { const im = b.img; if (im && im.naturalWidth) { c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; if (b.fit === 'cover') cover(c, im, x, y, w, h); else { const s = Math.min(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s; c.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); } c.restore(); } continue; }
+      if (b.type === 'image') { const im = b.img; if (im && (im.naturalWidth || (im.complete && /svg/i.test(im.src || '')))) { c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; if (b.fit === 'cover') cover(c, im, x, y, w, h); else { const iw = im.naturalWidth || w, ih = im.naturalHeight || h, s = Math.min(w / iw, h / ih), dw = iw * s, dh = ih * s; c.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); } c.restore(); } continue; }
       if (b.type === 'logo') { logo(c, logoImg, b.align === 'left' ? x : b.align === 'right' ? x + w : x + w / 2, y + h / 2, w, h, b.align || 'center'); continue; }
       if (b.type !== 'text') continue;
       if (b._gone) continue;
@@ -160,9 +160,16 @@
     return B;
   };
   // load each template's background and on-brand placeholder photos (kept off the saved data)
+  /* Safari gives SVGs saved without width/height a size of 0, so they never draw: read the viewBox and give them a size */
+  window.cbSizedImg = async (im, src) => { if (!im || im.naturalWidth || !/svg/i.test(src || im.src || '')) return im;
+    try { let txt = await (await fetch(src || im.src)).text(); const vb = (txt.match(/viewBox\s*=\s*["']([^"']+)["']/i) || [])[1], n = vb ? vb.trim().split(/[\s,]+/).map(Number) : null;
+      const W = n && n[2] > 0 ? n[2] : 1000, H = n && n[3] > 0 ? n[3] : 1000;
+      txt = txt.replace(/<svg\b([^>]*)>/i, (m, at) => '<svg' + at.replace(/\s(width|height)\s*=\s*["'][^"']*["']/gi, '') + ` width="${W}" height="${H}">`);
+      const u = URL.createObjectURL(new Blob([txt], { type: 'image/svg+xml' })); const i2 = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });
+      return i2 && i2.naturalWidth ? i2 : im; } catch (e) { return im; } };
   window.cbPrepTemplate = async (t, load) => {
     if (t.bg && !t.bgImg) t.bgImg = await load(t.bg);
-    for (const b of t.boxes || []) if ((b.type === 'image' || b.type === 'device') && b.url && !b.img) Object.defineProperty(b, 'img', { value: await load(b.url), writable: true, enumerable: false, configurable: true });
+    for (const b of t.boxes || []) if ((b.type === 'image' || b.type === 'device') && b.url && !b.img) Object.defineProperty(b, 'img', { value: await window.cbSizedImg(await load(b.url), b.url), writable: true, enumerable: false, configurable: true });
     for (const b of t.boxes || []) if (b.type === 'photo' && b.samplePhoto && !b.sampleImg) Object.defineProperty(b, 'sampleImg', { value: await load(b.samplePhoto), writable: true, enumerable: false, configurable: true });
     return t;
   };

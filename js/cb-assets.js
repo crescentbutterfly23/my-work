@@ -39,7 +39,18 @@
       el.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => { cat = el.dataset.cat = b.dataset.c; draw(); });
       const s = el.querySelector("input[type=search]"); s.oninput = () => { q = s.value.toLowerCase(); const p = s.selectionStart; draw(); const s2 = el.querySelector("input[type=search]"); s2.focus(); s2.setSelectionRange(p, p); };
       const f = el.querySelector("input[type=file]"); if (f) f.onchange = async () => { const fs = [...f.files]; f.value = ""; if (fs.length) { await opts.onUpload(fs, cat === "All" ? null : cat); draw(); } };
-      el.querySelectorAll("[data-u]").forEach((b) => b.onclick = () => { const a = opts.assets().find((x) => x.url === b.dataset.u); if (a) opts.onPick(a); }); };
+      el.querySelectorAll("[data-u]").forEach((b) => { const pick = (a, at) => Promise.resolve(opts.onPick(a, at)).catch((e) => (window.cbToast || alert)("Couldn’t add it: " + e.message));
+        b.onclick = () => { if (b._dragged) { b._dragged = false; return; } const a = opts.assets().find((x) => x.url === b.dataset.u); if (a) pick(a); };
+        // drag a tile onto the artboard to drop it where you let go
+        b.addEventListener("pointerdown", (e) => { const sx = e.clientX, sy = e.clientY; let gh = null;
+          const mv = (ev) => { if (!gh && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 12) return; ev.preventDefault();
+            if (!gh) { gh = b.cloneNode(true); gh.style.cssText = `position:fixed;z-index:9999;pointer-events:none;width:${b.offsetWidth}px;height:${b.offsetHeight}px;opacity:.85;transform:translate(-50%,-50%) scale(1.05);border-radius:10px;box-shadow:0 10px 30px #0006`; document.body.append(gh); }
+            gh.style.left = ev.clientX + "px"; gh.style.top = ev.clientY + "px"; };
+          const up = (ev) => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); if (!gh) return; gh.remove(); b._dragged = true; setTimeout(() => b._dragged = false, 400);
+            const st = document.getElementById("stage"), r = st && st.getBoundingClientRect(); if (!r || ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return;
+            const a = opts.assets().find((x) => x.url === b.dataset.u); if (a) pick(a, { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height }); };
+          addEventListener("pointermove", mv, { passive: false }); addEventListener("pointerup", up); addEventListener("pointercancel", up); });
+        b.style.touchAction = "none"; }); };
     draw(); return { draw };
   }
   /* recolour panel for an SVG on the canvas. item keeps src (the original file) and recolor {from: to}; item.url becomes the recoloured copy */
