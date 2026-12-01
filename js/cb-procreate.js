@@ -42,7 +42,8 @@
     else { document.body.append(p); p.style.left = Math.max(4, Math.min(innerWidth - 330, P.x ?? 120)) + "px"; p.style.top = Math.max(60, Math.min(innerHeight - 120, P.y ?? 90)) + "px"; }
     sync(); }
   function toggle(id, on) { const P = pref(id); on = on ?? !P.open; keep(id, { open: on }); place(id); }
-  function sync() { const [L, R] = docks(); const vis = (d) => [...d.children].some((c) => !c.hidden); H.classList.toggle("pc-l", vis(L)); H.classList.toggle("pc-r", vis(R));
+  const setC = (c, on) => { if (H.classList.contains(c) !== !!on) H.classList.toggle(c, !!on); };
+  function sync() { const [L, R] = docks(); const vis = (d) => [...d.children].some((c) => !c.hidden); setC("pc-l", vis(L)); setC("pc-r", vis(R));
     document.querySelectorAll("[data-pt]").forEach((b) => b.setAttribute("aria-pressed", String(!!pref(b.dataset.pt).open))); }
   function adopt(id, el) { if (!el) return; const p = shell(id), b = p.querySelector(".cbpb"); if (el.parentElement !== b) { b.innerHTML = ""; b.append(el); } el.hidden = false; place(id); }
 
@@ -101,7 +102,7 @@
     if (c && c !== CUR && !document.querySelector(".cbcol .sv[style*=cursor]")) { CUR = c; const el = $q(".cbcol"); if (el && el.sync) el.sync(); paintColours(); } }, 400);
   /* ---------- build the layout after each workspace build ---------- */
   window.cbLayout = function (ed, top, rail) {
-    H.classList.add("pc"); side();
+    setC("pc", 1); side();
     // top left: back + name + Actions; right: view switch, status, Save, then the tool group
     const back = top.querySelector("[data-ws=back]"), nm = top.querySelector(".nm"), setB = top.querySelector("[data-ws=set]"), propB = top.querySelector("[data-ws=props]");
     const save = top.querySelector("#t-save"), del = top.querySelector("#t-del"), make = [...top.querySelectorAll("a")].find((a) => /make\.html/.test(a.href)), dup = [...top.querySelectorAll("button")].find((b) => /Duplicate/.test(b.textContent));
@@ -126,15 +127,16 @@
     rail.hidden = true; if (devB) rail.append(devB); if (br) rail.append(br);
     adopt("colors", colourEl()); paintColours(); adopt("settings", ed.querySelector(".side")); adopt("props", ed.querySelector("#props")); adopt("lib", ed.querySelector(".wslib"));
     const ly = $q(".cblay"); if (ly) adopt("layers", ly); else { keep("layers", {}); place("layers"); }
-    H.classList.remove("tws-set", "tws-props", "tws-lib");
+    ["tws-set", "tws-props", "tws-lib"].forEach((c) => setC(c, 0));
     sync(); fitStage(); render(); };
   const lab = (b) => { const n = b.getAttribute("aria-label") || b.title || b.textContent.trim(); if (!b.querySelector(".pcl")) b.insertAdjacentHTML("beforeend", `<span class="pcl">${n}</span>`); return b; };
   // the Layers panel is made by cb-edtools a moment later: adopt it when it shows up
   setInterval(() => { if (!H.classList.contains("pc") || !H.classList.contains("tws")) return; const ly = $q(".cblay"); if (ly && !ly.closest(".cbp")) adopt("layers", ly);
-    H.classList.toggle("hassel", !!(typeof sel !== "undefined" && sel)); const bb = $q('.pct[data-brush]'); if (bb) bb.setAttribute("aria-pressed", String(!!$q("#brush")));
+    setC("hassel", typeof sel !== "undefined" && sel); const bb = $q('.pct[data-brush]'); if (bb) bb.setAttribute("aria-pressed", String(!!$q("#brush")));
     if (!H.classList.contains("tws")) document.querySelectorAll(".cbp,.cbdock,.pcside").forEach((x) => x.hidden = true); }, 250);
   // leaving the workspace: tidy up
-  new MutationObserver(() => { const on = H.classList.contains("tws"); document.querySelectorAll(".cbdock,.pcside,.cbp.fl").forEach((x) => x.style.display = on ? "" : "none"); if (!on) H.classList.remove("pc", "pc-l", "pc-r"); }).observe(H, { attributes: true, attributeFilter: ["class"] });
+  // (only touch the class list when something actually changes: removing a class always re-fires this observer, which froze Safari)
+  new MutationObserver(() => { const on = H.classList.contains("tws"); document.querySelectorAll(".cbdock,.pcside,.cbp.fl").forEach((x) => { const d = on ? "" : "none"; if (x.style.display !== d) x.style.display = d; }); if (!on) ["pc", "pc-l", "pc-r"].forEach((c) => { if (H.classList.contains(c)) H.classList.remove(c); }); }).observe(H, { attributes: true, attributeFilter: ["class"] });
   addEventListener("resize", () => { if (H.classList.contains("pc")) Object.keys(TITLE).forEach((id) => { const p = $q(`.cbp[data-pid="${id}"]`); if (p && pref(id).dock === "float") place(id); }); });
 
   const css = document.createElement("style"); css.textContent = `
