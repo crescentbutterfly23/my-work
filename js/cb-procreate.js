@@ -101,6 +101,7 @@
   setInterval(() => { if (!H.classList.contains("pc") || typeof T === "undefined" || !T) return; const q = T.boxes.find((x) => x.id === sel); const c = q && hx(q.type === "text" ? q.color : q.type === "shape" ? (q.shape === "line" || (q.shape === "path" && !q.closed) ? q.stroke : q.fill) : q.type === "device" ? q.frame : null);
     if (c && c !== CUR && !document.querySelector(".cbcol .sv[style*=cursor]")) { CUR = c; const el = $q(".cbcol"); if (el && el.sync) el.sync(); paintColours(); } }, 400);
   /* ---------- build the layout after each workspace build ---------- */
+  document.addEventListener("selectstart", (e) => { if (!document.documentElement.classList.contains("tws")) return; if (e.target.closest && e.target.closest("input,textarea,[contenteditable]")) return; e.preventDefault(); });
   window.cbLayout = function (ed, top, rail) {
     setC("pc", 1); side();
     // top left: back + name + Actions; right: view switch, status, Save, then the tool group
@@ -154,6 +155,7 @@ html.pc .wstop{gap:6px}html.pc .wstop .pci-t{padding:0 9px}html.pc .wstop .vbar{
 .pcpop .pci:hover,.pcpop .pci:focus-visible,.pcpop .pci[aria-pressed=true]{background:#3a322f!important;color:#fff!important;outline:none}.pcpop .pci svg{stroke:currentColor!important}.pcpop .pci.dan{color:#f9a3b4}.pcpop .pci svg{flex:none}.pcpop .pcl{display:inline}.pcl{display:none}
 .cbp #props,.cbp .side,.cbp .wslib{position:static!important;transform:none!important;width:auto!important;box-shadow:none!important;inset:auto!important}
 .cbp .cbpb{overflow-x:hidden;min-width:0}.cbp .cbpb *{max-width:100%;box-sizing:border-box}.cbp .cbpb .row{flex-wrap:wrap}.cbp .cbpb input:not([type=checkbox]):not([type=radio]):not([type=range]),.cbp .cbpb select,.cbp .cbpb textarea{width:100%;min-width:0}.cbp .cbpb .sw{flex-wrap:wrap}
+html.tws body,html.tws .ed,html.tws .cbp,html.tws .cbdock,html.tws .pcside,html.tws #slides,html.tws .cbsb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}html.tws input,html.tws textarea,html.tws select,html.tws [contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}html.tws img{-webkit-user-drag:none}
 .cbdock{position:fixed;top:52px;bottom:0;width:310px;z-index:270;display:flex;flex-direction:column;gap:8px;padding:8px;overflow-y:auto;pointer-events:none}#cbdL{left:0}#cbdR{right:0}.cbdock>.cbp{pointer-events:auto}
 .cbp{background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;min-height:0;max-height:calc(100vh - 70px);overflow:hidden;color:#14100f}
 .cbdock>.cbp{flex:0 1 auto}.cbdock>.cbp[data-pid=props],.cbdock>.cbp[data-pid=settings]{flex:1 1 auto}
