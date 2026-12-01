@@ -26,7 +26,7 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? id : null) : col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' ? String(d.clientId || '') : null;
 async function getDoc(env, path) { const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -93,7 +93,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['strategy', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 // Posts a client sees: from For review onward, plus posts they made themselves. Idea / Write / Design / Draft stay with the studio.

@@ -193,6 +193,7 @@ function contactView(c, i) {
     <div class="cgrp kitc"><div class="kith"><b>Brand kit</b><a class="btn sm hot" href="../calendar/brand.html?client=${encodeURIComponent(id)}" target="_blank" rel="noopener">Open</a></div>
       ${(i.colors || []).length ? `<div class="sw">${i.colors.map((k) => `<i style="background:${esc(k.hex)}" title="${esc(k.name)} ${esc(k.hex)}"></i>`).join("")}</div>` : '<p class="note">No colors yet.</p>'}
       ${(i.fonts || []).length ? `<p class="note">${i.fonts.map((f) => esc(f.name) + (f.use ? " · " + esc(f.use) : "")).join(" &nbsp;/&nbsp; ")}</p>` : ""}${g.tagline ? `<p class="tagl">${esc(g.tagline)}</p>` : ""}</div>
+    <div class="cgrp" id="stg"><div class="kith"><b>Social media strategy</b><span class="note" id="stn"></span></div><div id="stbox" class="agbox"></div></div>
     <div class="cgrp"><div class="kith"><b>Agreement</b><span class="note" id="agn"></span></div><div id="agbox" class="agbox"></div></div>
     <div class="cgrp" id="sgn"><div class="kith"><b>Sign-in link</b><span class="note">Their page, in their brand</span></div><div id="sgnbox" class="agbox"></div></div>
     <div class="cgrp" id="web"><div class="kith"><b>Website</b><span class="note" id="webn"></span></div><div id="webbox" class="agbox"></div></div>
@@ -340,6 +341,24 @@ function renderDetail() {
     try { await api("docs/cinfo/" + cur, { method: "DELETE" }); await api("docs/clients/" + cur, { method: "DELETE" }); delete clients[cur]; delete info[cur]; cur = ""; dirty = false; await load(); }
     catch (x) { $("#st").textContent = "Couldn’t delete: " + x.message; $("#st").className = "status err"; }
   };
+  // social media strategy: one file per client (usually the PDF of the strategy deck); you decide when the client can see it
+  const sb = $("#stbox");
+  if (sb && !editing) (async () => { const forId = cur;
+    const paintSt = async () => { const d = await api("docs?since=0"); if (cur !== forId) return; const v = ((d.docs.find((x) => x.path === "strategy/" + forId) || {}).data) || null;
+      $("#stn").textContent = v && v.url ? (v.shared ? "Visible to the client" : "Only you can see it") : "Not added yet";
+      sb.innerHTML = (v && v.url ? `<div class="ag-st"><b>${esc(v.name || "Strategy")}</b><span class="note">${v.at ? esc(new Date(v.at).toLocaleDateString()) : ""}${v.by === "claude" ? " · drafted by Claude" : ""}</span></div>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="stsh"${v.shared ? " checked" : ""} style="width:auto"> Show in the client’s Documents</label>
+        <div class="acts"><a class="btn sm" href="${esc(url(v.url))}" target="_blank" rel="noopener">Open</a><label class="btn sm">Replace<input type="file" id="stf" accept="application/pdf,image/*" hidden></label><button class="btn sm del" id="strm">Remove</button></div>`
+        : `<p class="note" style="margin:0">Upload the strategy PDF (download your Claude strategy deck as PDF). It stays private until you choose to show it to the client.</p><div class="acts"><label class="btn sm hot">Upload strategy<input type="file" id="stf" accept="application/pdf,image/*" hidden></label></div>`) + `<p class="note" id="stm" aria-live="polite" style="margin:0"></p>`;
+      const m = $("#stm"), save = async (d2) => { await api("docs/strategy/" + forId, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: forId, ...d2 }) }); };
+      $("#stf").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; m.textContent = "Uploading…";
+        try { const r = await api("upload?client=" + encodeURIComponent(forId) + "&kind=documents&name=" + encodeURIComponent(f.name), { method: "POST", headers: { "content-type": f.type || "application/pdf" }, body: f });
+          await save({ name: f.name, url: r.url, type: f.type, size: f.size, at: new Date().toISOString(), by: "designer", shared: !!(v && v.shared) }); await paintSt(); } catch (x) { m.textContent = "Couldn’t upload: " + x.message; } };
+      const sh = $("#stsh"); if (sh) sh.onchange = async () => { try { await save({ ...v, shared: sh.checked }); await paintSt(); } catch (x) { m.textContent = x.message; sh.checked = !sh.checked; } };
+      const rm = $("#strm"); if (rm) rm.onclick = async () => { if (!rm.dataset.sure) { rm.dataset.sure = 1; rm.textContent = "Tap again to remove"; return; } await api("docs/strategy/" + forId, { method: "DELETE" }); await paintSt(); };
+    };
+    try { await paintSt(); } catch (x) { sb.textContent = "Couldn’t load: " + x.message; }
+  })();
   // agreement: fill in this client's fees, preview, send for signature; see when and by whom it was signed
   const ag = $("#agbox");
   if (ag && !editing) (async () => {
