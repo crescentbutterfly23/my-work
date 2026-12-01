@@ -145,12 +145,17 @@ async function ghPutFile(path, content, message) {
 
 /** Commit the whole projects array to data/projects.json. */
 async function ghSaveProjects(projects) {
-  const text = JSON.stringify(projects, null, 2) + "\n";
+  // private projects never go to GitHub: they're kept in the Studio database only
+  const priv = projects.filter((p) => p.private), pub = projects.filter((p) => !p.private);
+  if (priv.length || (await pjPrivateIds()).length) await pjSavePrivate(priv);
+  const text = JSON.stringify(pub, null, 2) + "\n";
   return ghPutFile("data/projects.json", text, "Update projects.json via Studio");
 }
 
 /** Commit an uploaded image under assets/projects/<id>/ and return its repo path. */
 async function ghUploadImage(file, projectId, hint) {
+  const pr = (typeof projects !== "undefined" && Array.isArray(projects) ? projects : []).find((x) => x.id === projectId);
+  if (pr && pr.private) return pjUploadPrivate(file, projectId);
   const ext = (file.type.split("/")[1] || "png").replace("jpeg", "jpg").toLowerCase();
   const slug = (projectId || "project").replace(/[^a-z0-9-]+/gi, "-").toLowerCase();
   const stamp = Date.now().toString(36);
@@ -201,4 +206,25 @@ function ghMountConnect(mountId) {
 
   document.addEventListener("gh-change", paint);
   paint();
+}
+
+/* ---------- private projects (Studio database only) ---------- */
+async function pjPrivateIds() {
+  try { const r = await fetch("/calendar/api/docs?since=0", { credentials: "same-origin" }); if (!r.ok) return []; const d = await r.json();
+    return (d.docs || []).filter((x) => x.path.startsWith("pproj/") && x.data).map((x) => x.path.slice(6)); } catch { return []; }
+}
+async function pjLoadPrivate() {
+  try { const r = await fetch("/calendar/api/docs?since=0", { credentials: "same-origin" }); if (!r.ok) return []; const d = await r.json();
+    return (d.docs || []).filter((x) => x.path.startsWith("pproj/") && x.data).map((x) => ({ ...x.data, private: true })); } catch { return []; }
+}
+async function pjSavePrivate(priv) {
+  if (!/workers\.dev$|localhost|127\.0\.0\.1/.test(location.hostname)) throw new Error("Private projects can only be saved from the Studio on Cloudflare.");
+  const miss = priv.find((p) => !p.passcodeHash); if (miss) throw new Error(`"${miss.title || miss.id}" is private but has no passcode yet. Set one so you can share it.`);
+  const before = await pjPrivateIds(), now = priv.map((p) => p.id);
+  for (const p of priv) { const r = await fetch("/calendar/api/docs/pproj/" + encodeURIComponent(p.id), { method: "PUT", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...p, order: projects ? projects.indexOf(p) : 0 }) }); if (!r.ok) throw new Error("Couldn't save the private project " + (p.title || p.id) + " (" + r.status + ")."); }
+  for (const id of before.filter((x) => !now.includes(x))) await fetch("/calendar/api/docs/pproj/" + encodeURIComponent(id), { method: "DELETE", credentials: "same-origin" });
+}
+async function pjUploadPrivate(file) {
+  const r = await fetch("/calendar/api/upload?nodrive=1", { method: "POST", credentials: "same-origin", headers: { "content-type": file.type || "application/octet-stream" }, body: file });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Upload failed (" + r.status + ")"); return d.url;
 }

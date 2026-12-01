@@ -24,7 +24,11 @@ async function deskLoad() {
     }
   }
   const d = await fetch("data/projects.json", { cache: "no-store" }).then((r) => r.json());
-  return d.map(withBlocks);
+  // private projects live only in the Studio database (see js/github.js); put them back in their place
+  const priv = typeof pjLoadPrivate === "function" ? await pjLoadPrivate() : [];
+  const all = d.filter((x) => !priv.some((q) => q.id === x.id));
+  priv.sort((a, b) => (a.order || 0) - (b.order || 0)).forEach((q) => { const { order, ...rest } = q; all.splice(Math.min(all.length, order || 0), 0, rest); });
+  return all.map(withBlocks);
 }
 
 async function deskSave(projects) {

@@ -325,7 +325,7 @@ function touch() {
 function tally() {
   $("starCount").textContent = projects.filter((p) => p.featured).length;
   $("totalCount").textContent = projects.length;
-  $("preview").value = JSON.stringify(projects, null, 2);
+  $("preview").value = JSON.stringify(projects.filter((p) => !p.private), null, 2); // private projects stay out of the file
 }
 
 function render() {
@@ -352,6 +352,10 @@ function render() {
               <input type="checkbox" data-act="unlist" ${p.unlisted ? "checked" : ""} />
               Client preview — hide from the public site
             </label>
+            <label class="pv-toggle" style="margin-top:6px">
+              <input type="checkbox" data-act="private" ${p.private ? "checked" : ""} />
+              Keep private — stored only in the Studio, never on GitHub (needs a passcode)
+            </label>${p.private && /^assets\//.test(p.image || "") ? '<p class="pv-note">Images uploaded before it was private are still on GitHub. Re-upload them to keep them private.</p>' : ""}
             <div class="pv-body">
               <div>
                 <label>Live / preview link</label>
@@ -482,6 +486,7 @@ $("rows").addEventListener("click", async (e) => {
 
   if (act === "star") p.featured = !p.featured;
   if (act === "unlist") p.unlisted = t.checked ? true : undefined;
+  if (act === "private") { p.private = t.checked ? true : undefined; if (p.private) p.unlisted = true; }
   if (act === "up" && i > 0) [projects[i - 1], projects[i]] = [projects[i], projects[i - 1]];
   if (act === "down" && i < projects.length - 1) [projects[i + 1], projects[i]] = [projects[i], projects[i + 1]];
   if (act === "del") {
@@ -553,9 +558,9 @@ $("save").addEventListener("click", async () => {
     btn.disabled = false;
   }
 });
-$("download").addEventListener("click", () => deskDownload(projects));
+$("download").addEventListener("click", () => deskDownload(projects.filter((p) => !p.private)));
 $("copy").addEventListener("click", async () => {
-  await navigator.clipboard.writeText(JSON.stringify(projects, null, 2));
+  await navigator.clipboard.writeText(JSON.stringify(projects.filter((p) => !p.private), null, 2));
   $("copy").textContent = "Copied!";
   setTimeout(() => ($("copy").textContent = "Copy JSON"), 1400);
 });

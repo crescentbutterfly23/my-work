@@ -49,6 +49,20 @@
 
 <script src="shared.js"></script>
 <script>
+/* A private project: ask for the passcode, then fetch it from the studio server. */
+async function privateUnlock(id) {
+  const key = "cb-pj-" + id; let code = sessionStorage.getItem(key);
+  for (let tries = 0; tries < 6; tries++) {
+    if (!code) code = await new Promise((res) => { const d = document.createElement("dialog"); d.style.cssText = "border:3px solid #14100f;padding:24px;max-width:360px;font:15px Inter,system-ui,sans-serif";
+      d.innerHTML = `<form method="dialog" style="display:grid;gap:12px"><b style="font-size:18px">This project is private</b><span>Enter the passcode you were given.</span><input type="password" required autocomplete="off" style="font:16px Inter,sans-serif;padding:10px;border:2px solid #14100f"><p class="er" style="color:#ba132f;margin:0" hidden></p><button style="font:700 14px Inter,sans-serif;padding:10px;background:#14100f;color:#fff;border:0;cursor:pointer">Open</button></form>`;
+      document.body.append(d); if (tries) { const e = d.querySelector(".er"); e.hidden = false; e.textContent = "That passcode isn’t right."; } d.showModal(); d.querySelector("form").onsubmit = () => { res(d.querySelector("input").value); d.remove(); }; d.oncancel = () => { res(null); d.remove(); }; });
+    if (!code) return null;
+    const r = await fetch("/work/private/" + encodeURIComponent(id) + ".json", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) }).catch(() => null);
+    if (r && r.ok) { sessionStorage.setItem(key, code); return (await r.json()).project; }
+    sessionStorage.removeItem(key); code = null; if (r && r.status === 429) { alert("Too many tries. Wait a few minutes and reload."); return null; }
+  }
+  return null;
+}
 (async () => {
   const params = new URLSearchParams(location.search);
   const id = params.get("id");
@@ -63,8 +77,10 @@
     } catch { /* no usable draft — fall back to the published file */ }
   }
   if (!projects) projects = await loadProjects();
-  const idx = Math.max(0, projects.findIndex((x) => x.id === id));
-  const p = projects[idx];
+  let idx = projects.findIndex((x) => x.id === id), p = projects[idx];
+  if (!p && id && /workers\.dev$|localhost|127\.0\.0\.1/.test(location.hostname)) p = await privateUnlock(id); // private projects live only in the Studio
+  if (!p && idx < 0 && !id) { idx = 0; p = projects[0]; }
+  if (idx < 0) idx = 0;
   if (!p) {
     document.getElementById("pTitle").textContent = "Project not found";
     return;
