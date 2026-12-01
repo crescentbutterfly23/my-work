@@ -382,9 +382,17 @@ function brushMode(on) {
   const width = (e, sp) => { const B = BRUSHES[brushPick], base = brushSize * (B.w || 1);
     if (e.pointerType === "pen" && e.pressure > 0) { const f = B.min + (B.max - B.min) * Math.min(1, e.pressure * 1.25), mid = (B.min + B.max) / 2, a = BOPT.pSize / 100; return base * (mid + (f - mid) * a); }
     if (!B.taper) return base; return base * Math.max(B.min, Math.min(B.max, 1.3 - sp / 2.2)); }; // faster = thinner, like ink
-  const paint = () => { const r = R2(), poly = outline(smooth(pts), r); svg.innerHTML = `<path d="M${poly.map((q) => `${q[0] / r.width * 1000} ${q[1] / r.height * 1000}`).join("L")}Z" fill="${brushColor}" fill-opacity="${(BRUSHES[brushPick].op || 1) * BOPT.op / 100}"/>`; };
+  /* the stroke as pieces: a round dab at every point and a band between each pair, all wound clockwise.
+     Filled together (nonzero) they always add up, so stopping, slowing or turning back never punches a hole. */
+  const pieces = (P) => { const out = [], cw = (poly) => { let a = 0; for (let i = 0; i < poly.length; i++) { const p0 = poly[i], p1 = poly[(i + 1) % poly.length]; a += (p1[0] - p0[0]) * (p1[1] + p0[1]); } return a > 0 ? poly.reverse() : poly; };
+    const dab = (q) => { const r = Math.max(.4, q.w / 2), n = Math.max(8, Math.min(20, Math.round(r))); return cw(Array.from({ length: n }, (_, i) => [q.x + Math.cos(i / n * 6.2832) * r, q.y + Math.sin(i / n * 6.2832) * r])); };
+    P.forEach((q, i) => { if (i % 2 === 0 || i === P.length - 1) out.push(dab(q)); if (!i) return; const a = P[i - 1], dx = q.x - a.x, dy = q.y - a.y, d = Math.hypot(dx, dy); if (d < .01) return; const nx = -dy / d, ny = dx / d, ha = a.w / 2, hb = q.w / 2;
+      out.push(cw([[a.x + nx * ha, a.y + ny * ha], [q.x + nx * hb, q.y + ny * hb], [q.x - nx * hb, q.y - ny * hb], [a.x - nx * ha, a.y - ny * ha]])); });
+    return out; };
+  const paint = () => { const r = R2(), polys = pieces(smooth(pts)); svg.innerHTML = `<path d="${polys.map((poly) => "M" + poly.map((q) => `${(q[0] / r.width * 1000).toFixed(1)} ${(q[1] / r.height * 1000).toFixed(1)}`).join("L") + "Z").join("")}" fill="${brushColor}" fill-opacity="${(BRUSHES[brushPick].op || 1) * BOPT.op / 100}"/>`; };
   const stab = (x, y, p0) => { const k = Math.min(.95, BOPT.stab / 100); return p0 ? [p0.x + (x - p0.x) * (1 - k), p0.y + (y - p0.y) * (1 - k)] : [x, y]; };
-  const add = (e) => { const r = R2(), p0 = pts[pts.length - 1], [x, y] = stab(e.clientX - r.left, e.clientY - r.top, p0), t = e.timeStamp;
+  let raw = null; // where the pen really is (stabilisation trails behind it); the stroke catches up when you lift
+  const add = (e) => { const r = R2(), p0 = pts[pts.length - 1]; raw = [e.clientX - r.left, e.clientY - r.top]; const [x, y] = stab(raw[0], raw[1], p0), t = e.timeStamp;
     if (p0 && Math.hypot(x - p0.x, y - p0.y) < 1.5) return; const sp = p0 ? Math.hypot(x - p0.x, y - p0.y) / Math.max(1, t - last) : 0; last = t;
     const w = width(e, sp), w0 = p0 ? p0.w : w; pts.push({ x, y, w: p0 ? w0 + (w - w0) * .35 : w }); };
   /* textured (imported) brushes: stamp the tip along the stroke, then save it as an image layer */
@@ -408,11 +416,11 @@ function brushMode(on) {
     lc.remove(); };
   ov.onpointerdown = (e) => { if (pts || lpts) return; e.preventDefault(); pid = e.pointerId; ov.setPointerCapture(pid); if (LB()) { lstart(e); return; } pts = []; last = e.timeStamp; add(e); paint(); };
   ov.onpointermove = (e) => { if (lpts && e.pointerId === pid) { (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).forEach(ladd); return; } if (!pts || e.pointerId !== pid) return; (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).forEach(add); paint(); };
-  const end = (e) => { if (lpts && e.pointerId === pid) { lend(); return; } if (!pts || e.pointerId !== pid) return; const P = smooth(pts); pts = null; svg.innerHTML = "";
-    const r = R2(), poly = outline(P, r).map((q) => [Math.max(0, Math.min(1, q[0] / r.width)), Math.max(0, Math.min(1, q[1] / r.height))]);
-    const xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), bw = Math.max(.002, Math.max(...xs) - x0), bh = Math.max(.002, Math.max(...ys) - y0);
+  const end = (e) => { if (lpts && e.pointerId === pid) { lend(); return; } if (!pts || e.pointerId !== pid) return; { const l = pts[pts.length - 1]; if (raw && l && Math.hypot(raw[0] - l.x, raw[1] - l.y) > 1) pts.push({ x: raw[0], y: raw[1], w: l.w }); } const P = smooth(pts); pts = null; svg.innerHTML = "";
+    const r = R2(), polys = pieces(P).map((poly) => poly.map((q) => [Math.max(0, Math.min(1, q[0] / r.width)), Math.max(0, Math.min(1, q[1] / r.height))]));
+    const all = polys.flat(), xs = all.map((q) => q[0]), ys = all.map((q) => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), bw = Math.max(.002, Math.max(...xs) - x0), bh = Math.max(.002, Math.max(...ys) - y0);
     const n = T.boxes.filter((q) => q.label && q.label.startsWith("Brush stroke")).length + 1, B = BRUSHES[brushPick];
-    const box = { id: uid(), type: "shape", shape: "path", label: "Brush stroke" + (n > 1 ? " " + n : ""), x: x0, y: y0, w: bw, h: bh, pts: poly.map((q) => ({ x: (q[0] - x0) / bw, y: (q[1] - y0) / bh })), closed: true, fill: brushColor, stroke: "none", sw: 0, pin: true };
+    const box = { id: uid(), type: "shape", shape: "path", label: "Brush stroke" + (n > 1 ? " " + n : ""), x: x0, y: y0, w: bw, h: bh, pts: [], paths: polys.map((poly) => poly.map((q) => [+((q[0] - x0) / bw).toFixed(4), +((q[1] - y0) / bh).toFixed(4)])), closed: true, fill: brushColor, stroke: "none", sw: 0, pin: true };
     if (B.op || BOPT.op < 100) box.opacity = (B.op || 1) * BOPT.op / 100;
     T.boxes.push(box); dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); };
   ov.onpointerup = end; ov.onpointercancel = end;
@@ -563,7 +571,7 @@ function paintProps() {
   : b.type === "shape" ? `<h2>${esc(SHN[b.shape] || "Shape")}</h2>
     <label>Name <input type="text" data-p="label" value="${esc(b.label || "")}" maxlength="40" /></label>
     <div class="typo"><h3>Shape</h3>
-     ${b.shape === "path" ? `<div class="kv"><span>Closed shape</span><input type="checkbox" data-p="closed"${b.closed ? " checked" : ""} aria-label="Closed shape" style="width:auto" /></div><button class="btn sm" id="editPts" aria-pressed="${!!$("#pts")}">${$("#pts") ? "Done editing points" : "Edit points"}</button><p class="note">Drag the square points to move them and the round handles to bend the curve. Double-click a point to make it sharp or smooth.</p>` : `<div class="kv"><span>Type</span><select data-p="shape" style="max-width:150px">${["rect", "ellipse", "polygon", "star", "line"].map((k) => `<option value="${k}"${b.shape === k ? " selected" : ""}>${SHN[k]}</option>`).join("")}</select></div>`}
+     ${b.shape === "path" && !b.paths ? `<div class="kv"><span>Closed shape</span><input type="checkbox" data-p="closed"${b.closed ? " checked" : ""} aria-label="Closed shape" style="width:auto" /></div><button class="btn sm" id="editPts" aria-pressed="${!!$("#pts")}">${$("#pts") ? "Done editing points" : "Edit points"}</button><p class="note">Drag the square points to move them and the round handles to bend the curve. Double-click a point to make it sharp or smooth.</p>` : `<div class="kv"><span>Type</span><select data-p="shape" style="max-width:150px">${["rect", "ellipse", "polygon", "star", "line"].map((k) => `<option value="${k}"${b.shape === k ? " selected" : ""}>${SHN[k]}</option>`).join("")}</select></div>`}
      ${b.shape === "rect" ? `<div class="kv"><span>Corner radius</span><input type="range" data-p="r" min="0" max="1" step="0.01" value="${b.r || 0}" aria-label="Corner radius" style="max-width:150px" /></div>` : ""}
      ${b.shape === "polygon" || b.shape === "star" ? `<div class="kv"><span>${b.shape === "star" ? "Points" : "Sides"}</span><input type="number" data-p="sides" min="3" max="24" value="${b.sides || (b.shape === "star" ? 5 : 6)}" style="max-width:90px" aria-label="Sides" /></div>` : ""}
      ${b.shape === "star" ? `<div class="kv"><span>Inner size</span><input type="range" data-p="inner" min="0.1" max="0.95" step="0.01" value="${b.inner || .45}" aria-label="Inner size" style="max-width:150px" /></div>` : ""}
