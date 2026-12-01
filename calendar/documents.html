@@ -59,8 +59,9 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--accent)
 </header>
 <div class="preview" id="pv" hidden>Previewing this client’s documents. Only the client can sign; business details you save here are saved for real.</div>
 <main>
-  <div class="mh"><h1 id="h1">Documents</h1><p class="sub" id="sub">Your business details, our agreement and your invoices, all in one place.</p></div>
+  <div class="mh"><h1 id="h1">Documents</h1><p class="sub" id="sub">Your business details, your social media strategy, our agreement and your invoices, all in one place.</p></div>
   <section class="card" id="co"></section>
+  <section class="card" id="st" hidden></section>
   <section class="card" id="ag"></section>
   <section class="card" id="iv"></section>
 </main>
@@ -95,6 +96,11 @@ function paintCompany() {
 }
 
 /* ---------- agreement: review and sign ---------- */
+function paintStrategy() { // shared by the designer from the studio desk
+  const v = docs["strategy/" + cid], el = $("#st"); if (!v || !v.url || !v.shared) { el.hidden = true; return; } el.hidden = false;
+  const u = /^\/|^https:/.test(v.url) ? v.url : "";
+  el.innerHTML = `<h2>${tx("Estrategia de redes sociales", "Social media strategy")}</h2><p class="note">${esc(v.name || "")}${v.at ? " · " + esc(new Date(v.at).toLocaleDateString()) : ""}</p>${u ? `<p><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${tx("Abrir", "Open")}</a> <a class="btn" href="${esc(u)}" download="${esc(v.name || "strategy.pdf")}">${tx("Descargar", "Download")}</a></p>` : ""}`;
+}
 function paintAgreement() {
   const k = docs["contracts/" + cid], el = $("#ag");
   if (!k || (k.status !== "sent" && k.status !== "signed")) { el.innerHTML = `<div class="ch"><h2>${tx("Acuerdo de servicios", "Service agreement")}</h2></div><p class="note">${tx("Cuando tu acuerdo esté listo aparecerá aquí para que lo leas y lo firmes.", "When your agreement is ready it will appear here for you to read and sign.")}</p>`; return; }
@@ -148,7 +154,7 @@ function printCard(el) { const t0 = document.title, nm = ((docs["clients/" + cid
 async function load() {
   const d = await (await fetch("api/docs?since=0")).json(); docs = {};
   for (const r of d.docs) if (r.data) docs[r.path] = r.data;
-  paintCompany(); paintAgreement(); paintInvoices(new URLSearchParams(location.search).get("invoice"));
+  paintCompany(); paintStrategy(); paintAgreement(); paintInvoices(new URLSearchParams(location.search).get("invoice"));
 }
 (async () => {
   me = await (await fetch("api/me")).json();
