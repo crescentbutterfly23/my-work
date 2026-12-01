@@ -222,7 +222,22 @@ function anim(L) { const din = L.din || (L.anim === "wipe" || L.anim === "wipeU"
   if (po < 1 && (L.outAnim || "fade") !== "none") { const e = ez(po); a *= e; if (L.outAnim === "slide") dy -= (1 - e) * .06; if (L.outAnim === "zoom") s *= 1 + (1 - e) * .4; if (L.outAnim === "drop") dy += (1 - e) * .3; if (L.outAnim === "outL") { dx -= (1 - e) * .65; rot -= (1 - e) * 10; } }
   const lt = t - L.start, lp = L.loop || "none"; // while on screen
   if (lp === "float") dy += Math.sin(lt * 2.2) * .008; else if (lp === "bob") dy -= (1 - Math.cos(lt * Math.PI)) / 2 * .0094; else if (lp === "pulse") s *= 1 + (1 - Math.cos(lt * 2.2)) * .012; else if (lp === "grow") s *= 1 + lt * .04; else if (lp === "wiggle") dx += Math.sin(lt * 9) * .004; else if (lp === "spin") rot += lt * 45;
+  if (L.path && L.path.length > 1) { const span = Math.max(.1, (L.pdur || (L.end - L.start))), q0 = Math.min(1, Math.max(0, (t - L.start) / span)), q = L.pease === false ? q0 : q0 < .5 ? 2 * q0 * q0 : 1 - Math.pow(-2 * q0 + 2, 2) / 2, pt = pathAt(L.path, q); dx += pt[0] - L.x; dy += pt[1] - L.y; if (L.porient) rot += pt[2]; }
   return { a, dx, dy, s, sx, chars, rot, wipe, wipeU, words, skew, ls }; }
+/* follow a path: L.path is a list of [x, y] points (0–1 of the frame). Returns the point at q (0–1 of the length) and the heading in degrees */
+function pathAt(P, q) { let tot = 0; const seg = []; for (let i = 1; i < P.length; i++) { const d = Math.hypot((P[i][0] - P[i - 1][0]) * 9, (P[i][1] - P[i - 1][1]) * 16); seg.push(d); tot += d; }
+  let goal = q * tot, i = 0; while (i < seg.length - 1 && goal > seg[i]) { goal -= seg[i]; i++; } const f = seg[i] ? Math.min(1, goal / seg[i]) : 0, a = P[i], b = P[i + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, Math.atan2((b[1] - a[1]) * 16, (b[0] - a[0]) * 9) * 180 / Math.PI]; }
+function drawPath(L) { const ph = $("#phone"), cv = $("#cv"); $("#pathov") && $("#pathov").remove(); if (!L) return;
+  const r = cv.getBoundingClientRect(), pr = ph.getBoundingClientRect(), ov = document.createElement("div"); ov.id = "pathov";
+  ov.style.cssText = `position:absolute;left:${r.left - pr.left}px;top:${r.top - pr.top}px;width:${r.width}px;height:${r.height}px;z-index:6;touch-action:none;cursor:crosshair`;
+  ov.innerHTML = '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" style="width:100%;height:100%;overflow:visible"><path fill="none" stroke="#ba132f" stroke-width="3" stroke-dasharray="10 8" vector-effect="non-scaling-stroke"/></svg><div style="position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#fff;border:2px solid #14100f;padding:4px 10px;font:600 13px Inter,sans-serif;white-space:nowrap">Draw the path with your finger or Pencil</div>';
+  ph.append(ov); const pa = ov.querySelector("path"), pts = [], at = (e) => [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))];
+  const show = () => pa.setAttribute("d", pts.map((q, i) => (i ? "L" : "M") + q[0] * 1000 + " " + q[1] * 1000).join(""));
+  ov.onpointerdown = (e) => { e.preventDefault(); ov.setPointerCapture(e.pointerId); pts.length = 0; pts.push(at(e)); show(); };
+  ov.onpointermove = (e) => { if (!pts.length) return; const q = at(e), l = pts[pts.length - 1]; if (Math.hypot((q[0] - l[0]) * r.width, (q[1] - l[1]) * r.height) > 6) { pts.push(q); show(); } };
+  ov.onpointerup = () => { ov.remove(); if (pts.length < 2) return; L.path = pts.map((q) => [+q[0].toFixed(4), +q[1].toFixed(4)]); L.x = L.path[0][0]; L.y = L.path[0][1]; mark(); paintProps(); previewLayer(L); };
+}
 const famOf = (k) => { const f = fonts(); return k === "body" ? f.body : k === "alt" ? f.alt : !k || k === "head" ? f.head : k; };
 function setFont(g, L, fs, ls) { g.font = `${L.italic ? "italic " : ""}${L.weight || 700} ${fs}px "${famOf(L.font)}", Inter, sans-serif`; if ("letterSpacing" in g) g.letterSpacing = ((ls ?? L.ls) || 0) * fs + "px"; }
 function layerRect(L, W, H) { const g = $("#cv").getContext("2d");
@@ -381,6 +396,8 @@ function paintProps() {
     <div class="kv"><span>Opacity</span><input type="range" min="0.05" max="1" step="0.05" data-l="opacity" value="${L.opacity ?? 1}"></div>
     <span class="lbl">Comes in</span><div class="anims">${A.map(([v, n]) => `<button type="button" data-an="${v}" aria-pressed="${(L.anim || "fade") === v}">${n}</button>`).join("")}</div>
     <div class="kv"><span>While on</span><select data-loop>${[["none", "Still"], ["float", "Float"], ["pulse", "Breathe"], ["grow", "Slow grow"], ["wiggle", "Wiggle"]].map(([v, n]) => `<option value="${v}"${(L.loop || "none") === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+    <div class="kv"><span>Follow a path</span><span><button type="button" class="btn sm" data-pdraw>${L.path ? "Redraw path" : "Draw path"}</button>${L.path ? ' <button type="button" class="btn sm" data-pclr>Remove</button>' : ""}</span></div>
+    ${L.path ? `<div class="kv"><span>Turn with the path</span><input type="checkbox" data-porient${L.porient ? " checked" : ""} style="width:auto"></div><div class="kv"><span>Ease in and out</span><input type="checkbox" data-pease${L.pease === false ? "" : " checked"} style="width:auto"></div><div class="kv"><span>Path time (s)</span><input type="number" min="0.2" step="0.1" data-pdur value="${L.pdur || ""}" placeholder="${(L.end - L.start).toFixed(1)}" style="max-width:80px"></div>` : ""}
     <span class="lbl">Goes out</span><div class="anims">${[["fade", "Fade"], ["slide", "Slide"], ["zoom", "Zoom"], ["drop", "Drop"], ["none", "Cut"]].map(([v, n]) => `<button type="button" data-out="${v}" aria-pressed="${(L.outAnim || "fade") === v}">${n}</button>`).join("")}</div>
     <div class="kv"><span>Shows from</span><input type="number" step="0.1" min="0" data-l="start" value="${L.start.toFixed(1)}"></div><div class="kv"><span>Until</span><input type="number" step="0.1" data-l="end" value="${L.end.toFixed(1)}"></div>
     <div class="tools"><button class="btn" id="ly-u">Forward</button><button class="btn" id="ly-d">Back</button><button class="btn" id="ly-pv">Preview</button></div>`;
@@ -398,7 +415,9 @@ function paintProps() {
   el.querySelectorAll("[data-cm]").forEach((b) => b.onclick = () => { if (b.dataset.cm === "grad") L.grad = L.grad || cbGradDefault(cs.length ? cs : ["#ffffff", "#000000"]); else delete L.grad; mark(); paintProps(); draw(); });
   const gu = $("#gu"); if (gu) cbGradUI(gu, L.grad, cs.concat(["#ffffff", "#000000"]), (g) => { L.grad = g; mark(); draw(); });
   el.querySelectorAll("[data-an]").forEach((b) => b.onclick = () => { L.anim = b.dataset.an; mark(); paintProps(); previewLayer(L); });
-  { const lo = el.querySelector("[data-loop]"); if (lo) lo.onchange = () => { L.loop = lo.value; mark(); previewLayer(L); }; }
+  { const lo = el.querySelector("[data-loop]"); if (lo) lo.onchange = () => { L.loop = lo.value; mark(); previewLayer(L); }; } { const q = (x) => el.querySelector(x); if (q("[data-pdraw]")) q("[data-pdraw]").onclick = () => drawPath(L); if (q("[data-pclr]")) q("[data-pclr]").onclick = () => { delete L.path; mark(); paintProps(); draw(); };
+    if (q("[data-porient]")) q("[data-porient]").onchange = (e) => { L.porient = e.target.checked; mark(); previewLayer(L); }; if (q("[data-pease]")) q("[data-pease]").onchange = (e) => { L.pease = e.target.checked; mark(); previewLayer(L); };
+    if (q("[data-pdur]")) q("[data-pdur]").onchange = (e) => { const v = +e.target.value; if (v > 0) L.pdur = v; else delete L.pdur; mark(); previewLayer(L); }; }
   el.querySelectorAll("[data-out]").forEach((b) => b.onclick = () => { L.outAnim = b.dataset.out; mark(); paintProps(); });
   const ord = (d) => { const i = P.layers.indexOf(L), j = i + d; if (j < 0 || j >= P.layers.length) return; [P.layers[i], P.layers[j]] = [P.layers[j], P.layers[i]]; mark(); draw(); };
   $("#ly-u").onclick = () => ord(1); $("#ly-d").onclick = () => ord(-1); $("#ly-pv").onclick = () => previewLayer(L);
