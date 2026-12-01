@@ -76,11 +76,43 @@
     return { id: uid(), name: name.slice(0, 40), from, shape: c.toDataURL("image/png"), grain: "", spacing: Math.max(.02, (sp || 25) / 100), size: Math.min(200, Math.max(8, w)), flow: 1, jitter: 0, scatter: 0, pSize: .6, pFlow: .2, minSize: .1, follow: false, alphaTip: 1 };
   }
 
+  /* Photoshop .abr (v6 and later: Photoshop CS onwards). The brush tips live in the "samp" section as
+     8- or 16-bit greyscale, raw or PackBits-compressed; brightness is the paint. Names come from the file. */
+  function abr(u8, base) {
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), ver = dv.getUint16(0), sub = dv.getUint16(2), out = [];
+    if (ver < 6) throw new Error("This is an old Photoshop brush file (version " + ver + "). Open it in Photoshop and save the brushes again, or export the tips as PNGs.");
+    const tag = (o) => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+    let p = 4, samp = null;
+    while (p + 12 <= u8.length) { if (tag(p) !== "8BIM") break; const t = tag(p + 4), n = dv.getUint32(p + 8); if (t === "samp") samp = [p + 12, p + 12 + n]; p += 12 + n + (n % 2 ? 1 : 0); }
+    if (!samp) throw new Error("No brush tips found in this .abr file. Some newer Photoshop brushes keep only settings; export the tip as a PNG instead.");
+    let q = samp[0], i = 0;
+    while (q + 4 < samp[1] && out.length < 200) {
+      const size = dv.getUint32(q); let end = size; while (end % 4) end++; const next = q + 4 + end; let r = q + 4;
+      try {
+        r += 37; r += sub === 1 ? 10 : 264;
+        const top = dv.getInt32(r), left = dv.getInt32(r + 4), bottom = dv.getInt32(r + 8), right = dv.getInt32(r + 12), depth = dv.getUint16(r + 16), comp = u8[r + 18]; r += 19;
+        const w = right - left, h = bottom - top, bpp = depth >> 3 || 1;
+        if (w > 0 && h > 0 && w <= 5000 && h <= 5000) {
+          let px = new Uint8Array(w * h * bpp);
+          if (!comp) px = u8.subarray(r, r + w * h * bpp);
+          else { const rows = []; for (let k = 0; k < h * (bpp === 2 ? 2 : 1); k++) rows.push(dv.getUint16(r + k * 2)); let s = r + rows.length * 2, o = 0;
+            for (const n of rows) { const e = s + n; while (s < e) { const c = (u8[s++] << 24) >> 24; if (c >= 0) { for (let k = 0; k <= c; k++) px[o++] = u8[s++]; } else if (c !== -128) { const v = u8[s++]; for (let k = 0; k < 1 - c; k++) px[o++] = v; } } } }
+          const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d"), id = g.createImageData(w, h);
+          for (let k = 0; k < w * h; k++) { id.data[k * 4] = id.data[k * 4 + 1] = id.data[k * 4 + 2] = 255; id.data[k * 4 + 3] = bpp === 2 ? px[k * 2] : px[k]; }
+          g.putImageData(id, 0, 0); i++;
+          out.push({ id: uid(), name: (base + (i > 1 ? " " + i : "")).slice(0, 40), from: "Photoshop", shape: cv.toDataURL("image/png"), grain: "", spacing: .25, size: Math.min(200, Math.max(8, Math.round(Math.max(w, h) / 4))), flow: 1, jitter: 0, scatter: 0, pSize: .6, pFlow: .2, minSize: .1, follow: false, alphaTip: 1 });
+        }
+      } catch (e) {}
+      if (next <= q) break; q = next;
+    }
+    if (!out.length) throw new Error("Couldn’t read the brush tips in this .abr file. Export them as PNGs from Photoshop and import those.");
+    return out;
+  }
   async function read(file) {
     const n = file.name.toLowerCase(), buf = await file.arrayBuffer(), base = file.name.replace(/\.[^.]+$/, "");
     if (/\.(png|jpe?g|webp)$/.test(n)) return [{ id: uid(), name: base.slice(0, 40), from: "image", shape: URL.createObjectURL(file), grain: "", spacing: .12, size: 40, flow: 1, jitter: 0, scatter: 0, pSize: .6, pFlow: .2, minSize: .1, follow: false }];
     if (n.endsWith(".gbr")) return [gbr(new Uint8Array(buf), "GIMP")];
-    if (n.endsWith(".abr")) throw new Error("Photoshop .abr brushes are coming next. For now, export the brush tip as a PNG from Photoshop and import that.");
+    if (n.endsWith(".abr")) return abr(new Uint8Array(buf), base);
     if (/\.(brush|brushset|zip)$/.test(n)) {
       const z = await unzip(buf), out = [];
       const dirs = [...new Set(z.names.filter((x) => /(^|\/)Brush\.archive$/.test(x)).map((x) => x.replace(/Brush\.archive$/, "")))];
