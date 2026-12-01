@@ -283,7 +283,7 @@ window.cbDrawDevice = function (c, b, im, x, y, w, h, preview, cover) {
     c.fillStyle = lin(0, y + lh, 0, y + lh + h * .02, [[0, '#4a4744'], [1, '#77726e']]); c.fillRect(lx + lw * .02, y + lh - 1, lw * .96, h * .02);
     const by = y + lh + h * .012, bh = y + h - by;
     shade(true); c.beginPath(); c.moveTo(x, by); c.lineTo(x + w, by); c.lineTo(x + w, by + bh * .45); c.quadraticCurveTo(x + w, by + bh, x + w * .97, by + bh); c.lineTo(x + w * .03, by + bh); c.quadraticCurveTo(x, by + bh, x, by + bh * .45); c.closePath();
-    c.fillStyle = lin(0, by, 0, by + bh, [[0, b.base || '#e4e1de'], [.5, b.base || '#cbc7c3'], [1, '#9a9692']]); c.fill(); shade(false);
+    c.fillStyle = lin(0, by, 0, by + bh, [[0, b.base || '#e4e1de'], [.5, b.base || '#cbc7c3'], [1, '#9a9692']]); c.fill(); shade(false); c.lineWidth = Math.max(1.5, w * .006); c.lineJoin = 'round'; c.strokeStyle = fc; c.stroke();
     c.fillStyle = 'rgba(0,0,0,.16)'; rr(x + w * .42, by, w * .16, bh * .38, bh * .2); c.fill();
   } else if (k === 'browser') {
     const R = w * .016, bar = Math.min(h * .1, w * .07);
