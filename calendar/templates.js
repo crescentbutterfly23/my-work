@@ -96,7 +96,9 @@
       try {
       if (b.type === 'shape') { if (!b._gone) cbDrawShape(c, b, x, y, w, h); continue; }
       if (b.type === 'device') { cbDrawDevice(c, b, (b.slot && photos[b.id]) || b.img || null, x, y, w, h, t.preview, cover); continue; }
-      if (b.type === 'image') { const im = b.img; if (im && (im.naturalWidth || (im.complete && /svg/i.test(im.src || '')))) { c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; if (b.fit === 'cover') cover(c, im, x, y, w, h); else { const iw = im.naturalWidth || w, ih = im.naturalHeight || h, s = Math.min(w / iw, h / ih), dw = iw * s, dh = ih * s; c.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); } c.restore(); } continue; }
+      if (b.type === 'image') { const im = b.img; if (im && (im.naturalWidth || (im.complete && /svg/i.test(im.src || '')))) { c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; const NW = im.naturalWidth || w, NH = im.naturalHeight || h, K = b.crop, sx = K ? K.x * NW : 0, sy = K ? K.y * NH : 0, sw = K ? K.w * NW : NW, sh = K ? K.h * NH : NH;
+          if (b.fit === 'cover') { const s = Math.max(w / sw, h / sh), cw = w / s, ch = h / s; c.drawImage(im, sx + (sw - cw) / 2, sy + (sh - ch) / 2, cw, ch, x, y, w, h); }
+          else { const s = Math.min(w / sw, h / sh), dw = sw * s, dh = sh * s; c.drawImage(im, sx, sy, sw, sh, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); } c.restore(); } continue; }
       if (b.type === 'logo') { logo(c, logoImg, b.align === 'left' ? x : b.align === 'right' ? x + w : x + w / 2, y + h / 2, w, h, b.align || 'center'); continue; }
       if (b.type !== 'text') continue;
       if (b._gone) continue;

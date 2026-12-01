@@ -106,6 +106,7 @@ html.tws .actbar{display:none}
 @media(max-width:700px){html.tws .wstop .vbar button:nth-child(3){display:none}html.tws .wstop .wb>span{display:none}}
 #slides .slx{margin-left:6px;font-size:10px;opacity:.8}.slmenu{position:fixed;z-index:400;display:grid;min-width:180px;background:#1d1816f5;border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.4)}.slmenu button{all:unset;padding:9px 12px;border-radius:8px;color:#f4ece2;font:600 14px Inter,sans-serif;cursor:pointer}.slmenu button:hover{background:#ffffff1a}.slmenu button:disabled{opacity:.35;cursor:default}.slmenu .dl{color:#ff8a8a}
 html.tws.pc-r .wsslides{max-width:calc(100vw - 420px)!important}
+.cropdg{border:0;border-radius:16px;padding:14px;background:#1d1816;color:#f4ece2;max-width:96vw}.cropdg::backdrop{background:#000a}.cpw{position:relative;margin:0 auto;touch-action:none;user-select:none}.cpw img{width:100%;height:100%;display:block;opacity:.45}.cpr{position:absolute;outline:2px solid #fff;box-shadow:0 0 0 9999px #0008;cursor:move;background-image:linear-gradient(#fff4 1px,transparent 1px),linear-gradient(90deg,#fff4 1px,transparent 1px);background-size:33.33% 33.33%}.cpr i{position:absolute;width:22px;height:22px;background:#fff;border-radius:50%;box-shadow:0 1px 4px #0008}.cpr [data-c=nw]{left:-11px;top:-11px}.cpr [data-c=ne]{right:-11px;top:-11px}.cpr [data-c=sw]{left:-11px;bottom:-11px}.cpr [data-c=se]{right:-11px;bottom:-11px}.cpb{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px;font:600 13px Inter,sans-serif}.cpb button{all:unset;padding:7px 11px;border-radius:9px;background:#ffffff14;cursor:pointer}.cpb [aria-pressed=true]{background:#f4ece2;color:#1d1816}.cpb .hot{background:#ba132f}
 </style>
 </head>
 <body>
@@ -575,7 +576,7 @@ function paintProps() {
     <label>Name <input type="text" data-p="label" value="${esc(b.label || "")}" maxlength="40" /></label><div class="row"><button type="button" class="btn sm" id="rimg">Replace image</button><input type="file" accept="image/*" hidden id="rimgf"></div><p class="note">Or tap an image in the Library while this layer is selected and hold ⇧ (or turn on the ⇧ button) to swap it.</p>
     <label>Fit <select data-p="fit"><option value="contain">Whole image</option><option value="cover"${b.fit === "cover" ? " selected" : ""}>Fill the box (crops edges)</option></select></label>
     <div class="kv"><span>Opacity</span><input type="range" data-p="opacity" min="0.05" max="1" step="0.05" value="${b.opacity != null ? b.opacity : 1}" aria-label="Opacity" style="max-width:150px" /></div><div id="svgc"></div>
-    <div class="row"><button class="btn sm" id="imRb">Remove background</button><button class="btn sm" data-ord2="up">Forward</button><button class="btn sm" data-ord2="down">Back</button></div>
+    <div class="row"><button class="btn sm" id="imCrop">Crop</button>${b.crop ? `<button class="btn sm" id="imCropX">Uncrop</button>` : ""}<button class="btn sm" id="imRb">Remove background</button><button class="btn sm" data-ord2="up">Forward</button><button class="btn sm" data-ord2="down">Back</button></div>
     <p class="note">Part of the design: the client can’t change it. Drag the corner to resize.</p>
     <button class="btn sm del" id="rm">Remove image</button>`
   : b.type === "shape" ? `<h2>${esc(SHN[b.shape] || "Shape")}</h2>
@@ -638,6 +639,7 @@ function paintProps() {
       try { const up = await api("upload?client=" + encodeURIComponent(cid) + "&nodrive=1", { method: "POST", headers: { "content-type": file.type || "image/png" }, body: file }); const im = await loadImg(up.url); b.url = up.url; Object.defineProperty(b, "img", { value: im, writable: true, enumerable: false, configurable: true }); delete b.recolor; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintProps(); } catch (x) { $("#st").textContent = x.message; } }; }
     cbSvgColorUI($("#svgc"), b, cs, async (u) => { b.img = await loadImg(u); dirty = true; $("#st").textContent = "Unsaved changes"; render(); });
     P.querySelectorAll("[data-ord2]").forEach((x) => x.onclick = () => { const i = T.boxes.indexOf(b), j = x.dataset.ord2 === "up" ? i + 1 : i - 1; if (j < 0 || j >= T.boxes.length) return; [T.boxes[i], T.boxes[j]] = [T.boxes[j], T.boxes[i]]; dirty = true; render(); paintBoxes(); });
+    $("#imCrop").onclick = () => cropImage(b); if ($("#imCropX")) $("#imCropX").onclick = () => { const K = b.crop; delete b.crop; if (K) { b.w = Math.min(1, b.w / K.w); b.h = Math.min(1, b.h / K.h); } dirty = true; render(); paintBoxes(); paintProps(); };
     $("#imRb").onclick = async () => { const out = await cbRemoveBg(b.url, b.label); if (!out) return; $("#st").textContent = "Uploading…";
       try { const up = await api("upload?client=" + encodeURIComponent(cid), { method: "POST", headers: { "content-type": "image/png" }, body: out }); b.url = up.url; b.img = await loadImg(up.url); dirty = true; $("#st").textContent = "Background removed. Save to keep it."; render(); } catch (x) { $("#st").textContent = x.message; } };
   }
@@ -705,6 +707,29 @@ function slideMenu(btn, S) { document.querySelector(".slmenu")?.remove(); const 
     else if (k === "del") { if (!(await cbConfirm(`Delete Slide ${i + 1}? Posts already made stay.`))) return; if (tmpls[T.id]) { await api("docs/tmpl/" + T.id, { method: "DELETE" }); delete tmpls[T.id]; }
       list.splice(i, 1); await renumber(list); const nx = list[Math.max(0, i - 1)]; T = clone(tmpls[nx.id] || nx); }
     sel = null; dirty = false; paintList(); paintEd(); }; }
+
+/* crop an image layer: drag the box to move it, the corners to size it; presets lock the shape */
+function cropImage(b) { const im = b.img; if (!im) return; const NW = im.naturalWidth || 1000, NH = im.naturalHeight || 1000; let K = { ...(b.crop || { x: 0, y: 0, w: 1, h: 1 }) }, lock = 0;
+  const dg = document.createElement("dialog"); dg.className = "cropdg";
+  dg.innerHTML = `<div class="cpw"><img alt=""><div class="cpr"><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i></div></div>
+    <div class="cpb"><span>Shape</span>${[["Free", 0], ["Square", 1], ["4:5", 4 / 5], ["9:16", 9 / 16], ["16:9", 16 / 9], ["Original", NW / NH]].map(([n, r]) => `<button type="button" data-r="${r}"${!r ? ' aria-pressed="true"' : ""}>${n}</button>`).join("")}<span style="flex:1"></span><button type="button" data-x>Cancel</button><button type="button" class="hot" data-ok>Crop</button></div>`;
+  document.body.append(dg); dg.showModal(); const img = dg.querySelector("img"), wrap = dg.querySelector(".cpw"), R = dg.querySelector(".cpr"); img.src = im.src;
+  const paint = () => { R.style.left = K.x * 100 + "%"; R.style.top = K.y * 100 + "%"; R.style.width = K.w * 100 + "%"; R.style.height = K.h * 100 + "%"; };
+  const sizeWrap = () => { const mw = Math.min(innerWidth * .9, 900), mh = innerHeight * .7, s = Math.min(mw / NW, mh / NH); wrap.style.width = NW * s + "px"; wrap.style.height = NH * s + "px"; }; sizeWrap(); paint();
+  const fitLock = (anchor) => { if (!lock) return; const r = lock * NH / NW; let w = K.w, h = w / r; if (h > 1) { h = 1; w = h * r; } if (K.x + w > 1) w = 1 - K.x, h = w / r; if (K.y + h > 1) { h = 1 - K.y; w = h * r; } K.w = w; K.h = h; };
+  dg.querySelectorAll("[data-r]").forEach((x) => x.onclick = () => { dg.querySelectorAll("[data-r]").forEach((y) => y.setAttribute("aria-pressed", String(y === x))); lock = +x.dataset.r; if (lock) { const r = lock * NH / NW; K.w = Math.min(1, r); K.h = Math.min(1, K.w / r); K.w = K.h * r; K.x = (1 - K.w) / 2; K.y = (1 - K.h) / 2; } paint(); });
+  R.addEventListener("pointerdown", (e) => { e.preventDefault(); R.setPointerCapture(e.pointerId); const c = e.target.dataset.c, r0 = wrap.getBoundingClientRect(), o = { ...K }, sx = e.clientX, sy = e.clientY, cl = (v, a, z) => Math.min(z, Math.max(a, v));
+    R.onpointermove = (ev) => { const dx = (ev.clientX - sx) / r0.width, dy = (ev.clientY - sy) / r0.height;
+      if (!c) { K.x = cl(o.x + dx, 0, 1 - o.w); K.y = cl(o.y + dy, 0, 1 - o.h); }
+      else { let x0 = o.x, y0 = o.y, x1 = o.x + o.w, y1 = o.y + o.h; if (c.includes("w")) x0 = cl(x0 + dx, 0, x1 - .05); else x1 = cl(x1 + dx, x0 + .05, 1); if (c.includes("n")) y0 = cl(y0 + dy, 0, y1 - .05); else y1 = cl(y1 + dy, y0 + .05, 1);
+        if (lock) { const r = lock * NH / NW; let w = x1 - x0, h = w / r; if (c.includes("n")) { y0 = y1 - h; if (y0 < 0) { y0 = 0; h = y1; w = h * r; if (c.includes("w")) x0 = x1 - w; else x1 = x0 + w; } } else { y1 = y0 + h; if (y1 > 1) { y1 = 1; h = 1 - y0; w = h * r; if (c.includes("w")) x0 = x1 - w; else x1 = x0 + w; } } }
+        K = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; } paint(); };
+    R.onpointerup = () => { R.onpointermove = R.onpointerup = null; }; });
+  dg.querySelector("[data-x]").onclick = () => dg.remove();
+  dg.querySelector("[data-ok]").onclick = () => { const old = b.crop || { w: 1, h: 1 }, pa = old.w * NW / (old.h * NH), na = K.w * NW / (K.h * NH);
+    // keep the layer's width, change its height to the new shape
+    const tr = (T.w || 1080) / (T.h || 1350); b.h = Math.min(1 - b.y, b.w * tr / na); if (K.w > .999 && K.h > .999) delete b.crop; else b.crop = K; dirty = true; $("#st").textContent = "Unsaved changes"; dg.remove(); render(); paintBoxes(); paintProps(); };
+}
 async function del() {
   if (!tmpls[T.id]) { T = null; dirty = false; paintEd(); return; }
   if (!(await cbConfirm("Delete this template? Posts already made with it stay."))) return;
