@@ -97,9 +97,9 @@ function paintCompany() {
 
 /* ---------- agreement: review and sign ---------- */
 function paintStrategy() { // shared by the designer from the studio desk
-  const v = docs["strategy/" + cid], el = $("#st"); if (!v || !v.url || !v.shared) { el.hidden = true; return; } el.hidden = false;
-  const u = /^\/|^https:/.test(v.url) ? v.url : "";
-  el.innerHTML = `<h2>${tx("Estrategia de redes sociales", "Social media strategy")}</h2><p class="note">${esc(v.name || "")}${v.at ? " · " + esc(new Date(v.at).toLocaleDateString()) : ""}</p>${u ? `<p><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${tx("Abrir", "Open")}</a> <a class="btn" href="${esc(u)}" download="${esc(v.name || "strategy.pdf")}">${tx("Descargar", "Download")}</a></p>` : ""}`;
+  const v = docs["strategy/" + cid], el = $("#st"); if (!v || !(v.url || v.html) || !v.shared) { el.hidden = true; return; } el.hidden = false;
+  const u = v.html ? "strategy.html?client=" + encodeURIComponent(cid) : /^\/|^https:/.test(v.url) ? v.url : "";
+  el.innerHTML = `<h2>${tx("Estrategia de redes sociales", "Social media strategy")}</h2><p class="note">${esc(v.name || "")}${v.at ? " · " + esc(new Date(v.at).toLocaleDateString()) : ""}</p>${u ? `<p><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${tx("Abrir", "Open")}</a> ${v.html ? "" : `<a class="btn" href="${esc(u)}" download="${esc(v.name || "strategy.pdf")}">${tx("Descargar", "Download")}</a>`}</p>` : ""}`;
 }
 function paintAgreement() {
   const k = docs["contracts/" + cid], el = $("#ag");
