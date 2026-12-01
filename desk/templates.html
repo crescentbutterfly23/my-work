@@ -319,8 +319,8 @@ const SHN = { rect: "Rectangle", ellipse: "Ellipse", polygon: "Polygon", star: "
 function paintBoxes() {
   const st = $("#stage"); if (!st) return;
   $("#bxs").innerHTML = T.boxes.map((b) => `<div class="bx${b.id === sel ? " sel" : ""}" data-b="${b.id}" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%"><span class="tag">${esc(b.type === "logo" ? "Logo" : b.label || b.type)}</span><span class="h" data-h></span></div>`).join("");
-  $("#layers").innerHTML = T.boxes.map((b) => `<button data-l="${b.id}" aria-current="${b.id === sel}">${LYI[b.type] || ""}${esc(b.type === "logo" ? "Logo" : b.label || SHN[b.shape] || b.type)}</button>`).join("");
-  $("#layers").querySelectorAll("[data-l]").forEach((x) => x.onclick = () => { sel = x.dataset.l; paintBoxes(); paintProps(); });
+  if ($("#layers")) $("#layers").innerHTML = T.boxes.map((b) => `<button data-l="${b.id}" aria-current="${b.id === sel}">${LYI[b.type] || ""}${esc(b.type === "logo" ? "Logo" : b.label || SHN[b.shape] || b.type)}</button>`).join("");
+  $("#layers")?.querySelectorAll("[data-l]").forEach((x) => x.onclick = () => { sel = x.dataset.l; paintBoxes(); paintProps(); });
 }
 // drag to move, drag the corner to resize
 document.addEventListener("pointerdown", (e) => {
