@@ -567,7 +567,7 @@ function autoTips(rows,d){
 function renderInsights(){
  const el=$('#ins');if(!el)return;if(!(INS[cur]&&INS[cur].source==='buffer'))liveIns(cur);const d=insData(cur);// sample numbers are never shownconst rows=insRows();
  const plats=d?[...new Set((d.posts||[]).map(r=>r.platform))]:[];
- const head=`<div class="ihead"><div><b style="font-size:20px">Insights · ${esc(S.client||'')}</b><div class="note">${d?(d.source==='instagram'?'Live from Instagram':'Real numbers')+' · updated '+fmt(d.updated):LIVE[cur]&&LIVE[cur].busy?'Loading from Instagram…':'No numbers yet'}</div></div>${des()&&mcp?`<button id="insRef">Update</button>`:''}</div>
+ const head=`<div class="ihead"><div><b style="font-size:20px">Insights · ${esc(S.client||'')}</b><div class="note">${d?(d.source==='instagram'?'Live from Instagram':'Real numbers')+' · updated '+fmt(d.updated):LIVE[cur]&&LIVE[cur].busy?'Loading from Instagram…':'No numbers yet'}</div></div><span style="display:flex;gap:8px">${des()?`<button id="insBrief">Strategy brief</button>`:''}${des()&&mcp?`<button id="insRef">Update</button>`:''}</span></div>
  <div class="pick" style="margin-top:10px">${['all',...plats].map(k=>`<label style="cursor:pointer"><input type="radio" name="ip" value="${k}"${k===insPlat?' checked':''} style="width:auto">${k==='all'?'All':pb(k)+PL[k].n}</label>`).join('')}</div><div id="insMsg"></div>`;
  if(d&&d.source==='instagram'&&!rows.length){el.innerHTML=head+`<div class="kp"><div class="kpi"><b>${fmtN(N((d.channels.instagram||{}).followers))}</b><span>Seguidores</span></div><div class="kpi"><b>${d.mediaCount}</b><span>Publicaciones en ${d.username?'@'+esc(d.username):'Instagram'}</span></div></div><div class="empty">${d.mediaErr?'Instagram didn’t share the posts: '+esc(d.mediaErr):d.mediaCount?'Instagram shared the account but not its posts yet. Tap Update in a minute.':'No posts on this Instagram account yet.'}</div>`;bindIns();return}
  if(!d&&LIVE[cur]&&LIVE[cur].err){el.innerHTML=head+`<div class="empty">Couldn’t load Instagram: ${esc(LIVE[cur].err)}</div>`;bindIns();return}
@@ -602,6 +602,7 @@ function bindIns(){
  document.querySelectorAll('[name=ip]').forEach(i=>i.onchange=()=>{insPlat=i.value;renderInsights()});
  const r=$('#insRef');if(r)r.onclick=()=>refreshInsights(r);
  const a=$('#insAI');if(a)a.onclick=()=>aiTips(a);
+ const sb=$('#insBrief');if(sb)sb.onclick=()=>strategyBrief();
 }
 const say2=(t,c)=>{const m=$('#insMsg');if(m){m.className='msg '+(c||'');m.textContent=t}};
 async function refreshInsights(btn){
@@ -624,6 +625,42 @@ async function refreshInsights(btn){
   }
   INS[cur]=d;await write('insights/'+cur,JSON.parse(JSON.stringify(d)));say2(`Listo: ${d.posts.length} publicaciones con estadísticas.`,'ok');renderInsights();
  }catch(e){say2(errText(e),'err')}finally{btn.disabled=false}
+}
+/* Strategy brief: one Markdown file with everything a strategy needs (goals, brand, audience, real numbers, plan).
+   Hand it to Claude with the social-media-strategy skill to get a custom strategy document. */
+async function strategyBrief(){
+ const d=insData(cur),rows=insRows(),t=d&&d.totals,ch=(d&&d.channels)||{},n=v=>v==null||v===''?'—':Number(v).toLocaleString();
+ const posts=[...rows].sort((a,b)=>new Date(b.date)-new Date(a.date));
+ const up=allPosts.filter(p=>p.clientId===cur&&p.status!=='Published').sort((a,b)=>new Date(a.date)-new Date(b.date));
+ const md=`# Social media strategy brief — ${S.client||cur}
+Exported ${new Date().toLocaleString()} from the Crescent Butterfly studio.
+
+## Goals
+${S.goals||'_Not set yet — add them in calendar Settings → Social media goals._'}
+
+## Brand
+- Bio: ${S.bio||'—'}
+- Audience: ${S.audience||'—'}
+- Content pillars: ${(S.pillars||[]).join(', ')||'—'}
+- Visual style: ${S.imgStyle||'—'}
+- Handles: ${Object.entries(S.handles||{}).filter(([,v])=>v).map(([k,v])=>(PL[k]?PL[k].n:k)+' @'+v).join(', ')||'—'}
+
+## Account numbers${d?` (${d.source==='instagram'?'live from Instagram':'saved'}, ${fmt(d.updated)})`:''}
+- Followers: ${Object.entries(ch).map(([k,c])=>(PL[k]?PL[k].n:k)+' '+n(c.followers)).join(', ')||'—'}
+- Posts on the account: ${d&&d.mediaCount!=null?d.mediaCount:posts.length}
+${t?`- Last 28 days: reach ${n(t.reach)}, views ${n(t.views)}, profile visits ${n(t.profile_views)}, accounts engaged ${n(t.accounts_engaged)}, interactions ${n(t.total_interactions)}`:'- 28-day account totals: not available'}
+
+## Past posts (${posts.length})
+${posts.length?`| Date | Post | Format | Likes | Comments | Reach | Saves | Shares | Views |
+|---|---|---|---|---|---|---|---|---|
+${posts.map(r=>`| ${new Date(r.date).toLocaleDateString()} | ${String(r.title||'').replace(/\|/g,'/').replace(/\n/g,' ')} | ${r.format||'photo'} | ${n(r.likes)} | ${n(r.comments)} | ${n(r.reach)} | ${n(r.saves)} | ${n(r.shares)} | ${n(r.impressions)} |`).join('\n')}`:'_No post numbers yet._'}
+
+## Already planned (${up.length})
+${up.map(p=>`- ${p.date?new Date(p.date).toLocaleDateString():'No date'} · ${p.title||'Untitled'} · ${p.status||''} · ${(p.platforms||[]).join(', ')}${p.pillar?' · '+p.pillar:''}`).join('\n')||'_Nothing planned yet._'}
+`;
+ try{await navigator.clipboard.writeText(md)}catch(e){}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([md],{type:'text/markdown'}));a.download=(String(S.client||cur).toLowerCase().replace(/[^a-z0-9]+/g,'-')||'client')+'-strategy-brief.md';document.body.append(a);a.click();a.remove();
+ say2('Strategy brief downloaded and copied. Give it to Claude and ask for a social media strategy.','ok');
 }
 async function aiTips(btn){
  const s=await claude.use('sample').catch(()=>null);if(!s){say2('El análisis con Claude no está disponible en esta vista.','err');return}
@@ -852,6 +889,8 @@ function settings(){
  <label for="s-b">Bio line</label><input id="s-b" value="${esc(S.bio)}">
  <label>Profile picture</label>${assets?`<input type="file" id="s-a" accept="image/*" aria-label="Upload profile picture">`:'<p class="note">Needs edit access.</p>'}
  <label>Handles</label><div class="row2">${Object.keys(PL).map(k=>`<input data-h="${k}" value="${esc(S.handles[k]||'')}" placeholder="${PL[k].n} handle" aria-label="${PL[k].n} handle">`).join('')}</div>
+ <label for="s-g">Social media goals</label><textarea id="s-g" placeholder="e.g. Fill weekend catering orders, grow to 2,000 local followers by June, launch the new menu">${esc(S.goals||'')}</textarea>
+ <label for="s-au">Who they want to reach</label><input id="s-au" value="${esc(S.audience||'')}" placeholder="e.g. Miami families and offices, 25–45">
  <label for="s-p">Content pillars (comma separated)</label><input id="s-p" value="${esc(S.pillars.join(', '))}">
  <label for="s-is">Image style for AI prompts</label><textarea id="s-is" placeholder="e.g. Bright product shots on white, soft shadows, lots of space">${esc(S.imgStyle||'')}</textarea>
  <details class="box adv"><summary><h3 style="display:inline">Advanced · Buffer (optional)</h3></summary><p class="note">Instagram and Facebook post directly once the client connects them in their dashboard. Buffer is only a backup for TikTok, LinkedIn, X, Threads, Pinterest and YouTube.</p>
@@ -869,7 +908,7 @@ function settings(){
  $('#s-buf').onclick=e=>connectBuffer(e.currentTarget);
  const a=$('#s-a');if(a)a.onchange=async()=>{try{const f0=a.files[0];a.value='';if(!f0)return;const f=window.cbCrop?await cbCrop(f0,{...cbCropSpecs.avatar,name:'profile-picture'}):f0;if(!f)return;const r=await assets.upload(f);S.avatar=r.url||('/_blob/'+r.id);S.avatarChosen=true;saveSettings()}catch(e){flash('Upload failed: '+(e&&e.message||e))}};
  $('#s-save').onclick=()=>{S.client=$('#s-c').value.trim();S.bio=$('#s-b').value.trim();mod.querySelectorAll('[data-h]').forEach(i=>S.handles[i.dataset.h]=i.value.trim().replace(/^@/,''));
-  S.pillars=$('#s-p').value.split(',').map(s=>s.trim()).filter(Boolean);S.imgStyle=$('#s-is').value.trim();if($('#s-lg')){S.logins=$('#s-lg').value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>x.includes('@'));S.autopost=$('#s-ap').checked}saveSettings();close()};
+  S.goals=$('#s-g').value.trim();S.audience=$('#s-au').value.trim();S.pillars=$('#s-p').value.split(',').map(s=>s.trim()).filter(Boolean);S.imgStyle=$('#s-is').value.trim();if($('#s-lg')){S.logins=$('#s-lg').value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>x.includes('@'));S.autopost=$('#s-ap').checked}saveSettings();close()};
 }
 
 /* ---------- events ---------- */

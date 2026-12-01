@@ -530,7 +530,15 @@ async function metaStats(env, clientId) {
   try { const until = Math.floor(Date.now() / 1000), since = until - 28 * 86400;
     const r = await graph('/' + t.igId + '/insights', { metric: 'reach,views,profile_views,accounts_engaged,total_interactions,follows_and_unfollows', period: 'day', metric_type: 'total_value', since, until, access_token: t.token }, 'GET', t.base || GRAPH);
     totals = {}; for (const x of r.data || []) totals[x.name] = (x.total_value && x.total_value.value) || 0; } catch (e) {}
-  return { account: acc, media: media.data, mediaErr, insights: insOk && ins.length > 0, totals };
+  const out = { account: acc, media: media.data, mediaErr, insights: insOk && ins.length > 0, totals };
+  // keep a copy in the database (designer-only 'igstats' doc) so Claude can read the numbers straight from the app
+  await putDoc(env, 'igstats/' + clientId, { clientId, updated: new Date().toISOString(), ...out }).catch(() => {});
+  return out;
+}
+async function igSnapshots(env) { // once a day, refresh the saved Instagram numbers for every connected client
+  const h = new Date().getUTCHours(), m = new Date().getUTCMinutes(); if (h !== 9 || m >= 5) return;
+  const { results } = await env.DB.prepare("SELECT client_id FROM connections WHERE platform='meta'").all();
+  for (const r of results) await metaStats(env, r.client_id).catch(() => {});
 }
 
 /* ---------- Google Drive backup (the studio's own Drive) ----------
@@ -1105,5 +1113,5 @@ export default {
       return err(404, 'Not found');
     } catch (e) { return err(500, String(e.message || e)); }
   },
-  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); ctx.waitUntil(igRefresh(env).catch(() => {})); }
+  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); ctx.waitUntil(igRefresh(env).catch(() => {})); ctx.waitUntil(igSnapshots(env).catch(() => {})); }
 };
