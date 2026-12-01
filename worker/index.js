@@ -530,7 +530,7 @@ async function postDirect(env, origin, clientId, platform, p) {
 }
 async function metaStats(env, clientId) {
   const t = await metaTarget(env, clientId); if (!t || !t.igId) return null;
-  const acc = await graph('/' + t.igId, { fields: 'username,followers_count,follows_count,media_count', access_token: t.token }, 'GET', t.base || GRAPH);
+  const acc = await graph('/' + t.igId, { fields: 'username,name,biography,profile_picture_url,followers_count,follows_count,media_count', access_token: t.token }, 'GET', t.base || GRAPH);
   let media = { data: [] }, mediaErr = '';
   // every live post, newest first (paged by Instagram, capped at 300 so the free plan stays light)
   try { let after = '';
