@@ -603,6 +603,26 @@ function metaFor(p, svc) {
   if (svc === 'pinterest' && p.title) return { pinterest: { title: p.title } };
   return null;
 }
+/* Stories with a link, question, poll or other sticker: Instagram only lets its own app add those,
+   so when one is due the person who posts gets a message with the image and the sticker text ready. */
+const STK_NAME = { link: 'link', question: 'question', poll: 'poll', countdown: 'countdown', tag: 'mention' };
+const hasSticker = p => !!(p && p.stk && p.stk.type && p.stk.type !== 'none');
+async function stickerReminders(env) {
+  if (!env.PUBLIC_ORIGIN) return; await init(env);
+  const t = new Date(), from = new Date(t - 12 * 36e5).toISOString();
+  const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='posts' AND deleted=0 AND json_extract(data,'$.status')='Approved' AND json_extract(data,'$.dueAt') <= ? AND json_extract(data,'$.dueAt') >= ? AND json_extract(data,'$.stk.type') IS NOT NULL AND json_extract(data,'$.stk.type') != 'none' AND json_extract(data,'$.manual') IS NULL LIMIT 20").bind(t.toISOString(), from).all();
+  for (const r of results) {
+    const p = JSON.parse(r.data); if (!(p.platforms || []).includes('instagram') || (p.published || {}).instagram) continue;
+    const c = await getDoc(env, 'clients/' + p.clientId); if (!c) continue;
+    const link = env.PUBLIC_ORIGIN + '/calendar/post-it.html?post=' + encodeURIComponent(p.id), what = STK_NAME[p.stk.type] || 'sticker';
+    const self = c.data.selfPost !== false;
+    if (self) { const id = 'm' + Date.now().toString(36) + hex(crypto.getRandomValues(new Uint8Array(3)));
+      await putDoc(env, 'msgs/' + id, { clientId: p.clientId, from: 'designer', byName: 'Studio (automatic)', by: 'auto', channel: 'web', at: t.toISOString(),
+        text: `It's time to post your Story "${p.title || 'Story'}". It has a ${what} sticker, and Instagram only lets you add those in its own app, so this one is posted by hand (about 20 seconds). Open this, tap Share to Instagram, then add the sticker: ${link}` }); }
+    notify(env, [...owners(env), ...(self ? (c.data.logins || []) : [])]);
+    p.manual = { notifiedAt: t.toISOString(), by: self ? 'client' : 'designer' }; await putDoc(env, r.path, p);
+  }
+}
 async function autopost(env) {
   if (env.AUTO_POST !== 'on' || !env.PUBLIC_ORIGIN) return;
   await init(env);
@@ -618,6 +638,7 @@ async function autopost(env) {
     let ok = 0, bad = 0;
     for (const k of p.platforms || []) {
       if (p.published[k] || p.autoErrors[k]) continue;
+      if (k === 'instagram' && hasSticker(p)) continue; // posted by hand in Instagram (see stickerReminders)
       try { // straight to Instagram / Facebook when this client has connected them
         const direct = await postDirect(env, env.PUBLIC_ORIGIN, p.clientId, k, p);
         if (direct) { p.published[k] = { at: new Date().toISOString(), mode: 'direct', id: direct }; ok++; continue; }
@@ -1075,6 +1096,10 @@ export default {
         if (forClient && ctx && !url.searchParams.get('nodrive')) ctx.waitUntil(driveBackup(env, forClient, DRIVE_SUB(url.searchParams.get('kind')), decodeURIComponent(url.searchParams.get('name') || key), type, buf).catch(e => console.log('drive backup failed', e.message)));
         return json({ id: key, url: '/calendar/m/' + key, contentType: type });
       }
+      { const pm = path.match(/^\/api\/posts\/([\w-]+)\/posted$/); if (pm && req.method === 'POST') { // a Story with a sticker, posted by hand in Instagram
+        const cur = await getDoc(env, 'posts/' + pm[1]); if (!cur || !canUseClient(me, cur.client_id || cur.data.clientId)) return err(403, 'Not your post');
+        const p = cur.data; p.published = { ...(p.published || {}), instagram: { at: new Date().toISOString(), mode: 'manual', by: me.email } }; p.status = 'Published'; p.manual = { ...(p.manual || {}), postedAt: new Date().toISOString() };
+        await putDoc(env, 'posts/' + pm[1], p); return json({ ok: true }); } }
       if (path === '/api/connect/meta/start') return metaStart(env, me, url);
       if (path === '/api/connect/meta/callback' || path === '/api/connect/ig/callback') return metaCallback(env, me, url);
       const cm = path.match(/^\/api\/connections\/([\w-]+)(?:\/(meta))?$/);
@@ -1113,5 +1138,5 @@ export default {
       return err(404, 'Not found');
     } catch (e) { return err(500, String(e.message || e)); }
   },
-  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); ctx.waitUntil(igRefresh(env).catch(() => {})); ctx.waitUntil(igSnapshots(env).catch(() => {})); }
+  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(stickerReminders(env).catch(e => console.log('sticker reminders failed', e.message))); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); ctx.waitUntil(igRefresh(env).catch(() => {})); ctx.waitUntil(igSnapshots(env).catch(() => {})); }
 };
