@@ -396,6 +396,7 @@ function wireCanvas() {
   d.addEventListener("mouseover", (e) => { const t = e.target.closest("[data-e]"); d.querySelectorAll("[data-hov]").forEach((x) => x.removeAttribute("data-hov")); if (t && !t.hasAttribute("data-sel")) t.setAttribute("data-hov", ""); });
   d.addEventListener("mouseleave", () => d.querySelectorAll("[data-hov]").forEach((x) => x.removeAttribute("data-hov")));
   d.addEventListener("click", (e) => {
+    if (e.target.closest && e.target.closest("#cb-hbar")) return; // the move handle has its own buttons
     const a = e.target.closest("a"); if (a) e.preventDefault();
     if (trusted(site) && e.target.nodeType === 1 && !e.target.closest("[data-shared]")) { const own = e.target.closest("[data-e]"), made = [...(function* (n) { for (; n && n !== own; n = n.parentElement) yield n; })(e.target)].find((n) => !/^(svg|path|g|circle|rect|line|polyline|polygon|use|br)$/i.test(n.tagName));
       clickedEl = made || e.target; if (made && own) { const k = groupKey(made); if (k) { select(k); return; } } }
@@ -409,7 +410,7 @@ function wireCanvas() {
      Two fingers (zooming) never move anything, and a move that started is put back if a second finger lands. */
   let mvS = null;
   const mvStart = (el, x0, y0) => { mvS = { el, x0, y0, t0: moveOf((stylesFor(sel)[dev] || {}).translate || ""), on: false }; };
-  const mvGo = (x, y) => { if (!mvS) return false; const dx = x - mvS.x0, dy = y - mvS.y0; if (!mvS.on) { if (Math.hypot(dx, dy) < 6) return false; mvS.on = true; mvS.el.style.cursor = "grabbing"; } setStyle("translate", `${rnd(mvS.t0.x + dx)}px ${rnd(mvS.t0.y + dy)}px`, 1); return true; };
+  const mvGo = (x, y) => { if (!mvS) return false; const dx = x - mvS.x0, dy = y - mvS.y0; if (!mvS.on) { if (Math.hypot(dx, dy) < 6) return false; mvS.on = true; mvS.el.style.cursor = "grabbing"; } setStyle("translate", `${rnd(mvS.t0.x + dx)}px ${rnd(mvS.t0.y + dy)}px`, 1); placeBar(); return true; };
   const mvEnd = (cancel) => { if (!mvS) return; const s = mvS; mvS = null; s.el.style.cursor = ""; s.el.classList.remove("cb-grab"); if (!s.on) return;
     if (cancel) { setStyle("translate", s.t0.x || s.t0.y ? `${s.t0.x}px ${s.t0.y}px` : "", 1); return; } setStyle("translate", (stylesFor(sel)[dev] || {}).translate); panelStyles(); d.addEventListener("click", (c) => { c.preventDefault(); c.stopPropagation(); }, { once: true, capture: true }); };
   d.addEventListener("mousedown", (e) => { const el = e.target.closest("[data-sel]"); if (!el || el.isContentEditable || isGroup(sel) || e.button) return; mvStart(el, e.clientX, e.clientY);
@@ -421,6 +422,28 @@ function wireCanvas() {
     const tm = (ev) => { if (ev.touches.length > 1) { clearTimeout(hold); mvEnd(true); return; } const q = ev.touches[0]; if (!mvS) { if (Math.hypot(q.clientX - x0, q.clientY - y0) > 8) clearTimeout(hold); return; } ev.preventDefault(); mvGo(q.clientX, q.clientY); };
     const te = (ev) => { clearTimeout(hold); if (ev.touches && ev.touches.length) return; d.removeEventListener("touchmove", tm); d.removeEventListener("touchend", te); d.removeEventListener("touchcancel", te); mvEnd(ev.type === "touchcancel"); };
     d.addEventListener("touchmove", tm, { passive: false }); d.addEventListener("touchend", te); d.addEventListener("touchcancel", te); }, { passive: true });
+  /* Canva-style handle: a small bar under the selected element.
+     ✥ drag it to move (no press-and-hold needed), arrows nudge 10px, ⟲ puts it back. It lives only in the editor, never in the saved page. */
+  const hb = d.createElement("div"); hb.id = "cb-hbar"; hb.hidden = true; hb.setAttribute("contenteditable", "false");
+  hb.innerHTML = `<style>#cb-hbar{position:fixed;z-index:2147483647;display:flex;gap:4px;padding:5px;border-radius:14px;background:#161616;box-shadow:0 6px 20px rgba(0,0,0,.3);transform-origin:top left;touch-action:none;user-select:none;-webkit-user-select:none}#cb-hbar[hidden]{display:none}#cb-hbar button{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:10px;color:#fff;font:600 18px/1 Inter,system-ui,sans-serif;cursor:pointer}#cb-hbar button:hover,#cb-hbar button:focus-visible{background:#333}#cb-hbar .grip{background:#2f6fed;cursor:grab;touch-action:none}#cb-hbar .grip:active{cursor:grabbing}</style>
+    <button class="grip" data-h="drag" aria-label="Drag to move" title="Drag to move"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></button>
+    <button data-h="-1,0" aria-label="Move left" title="Move left">←</button><button data-h="0,-1" aria-label="Move up" title="Move up">↑</button><button data-h="0,1" aria-label="Move down" title="Move down">↓</button><button data-h="1,0" aria-label="Move right" title="Move right">→</button>
+    <button data-h="reset" aria-label="Put back where it was" title="Put back">⟲</button>`;
+  d.body.append(hb);
+  placeBar = () => { const el = !isGroup(sel) && selEl(); if (!el || el.isContentEditable || !el.isConnected) { hb.hidden = true; return; }
+    const k = (cv.getBoundingClientRect().width / cv.offsetWidth) || 1, r = el.getBoundingClientRect(), vw = d.documentElement.clientWidth, vh = d.documentElement.clientHeight;
+    hb.style.transform = `scale(${1 / k})`; hb.hidden = false; const w = hb.offsetWidth / k, h = hb.offsetHeight / k;
+    let y = r.bottom + 8 / k; if (y + h > vh - 4) y = r.top - h - 8 / k; if (y < 4) y = Math.min(vh - h - 4, Math.max(4, r.top + 8 / k));
+    hb.style.left = Math.max(4, Math.min(vw - w - 4, r.left + r.width / 2 - w / 2)) + "px"; hb.style.top = y + "px"; };
+  d.addEventListener("scroll", () => placeBar(), { passive: true });
+  hb.addEventListener("click", (e) => { const b = e.target.closest("[data-h]"); if (!b || b.dataset.h === "drag") return; e.preventDefault(); e.stopPropagation(); if (!sel) return; snap();
+    if (b.dataset.h === "reset") setStyle("translate", ""); else { const [x, y] = b.dataset.h.split(",").map(Number), t = moveOf((stylesFor(sel)[dev] || {}).translate || ""); t.x += x * 10; t.y += y * 10; setStyle("translate", t.x || t.y ? `${rnd(t.x)}px ${rnd(t.y)}px` : ""); }
+    panelStyles(); placeBar(); });
+  const grip = hb.querySelector(".grip");
+  grip.addEventListener("pointerdown", (e) => { const el = selEl(); if (!el || isGroup(sel)) return; e.preventDefault(); e.stopPropagation(); grip.setPointerCapture(e.pointerId); snap(); mvStart(el, e.clientX, e.clientY); mvS.on = true; el.classList.add("cb-grab");
+    const mm = (ev) => { ev.preventDefault(); mvGo(ev.clientX, ev.clientY); }, up = (ev) => { grip.removeEventListener("pointermove", mm); grip.removeEventListener("pointerup", up); grip.removeEventListener("pointercancel", up); mvEnd(ev.type === "pointercancel"); placeBar(); };
+    grip.addEventListener("pointermove", mm); grip.addEventListener("pointerup", up); grip.addEventListener("pointercancel", up); });
+  placeBar();
   d.addEventListener("dblclick", (e) => { const t = e.target.closest("[data-e]"); if (t && isText(t)) { select(t.dataset.e); startEdit(t); } });
   d.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); } });
 }
@@ -434,10 +457,11 @@ function startEdit(el) {
   el.addEventListener("blur", done);
   el.addEventListener("keydown", (e) => { if (e.key === "Escape") el.blur(); if (e.key === "Enter" && /^H[1-6]$/.test(el.tagName)) { e.preventDefault(); el.blur(); } });
 }
+let placeBar = () => {}; // set by wireCanvas: shows the move handle under the selected element
 function select(e) {
   const d = cdoc(); d.querySelectorAll("[data-sel]").forEach((x) => x.removeAttribute("data-sel"));
   sel = e; if (isGroup(e)) { try { d.querySelectorAll(e.slice(2)).forEach((x) => x.setAttribute("data-sel", "")); } catch (x) {} } else { const el = e && d.querySelector(`[data-e="${e}"]`); if (el) el.setAttribute("data-sel", ""); }
-  panelStyles(); paintLayers(); if (e) document.dispatchEvent(new Event("cb-select"));
+  panelStyles(); paintLayers(); if (e) document.dispatchEvent(new Event("cb-select")); placeBar();
   if (innerWidth <= 900 && e) openSheet("sty");
 }
 const qOne = (d, k) => { try { return typeof k === "string" && k.startsWith("c:") ? d.querySelector(k.slice(2)) : d.querySelector(`[data-e="${k}"]`); } catch (x) { return null; } };
@@ -553,7 +577,7 @@ function setStyle(prop, val, live) {
   if (!sel) return; const s = stylesFor(sel); s[dev] = s[dev] || {};
   if (val === "" || val == null) delete s[dev][prop]; else s[dev][prop] = val;
   cdoc().getElementById("ov").textContent = overridesCss(site);
-  if (!live) { dirty("Style"); }
+  if (!live) { dirty("Style"); requestAnimationFrame(() => placeBar()); }
 }
 /* ---------- crop preview: what part of a photo shows on desktop, tablet and phone ---------- */
 const boxCache = new Map();
