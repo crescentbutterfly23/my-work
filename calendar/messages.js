@@ -8,6 +8,7 @@
     file: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>'
   };
   const RX = {
+    eye: '<b aria-hidden="true" style="font:17px/1 system-ui,sans-serif">👀</b>',
     heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="#e2405a"/></svg>',
     like: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.6 10H19a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7"/></svg>',
     dislike: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" style="transform:rotate(180deg)"><path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.6 10H19a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7"/></svg>',
@@ -15,7 +16,7 @@
     wow: '<b aria-hidden="true" style="font:900 17px/1 Inter,system-ui,sans-serif">!!</b>',
     question: '<b aria-hidden="true" style="font:900 18px/1 Inter,system-ui,sans-serif">?</b>'
   };
-  const RXN = { heart: 'Love', like: 'Like', dislike: 'Dislike', haha: 'Ha ha', wow: 'Wow', question: 'Question' };
+  const RXN = { eye: 'Saw this', heart: 'Love', like: 'Like', dislike: 'Dislike', haha: 'Ha ha', wow: 'Wow', question: 'Question' };
   const day = d => new Date(d).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   const time = d => new Date(d).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   const linkify = t => esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>');

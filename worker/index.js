@@ -153,7 +153,7 @@ async function write(env, me, path, body, req) {
   if (col === 'mreact') { // a reaction on a message: one per person per message, in their own thread
     const [mid, who] = id.split('--'); if (who !== 'client' || !mid) return err(403, 'Not yours');
     const msg = await getDoc(env, 'msgs/' + mid); if (!msg || msg.client_id !== me.clientId) return err(403, 'Not your message');
-    const kind = ['heart', 'like', 'dislike', 'haha', 'wow', 'question'].includes(body.kind) ? body.kind : '';
+    const kind = ['eye', 'heart', 'like', 'dislike', 'haha', 'wow', 'question'].includes(body.kind) ? body.kind : '';
     return json({ updated: await putDoc(env, path, { clientId: me.clientId, msg: mid, who: 'client', name: '', kind, at: new Date().toISOString() }) });
   }
   if (col === 'feedback') { // feedback and bug reports about the tool, sent from the hub
