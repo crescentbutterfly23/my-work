@@ -296,6 +296,7 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
  html.cb-studio main{padding-bottom:24px}}
 .igdg{border:0;border-radius:16px;padding:18px;max-width:640px;width:94vw;max-height:88vh;overflow:auto}.igdg::backdrop{background:#0007}.igh{display:grid;grid-template-columns:110px 1fr auto;gap:14px;align-items:start;margin-bottom:12px}.igi{aspect-ratio:1;background:#eee;border-radius:10px;overflow:hidden}.igi img{width:100%;height:100%;object-fit:cover}.igcap{white-space:pre-wrap;font-size:13.5px;margin:6px 0;max-height:7.5em;overflow:auto}.igx{border:0;background:none;font-size:18px;cursor:pointer}.igc{padding:8px 0;border-bottom:1px solid #0001;font-size:14px}.igc small{display:block;opacity:.65;margin-top:2px}.igc small button{all:unset;cursor:pointer;text-decoration:underline}.igc.rp{margin-left:22px}.igr{display:flex;gap:8px;margin-top:10px}.igr input{flex:1}
 .hle{display:grid;gap:8px;margin:4px 0 12px}.hlr{display:flex;gap:8px;align-items:center}.hlr input{flex:1;min-width:0}.hlr button{flex:none;border:1px solid #0002;background:#fff;border-radius:8px;padding:6px 9px;cursor:pointer;font:inherit;font-size:13px}.hlr button:disabled{opacity:.3}.hlr .del{color:#a3122b}.hlc{width:46px;height:46px;border-radius:50%!important;padding:0!important;overflow:hidden;display:grid;place-items:center;font-size:20px!important}.hlc img{width:100%;height:100%;object-fit:cover}.hladd{justify-self:start;border:1px dashed #0004;background:none;border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit}.pf-hlm{margin:0;font-size:13px;opacity:.75}
+.hdl{display:grid;gap:4px;font-size:12.5px;font-weight:600;margin:0}.hdl>span{display:flex;align-items:center;gap:6px;opacity:.8}.hdl input{width:100%}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -952,7 +953,7 @@ function settings(){
  <label for="s-c">Client / brand name</label><input id="s-c" value="${esc(S.client)}" placeholder="Luna Matcha Bar">
  <label for="s-b">Bio line</label><input id="s-b" value="${esc(S.bio)}">
  <label>Profile picture</label>${assets?`<input type="file" id="s-a" accept="image/*" aria-label="Upload profile picture">`:'<p class="note">Needs edit access.</p>'}
- <label>Handles</label><div class="row2">${Object.keys(PL).map(k=>`<input data-h="${k}" value="${esc(S.handles[k]||'')}" placeholder="${PL[k].n} handle" aria-label="${PL[k].n} handle">`).join('')}</div>
+ <label>Handles</label><div class="row2">${Object.keys(PL).map(k=>`<label class="hdl"><span>${pb(k)} ${PL[k].n}</span><input data-h="${k}" value="${esc(S.handles[k]||'')}" placeholder="@handle" aria-label="${PL[k].n} handle"></label>`).join('')}</div>
  <label for="s-g">Social media goals</label><textarea id="s-g" placeholder="e.g. Fill weekend catering orders, grow to 2,000 local followers by June, launch the new menu">${esc(S.goals||'')}</textarea>
  <label for="s-au">Who they want to reach</label><input id="s-au" value="${esc(S.audience||'')}" placeholder="e.g. Miami families and offices, 25–45">
  <label for="s-p">Content pillars (comma separated)</label><input id="s-p" value="${esc(S.pillars.join(', '))}">
