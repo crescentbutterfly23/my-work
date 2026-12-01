@@ -96,10 +96,16 @@ function paintCompany() {
 }
 
 /* ---------- agreement: review and sign ---------- */
-function paintStrategy() { // shared by the designer from the studio desk
-  const v = docs["strategy/" + cid], el = $("#st"); if (!v || !(v.url || v.html) || !v.shared) { el.hidden = true; return; } el.hidden = false;
-  const u = v.html ? "strategy.html?client=" + encodeURIComponent(cid) : /^\/|^https:/.test(v.url) ? v.url : "";
-  el.innerHTML = `<h2>${tx("Estrategia de redes sociales", "Social media strategy")}</h2><p class="note">${esc(v.name || "")}${v.at ? " · " + esc(new Date(v.at).toLocaleDateString()) : ""}</p>${u ? `<p><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${tx("Abrir", "Open")}</a> ${v.html ? "" : `<a class="btn" href="${esc(u)}" download="${esc(v.name || "strategy.pdf")}">${tx("Descargar", "Download")}</a>`}</p>` : ""}`;
+function paintStrategy() { // shared by the designer from the studio; each strategy is dated and opens as a PDF in a new page
+  const el = $("#st"), sD = (v) => v.date || String(v.at || "").slice(0, 10);
+  const list = Object.entries(docs).filter(([p, v]) => p.startsWith("strategy/") && v && v.shared && (v.clientId || p.slice(9).split("--")[0]) === cid && (v.url || v.html))
+    .map(([p, v]) => ({ id: p.slice(9), ...v })).sort((a, b) => sD(b).localeCompare(sD(a)));
+  if (!list.length) { el.hidden = true; return; } el.hidden = false;
+  const link = (v) => v.url && /^\/|^https:/.test(v.url) ? v.url : v.html ? "strategy.html?id=" + encodeURIComponent(v.id) : "";
+  el.innerHTML = `<h2>${tx("Estrategia de redes sociales", "Social media strategy")}</h2>
+    <p class="note">${tx("La más reciente arriba. Cada una se abre en una página nueva.", "Newest first. Each one opens in a new page.")}</p>
+    <table class="inv"><tbody>${list.map((v, i) => `<tr><td><b>${esc(fmtD(sD(v)) || v.name || "")}</b>${i === 0 ? ` <span class="pill ok">${tx("Actual", "Current")}</span>` : ""}</td>
+    <td class="r">${link(v) ? `<a class="btn" href="${esc(link(v))}" target="_blank" rel="noopener">${tx("Abrir PDF", "Open PDF")}</a>` : ""}</td></tr>`).join("")}</tbody></table>`;
 }
 function paintAgreement() {
   const k = docs["contracts/" + cid], el = $("#ag");

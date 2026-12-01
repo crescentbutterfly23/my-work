@@ -26,7 +26,7 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? id : null) : col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? String(d.clientId || id.split('--')[0]) || null : null) : // strategy/<client> or strategy/<client>--<date> col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' ? String(d.clientId || '') : null;
 async function getDoc(env, path) { const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -297,6 +297,8 @@ async function serveMedia(env, key) {
   if (!results.length) return err(404, 'Not found');
   const parts = results.map(r => new Uint8Array(r.data)), size = parts.reduce((a, b) => a + b.length, 0), out = new Uint8Array(size);
   let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+  // a PDF opens in the browser's own viewer, which a sandboxed page can't use; PDFs here are made by the studio
+  if (results[0].type === 'application/pdf') return new Response(out, { headers: { 'content-type': 'application/pdf', 'content-disposition': 'inline', 'cache-control': 'private, max-age=86400', 'content-length': String(size), 'x-content-type-options': 'nosniff' } });
   // uploads never run scripts, even an SVG opened on its own
   return new Response(out, { headers: { 'content-type': results[0].type || 'application/octet-stream', 'cache-control': 'private, max-age=86400', 'content-length': String(size), 'content-security-policy': "default-src 'none'; img-src data: blob: 'self'; style-src 'unsafe-inline'; font-src data:; sandbox", 'x-content-type-options': 'nosniff' } });
 }
@@ -996,6 +998,25 @@ export default {
           const pdf = await pg.pdf({ width: '1920px', height: '1080px', printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
           const name = String(b.name || 'Brand').replace(/[^\w .-]+/g, '').slice(0, 60) || 'Brand';
           return new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${name} brand guide.pdf"`, 'cache-control': 'no-store' } });
+        } catch (e) { return err(503, /429|limit/i.test(e.message) ? 'Today’s PDF time is used up' : 'The PDF maker didn’t answer'); }
+        finally { try { browser && await browser.close(); } catch (e) {} } }
+      if (path === '/api/strategy/pdf' && req.method === 'POST') { // a strategy deck saved as a page → a dated PDF in the app
+        if (!me.designer) return err(403, 'Designer only');
+        if (!env.BROWSER) return err(503, 'The PDF maker isn’t switched on yet');
+        const b = await req.json().catch(() => ({})), id = String(b.id || '').replace(/[^\w-]/g, ''), cur = id && await getDoc(env, 'strategy/' + id);
+        if (!cur) return err(404, 'No such strategy');
+        if (cur.data.url && /\.pdf$/i.test(cur.data.url)) return json({ ok: true, url: cur.data.url, preview: cur.data.preview || '' });
+        const html = String(cur.data.html || ''); if (!/^<!DOCTYPE html>/i.test(html)) return err(400, 'This strategy has no page to turn into a PDF');
+        let browser; try {
+          browser = await puppeteer.launch(env.BROWSER); const pg = await browser.newPage();
+          await pg.setViewport({ width: 1920, height: 1080 });
+          await pg.setContent(html, { waitUntil: 'networkidle0', timeout: 45000 }); await pg.evaluate(() => document.fonts.ready);
+          const pdf = await pg.pdf({ width: '1920px', height: '1080px', printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+          const key = hex(crypto.getRandomValues(new Uint8Array(16))) + '.pdf'; await putMedia(env, key, 'application/pdf', pdf);
+          let preview = ''; try { await pg.setViewport({ width: 1920, height: 1080 }); const shot = await pg.screenshot({ type: 'jpeg', quality: 70, clip: { x: 0, y: 0, width: 1920, height: 1080 } }); const pk = hex(crypto.getRandomValues(new Uint8Array(16))) + '.jpg'; await putMedia(env, pk, 'image/jpeg', shot); preview = '/calendar/m/' + pk; } catch (e) {}
+          const next = { ...cur.data, url: '/calendar/m/' + key, preview, type: 'application/pdf', size: pdf.byteLength, pdfAt: new Date().toISOString() };
+          await putDoc(env, 'strategy/' + id, next);
+          return json({ ok: true, url: next.url, preview: next.preview });
         } catch (e) { return err(503, /429|limit/i.test(e.message) ? 'Today’s PDF time is used up' : 'The PDF maker didn’t answer'); }
         finally { try { browser && await browser.close(); } catch (e) {} } }
       if (path === '/api/push/key' && req.method === 'GET') { if (!me.designer) return err(403, 'Designer only'); return json({ key: (await vapid(env)).pub }); }
