@@ -92,6 +92,8 @@
     if (t.photoLayer === 'over') drawPhotos();
     for (const b of t.boxes || []) {
       const [x, y, w, h] = px(b);
+      if (b.rot) { c.save(); c.translate(x + w / 2, y + h / 2); c.rotate(b.rot * Math.PI / 180); c.translate(-(x + w / 2), -(y + h / 2)); }
+      try {
       if (b.type === 'shape') { if (!b._gone) cbDrawShape(c, b, x, y, w, h); continue; }
       if (b.type === 'image') { const im = b.img; if (im && im.naturalWidth) { c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; if (b.fit === 'cover') cover(c, im, x, y, w, h); else { const s = Math.min(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s; c.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); } c.restore(); } continue; }
       if (b.type === 'logo') { logo(c, logoImg, b.align === 'left' ? x : b.align === 'right' ? x + w : x + w / 2, y + h / 2, w, h, b.align || 'center'); continue; }
@@ -102,6 +104,7 @@
       const fam = b.font === 'head' ? head : b.font === 'body' ? body : (b.font || body);
       c.fillStyle = b.colorGrad ? gradOn(c, b.colorGrad, x, y, w, h) : b.color || '#000'; c.globalAlpha = b.opacity != null ? b.opacity : 1;
       const af = b.alt && b.alt.font; textBox(c, v, { ...b, weight: b.weight || (b.font === 'head' ? 700 : 400), _altFam: !af ? fam : af === 'head' ? head : af === 'body' ? body : af }, fam, x, y, w, h); c.globalAlpha = 1;
+      } finally { if (b.rot) c.restore(); }
     }
     return canvas;
   };
@@ -207,11 +210,11 @@
       const base = yy + lh / 2 + s * .35, tw = c.measureText(l.t).width;
       if (b.align === 'justify' && !l.last && l.t.includes(' ')) {
         const ws = l.t.split(' '), gaps = ws.length - 1, wsum = ws.reduce((a, q) => a + c.measureText(q).width, 0), gap = (w - wsum) / gaps; let xx = x;
-        ws.forEach(q => { c.fillText(q, xx, base); xx += c.measureText(q).width + gap; });
+        ws.forEach(q => { if (b.outline) { c.save(); c.lineWidth = b.outline * s / size0; c.strokeStyle = c.fillStyle; c.strokeText(q, xx, base); c.restore(); } else c.fillText(q, xx, base); xx += c.measureText(q).width + gap; });
         if (b.deco) deco(c, b.deco, x, base, w, s);
       } else {
         const xx = b.align === 'center' ? x + (w - tw) / 2 : b.align === 'right' ? x + w - tw : x;
-        c.fillText(l.t, xx, base); if (b.deco && l.t) deco(c, b.deco, xx, base, tw, s);
+        if (b.outline) { c.save(); c.lineWidth = b.outline * s / size0; c.strokeStyle = c.fillStyle; c.lineJoin = 'round'; c.strokeText(l.t, xx, base); c.restore(); } else c.fillText(l.t, xx, base); if (b.deco && l.t) deco(c, b.deco, xx, base, tw, s);
       }
       yy += lh;
     }
