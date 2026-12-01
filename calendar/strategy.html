@@ -20,10 +20,10 @@
 <div class="msg" id="m">Loading…</div>
 <script>
 (async () => {
-  const m = document.getElementById("m"), want = new URLSearchParams(location.search).get("client");
+  const m = document.getElementById("m"), q = new URLSearchParams(location.search), want = q.get("client"), one = q.get("id");
   try {
     const d = await (await fetch("api/docs?since=0", { credentials: "same-origin", cache: "no-store" })).json();
-    const hit = (d.docs || []).find((x) => x.data && x.path.startsWith("strategy/") && (!want || x.path === "strategy/" + want));
+    const hit = (d.docs || []).find((x) => x.data && x.path.startsWith("strategy/") && (one ? x.path === "strategy/" + one : !want || x.path === "strategy/" + want));
     const v = hit && hit.data;
     if (!v || !(v.html || v.url)) { m.textContent = "There’s no strategy here yet."; return; }
     if (!v.html) { location.replace(v.url); return; }
