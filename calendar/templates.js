@@ -124,6 +124,8 @@
     else if (k === 'polygon' || k === 'star') { const n = Math.max(3, Math.min(24, b.sides || (k === 'star' ? 5 : 6))), inner = k === 'star' ? Math.min(.95, Math.max(.1, b.inner || .45)) : 1, m = k === 'star' ? n * 2 : n;
       for (let i = 0; i < m; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / m, rr = k === 'star' && i % 2 ? inner : 1; const px = x + w / 2 + Math.cos(a) * w / 2 * rr, py = y + h / 2 + Math.sin(a) * h / 2 * rr; i ? p.lineTo(px, py) : p.moveTo(px, py); } p.closePath(); }
     else if (k === 'line') { p.moveTo(x, y + h / 2); p.lineTo(x + w, y + h / 2); }
+    else if (k === 'path' && Array.isArray(b.paths) && b.paths.length) { // brush strokes: many small pieces that all wind the same way, so overlaps add up instead of leaving holes
+      for (const P of b.paths) { if (!P || P.length < 3) continue; P.forEach((q, i) => i ? p.lineTo(x + q[0] * w, y + q[1] * h) : p.moveTo(x + q[0] * w, y + q[1] * h)); p.closePath(); } }
     else if (k === 'path') { const P = b.pts || [], X = (v) => x + v * w, Y = (v) => y + v * h;
       P.forEach((q, i) => { if (!i) { p.moveTo(X(q.x), Y(q.y)); return; } const o = P[i - 1]; p.bezierCurveTo(X(o.ox ?? o.x), Y(o.oy ?? o.y), X(q.ix ?? q.x), Y(q.iy ?? q.y), X(q.x), Y(q.y)); });
       if (b.closed && P.length > 2) { const o = P[P.length - 1], q = P[0]; p.bezierCurveTo(X(o.ox ?? o.x), Y(o.oy ?? o.y), X(q.ix ?? q.x), Y(q.iy ?? q.y), X(q.x), Y(q.y)); p.closePath(); } }
