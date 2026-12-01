@@ -26,7 +26,7 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? String(d.clientId || id.split('--')[0]) || null : null) : col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? String(d.clientId || id.split('--')[0]) || null : null) : col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' || col === 'sreview' ? String(d.clientId || '') : null;
 async function getDoc(env, path) { const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -93,7 +93,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['strategy', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['strategy', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver', 'sreview']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 // Posts a client sees: from For review onward, plus posts they made themselves. Idea / Write / Design / Draft stay with the studio.
@@ -129,6 +129,25 @@ async function write(env, me, path, body, req) {
     const next = { ...cur.data };
     if (CLIENT_STATUS.includes(body.status)) next.status = body.status;
     if (Array.isArray(body.feedback)) next.feedback = body.feedback.slice(-200).map(f => ({ ...f, byId: f.byId || me.email }));
+    return json({ updated: await putDoc(env, path, next) });
+  }
+  if (col === 'sreview') { // website approval: the client comments, suggests text/photo/section changes, then requests changes or approves. Your page never changes from here.
+    const cur = await getDoc(env, path);
+    if (!cur || cur.client_id !== me.clientId) return err(403, 'Not yours');
+    if (cur.data.status !== 'sent') return err(403, 'This review is closed. Ask your designer to send it again.');
+    const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, n);
+    const e = v => s(v, 60).replace(/[^\w:-]/g, '');
+    const comments = (Array.isArray(body.comments) ? body.comments : []).slice(0, 200).map(c => ({ e: e(c.e), label: s(c.label, 120), text: s(c.text, 2000).trim(), at: s(c.at, 40) })).filter(c => c.text);
+    const edits = (Array.isArray(body.edits) ? body.edits : []).slice(0, 300).map(x => x.kind === 'text' ? { kind: 'text', e: e(x.e), to: s(x.to, 8000), fromText: s(x.fromText, 400), toText: s(x.toText, 400) }
+      : x.kind === 'img' ? { kind: 'img', e: e(x.e), from: s(x.from, 600), to: /^(https?:|\/)/i.test(String(x.to || '')) ? s(x.to, 600) : '' }
+      : x.kind === 'order' ? { kind: 'order', ids: (Array.isArray(x.ids) ? x.ids : []).slice(0, 100).map(e), names: (Array.isArray(x.names) ? x.names : []).slice(0, 100).map(n => s(n, 60)) } : null)
+      .filter(x => x && (x.kind === 'order' ? x.ids.length : x.e && (x.kind !== 'img' || x.to)));
+    const status = body.status === 'changes' || body.status === 'approved' ? body.status : 'sent';
+    const next = { ...cur.data, comments, edits, note: s(body.note, 2000).trim(), by: me.email || '' };
+    if (status !== 'sent') { next.status = status; next.submittedAt = new Date().toISOString(); notify(env, owners(env));
+      const pg = s(cur.data.page, 80) || 'website', n = comments.length + edits.length; // a note in their messages, so it shows up with the rest
+      await putDoc(env, 'msgs/m' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { clientId: me.clientId, from: 'client', channel: 'web', at: next.submittedAt, form: 'review', review: id, page: pg,
+        text: status === 'approved' ? `Aprobé la página “${pg}”. / I approved the “${pg}” page.` : `Pedí ${n} cambio${n === 1 ? '' : 's'} en la página “${pg}”. / I requested ${n} change${n === 1 ? '' : 's'} on the “${pg}” page.` }); }
     return json({ updated: await putDoc(env, path, next) });
   }
   if (col === 'company') { // the client's own business contact details, used on their website and materials
