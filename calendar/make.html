@@ -82,9 +82,15 @@ async function boot(){
   try{conn=(await api('api/connections/'+encodeURIComponent(cid))).meta}catch(e){conn={}}
   await cbLoadBrandFonts(brand);logoImg=await loadImg(brand.logo||client.avatar);
   await cbLoadBrandFonts(brand,cbTemplateFonts(customs));for(const t of customs)await cbPrepTemplate(t,loadImg);
-  const list=customs.map(t=>({id:'x-'+t.id,name:t.name||'Template',desc:t.desc||'',custom:t,
+  // carousels: templates that share carousel.group become one choice with a slide per template
+  const groups={};customs.filter(t=>t.carousel&&t.carousel.group).forEach(t=>(groups[t.carousel.group]=groups[t.carousel.group]||[]).push(t));
+  const carList=Object.entries(groups).map(([g,ts])=>{ts.sort((a,b)=>(a.carousel.slide||0)-(b.carousel.slide||0));
+    return {id:'c-'+g,name:ts[0].carousel.name||ts[0].name,desc:(ts[0].carousel.desc||ts[0].desc||'')+' · '+ts.length+' slides',custom:ts[0],carousel:ts,
+      fields:[].concat(...ts.map((t,i)=>(t.boxes||[]).filter(b=>b.type==='text'&&!b.fixed).map(b=>({k:i+':'+b.id,label:'Slide '+(i+1)+' · '+(b.label||'Text'),max:b.max||60,req:b.req,ph:b.ph||'',area:(b.max||60)>80||b.lines})))),
+      photoBoxes:[].concat(...ts.map((t,i)=>(t.boxes||[]).filter(b=>b.type==='photo').map(b=>({...b,id:i+':'+b.id,label:'Slide '+(i+1)+' · '+(b.label||'Photo')}))))}});
+  const list=carList.concat(customs.filter(t=>!(t.carousel&&t.carousel.group)).map(t=>({id:'x-'+t.id,name:t.name||'Template',desc:t.desc||'',custom:t,
      fields:(t.boxes||[]).filter(b=>b.type==='text'&&!b.fixed).map(b=>({k:b.id,label:b.label||'Text',max:b.max||60,req:b.req,ph:b.ph||'',area:(b.max||60)>80||b.lines})),
-     photoBoxes:(t.boxes||[]).filter(b=>b.type==='photo')})).concat(TPL_LIST.filter(t=>(brand.templates||[]).includes(t.id)));
+     photoBoxes:(t.boxes||[]).filter(b=>b.type==='photo')}))).concat(TPL_LIST.filter(t=>(brand.templates||[]).includes(t.id)));
   window.LIST=list;
   if(!list.length){$('#main').innerHTML='<h1>Create</h1><div class="cbsw" role="tablist" aria-label="What to make"><a role="tab" href="make.html'+(location.search||'')+'" aria-selected="true">Graphic</a><a role="tab" href="video.html'+(location.search||'')+'" aria-selected="false">Video</a></div><p class="sub">Your designer is still preparing your graphic templates. Tap Video for ready-made videos.</p>';return}
   $('#main').innerHTML=`<h1>Create</h1><div class="cbsw" role="tablist" aria-label="What to make"><a role="tab" href="make.html${location.search||''}" aria-selected="true">Graphic</a><a role="tab" href="video.html${location.search||''}" aria-selected="false">Video</a></div><p class="sub">Pick a template, fill in a few words, and it’s ready in your brand.</p>
@@ -120,7 +126,7 @@ function pick(t){
      <button id="dl">Download image</button>
     </div><p class="msg" id="msg" role="status"></p>
    </div></div>
-   <div class="pv"><canvas id="cv" aria-label="Preview of your post" role="img"></canvas><p>Colors, fonts and logo come from your brand.</p></div></div>`;
+   <div class="pv">${t.carousel?t.carousel.map((_,i)=>`<canvas id="${i?'cv'+i:'cv'}" aria-label="Slide ${i+1} preview" role="img"${i?' style="margin-top:12px"':''}></canvas>`).join(''):'<canvas id="cv" aria-label="Preview of your post" role="img"></canvas>'}<p>Colors, fonts and logo come from your brand.</p></div></div>`;
   document.querySelectorAll('[data-f]').forEach(i=>i.oninput=()=>{F[i.dataset.f]=i.value;$('#c-'+i.dataset.f).textContent=i.value.length+' / '+i.maxLength;draw()});
   $('#cap').oninput=e=>$('#c-cap').textContent=e.target.value.length+' / 2200';
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{style=b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
@@ -131,13 +137,15 @@ function pick(t){
   document.querySelectorAll('[data-rb]').forEach(rb=>rb.onclick=async()=>{const k=rb.dataset.rb,f=(window.__phf||{})[k];if(!f||!window.cbRemoveBg)return;const out=await cbRemoveBg(f,f.name);if(!out)return;
     const im=await loadImg(URL.createObjectURL(out));photos[k]=im;window.__phf[k]=out;document.querySelector(`[data-phv="${k}"]`).innerHTML=`<img src="${im.src}" alt="">`;draw();
     (window.cbUploadPhoto?cbUploadPhoto('api/',out,'kind=upload'+(me.designer?'&client='+encodeURIComponent(cid):'')):fetch('api/upload?kind=upload',{method:'POST',headers:{'content-type':'image/png'},body:out})).catch(()=>{})});
-  $('#dl').onclick=()=>{draw(1);$('#cv').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=slug()+'.jpg';a.click()},'image/jpeg',.92)};
+  $('#dl').onclick=()=>{draw(1);for(let i=0;i<(T.carousel?T.carousel.length:1);i++)slideCv(i).toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=slug()+(T.carousel?'-'+(i+1):'')+'.jpg';a.click()},'image/jpeg',.92)};
   const go=(status,now)=>submit(status,now);
   const s=$('#sched');if(s)s.onclick=()=>go('Approved');const n=$('#now');if(n)n.onclick=()=>go('Approved',1);$('#rev').onclick=()=>go('For review');
   draw();
 }
 const slug=()=>String(F.title||F.offer||T.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'post';
-function draw(final){T.custom?cbRenderCustom($('#cv'),final?T.custom:{...T.custom,preview:1},brand,F,photos,logoImg):cbRender($('#cv'),T.id,brand,F,photos.main||null,logoImg,style)}
+const slideF=(o,i)=>Object.fromEntries(Object.entries(o).filter(([k])=>k.startsWith(i+':')).map(([k,v])=>[k.slice(String(i).length+1),v]));
+const slideCv=i=>document.getElementById(i?'cv'+i:'cv');
+function draw(final){if(T.carousel){T.carousel.forEach((t,i)=>cbRenderCustom(slideCv(i),final?t:{...t,preview:1},brand,slideF(F,i),slideF(photos,i),logoImg));return}T.custom?cbRenderCustom($('#cv'),final?T.custom:{...T.custom,preview:1},brand,F,photos,logoImg):cbRender($('#cv'),T.id,brand,F,photos.main||null,logoImg,style)}
 function say(t,err){const m=$('#msg');m.textContent=t;m.className='msg'+(err?' err':'')}
 async function submit(status,now){
   const miss=T.fields.find(f=>f.req&&!(F[f.k]||'').trim());if(miss){say(`Add the ${miss.label.toLowerCase()} first.`,1);$('#f-'+miss.k).focus();return}
@@ -147,11 +155,13 @@ async function submit(status,now){
   if(now&&!(await cbConfirm('Post this now? It goes live right away.')))return;
   document.querySelectorAll('.acts button').forEach(b=>b.disabled=true);say('Saving…');
   try{
-    draw(1);const blob=await new Promise(r=>$('#cv').toBlob(r,'image/jpeg',.92));
-    const up=await api('api/upload?kind=made&name='+encodeURIComponent(slug()+'.jpg')+(me.designer?'&client='+encodeURIComponent(cid):''),{method:'POST',headers:{'content-type':'image/jpeg'},body:blob});
+    draw(1);const media=[];
+    for(let i=0;i<(T.carousel?T.carousel.length:1);i++){const blob=await new Promise(r=>slideCv(i).toBlob(r,'image/jpeg',.92));
+      const u=await api('api/upload?kind=made&name='+encodeURIComponent(slug()+(T.carousel?'-'+(i+1):'')+'.jpg')+(me.designer?'&client='+encodeURIComponent(cid):''),{method:'POST',headers:{'content-type':'image/jpeg'},body:blob});
+      media.push({id:u.id,url:u.url,kind:'image',type:'image/jpeg'})}
     const id='cp'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     const post={id,clientId:cid,by:'client',title:F.title||F.offer||T.name,caption:$('#cap').value,date:now?new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):when,
-      dueAt:new Date(now?Date.now():when).toISOString(),platforms:plats,status,fmt:'post',pillar:'',template:{id:T.id,fields:F,style:T.custom?'':style},media:[{id:up.id,url:up.url,kind:'image',type:'image/jpeg'}],feedback:[],published:{}};
+      dueAt:new Date(now?Date.now():when).toISOString(),platforms:plats,status,fmt:'post',pillar:'',template:{id:T.id,fields:F,style:T.custom?'':style},media,feedback:[],published:{}};
     const r=await api('api/docs/posts/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(post)});
     if(now){say('Posting…');const p=await api('api/publish',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,platforms:plats.filter(k=>k==='instagram'||k==='facebook')})});
       say(Object.entries(p.results||{}).map(([k,v])=>`${PN[k]}: ${v.ok?'posted ✓':v.error}`).join(' · ')||'Saved. Other platforms are posted by your designer.');}
