@@ -64,11 +64,15 @@ html,body{height:100%;overflow:hidden}body{overscroll-behavior:none}
 #body .mt-send{background:var(--crimson)}
 #body .mt-mode{margin-bottom:6px}#body .mt-mode button{padding:4px 12px;font-size:12.5px}
 #info{display:none}
+.who-av{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff center/contain no-repeat;border:1px solid var(--line);vertical-align:middle;margin-right:8px;font:700 14px Inter,system-ui,sans-serif}
 @media(max-width:760px){
  .board.open{position:fixed;inset:0;z-index:60;border:0;box-shadow:none;background:#fff;padding-top:env(safe-area-inset-top)}
  .board.open .pane{height:100%}
  .board.open .ph{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.96)}
- .board.open .ph>div{display:contents}
+ .board.open .ph>div{display:contents!important}
+ #who{display:grid;justify-items:center;gap:2px;padding:2px 0}
+ #who .who-av{margin:0;width:44px;height:44px;border-radius:50%;background:#fff center/contain no-repeat;border:1px solid var(--line);display:grid;place-items:center;font:700 18px Inter,system-ui,sans-serif}
+ #who .who-nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #back{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;grid-column:1;grid-row:1}
  #back svg,#info svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
  #who{grid-column:2;grid-row:1;text-align:center;font:700 16px/1.2 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -266,7 +270,7 @@ function profile(on) {
   acts.querySelectorAll(".pf-grp>*").forEach((x) => acts.append(x)); acts.querySelectorAll(".pf-x").forEach((x) => x.remove());
   if (!on) return;
   const k = sel || {}, c = k.cid ? D["clients/" + k.cid] || {} : {}, lg = k.cid ? U((D["brand/" + k.cid] || {}).logo || c.avatar) : "";
-  const who = $("#who"), nm = who.childNodes[0] ? who.childNodes[0].textContent : "", sub = who.querySelector("small");
+  const who = $("#who"), nm = (who.querySelector(".who-nm") || {}).textContent || "", sub = who.querySelector("small");
   const top = document.createElement("div"); top.className = "pf-x"; top.innerHTML = `<div class="pf-top"><button type="button">Done</button></div><div class="pf-hd"><span class="pf-av"${lg ? ` style="background-image:url('${esc(lg)}')"` : ""}>${lg ? "" : esc((nm || "?").trim()[0] || "?")}</span><b>${esc(nm)}</b>${sub ? `<small>${sub.innerHTML}</small>` : ""}</div>`;
   top.querySelector("button").onclick = () => profile(false);
   const seg = acts.querySelector(".seg"), asg = acts.querySelector("#asg"), rest = [...acts.children].filter((x) => x !== seg && x !== asg);
@@ -275,6 +279,11 @@ function profile(on) {
   if (asg) { const l = document.createElement("p"); l.className = "pf-lb pf-x"; l.textContent = "Assigned to"; asg.before(l); }
   const g = document.createElement("div"); g.className = "pf-grp pf-x"; rest.forEach((x) => g.append(x)); acts.append(g);
 }
+// Always show who you're talking to: their logo + name at the top (phone and desktop).
+{ const go0 = go; go = function (k) { go0(k); const who = $("#who"), c = k && k.cid ? D["clients/" + k.cid] || {} : null; if (!c) return;
+  const lg = U((D["brand/" + k.cid] || {}).logo || c.avatar), nm = who.childNodes[0] && who.childNodes[0].nodeType === 3 ? who.childNodes[0] : null;
+  if (nm) { const b = document.createElement("span"); b.className = "who-nm"; b.textContent = nm.textContent; nm.replaceWith(b); }
+  const a = document.createElement("span"); a.className = "who-av"; a.setAttribute("aria-hidden", "true"); if (lg) a.style.backgroundImage = `url("${lg}")`; else a.textContent = (c.client || "?").trim()[0] || "?"; who.prepend(a); }; }
 $("#info").onclick = () => profile(!$(".ph").classList.contains("more"));
 $("#who").onclick = () => { if (innerWidth <= 760 && sel) profile(true); };
 
