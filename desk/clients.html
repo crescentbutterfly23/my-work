@@ -287,12 +287,12 @@ function renderDetail() {
     <button class="btn sm" id="addLink" style="margin-top:12px">+ Add link</button>
   </div>
 
-  <div class="bar"><span class="status" id="st"></span><button class="btn del" id="del">Delete client</button><button class="btn" id="done">Done</button><button class="btn hot" id="save">Save</button></div></div>`;
+  <div class="bar"><span class="status" id="st"></span><button class="btn del" id="del">Delete client</button><button class="btn" id="done">Cancel</button><button class="btn hot" id="save">Save</button></div></div>`;
 
   // ---- wiring
   const D = info[cur] = i;
   const ed = $("#editBtn"); if (ed) ed.onclick = () => { editing = true; renderDetail(); };
-  $("#done").onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return; if (dirty) { dirty = false; load().then(() => { editing = false; renderDetail(); }); return; } editing = false; renderDetail(); };
+  $("#done").onclick = async () => { if (dirty && !(await cbConfirm("Discard your changes?", { ok: "Discard" }))) return; if (dirty) { dirty = false; load().then(() => { editing = false; renderDetail(); }); return; } editing = false; renderDetail(); };
   paintDrive();
   const mark = () => { dirty = true; $("#st").textContent = "Unsaved changes"; $("#st").className = "status"; };
   d.querySelectorAll("[data-tpl],#f-self").forEach((el) => el.addEventListener("change", mark));
