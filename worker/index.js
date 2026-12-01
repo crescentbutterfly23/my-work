@@ -366,7 +366,7 @@ async function bufferTool(env, origin, tool, args) {
    password; Meta gives the server Page keys, which are stored encrypted and are
    never sent to any browser — the designer's included. */
 const GRAPH = 'https://graph.facebook.com/v26.0';
-const META_SCOPES = 'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,instagram_manage_insights,business_management';
+const META_SCOPES = 'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,instagram_manage_insights,instagram_manage_comments,business_management';
 async function aesKey(env) {
   const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('connections:' + (env.TOKEN_KEY || env.MEDIA_SECRET || '')));
   return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
@@ -390,7 +390,7 @@ async function putConn(env, clientId, platform, info, secret) {
     .bind(clientId, platform, JSON.stringify(info), await seal(env, secret), now()).run();
 }
 const IGRAPH = 'https://graph.instagram.com/v26.0';
-const IG_SCOPES = 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights';
+const IG_SCOPES = 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments';
 async function graph(path, params = {}, method = 'GET', base = GRAPH) {
   const u = new URL(base + path); let body;
   if (method === 'GET') Object.entries(params).forEach(([k, v]) => v != null && u.searchParams.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v)));
@@ -552,7 +552,13 @@ async function metaStats(env, clientId) {
   try { const until = Math.floor(Date.now() / 1000), since = until - 28 * 86400;
     const r = await graph('/' + t.igId + '/insights', { metric: 'reach,views,profile_views,accounts_engaged,total_interactions,follows_and_unfollows', period: 'day', metric_type: 'total_value', since, until, access_token: t.token }, 'GET', t.base || GRAPH);
     totals = {}; for (const x of r.data || []) totals[x.name] = (x.total_value && x.total_value.value) || 0; } catch (e) {}
-  const out = { account: acc, media: media.data, mediaErr, insights: insOk && ins.length > 0, totals };
+  // stories: Instagram only lists the last 24 hours, so earlier ones are kept from previous fetches
+  let stories = []; try { const prev = await getDoc(env, 'igstats/' + clientId); stories = (prev && prev.data && prev.data.stories) || []; } catch (e) {}
+  try { const r = await graph('/' + t.igId + '/stories', { fields: 'id,media_type,media_url,thumbnail_url,permalink,timestamp', access_token: t.token }, 'GET', t.base || GRAPH);
+    for (const x of r.data || []) { try { const q = await graph('/' + x.id + '/insights', { metric: 'reach,views,replies,shares,total_interactions,navigation', access_token: t.token }, 'GET', t.base || GRAPH); for (const m of q.data || []) x[m.name] = (m.values && m.values[0] && m.values[0].value) ?? (m.total_value && m.total_value.value) ?? 0; } catch (e) {}
+      const i = stories.findIndex((y) => y.id === x.id); if (i >= 0) stories[i] = { ...stories[i], ...x }; else stories.unshift(x); }
+    stories = stories.sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp))).slice(0, 60); } catch (e) {}
+  const out = { account: acc, media: media.data, mediaErr, insights: insOk && ins.length > 0, totals, stories };
   // keep a copy in the database (designer-only 'igstats' doc) so Claude can read the numbers straight from the app
   await putDoc(env, 'igstats/' + clientId, { clientId, updated: new Date().toISOString(), ...out }).catch(() => {});
   return out;
@@ -1200,6 +1206,24 @@ export default {
           if (!c || !(c.info.pages || []).some(p => p.id === pageId)) return err(400, 'Unknown Page');
           c.info.pageId = pageId; await putConn(env, cid, 'meta', c.info, c.secret); return json({ meta: metaSummary(c.info) });
         }
+      }
+      const smd = path.match(/^\/api\/stats\/([\w-]+)\/media\/(\d+)(\/reply)?$/);
+      if (smd) { if (!canUseClient(me, smd[1])) return err(403, 'Not your client'); const t = await metaTarget(env, smd[1]); if (!t || !t.igId) return err(404, 'Instagram isn’t connected for this client');
+        const B = t.base || GRAPH, mid = smd[2];
+        if (smd[3] && req.method === 'POST') { if (!me.designer) return err(403, 'Only the studio can reply'); const b = await req.json().catch(() => ({})); const text = String(b.text || '').trim().slice(0, 2200), cid = String(b.commentId || '').replace(/\D/g, '');
+          if (!text) return err(400, 'Write a reply first');
+          try { const r = await graph('/' + (cid || mid) + (cid ? '/replies' : '/comments'), { message: text, access_token: t.token }, 'POST', B); return json({ ok: true, id: r.id }); } catch (e) { return err(502, String(e.message || e)); } }
+        if (req.method !== 'GET') return err(405, 'GET only');
+        let media = null; try { media = await graph('/' + mid, { fields: 'id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url,children{media_url,thumbnail_url,media_type}', access_token: t.token }, 'GET', B); } catch (e) { return err(502, String(e.message || e)); }
+        const story = media.media_product_type === 'STORY', video = media.media_type === 'VIDEO' || media.media_product_type === 'REELS';
+        const want = story ? ['reach', 'views', 'replies', 'shares', 'total_interactions', 'navigation', 'profile_visits', 'follows'] : ['reach', 'views', 'saved', 'shares', 'likes', 'comments', 'total_interactions', 'profile_visits', 'follows', ...(video ? ['ig_reels_avg_watch_time', 'ig_reels_video_view_total_time'] : [])];
+        const insights = {}; let insErr = '';
+        const one = async (ms) => { const r = await graph('/' + mid + '/insights', { metric: ms.join(','), access_token: t.token }, 'GET', B); for (const x of r.data || []) insights[x.name] = (x.values && x.values[0] && x.values[0].value) ?? (x.total_value && x.total_value.value) ?? 0; };
+        try { await one(want); } catch (e) { insErr = String(e.message || e); for (const m of want) { try { await one([m]); } catch (e2) {} } if (Object.keys(insights).length) insErr = ''; }
+        let comments = [], comErr = '';
+        if (!story) try { const r = await graph('/' + mid + '/comments', { fields: 'id,text,username,timestamp,like_count,replies{id,text,username,timestamp,like_count}', limit: 50, access_token: t.token }, 'GET', B); comments = (r.data || []).map((c) => ({ ...c, replies: (c.replies && c.replies.data) || [] })); }
+        catch (e) { comErr = /permission|scope|#10|#200/i.test(String(e.message)) ? 'Reconnect Instagram in Settings and allow comments to read and reply to them here.' : String(e.message || e); }
+        return json({ media, insights, insErr, comments, comErr, story });
       }
       const sm = path.match(/^\/api\/stats\/([\w-]+)$/);
       if (sm && req.method === 'GET') { if (!canUseClient(me, sm[1])) return err(403, 'Not your client'); try { return json({ stats: await metaStats(env, sm[1]) }); } catch (e) { return json({ error: String(e.message || e) }, 502); } }
