@@ -107,7 +107,7 @@ html.tws .actbar{display:none}
   <div id="ed"></div>
 </div>
 <input type="file" id="bgf" accept="image/svg+xml,image/png,image/jpeg,image/webp" hidden />
-<script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js"></script><script src="../calendar/templates.js"></script><script src="../js/cb-assets.js"></script><script src="../js/cb-motion-kits.js"></script>
+<script src="../js/cb-brushes.js"></script><script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js"></script><script src="../calendar/templates.js"></script><script src="../js/cb-assets.js"></script><script src="../js/cb-motion-kits.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -122,7 +122,7 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 async function load() {
   const { docs } = await api("docs?since=0");
   for (const d of docs) { if (!d.data) continue; const [col, id] = d.path.split("/");
-    if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "tmpl") tmpls[id] = d.data; if (col === "cinfo") cinfos[id] = d.data; if (col === "vproj") vprojs[id] = d.data; }
+    if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "tmpl") tmpls[id] = d.data; if (col === "cinfo") cinfos[id] = d.data; if (col === "vproj") vprojs[id] = d.data; if (d.path === "settings/brushes") BLIB = (d.data.list || []); }
   const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
   cid = new URLSearchParams(location.search).get("client") || ids[0] || "";
   $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
@@ -295,16 +295,26 @@ document.addEventListener("pointerdown", (e) => {
    finger and mouse strokes get a steady width (Marker) or a speed-based taper (Pen).
    Each stroke becomes a filled Pen shape, so it moves, recolours and saves like any other shape. */
 const BRUSHES = { pen: { n: "Pen", min: .25, max: 1.6, taper: 1 }, marker: { n: "Marker", min: 1, max: 1, taper: 0 }, pencil: { n: "Pencil", min: .3, max: .9, taper: 1, op: .85 }, highlighter: { n: "Highlighter", min: 1, max: 1, taper: 0, op: .4, w: 2.5 } };
-let brushPick = "pen", brushSize = 12, brushColor = "";
+let brushPick = "pen", brushSize = 12, brushColor = "", BLIB = []; // BLIB: imported brushes (Procreate, GIMP, PNG tips), shared by the whole studio
+async function saveBLib() { await api("docs/settings/brushes", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ list: BLIB }) }); }
+async function importBrushes(files) { const st = $("#st"); let n = 0;
+  for (const f of files) { try { st.textContent = "Reading " + f.name + "…"; for (const b of await cbBrushes.read(f)) { BLIB.push(await cbBrushes.portable(b)); n++; } } catch (e) { await cbAlert(e.message); } }
+  if (n) { try { await saveBLib(); st.textContent = `Added ${n} brush${n === 1 ? "" : "es"} to the library ✓`; } catch (e) { st.textContent = "Brushes added for now, but not saved: " + e.message; } } else st.textContent = "";
+  return n; }
 function brushMode(on) {
   const st = $("#stage"); $("#brush") && $("#brush").remove(); $(".penbar.br") && $(".penbar.br").remove(); $("#brushBtn") && $("#brushBtn").setAttribute("aria-pressed", String(!!on)); if (!on) return;
   if ($("#pen")) penMode(false); editPoints(null);
   const bc = (brand().colors || []).map((c) => c.hex); if (!brushColor) brushColor = bc[1] || bc[0] || "#14100f";
   const ov = document.createElement("div"); ov.id = "brush"; ov.innerHTML = '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>'; st.append(ov);
   const bar = document.createElement("div"); bar.className = "penbar br";
-  bar.innerHTML = `<select aria-label="Brush">${Object.entries(BRUSHES).map(([k, b]) => `<option value="${k}"${k === brushPick ? " selected" : ""}>${b.n}</option>`).join("")}</select><input type="range" min="2" max="60" value="${brushSize}" aria-label="Brush size" style="width:90px"><input type="color" value="${brushColor}" aria-label="Brush colour" style="width:34px;height:28px;padding:0;border:0"><span>${bc.slice(0, 5).map((c) => `<button type="button" data-bc="${c}" aria-label="${c}" style="width:20px;height:20px;border-radius:50%;border:1px solid #0003;background:${c};padding:0;margin:0 1px"></button>`).join("")}</span><button class="btn sm" type="button" data-bd>Done</button>`;
+  bar.innerHTML = `<select aria-label="Brush"><optgroup label="Smooth (vector)">${Object.entries(BRUSHES).map(([k, b]) => `<option value="${k}"${k === brushPick ? " selected" : ""}>${b.n}</option>`).join("")}</optgroup>${BLIB.length ? `<optgroup label="Imported (textured)">${BLIB.map((b) => `<option value="lib:${esc(b.id)}"${"lib:" + b.id === brushPick ? " selected" : ""}>${esc(b.name)}${b.from ? " · " + esc(b.from) : ""}</option>`).join("")}</optgroup>` : ""}<option value="+import">+ Import brushes…</option>${BLIB.length ? '<option value="+manage">Remove a brush…</option>' : ""}</select><input type="file" accept=".brush,.brushset,.zip,.gbr,.abr,image/png,image/jpeg,image/webp" multiple hidden data-bf><input type="range" min="2" max="200" value="${brushSize}" aria-label="Brush size" style="width:90px"><input type="color" value="${brushColor}" aria-label="Brush colour" style="width:34px;height:28px;padding:0;border:0"><span>${bc.slice(0, 5).map((c) => `<button type="button" data-bc="${c}" aria-label="${c}" style="width:20px;height:20px;border-radius:50%;border:1px solid #0003;background:${c};padding:0;margin:0 1px"></button>`).join("")}</span><button class="btn sm" type="button" data-bd>Done</button>`;
   st.append(bar);
-  bar.querySelector("select").onchange = (e) => brushPick = e.target.value;
+  bar.querySelector("select").onchange = async (e) => { const v = e.target.value;
+    if (v === "+import") { e.target.value = brushPick; bar.querySelector("[data-bf]").click(); return; }
+    if (v === "+manage") { e.target.value = brushPick; const nm = await cbAsk("Which imported brush should be removed? Type its name.", { placeholder: BLIB.map((b) => b.name).join(", ").slice(0, 80), ok: "Remove" }); if (!nm) return;
+      const i = BLIB.findIndex((b) => b.name.toLowerCase() === nm.trim().toLowerCase()); if (i < 0) { await cbAlert("No imported brush called " + nm + "."); return; } BLIB.splice(i, 1); await saveBLib().catch(() => {}); brushMode(false); brushMode(true); return; }
+    brushPick = v; const lb = v.startsWith("lib:") && BLIB.find((b) => "lib:" + b.id === v); if (lb) { brushSize = lb.size; bar.querySelector("input[type=range]").value = brushSize; } };
+  bar.querySelector("[data-bf]").onchange = async (e) => { const fs = [...e.target.files]; e.target.value = ""; const before = BLIB.length; if (await importBrushes(fs)) { brushPick = "lib:" + BLIB[before].id; brushSize = BLIB[before].size; brushMode(false); brushMode(true); } };
   bar.querySelector("input[type=range]").oninput = (e) => brushSize = +e.target.value;
   const col = bar.querySelector("input[type=color]"); col.oninput = (e) => brushColor = e.target.value;
   bar.querySelectorAll("[data-bc]").forEach((b) => b.onclick = () => { brushColor = b.dataset.bc; col.value = brushColor; });
@@ -328,9 +338,28 @@ function brushMode(on) {
   const add = (e) => { const r = R2(), x = e.clientX - r.left, y = e.clientY - r.top, t = e.timeStamp, p0 = pts[pts.length - 1];
     if (p0 && Math.hypot(x - p0.x, y - p0.y) < 1.5) return; const sp = p0 ? Math.hypot(x - p0.x, y - p0.y) / Math.max(1, t - last) : 0; last = t;
     const w = width(e, sp), w0 = p0 ? p0.w : w; pts.push({ x, y, w: p0 ? w0 + (w - w0) * .35 : w }); };
-  ov.onpointerdown = (e) => { if (pts) return; e.preventDefault(); pid = e.pointerId; ov.setPointerCapture(pid); pts = []; last = e.timeStamp; add(e); paint(); };
-  ov.onpointermove = (e) => { if (!pts || e.pointerId !== pid) return; (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).forEach(add); paint(); };
-  const end = (e) => { if (!pts || e.pointerId !== pid) return; const P = smooth(pts); pts = null; svg.innerHTML = "";
+  /* textured (imported) brushes: stamp the tip along the stroke, then save it as an image layer */
+  const LB = () => brushPick.startsWith("lib:") && BLIB.find((b) => "lib:" + b.id === brushPick);
+  let lc = null, lpts = null, lg = null;
+  const lstart = (e) => { const r = R2(), dpr = devicePixelRatio || 1; lc = document.createElement("canvas"); lc.width = r.width * dpr; lc.height = r.height * dpr; lc.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none"; ov.append(lc); lg = lc.getContext("2d"); lg.scale(dpr, dpr); lpts = []; ladd(e); };
+  const lp = (e) => e.pointerType === "pen" && e.pressure > 0 ? e.pressure : e.pointerType === "touch" && e.pressure > 0 && e.pressure !== .5 ? e.pressure : .5;
+  const ladd = (e) => { const r = R2(), q = { x: e.clientX - r.left, y: e.clientY - r.top, p: lp(e) }, l = lpts[lpts.length - 1]; if (l && Math.hypot(q.x - l.x, q.y - l.y) < 1) return; lpts.push(q); cbBrushes.stamp(lg, LB(), l ? [l, q] : [q], brushColor, brushSize); };
+  const lend = async () => { const b = LB(), P = lpts, r = R2(); lpts = null; if (!P || !P.length || !b) { lc && lc.remove(); return; }
+    const k = (T.w || 1080) / r.width, W = T.w || 1080, H = T.h || 1350, sz = brushSize * k, pad = sz * (1 + (b.scatter || 0) * 2);
+    const xs = P.map((q) => q.x * k), ys = P.map((q) => q.y * k), x0 = Math.max(0, Math.floor(Math.min(...xs) - pad)), y0 = Math.max(0, Math.floor(Math.min(...ys) - pad)), x1 = Math.min(W, Math.ceil(Math.max(...xs) + pad)), y1 = Math.min(H, Math.ceil(Math.max(...ys) + pad));
+    if (x1 <= x0 || y1 <= y0) { lc.remove(); return; }
+    const c = document.createElement("canvas"); c.width = x1 - x0; c.height = y1 - y0; const g = c.getContext("2d");
+    await cbBrushes.stamp(g, b, P.map((q) => ({ x: q.x * k - x0, y: q.y * k - y0, p: q.p })), brushColor, sz); await cbBrushes.grain(g, b, c.width, c.height, k);
+    $("#st").textContent = "Saving the stroke…";
+    try { const blob = await new Promise((res) => c.toBlob(res, "image/png")); const up = await api("upload?client=" + encodeURIComponent(cid) + "&nodrive=1", { method: "POST", headers: { "content-type": "image/png" }, body: blob });
+      const im = await loadImg(up.url), n = T.boxes.filter((q) => q.label && q.label.startsWith(b.name)).length + 1;
+      const box = { id: uid(), type: "image", url: up.url, label: b.name + (n > 1 ? " " + n : ""), x: x0 / W, y: y0 / H, w: c.width / W, h: c.height / H, fit: "contain", pin: true };
+      Object.defineProperty(box, "img", { value: im, writable: true, enumerable: false, configurable: true }); T.boxes.push(box); dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes();
+    } catch (x) { $("#st").textContent = "Couldn't save the stroke: " + x.message; }
+    lc.remove(); };
+  ov.onpointerdown = (e) => { if (pts || lpts) return; e.preventDefault(); pid = e.pointerId; ov.setPointerCapture(pid); if (LB()) { lstart(e); return; } pts = []; last = e.timeStamp; add(e); paint(); };
+  ov.onpointermove = (e) => { if (lpts && e.pointerId === pid) { (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).forEach(ladd); return; } if (!pts || e.pointerId !== pid) return; (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).forEach(add); paint(); };
+  const end = (e) => { if (lpts && e.pointerId === pid) { lend(); return; } if (!pts || e.pointerId !== pid) return; const P = smooth(pts); pts = null; svg.innerHTML = "";
     const r = R2(), poly = outline(P, r).map((q) => [Math.max(0, Math.min(1, q[0] / r.width)), Math.max(0, Math.min(1, q[1] / r.height))]);
     const xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), bw = Math.max(.002, Math.max(...xs) - x0), bh = Math.max(.002, Math.max(...ys) - y0);
     const n = T.boxes.filter((q) => q.label && q.label.startsWith("Brush stroke")).length + 1, B = BRUSHES[brushPick];
