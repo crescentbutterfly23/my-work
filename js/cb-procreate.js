@@ -11,10 +11,10 @@
     props: I('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'), actions: I('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'),
     undo: I('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'), redo: I('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>') };
   const PREF = (() => { try { return JSON.parse(localStorage.getItem("cb-panels") || "{}"); } catch (e) { return {}; } })();
-  const DEF = { layers: { open: true, dock: "right" }, props: { open: true, dock: "right" }, settings: { open: false, dock: "left" }, lib: { open: false, dock: "left" } };
+  const DEF = { colors: { open: false, dock: "float", x: null, y: 70 }, layers: { open: true, dock: "right" }, props: { open: true, dock: "right" }, settings: { open: false, dock: "left" }, lib: { open: false, dock: "left" } };
   const pref = (id) => ({ ...DEF[id], ...(PREF[id] || {}) });
   const keep = (id, o) => { PREF[id] = { ...pref(id), ...o }; try { localStorage.setItem("cb-panels", JSON.stringify(PREF)); } catch (e) {} };
-  const TITLE = { settings: "Settings", lib: "Library", layers: "Layers", props: "Properties" };
+  const TITLE = { colors: "Colours", settings: "Settings", lib: "Library", layers: "Layers", props: "Properties" };
 
   function docks() { let L = $q("#cbdL"), R = $q("#cbdR"); if (!L) { L = document.createElement("div"); L.id = "cbdL"; L.className = "cbdock"; document.body.append(L); } if (!R) { R = document.createElement("div"); R.id = "cbdR"; R.className = "cbdock"; document.body.append(R); } return [L, R]; }
   function shell(id) { let p = $q(`.cbp[data-pid="${id}"]`); if (p) return p;
@@ -68,6 +68,37 @@
     const r = document.createElement("button"); r.type = "button"; r.className = "pcb"; r.title = "Redo (⇧⌘Z)"; r.setAttribute("aria-label", "Redo"); r.innerHTML = IC.redo; r.onclick = () => window.cbEd && cbEd.redo();
     sd.append(size, document.createElement("hr"), op, document.createElement("hr"), u, r); setInterval(() => { if (H.classList.contains("pc")) { size.paint(); op.paint(); } }, 300); return sd; }
 
+  /* ---------- Colours: brand palette first, then a picker, hex and recent colours ---------- */
+  let CUR = "#14100f"; const hist = () => { try { return JSON.parse(localStorage.getItem("cb-col-hist") || "[]"); } catch (e) { return []; } };
+  const hx = (h) => { h = String(h || "").trim(); if (/^#?[0-9a-f]{3}$/i.test(h)) h = h.replace(/^#?(.)(.)(.)$/, "#$1$1$2$2$3$3"); if (/^#?[0-9a-f]{6}$/i.test(h)) return (h[0] === "#" ? h : "#" + h).toLowerCase(); return null; };
+  const toHsv = (h) => { const n = parseInt(h.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let H = 0; if (d) H = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [((H * 60) + 360) % 360, mx ? d / mx : 0, mx]; };
+  const fromHsv = (H, S, V) => { const f = (n) => { const k = (n + H / 60) % 6; return V - V * S * Math.max(0, Math.min(k, 4 - k, 1)); }; return "#" + [f(5), f(3), f(1)].map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join(""); };
+  function applyColour(c, final) { CUR = c; if (typeof brushColor !== "undefined") brushColor = c; const bc = $q(".penbar input[type=color]"); if (bc) bc.value = c;
+    const I2 = window.cbMS && cbMS.size > 1 ? [...cbMS] : (typeof sel !== "undefined" && sel ? [sel] : []), L = T ? T.boxes.filter((q) => I2.includes(q.id) && !q.lock) : [];
+    for (const q of L) { if (q.type === "text") { q.color = c; delete q.colorGrad; } else if (q.type === "shape") { if (q.shape === "line" || (q.shape === "path" && !q.closed)) q.stroke = c; else { q.fill = c; delete q.fillGrad; } } else if (q.type === "device") q.frame = c; }
+    if (L.length) { dirty = true; const st = $q("#st"); if (st) st.textContent = "Unsaved changes"; render(); if (final && typeof paintProps === "function") paintProps(); }
+    if (final) { const h = [c, ...hist().filter((x) => x !== c)].slice(0, 14); try { localStorage.setItem("cb-col-hist", JSON.stringify(h)); } catch (e) {} }
+    paintColours(); }
+  function colourEl() { let el = $q(".cbcol"); if (el) return el; el = document.createElement("div"); el.className = "cbcol";
+    el.innerHTML = '<div class="cbbrand"></div><div class="sv" role="slider" aria-label="Saturation and brightness" tabindex="0"><i></i></div><div class="hue" role="slider" aria-label="Hue" tabindex="0"><i></i></div><div class="hxr"><span class="cur"></span><input type="text" maxlength="7" aria-label="Hex colour" spellcheck="false"></div><b class="lbl">Recent</b><div class="cbhist"></div>';
+    let hsv = toHsv(CUR); const sv = el.querySelector(".sv"), hue = el.querySelector(".hue");
+    const drag = (node, fn) => node.addEventListener("pointerdown", (e) => { e.preventDefault(); node.setPointerCapture(e.pointerId); const go = (ev) => { const r = node.getBoundingClientRect(); fn(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height))); }; go(e); node.onpointermove = go; node.onpointerup = () => { node.onpointermove = node.onpointerup = null; applyColour(CUR, 1); }; });
+    drag(sv, (x, y) => { hsv = [hsv[0], x, 1 - y]; applyColour(fromHsv(...hsv)); }); drag(hue, (x) => { hsv = [x * 360, hsv[1] || .8, hsv[2] || .8]; applyColour(fromHsv(...hsv)); });
+    const inp = el.querySelector("input"); inp.onchange = () => { const c = hx(inp.value); if (c) { hsv = toHsv(c); applyColour(c, 1); } else inp.value = CUR; };
+    el.addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (b) { hsv = toHsv(b.dataset.c); applyColour(b.dataset.c, 1); } });
+    el.sync = () => { hsv = toHsv(CUR); }; return el; }
+  function paintColours() { const el = $q(".cbcol"); if (!el) return; const [H, S, V] = toHsv(CUR), sv = el.querySelector(".sv"), hue = el.querySelector(".hue");
+    sv.style.background = `linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${H},100%,50%))`; sv.querySelector("i").style.cssText = `left:${S * 100}%;top:${(1 - V) * 100}%;background:${CUR}`; hue.querySelector("i").style.left = H / 360 * 100 + "%";
+    el.querySelector(".cur").style.background = CUR; const inp = el.querySelector("input"); if (document.activeElement !== inp) inp.value = CUR;
+    const B = (typeof brand === "function" ? brand().colors || [] : []).filter((c) => hx(c.hex)), name = (typeof brand === "function" && ((typeof clients !== "undefined" && clients[cid] && clients[cid].client) || "Brand")) || "Brand";
+    el.querySelector(".cbbrand").innerHTML = `<b class="lbl">${esc(name)} palette</b>` + (B.length ? `<div class="sws">${B.map((c) => `<button type="button" data-c="${hx(c.hex)}" style="background:${hx(c.hex)}" title="${esc((c.name || "") + " " + hx(c.hex))}" aria-label="${esc(c.name || hx(c.hex))}"${hx(c.hex) === CUR ? ' aria-pressed="true"' : ""}></button>`).join("")}</div><div class="names">${B.map((c) => `<span>${esc(c.name || "")}</span>`).join("")}</div>` : '<p class="note">No brand colours yet: add them on the brand page.</p>')
+      + `<div class="sws sm">${["#ffffff", "#f4ece2", "#8a7f77", "#14100f", "#000000"].map((c) => `<button type="button" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}</div>`;
+    el.querySelector(".cbhist").innerHTML = hist().map((c) => `<button type="button" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join("") || '<span class="note">Colours you use show here.</span>';
+    const cb = $q('.pct[data-pt="colors"]'); if (cb) cb.style.setProperty("--cc", CUR); }
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  // the circle follows the selected layer's colour
+  setInterval(() => { if (!H.classList.contains("pc") || typeof T === "undefined" || !T) return; const q = T.boxes.find((x) => x.id === sel); const c = q && hx(q.type === "text" ? q.color : q.type === "shape" ? (q.shape === "line" || (q.shape === "path" && !q.closed) ? q.stroke : q.fill) : q.type === "device" ? q.frame : null);
+    if (c && c !== CUR && !document.querySelector(".cbcol .sv[style*=cursor]")) { CUR = c; const el = $q(".cbcol"); if (el && el.sync) el.sync(); paintColours(); } }, 400);
   /* ---------- build the layout after each workspace build ---------- */
   window.cbLayout = function (ed, top, rail) {
     H.classList.add("pc"); side();
@@ -89,11 +120,11 @@
     const devB = [...rail.querySelectorAll("button")].find((b) => /device/i.test(b.getAttribute("aria-label") || ""));
     tb("add", "Add text, photo or logo", (b) => pop(b, adds)); tb("shapes", "Shapes, pen and device frames", (b) => pop(b, [...shapes, "|", ...(typeof DEVK !== "undefined" ? Object.entries(DEVK).map(([k, [n]]) => ({ label: n + " frame", icon: devB ? devB.innerHTML : "", run: () => addDevice(k) })) : [])]));
     const br = rail.querySelector("#brushBtn"); tb("brush", "Brush (tap again for brush options)", () => br && br.click()).dataset.brush = 1;
-    tb("lib", "Library: logos, icons, patterns, photos, slogans", () => toggle("lib"), "lib"); tb("layers", "Layers", () => toggle("layers"), "layers"); tb("props", "Properties of the selected layer", () => toggle("props"), "props");
+    tb("lib", "Library: logos, icons, patterns, photos, slogans", () => toggle("lib"), "lib"); tb("layers", "Layers", () => toggle("layers"), "layers"); tb("props", "Properties of the selected layer", () => toggle("props"), "props"); { const cb = tb("lib", "Colours: brand palette, picker, recent", () => toggle("colors"), "colors"); cb.innerHTML = '<span class="ccirc"></span>'; }
     top.append(tools); if (save) tools.before(save);
     // rail and its old drawers step aside; their contents become panels
     rail.hidden = true; if (devB) rail.append(devB); if (br) rail.append(br);
-    adopt("settings", ed.querySelector(".side")); adopt("props", ed.querySelector("#props")); adopt("lib", ed.querySelector(".wslib"));
+    adopt("colors", colourEl()); paintColours(); adopt("settings", ed.querySelector(".side")); adopt("props", ed.querySelector("#props")); adopt("lib", ed.querySelector(".wslib"));
     const ly = $q(".cblay"); if (ly) adopt("layers", ly); else { keep("layers", {}); place("layers"); }
     H.classList.remove("tws-set", "tws-props", "tws-lib");
     sync(); fitStage(); render(); };
@@ -136,6 +167,14 @@ html.pc .penbar.br{top:auto;bottom:70px}
 @media(max-width:1000px){.cbdock{width:290px}html.pc.pc-l{--pcL:0px}html.pc.pc-r{--pcR:0px}html.pc.pc-l .pcside{left:10px}.pctools .pct{width:36px}}
 @media(max-width:760px){html.pc .wstop .vbar{display:none}}
 html.pc .bx:not(.sel):not(.msel){border-color:transparent!important;background:none!important}html.pc .bx:not(.sel):not(.msel) .tag,html.pc .bx:not(.sel):not(.msel) .h{display:none}@media(hover:hover){html.pc .bx:not(.sel):hover{border:1px solid #ba132f88!important}}
+.pct .ccirc{width:24px;height:24px;border-radius:50%;background:var(--cc,#14100f);border:2px solid #f4ece2;box-shadow:0 0 0 1px #0006}
+.cbcol{display:grid;gap:10px;padding:12px;font:13px Inter,system-ui,sans-serif}.cbcol .lbl{font-weight:600;font-size:12px;color:#6b5f57;display:block;margin-bottom:6px}
+.cbcol .sws{display:flex;flex-wrap:wrap;gap:6px}.cbcol .sws button{all:unset;cursor:pointer;width:38px;height:38px;border-radius:9px;box-shadow:inset 0 0 0 1px #0002}.cbcol .sws button[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px #14100f}.cbcol .sws.sm{margin-top:8px}.cbcol .sws.sm button{width:26px;height:26px;border-radius:50%}
+.cbcol .names{display:flex;flex-wrap:wrap;gap:6px;font-size:10px;color:#8a7f77}.cbcol .names span{width:38px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cbcol .sv{position:relative;height:170px;border-radius:10px;cursor:crosshair;touch-action:none}.cbcol .sv i{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #0006;pointer-events:none}
+.cbcol .hue{position:relative;height:18px;border-radius:9px;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);cursor:ew-resize;touch-action:none}.cbcol .hue i{position:absolute;top:-2px;width:10px;height:22px;margin-left:-5px;border-radius:5px;background:#fff;box-shadow:0 0 0 1px #0006;pointer-events:none}
+.cbcol .hxr{display:flex;gap:8px;align-items:center}.cbcol .cur{width:34px;height:34px;border-radius:9px;box-shadow:inset 0 0 0 1px #0003;flex:none}.cbcol .hxr input{font:600 14px "Space Mono",monospace;padding:7px 10px;border:1px solid #d8d0c7;border-radius:8px;width:110px;text-transform:uppercase}
+.cbhist{display:flex;flex-wrap:wrap;gap:4px}.cbhist button{all:unset;cursor:pointer;width:24px;height:24px;border-radius:6px;box-shadow:inset 0 0 0 1px #0002}.cbcol .note{font-size:12px;color:#8a7f77}
 html:not(.tws) .cbdock,html:not(.tws) .pcside,html:not(.tws) .cbp.fl{display:none!important}`;
   document.head.append(css);
 })();
