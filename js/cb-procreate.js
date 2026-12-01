@@ -112,7 +112,7 @@
     nm.after(actB); [del, make, dup].forEach((x) => x && x.remove());
     actB.onclick = () => pop(actB, [{ label: "Template settings", icon: I('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'), run: () => toggle("settings", true) },
       { label: "Duplicate template", icon: I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>'), run: () => dup && dup.click() },
-      { label: "Make a post with it", icon: I('<path d="M5 12h14M13 6l6 6-6 6"/>'), run: () => make && window.open(make.href, "_blank", "noopener") }, "|",
+      { label: "Make a post with it", icon: I('<path d="M5 12h14M13 6l6 6-6 6"/>'), run: () => window.cbQuickPost ? cbQuickPost() : make && window.open(make.href, "_blank", "noopener") }, "|",
       { label: "Reset panel layout", icon: I('<path d="M4 4v6h6"/><path d="M20 12a8 8 0 1 1-2.3-5.7L20 9"/>'), run: () => { for (const k of Object.keys(PREF)) delete PREF[k]; try { localStorage.removeItem("cb-panels"); } catch (e) {} Object.keys(TITLE).forEach(place); } },
       { label: "Delete template", danger: 1, icon: I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), run: () => del && del.click() }]);
     const tools = document.createElement("div"); tools.className = "pctools"; tools.setAttribute("role", "toolbar"); tools.setAttribute("aria-label", "Tools");
