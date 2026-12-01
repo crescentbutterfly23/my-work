@@ -984,7 +984,7 @@ export default {
         if (!env.BROWSER) return err(503, 'The PDF maker isn’t switched on yet');
         const b = await req.json().catch(() => ({})), id = String(b.id || '').replace(/[^\w-]/g, ''), cur = id && await getDoc(env, 'strategy/' + id);
         if (!cur) return err(404, 'No such strategy');
-        if (cur.data.url && /\.pdf$/i.test(cur.data.url)) return json({ ok: true, url: cur.data.url });
+        if (cur.data.url && /\.pdf$/i.test(cur.data.url)) return json({ ok: true, url: cur.data.url, preview: cur.data.preview || '' });
         const html = String(cur.data.html || ''); if (!/^<!DOCTYPE html>/i.test(html)) return err(400, 'This strategy has no page to turn into a PDF');
         let browser; try {
           browser = await puppeteer.launch(env.BROWSER); const pg = await browser.newPage();
@@ -992,9 +992,10 @@ export default {
           await pg.setContent(html, { waitUntil: 'networkidle0', timeout: 45000 }); await pg.evaluate(() => document.fonts.ready);
           const pdf = await pg.pdf({ width: '1920px', height: '1080px', printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
           const key = hex(crypto.getRandomValues(new Uint8Array(16))) + '.pdf'; await putMedia(env, key, 'application/pdf', pdf);
-          const next = { ...cur.data, url: '/calendar/m/' + key, type: 'application/pdf', size: pdf.byteLength, pdfAt: new Date().toISOString() };
+          let preview = ''; try { await pg.setViewport({ width: 1920, height: 1080 }); const shot = await pg.screenshot({ type: 'jpeg', quality: 70, clip: { x: 0, y: 0, width: 1920, height: 1080 } }); const pk = hex(crypto.getRandomValues(new Uint8Array(16))) + '.jpg'; await putMedia(env, pk, 'image/jpeg', shot); preview = '/calendar/m/' + pk; } catch (e) {}
+          const next = { ...cur.data, url: '/calendar/m/' + key, preview, type: 'application/pdf', size: pdf.byteLength, pdfAt: new Date().toISOString() };
           await putDoc(env, 'strategy/' + id, next);
-          return json({ ok: true, url: next.url });
+          return json({ ok: true, url: next.url, preview: next.preview });
         } catch (e) { return err(503, /429|limit/i.test(e.message) ? 'Today’s PDF time is used up' : 'The PDF maker didn’t answer'); }
         finally { try { browser && await browser.close(); } catch (e) {} } }
       if (path === '/api/push/key' && req.method === 'GET') { if (!me.designer) return err(403, 'Designer only'); return json({ key: (await vapid(env)).pub }); }
