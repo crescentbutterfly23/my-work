@@ -31,7 +31,9 @@ button,input,textarea,select{font:inherit;color:inherit}
 .search{width:100%;max-width:360px;padding:12px 14px;border:3px solid var(--ink);background:#fff}
 .layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;align-items:start}
 .layout>*{min-width:0}
-.list{display:flex;flex-direction:column;gap:12px;position:sticky;top:70px}
+.list{display:flex;flex-direction:column;gap:12px}
+/* the client list stays put while the details scroll; a long list scrolls on its own */
+.side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain;padding:4px 10px 12px 4px;margin:-4px -10px 0 -4px}
 .ci{display:flex;gap:12px;align-items:center;padding:12px;background:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);text-align:left;cursor:pointer;width:100%}
 .ci[aria-current=true]{background:var(--blush);transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
 .ci .lg{width:48px;height:48px;flex:none;border:2px solid var(--ink);background:var(--paper-2) center/contain no-repeat;display:grid;place-items:center;font-family:"Archivo Black";font-size:20px}
@@ -82,7 +84,7 @@ textarea{min-height:96px;resize:vertical}
 .status.err{color:var(--crimson);font-weight:600}
 .note{font-size:13px;color:var(--ink-2);margin-top:6px}
 .private{display:inline-block;font-family:"Space Mono";font-size:11px;font-weight:700;background:var(--ink);color:var(--paper);padding:3px 8px;margin-left:8px;vertical-align:middle;letter-spacing:0;text-transform:none}
-@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}.card{padding:16px;box-shadow:4px 4px 0 var(--ink)}.head .grow{min-width:0}.list{position:static}.f{grid-template-columns:1fr}.font{grid-template-columns:1fr auto}.font input:nth-child(2){grid-column:1}}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}.card{padding:16px;box-shadow:4px 4px 0 var(--ink)}.head .grow{min-width:0}.side{position:static;max-height:none;overflow:visible;margin:0;padding:0}.f{grid-template-columns:1fr}.font{grid-template-columns:1fr auto}.font input:nth-child(2){grid-column:1}}
 .tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .tp{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line,#e5dde0);border-radius:12px;padding:12px;cursor:pointer}.tp input{margin-top:4px;width:18px;height:18px;flex:none}.tp>span{display:grid;gap:2px}
 .drive{margin-top:14px}
@@ -121,7 +123,7 @@ a.crow:hover{background:var(--paper)}.crow .tx{flex:1;min-width:0;display:grid;g
     <button class="btn hot" id="new">+ New client</button>
   </div>
   <div class="layout">
-    <div>
+    <div class="side">
       <input class="search" id="q" type="search" placeholder="Search clients" aria-label="Search clients" />
       <div class="list" id="list" style="margin-top:14px"></div>
     </div>
