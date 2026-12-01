@@ -27,6 +27,15 @@
     const mv = (ev) => { if (s.move(ev.clientX, ev.clientY, ev.shiftKey)) { moved = true; ev.preventDefault(); } };
     const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); if (s.end()) { x.blur(); x.addEventListener("click", (c) => c.preventDefault(), { once: true, capture: true }); } };
     addEventListener("pointermove", mv, { passive: false }); addEventListener("pointerup", up); }, true);
-  const st = document.createElement("style"); st.textContent = `input[type=number],input[data-scrub]{cursor:ew-resize;touch-action:pan-y}input[type=number]:focus,input[data-scrub]:focus{cursor:text}.cb-scrubbing{outline:2px solid #2f6fed!important;outline-offset:1px}`; document.head.append(st);
+  // Figma-style: drag the label ("Size", "Line h."…) to change its number. Works with Apple Pencil
+  // (Scribble can't grab a label) and fingers, without ever opening the keyboard. A tap on the label still focuses the box.
+  const labelOf = (t) => { if (!t || !t.closest || isNum(t)) return null; const l = t.closest("label, .kv, .fl"); if (!l) return null; const xs = [...l.querySelectorAll("input")].filter(isNum); return xs.length === 1 ? xs[0] : null; };
+  document.addEventListener("pointerdown", (e) => { if (e.button) return; const x = labelOf(e.target); if (!x) return; e.preventDefault();
+    const s = begin(x, e.clientX, e.clientY, e.pointerType === "mouse"); if (!s) return; let moved = false; const lab = e.target.closest("label, .kv, .fl");
+    const mv = (ev) => { if (s.move(ev.clientX, ev.clientY, ev.shiftKey || !!window.cbShift)) { moved = true; ev.preventDefault(); } };
+    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); s.end();
+      if (moved) lab.addEventListener("click", (c) => { c.preventDefault(); c.stopPropagation(); }, { once: true, capture: true }); };
+    addEventListener("pointermove", mv, { passive: false }); addEventListener("pointerup", up); addEventListener("pointercancel", up); }, true);
+  const st = document.createElement("style"); st.textContent = `label:has(> input[type=number]),label:has(> input[data-scrub]),.kv:has(input[type=number]),.fl:has(> input[type=number]){cursor:ew-resize;touch-action:none;user-select:none;-webkit-user-select:none}label:has(> input[type=number]) input,.kv:has(input[type=number]) input{touch-action:pan-y;user-select:text;-webkit-user-select:text}input[type=number],input[data-scrub]{cursor:ew-resize;touch-action:pan-y}input[type=number]:focus,input[data-scrub]:focus{cursor:text}.cb-scrubbing{outline:2px solid #2f6fed!important;outline-offset:1px}`; document.head.append(st);
   window.cbScrubReady = true;
 })();

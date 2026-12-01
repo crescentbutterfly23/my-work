@@ -156,6 +156,7 @@ function paintVids() {
         + K.templates.map((t, i) => `<a class="tc vk" href="../calendar/video.html?client=${q}&preset=${i}" title="${esc(t.d)}"><div class="vkp"><iframe src="../calendar/video.html?client=${q}&preset=${i}&embed=1" loading="lazy" tabindex="-1" aria-hidden="true" style="opacity:0;transition:opacity .25s" onload="var f=this;setTimeout(function(){f.style.opacity=1},700)"></iframe></div><b>${esc(t.n)}</b><small>${esc(t.d)}</small></a>`).join(""); })();
 }
 document.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { const v = b.dataset.kind === "vid"; document.querySelectorAll("[data-kind]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); $("#tl").hidden = v; $("#ed").hidden = v; $("#vl").hidden = !v; if (v) paintVids(); });
+if (new URLSearchParams(location.search).get("tab") === "videos") setTimeout(() => { const b = document.querySelector('[data-kind="vid"]'); if (b) b.click(); }, 0); // back from the video editor
 function paintList() { if (!$("#vl").hidden) paintVids();
   // carousels: slides that share carousel.group show as one card; open it to edit each slide
   const all = Object.values(tmpls).filter((t) => t.clientId === cid), grp = (t) => t.carousel && t.carousel.group, seen = new Set(), slidesOf = (g) => all.filter((x) => grp(x) === g).sort((a, b) => (a.carousel.slide || 0) - (b.carousel.slide || 0));
