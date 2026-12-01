@@ -511,8 +511,22 @@ async function metaStats(env, clientId) {
   const t = await metaTarget(env, clientId); if (!t || !t.igId) return null;
   const acc = await graph('/' + t.igId, { fields: 'username,followers_count,follows_count,media_count', access_token: t.token }, 'GET', t.base || GRAPH);
   let media = { data: [] }, mediaErr = '';
-  try { media = await graph('/' + t.igId + '/media', { fields: 'id,caption,media_type,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url', limit: 30, access_token: t.token }, 'GET', t.base || GRAPH); } catch (e) { mediaErr = String(e.message || e); }
-  return { account: acc, media: media.data || [], mediaErr };
+  // every live post, newest first (paged by Instagram, capped at 300 so the free plan stays light)
+  try { let after = '';
+    for (let i = 0; i < 6; i++) { const pg = await graph('/' + t.igId + '/media', { fields: 'id,caption,media_type,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url', limit: 50, after: after || null, access_token: t.token }, 'GET', t.base || GRAPH);
+      media.data.push(...(pg.data || [])); after = pg.paging && pg.paging.next && pg.paging.cursors && pg.paging.cursors.after; if (!after) break; }
+  } catch (e) { mediaErr = String(e.message || e); }
+  // reach, saves, shares and views per post need the instagram_manage_insights permission; skipped quietly without it
+  let insOk = true; const ins = media.data.slice(0, 30);
+  for (let i = 0; i < ins.length && insOk; i += 6) await Promise.all(ins.slice(i, i + 6).map(async (m) => { if (!insOk) return;
+    try { const r = await graph('/' + m.id + '/insights', { metric: 'reach,saved,shares,views', access_token: t.token }, 'GET', t.base || GRAPH); for (const x of r.data || []) m[x.name] = (x.values && x.values[0] && x.values[0].value) || x.total_value && x.total_value.value || 0; }
+    catch (e) { if (/permission|scope|#10|#200/i.test(String(e.message))) insOk = false; } }));
+  // account totals for the last 28 days (same permission)
+  let totals = null;
+  try { const until = Math.floor(Date.now() / 1000), since = until - 28 * 86400;
+    const r = await graph('/' + t.igId + '/insights', { metric: 'reach,views,profile_views,accounts_engaged,total_interactions,follows_and_unfollows', period: 'day', metric_type: 'total_value', since, until, access_token: t.token }, 'GET', t.base || GRAPH);
+    totals = {}; for (const x of r.data || []) totals[x.name] = (x.total_value && x.total_value.value) || 0; } catch (e) {}
+  return { account: acc, media: media.data, mediaErr, insights: insOk && ins.length > 0, totals };
 }
 
 /* ---------- Google Drive backup (the studio's own Drive) ----------
