@@ -93,8 +93,8 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['strategy', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver', 'sreview', 'pproj']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
-const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings');
+const COLS = ['strategy', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver', 'sreview', 'pproj', 'dfiles']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings' && row.col !== 'dfiles'); // dfiles = the studio's private files kept in a client's folder
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 // Posts a client sees: from For review onward, plus posts they made themselves. Idea / Write / Design / Draft stay with the studio.
 const CLIENT_SEES = ['For review', 'Changes requested', 'Approved', 'Scheduled', 'Published'];
@@ -103,6 +103,7 @@ const clientSeesPost = (d) => !!d && (d.by === 'client' || CLIENT_SEES.includes(
 async function write(env, me, path, body, req) {
   const [col, id] = path.split('/');
   if (!COLS.includes(col) || !id || path.split('/').length !== 2) return err(400, 'Bad path');
+  if (col === 'dfiles' && !me.designer) return err(403, 'Only the studio can keep files here');
   if (col === 'mtopics' && body && !body.no) { // every ticket gets a number (#0001…), kept when it's edited
     const cur0 = await getDoc(env, path); if (cur0 && cur0.data.no) body.no = cur0.data.no;
     else { const { results } = await env.DB.prepare("SELECT data FROM docs WHERE col='mtopics'").all(); body.no = 1 + Math.max(0, ...results.map((r) => { try { return +JSON.parse(r.data).no || 0; } catch (e) { return 0; } })); }
@@ -1170,7 +1171,7 @@ export default {
       if (path === '/api/upload' && req.method === 'POST') {
         if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
         const type = req.headers.get('content-type') || 'application/octet-stream';
-        const ext = ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'video/quicktime': '.mov', 'image/svg+xml': '.svg', 'application/pdf': '.pdf', 'font/woff2': '.woff2', 'font/woff': '.woff' })[type] || '';
+        const ext = ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'video/quicktime': '.mov', 'image/svg+xml': '.svg', 'application/pdf': '.pdf', 'image/heic': '.heic', 'application/zip': '.zip', 'text/plain': '.txt', 'text/csv': '.csv', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx', 'application/postscript': '.ai', 'font/woff2': '.woff2', 'font/woff': '.woff' })[type] || '';
         const key = hex(crypto.getRandomValues(new Uint8Array(16))) + ext;
         const buf = await req.arrayBuffer();
         if (buf.byteLength > MAX_UPLOAD) return err(413, 'That file is over 50 MB. Export a smaller version and try again.');
