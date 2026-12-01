@@ -8,6 +8,7 @@
     file: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>'
   };
   const RX = {
+    eye: '<b aria-hidden="true" style="font:17px/1 system-ui,sans-serif">👀</b>',
     heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="#e2405a"/></svg>',
     like: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.6 10H19a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7"/></svg>',
     dislike: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" style="transform:rotate(180deg)"><path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.6 10H19a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7"/></svg>',
@@ -15,7 +16,7 @@
     wow: '<b aria-hidden="true" style="font:900 17px/1 Inter,system-ui,sans-serif">!!</b>',
     question: '<b aria-hidden="true" style="font:900 18px/1 Inter,system-ui,sans-serif">?</b>'
   };
-  const RXN = { heart: 'Love', like: 'Like', dislike: 'Dislike', haha: 'Ha ha', wow: 'Wow', question: 'Question' };
+  const RXN = { eye: 'Saw this', heart: 'Love', like: 'Like', dislike: 'Dislike', haha: 'Ha ha', wow: 'Wow', question: 'Question' };
   const day = d => new Date(d).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   const time = d => new Date(d).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   const linkify = t => esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>');
@@ -23,7 +24,7 @@
 
   /* opts: { el, api (base url of the calendar api, e.g. '../calendar/api/'), clientId, side: 'designer'|'client', names: {designer, client}, onRead } */
   window.cbThread = function (opts) {
-    const { el, api, clientId, side } = opts, team = side === 'designer' && !opts.asClient, topic = opts.topic || ''; let msgs = [], since = 0, timer = null, files = [], reacts = {}, replyTo = null;
+    const { el, api, clientId, side } = opts, team = side === 'designer' && !opts.asClient, topic = opts.topic || ''; let msgs = [], seenAt = '', since = 0, timer = null, files = [], reacts = {}, replyTo = null;
     const call = async (p, o) => { const r = await fetch(api + p, o); if (!r.ok) { let m = ''; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || 'Error ' + r.status); } return r.json(); };
     el.innerHTML = `<div class="mt-list" role="log" aria-live="polite" aria-label="Messages"></div>
       <form class="mt-box">${team ? '<div class="mt-mode" role="group" aria-label="Send as"><button type="button" data-mode="msg" aria-pressed="true">Message</button><button type="button" data-mode="note" aria-pressed="false">Internal note</button></div><span class="mt-nk" hidden role="group" aria-label="Kind of note"><button type="button" data-nk="note" aria-pressed="true">Note</button><button type="button" data-nk="status" aria-pressed="false">Status update</button><button type="button" data-nk="decision" aria-pressed="false">Decision</button></span>' : ''}<div class="mt-reply" hidden></div><div class="mt-files"></div><div class="mt-row">
@@ -34,14 +35,14 @@
     const rbar = el.querySelector('.mt-reply'), list = el.querySelector('.mt-list'), form = el.querySelector('form'), ta = form.querySelector('textarea'), fileIn = form.querySelector('input[type=file]'), st = form.querySelector('.mt-st'), fl = form.querySelector('.mt-files');
     const paint = () => {
       const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
-      let last = '';
+      let last = ''; const lm = side === 'designer' && [...msgs].reverse().find(m => !m.note && ((side === 'designer') === (m.from === 'designer')));
       list.innerHTML = msgs.length ? msgs.map(m => {
         const d = day(m.at), head = d !== last ? `<div class="mt-day">${esc(d)}</div>` : ''; last = d;
         const mine = (side === 'designer') === (m.from === 'designer');
         if (m.note) return head + `<div class="mt-msg mt-note" data-id="${esc(m.id)}"><div class="mt-b"><span class="mt-nl">${esc(({ status: 'Status update', decision: 'Decision' })[m.kind] || 'Internal note')} · only the team sees this</span>${m.text ? `<p>${linkify(m.text)}</p>` : ''}${(m.files || []).map(f => `<a class="mt-f" href="${esc(asset(opts.assetBase || '', f.url))}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('')}</div><span class="mt-meta">${esc(m.by && opts.author && m.by !== opts.author.email ? (m.byName || m.by) : 'You')} · ${esc(time(m.at))}</span></div>`;
         const q = m.reply ? msgs.find(x => x.id === m.reply) : null, rs = Object.values(reacts[m.id] || {}).filter(r => r.kind);
         return head + `<div class="mt-msg${mine ? ' me' : ''}" data-id="${esc(m.id)}"><div class="mt-b" tabindex="0" aria-haspopup="menu" aria-label="Message. Double-tap, or press Enter, to react or reply">${m.reply ? `<button type="button" class="mt-q" data-go="${esc(m.reply)}"><b>${esc(q ? whoName(q) : 'Message')}</b>${esc(q ? (q.text || (q.files || []).map(f => f.name).join(', ')).slice(0, 120) : 'Earlier message')}</button>` : ''}${m.text ? `<p>${linkify(m.text)}</p>` : ''}${m.form === 'invoice' ? `<a class="mt-form" href="/calendar/documents.html?${opts.side === 'designer' ? 'client=' + encodeURIComponent(opts.clientId) + '&' : ''}invoice=${encodeURIComponent(m.invoice || '')}#iv">${opts.side === 'designer' ? 'Open invoice' : 'View and pay'}</a>` : ''}${m.form === 'contract' || m.form === 'company' ? `<a class="mt-form" href="/calendar/documents.html${opts.side === 'designer' ? '?client=' + encodeURIComponent(opts.clientId) : ''}#${m.form === 'contract' ? 'ag' : 'co'}">${m.form === 'contract' ? (opts.side === 'designer' ? 'Open their documents' : 'Review and sign') : (opts.side === 'designer' ? 'Open their documents' : 'Add your business details')}</a>` : ''}${m.form === 'strategy' && m.pdf ? `<a class="mt-pdf" href="${esc(asset(opts.assetBase || '', m.pdf))}" target="_blank" rel="noopener">${m.preview ? `<img src="${esc(asset(opts.assetBase || '', m.preview))}" alt="First page of the strategy" loading="lazy">` : ''}<span>${ICON.file}<b>${esc(m.pdfName || 'Social media strategy.pdf')}</b><i>Open PDF ↗</i></span></a>` : ''}${m.form === 'products' || m.form === 'events' ? `<a class="mt-form" href="/calendar/${m.form}.html${opts.side === 'designer' ? '?client=' + encodeURIComponent(opts.clientId) : ''}">${m.form === 'events' ? (opts.side === 'designer' ? 'Open their events' : 'Add your events') : (opts.side === 'designer' ? 'Open their products list' : 'Add your products &amp; services')}</a>` : ''}${(m.files || []).map(f => /^image\//.test(f.type) ? `<a href="${esc(asset(opts.assetBase || '', f.url))}" target="_blank" rel="noopener"><img src="${esc(asset(opts.assetBase || '', f.url))}" alt="${esc(f.name)}" loading="lazy"></a>` : `<a class="mt-f" href="${esc(asset(opts.assetBase || '', f.url))}" download="${esc(f.name)}">${ICON.file}${esc(f.name)}</a>`).join('')}</div>
-          ${rs.length ? `<span class="mt-rx">${Object.entries(rs.reduce((a, r) => (a[r.kind] = (a[r.kind] || 0) + 1, a), {})).map(([k, n]) => `<span class="mt-rxc" title="${esc(RXN[k])}">${RX[k]}${n > 1 ? `<i>${n}</i>` : ''}</span>`).join('')}</span>` : ''}<span class="mt-meta">${esc(m.from === 'designer' ? (side === 'designer' ? (!m.by || !opts.author || m.by === opts.author.email ? 'You' : (m.byName || m.by)) : (m.byName ? m.byName.split(' ')[0] : opts.names.designer)) : (mine ? 'You' : opts.names.client))} · ${esc(time(m.at))}${m.channel === 'whatsapp' ? ' · WhatsApp' : ''}</span></div>`;
+          ${rs.length ? `<span class="mt-rx">${Object.entries(rs.reduce((a, r) => (a[r.kind] = (a[r.kind] || 0) + 1, a), {})).map(([k, n]) => `<span class="mt-rxc" title="${esc(RXN[k])}">${RX[k]}${n > 1 ? `<i>${n}</i>` : ''}</span>`).join('')}</span>` : ''}<span class="mt-meta">${esc(m.from === 'designer' ? (side === 'designer' ? (!m.by || !opts.author || m.by === opts.author.email ? 'You' : (m.byName || m.by)) : (m.byName ? m.byName.split(' ')[0] : opts.names.designer)) : (mine ? 'You' : opts.names.client))} · ${esc(time(m.at))}${m.channel === 'whatsapp' ? ' · WhatsApp' : ''}</span>${lm && m.id === lm.id ? `<span class="mt-rcpt">${seenAt && seenAt >= m.at ? `<b>Seen</b> ${esc(time(seenAt))}` : 'Delivered'}</span>` : ''}</div>`;
       }).join('') : `<p class="mt-empty">${esc(opts.empty || 'No messages yet. Say hello.')}</p>`;
       if (atBottom || !paint.once) list.scrollTop = list.scrollHeight; paint.once = true;
     };
@@ -130,9 +131,11 @@
         const d = await call('docs?since=' + since); since = d.now || since;
         const fresh = (d.docs || []).filter(x => x.path.startsWith('msgs/') && x.data && x.data.clientId === clientId && (x.data.topic || '') === topic).map(x => ({ id: x.path.split('/')[1], ...x.data }));
         if (team) fresh.push(...(d.docs || []).filter(x => x.path.startsWith('tnotes/') && x.data && x.data.clientId === clientId && (x.data.topic || '') === topic && x.data.text).map(x => ({ id: 'n:' + x.path.slice(7), note: true, ...x.data, at: x.data.at })));
+        const rp = 'mread/' + clientId + '-' + (side === 'designer' ? 'client' : 'designer') + (topic ? '-' + topic : ''), rd = (d.docs || []).find(x => x.path === rp && x.data);
+        const seen0 = seenAt; if (rd && String(rd.data.at || '') > seenAt) seenAt = String(rd.data.at);
         const fr = (d.docs || []).filter(x => x.path.startsWith('mreact/') && x.data && x.data.clientId === clientId);
         for (const x of fr) { const r = x.data; reacts[r.msg] = { ...(reacts[r.msg] || {}), [r.who]: r }; }
-        if (fresh.length || fr.length) { const ids = new Set(fresh.map(x => x.id)); msgs = msgs.filter(x => !ids.has(x.id)).concat(fresh).sort((a, b) => String(a.at).localeCompare(String(b.at))); paint(); if (document.visibilityState === 'visible') markRead(); }
+        if (fresh.length || fr.length || seenAt !== seen0) { const ids = new Set(fresh.map(x => x.id)); msgs = msgs.filter(x => !ids.has(x.id)).concat(fresh).sort((a, b) => String(a.at).localeCompare(String(b.at))); paint(); if (document.visibilityState === 'visible') markRead(); }
         else if (!paint.once) paint();
       } catch (e) { st.textContent = e.message; }
     };
@@ -184,7 +187,7 @@
 .mt-msg.me .mt-b{background:var(--accent,#1a1a1a);color:#fff;border-color:transparent;border-radius:16px 16px 4px 16px}.mt-msg.me .mt-b a{color:#fff}
 .mt-b p{margin:0;line-height:1.45}.mt-b img{max-width:240px;max-height:240px;border-radius:10px;display:block;object-fit:cover}
 .mt-f{display:inline-flex;gap:6px;align-items:center;font-weight:600;font-size:14px}
-.mt-meta{font-size:12px;color:var(--mute,#6b6b6b)}.mt-empty{margin:auto;color:var(--mute,#6b6b6b)}
+.mt-meta{font-size:12px;color:var(--mute,#6b6b6b)}.mt-rcpt{font-size:11.5px;color:var(--mute,#6b6b6b);margin-top:-2px}.mt-rcpt b{font-weight:600}.mt-empty{margin:auto;color:var(--mute,#6b6b6b)}
 .mt-box{border-top:1px solid var(--line,#e4e4e4);padding:10px 12px}.mt-row{display:flex;gap:8px;align-items:flex-end}
 .mt-box textarea{flex:1;font:inherit;color:inherit;background:var(--bg,#fff);border:1px solid var(--line,#e4e4e4);border-radius:14px;padding:10px 12px;resize:none;max-height:180px;line-height:1.4}
 .mt-attach,.mt-send{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;cursor:pointer;border:1px solid var(--line,#e4e4e4);background:var(--bg,#fff);color:inherit}
