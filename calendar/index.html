@@ -600,9 +600,10 @@ function bindIns(){
 }
 const say2=(t,c)=>{const m=$('#insMsg');if(m){m.className='msg '+(c||'');m.textContent=t}};
 async function refreshInsights(btn){
- if(!mcp){say2('Las estadísticas vienen de Buffer: usa la versión de Cloudflare.','err');return}
- const b=BF(),map=b.map||{},chs=Object.entries(map).filter(([,id])=>id);
- if(!chs.length){say2('Elige los canales de Buffer de este cliente en Ajustes primero.','err');return}
+ const b=mcp?BF():{},map=b.map||{},chs=Object.entries(map).filter(([,id])=>id);
+ if(!mcp||!chs.length){ // no Buffer for this client: refresh straight from the connected Instagram
+  if(INS[cur]&&INS[cur].source==='buffer')delete INS[cur];delete LIVE[cur];btn.disabled=true;say2('Updating from Instagram…');await liveIns(cur);btn.disabled=false;
+  say2(insData(cur)?'Updated from Instagram.':'Connect this client’s Instagram from their dashboard Settings first.',insData(cur)?'ok':'err');return}
  btn.disabled=true;say2('Leyendo estadísticas de Buffer…');
  const d={source:'buffer',updated:new Date().toISOString(),channels:{},posts:[],tips:(INS[cur]&&INS[cur].source==='buffer'&&INS[cur].tips)||[],tipsAt:(INS[cur]&&INS[cur].source==='buffer'&&INS[cur].tipsAt)||null};
  const num=(o,keys)=>{let v=0;(function w(x,dep){if(!x||typeof x!=='object'||dep>4)return;for(const k in x){const lk=k.toLowerCase();if(typeof x[k]==='number'&&keys.some(s=>lk===s||lk.endsWith(s)))v=Math.max(v,x[k]);else if(typeof x[k]==='object')w(x[k],dep+1)}})(o,0);return v};
