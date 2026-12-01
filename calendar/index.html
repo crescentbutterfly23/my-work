@@ -537,8 +537,9 @@ let INS={},LIVE={},insPlat='all';
 const insData=id=>{const b=INS[id];return b&&b.source!=='sample'?b:LIVE[id]&&LIVE[id].d||null};
 async function liveIns(id){const L=LIVE[id];if(L&&(L.busy||Date.now()-L.at<5*60e3))return;LIVE[id]={...(L||{}),busy:1,at:Date.now()};
  try{const r=await fetch('api/stats/'+encodeURIComponent(id),{credentials:'same-origin'}).then(r=>r.json());const s=r&&r.stats;
+  if(!s&&r&&r.error)LIVE[id].err=r.error;
   if(s){const own=allPosts.filter(p=>p.clientId===id);
-   LIVE[id].d={source:'instagram',updated:new Date().toISOString(),channels:{instagram:{followers:N(s.account&&s.account.followers_count)}},
+   LIVE[id].d={source:'instagram',updated:new Date().toISOString(),username:s.account&&s.account.username,mediaCount:N(s.account&&s.account.media_count),mediaErr:s.mediaErr||'',channels:{instagram:{followers:N(s.account&&s.account.followers_count)}},
     posts:(s.media||[]).map(x=>{const cal=own.find(p=>Object.values(p.published||{}).some(v=>v&&String(v.id)===String(x.id)));
      return{postId:cal?cal.id:'',platform:'instagram',title:cal?cal.title:(String(x.caption||'').split('\n')[0].slice(0,60)||'Instagram post'),date:x.timestamp,likes:x.like_count,comments:x.comments_count,format:x.media_type==='VIDEO'?'video':'',thumb:x.thumbnail_url||x.media_url,link:x.permalink}})}}
  }catch(e){}finally{LIVE[id].busy=0}
@@ -568,6 +569,8 @@ function renderInsights(){
  const plats=d?[...new Set((d.posts||[]).map(r=>r.platform))]:[];
  const head=`<div class="ihead"><div><b style="font-size:20px">Insights · ${esc(S.client||'')}</b><div class="note">${d?(d.source==='instagram'?'Live from Instagram':'Real numbers')+' · updated '+fmt(d.updated):LIVE[cur]&&LIVE[cur].busy?'Loading from Instagram…':'No numbers yet'}</div></div>${des()&&mcp?`<button id="insRef">Update</button>`:''}</div>
  <div class="pick" style="margin-top:10px">${['all',...plats].map(k=>`<label style="cursor:pointer"><input type="radio" name="ip" value="${k}"${k===insPlat?' checked':''} style="width:auto">${k==='all'?'All':pb(k)+PL[k].n}</label>`).join('')}</div><div id="insMsg"></div>`;
+ if(d&&d.source==='instagram'&&!rows.length){el.innerHTML=head+`<div class="kp"><div class="kpi"><b>${fmtN(N((d.channels.instagram||{}).followers))}</b><span>Seguidores</span></div><div class="kpi"><b>${d.mediaCount}</b><span>Publicaciones en ${d.username?'@'+esc(d.username):'Instagram'}</span></div></div><div class="empty">${d.mediaErr?'Instagram didn’t share the posts: '+esc(d.mediaErr):d.mediaCount?'Instagram shared the account but not its posts yet. Tap Update in a minute.':'No posts on this Instagram account yet.'}</div>`;bindIns();return}
+ if(!d&&LIVE[cur]&&LIVE[cur].err){el.innerHTML=head+`<div class="empty">Couldn’t load Instagram: ${esc(LIVE[cur].err)}</div>`;bindIns();return}
  if(!d||!rows.length){el.innerHTML=head+`<div class="empty">${des()?'Real reach, likes, comments and followers show here once this client connects Instagram or Facebook from their dashboard. Nothing is estimated or made up.':'Your numbers will show here once your Instagram or Facebook is connected.'}</div>`;bindIns();return}
  const ch=d.channels||{},cs=insPlat==='all'?Object.values(ch):[ch[insPlat]].filter(Boolean);
  const sum=k=>rows.reduce((a,r)=>a+N(r[k]),0),reach=sum('reach'),E=rows.reduce((a,r)=>a+eng(r),0);
