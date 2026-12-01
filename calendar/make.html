@@ -97,7 +97,7 @@ async function boot(){
   <div class="tpls" role="group" aria-label="Templates">${list.map(t=>`<button class="tpl" data-t="${t.id}" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span></button>`).join('')}</div>
   <div id="work"></div>`;
   document.querySelectorAll('.tpl').forEach(b=>{const t=list.find(x=>x.id===b.dataset.t),ph=Object.fromEntries(t.fields.map(f=>[f.k,f.ph]));t.custom?cbRenderCustom(b.querySelector('canvas'),{...t.custom,preview:1},brand,{},{},logoImg):cbRender(b.querySelector('canvas'),t.id,brand,ph,null,logoImg,'bold');b.onclick=()=>pick(t)});
-  pick(list[0]);
+  { const want=new URLSearchParams(location.search).get('t');pick(list.find(x=>x.id===want)||list[0]);if(want)document.getElementById('work').scrollIntoView({block:'start'}); }
 }
 document.addEventListener('pointerdown',e=>{if(e.target.closest('.acc'))e.preventDefault()}); // keep the selection in the field
 document.addEventListener('click',e=>{const b=e.target.closest('.acc');if(!b)return;e.preventDefault();const f=document.getElementById('f-'+b.dataset.acc);if(!f)return;let a=f.selectionStart,z=f.selectionEnd,v=f.value;
@@ -123,6 +123,7 @@ function pick(t){
     ${self?(client.autopost?'':`<p class="note">Scheduled posts go out when your designer has automatic posting on. Until then, your designer posts it for you.</p>`):`<p class="note">Your designer checks every post before it goes out.</p>`}
     <div class="acts">
      ${self?`<button class="rose" id="sched">Schedule</button>${conn&&conn.connected?`<button class="pri" id="now">Post now</button>`:''}<button id="rev">Ask my designer to check it</button>`:`<button class="rose" id="rev">Send to my designer</button>`}
+     ${me.designer?'<button id="draft">Add to calendar as draft</button>':''}
      <button id="dl">Download image</button>
     </div><p class="msg" id="msg" role="status"></p>
    </div></div>
@@ -139,7 +140,7 @@ function pick(t){
     (window.cbUploadPhoto?cbUploadPhoto('api/',out,'kind=upload'+(me.designer?'&client='+encodeURIComponent(cid):'')):fetch('api/upload?kind=upload',{method:'POST',headers:{'content-type':'image/png'},body:out})).catch(()=>{})});
   $('#dl').onclick=()=>{draw(1);for(let i=0;i<(T.carousel?T.carousel.length:1);i++)slideCv(i).toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=slug()+(T.carousel?'-'+(i+1):'')+'.jpg';a.click()},'image/jpeg',.92)};
   const go=(status,now)=>submit(status,now);
-  const s=$('#sched');if(s)s.onclick=()=>go('Approved');const n=$('#now');if(n)n.onclick=()=>go('Approved',1);$('#rev').onclick=()=>go('For review');
+  const s=$('#sched');if(s)s.onclick=()=>go('Approved');const n=$('#now');if(n)n.onclick=()=>go('Approved',1);$('#rev').onclick=()=>go('For review');const dr=$('#draft');if(dr)dr.onclick=()=>go('Draft');
   draw();
 }
 const slug=()=>String(F.title||F.offer||T.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'post';
@@ -160,12 +161,12 @@ async function submit(status,now){
       const u=await api('api/upload?kind=made&name='+encodeURIComponent(slug()+(T.carousel?'-'+(i+1):'')+'.jpg')+(me.designer?'&client='+encodeURIComponent(cid):''),{method:'POST',headers:{'content-type':'image/jpeg'},body:blob});
       media.push({id:u.id,url:u.url,kind:'image',type:'image/jpeg'})}
     const id='cp'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    const post={id,clientId:cid,by:'client',title:F.title||F.offer||T.name,caption:$('#cap').value,date:now?new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):when,
+    const post={id,clientId:cid,by:me.designer?'designer':'client',title:F.title||F.offer||T.name,caption:$('#cap').value,date:now?new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):when,
       dueAt:new Date(now?Date.now():when).toISOString(),platforms:plats,status,fmt:'post',pillar:'',template:{id:T.id,fields:F,style:T.custom?'':style},media,feedback:[],published:{}};
     const r=await api('api/docs/posts/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(post)});
     if(now){say('Posting…');const p=await api('api/publish',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,platforms:plats.filter(k=>k==='instagram'||k==='facebook')})});
       say(Object.entries(p.results||{}).map(([k,v])=>`${PN[k]}: ${v.ok?'posted ✓':v.error}`).join(' · ')||'Saved. Other platforms are posted by your designer.');}
-    else say(status==='For review'||client.selfPost===false?'Sent to your designer ✓':'Scheduled ✓ You’ll see it under “Coming up” on your dashboard.');
+    else say(status==='Draft'?'Added to the calendar as a draft ✓':status==='For review'||client.selfPost===false?'Sent to your designer ✓':'Scheduled ✓ You’ll see it under “Coming up” on your dashboard.');
   }catch(e){say(e.message,1)}
   document.querySelectorAll('.acts button').forEach(b=>b.disabled=false);
 }
