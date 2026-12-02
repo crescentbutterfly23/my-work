@@ -4,6 +4,8 @@
 import { Widget, VStack, HStack, ZStack, Text, Spacer, Rectangle, Storage, fetch } from "scripting"
 
 const FEED = "https://my-work.crescentbutterfly23.workers.dev/w"
+// Paste your token between the quotes (from Studio → /desk/widgets.html). Used when the token box wasn't saved.
+const TOKEN = ""
 const CRIMSON = "#BA132F", INK = "#14100F", PAPER = "#F4ECE2", MUTE = "#6B5F57", BLUSH = "#F9C4D6", WHITE = "#FFFFFF"
 // Crescent Butterfly type on iPhone: a condensed black face for headings (stands in for Archivo Black),
 // Menlo Bold for the mono labels (stands in for Space Mono)
@@ -28,7 +30,7 @@ const when = (iso: string) => {
 }
 
 async function load(): Promise<Feed | string> {
-  const token = Storage.get<string>("studioDeskToken")
+  const token = TOKEN.trim() || Storage.get<string>("studioDeskToken")
   if (!token) return "Open the Studio Desk script once and paste your token."
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
