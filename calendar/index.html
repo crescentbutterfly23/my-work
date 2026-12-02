@@ -67,6 +67,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;padding:0 m
 .dsg{display:block;width:100%;margin:6px 0 10px;padding:12px;border:2px dashed var(--line);border-radius:12px;background:var(--panel);font-weight:700;cursor:pointer}
 .thumbs .edb{left:6px;right:auto}
 .pscript{margin:8px 0;padding:10px;border-radius:8px;background:#fde8ec}.pscript.gfx{background:var(--bg);border:1px solid var(--line)}.pscript b svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;vertical-align:-2px;margin-right:4px}.pscript ol{margin:6px 0 0;padding-left:20px}.pscript li{margin:4px 0}
+.missed{margin:0 max(4vw,16px) 12px;padding:12px 14px;border:2px solid #b3261e;border-radius:12px;background:#fff6f4;display:grid;gap:8px}.missed[hidden]{display:none}.msh{display:flex;align-items:center;gap:10px}.msh b{color:#9b2a1c;margin-right:auto}.msr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:8px;border-top:1px solid #f3cfc8}.msr>span:first-child{flex:1 1 200px;display:grid;gap:2px}.msr small{color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap}.msa{display:flex;gap:6px;flex-wrap:wrap}
 .pbrief{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13.5px;background:var(--panel)}.pbrief p{margin:6px 0 0}
 .lay{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.lay button{all:unset;cursor:pointer;padding:8px 14px;font-size:14px;font-weight:600;color:var(--mute)}.lay [aria-pressed=true]{background:var(--ink,#14100f);color:#fff}
 .mon{container-type:inline-size;border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}
@@ -350,6 +351,7 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
   </div>
 </header>
 <div class="banner" id="banner" hidden></div>
+<div class="missed" id="missed" hidden></div>
 <main id="main" data-v="feed">
   <section class="left">
     <div class="lt" role="group" aria-label="View"><button data-v="table">Table</button><button data-v="review">To review<span class="n" data-cnt></span></button><button data-v="insights">Insights</button></div>
@@ -398,7 +400,7 @@ const ST={'Idea':['#ece9f6','#4b3f72'],'Write':['#e6f0fa','#1f4f7a'],'Design':['
 const PILC=['#e4dcf6','#d6ead0','#f6dfe3','#fbe9c8','#d7e7f3','#efe0d2'];
 const pb=k=>!PL[k]?"":`<span class="pb" style="background:${PL[k].c}" title="${PL[k].n}">${PL[k].b}</span>`;
 // a post that went out on some of its platforms but not all: say so instead of "Approved"
-const pchip=p=>{const ks=(p.platforms||[]).filter(k=>PL[k]),done=ks.filter(k=>(p.published||{})[k]&&(p.published[k].mode!=='draft')).length;if(p.status!=='Published'&&done&&done<ks.length)return `<span class="chip" style="background:#e1ecfc;color:#1d4f9c" title="Posted on ${esc(ks.filter(k=>(p.published||{})[k]).map(k=>PL[k].n).join(', '))}; not yet on ${esc(ks.filter(k=>!(p.published||{})[k]).map(k=>PL[k].n).join(', '))}"><span class="dot"></span>Posted ${done}/${ks.length}</span>`;return chip(p.status||'Idea')};
+const pchip=p=>{if(isMissed&&isMissed(p))return `<span class="chip" style="background:#fde2de;color:#9b2a1c" title="Its time passed and it wasn’t posted"><span class="dot"></span>Missed</span>`;const ks=(p.platforms||[]).filter(k=>PL[k]),done=ks.filter(k=>(p.published||{})[k]&&(p.published[k].mode!=='draft')).length;if(p.status!=='Published'&&done&&done<ks.length)return `<span class="chip" style="background:#e1ecfc;color:#1d4f9c" title="Posted on ${esc(ks.filter(k=>(p.published||{})[k]).map(k=>PL[k].n).join(', '))}; not yet on ${esc(ks.filter(k=>!(p.published||{})[k]).map(k=>PL[k].n).join(', '))}"><span class="dot"></span>Posted ${done}/${ks.length}</span>`;return chip(p.status||'Idea')};
 const chip=s=>{const c=ST[s]||ST.Draft;return `<span class="chip" style="background:${c[0]};color:${c[1]}"><span class="dot"></span>${esc(s)}</span>`};
 // table dates: no year when it's this year, and the time on its own line
 const fmtS=d=>{if(!d)return '—';const t=new Date(d);if(isNaN(t))return esc(d);const y=t.getFullYear()!==new Date().getFullYear();return `<span class="dd">${t.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',...(y?{year:'numeric'}:{})})}</span>`+(d.length>10?`<span class="tt">${t.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</span>`:'')};
@@ -433,6 +435,23 @@ const handle=k=>S.handles[k]||(S.client||'yourbrand').toLowerCase().replace(/[^a
 
 /* ---------- table ---------- */
 function rows(){return posts.filter(p=>(!q||((p.title||'')+' '+(p.caption||'')).toLowerCase().includes(q))&&(!fs||p.status===fs)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))}
+/* ---------- missed posts ---------- */
+// a post whose time has passed but didn't go out on all its platforms
+const isMissed=p=>{if(!p||!p.date||!['Approved','Scheduled','For review','Changes requested','Draft','Design','Write'].includes(p.status))return false;const t=Date.parse(p.dueAt||p.date);if(!t||t>Date.now()-60*60e3)return false;const ks=(p.platforms||[]).filter(k=>PL[k]);return !ks.length||ks.some(k=>!(p.published||{})[k]&&!(k==='instagram'&&p.manual))};
+// next good slot: the best posting times from the latest plan (or this post's own time), on the next day that has no other feed post
+function nextSlot(p){const pad=n=>String(n).padStart(2,'0'),own=(p.date||'').slice(11,16)||'10:00',story=isStory(p);
+ const best=((S.bestTimes||[]).length?S.bestTimes:[own]).slice(0,3),taken=new Set(posts.filter(x=>x.id!==p.id&&x.date&&isStory(x)===story&&x.status!=='Idea').map(x=>x.date.slice(0,10)));
+ const d=new Date();if(d.getHours()>=20)d.setDate(d.getDate()+1);
+ for(let i=0;i<21;i++){const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;if(!taken.has(k)){for(const t of best){const c=k+'T'+t;if(Date.parse(c)>Date.now()+30*60e3)return c}}d.setDate(d.getDate()+1)}
+ return null}
+const whenTxt=v=>new Date(v).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function renderMissed(){const b=$('#missed');if(!b)return;const ms=des()?posts.filter(isMissed).sort((a,b)=>String(a.date).localeCompare(String(b.date))):[];b.hidden=!ms.length;if(!ms.length){b.innerHTML='';return}
+ b.innerHTML=`<div class="msh"><b>⚠ ${ms.length} post${ms.length>1?'s':''} missed ${ms.length>1?'their':'its'} time</b>${ms.length>1?'<button data-mall>Reschedule all</button>':''}</div>`+ms.map(p=>{const n=nextSlot(p);return `<div class="msr" data-mid2="${esc(p.id)}"><span><b>${esc(p.title||'Untitled')}</b><small>Was ${esc(whenTxt(p.dueAt||p.date))} · ${pchip(p)}</small></span><span class="msa">${n?`<button class="pri" data-mre="${esc(n)}">Move to ${esc(whenTxt(n))}</button>`:''}<button data-mopen>Open</button></span></div>`}).join('')}
+document.addEventListener('click',e=>{const bx=e.target.closest('#missed');if(!bx)return;
+ if(e.target.closest('[data-mall]')){posts.filter(isMissed).forEach(p=>{const n=nextSlot(p);if(n){p.rescheduled={from:p.date,at:new Date().toISOString(),by:'designer'};p.date=n;savePost(p)}});return}
+ const r=e.target.closest('[data-mid2]');if(!r)return;const p=posts.find(x=>x.id===r.dataset.mid2);if(!p)return;
+ const mv=e.target.closest('[data-mre]');if(mv){p.rescheduled={from:p.date,at:new Date().toISOString(),by:'designer'};p.date=mv.dataset.mre;savePost(p);return}
+ if(e.target.closest('[data-mopen]')){detail=p.id;if(innerWidth<900)view='feed';render();editor(p)}});
 function renderTable(){
  const r=rows();
  // one tidy row per post: thumbnail, title with a one-line caption, status, when, platforms, pillar, client notes, edit
@@ -826,7 +845,7 @@ function render(){
  renderReview();
  if(desk&&desk.app)desk.app.dock.setBadge(des()?String(allPosts.filter(p=>p.status==='Changes requested').length+allNotes.filter(x=>!x.done).length||''):String(n||'')).catch(()=>{});
  renderWho();
- renderTable();renderMonth();renderPhone();
+ renderTable();renderMonth();renderMissed();renderPhone();
  const b=BF();$('#bufBtn').textContent=b.channels&&b.channels.length?`Buffer: ${b.channels.length} channel${b.channels.length===1?'':'s'}`:'Buffer: not connected';
 }
 
@@ -1086,7 +1105,7 @@ function settings(){
  ${(b.channels||[]).length?`<p class="note">${esc(b.orgName||'Buffer')}: ${b.channels.map(c=>esc(c.name+' ('+c.service+')')).join(', ')}</p>`:''}
  <button id="s-buf">${(b.channels||[]).length?'Refresh channels':'Connect Buffer'}</button><div id="bufMsg"></div></details>
  ${window.CB_CLOUD?`<div class="box"><h3>Client sign-in</h3><p class="note">Emails that can sign in as ${esc(S.client||'this client')}. They only ever see this client’s calendar. Add the same emails to the Cloudflare Access policy.</p><textarea id="s-lg" placeholder="client@example.com, team@example.com">${esc((S.logins||[]).join(', '))}</textarea>
- <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="s-ap" ${S.autopost?'checked':''} style="width:auto"> Post approved posts automatically at their scheduled time</label><p class="note">Instagram and Facebook go out directly once connected. Leave off while testing.</p></div>`:''}
+ <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="s-ap" ${S.autopost?'checked':''} style="width:auto"> Post approved posts automatically at their scheduled time</label><label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="s-ar" ${S.autoResched?'checked':''} style="width:auto"> If one is missed, move it to the next best time automatically</label><label style="display:grid;gap:4px;margin-top:6px">Best posting times (from the content plan; comma separated, 24 h)<input id="s-bt" value="${esc((S.bestTimes||[]).join(', '))}" placeholder="e.g. 12:00, 18:30"></label><p class="note">Instagram and Facebook go out directly once connected. Leave off while testing.</p></div>`:''}
  <div class="box"><h3>Share with this client</h3><p class="note">${window.CB_CLOUD?`Send this link to ${esc(S.client||'this client')}. They sign in with one of the emails above.`:'Test copy: this link opens the client view in this browser only.'}</p><input id="s-link" readonly value="${esc(window.CB_CLOUD?LINK():LINK()+'#'+cur)}" aria-label="Client link"><button id="s-copy" style="margin-top:8px">Copy link</button></div>
  <div class="foot"><button class="del" id="s-del">Delete client</button><button data-x>Close</button><button class="pri" id="s-save">Save</button></div>`);
  $('#s-copy').onclick=async e=>{try{await navigator.clipboard.writeText($('#s-link').value);e.target.textContent='Copied'}catch(x){$('#s-link').select();e.target.textContent='Select and copy the link above'}};
@@ -1097,7 +1116,7 @@ function settings(){
  $('#s-buf').onclick=e=>connectBuffer(e.currentTarget);
  const a=$('#s-a');if(a)a.onchange=async()=>{try{const f0=a.files[0];a.value='';if(!f0)return;const f=window.cbCrop?await cbCrop(f0,{...cbCropSpecs.avatar,name:'profile-picture'}):f0;if(!f)return;const r=await assets.upload(f);S.avatar=r.url||('/_blob/'+r.id);S.avatarChosen=true;saveSettings()}catch(e){flash('Upload failed: '+(e&&e.message||e))}};
  $('#s-save').onclick=()=>{S.client=$('#s-c').value.trim();S.bio=$('#s-b').value.trim();mod.querySelectorAll('[data-h]').forEach(i=>S.handles[i.dataset.h]=i.value.trim().replace(/^@/,''));
-  S.goals=$('#s-g').value.trim();S.audience=$('#s-au').value.trim();S.pillars=$('#s-p').value.split(',').map(s=>s.trim()).filter(Boolean);S.imgStyle=$('#s-is').value.trim();if($('#s-lg')){S.logins=$('#s-lg').value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>x.includes('@'));S.autopost=$('#s-ap').checked}saveSettings();close()};
+  S.goals=$('#s-g').value.trim();S.audience=$('#s-au').value.trim();S.pillars=$('#s-p').value.split(',').map(s=>s.trim()).filter(Boolean);S.imgStyle=$('#s-is').value.trim();if($('#s-lg')){S.logins=$('#s-lg').value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>x.includes('@'));S.autopost=$('#s-ap').checked;if($('#s-ar'))S.autoResched=$('#s-ar').checked;if($('#s-bt'))S.bestTimes=$('#s-bt').value.split(',').map(x=>x.trim()).filter(x=>/^\d{1,2}:\d{2}$/.test(x)).map(x=>x.padStart(5,'0'))}saveSettings();close()};
 }
 
 /* ---------- events ---------- */
