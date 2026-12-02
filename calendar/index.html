@@ -63,6 +63,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;padding:0 m
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.tools input{flex:1 1 200px;width:auto}.tools select{width:auto}
 .mus-on,.mus-i{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0}.mus-on img,.mus-i img,.mus-i i{width:40px;height:40px;border-radius:6px;object-fit:cover;background:var(--panel);display:block}.mus-on span,.mus-i span{display:grid;font-size:13px;color:var(--mute)}.mus-on b,.mus-i b{color:var(--ink,#14100f);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mus-s{display:flex;gap:6px;margin-top:8px}.mus-s input{flex:1;min-width:0}.mus-s select{width:auto}.mus-r{max-height:260px;overflow:auto}#mus label{display:grid;gap:2px;font-size:13px}
 .mbox{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.mbox h3,[data-manbox] h3{margin:0 0 4px;font-size:15px}.mrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.mpb{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-weight:600;cursor:pointer}.mpd{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#e3f1e6;color:#1e6b34;font-size:13px;font-weight:600}.mpd button{all:unset;cursor:pointer;text-decoration:underline;font-weight:500;margin-left:4px}
+.fixb{margin:12px 0;padding:14px;border:2px solid #b3261e;border-radius:12px;background:var(--bg);display:grid;gap:8px}.fixb h3{margin:0;color:#b3261e;font-size:16px}.fixn{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:8px 10px;border-radius:8px;background:var(--rose2);cursor:pointer}.fixn input{width:auto;margin-top:3px}.fixn small{display:block;color:var(--mute);font-size:12px;margin-top:2px}.fixn.done span{text-decoration:line-through;opacity:.6}.fixa{display:flex;gap:8px;flex-wrap:wrap}.fixa a{display:inline-flex;align-items:center;padding:9px 14px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;font-weight:600;background:var(--panel)}.fixr{display:grid;gap:4px;font-size:13px;font-weight:600}
 .pbrief{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13.5px;background:var(--panel)}.pbrief p{margin:6px 0 0}
 .lay{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.lay button{all:unset;cursor:pointer;padding:8px 14px;font-size:14px;font-weight:600;color:var(--mute)}.lay [aria-pressed=true]{background:var(--ink,#14100f);color:#fff}
 .mon{border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}
@@ -584,6 +585,20 @@ function postHtml(p,k){
  case 'x':case 'threads':return `<div class="po px"><div class="xav">${av}</div><div class="xb"><div class="xh"><b>${esc(k==='x'?P.name:P.handle)}</b> <span>${k==='x'?'@'+esc(P.handle)+' · ':''}${sd(p.date)}</span></div><div class="ptx">${cap}</div>${(p.media||[]).length?(k==='x'&&pgrid(p,'x')||pmedia(p,'4/5',0,'0.75,1.91')):''}<div class="xact">${SV(k==='x'?I2.com:I2.heart)}${SV(k==='x'?I2.rep:I2.com)}${SV(k==='x'?I2.heart:I2.rep)}${SV(k==='x'?I2.stat:I2.send)}${k==='x'?SV(I2.save):''}</div></div></div>`;
  case 'pinterest':return `<div class="po ppi">${pmedia(p,'2/3',0,'0.5,1.91')}<div class="pact">${SV(I2.heart)}${SV(I2.com)}${SV(I2.share)}${SV(I2.more)}<span></span><button class="pinsave">Save</button></div><b class="ptl">${esc(p.title||'')}</b><div class="ptx">${cap}</div><div class="ptop">${av}<b>${esc(P.name)}</b></div></div>`;
  }return ''}
+// the client asked for changes: see each note and fix the post right here, then send it back for review
+function fixBox(p){const fb=(p.feedback||[]).map((f,i)=>({...f,i})).filter(f=>f.text);const open=fb.filter(f=>!f.done);
+ return `<div class="fixb" data-fix="${esc(p.id)}"><h3>Changes requested</h3>${fb.map(f=>`<label class="fixn${f.done?' done':''}"><input type="checkbox" data-fixdone="${f.i}"${f.done?' checked':''}><span>${esc(f.text)}<small>${esc(byName(f))} · ${fmt(f.at)}</small></span></label>`).join('')}
+ <label for="fixc">Caption</label><textarea id="fixc" rows="5">${esc(p.caption||'')}</textarea>
+ <div class="fixa">${p.template&&p.template.id?`<a class="btn" href="make.html?client=${encodeURIComponent(p.clientId||cur)}&post=${encodeURIComponent(p.id)}">Edit the design</a>`:''}<button type="button" data-edit="${esc(p.id)}">Change photos, date…</button></div>
+ <label class="fixr"><span>Reply to the client (optional)</span><input id="fixm" placeholder="e.g. Done — swapped the photo and shortened the caption"></label>
+ <div class="fixa"><button type="button" data-fixsave>Save</button><button type="button" class="pri" data-fixsend>Save &amp; send back for review</button></div><p class="note" id="fixs" aria-live="polite">${open.length?open.length+' change'+(open.length>1?'s':'')+' to do':'All changes checked off'}</p></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fixsave],[data-fixsend]');if(!b)return;const bx=b.closest('[data-fix]');if(!bx)return;const p=posts.find(x=>x.id===bx.dataset.fix);if(!p)return;
+ p.caption=$('#fixc').value;const m=$('#fixm').value.trim();p.feedback=[...(p.feedback||[])];
+ bx.querySelectorAll('[data-fixdone]').forEach(c=>{const f=p.feedback[+c.dataset.fixdone];if(f)p.feedback[+c.dataset.fixdone]={...f,done:c.checked}});
+ if(m)p.feedback.push({text:m,by:me||'Studio',byId:myId,at:new Date().toISOString(),studio:true,done:true});
+ if(b.dataset.fixsend!==undefined){p.feedback=p.feedback.map(f=>({...f,done:true}));p.status='For review'}
+ savePost(p)});
+document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closest('[data-fixdone]');if(!c)return;const l=c.closest('.fixn');if(l)l.classList.toggle('done',c.checked);const bx=c.closest('[data-fix]'),n=bx.querySelectorAll('[data-fixdone]:not(:checked)').length,st=bx.querySelector('#fixs');if(st)st.textContent=n?n+' change'+(n>1?'s':'')+' to do':'All changes checked off'});
 function detailHtml(p){
  const L=PL[plat],m=p.media||[];
  const fb=(p.feedback||[]).map(f=>`<div class="fb">${esc(f.text)}<small>${esc(byName(f))} · ${fmt(f.at)}</small></div>`).join('');
@@ -593,7 +608,7 @@ function detailHtml(p){
  <div class="meta">${isStory(p)?'Story · ':''}${fmt(p.date)} · ${chip(p.status||'Idea')}${len>lim?` · <b style="color:#b3261e">caption ${len-lim} over ${L.n}’s limit</b>`:''}</div>${cdh(p,'big')}${p.autoErrors&&Object.keys(p.autoErrors).length?`<div class="note" style="color:#b3261e;margin-top:6px">Auto-post problem: ${Object.entries(p.autoErrors).map(([k,v])=>esc((PL[k]||{n:k}).n+' — '+v.msg)).join(' · ')}</div>`:''}
  ${window.cbSaveButtons?cbSaveButtons(p):''}
  ${['Approved','Scheduled','Published'].includes(p.status)?manualBox(p):''}
- ${fb}
+ ${des()&&p.status==='Changes requested'?fixBox(p):fb}
  <div class="decide">${p.status==='Approved'?`<button data-undo>Undo approval</button>${des()?`<button class="pri" data-edit="${esc(p.id)}">Edit post</button>`:''}`:des()&&p.status!=='For review'?`<button data-send>Send for review</button><button class="pri" data-edit="${esc(p.id)}">Edit post</button>`:`<button data-req>Request changes</button><button class="rose" data-ok>Approve</button>`}</div></div>`;
 }
 const rvp={};
