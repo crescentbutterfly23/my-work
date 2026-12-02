@@ -88,12 +88,9 @@
     dock = document.createElement("div"); dock.className = "mdock";
     dock.innerHTML = `<div class="mcs" role="toolbar"></div><div class="mopt cbp" data-mopt="1"></div><nav class="mtabs" aria-label="Mode">${[["add", "Add"], ["edit", "Edit"], ["layers", "Layers"]].map(([k, n]) => `<button type="button" data-tab="${k}">${IC[k]}<span>${n}</span></button>`).join("")}</nav>`;
     document.body.append(dock);
-    // hide every tool to focus on the design; a small round button brings them back
-    const hide = document.createElement("button"); hide.type = "button"; hide.className = "mhide"; hide.setAttribute("aria-label", "Hide tools"); hide.innerHTML = I('<path d="M6 9l6 6 6-6"/>'); dock.prepend(hide);
-    const show = document.createElement("button"); show.type = "button"; show.className = "mshow"; show.setAttribute("aria-label", "Show tools"); show.innerHTML = I('<path d="M6 15l6-6 6 6"/>') + "<span>Tools</span>"; document.body.append(show);
-    const focus = (on) => { H.classList.toggle("mfocus", on); try { sessionStorage.setItem("cb-mfocus", on ? "1" : ""); } catch (e) {} lastH = -1; };
-    hide.onclick = () => focus(true); show.onclick = () => focus(false); try { if (sessionStorage.getItem("cb-mfocus")) focus(true); } catch (e) {}
-    document.addEventListener("click", (e) => { if (!on()) return; const tb = e.target.closest("[data-tab]"); if (tb && dock.contains(tb)) { tab = tb.dataset.tab; openK = ""; lastKey = ""; paint(); return; }
+    // tapping the open tab again folds the tools away to focus on the design; tapping any tab opens them again
+    const focus = (on) => { H.classList.toggle("mfocus", on); lastH = -1; };
+    document.addEventListener("click", (e) => { if (!on()) return; const tb = e.target.closest("[data-tab]"); if (tb && dock.contains(tb)) { if (tb.dataset.tab === tab && !H.classList.contains("mfocus")) { focus(true); openK = ""; lastKey = ""; paint(); return; } focus(false); tab = tb.dataset.tab; openK = ""; lastKey = ""; paint(); return; }
       const b = e.target.closest("[data-mk]"); if (!b || !(dock.contains(b) || head.contains(b))) return; const k = b.dataset.mk, T2 = window.cbTools || {};
       if (k === "cancel") { const a = $q(".wstop a[href]"); return a && a.click(); }
       if (k === "save") { const s = $q("#t-save"); return s && s.click(); }
@@ -114,7 +111,7 @@
     if (b && lastSel !== b.id && tab === "add") { tab = "edit"; openK = ""; } if (!b && lastSel && tab === "edit") openK = ""; lastSel = b ? b.id : null;
     const S = b ? sections() : [], key = [tab, openK, b ? b.id : "", b ? b.type : "", S.map((s) => s.n).join("|")].join("/");
     head.querySelector(".mmode").textContent = tab === "add" ? "ADD" : tab === "layers" ? "LAYERS" : b ? "EDIT · " + String(b.label || b.type || "").toUpperCase().slice(0, 14) : "EDIT";
-    dock.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.tab === tab)));
+    dock.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.tab === tab && !H.classList.contains("mfocus"))));
     if (key === lastKey) return; lastKey = key; const cs = dock.querySelector(".mcs"), box = dock.querySelector(".mopt");
     if (tab === "add") { cs.innerHTML = circ("text", "Text") + circ("image", "Image") + circ("sticker", "Sticker", 0, openK === "sticker") + circ("shapes", "Shape") + circ("brush", "Draw") + circ("lib", "Library", 0, openK === "lib");
       if (openK === "lib") showPanel("lib", "Library"); else { giveBack(); box.innerHTML = openK === "sticker" ? `<div class="msk">${Object.entries(window.IGSTK || {}).map(([k, [n, col]]) => `<button type="button" data-mk="stk:${k}" style="color:${col}">${n}</button>`).join("")}</div>` : '<p class="mhint">Tap something to add it, or tap the design to edit it</p>'; } }
@@ -128,7 +125,7 @@
   function tick() { const o = on(); if (H.classList.contains("mob") !== o) H.classList.toggle("mob", o);
     if (!o) { giveBack(); closeSheet(); if (dock) dock.hidden = head.hidden = true; return; }
     build(); dock.hidden = head.hidden = false; paint(); if (held) sliders(held.el);
-    const hgt = H.classList.contains("mfocus") ? 70 : Math.round(dock.offsetHeight); if (hgt && hgt !== lastH) { lastH = hgt; H.style.setProperty("--mdock", hgt + "px"); typeof fitStage === "function" && requestAnimationFrame(() => fitStage()); } }
+    const hgt = Math.round(dock.offsetHeight); if (hgt && hgt !== lastH) { lastH = hgt; H.style.setProperty("--mdock", hgt + "px"); typeof fitStage === "function" && requestAnimationFrame(() => fitStage()); } }
   let lastH = 0;
   setInterval(tick, 300); PH.addEventListener("change", tick);
 
@@ -162,10 +159,7 @@ html.mob .mdock{display:grid;gap:12px;position:fixed;left:0;right:0;bottom:0;z-i
 .mtabs{justify-self:center;display:flex;gap:4px;padding:6px 10px;background:#2e2826;border-radius:999px;box-shadow:inset 0 0 0 1px #ffffff14,0 8px 24px #0006}
 .mtabs button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;width:74px;padding:6px 0;color:#7d726b;font:600 12px Inter,system-ui,sans-serif}.mtabs svg{width:22px;height:22px}.mtabs [aria-pressed=true]{color:#f4ece2}
 html.mob .pcpop{max-width:calc(100vw - 16px);z-index:400}
-.mhide{all:unset;cursor:pointer;position:absolute;right:14px;top:-22px;width:40px;height:26px;display:grid;place-items:center;background:#1c1816;color:#f4ece2;border:2px solid #f4ece2;border-bottom:0;border-radius:8px 8px 0 0}.mhide svg{width:20px;height:20px}
-html.mob .mdock{position:fixed}.mshow{display:none}
-html.mob.mfocus .mdock,html.mob.mfocus .msheet{display:none!important}
-html.mob.mfocus .mshow{all:unset;cursor:pointer;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:335;display:flex;align-items:center;gap:6px;padding:10px 18px;background:#2e2826;color:#f4ece2;border:2px solid #f4ece2;border-radius:999px;box-shadow:4px 4px 0 #f4ece2;font:700 12px "Space Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}.mshow svg{width:18px;height:18px}.mqi{display:grid;justify-items:center;gap:6px}.mqi small{color:#a39890;font:700 10px "Space Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em}
+html.mob.mfocus .mcs,html.mob.mfocus .mopt,html.mob.mfocus .msheet{display:none!important}.mqi{display:grid;justify-items:center;gap:6px}.mqi small{color:#a39890;font:700 10px "Space Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em}
 .msheet{all:unset;position:fixed;left:0;right:0;bottom:0;z-index:340;display:flex;flex-direction:column;max-height:58vh;background:#fbf8f5;color:#14100f;border-top:2px solid #14100f;box-shadow:0 -6px 0 #ba132f;padding-bottom:calc(14px + env(safe-area-inset-bottom));font:14px Inter,system-ui,sans-serif}.msheet[hidden]{display:none}
 .msh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}.msh b{font:700 13px "Space Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
 .mx{all:unset;cursor:pointer;width:42px;height:42px;display:grid;place-items:center;background:#14100f;color:#fff;border-radius:3px;box-shadow:3px 3px 0 #ba132f}.mx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
