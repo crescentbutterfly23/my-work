@@ -236,7 +236,9 @@ fetch("../calendar/api/docs?since=0", { credentials: "same-origin", cache: "no-s
     return `<a class="card cl" href="clients.html#${encodeURIComponent(id)}"><span class="lg" style="${tile(id)}">${esc(cname(id)[0] || "?")}</span><span class="tx"><b>${esc(cname(id))}</b><span>${esc(i.industry || "")}${i.industry ? " · " : ""}${n} post${n === 1 ? "" : "s"} in progress</span>${(i.colors || []).length ? `<span class="sw">${i.colors.slice(0, 6).map((c) => `<i style="background:${esc(c.hex)}"></i>`).join("")}</span>` : ""}</span></a>`; }).join("")
     + `<a class="card cl add" href="clients.html"><span class="lg">+</span><span class="tx"><b>Add a client</b><span>Contacts, colors, logos and files</span></span></a>`;
   const msgs = by("msgs"), mr = Object.fromEntries(by("mread").map((r) => [r.id, r.at]));
-  const unreadBy = Object.keys(clients).filter((id) => msgs.some((m) => m.clientId === id && m.from === "client" && (!mr[id + "-designer"] || m.at > mr[id + "-designer"])));
+  // same rule as the inbox: each ticket has its own "read" mark; archived tickets don't count
+  const arch = new Set(by("mtopics").filter((t) => t.archived).map((t) => t.id));
+  const unreadBy = Object.keys(clients).filter((id) => msgs.some((m) => { if (m.clientId !== id || m.from !== "client") return false; const tp = m.topic || "", rk = mr[id + "-designer" + (tp ? "-" + tp : "")]; if (tp && arch.has(id + "-" + tp)) return false; return !rk || m.at > rk; }));
   $("#t-msg").textContent = unreadBy.length; $("#t-msg-s").textContent = unreadBy.length ? unreadBy.map(cname).join(", ") : "All caught up";
   const inbox = by("inbox").sort((a, b) => String(b.at).localeCompare(String(a.at)));
   if ($("#kitgrid")) $("#kitgrid").innerHTML = Object.keys(clients).sort((a, b) => cname(a).localeCompare(cname(b))).map((id) => { const b = brands[id] || {}, g = b.guide || {};
