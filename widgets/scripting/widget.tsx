@@ -91,7 +91,7 @@ const EMPTY: Record<string, string> = { next: "Nothing scheduled.", review: "All
 function View({ d, kind }: { d: Feed | string; kind: string }) {
   const fam = Widget.family
   if (typeof d === "string") {
-    if (fam === "accessoryCircular") return <Text font={{ size: 20, name: "system-bold" }}>!</Text>
+    if (fam === "accessoryCircular") return <Text font={HEAD(22)}>!</Text>
     return <Card><Title text="Studio Desk" /><Rule /><Text font={BODY(12)} foregroundStyle={MUTE}>{d}</Text></Card>
   }
   const n = count(kind, d), list = rows(kind, d)
