@@ -52,14 +52,15 @@
       const lab = (n.closest("label") ? [...n.closest("label").childNodes].find((c) => c.nodeType === 3 && c.textContent.trim()) : null);
       const wrap = document.createElement("div"); wrap.className = "mslw"; n.before(wrap);
       const top = document.createElement("div"); top.className = "mslt"; top.innerHTML = `<span>${lab ? lab.textContent.trim() : ""}</span>`; if (lab) lab.textContent = "";
-      top.append(n); const rul = document.createElement("div"); rul.className = "mrul"; rul.setAttribute("role", "slider"); rul.tabIndex = 0; rul.innerHTML = '<i class="mtk"></i><b class="mnd"></b>'; wrap.append(top, rul);
-      const K = 560 / (max - min || 1); // px per unit: the whole range is about two screens of ruler
+      top.append(n); const rul = document.createElement("div"); rul.className = "mrul"; rul.setAttribute("role", "slider"); rul.tabIndex = 0; const fmt = (x) => +(+x).toFixed(2); rul.innerHTML = '<i class="mtk">' + '<s></s>'.repeat(41) + '</i><u class="mfl"></u><b class="mnd"></b><em class="mmn">' + fmt(min) + '</em><em class="mmx">' + fmt(max) + '</em>'; wrap.append(top, rul);
+      // a plain track: min on the left, max on the right, the needle moves to the value
+      const K = () => (rul.querySelector(".mtk").getBoundingClientRect().width || 300) / (max - min || 1);
       const put = (v, fire) => { v = Math.min(max, Math.max(min, Math.round(v / step) * step)); const dec = String(step).split(".")[1]; n.value = dec ? v.toFixed(dec.length) : v;
-        rul.querySelector(".mtk").style.backgroundPositionX = `calc(50% - ${(v - min) * K}px)`; rul.setAttribute("aria-valuenow", n.value); if (fire) n.dispatchEvent(new Event("input", { bubbles: true })); return v; };
+        const f = ((v - min) / (max - min || 1)) * 100; rul.style.setProperty("--fr", f / 100); rul.classList.toggle("atmin", v <= min); rul.classList.toggle("atmax", v >= max); rul.setAttribute("aria-valuenow", n.value); if (fire) n.dispatchEvent(new Event("input", { bubbles: true })); return v; };
       rul.setAttribute("aria-valuemin", min); rul.setAttribute("aria-valuemax", max); put(v0);
       rul.addEventListener("pointerdown", (e) => { e.preventDefault(); rul.setPointerCapture(e.pointerId); const sx = e.clientX, sv = parseFloat(n.value) || 0; let last = sv;
-        rul.onpointermove = (ev) => { const v = put(sv - (ev.clientX - sx) / K, true); if (v !== last && navigator.vibrate && (v % (step * 10)) === 0) navigator.vibrate(4); last = v; };
-        rul.onpointerup = rul.onpointercancel = () => { rul.onpointermove = null; n.dispatchEvent(new Event("change", { bubbles: true })); }; });
+        rul.onpointermove = (ev) => { const v = put(sv + (ev.clientX - sx) / K(), true); if (v !== last && navigator.vibrate && (v % (step * 10)) === 0) navigator.vibrate(4); last = v; };
+        rul.onpointerup = rul.onpointercancel = (ev) => { rul.onpointermove = null; if (ev.type === "pointerup" && Math.abs(ev.clientX - sx) < 4) { const r = rul.querySelector(".mtk").getBoundingClientRect(); if (r.width) put(min + ((ev.clientX - r.left) / r.width) * (max - min), true); } n.dispatchEvent(new Event("change", { bubbles: true })); }; });
       rul.addEventListener("keydown", (e) => { const d = e.key === "ArrowRight" ? step : e.key === "ArrowLeft" ? -step : 0; if (d) { e.preventDefault(); put((parseFloat(n.value) || 0) + d, true); } });
       n.addEventListener("input", (e) => { if (e.isTrusted) put(parseFloat(n.value) || 0); }); });
   }
@@ -151,7 +152,9 @@
     if (!o) { giveBack(); if (!(sheet && sheet._free)) closeSheet(); if (dock) dock.hidden = head.hidden = true; return; }
     build(); dock.hidden = head.hidden = false; paint(); if (held) sliders(held.el);
     const tbs = dock.querySelector(".mtabs"); if (tbs) { const th = Math.round(innerHeight - tbs.getBoundingClientRect().top + 10); if (th > 40 && th !== lastT) { lastT = th; H.style.setProperty("--mtabs", th + "px"); } }
-    const hgt = Math.round(dock.offsetHeight); if (hgt && Math.abs(hgt - lastH) > 6) { lastH = hgt; H.style.setProperty("--mdock", hgt + "px"); typeof fitStage === "function" && requestAnimationFrame(() => fitStage()); } }
+    let hgt = Math.round(dock.offsetHeight);
+    // a settings panel covers the lower screen: the artboard shrinks to fit the space above it
+    if (sheet && !sheet.hidden && sheet.offsetHeight && !H.classList.contains("mfocus")) hgt = Math.max(hgt, Math.round(innerHeight - sheet.getBoundingClientRect().top)); if (hgt && Math.abs(hgt - lastH) > 6) { lastH = hgt; H.style.setProperty("--mdock", hgt + "px"); typeof fitStage === "function" && requestAnimationFrame(() => fitStage()); } }
   let lastH = 0, lastT = 0;
   setInterval(tick, 300); PH.addEventListener("change", tick);
 
@@ -186,7 +189,7 @@ html.mob .mdock{display:grid;gap:12px;position:fixed;left:0;right:0;bottom:0;z-i
 .mtabs button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;width:74px;padding:6px 0;color:#7d726b;font:600 12px Inter,system-ui,sans-serif}.mtabs svg{width:22px;height:22px}.mtabs [aria-pressed=true]{color:#f4ece2}
 html.mob .pcpop{max-width:calc(100vw - 16px);z-index:400}.msep{flex:none;width:2px;align-self:stretch;margin:6px 4px 22px;background:#f4ece233;border-radius:1px}html.mob .mc .mci{margin-right:4px}html.mob .mcs{padding-bottom:10px}html.mob .mc.dz .mci{border-color:#ff8a8a;color:#ff8a8a}.mbl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.mbl button{all:unset;cursor:pointer;padding:11px 12px;border:2px solid #14100f;border-radius:3px;background:#fff;font:600 14px Inter,system-ui,sans-serif}.mbl [aria-pressed=true]{background:#14100f;color:#fff;box-shadow:3px 3px 0 #ba132f}
 html.mob.mfocus .mcs,html.mob.mfocus .mopt,html.mob.mfocus .msheet{display:none!important}.mqi{display:grid;justify-items:center;gap:6px}.mqi small{color:#a39890;font:700 10px "Space Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em}
-.msheet{all:unset;position:fixed;left:0;right:0;bottom:var(--mtabs,96px);z-index:340;display:flex;flex-direction:column;max-height:46vh;background:#fbf8f5;color:#14100f;border-top:2px solid #14100f;box-shadow:0 -6px 0 #ba132f;padding-bottom:14px;font:14px Inter,system-ui,sans-serif}.msheet[hidden]{display:none}
+.msheet{all:unset;position:fixed;left:0;right:0;bottom:var(--mtabs,96px);z-index:340;display:flex;flex-direction:column;max-height:40vh;background:#fbf8f5;color:#14100f;border-top:2px solid #14100f;box-shadow:0 -6px 0 #ba132f;padding-bottom:14px;font:14px Inter,system-ui,sans-serif}.msheet[hidden]{display:none}
 .msh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}.msh b{font:700 13px "Space Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
 .mx{all:unset;cursor:pointer;width:42px;height:42px;display:grid;place-items:center;background:#14100f;color:#fff;border-radius:3px;box-shadow:3px 3px 0 #ba132f}.mx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
 .msb{overflow:auto;overscroll-behavior:contain;padding:4px 16px 8px;display:grid;gap:14px}.msb label{display:grid;gap:8px;font-weight:600;color:#3a322f}.msb .note{color:#7d726b;font-weight:400}
@@ -194,9 +197,15 @@ html.mob.mfocus .mcs,html.mob.mfocus .mopt,html.mob.mfocus .msheet{display:none!
 .msb .cblay,.msb .cbcol{position:static!important;box-shadow:none!important;background:none!important;width:auto!important;max-height:none!important}
 .mslw{display:grid;gap:6px;width:100%}.mslt{display:flex;align-items:center;justify-content:space-between;gap:10px}.mslt span{font-weight:600;color:#3a322f}
 .mslt input[type=number]{all:unset;width:74px;text-align:center;background:#fff;border:2px solid #14100f;border-radius:3px;box-shadow:3px 3px 0 #ba132f;padding:6px 4px;font:700 15px "Space Mono",ui-monospace,monospace;color:#14100f}
-.mrul{position:relative;height:48px;touch-action:none;cursor:ew-resize;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
-.mtk{position:absolute;inset:8px 0;background-image:repeating-linear-gradient(90deg,#14100f 0 2px,transparent 2px 56px),repeating-linear-gradient(90deg,#b9b0a8 0 1.5px,transparent 1.5px 11.2px);background-size:56px 100%,11.2px 62%;background-repeat:repeat-x;background-position-y:center}
-.mnd{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#ba132f;border-radius:1px;box-shadow:2px 2px 0 #14100f}
+.mrul{position:relative;height:58px;touch-action:none;cursor:ew-resize;--f:0%}
+.mtk{position:absolute;left:14px;right:14px;top:6px;height:30px;display:flex;justify-content:space-between;align-items:center}
+.mtk s{display:block;width:1.5px;height:45%;background:#b9b0a8;text-decoration:none}.mtk s:nth-child(5n+1){width:2px;height:80%;background:#14100f}
+.mtk s:first-child,.mtk s:last-child{width:4px;height:100%;background:#14100f}
+.mfl{position:absolute;left:14px;top:19px;height:4px;width:calc((100% - 28px) * var(--fr,0));background:#ba132f;opacity:.35}
+.mnd{position:absolute;left:calc(14px + (100% - 28px) * var(--fr,0));top:0;height:42px;width:5px;margin-left:-2.5px;background:#ba132f;border-radius:1px;box-shadow:2px 2px 0 #14100f}
+.mmn,.mmx{position:absolute;bottom:0;font:700 11px "Space Mono",ui-monospace,monospace;font-style:normal;color:#6e625c;letter-spacing:.04em}.mmn{left:6px}.mmx{right:6px}
+.mmn::before{content:"MIN ";opacity:.6}.mmx::before{content:"MAX ";opacity:.6}
+.mrul.atmin .mmn,.mrul.atmax .mmx{color:#ba132f}
 .mrul:focus-visible{outline:2px solid #ba132f;outline-offset:2px}
 html.mob .msheet .cbr{background:#fff!important;color:#14100f!important;border:2px solid #14100f}
 /* brand: squares with a hard shadow */
