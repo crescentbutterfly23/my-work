@@ -42,6 +42,7 @@
     else { document.body.append(p); p.style.left = Math.max(4, Math.min(innerWidth - 330, P.x ?? 120)) + "px"; p.style.top = Math.max(60, Math.min(innerHeight - 120, P.y ?? 90)) + "px"; }
     sync(); }
   const PHONE = () => matchMedia("(max-width:600px), (max-height:500px) and (pointer:coarse)").matches;
+  window.cbPanel = (id, on) => toggle(id, on);
   function toggle(id, on) { const P = pref(id); on = on ?? !P.open;
     if (on && PHONE()) for (const k of Object.keys(TITLE)) if (k !== id && pref(k).open) { keep(k, { open: false }); place(k); } // phone: one sheet at a time
     keep(id, { open: on }); place(id); }
@@ -53,7 +54,7 @@
   function pop(btn, items) { document.querySelectorAll(".pcpop").forEach((m) => m.remove()); if (btn.getAttribute("aria-expanded") === "true") { btn.setAttribute("aria-expanded", "false"); return; }
     const m = document.createElement("div"); m.className = "pcpop"; m.setAttribute("role", "menu"); const r = btn.getBoundingClientRect(); document.body.append(m);
     items.forEach((it) => { if (it === "|") { m.append(Object.assign(document.createElement("hr"))); return; } if (it.el) { it.el.classList.add("pci"); m.append(it.el); return; } const b = document.createElement("button"); b.type = "button"; b.className = "pci"; b.setAttribute("role", "menuitem"); b.innerHTML = (it.icon || "") + `<span>${it.label}</span>`; if (it.danger) b.classList.add("dan"); b.onclick = () => { m.remove(); btn.setAttribute("aria-expanded", "false"); it.run(); }; m.append(b); });
-    const w = m.offsetWidth; m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px"; m.style.top = r.bottom + 8 + "px"; btn.setAttribute("aria-expanded", "true");
+    const w = m.offsetWidth; m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px"; m.style.top = (r.top > innerHeight * .55 ? Math.max(8, r.top - m.offsetHeight - 8) : r.bottom + 8) + "px"; btn.setAttribute("aria-expanded", "true");
     m.addEventListener("click", (e) => { if (e.target.closest(".pci") && !e.target.closest("input,select")) { m.remove(); btn.setAttribute("aria-expanded", "false"); } });
     setTimeout(() => addEventListener("pointerdown", function off(ev) { if (!m.contains(ev.target) && ev.target !== btn && !btn.contains(ev.target)) { m.remove(); btn.setAttribute("aria-expanded", "false"); removeEventListener("pointerdown", off); } }), 0); }
 
@@ -119,11 +120,12 @@
       { label: "Reset panel layout", icon: I('<path d="M4 4v6h6"/><path d="M20 12a8 8 0 1 1-2.3-5.7L20 9"/>'), run: () => { for (const k of Object.keys(PREF)) delete PREF[k]; try { localStorage.removeItem("cb-panels"); } catch (e) {} Object.keys(TITLE).forEach(place); } },
       { label: "Delete template", danger: 1, icon: I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), run: () => del && del.click() }]);
     const tools = document.createElement("div"); tools.className = "pctools"; tools.setAttribute("role", "toolbar"); tools.setAttribute("aria-label", "Tools");
-    const tb = (k, label, run, pt) => { const b = document.createElement("button"); b.type = "button"; b.className = "pct"; b.title = label; b.setAttribute("aria-label", label); b.innerHTML = IC[k]; if (pt) b.dataset.pt = pt; b.onclick = (e) => run(b, e); tools.append(b); return b; };
+    const tb = (k, label, run, pt) => { const b = document.createElement("button"); b.type = "button"; b.className = "pct"; b.title = label; b.setAttribute("aria-label", label); b.innerHTML = IC[k]; if (pt) b.dataset.pt = pt; b.onclick = (e) => run(b, e); tools.append(b); (window.cbTools = window.cbTools || {})[pt || k] = run; return b; };
     const adds = [...rail.querySelectorAll("[data-add]")].map((b) => ({ el: lab(b) }));
+    window.cbAddBtns = Object.fromEntries([...rail.querySelectorAll("[data-add]")].map((b) => [b.dataset.add, b]));
     const shapes = [...rail.querySelectorAll("[data-shape]"), rail.querySelector("#penBtn")].filter(Boolean).map((b) => ({ el: lab(b) }));
     const devB = [...rail.querySelectorAll("button")].find((b) => /device/i.test(b.getAttribute("aria-label") || ""));
-    tb("add", "Add text, image, photo spot or logo", (b) => pop(b, [{ label: "Image from Photos or Files", icon: I('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/>'), run: () => window.cbAddImage && cbAddImage() }, ...adds])); tb("shapes", "Shapes, pen and device frames", (b) => pop(b, [...shapes, "|", ...(typeof DEVK !== "undefined" ? Object.entries(DEVK).map(([k, [n]]) => ({ label: n + " frame", icon: devB ? devB.innerHTML : "", run: () => addDevice(k) })) : [])]));
+    tb("add", "Add text, image, photo spot or logo", (b) => pop(b, [{ label: "Image from Photos or Files", icon: I('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/>'), run: () => window.cbAddImage && cbAddImage() }, ...adds, "|", ...Object.entries(window.IGSTK || {}).map(([k, [n]]) => ({ label: "Instagram sticker: " + n, icon: I('<rect x="4" y="7" width="16" height="10" rx="5"/><path d="M8 12h8"/>'), run: () => window.cbAddSticker && cbAddSticker(k) }))])); tb("shapes", "Shapes, pen and device frames", (b) => pop(b, [...shapes, "|", ...(typeof DEVK !== "undefined" ? Object.entries(DEVK).map(([k, [n]]) => ({ label: n + " frame", icon: devB ? devB.innerHTML : "", run: () => addDevice(k) })) : [])]));
     const br = rail.querySelector("#brushBtn"); tb("brush", "Brush (tap again for brush options)", () => br && br.click()).dataset.brush = 1;
     tb("lib", "Library: logos, icons, patterns, photos, slogans", () => toggle("lib"), "lib"); tb("layers", "Layers", () => toggle("layers"), "layers"); tb("props", "Properties of the selected layer", () => toggle("props"), "props"); { const cb = tb("lib", "Colours: brand palette, picker, recent", () => toggle("colors"), "colors"); cb.innerHTML = '<span class="ccirc"></span>'; }
     top.append(tools); if (save) tools.before(save);

@@ -95,6 +95,7 @@
       const tf = b.rot || b.flipX || b.flipY; if (tf) { c.save(); c.translate(x + w / 2, y + h / 2); if (b.rot) c.rotate(b.rot * Math.PI / 180); if (b.flipX || b.flipY) c.scale(b.flipX ? -1 : 1, b.flipY ? -1 : 1); c.translate(-(x + w / 2), -(y + h / 2)); }
       try {
       if (b.type === 'shape') { if (!b._gone) cbDrawShape(c, b, x, y, w, h); continue; }
+      if (b.type === 'igsticker') { if (t.preview) cbDrawSticker(c, b, x, y, w, h); continue; } // shown in previews only: the sticker is added inside Instagram
       if (b.type === 'device') { cbDrawDevice(c, b, (b.slot && photos[b.id]) || b.img || null, x, y, w, h, t.preview, cover); continue; }
       if (b.type === 'image') { const im = b.img; if (im && (im.naturalWidth || (im.complete && /svg/i.test(im.src || '')))) { c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; const NW = im.naturalWidth || w, NH = im.naturalHeight || h, K = b.crop, sx = K ? K.x * NW : 0, sy = K ? K.y * NH : 0, sw = K ? K.w * NW : NW, sh = K ? K.h * NH : NH;
           if (b.fit === 'cover') { const s = Math.max(w / sw, h / sh), cw = w / s, ch = h / s; c.drawImage(im, sx + (sw - cw) / 2, sy + (sh - ch) / 2, cw, ch, x, y, w, h); }
@@ -117,6 +118,28 @@
     if (g.type === 'radial') gr = c.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, Math.hypot(w, h) / 2);
     else { const a = ((g.angle ?? 180) - 90) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), L = Math.abs(w * dx) + Math.abs(h * dy), cx = x + w / 2, cy = y + h / 2; gr = c.createLinearGradient(cx - dx * L / 2, cy - dy * L / 2, cx + dx * L / 2, cy + dy * L / 2); }
     S.forEach((s) => gr.addColorStop(Math.min(1, Math.max(0, s.p / 100)), s.c)); return gr; }
+  /* Instagram stickers (poll, question, link…): a guide for where the sticker goes. They show in the
+     editor and the client's preview, never in the exported image, because they are added inside Instagram. */
+  window.IGSTK = { location: ['Location', '#7c3aed'], mention: ['@mention', '#f97316'], music: ['Music', '#e11d48'], link: ['Link', '#2563eb'], hashtag: ['#hashtag', '#c026d3'],
+    poll: ['Poll', '#c026d3'], question: ['Questions', '#c026d3'], countdown: ['Countdown', '#c026d3'], addyours: ['Add Yours', '#db2777'], slider: ['Emoji slider', '#f59e0b'] };
+  window.cbDrawSticker = (c, b, x, y, w, h) => { const k = b.kind || 'poll', [nm, col] = IGSTK[k] || IGSTK.poll, R = Math.min(w, h) * .18;
+    const rr = (X, Y, W, H, r) => { c.beginPath(); c.roundRect(X, Y, W, H, r); };
+    const font = (px, wt = 700) => { c.font = `${wt} ${px}px -apple-system, Helvetica, Arial, sans-serif`; };
+    c.save(); c.shadowColor = 'rgba(0,0,0,.22)'; c.shadowBlur = h * .08; c.shadowOffsetY = h * .03; c.textBaseline = 'middle';
+    if (k === 'poll' || k === 'question' || k === 'countdown' || k === 'addyours') {
+      rr(x, y, w, h, R); c.fillStyle = '#fff'; c.fill(); c.shadowColor = 'transparent';
+      const head = k === 'question' ? h * .42 : h * .4; if (k === 'question' || k === 'addyours') { rr(x, y, w, head, [R, R, 0, 0]); const g = c.createLinearGradient(x, y, x + w, y); g.addColorStop(0, '#f43f5e'); g.addColorStop(1, '#a855f7'); c.fillStyle = g; c.fill(); }
+      c.fillStyle = k === 'question' || k === 'addyours' ? '#fff' : '#111'; font(Math.min(head * .36, w * .07)); c.textAlign = 'center';
+      c.fillText(b.text || (k === 'poll' ? 'Ask a question…' : k === 'question' ? 'Ask me a question' : k === 'countdown' ? 'Countdown' : 'Add yours'), x + w / 2, y + head / 2, w * .9);
+      if (k === 'poll') { const oy = y + head, oh = h - head; c.strokeStyle = '#e5e5e5'; c.lineWidth = Math.max(1, h * .008); c.beginPath(); c.moveTo(x, oy); c.lineTo(x + w, oy); c.moveTo(x + w / 2, oy); c.lineTo(x + w / 2, y + h); c.stroke();
+        c.fillStyle = '#8e2de2'; font(Math.min(oh * .3, w * .065)); c.fillText(b.a || 'Yes', x + w / 4, oy + oh / 2, w * .45); c.fillStyle = '#e1306c'; c.fillText(b.b || 'No', x + w * .75, oy + oh / 2, w * .45); }
+      else if (k === 'question' || k === 'addyours') { c.fillStyle = '#f1f1f1'; rr(x + w * .07, y + head + (h - head) * .22, w * .86, (h - head) * .56, (h - head) * .2); c.fill(); c.fillStyle = '#8a8a8a'; font(Math.min((h - head) * .22, w * .05), 500); c.fillText(k === 'question' ? 'Type something…' : 'Your turn', x + w / 2, y + head + (h - head) / 2, w * .8); }
+      else { const cw = w * .2, gap = w * .03, sx = x + (w - (cw * 3 + gap * 2)) / 2, cy = y + head + (h - head) * .14, ch = (h - head) * .66; ['00', '00', '00'].forEach((v, i) => { c.fillStyle = '#111'; rr(sx + i * (cw + gap), cy, cw, ch, ch * .14); c.fill(); c.fillStyle = '#fff'; font(ch * .5); c.fillText(v, sx + i * (cw + gap) + cw / 2, cy + ch / 2); }); }
+    } else if (k === 'slider') { rr(x, y, w, h, R); c.fillStyle = '#fff'; c.fill(); c.shadowColor = 'transparent'; font(h * .42, 400); c.textAlign = 'center'; c.fillText('😍', x + h * .5, y + h / 2); c.fillStyle = '#e5e5e5'; rr(x + h, y + h * .44, w - h * 1.3, h * .12, h * .06); c.fill(); const g = c.createLinearGradient(x + h, 0, x + w * .6, 0); g.addColorStop(0, '#f59e0b'); g.addColorStop(1, '#ef4444'); c.fillStyle = g; rr(x + h, y + h * .44, (w - h * 1.3) * .5, h * .12, h * .06); c.fill(); }
+    else { rr(x, y, w, h, h * .28); c.fillStyle = '#fff'; c.fill(); c.shadowColor = 'transparent'; const txt = b.text || nm; font(h * .42); c.textAlign = 'left';
+      const glyph = { location: '📍', mention: '@', music: '♫', link: '🔗', hashtag: '#' }[k] || '', gw = glyph ? h * .55 : 0, tw = Math.min(w - h * .5 - gw, c.measureText(txt).width), sx = x + (w - tw - gw) / 2;
+      c.fillStyle = col; if (glyph) c.fillText(glyph, sx, y + h / 2); c.fillText(txt, sx + gw, y + h / 2, w - h * .5 - gw); }
+    c.restore(); };
   /* Shapes drawn in the design: rectangle, ellipse, polygon, star, line, or a pen path.
      A pen path's points are 0–1 of its box: {x,y} with optional curve handles {ix,iy} (in) and {ox,oy} (out). */
   window.cbShapePath = (b, x, y, w, h) => {

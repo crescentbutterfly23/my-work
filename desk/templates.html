@@ -525,8 +525,21 @@ function editPoints(b) {
     dirty = true; draw(); render(); };
   draw();
 }
+/* Instagram sticker guides: shown in previews, left out of the exported image, listed on the post */
+window.cbAddSticker = (kind) => { const big = ["poll", "question", "countdown", "addyours"].includes(kind), r = (T.w || 1080) / (T.h || 1350), w = big ? .62 : .44, h = (big ? .24 : .075) * r * (kind === "slider" ? 1.4 : 1);
+  const b = { id: uid(), type: "igsticker", kind, label: (window.IGSTK && IGSTK[kind] ? IGSTK[kind][0] : "Sticker"), text: "", x: (1 - w) / 2, y: .62, w, h: kind === "slider" ? .07 * r * 1.4 : h, fixed: true };
+  T.boxes.push(b); sel = b.id; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); paintProps(); };
+function paintSticker(P, b) { const K = window.IGSTK || {};
+  P.innerHTML = `<h2>Instagram sticker</h2><p class="note">A guide for where the sticker goes. It shows in the editor and the client's preview, but not in the exported image: add the real sticker in Instagram when posting.</p>
+    <label>Sticker <select data-sk>${Object.entries(K).map(([k, [n]]) => `<option value="${k}"${k === b.kind ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+    <label>${b.kind === "poll" || b.kind === "question" || b.kind === "countdown" || b.kind === "addyours" ? "Question / title" : "Text"} <input type="text" data-p="text" value="${esc(b.text || "")}" maxlength="60" placeholder="${esc((K[b.kind] || [""])[0])}"></label>
+    ${b.kind === "poll" ? `<div class="row"><label style="flex:1">Option 1 <input type="text" data-p="a" value="${esc(b.a || "")}" placeholder="Yes" maxlength="24"></label><label style="flex:1">Option 2 <input type="text" data-p="b" value="${esc(b.b || "")}" placeholder="No" maxlength="24"></label></div>` : ""}
+    ${b.kind === "link" ? `<label>Link <input type="url" data-p="url" value="${esc(b.url || "")}" placeholder="https://"></label>` : ""}`;
+  P.querySelector("[data-sk]").onchange = (e) => { b.kind = e.target.value; b.label = (K[b.kind] || ["Sticker"])[0]; dirty = true; render(); paintBoxes(); paintProps(); };
+  P.querySelectorAll("[data-p]").forEach((i) => i.oninput = () => { b[i.dataset.p] = i.value; dirty = true; $("#st").textContent = "Unsaved changes"; render(); }); }
 function paintProps() {
   const P = $("#props"), b = T.boxes.find((q) => q.id === sel);
+  if (b && b.type === "igsticker") return paintSticker(P, b);
   if (!b) { P.innerHTML = `<h2>Layer</h2><p class="note">Tap a box on the design, or add one. Drag to move it, and drag its corner to resize.</p>`; return; }
   if (b.type === "device") return paintDevice(P, b);
   const cs = (brand().colors || []).map((c) => c.hex), fonts = (brand().fonts || []).filter((f) => f.name);
@@ -810,6 +823,6 @@ $("#pkgf").onchange = async (ev) => {
 };
 load().catch((e) => { $("#ed").innerHTML = `<div class="pane empty">${esc(e.message)}</div>`; });
 </script>
-<script src="/js/cb-scrub.js"></script><script src="/js/cb-edtools.js"></script><script src="/js/cb-svgsplit.js"></script><script src="/js/cb-procreate.js"></script><script src="/js/cb-quickpost.js"></script>
+<script src="/js/cb-scrub.js"></script><script src="/js/cb-edtools.js"></script><script src="/js/cb-svgsplit.js"></script><script src="/js/cb-procreate.js"></script><script src="../js/cb-mobile.js"></script><script src="/js/cb-quickpost.js"></script>
 </body>
 </html>
