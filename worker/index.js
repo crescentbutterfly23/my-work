@@ -500,8 +500,8 @@ async function metaTarget(env, clientId) {
   return page && key ? { pageId: page.id, igId: page.ig && page.ig.id, token: key.token } : null;
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function igReady(id, token, base) { // videos are processed before they can be published
-  for (let i = 0; i < 20; i++) { const s = await graph('/' + id, { fields: 'status_code,status', access_token: token }, 'GET', base); if (s.status_code === 'FINISHED') return; if (s.status_code === 'ERROR') throw new Error('Instagram couldn’t process the video: ' + (s.status || '')); await sleep(4000); }
+async function igReady(id, token, base) { // Instagram processes every upload (photos, videos and the carousel itself) before it can be published
+  for (let i = 0; i < 20; i++) { if (i) await sleep(i < 4 ? 1500 : 4000); const s = await graph('/' + id, { fields: 'status_code,status', access_token: token }, 'GET', base); if (s.status_code === 'FINISHED') return; if (s.status_code === 'ERROR') throw new Error('Instagram couldn’t process a photo or video: ' + (s.status || '')); }
   throw new Error('Instagram is still processing the video — it will be retried.');
 }
 async function postInstagram(env, origin, t, p) {
@@ -513,13 +513,15 @@ async function postInstagram(env, origin, t, p) {
   let id;
   if (one || story) {
     const c = await graph('/' + t.igId + '/media', { ...item(media[0]), ...(story ? {} : { caption: cap }), ...(media[0].kind === 'video' && !story ? { share_to_feed: true } : {}), access_token: tok }, 'POST', B);
-    if (media[0].kind === 'video') await igReady(c.id, tok, B); id = c.id;
+    await igReady(c.id, tok, B); id = c.id;
   } else {
     const kids = [];
-    for (const m of media.slice(0, 10)) { const c = await graph('/' + t.igId + '/media', { ...item(m, true), is_carousel_item: true, access_token: tok }, 'POST', B); if (m.kind === 'video') await igReady(c.id, tok, B); kids.push(c.id); }
+    for (const m of media.slice(0, 10)) { const c = await graph('/' + t.igId + '/media', { ...item(m, true), is_carousel_item: true, access_token: tok }, 'POST', B); kids.push(c.id); }
+    for (const k of kids) await igReady(k, tok, B); // every slide must be ready before the carousel is made
     const c = await graph('/' + t.igId + '/media', { media_type: 'CAROUSEL', children: kids.join(','), caption: cap, access_token: tok }, 'POST', B); id = c.id;
+    await igReady(id, tok, B);
   }
-  const r = await graph('/' + t.igId + '/media_publish', { creation_id: id, access_token: tok }, 'POST', B);
+  let r; for (let i = 0; ; i++) { try { r = await graph('/' + t.igId + '/media_publish', { creation_id: id, access_token: tok }, 'POST', B); break; } catch (e) { if (i < 4 && /not ready|9007|2207027/i.test(String(e.message || e))) { await sleep(3000); continue; } throw e; } } // "not ready" right after processing: wait and try again
   return String(r.id);
 }
 async function postFacebook(env, origin, t, p) {
