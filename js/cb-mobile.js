@@ -135,9 +135,9 @@
     if (tab === "add") { cs.innerHTML = circ("text", "Text") + circ("image", "Image") + circ("sticker", "Sticker", 0, openK === "sticker") + circ("shapes", "Shape") + circ("brush", "Draw") + circ("lib", "Library", 0, openK === "lib");
       if (openK === "lib") showPanel("lib", "Library"); else { giveBack(); box.innerHTML = openK === "sticker" ? `<div class="msk">${Object.entries(window.IGSTK || {}).map(([k, [n, col]]) => `<button type="button" data-mk="stk:${k}" style="color:${col}">${n}</button>`).join("")}</div>` : '<p class="mhint">Tap something to add it, or tap the design to edit it</p>'; } }
     else if (tab === "edit") { if (!b) { cs.innerHTML = ""; giveBack(); box.innerHTML = '<p class="mhint">Tap a layer on the design to edit it</p>'; return; }
-      cs.innerHTML = S.map((s, i) => circ("s:" + i, s.n, iconFor(s.n), openK === "s:" + i)).join("") + circ("colors", "Colour", IC.colors, openK === "colors") + circ("blend", "Blend", IC.blend, openK === "blend") + (b.group ? circ("ungroup", "Ungroup", IC.ungroup) : "");
+      cs.innerHTML = S.map((s, i) => circ("s:" + i, s.n, iconFor(s.n), openK === "s:" + i)).join("") + circ("colors", "Colour", IC.colors, openK === "colors") + circ("blend", "Blend", IC.blend, openK === "blend") + (b.group ? circ("ungroup", "Ungroup", IC.ungroup) : "") + '<i class="msep" aria-hidden="true"></i>' + circ("dup", "Copy", IC.dup) + circ("up", "Forward", IC.up) + circ("down", "Back", IC.down) + circ("lock", "Lock", IC.lock) + circ("del", "Delete", IC.del).replace('class="mc', 'class="mc dz');
       if (openK.startsWith("s:")) { const s = S[+openK.slice(2)]; showIn(s && s.el, s ? s.n : ""); } else if (openK === "colors") showPanel("colors", "Colour"); else if (openK === "blend") blendSheet();
-      else { giveBack(); box.innerHTML = `<div class="mqk">${["dup", "up", "down", "lock", "del"].map((k) => { const n = { dup: "Copy", up: "Forward", down: "Back", lock: "Lock", del: "Delete" }[k]; return `<span class="mqi"><button type="button" data-mk="${k}" aria-label="${n}"${k === "del" ? ' class="dan"' : ""}>${IC[k]}</button><small>${n}</small></span>`; }).join("")}</div>`; } }
+      else { giveBack(); box.innerHTML = ""; } }
     else { const n = picked().length; cs.innerHTML = circ("many", many ? "Done" : "Select", IC.many, many) + (n > 1 ? circ("group", "Group " + n, IC.group) : "") + (b && b.group ? circ("ungroup", "Ungroup", IC.ungroup) : "") + (n ? circ("blend", "Blend", IC.blend, openK === "blend") : "") + (n ? circ("dup", "Copy", IC.dup) + circ("del", "Delete", IC.del) : "");
       showPanel("layers"); if (openK === "blend") blendSheet(); }
     if (!(openK.startsWith("s:") || openK === "colors" || openK === "lib" || openK === "blend")) closeSheet();
@@ -145,8 +145,9 @@
   function tick() { const o = on(); if (H.classList.contains("mob") !== o) H.classList.toggle("mob", o);
     if (!o) { giveBack(); if (!(sheet && sheet._free)) closeSheet(); if (dock) dock.hidden = head.hidden = true; return; }
     build(); dock.hidden = head.hidden = false; paint(); if (held) sliders(held.el);
+    const tbs = dock.querySelector(".mtabs"); if (tbs) { const th = Math.round(innerHeight - tbs.getBoundingClientRect().top + 10); if (th > 40 && th !== lastT) { lastT = th; H.style.setProperty("--mtabs", th + "px"); } }
     const hgt = Math.round(dock.offsetHeight); if (hgt && hgt !== lastH) { lastH = hgt; H.style.setProperty("--mdock", hgt + "px"); typeof fitStage === "function" && requestAnimationFrame(() => fitStage()); } }
-  let lastH = 0;
+  let lastH = 0, lastT = 0;
   setInterval(tick, 300); PH.addEventListener("change", tick);
 
   const st = document.createElement("style"); st.textContent = `
@@ -178,9 +179,9 @@ html.mob .mdock{display:grid;gap:12px;position:fixed;left:0;right:0;bottom:0;z-i
 .msk{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.msk button{all:unset;cursor:pointer;background:#fff;border-radius:12px;padding:8px 13px;font:700 14px -apple-system,Inter,sans-serif}
 .mtabs{justify-self:center;display:flex;gap:4px;padding:6px 10px;background:#2e2826;border-radius:999px;box-shadow:inset 0 0 0 1px #ffffff14,0 8px 24px #0006}
 .mtabs button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;width:74px;padding:6px 0;color:#7d726b;font:600 12px Inter,system-ui,sans-serif}.mtabs svg{width:22px;height:22px}.mtabs [aria-pressed=true]{color:#f4ece2}
-html.mob .pcpop{max-width:calc(100vw - 16px);z-index:400}.mbl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.mbl button{all:unset;cursor:pointer;padding:11px 12px;border:2px solid #14100f;border-radius:3px;background:#fff;font:600 14px Inter,system-ui,sans-serif}.mbl [aria-pressed=true]{background:#14100f;color:#fff;box-shadow:3px 3px 0 #ba132f}
+html.mob .pcpop{max-width:calc(100vw - 16px);z-index:400}.msep{flex:none;width:2px;align-self:stretch;margin:6px 4px 22px;background:#f4ece233;border-radius:1px}html.mob .mc .mci{margin-right:4px}html.mob .mcs{padding-bottom:10px}html.mob .mc.dz .mci{border-color:#ff8a8a;color:#ff8a8a}.mbl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.mbl button{all:unset;cursor:pointer;padding:11px 12px;border:2px solid #14100f;border-radius:3px;background:#fff;font:600 14px Inter,system-ui,sans-serif}.mbl [aria-pressed=true]{background:#14100f;color:#fff;box-shadow:3px 3px 0 #ba132f}
 html.mob.mfocus .mcs,html.mob.mfocus .mopt,html.mob.mfocus .msheet{display:none!important}.mqi{display:grid;justify-items:center;gap:6px}.mqi small{color:#a39890;font:700 10px "Space Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em}
-.msheet{all:unset;position:fixed;left:0;right:0;bottom:0;z-index:340;display:flex;flex-direction:column;max-height:58vh;background:#fbf8f5;color:#14100f;border-top:2px solid #14100f;box-shadow:0 -6px 0 #ba132f;padding-bottom:calc(14px + env(safe-area-inset-bottom));font:14px Inter,system-ui,sans-serif}.msheet[hidden]{display:none}
+.msheet{all:unset;position:fixed;left:0;right:0;bottom:var(--mtabs,96px);z-index:340;display:flex;flex-direction:column;max-height:46vh;background:#fbf8f5;color:#14100f;border-top:2px solid #14100f;box-shadow:0 -6px 0 #ba132f;padding-bottom:14px;font:14px Inter,system-ui,sans-serif}.msheet[hidden]{display:none}
 .msh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}.msh b{font:700 13px "Space Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
 .mx{all:unset;cursor:pointer;width:42px;height:42px;display:grid;place-items:center;background:#14100f;color:#fff;border-radius:3px;box-shadow:3px 3px 0 #ba132f}.mx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
 .msb{overflow:auto;overscroll-behavior:contain;padding:4px 16px 8px;display:grid;gap:14px}.msb label{display:grid;gap:8px;font-weight:600;color:#3a322f}.msb .note{color:#7d726b;font-weight:400}
