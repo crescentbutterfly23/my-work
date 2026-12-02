@@ -84,11 +84,12 @@ html.tws .ed .wslib{position:fixed;z-index:260;left:64px;top:56px;bottom:0;width
 html.tws,html.tws body{overflow:hidden;overscroll-behavior:none}html.tws #cb-side,html.tws #cb-tabs,html.tws #cb-sheet,html.tws #cb-scrim{display:none!important}html.tws body{padding:0!important}
 html.tws .ed{position:fixed;inset:0;z-index:250;background:#2b2523;display:grid;grid-template-columns:64px minmax(0,1fr) 320px;grid-template-rows:56px minmax(0,1fr);gap:0;align-items:stretch}
 .wstop,.wsrail{display:none}
+.stdlg{border:2px solid #14100f;border-radius:4px;box-shadow:6px 6px 0 #ba132f;padding:18px;width:min(340px,calc(100vw - 40px));background:#fbf8f5;color:#14100f;display:grid;gap:10px;font:14px Inter,system-ui,sans-serif}.stdlg:not([open]){display:none}.stdlg b{font-size:17px}.stdlg p{margin:0;color:#5c514c}.stdlg .btn{justify-content:center}.stdlg::backdrop{background:#14100f99}
 html.tws .wstop{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:0 12px;padding-top:env(safe-area-inset-top);background:#14100f;color:#f4ece2;border-bottom:2px solid #ba132f;min-width:0}
 html.tws .wstop .nm{all:unset;font:700 15px Inter,sans-serif;min-width:60px;max-width:260px;flex:0 1 auto;padding:6px 8px;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html.tws .wstop .nm:focus{background:#2b2523;outline:2px solid #f9c4d6}
 html.tws .wstop .sp{flex:1}html.tws .wstop #st{font-size:12px;color:#f9c4d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 html.tws .wstop .wb{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:10px;font:600 13px Inter,sans-serif;color:#f4ece2;flex:none}html.tws .wstop .wb:hover,html.tws .wstop .wb[aria-pressed=true]{background:#2b2523}html.tws .wstop .wb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-html.tws .wstop .wb:focus-visible{outline:2px solid #f9c4d6}html.tws .wstop .wb.hot{background:#ba132f;color:#fff}html.tws .wstop .wb.del{color:#f9a3b4}
+html.tws .wstop .wb:focus-visible{outline:2px solid #f9c4d6}html.tws .wstop .wb.hot,.stdlg .hot{background:#ba132f;color:#fff}html.tws .wstop .wb.del{color:#f9a3b4}
 html.tws .wstop .vbar{margin:0;box-shadow:none;border-color:#f4ece255;background:transparent;flex:none}html.tws .wstop .vbar button{color:#f4ece2;padding:7px 10px;font-size:10.5px}html.tws .wstop .vbar button+button{border-left-color:#f4ece255}html.tws .wstop .vbar button[aria-pressed=true]{background:#f4ece2;color:#14100f}
 html.tws .wsrail{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:#1d1816;overflow-y:auto;border-right:1px solid #f4ece21a}
 html.tws .wsrail hr{width:32px;border:0;border-top:1px solid #f4ece233;margin:4px 0}
@@ -147,6 +148,8 @@ async function openClient() {
   await cbLoadBrandFonts(b); logoImg = await loadImg(b.logo || (clients[cid] || {}).avatar);
   await cbLoadBrandFonts(b, cbTemplateFonts(Object.values(tmpls).filter((t) => t.clientId === cid)));
   for (const t of Object.values(tmpls)) await cbPrepTemplate(t, loadImg);
+  const want = new URLSearchParams(location.search).get("t"); // opened from a calendar post or a document: go straight into editing it
+  if (want && tmpls[want] && !openClient.done) { openClient.done = 1; T = clone(tmpls[want]); WS = true; }
   paintList(); const first = Object.values(tmpls).find((t) => t.clientId === cid); if (!T) T = first ? clone(first) : null; paintEd();
 }
 const clone = (t) => { const c = JSON.parse(JSON.stringify({ ...t, bgImg: undefined })); c.bgImg = t.bgImg; (c.boxes || []).forEach((b, i) => { const s = (t.boxes || [])[i]; if (s && s.sampleImg) Object.defineProperty(b, 'sampleImg', { value: s.sampleImg, writable: true, enumerable: false, configurable: true }); }); return c; };
@@ -287,6 +290,7 @@ function wsApply() { const ed = $("#ed .ed"); document.documentElement.classList
   const drw = (k, on) => { const h = document.documentElement, c = k === "set" ? "tws-set" : "tws-props"; on = on ?? !h.classList.contains(c); h.classList.toggle(c, on); top.querySelector(`[data-ws=${k}]`).setAttribute("aria-pressed", String(on)); if (on) drw(k === "set" ? "props" : "set", false); };
   top.querySelector("[data-ws=set]").onclick = () => drw("set"); pb.onclick = () => drw("props");
   if (document.documentElement.classList.contains("tws-set")) top.querySelector("[data-ws=set]").setAttribute("aria-pressed", "true");
+  if (T.target) { const sb = document.createElement("button"); sb.type = "button"; sb.className = "wb hot"; sb.innerHTML = "<span>" + (T.target.col === "posts" ? "Save to post" : "Save to document") + "</span>"; sb.onclick = () => saveToTarget(); top.append(sb); }
   top.querySelector("[data-ws=back]").onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return; WS = false; if (dirty && tmpls[T.id]) T = clone(tmpls[T.id]); dirty = false; paintList(); paintEd(); scrollTo(0, 0); };
   const rail = document.createElement("div"); rail.className = "wsrail"; rail.setAttribute("role", "toolbar"); rail.setAttribute("aria-label", "Tools"); rail.setAttribute("aria-orientation", "vertical");
   ed.querySelectorAll(".side [data-add]").forEach((b) => { const k = b.dataset.add, n = { text: "Add text", photo: "Add a photo box", logo: "Add the logo" }[k]; b.innerHTML = WSI[k] || b.innerHTML; b.title = n; b.setAttribute("aria-label", n); rail.append(b); });
@@ -697,6 +701,37 @@ $("#bgf").onchange = async (e) => {
     $("#st").textContent = added ? `Imported: ${added} text layer${added > 1 ? "s" : ""} became fields. Check each one’s limits.` : "Imported ✓ — now add text boxes and a photo spot on top.";
   } catch (x) { $("#st").textContent = "Couldn’t import: " + x.message; }
 };
+/* A design opened from a calendar post or a document: render it and save it back, over the original or as a copy. */
+async function saveToTarget() {
+  const tg = T.target; if (!tg) return;
+  const how = await new Promise((res) => { const d = document.createElement("dialog"); d.className = "stdlg";
+    d.innerHTML = `<b>Save to the ${tg.col === "posts" ? "post" : "document"}</b><p>${esc(tg.name || "")}</p><button type="button" class="btn hot" data-h="over">Save over the original</button><button type="button" class="btn" data-h="copy">Save as a copy</button><button type="button" class="btn" data-h="">Cancel</button>`;
+    document.body.append(d); d.showModal(); d.onclick = (e) => { const b = e.target.closest("[data-h]"); if (e.target === d) { d.close(); d.remove(); res(""); } if (!b) return; d.close(); d.remove(); res(b.dataset.h); }; });
+  if (!how) return;
+  $("#st").textContent = "Saving…";
+  try {
+    await save(); // keep the editable design too
+    const cv = document.createElement("canvas"); cbRenderCustom(cv, { ...T, preview: 0 }, brand(), {}, {}, logoImg);
+    const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.92));
+    const up = await api("upload?client=" + encodeURIComponent(cid) + "&kind=" + (tg.col === "posts" ? "posts" : "documents") + "&name=" + encodeURIComponent((T.name || "design") + ".jpg"), { method: "POST", headers: { "content-type": "image/jpeg" }, body: blob });
+    const { docs } = await api("docs?since=0"), cur = (docs.find((d) => d.path === tg.col + "/" + tg.id) || {}).data;
+    if (!cur) throw new Error("The original is gone");
+    const put = (path, d) => api("docs/" + path, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) });
+    if (tg.col === "posts") {
+      const media = [...(cur.media || [])], m = { id: up.id || String(Date.now()), url: up.url, kind: "image", type: "image/jpeg", design: T.id };
+      if (tg.i != null && tg.i < media.length) media[tg.i] = m; else media.push(m);
+      if (how === "over") await put("posts/" + tg.id, { ...cur, media, updated: new Date().toISOString() });
+      else { const nid = "p" + Date.now().toString(36); await put("posts/" + nid, { ...cur, id: nid, media, title: (cur.title || "Post") + " (copy)", status: "Draft", published: {}, autoErrors: {}, feedback: [], updated: new Date().toISOString() }); T.target = { ...tg, id: nid }; dirty = true; await save(); }
+    } else {
+      const abs = new URL(/^https?:|^\//.test(up.url) ? up.url : "../calendar/" + up.url, location.href).href;
+      const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#fff}img{display:block;width:100%;height:auto}@media print{@page{margin:0}}</style></head><body><img src="${abs}" alt="${esc(cur.name || "")}"><script>addEventListener('message',e=>{if(e.data==='cb-print')print()})<\/script></body></html>`;
+      if (how === "over") await put(tg.col + "/" + tg.id, { ...cur, html, design: T.id, at: new Date().toISOString() });
+      else { const nid = tg.id.split("--")[0] + "--" + new Date().toLocaleDateString("en-CA") + "-" + Date.now().toString(36).slice(-4); await put(tg.col + "/" + nid, { ...cur, html, design: T.id, name: (cur.name || "Document") + " (copy)", shared: false, at: new Date().toISOString() }); }
+    }
+    $("#st").textContent = how === "over" ? "Saved over the original ✓" : "Saved as a copy ✓";
+  } catch (x) { $("#st").textContent = "Couldn’t save: " + x.message; }
+}
+
 async function save() {
   if (!T.bg && !T.boxes.length) { $("#st").textContent = "Add a design or a box first."; return; }
   $("#st").textContent = "Saving…";

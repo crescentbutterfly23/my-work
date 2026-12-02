@@ -101,9 +101,9 @@ html.cb-wide #cb-side .tog{justify-content:flex-start}#cb-side .tog:hover,#cb-si
 html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side .tog svg{transform:scaleX(-1)}
 #cb-side a[data-tip]{position:relative}html.cb-nav:not(.cb-wide) #cb-side{overflow:visible}html.cb-nav:not(.cb-wide) #cb-side a[data-tip]:hover::after,html.cb-nav:not(.cb-wide) #cb-side a[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);background:#14100f;color:#fff;padding:6px 10px;border-radius:8px;white-space:nowrap;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none}
 @media (max-width:899px){
- #cb-side{display:none}html.cb-nav body{padding-left:0!important;padding-bottom:calc(68px + env(safe-area-inset-bottom))!important}
+ #cb-side{display:none}html.cb-nav body{padding-left:0!important;padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
  html.cb-modal #cb-tabs{display:none!important}
- #cb-tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#14100f;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 0 #ba132f}
+ #cb-tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#14100f;padding:8px 4px max(20px,calc(8px + env(safe-area-inset-bottom)));box-shadow:0 -2px 0 #ba132f}
  html.cb-kb #cb-tabs{display:none!important}html.cb-nav,html.cb-nav body{overscroll-behavior:none}
  /* app feel: the page scrolls inside body, so pulling past the edges never drags the tab bar along */
  html.cb-app{position:fixed;inset:0;overflow:hidden;height:100%}html.cb-app body{position:absolute;inset:0;margin:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
