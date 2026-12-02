@@ -276,7 +276,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 .av.ring{box-shadow:0 0 0 2px #fff,0 0 0 4.5px #dd2a7b;cursor:pointer}
 .seg{display:flex;gap:6px}.seg button[aria-pressed=true]{background:var(--ink,#2b1b26);color:#fff}
 .sbuild{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:start;margin-top:8px}.sbuild .sprev .psto{border-radius:12px}@media(max-width:520px){.sbuild{grid-template-columns:1fr}.sbuild .sprev{width:220px;margin:0 auto}}
-.cd{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#0b6b3a;background:#e3f4ea;border-radius:999px;padding:2px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}.cd::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;animation:cdp 2s ease-in-out infinite}@keyframes cdp{50%{opacity:.3}}.cd.late{color:#b3261e;background:#fbe4e2}.cd.late::before{animation:none}
+.cd{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#0b6b3a;background:#e3f4ea;border-radius:999px;padding:2px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}.cd::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;animation:cdp 2s ease-in-out infinite}@keyframes cdp{50%{opacity:.3}}.cd.nodate{color:#6b5f57;background:#efe7dc}.cd.nodate::before{animation:none}.tile .cd.on-tile.nodate{background:rgba(239,231,220,.96)}.cd.todo{color:#8a5300;background:#fdf0d5}.tile .cd.on-tile.todo{background:rgba(253,240,213,.96)}.cd.late{color:#b3261e;background:#fbe4e2}.cd.late::before{animation:none}
 .tile .cd.on-tile{position:absolute;left:6px;bottom:6px;font-size:10px;padding:2px 6px;background:rgba(255,255,255,.94)}.tile .cd.on-tile.late{background:#fbe4e2}.sthumb .cd{position:absolute;left:4px;right:4px;top:auto;bottom:22px;font-size:8.5px;padding:1px 4px;justify-content:center}.sthumb .cd::before{display:none}
 .det .cd.big{font-size:13px;padding:6px 12px;margin:8px 0 2px}.dt .cd{display:flex;width:max-content;margin-top:3px}
 .cb-save{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.cb-save-msg{font-size:13px;color:var(--mute)}
@@ -468,9 +468,12 @@ const needsRec=p=>!!(p&&p.plan&&p.plan.record)&&!(p.media||[]).some(m=>m.kind===
 const recTag=(p,c)=>needsRec(p)?`<span class="rtag ${c||''}" title="Needs recording (video + audio)">${CAMI}RECORD</span>`:'';
 function ph(p){return `<div class="ph" style="background:${pilColor(p.pillar)}">${esc((p.title||'Untitled').toUpperCase())}</div>`}
 function cdText(d){const t=new Date(d)-Date.now();if(isNaN(t))return '';if(t<=0)return t>-36e5?'Posting now':'Past due · not posted';const s=Math.floor(t/1e3),D=Math.floor(s/86400),H=Math.floor(s%86400/3600),M=Math.floor(s%3600/60),S=s%60;return 'Posts in '+(D?`${D}d ${H}h`:H?`${H}h ${M}m`:`${M}m ${String(S).padStart(2,'0')}s`)}
-const cdOn=p=>p&&p.date&&['Approved','Scheduled'].includes(p.status)&&!(p.published&&Object.keys(p.published).length);
-function cdh(p,c){if(!cdOn(p))return '';const t=cdText(p.date),late=new Date(p.date)<Date.now()-36e5;return `<span class="cd ${c||''}${late?' late':''}" data-cd="${esc(p.date)}">${t}</span>`}
-setInterval(()=>document.querySelectorAll('[data-cd]').forEach(e=>{const t=cdText(e.dataset.cd);if(e.textContent!==t)e.textContent=t;e.classList.toggle('late',new Date(e.dataset.cd)<Date.now()-36e5)}),1000);
+const cdOn=p=>p&&p.date&&!(p.published&&Object.keys(p.published).length);
+const cdReady=p=>['Approved','Scheduled'].includes(p.status);
+const cdDay=d=>{const x=new Date(d);return isNaN(x)?'':x.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+const cdFull=e=>{const t=cdText(e.dataset.cd);return e.dataset.dd?e.dataset.dd+' · '+t.replace('Posts in ','in '):t};
+function cdh(p,c){if(p&&!p.date&&!(p.published&&Object.keys(p.published).length))return `<span class="cd nodate ${c||''}">No date yet</span>`;if(!cdOn(p))return '';const late=new Date(p.date)<Date.now()-36e5,dd=cdDay(p.date),todo=!cdReady(p);const t=cdFull({dataset:{cd:p.date,dd}});return `<span class="cd ${c||''}${todo?' todo':''}${late?' late':''}" data-cd="${esc(p.date)}" data-dd="${esc(dd)}" title="${todo?'Not finished yet · scheduled ':'Scheduled '}${esc(dd)}">${t}</span>`}
+setInterval(()=>document.querySelectorAll('[data-cd]').forEach(e=>{const t=cdFull(e);if(e.textContent!==t)e.textContent=t;e.classList.toggle('late',new Date(e.dataset.cd)<Date.now()-36e5)}),1000);
 const SP=['instagram','facebook'];const isStory=p=>p&&p.fmt==='story';
 function storyPosts(k){return posts.filter(p=>isStory(p)&&(p.platforms||[]).includes(k)).sort((a,b)=>(a.date||'').localeCompare(b.date||''))}
 function cdParts(d){const t=new Date(d)-Date.now();if(!d||isNaN(t))return['00','00','00'];const m=Math.max(0,Math.floor(t/60000));return[String(Math.floor(m/1440)).padStart(2,'0'),String(Math.floor(m/60)%24).padStart(2,'0'),String(m%60).padStart(2,'0')]}
