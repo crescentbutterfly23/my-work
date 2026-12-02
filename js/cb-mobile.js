@@ -148,7 +148,7 @@ html.mob .mdock{display:grid;gap:12px;position:fixed;left:0;right:0;bottom:0;z-i
 .mopt .cbcol{background:none!important;color:#f4ece2}
 .mopt .cblay{position:static!important;inset:auto!important;width:auto!important;max-height:none!important;box-shadow:none!important;border-radius:0!important;background:none!important;transform:none!important;display:block!important}
 .mopt .cblh{display:none!important}.mopt .cbll{padding:0;overflow:visible}
-.mopt .cbll>*,.mopt .cbr{background:#2e2826!important;color:#f4ece2!important;border-radius:4px;margin-bottom:6px;min-height:44px}.mopt .cbr.on{background:#f4ece2!important;color:#14100f!important}
+.mopt .cbr{background:transparent!important;border-radius:4px;margin-bottom:6px;min-height:46px}.mopt .cbrc{background:#2e2826!important;color:#f4ece2!important;min-height:46px;border-radius:4px}.mopt .cbr.on .cbrc{background:#f4ece2!important;color:#14100f!important}.mopt .cbr:not(.sw):not(.swiping) .cbra{visibility:hidden}
 .mopt .cbr *{color:inherit}.mopt b,.mopt h3,.mopt h4,.mopt strong,.mopt legend,.mopt .st{color:#f4ece2!important}.mopt .seg button{color:#f4ece2}.mopt .cbcol .lbl,.mopt .cbcol .note{color:#a39890}
 .mhint{margin:2px 0;text-align:center;color:#a39890;font-size:13px}
 
