@@ -61,6 +61,8 @@ h1{font:400 clamp(24px,2.8vw,32px)/1.05 "Young Serif",Georgia,serif;margin:0}
 .banner{margin:0 max(4vw,16px) 10px;padding:10px 14px;border-radius:10px;background:var(--rose2);font-size:14px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;padding:0 max(4vw,16px) 40px;align-items:start}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.tools input{flex:1 1 200px;width:auto}.tools select{width:auto}
+.mus-on,.mus-i{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0}.mus-on img,.mus-i img,.mus-i i{width:40px;height:40px;border-radius:6px;object-fit:cover;background:var(--panel);display:block}.mus-on span,.mus-i span{display:grid;font-size:13px;color:var(--mute)}.mus-on b,.mus-i b{color:var(--ink,#14100f);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mus-s{display:flex;gap:6px;margin-top:8px}.mus-s input{flex:1;min-width:0}.mus-s select{width:auto}.mus-r{max-height:260px;overflow:auto}#mus label{display:grid;gap:2px;font-size:13px}
+.mbox{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.mbox h3,[data-manbox] h3{margin:0 0 4px;font-size:15px}.mrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.mpb{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-weight:600;cursor:pointer}.mpd{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#e3f1e6;color:#1e6b34;font-size:13px;font-weight:600}.mpd button{all:unset;cursor:pointer;text-decoration:underline;font-weight:500;margin-left:4px}
 .pbrief{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13.5px;background:var(--panel)}.pbrief p{margin:6px 0 0}
 .lay{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.lay button{all:unset;cursor:pointer;padding:8px 14px;font-size:14px;font-weight:600;color:var(--mute)}.lay [aria-pressed=true]{background:var(--ink,#14100f);color:#fff}
 .mon{border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}
@@ -590,6 +592,7 @@ function detailHtml(p){
  ${isStory(p)?storyHtml(p,plat,1):postHtml(p,plat)}
  <div class="meta">${isStory(p)?'Story · ':''}${fmt(p.date)} · ${chip(p.status||'Idea')}${len>lim?` · <b style="color:#b3261e">caption ${len-lim} over ${L.n}’s limit</b>`:''}</div>${cdh(p,'big')}${p.autoErrors&&Object.keys(p.autoErrors).length?`<div class="note" style="color:#b3261e;margin-top:6px">Auto-post problem: ${Object.entries(p.autoErrors).map(([k,v])=>esc((PL[k]||{n:k}).n+' — '+v.msg)).join(' · ')}</div>`:''}
  ${window.cbSaveButtons?cbSaveButtons(p):''}
+ ${['Approved','Scheduled','Published'].includes(p.status)?manualBox(p):''}
  ${fb}
  <div class="decide">${p.status==='Approved'?`<button data-undo>Undo approval</button>${des()?`<button class="pri" data-edit="${esc(p.id)}">Edit post</button>`:''}`:des()&&p.status!=='For review'?`<button data-send>Send for review</button><button class="pri" data-edit="${esc(p.id)}">Edit post</button>`:`<button data-req>Request changes</button><button class="rose" data-ok>Approve</button>`}</div></div>`;
 }
@@ -847,7 +850,7 @@ Format: ${fmt2}.
 Leave calm empty space for a headline. No text, letters, logos, watermarks or brand names in the image.`}
 function editor(p,fmt0){
  const isNew=!p;p=p?JSON.parse(JSON.stringify(p)):{id:uid(),title:'',status:'Idea',date:'',pillar:'',caption:'',platforms:[fmt0==='story'&&!SP.includes(plat)?'instagram':plat],media:[],feedback:[],published:{},fmt:fmt0||'post'};p.stk=p.stk||{type:'none',pos:'low'};
- const draw=()=>{
+ window._edP=p;const draw=()=>{
   const lims=(p.platforms||[]).map(k=>PL[k].lim),lim=lims.length?Math.min(...lims):2200,len=(p.caption||'').length;
   const story=isStory(p),K=p.stk,hls=((S.profiles||{}).instagram||{}).hl||[];
   open(`<h2>${isNew?(story?'New story':'New post'):(story?'Edit story':'Edit post')}</h2>
@@ -875,7 +878,7 @@ function editor(p,fmt0){
   <p class="note" id="upm"></p>
   <button type="button" id="e-ai" style="margin-top:6px">✦ Make AI image prompt</button><div id="aiBox" hidden><textarea id="aiTxt" readonly style="min-height:150px;margin-top:8px;font-size:14px"></textarea><div class="pick" style="margin-top:6px"><button type="button" id="aiCopy">Copy prompt</button><a class="lkb" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini ↗</a><a class="lkb" href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT ↗</a></div><p class="note">Paste it in, download the image, then upload it here with the media button.</p></div>
   ${(p.feedback||[]).length?`<label>Feedback</label>${p.feedback.map(f=>`<div class="fb" style="margin:6px 0">${esc(f.text)}<small>${esc(byName(f))} · ${fmt(f.at)}</small></div>`).join('')}`:''}
-  ${window.cbSaveButtons&&!isNew?`<div class="box"><h3>Post by hand</h3><p class="note">Backup if an account can’t be connected: save the graphics, copy the caption, and post in the app.</p>${cbSaveButtons(p)}</div>`:''}${directBox(p)}${publishBox(p)}
+  ${window.cbSaveButtons&&!isNew?`<div class="box"><h3>Post by hand</h3><p class="note">Backup if an account can’t be connected: save the graphics, copy the caption, and post in the app.</p>${cbSaveButtons(p)}</div>`:''}${musicBox(p)}${isNew?'':manualBox(p,1)}${directBox(p)}${publishBox(p)}
   <div class="foot">${isNew?'':'<button class="del" id="e-del">Delete</button>'}<button data-x>Cancel</button><button class="pri" id="e-save">Save</button></div>`);
   const grab=()=>{p.title=$('#e-t').value.trim();p.status=$('#e-s').value;p.date=$('#e-d').value;p.pillar=$('#e-p').value;p.caption=$('#e-c').value;
    p.platforms=[...mod.querySelectorAll('.pick input:checked')].map(i=>i.value);
@@ -892,7 +895,7 @@ function editor(p,fmt0){
     try{const r=await assets.upload(file);p.media.push({id:r.id,url:r.url||('/_blob/'+r.id),kind:(r.contentType||file.type).startsWith('video')?'video':'image',type:r.contentType||file.type})}
     catch(e){m.textContent='Upload failed: '+(e&&e.message||e)+(file.size>20*1048576?' (files must be under 20 MB)':'');return}}
    draw()};
-  $('#e-save').onclick=()=>{grab();if(!p.title)p.title='Untitled';savePost(p);detail=detail===p.id?p.id:detail;close()};
+  $('#e-save').onclick=()=>{grab();if(!p.title)p.title='Untitled';{const live=posts.find(x=>x.id===p.id);if(live){p.published=live.published;if(live.status==='Published'&&p.status!=='Published'&&Object.keys(live.published||{}).length)p.status='Published'}}savePost(p);detail=detail===p.id?p.id:detail;close()};
   const d=$('#e-del');if(d)d.onclick=()=>{if(d.dataset.sure){allPosts=allPosts.filter(x=>x.id!==p.id);scope();if(detail===p.id)detail=null;render();db&&db.doc('posts/'+p.id).delete().catch(()=>{});close()}else{d.dataset.sure=1;d.textContent='Tap again to delete'}};
   $('#e-ai').onclick=()=>{grab();$('#aiTxt').value=aiPrompt(p);$('#aiBox').hidden=false};
   $('#aiCopy').onclick=async e=>{try{await navigator.clipboard.writeText($('#aiTxt').value);e.target.textContent='Copied ✓'}catch(x){$('#aiTxt').select();e.target.textContent='Select and copy above'}};
@@ -904,6 +907,26 @@ function editor(p,fmt0){
 /* ---------- Buffer publishing ---------- */
 // highlight covers download like a post's graphics: one file per cover, named after the highlight
 window.cbSaveWire&&cbSaveWire(id=>{if(String(id).startsWith('hlc:')){const k=id.slice(4),pr=r0(k)||{},hc=pr.hlc||{};return{id:id+'-'+(pr.hl||[]).join('|'),title:(S.client||'')+' highlight covers',media:(pr.hl||[]).filter(x=>hc[x]).map(x=>({url:hc[x],kind:'image',name:(S.client||'')+' '+x}))}}return allPosts.find(x=>x.id===id)||posts.find(x=>x.id===id)});
+// music for Reels: Instagram's Audio API, attached when the Reel is posted
+function musicBox(p){const vids=(p.media||[]).filter(m=>m.kind==='video');if(isStory(p)||!(p.platforms||[]).includes('instagram')||(p.media||[]).length!==1||!vids.length)return '';const a=p.audio;
+ return `<div class="box" id="mus"><h3>Music for the Reel</h3><p class="note">Picked from Instagram’s library and added when it posts to Instagram. You can’t hear it on the video here.</p>
+ ${a&&a.id?`<div class="mus-on">${a.cover?`<img src="${esc(a.cover)}" alt="">`:''}<span><b>${esc(a.title)}</b>${esc(a.artist||'')}</span><button type="button" data-musx>Remove</button></div>
+ <label>Music volume <input type="range" min="1" max="100" value="${a.audioVol||80}" data-musv="audioVol"></label><label>Video’s own sound <input type="range" min="1" max="100" value="${a.videoVol||40}" data-musv="videoVol"></label>`:''}
+ <div class="mus-s"><input type="search" id="musq" placeholder="Search songs or artists (empty = trending)"><select id="must" aria-label="Kind"><option value="music">Music</option><option value="original_sound">Sounds</option></select><button type="button" data-musgo>Search</button></div><div id="musr" class="mus-r"></div></div>`}
+async function musSearch(){const r=$('#musr');if(!r)return;r.innerHTML='<p class="note">Searching…</p>';try{const res=await fetch('api/igaudio/'+encodeURIComponent(cur)+'?type='+$('#must').value+'&q='+encodeURIComponent($('#musq').value.trim()),{credentials:'same-origin'});const j=await res.json();if(!res.ok)throw new Error(j.error||res.status);
+ r.innerHTML=(j.audio||[]).map(a=>`<div class="mus-i">${a.cover?`<img src="${esc(a.cover)}" alt="">`:'<i></i>'}<span><b>${esc(a.title)}</b>${esc(a.artist)}${a.ms?' · '+Math.round(a.ms/1000)+'s':''}</span>${a.preview?`<button type="button" data-musp="${esc(a.preview)}" aria-label="Play">▶</button>`:''}<button type="button" class="pri" data-mussel='${esc(JSON.stringify({id:a.id,title:a.title,artist:a.artist,cover:a.cover}))}'>Use</button></div>`).join('')||'<p class="note">Nothing found.</p>'}catch(x){r.innerHTML=`<p class="note">${esc(x.message)}</p>`}}
+let musAud=null;document.addEventListener('click',e=>{const t=e.target.closest('[data-musgo],[data-musp],[data-mussel],[data-musx]');if(!t||!t.closest('#mus'))return;e.preventDefault();const p=window._edP;
+ if(t.dataset.musgo!==undefined)return musSearch();
+ if(t.dataset.musp){if(musAud&&musAud.src===t.dataset.musp&&!musAud.paused){musAud.pause();t.textContent='▶';return}if(musAud)musAud.pause();musAud=new Audio(t.dataset.musp);musAud.play().catch(()=>{});document.querySelectorAll('[data-musp]').forEach(b=>b.textContent='▶');t.textContent='❚❚';return}
+ if(!p)return;if(t.dataset.mussel){p.audio={...JSON.parse(t.dataset.mussel),audioVol:80,videoVol:40}}else p.audio=null;if(musAud)musAud.pause();const b=$('#mus');if(b)b.outerHTML=musicBox(p)});
+document.addEventListener('input',e=>{const v=e.target.closest&&e.target.closest('[data-musv]');if(v&&window._edP&&window._edP.audio)window._edP.audio[v.dataset.musv]=+v.value});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='musq'){e.preventDefault();musSearch()}});
+function manualBox(p,inEd){const ks=(p.platforms||[]).filter(k=>PL[k]);if(!ks.length||!p.id||p.status==='Idea')return '';const pub=p.published||{};
+ const row=ks.map(k=>{const v=pub[k];return v?`<span class="mpd">${pb(k)}${esc(PL[k].n)} · ${v.mode==='manual'?'posted by hand':'posted'} ${v.at?esc(new Date(v.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})):''}${v.mode==='manual'?` <button type="button" data-unman="${k}" aria-label="Undo ${esc(PL[k].n)}">Undo</button>`:''}</span>`:`<button type="button" class="mpb" data-man="${k}">${pb(k)}Posted on ${esc(PL[k].n)}</button>`}).join('');
+ return `<div class="${inEd?'box':'mbox'}" data-manbox="${esc(p.id)}"><h3>Posted manually</h3><p class="note">For posts, Reels and Stories you shared yourself in the app (for example ones with stickers). Marks them as posted so they won’t be sent again.</p><div class="mrow">${row}</div></div>`}
+function markManual(id,k,undo){const p=posts.find(x=>x.id===id);if(!p)return;p.published={...(p.published||{})};if(undo){delete p.published[k];if(p.status==='Published')p.status='Approved'}else{p.published[k]={at:new Date().toISOString(),mode:'manual',by:me||''};if(p.autoErrors)delete p.autoErrors[k];const ks=(p.platforms||[]).filter(x=>PL[x]);if(ks.every(x=>p.published[x]))p.status='Published'}
+ savePost(p);const b=mod&&mod.querySelector(`[data-manbox="${CSS.escape(id)}"]`);if(b)b.outerHTML=manualBox(p,1)}
+document.addEventListener('click',e=>{const m=e.target.closest('[data-man],[data-unman]');if(!m)return;const bx=m.closest('[data-manbox]');if(!bx)return;e.preventDefault();markManual(bx.dataset.manbox,m.dataset.man||m.dataset.unman,!!m.dataset.unman)});
 function directBox(p){
  if(!window.CB_CLOUD||!(p.platforms||[]).some(k=>k==='instagram'||k==='facebook'))return '';
  const ks=p.platforms.filter(k=>k==='instagram'||k==='facebook'),pub=p.published||{};
