@@ -1,98 +1,152 @@
-/* Phone layout for the template editor, in the spirit of Adobe Express:
-   the canvas fills the screen, one tool bar along the bottom, a small quick-action row for the
-   selected layer, and every setting opens on its own as a sheet with sliders.
+/* Crescent Butterfly style: square buttons, 2px outlines and hard offset shadows, Space Mono labels.
+   Phone layout for the template editor, as simple as the iPhone Photos editor, on a dark background.
+   Top: Cancel / Save, then undo-redo · mode · preview and more. Bottom: three tabs, Add · Edit · Layers,
+   lifted clear of the home bar. Above them one wrapping row of round buttons (no sideways scrolling),
+   and under that only the one setting you picked, with a slider.
    Only on phones (max-width 600px); the iPad layout is untouched. */
 (() => {
   const H = document.documentElement, PH = matchMedia("(max-width:600px)"), $q = (s) => document.querySelector(s);
   const on = () => PH.matches && H.classList.contains("tws");
-  const I = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const I = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const IC = {
-    text: I('<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'), image: I('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/>'),
-    shapes: I('<rect x="3" y="13" width="8" height="8" rx="1"/><circle cx="17" cy="7" r="4"/><path d="M14 21l3-6 3 6z"/>'), brush: I('<path d="M18 3l3 3-9 9-3-3z"/><path d="M9 12c-3 0-5 2-5 5 0 1-1 2-2 2 3 2 9 1 9-4z"/>'),
-    lib: I('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7M14 17.5h7"/>'),
-    layers: I('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'), colors: I('<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/>'),
-    bg: I('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'), undo: I('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'), redo: I('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>'),
-    dup: I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'), up: I('<path d="M12 19V5M6 11l6-6 6 6"/>'), down: I('<path d="M12 5v14M6 13l6 6 6-6"/>'),
-    lock: I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'), del: I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), done: I('<path d="M5 12l5 5L20 7"/>'),
-    sticker: I('<rect x="3" y="7" width="18" height="10" rx="5"/><path d="M8 12h8"/>'),
-    opt: I('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'), eye: I('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')
+    text: I('<path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/>'),
+    image: I('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>'),
+    sticker: I('<path d="M15.5 3H8a5 5 0 0 0-5 5v8a5 5 0 0 0 5 5h5.5L21 13.5V8.5A5.5 5.5 0 0 0 15.5 3z"/><path d="M13.5 21v-3a4.5 4.5 0 0 1 4.5-4.5h3"/><path d="M8.5 13.5s1.2 1.5 3 1.5 3-1.5 3-1.5"/><path d="M9 9h.01M15 9h.01"/>'),
+    shapes: I('<path d="M8.3 10a.7.7 0 0 1-.6-1.1l3.7-6a.7.7 0 0 1 1.2 0l3.7 6a.7.7 0 0 1-.6 1.1z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/>'),
+    brush: I('<path d="M9.06 11.9l8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/>'),
+    lib: I('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>'),
+    colors: I('<path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-1.8a2 2 0 0 0-1.5 3.3c.4.5.3 2.7-2.7 2.7z"/><circle cx="13.5" cy="6.5" r="1" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1" fill="currentColor"/>'),
+    layers: I('<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>'),
+    add: I('<circle cx="12" cy="12" r="9.5"/><path d="M12 8v8M8 12h8"/>'),
+    edit: I('<path d="M12 20h9"/><path d="M16.38 3.62a1 1 0 0 1 3 3L7.37 18.64a2 2 0 0 1-.85.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.85z"/>'),
+    undo: I('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'), redo: I('<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
+    eye: I('<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>'),
+    more: I('<circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/><circle cx="5" cy="12" r="1" fill="currentColor"/>'),
+    dup: I('<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/><path d="M15 12v6M12 15h6"/>'),
+    up: I('<rect x="8" y="2" width="14" height="14" rx="2"/><path d="M4 8H3a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1"/><path d="M15 12V6M12 9l3-3 3 3"/>'),
+    down: I('<rect x="2" y="8" width="14" height="14" rx="2"/><path d="M20 16h1a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v1"/><path d="M9 12v6M6 15l3 3 3-3"/>'),
+    lock: I('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1" fill="currentColor"/>'),
+    del: I('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/>'),
+    opt: I('<path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>'),
+    font: I('<path d="M3 18l4.5-12h1L13 18"/><path d="M4.6 14h6.8"/><circle cx="18" cy="15.5" r="2.5"/><path d="M20.5 13v5"/>'),
+    size: I('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>'),
+    op: I('<circle cx="12" cy="12" r="9.5"/><path d="M12 2.5a9.5 9.5 0 0 1 0 19z" fill="currentColor" stroke="none"/>'),
+    round: I('<path d="M4 20v-7a9 9 0 0 1 9-9h7"/><path d="M4 20h.01M20 4h.01"/>'),
+    crop: I('<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>')
   };
-  let bar, quick, sheet, lastKey = "";
-  const curSel = () => (typeof sel !== "undefined" ? sel : null), curBox = () => (typeof T !== "undefined" && T && T.boxes ? T.boxes.find((b) => b.id === curSel()) : null);
-  const btn = (k, label, run, cls = "") => `<button type="button" class="mb ${cls}" data-mk="${k}" aria-label="${label}">${IC[k] || IC.opt}<span>${label}</span></button>`;
-  const ed = () => window.cbEd || {};
+  // a round-button icon that fits a setting's name
+  const iconFor = (n) => /font|typo|type/i.test(n) ? IC.font : /colou?r|fill|stroke/i.test(n) ? IC.colors : /opac|transp/i.test(n) ? IC.op : /size|scale|width|height/i.test(n) ? IC.size : /corner|round|radius/i.test(n) ? IC.round : /crop|fit/i.test(n) ? IC.crop : /lock|stay|fixed/i.test(n) ? IC.lock : /text|label|sample|word|placeholder|what/i.test(n) ? IC.text : /image|photo|picture/i.test(n) ? IC.image : IC.opt;
+  let dock, head, tab = "add", openK = "", lastKey = "", held = null, lastSel = null;
+  const ed = () => window.cbEd || {}, curSel = () => (typeof sel !== "undefined" ? sel : null), curBox = () => (typeof T !== "undefined" && T && T.boxes ? T.boxes.find((b) => b.id === curSel()) : null);
+  const circ = (k, label, icon, act) => `<button type="button" class="mc${act ? " on" : ""}" data-mk="${k}"><span class="mci">${icon || IC[k] || IC.opt}</span><span class="mcl">${label}</span></button>`;
 
-  /* ---------- sliders: every number field gets a slider beside it ---------- */
+  /* number fields become a ruler slider, with the number shown above it */
   function sliders(root) { if (!root) return;
     root.querySelectorAll('input[type=number]:not([data-sl])').forEach((n) => { n.dataset.sl = 1;
       const v = parseFloat(n.value) || 0, min = n.min !== "" ? +n.min : Math.min(0, v), max = n.max !== "" ? +n.max : Math.max(100, Math.ceil(v * 2 / 10) * 10 || 100), step = n.step && n.step !== "any" ? n.step : (max - min <= 2 ? .01 : 1);
-      const r = document.createElement("input"); r.type = "range"; r.className = "msl"; r.min = min; r.max = max; r.step = step; r.value = v; r.setAttribute("aria-label", n.getAttribute("aria-label") || (n.closest("label") || {}).textContent || "Value");
-      const wrap = document.createElement("span"); wrap.className = "mslw"; n.before(wrap); wrap.append(r, n);
+      const r = document.createElement("input"); r.type = "range"; r.className = "msl"; r.min = min; r.max = max; r.step = step; r.value = v; r.setAttribute("aria-label", (n.closest("label") || {}).textContent || "Value");
+      const wrap = document.createElement("span"); wrap.className = "mslw"; n.before(wrap); wrap.append(n, r);
       r.oninput = () => { n.value = r.value; n.dispatchEvent(new Event("input", { bubbles: true })); };
       r.onchange = () => n.dispatchEvent(new Event("change", { bubbles: true }));
       n.addEventListener("input", () => { if (+n.value > +r.max) r.max = n.value; r.value = n.value; }); });
   }
-
-  /* ---------- each setting on its own: chips made from the Properties panel ---------- */
+  /* each setting of the selected layer, made from the Properties panel */
   function sections() { const P = $q("#props"); if (!P) return [];
     return [...P.children].filter((el) => !/^(H2|H3|P|HR|SCRIPT)$/.test(el.tagName) && !el.classList.contains("note"))
       .map((el, i) => { let n = (el.querySelector("b,h3,legend,.st") || {}).textContent || "";
         if (!n) { const t = [...el.childNodes].find((c) => c.nodeType === 3 && c.textContent.trim()); n = t ? t.textContent : el.getAttribute("aria-label") || el.textContent; }
-        n = n.replace(/\s+/g, " ").trim().slice(0, 22) || "Option " + (i + 1); return { el, n }; }).filter((x) => x.el.querySelector("input,select,textarea,button"));
+        n = n.replace(/\s+/g, " ").trim().split(/[—(:]/)[0].trim().slice(0, 14) || "Option " + (i + 1); return { el, n }; }).filter((x) => x.el.querySelector("input,select,textarea,button"));
   }
-  function openSheet(title, el) { closeSheet(); sheet = document.createElement("div"); sheet.className = "msheet"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", title);
-    sheet.innerHTML = `<div class="msh"><b>${title}</b><button type="button" class="mx" aria-label="Done">${IC.done}</button></div><div class="msb"></div>`; document.body.append(sheet);
-    if (el) { const ph = document.createComment("m"); el.before(ph); sheet._back = () => { if (ph.isConnected) ph.replaceWith(el); else el.remove(); }; sheet.querySelector(".msb").append(el); sliders(el); }
-    sheet.querySelector(".mx").onclick = closeSheet; requestAnimationFrame(() => sheet && sheet.classList.add("in")); }
-  function closeSheet() { if (!sheet) return; sheet._back && sheet._back(); sheet.remove(); sheet = null; }
+  // the chosen setting is shown in the dock, borrowed from its panel and put back afterwards
+  function giveBack() { if (held) { held.ph.isConnected ? held.ph.replaceWith(held.el) : held.el.remove(); held = null; } }
+  function showIn(el) { giveBack(); const box = dock.querySelector(".mopt"); box.innerHTML = ""; if (!el) return;
+    const ph = document.createComment("m"); el.before(ph); held = { el, ph }; box.append(el); sliders(el); }
+  function showPanel(id) { giveBack(); const box = dock.querySelector(".mopt"); box.innerHTML = "";
+    const p = $q(`.cbp[data-pid="${id}"] .cbpb`); if (!p || !p.firstElementChild) return; showIn(p.firstElementChild); }
 
-  /* ---------- the bottom bar and quick row ---------- */
-  function build() { if (bar) return;
-    bar = document.createElement("nav"); bar.className = "mbar"; bar.setAttribute("aria-label", "Tools"); document.body.append(bar);
-    quick = document.createElement("div"); quick.className = "mquick"; quick.setAttribute("role", "toolbar"); quick.setAttribute("aria-label", "Selected layer");
-    quick.innerHTML = btn("dup", "Duplicate") + btn("up", "Forward") + btn("down", "Backward") + btn("lock", "Lock") + btn("del", "Delete", "", "dan");
-    document.body.append(quick);
-    const tp = document.createElement("div"); tp.className = "mtopx"; tp.innerHTML = `<button type="button" class="mt" data-mk="undo" aria-label="Undo">${IC.undo}</button><button type="button" class="mt" data-mk="redo" aria-label="Redo">${IC.redo}</button><button type="button" class="mt" data-mk="eye" aria-label="Preview">${IC.eye}</button>`;
-    const top = $q(".wstop"); if (top) { const sv = top.querySelector("#t-save"); sv ? sv.before(tp) : top.append(tp); }
-    document.addEventListener("click", (e) => { const b = e.target.closest("[data-mk]"); if (!b || !on()) return; const k = b.dataset.mk, T2 = window.cbTools || {};
+  function build() { if (dock) return;
+    head = document.createElement("div"); head.className = "mhead";
+    head.innerHTML = `<div class="mrow"><button type="button" class="mp" data-mk="cancel">Cancel</button><button type="button" class="mp sv" data-mk="save">Save</button></div>
+      <div class="mrow"><div class="mpg"><button type="button" class="mi" data-mk="undo" aria-label="Undo">${IC.undo}</button><button type="button" class="mi" data-mk="redo" aria-label="Redo">${IC.redo}</button></div><span class="mmode"></span>
+      <div class="mpg"><button type="button" class="mi" data-mk="eye" aria-label="Preview">${IC.eye}</button><button type="button" class="mi" data-mk="more" aria-label="More">${IC.more}</button></div></div>`;
+    document.body.append(head);
+    dock = document.createElement("div"); dock.className = "mdock";
+    dock.innerHTML = `<div class="mcs" role="toolbar"></div><div class="mopt cbp" data-mopt="1"></div><nav class="mtabs" aria-label="Mode">${[["add", "Add"], ["edit", "Edit"], ["layers", "Layers"]].map(([k, n]) => `<button type="button" data-tab="${k}">${IC[k]}<span>${n}</span></button>`).join("")}</nav>`;
+    document.body.append(dock);
+    document.addEventListener("click", (e) => { if (!on()) return; const tb = e.target.closest("[data-tab]"); if (tb && dock.contains(tb)) { tab = tb.dataset.tab; openK = ""; lastKey = ""; paint(); return; }
+      const b = e.target.closest("[data-mk]"); if (!b || !(dock.contains(b) || head.contains(b))) return; const k = b.dataset.mk, T2 = window.cbTools || {};
+      if (k === "cancel") { const a = $q(".wstop a[href]"); return a && a.click(); }
+      if (k === "save") { const s = $q("#t-save"); return s && s.click(); }
       if (k === "undo") return ed().undo && ed().undo(); if (k === "redo") return ed().redo && ed().redo();
-      if (k === "eye") { const pv = $q('[data-view="preview"]'), edv = $q('[data-view="edit"]'); const inPrev = pv && pv.getAttribute("aria-pressed") === "true"; (inPrev ? edv : pv) && (inPrev ? edv : pv).click(); return; }
-      if (k === "dup") return ed().dup && ed().dup(); if (k === "up") return ed().order && ed().order(1); if (k === "down") return ed().order && ed().order(-1);
-      if (k === "lock") return ed().lock && ed().lock(); if (k === "del") return ed().del && ed().del();
+      if (k === "eye") { const pv = $q('[data-view="preview"]'), ev = $q('[data-view="edit"]'), inPrev = pv && pv.getAttribute("aria-pressed") === "true"; const t = inPrev ? ev : pv; return t && t.click(); }
+      if (k === "more") { const a = $q('.wstop [aria-label="Actions"]'); return a && a.click(); }
       if (k === "text") { const a = (window.cbAddBtns || {}).text; return a && a.click(); }
       if (k === "image") return window.cbAddImage && cbAddImage();
-      if (k === "sticker") { closeSheet(); const box = document.createElement("div"); box.className = "mstk"; box.innerHTML = Object.entries(window.IGSTK || {}).map(([kk, [n, col]]) => `<button type="button" data-st="${kk}" style="color:${col}">${n}</button>`).join(""); box.onclick = (e) => { const x = e.target.closest("[data-st]"); if (x) { closeSheet(); window.cbAddSticker && cbAddSticker(x.dataset.st); } }; openSheet("Instagram stickers", null); sheet.querySelector(".msb").append(box); return; }
-      if (k === "shapes" || k === "add") return T2[k] && T2[k](b);
-      if (k === "brush") return T2.brush && T2.brush(b);
-      if (["lib", "layers", "colors"].includes(k)) { closeSheet(); return window.cbPanel && cbPanel(k); }
-      if (k === "bg") { closeSheet(); return window.cbPanel && cbPanel("settings"); }
-      if (k === "done") { if (typeof sel !== "undefined") { sel = null; typeof paintBoxes === "function" && paintBoxes(); typeof paintProps === "function" && paintProps(); typeof render === "function" && render(); } closeSheet(); return; }
-      if (k.startsWith("s:")) { const s = sections()[+k.slice(2)]; if (s) { ["lib", "layers", "colors", "props"].forEach((p) => window.cbPanel && cbPanel(p, false)); openSheet(s.n, s.el); } }
+      if (k === "shapes" || k === "brush") return T2[k] && T2[k](b);
+      if (k.startsWith("stk:")) { openK = ""; return window.cbAddSticker && cbAddSticker(k.slice(4)); }
+      if (["dup", "up", "down", "lock", "del"].includes(k)) return ({ dup: () => ed().dup(), up: () => ed().order(1), down: () => ed().order(-1), lock: () => ed().lock(), del: () => ed().del() })[k]();
+      openK = openK === k ? "" : k; lastKey = ""; paint();   // sticker, lib, colors, s:N toggle their option area
     });
   }
-  function paint() { if (!bar) return; const b = curBox(), key = b ? b.id + ":" + b.type + ":" + (($q("#props") || {}).innerHTML || "").length : "none";
-    quick.hidden = !b; if (key === lastKey) return; lastKey = key;
-    if (!b) { bar.innerHTML = btn("text", "Text") + btn("image", "Image") + btn("sticker", "Stickers") + btn("shapes", "Shapes") + btn("lib", "Library") + btn("brush", "Draw") + btn("colors", "Colours") + btn("bg", "Template") + btn("layers", "Layers"); return; }
-    bar.innerHTML = btn("done", "Done", "", "hot") + sections().map((s, i) => btn("s:" + i, s.n)).join("") + btn("colors", "Colours") + btn("layers", "Layers");
+  function paint() { if (!dock) return; const b = curBox();
+    if (b && lastSel !== b.id && tab === "add") { tab = "edit"; openK = ""; } if (!b && lastSel && tab === "edit") openK = ""; lastSel = b ? b.id : null;
+    const S = b ? sections() : [], key = [tab, openK, b ? b.id : "", b ? b.type : "", S.map((s) => s.n).join("|")].join("/");
+    head.querySelector(".mmode").textContent = tab === "add" ? "ADD" : tab === "layers" ? "LAYERS" : b ? "EDIT · " + String(b.label || b.type || "").toUpperCase().slice(0, 14) : "EDIT";
+    dock.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.tab === tab)));
+    if (key === lastKey) return; lastKey = key; const cs = dock.querySelector(".mcs"), box = dock.querySelector(".mopt");
+    if (tab === "add") { cs.innerHTML = circ("text", "Text") + circ("image", "Image") + circ("sticker", "Sticker", 0, openK === "sticker") + circ("shapes", "Shape") + circ("brush", "Draw") + circ("lib", "Library", 0, openK === "lib");
+      if (openK === "lib") showPanel("lib"); else { giveBack(); box.innerHTML = openK === "sticker" ? `<div class="msk">${Object.entries(window.IGSTK || {}).map(([k, [n, col]]) => `<button type="button" data-mk="stk:${k}" style="color:${col}">${n}</button>`).join("")}</div>` : '<p class="mhint">Tap something to add it, or tap the design to edit it</p>'; } }
+    else if (tab === "edit") { if (!b) { cs.innerHTML = ""; giveBack(); box.innerHTML = '<p class="mhint">Tap a layer on the design to edit it</p>'; return; }
+      cs.innerHTML = S.map((s, i) => circ("s:" + i, s.n, iconFor(s.n), openK === "s:" + i)).join("") + circ("colors", "Colour", IC.colors, openK === "colors");
+      if (openK.startsWith("s:")) { const s = S[+openK.slice(2)]; showIn(s && s.el); } else if (openK === "colors") showPanel("colors");
+      else { giveBack(); box.innerHTML = `<div class="mqk">${["dup", "up", "down", "lock", "del"].map((k) => `<button type="button" data-mk="${k}" aria-label="${{ dup: "Duplicate", up: "Forward", down: "Backward", lock: "Lock", del: "Delete" }[k]}"${k === "del" ? ' class="dan"' : ""}>${IC[k]}</button>`).join("")}</div>`; } }
+    else { cs.innerHTML = ""; showPanel("layers"); }
   }
-  function tick() { const o = on(); H.classList.toggle("mob", o); if (!o) { closeSheet(); if (bar) { bar.hidden = quick.hidden = true; } return; }
-    build(); bar.hidden = false; paint(); if (sheet) sliders(sheet); const P = $q("#props"); if (P) sliders(P); }
+  function tick() { const o = on(); if (H.classList.contains("mob") !== o) H.classList.toggle("mob", o);
+    if (!o) { giveBack(); if (dock) dock.hidden = head.hidden = true; return; }
+    build(); dock.hidden = head.hidden = false; paint(); if (held) sliders(held.el); }
   setInterval(tick, 300); PH.addEventListener("change", tick);
 
   const st = document.createElement("style"); st.textContent = `
-html.mob .pctools,html.mob .pcside,html.mob .cbsb,html.mob #slides .slx{display:none!important}
-html.mob .wstop{gap:2px;padding-inline:8px}html.mob .wstop .vbar,html.mob .wstop .nm{display:none!important}
-.mtopx{display:none}html.mob .mtopx{display:flex;gap:2px;margin-left:auto}html.mob .mtopx .mt{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;color:#f4ece2;border-radius:10px}.mtopx .mt svg{width:22px;height:22px}
-html.mob .stagewrap{padding:14px 10px 170px!important;place-items:center!important}
-.mbar{position:fixed;left:0;right:0;bottom:0;z-index:300;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#14100f;border-top:1px solid #ffffff14}.mbar::-webkit-scrollbar{display:none}
-.mb{all:unset;cursor:pointer;flex:none;min-width:64px;display:grid;justify-items:center;gap:4px;padding:6px 4px;border-radius:12px;color:#f4ece2;font:500 11px Inter,system-ui,sans-serif;text-align:center}.mb svg{width:24px;height:24px}.mb span{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mb:active{background:#ffffff14}.mb.hot{color:#ff8fa3}
-.mquick{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:300;display:flex;gap:4px;padding:5px;background:#2b2523f2;border-radius:999px;box-shadow:0 8px 24px #0007}.mquick[hidden]{display:none}
-.mquick .mb{min-width:0;width:44px;height:44px;padding:0;place-items:center;border-radius:50%;background:#3a322f}.mquick .mb span{display:none}.mquick .mb svg{width:20px;height:20px}.mquick .dan{color:#ff8a8a}
-.msheet{position:fixed;left:0;right:0;bottom:0;z-index:320;max-height:52vh;display:flex;flex-direction:column;background:#fbf8f5;color:#14100f;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px #0006;transform:translateY(100%);transition:transform .22s ease;padding-bottom:env(safe-area-inset-bottom)}.msheet.in{transform:none}
-.msh{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px;font:700 15px Inter,system-ui,sans-serif}.mx{all:unset;cursor:pointer;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#14100f;color:#fff}.mx svg{width:20px;height:20px}
-.msb{overflow:auto;padding:6px 16px 16px;font:14px Inter,system-ui,sans-serif}.msb label{display:grid;gap:8px}.msb input:not([type=range]):not([type=checkbox]):not([type=radio]),.msb select,.msb textarea{width:100%;box-sizing:border-box;font-size:16px}
-.mslw{display:flex;align-items:center;gap:10px;width:100%}.msl{flex:1;min-width:0;accent-color:#ba132f;height:28px}.mslw input[type=number]{width:64px!important;flex:none;font-size:15px}
-html.mob .cbdock#cbdR{bottom:calc(76px + env(safe-area-inset-bottom))!important}html.mob .cbp.fl{bottom:calc(76px + env(safe-area-inset-bottom))!important}
-html.mob .pcpop{max-width:calc(100vw - 16px)}.mstk{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:4px 0 10px}.mstk button{all:unset;cursor:pointer;background:#fff;border-radius:14px;padding:10px 16px;font:700 16px -apple-system,Inter,sans-serif;box-shadow:0 2px 8px #0002}`;
+html.mob .wstop,html.mob .pctools,html.mob .pcside,html.mob .cbsb,html.mob .cbdock,html.mob .cbp.fl{visibility:hidden!important;pointer-events:none!important}
+html.mob .wstop{height:0!important;min-height:0!important;overflow:hidden;border:0!important;padding:0!important}
+html.mob .ed{grid-template-rows:0 minmax(0,1fr)!important;background:#1c1816!important}
+html.mob .stagewrap{padding:calc(118px + env(safe-area-inset-top)) 14px calc(290px + env(safe-area-inset-bottom))!important;place-items:center!important;background:#1c1816!important}
+.mhead,.mdock{display:none}.mopt.cbp{all:unset;display:block;max-height:32vh;overflow:auto}
+html.mob .mhead{display:grid;gap:10px;position:fixed;left:0;right:0;top:0;z-index:330;padding:calc(10px + env(safe-area-inset-top)) 14px 8px;background:linear-gradient(#1c1816 70%,#1c181600)}
+.mrow{display:flex;align-items:center;justify-content:space-between}.mmode{color:#a39890;font:600 13px Inter,system-ui,sans-serif;letter-spacing:.06em;text-align:center;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 8px}
+.mp{all:unset;cursor:pointer;padding:9px 18px;border-radius:999px;background:#2e2826;color:#f4ece2;font:700 15px Inter,system-ui,sans-serif;box-shadow:inset 0 0 0 1px #ffffff14}.mp.sv{background:#ba132f;color:#fff}
+.mpg{display:flex;background:#2e2826;border-radius:999px;box-shadow:inset 0 0 0 1px #ffffff14}.mi{all:unset;cursor:pointer;width:46px;height:40px;display:grid;place-items:center;color:#f4ece2}.mi svg{width:21px;height:21px}
+html.mob .mdock{display:grid;gap:12px;position:fixed;left:0;right:0;bottom:0;z-index:330;padding:12px 14px calc(22px + env(safe-area-inset-bottom));background:linear-gradient(#1c181600,#1c1816 22%)}
+.mcs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px}.mcs:empty{display:none}
+.mc{all:unset;cursor:pointer;display:grid;justify-items:center;gap:5px;width:62px}.mci{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#2e2826;color:#f4ece2;box-shadow:inset 0 0 0 1.5px #ffffff22}.mci svg{width:22px;height:22px}
+.mcl{color:#a39890;font:600 11px Inter,system-ui,sans-serif;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mc.on .mci{background:#f4ece2;color:#14100f}.mc.on .mcl{color:#f4ece2}
+.mopt{max-height:32vh;overflow:auto;overscroll-behavior:contain;color:#f4ece2;font:14px Inter,system-ui,sans-serif}.mopt:empty{display:none}.mopt label{display:grid;gap:8px;color:#d8cec6}.mopt .note{color:#a39890}
+.mopt input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=number]),.mopt select,.mopt textarea{width:100%;box-sizing:border-box;font-size:16px;background:#2e2826;color:#f4ece2;border:1px solid #ffffff22;border-radius:10px;padding:9px 11px}
+.mopt .cbcol,.mopt .cblay{background:none!important;color:#f4ece2}.mopt .cbcol .lbl,.mopt .cbcol .note{color:#a39890}
+.mhint{margin:2px 0;text-align:center;color:#a39890;font-size:13px}
+.mslw{display:grid;gap:4px;justify-items:center;width:100%}.mslw input[type=number]{all:unset;width:80px;text-align:center;color:#f4ece2;font:700 15px Inter,system-ui,sans-serif}
+.msl{-webkit-appearance:none;appearance:none;width:100%;height:34px;margin:0;background:repeating-linear-gradient(90deg,#6d635d 0 1.5px,transparent 1.5px 9px) center/100% 16px no-repeat;outline:none;touch-action:pan-y}
+.msl::-webkit-slider-thumb{-webkit-appearance:none;width:5px;height:34px;border-radius:3px;background:#ff3b5c;box-shadow:0 0 0 3px #1c1816}.msl::-moz-range-thumb{width:5px;height:34px;border:0;border-radius:3px;background:#ff3b5c}
+.mqk{display:flex;justify-content:center;gap:10px}.mqk button{all:unset;cursor:pointer;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#2e2826;color:#f4ece2}.mqk svg{width:20px;height:20px}.mqk .dan{color:#ff8a8a}
+.msk{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.msk button{all:unset;cursor:pointer;background:#fff;border-radius:12px;padding:8px 13px;font:700 14px -apple-system,Inter,sans-serif}
+.mtabs{justify-self:center;display:flex;gap:4px;padding:6px 10px;background:#2e2826;border-radius:999px;box-shadow:inset 0 0 0 1px #ffffff14,0 8px 24px #0006}
+.mtabs button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;width:74px;padding:6px 0;color:#7d726b;font:600 12px Inter,system-ui,sans-serif}.mtabs svg{width:22px;height:22px}.mtabs [aria-pressed=true]{color:#f4ece2}
+html.mob .pcpop{max-width:calc(100vw - 16px);z-index:400}
+/* brand: squares with a hard shadow */
+html.mob .mp{border-radius:3px;border:2px solid #f4ece2;box-shadow:4px 4px 0 #f4ece2;font:700 13px "Space Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;padding:8px 14px}
+html.mob .mp.sv{background:#ba132f;border-color:#f4ece2;box-shadow:4px 4px 0 #f4ece2}html.mob .mc.on .mci{box-shadow:4px 4px 0 #ba132f!important}
+html.mob .mp:active,html.mob .mpg .mi:active,html.mob .mc:active .mci,html.mob .mqk button:active,html.mob .mtabs button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #f4ece2}
+html.mob .mpg{border-radius:3px;border:2px solid #f4ece2;box-shadow:4px 4px 0 #f4ece2;overflow:visible}html.mob .mpg .mi+.mi{border-left:2px solid #f4ece233}
+html.mob .mmode{font:700 12px "Space Mono",ui-monospace,monospace;letter-spacing:.1em}
+html.mob .mci{border-radius:4px;border:2px solid #f4ece2;box-shadow:4px 4px 0 #f4ece2;width:50px;height:50px}
+html.mob .mc.on .mci{background:#f4ece2;color:#14100f;box-shadow:4px 4px 0 #f4ece2;border-color:#f4ece2}
+html.mob .mcl{font:700 10px "Space Mono",ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;margin-top:3px}
+html.mob .mqk button{border-radius:4px;border:2px solid #f4ece2;box-shadow:3px 3px 0 #f4ece2}html.mob .mqk .dan{border-color:#ff8a8a}
+html.mob .mtabs{border-radius:4px;border:2px solid #f4ece2;box-shadow:5px 5px 0 #f4ece2;padding:4px 6px;gap:0}
+html.mob .mtabs button{font:700 11px "Space Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;border-radius:2px}html.mob .mtabs [aria-pressed=true]{background:#f4ece2;color:#14100f}
+html.mob .msk button{border-radius:3px;border:2px solid #14100f;box-shadow:3px 3px 0 #f4ece2}
+html.mob .mopt input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=number]),html.mob .mopt select,html.mob .mopt textarea{border-radius:3px;border:2px solid #f4ece255}
+html.mob .msl::-webkit-slider-thumb{border-radius:1px;background:#ba132f;box-shadow:2px 2px 0 #f4ece2}`;
   document.head.append(st);
 })();
