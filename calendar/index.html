@@ -861,6 +861,16 @@ function addClient(){
  const go=()=>{const n=$('#nc').value.trim();if(!n){$('#nc').focus();return}const id='c-'+uid();const c={...blankS(),client:n};clients.push({...c,id});write('clients/'+id,c);close();pick(id)};
  $('#ncs').onclick=go;$('#nc').onkeydown=e=>{if(e.key==='Enter')go()};
 }
+/* Insights re-draws when new numbers arrive; keep your place instead of jumping to the top,
+   and skip the redraw entirely when nothing on the page changed */
+{ const raw = renderInsights; let last = '';
+  renderInsights = function () { const el = $('#ins'); if (!el) return raw();
+    const y = scrollY, sc = document.scrollingElement, keep = el.style.minHeight; el.style.minHeight = el.offsetHeight + 'px';
+    const real = el.innerHTML;
+    raw(); const html = el.innerHTML;
+    if (html === last && html === real) { el.style.minHeight = keep; return; }
+    last = html; el.style.minHeight = keep; if (Math.abs(scrollY - y) > 2) scrollTo(0, y); requestAnimationFrame(() => { if (Math.abs(scrollY - y) > 2) scrollTo(0, y); }); };
+}
 function render(){
  document.body.classList.toggle('cl',!des());
  $('#asClient').hidden=!isDes;$('#asClient').setAttribute('aria-pressed',asClient);$('#asClient').textContent=innerWidth<900?(asClient?'Designer view':'Client view'):(asClient?'Back to designer view':'Preview as client');
