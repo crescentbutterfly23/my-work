@@ -104,7 +104,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
  #cb-side{display:none}html.cb-nav body{padding-left:0!important;padding-bottom:calc(68px + env(safe-area-inset-bottom))!important}
  html.cb-modal #cb-tabs{display:none!important}
  #cb-tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#14100f;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 0 #ba132f}
- html.cb-kb #cb-tabs{display:none!important}html.cb-nav{overscroll-behavior-y:none}
+ html.cb-kb #cb-tabs{display:none!important}html.cb-nav,html.cb-nav body{overscroll-behavior:none}
  #cb-tabs a,#cb-tabs button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:4px;padding:6px 2px;font:600 11.5px/1.1 Inter,system-ui,sans-serif;color:rgba(244,236,226,.66);text-align:center;border-radius:12px}
  #cb-tabs svg{width:24px;height:24px}#cb-tabs a{position:relative}#cb-tabs .cb-badge{top:0;left:calc(50% + 4px)}
  #cb-tabs [aria-current=page],#cb-tabs .on{color:#fff}#cb-tabs [aria-current=page] svg,#cb-tabs .on svg{stroke:#f9c4d6}
