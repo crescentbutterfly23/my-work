@@ -131,8 +131,8 @@ section.left{container:cal/inline-size}
 /* phone */
 .side{position:sticky;top:12px}
 /* the whole phone fits the screen (no page scroll to see it on iPad); the post scrolls inside it */
-@media(min-width:901px){.side{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}.side .phone{flex:1 1 auto;min-height:420px;height:auto;max-height:760px}}
-.plats{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:8px}
+@media(min-width:901px){.side{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}.side .phone{flex:none;height:auto;aspect-ratio:390/800;width:min(100%,calc((100dvh - 96px) * 390 / 800),400px);margin-inline:auto;max-height:none}}
+.plats{display:flex;flex-wrap:nowrap;gap:6px;padding-bottom:8px;overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}.plats>*{flex:none}
 .plats button{flex:none;border-radius:999px;padding:6px 12px;min-height:36px;font-size:13.5px;display:flex;gap:6px;align-items:center}
 .plats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .plats .pb{margin:0}
@@ -303,7 +303,7 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
  header{flex-wrap:nowrap;gap:10px;padding:10px 16px 8px}.brand{flex:1 1 auto;gap:10px}.brand .mk{width:34px}.brand .wm{display:none}
  h1{font-size:20px}.sub{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mode{display:none}
  #setBtn,#newBtn,#instBtn{display:none}.hbtn{flex:none}.hbtn button{min-height:34px;padding:5px 12px;font-size:13px;border-radius:999px}
- .plats{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding:0 0 8px}
+ .plats{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding:0 0 8px;-webkit-mask:none;mask:none;overflow:visible}
  .plats button{padding:0;min-height:44px;justify-content:center;border-radius:12px;font-size:0;gap:0}
  .plats button .pb{width:30px;height:30px;font-size:12px;border-radius:8px}
  .plats button[aria-pressed=true]{background:var(--rose2);border-color:var(--rose);color:var(--ink)}.side{margin-top:0}
