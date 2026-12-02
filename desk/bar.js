@@ -103,7 +103,8 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
 @media (max-width:899px){
  #cb-side{display:none}html.cb-nav body{padding-left:0!important;padding-bottom:calc(68px + env(safe-area-inset-bottom))!important}
  html.cb-modal #cb-tabs{display:none!important}
- #cb-tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#14100f;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 0 #ba132f;transform:translate3d(0,var(--cb-vvy,0px),0);will-change:transform}
+ #cb-tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#14100f;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 0 #ba132f}
+ html.cb-kb #cb-tabs{display:none!important}html.cb-nav{overscroll-behavior-y:none}
  #cb-tabs a,#cb-tabs button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:4px;padding:6px 2px;font:600 11.5px/1.1 Inter,system-ui,sans-serif;color:rgba(244,236,226,.66);text-align:center;border-radius:12px}
  #cb-tabs svg{width:24px;height:24px}#cb-tabs a{position:relative}#cb-tabs .cb-badge{top:0;left:calc(50% + 4px)}
  #cb-tabs [aria-current=page],#cb-tabs .on{color:#fff}#cb-tabs [aria-current=page] svg,#cb-tabs .on svg{stroke:#f9c4d6}
@@ -182,7 +183,9 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   document.body ? put() : addEventListener("DOMContentLoaded", put);
   // iPhone Safari: when the toolbar shrinks while scrolling, fixed bottom bars float up. Pin the tab bar to the visible screen bottom.
   const vv = window.visualViewport;
-  if (vv) { let f = 0; const pin = () => { f = 0; const y = Math.round(vv.height + vv.offsetTop - innerHeight); document.documentElement.style.setProperty("--cb-vvy", (Math.abs(y) < 2 ? 0 : y) + "px"); }; const q2 = () => { if (!f) f = requestAnimationFrame(pin); }; vv.addEventListener("resize", q2); vv.addEventListener("scroll", q2); addEventListener("scroll", q2, { passive: true }); pin(); }
+  // keep the tab bar plainly fixed (moving it with the visual viewport made it jump while scrolling on iPhone);
+  // just hide it while the keyboard is up
+  if (vv) { const kb = () => document.documentElement.classList.toggle("cb-kb", vv.height < innerHeight * 0.75 && !!(document.activeElement && document.activeElement.matches("input,textarea,select,[contenteditable]"))); vv.addEventListener("resize", kb); addEventListener("focusin", kb); addEventListener("focusout", () => setTimeout(kb, 50)); }
   // Some tools rebuild their whole page after loading; put the navigation back if it disappears.
   setInterval(() => { if (document.body && !document.getElementById("cb-side")) put(); }, 700);
 })();
