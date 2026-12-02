@@ -124,7 +124,16 @@ async function write(env, me, path, body, req) {
   if (!me.clientId) return err(403, 'Not linked to a client');
   if (col === 'posts') { // clients may only approve / request changes / comment — or make their own posts from templates
     const cur = await getDoc(env, path);
+    // "Posted manually": a client may mark (or unmark) a platform as posted by hand on an approved post, e.g. a Story with stickers
+    const manual = (d) => { if (!cur || !body || typeof body.published !== 'object' || !['Approved', 'Scheduled', 'Published'].includes(cur.data.status)) return null;
+      const was = cur.data.published || {}, pub = { ...was }; let changed = false;
+      for (const k of cur.data.platforms || []) { const n = body.published[k];
+        if (n && n.mode === 'manual' && !was[k]) { pub[k] = { at: new Date().toISOString(), mode: 'manual', by: me.email }; changed = true; }
+        else if (!n && was[k] && was[k].mode === 'manual') { delete pub[k]; changed = true; } }
+      if (!changed) return null; const all = (cur.data.platforms || []).length && (cur.data.platforms || []).every((k) => pub[k]);
+      return { ...d, published: pub, status: all ? 'Published' : d.status === 'Published' ? 'Approved' : d.status }; };
     const own = (!cur && body && body.by === 'client') || (cur && mine(me, cur.client_id) && cur.data.by === 'client' && !Object.keys(cur.data.published || {}).length);
+    if (own && cur && mine(me, cur.client_id)) { const m = manual(cur.data); if (m) return json({ updated: await putDoc(env, path, m) }); }
     if (own) {
       const pc = cur ? cur.client_id : mine(me, body.clientId) ? body.clientId : me.clientId; // which brand the post belongs to
       const c = await getDoc(env, 'clients/' + pc);
@@ -135,6 +144,7 @@ async function write(env, me, path, body, req) {
       return json({ updated: await putDoc(env, path, next) });
     }
     if (!cur || !mine(me, cur.client_id)) return err(403, 'Not your post');
+    { const m = manual(cur.data); if (m) return json({ updated: await putDoc(env, path, m) }); }
     const next = { ...cur.data };
     if (CLIENT_STATUS.includes(body.status)) next.status = body.status;
     if (Array.isArray(body.feedback)) next.feedback = body.feedback.slice(-200).map(f => ({ ...f, byId: f.byId || me.email }));
@@ -512,7 +522,7 @@ async function postInstagram(env, origin, t, p) {
   const item = (m, extra) => m.kind === 'video' ? { media_type: story ? 'STORIES' : one && !extra ? 'REELS' : 'VIDEO', video_url: m.url } : { image_url: m.url, ...(story ? { media_type: 'STORIES' } : {}) };
   let id;
   if (one || story) {
-    const c = await graph('/' + t.igId + '/media', { ...item(media[0]), ...(story ? {} : { caption: cap }), ...(media[0].kind === 'video' && !story ? { share_to_feed: true } : {}), access_token: tok }, 'POST', B);
+    const c = await graph('/' + t.igId + '/media', { ...item(media[0]), ...(story ? {} : { caption: cap }), ...(media[0].kind === 'video' && !story ? { share_to_feed: true } : {}), ...(media[0].kind === 'video' && !story && p.audio && p.audio.id && B === GRAPH ? { audio_configuration: { audio_id: String(p.audio.id), audio_volume: Math.min(100, Math.max(1, Math.round(p.audio.audioVol || 80))), video_volume: Math.min(100, Math.max(1, Math.round(p.audio.videoVol || 40))) } } : {}), access_token: tok }, 'POST', B);
     await igReady(c.id, tok, B); id = c.id;
   } else {
     const kids = [];
@@ -1273,6 +1283,13 @@ const APP = {
           c.info.pageId = pageId; await putConn(env, cid, 'meta', c.info, c.secret); return json({ meta: metaSummary(c.info) });
         }
       }
+      const sau = path.match(/^\/api\/igaudio\/([\w-]+)$/); // search Instagram's music and sounds for a Reel (Audio API, Facebook Login only)
+      if (sau) { if (!canUseClient(me, sau[1])) return err(403, 'Not your client'); const t = await metaTarget(env, sau[1]); if (!t || !t.igId) return err(404, 'Instagram isn’t connected for this client');
+        if ((t.base || GRAPH) !== GRAPH) return err(409, 'Music needs Instagram connected through Facebook. Reconnect it from Accounts with “Facebook” to pick music here.');
+        const type = url.searchParams.get('type') === 'original_sound' ? 'original_sound' : 'music', q = String(url.searchParams.get('q') || '').slice(0, 100);
+        try { const d = await graph('/ig_audio', { audio_type: type, user_id: t.igId, ...(q ? { search_query: q } : {}), access_token: t.token }, 'GET', GRAPH);
+          return json({ audio: (d.audio || d.data || []).slice(0, 30).map((a) => ({ id: String(a.audio_id || a.id || ''), title: a.title || '', artist: a.display_artist || a.ig_username || '', ms: a.duration_in_ms || 0, type: a.audio_type || type, cover: a.cover_artwork_thumbnail_uri || a.cover_artwork_thumbnail_url || a.profile_picture_url || '', preview: a.download_url || '', link: a.on_platform_audio_preview_link || '' })).filter((a) => a.id) }); }
+        catch (e) { return err(502, String(e.message || e)); } }
       const smd = path.match(/^\/api\/stats\/([\w-]+)\/media\/(\d+)(\/reply)?$/);
       if (smd) { if (!canUseClient(me, smd[1])) return err(403, 'Not your client'); const t = await metaTarget(env, smd[1]); if (!t || !t.igId) return err(404, 'Instagram isn’t connected for this client');
         const B = t.base || GRAPH, mid = smd[2];
