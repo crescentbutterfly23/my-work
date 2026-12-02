@@ -1,6 +1,6 @@
 // Run once in the Scripting app: saves your Studio Desk widget token.
 // Get the token from Studio → /desk/widgets.html.
-import { Dialog, Storage, Script } from "scripting"
+// Dialog, Storage and Script are globals in Scripting (no import needed)
 
 async function run() {
   const cur = Storage.get<string>("studioDeskToken")

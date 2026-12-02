@@ -1,7 +1,8 @@
 // Studio Desk widgets for the Scripting app.
 // Widget parameter: next | review | unread | today   (default: today)
 // Sizes: small, medium, large, and Lock Screen (circular, rectangular, inline).
-import { Widget, VStack, HStack, Text, Spacer, Storage } from "scripting"
+import { Widget, VStack, HStack, Text, Spacer } from "scripting"
+// Storage, fetch, Dialog and Script are globals in Scripting (not imports)
 
 const FEED = "https://my-work.crescentbutterfly23.workers.dev/w"
 // Paste your token between the quotes (from Studio → /desk/widgets.html). Used when the token box wasn't saved.
