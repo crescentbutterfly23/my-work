@@ -1,10 +1,15 @@
 // Studio Desk widgets for the Scripting app.
 // Widget parameter: next | review | unread | today   (default: today)
 // Sizes: small, medium, large, and Lock Screen (circular, rectangular, inline).
-import { Widget, VStack, HStack, Text, Spacer, Image, Storage, fetch } from "scripting"
+import { Widget, VStack, HStack, ZStack, Text, Spacer, Rectangle, Storage, fetch } from "scripting"
 
 const FEED = "https://my-work.crescentbutterfly23.workers.dev/w"
-const CRIMSON = "#BA132F", INK = "#14100F", PAPER = "#F4ECE2", MUTE = "#6B5F57"
+const CRIMSON = "#BA132F", INK = "#14100F", PAPER = "#F4ECE2", MUTE = "#6B5F57", BLUSH = "#F9C4D6", WHITE = "#FFFFFF"
+// Crescent Butterfly type on iPhone: a condensed black face for headings (stands in for Archivo Black),
+// Menlo Bold for the mono labels (stands in for Space Mono)
+const HEAD = (size: number) => ({ name: "HelveticaNeue-CondensedBlack", size })
+const MONO = (size: number) => ({ name: "Menlo-Bold", size })
+const BODY = (size: number, bold = false) => ({ name: bold ? "HelveticaNeue-Bold" : "HelveticaNeue", size })
 
 type Post = { title: string; client: string; at: string; status: string; platforms: string[] }
 type Feed = {
@@ -37,24 +42,39 @@ async function load(): Promise<Feed | string> {
   }
 }
 
+// HEADLINE in caps with a crimson count chip, like the studio's section headers
 function Title({ text, count }: { text: string; count?: number }) {
-  return <HStack>
-    <Text font={{ size: 13, name: "system-bold" }} foregroundStyle={CRIMSON}>{text}</Text>
+  return <HStack spacing={6}>
+    <Text font={HEAD(17)} foregroundStyle={INK} lineLimit={1}>{text.toUpperCase()}</Text>
     <Spacer />
-    {count != null ? <Text font={{ size: 13, name: "system-bold" }} foregroundStyle={INK}>{String(count)}</Text> : null}
+    {count != null ? <Text font={MONO(12)} foregroundStyle={WHITE} padding={{ horizontal: 6, vertical: 2 }} background={count ? CRIMSON : INK}>{String(count)}</Text> : null}
   </HStack>
 }
 
-function Row({ top, sub }: { top: string; sub: string }) {
-  return <VStack alignment="leading" spacing={1}>
-    <Text font={{ size: 13, name: "system-semibold" }} foregroundStyle={INK} lineLimit={1}>{top}</Text>
-    <Text font={{ size: 11 }} foregroundStyle={MUTE} lineLimit={1}>{sub}</Text>
-  </VStack>
+// a white card with a thick ink border and a hard offset shadow (the studio's .btn / card look)
+function Box({ children }: { children: any }) {
+  return <ZStack alignment="topLeading">
+    <Rectangle fill={INK} offset={{ x: 3, y: 3 }} />
+    <VStack alignment="leading" spacing={1} padding={{ horizontal: 7, vertical: 5 }} background={WHITE}
+      border={{ style: INK, width: 2 }} frame={{ maxWidth: "infinity", alignment: "leading" }}>{children}</VStack>
+  </ZStack>
 }
 
-function Card({ children }: { children: any }) {
-  return <VStack alignment="leading" spacing={6} padding={2} widgetBackground={PAPER}
-    frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" }}>{children}</VStack>
+function Row({ top, sub }: { top: string; sub: string }) {
+  return <Box>
+    <Text font={BODY(13, true)} foregroundStyle={INK} lineLimit={1}>{top}</Text>
+    <Text font={MONO(9)} foregroundStyle={MUTE} lineLimit={1}>{sub.toUpperCase()}</Text>
+  </Box>
+}
+
+// paper background, crimson rule under the title, small wordmark at the bottom
+function Card({ children, brand = true }: { children: any; brand?: boolean }) {
+  return <VStack alignment="leading" spacing={7} padding={2} widgetBackground={PAPER}
+    frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" }}>
+    {children}
+    <Spacer />
+    {brand ? <Text font={MONO(8)} foregroundStyle={CRIMSON}>CRESCENT BUTTERFLY</Text> : null}
+  </VStack>
 }
 
 function rows(kind: string, d: Feed) {
@@ -72,44 +92,48 @@ function View({ d, kind }: { d: Feed | string; kind: string }) {
   const fam = Widget.family
   if (typeof d === "string") {
     if (fam === "accessoryCircular") return <Text font={{ size: 20, name: "system-bold" }}>!</Text>
-    return <Card><Title text="Studio Desk" /><Text font={{ size: 12 }} foregroundStyle={MUTE}>{d}</Text></Card>
+    return <Card><Title text="Studio Desk" /><Rule /><Text font={BODY(12)} foregroundStyle={MUTE}>{d}</Text></Card>
   }
   const n = count(kind, d), list = rows(kind, d)
 
   // Lock Screen
   if (fam === "accessoryCircular") return <VStack spacing={0}>
-    <Text font={{ size: 22, name: "system-bold" }}>{String(n)}</Text>
-    <Text font={{ size: 9 }}>{kind === "next" ? "next" : kind === "review" ? "review" : kind === "unread" ? "unread" : "today"}</Text>
+    <Text font={HEAD(24)}>{String(n)}</Text>
+    <Text font={MONO(8)}>{kind === "next" ? "next" : kind === "review" ? "review" : kind === "unread" ? "unread" : "today"}</Text>
   </VStack>
   if (fam === "accessoryInline") return <Text>{`${TITLES[kind]}: ${list[0] ? list[0].top : EMPTY[kind]}`}</Text>
   if (fam === "accessoryRectangular") return <VStack alignment="leading" spacing={1}>
-    <Text font={{ size: 13, name: "system-bold" }}>{`${TITLES[kind]} · ${n}`}</Text>
-    {list[0] ? <Text font={{ size: 12 }} lineLimit={1}>{list[0].top}</Text> : <Text font={{ size: 12 }}>{EMPTY[kind]}</Text>}
-    {list[0] ? <Text font={{ size: 11 }} lineLimit={1}>{list[0].sub}</Text> : null}
+    <Text font={HEAD(15)}>{`${TITLES[kind].toUpperCase()} · ${n}`}</Text>
+    {list[0] ? <Text font={BODY(12, true)} lineLimit={1}>{list[0].top}</Text> : <Text font={BODY(12)}>{EMPTY[kind]}</Text>}
+    {list[0] ? <Text font={MONO(9)} lineLimit={1}>{list[0].sub.toUpperCase()}</Text> : null}
   </VStack>
 
   // Today, small: three numbers
   if (kind === "today" && fam === "systemSmall") return <Card>
     <Title text="Today" />
+    <Rule />
     <Stat label="going out" value={d.today.going} />
     <Stat label="to review" value={d.today.toReview + d.today.toFix} />
     <Stat label="unread" value={d.today.unread} />
   </Card>
 
-  const max = fam === "systemLarge" ? 6 : fam === "systemMedium" ? 2 : 1
-  return <Card>
+  const max = fam === "systemLarge" ? 5 : fam === "systemMedium" ? 2 : 1
+  return <Card brand={fam !== "systemSmall" || !list.length}>
     <Title text={TITLES[kind]} count={n} />
-    {list.length ? list.slice(0, max).map((r) => <Row top={r.top} sub={r.sub} />) : <Text font={{ size: 12 }} foregroundStyle={MUTE}>{EMPTY[kind]}</Text>}
-    <Spacer />
+    <Rule />
+    {list.length ? list.slice(0, max).map((r) => <Row top={r.top} sub={r.sub} />) : <Text font={BODY(13)} foregroundStyle={MUTE}>{EMPTY[kind]}</Text>}
   </Card>
 }
 
 function Stat({ label, value }: { label: string; value: number }) {
-  return <HStack spacing={6}>
-    <Text font={{ size: 22, name: "system-bold" }} foregroundStyle={value ? CRIMSON : INK}>{String(value)}</Text>
-    <Text font={{ size: 12 }} foregroundStyle={MUTE}>{label}</Text>
+  return <HStack spacing={7}>
+    <Text font={HEAD(24)} foregroundStyle={value ? CRIMSON : INK}>{String(value)}</Text>
+    <Text font={MONO(9)} foregroundStyle={MUTE}>{label.toUpperCase()}</Text>
   </HStack>
 }
+
+// the crimson line under every heading
+function Rule() { return <Rectangle fill={CRIMSON} frame={{ height: 2, maxWidth: "infinity" }} /> }
 
 async function run() {
   const kind = ["next", "review", "unread", "today"].includes(String(Widget.parameter || "").trim().toLowerCase())
