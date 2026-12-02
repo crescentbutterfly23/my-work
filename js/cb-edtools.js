@@ -260,6 +260,7 @@
     ["dp", "Duplicate (⌘D)", I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>'), () => act.dup(), 1],
     ["lk", "Lock / unlock", I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'), () => act.lock(), 1],
     ["dl", "Delete (⌫)", I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), () => act.del(), 1], ["|"],
+    ["bl", "Blend mode: multiply, screen, overlay…", I('<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'), () => window.cbBlend && cbBlend()],
     ["gp", "Group the selected layers (⌘G)", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M7 11v4h6M17 13V9h-6"/>'), () => act.group()],
     ["ug", "Ungroup (⇧⌘G)", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>'), () => act.ungroup()],
     ["gr", "Grid: off, columns, square", I('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'), () => { gridMode = gridMode === "off" ? "cols" : gridMode === "cols" ? "sq" : "off"; try { localStorage.setItem("cb-grid", gridMode); } catch (e) {} paintGrid(); const k = document.querySelector('.cbsb [data-k="gr"]'); if (k) k.setAttribute("aria-pressed", String(gridMode !== "off")); if (window.cbToast) cbToast(gridMode === "off" ? "Grid off" : gridMode === "cols" ? "Column grid" : "Square grid"); }],

@@ -21,6 +21,10 @@
     edit: I('<path d="M12 20h9"/><path d="M16.38 3.62a1 1 0 0 1 3 3L7.37 18.64a2 2 0 0 1-.85.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.85z"/>'),
     undo: I('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'), redo: I('<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
     done: I('<path d="M5 12l5 5L20 7"/>'),
+    blend: I('<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'),
+    group: I('<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/><path d="M7 11v4h6M17 13V9h-6"/>'),
+    ungroup: I('<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>'),
+    many: I('<rect x="3" y="4" width="6" height="6" rx="1"/><path d="M4.5 7l1 1 2-2"/><rect x="3" y="14" width="6" height="6" rx="1"/><path d="M4.5 17l1 1 2-2M13 7h8M13 17h8"/>'),
     eye: I('<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>'),
     more: I('<circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/><circle cx="5" cy="12" r="1" fill="currentColor"/>'),
     dup: I('<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/><path d="M15 12v6M12 15h6"/>'),
@@ -81,6 +85,15 @@
     if (held && held.pid === id && held.el.isConnected) { if (title) sheetFor(title); return; }
     const p = $q(`.cbp[data-pid="${id}"] .cbpb`); if (!p || !p.firstElementChild) { giveBack(); return; } showIn(p.firstElementChild, title); if (held) held.pid = id; }
 
+  const BLENDS = [["source-over", "Normal"], ["multiply", "Multiply"], ["screen", "Screen"], ["overlay", "Overlay"], ["darken", "Darken"], ["lighten", "Lighten"], ["color-burn", "Colour burn"], ["color-dodge", "Colour dodge"], ["soft-light", "Soft light"], ["hard-light", "Hard light"], ["difference", "Difference"], ["exclusion", "Exclusion"], ["hue", "Hue"], ["saturation", "Saturation"], ["color", "Colour"], ["luminosity", "Luminosity"]];
+  let many = false; // Layers: tap rows to pick several, then group them or blend them together
+  const picked = () => (window.cbMS && cbMS.size ? [...cbMS] : (curSel() ? [curSel()] : []));
+  const setBlend = (m) => { const I = picked(); T.boxes.forEach((b) => { if (I.includes(b.id)) { if (m === "source-over") delete b.blend; else b.blend = m; } }); dirty = true; const st = $q("#st"); if (st) st.textContent = "Unsaved changes"; render(); lastKey = ""; paint(); };
+  function blendSheet() { const box = sheetFor("Blend mode"), cur = (curBox() || {}).blend || "source-over"; giveBack();
+    box.innerHTML = `<div class="mbl">${BLENDS.map(([k, n]) => `<button type="button" data-bl="${k}" aria-pressed="${k === cur}">${n}</button>`).join("")}</div>`;
+    box.onclick = (e) => { const x = e.target.closest("[data-bl]"); if (x) setBlend(x.dataset.bl); }; }
+  // iPad / desktop: the arrange bar's Blend button opens the same list
+  window.cbBlend = () => { blendSheet(); sheet._free = !on(); sheet.querySelector(".mx").onclick = () => { sheet.hidden = true; sheet._free = false; if (on()) { openK = ""; lastKey = ""; paint(); } }; };
   function build() { if (dock) return;
     head = document.createElement("div"); head.className = "mhead";
     head.innerHTML = `<div class="mrow"><button type="button" class="mp" data-mk="cancel">Cancel</button><button type="button" class="mp sv" data-mk="save">Save</button></div>
@@ -105,27 +118,32 @@
       if (k === "image") return window.cbAddImage && cbAddImage();
       if (k === "shapes" || k === "brush") return T2[k] && T2[k](b);
       if (k.startsWith("stk:")) { openK = ""; return window.cbAddSticker && cbAddSticker(k.slice(4)); }
+      if (k === "blend") { openK = openK === "blend" ? "" : "blend"; lastKey = ""; return paint(); }
+      if (k === "group") { ed().group && ed().group(); many = false; lastKey = ""; return paint(); }
+      if (k === "ungroup") { ed().ungroup && ed().ungroup(); lastKey = ""; return paint(); }
+      if (k === "many") { many = !many; window.cbShift = many; if (!many && window.cbMS) cbMS.clear(); H.classList.toggle("mmany", many); lastKey = ""; return paint(); }
       if (["dup", "up", "down", "lock", "del"].includes(k)) return ({ dup: () => ed().dup(), up: () => ed().order(1), down: () => ed().order(-1), lock: () => ed().lock(), del: () => ed().del() })[k]();
       openK = openK === k ? "" : k; lastKey = ""; paint();   // sticker, lib, colors, s:N toggle their option area
     });
   }
   function paint() { if (!dock) return; const b = curBox();
     if (b && lastSel !== b.id && tab === "add") { tab = "edit"; openK = ""; } if (!b && lastSel && tab === "edit") openK = ""; lastSel = b ? b.id : null;
-    const S = b ? sections() : [], key = [tab, openK, b ? b.id : "", b ? b.type : "", S.map((s) => s.n).join("|")].join("/");
+    const S = b ? sections() : [], key = [tab, openK, many, picked().join(","), b ? b.type : "", b && b.group, S.map((s) => s.n).join("|")].join("/");
     head.querySelector(".mmode").textContent = tab === "add" ? "ADD" : tab === "layers" ? "LAYERS" : b ? "EDIT · " + String(b.label || b.type || "").toUpperCase().slice(0, 14) : "EDIT";
     dock.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.tab === tab && !H.classList.contains("mfocus"))));
     if (key === lastKey) return; lastKey = key; const cs = dock.querySelector(".mcs"), box = dock.querySelector(".mopt");
     if (tab === "add") { cs.innerHTML = circ("text", "Text") + circ("image", "Image") + circ("sticker", "Sticker", 0, openK === "sticker") + circ("shapes", "Shape") + circ("brush", "Draw") + circ("lib", "Library", 0, openK === "lib");
       if (openK === "lib") showPanel("lib", "Library"); else { giveBack(); box.innerHTML = openK === "sticker" ? `<div class="msk">${Object.entries(window.IGSTK || {}).map(([k, [n, col]]) => `<button type="button" data-mk="stk:${k}" style="color:${col}">${n}</button>`).join("")}</div>` : '<p class="mhint">Tap something to add it, or tap the design to edit it</p>'; } }
     else if (tab === "edit") { if (!b) { cs.innerHTML = ""; giveBack(); box.innerHTML = '<p class="mhint">Tap a layer on the design to edit it</p>'; return; }
-      cs.innerHTML = S.map((s, i) => circ("s:" + i, s.n, iconFor(s.n), openK === "s:" + i)).join("") + circ("colors", "Colour", IC.colors, openK === "colors");
-      if (openK.startsWith("s:")) { const s = S[+openK.slice(2)]; showIn(s && s.el, s ? s.n : ""); } else if (openK === "colors") showPanel("colors", "Colour");
+      cs.innerHTML = S.map((s, i) => circ("s:" + i, s.n, iconFor(s.n), openK === "s:" + i)).join("") + circ("colors", "Colour", IC.colors, openK === "colors") + circ("blend", "Blend", IC.blend, openK === "blend") + (b.group ? circ("ungroup", "Ungroup", IC.ungroup) : "");
+      if (openK.startsWith("s:")) { const s = S[+openK.slice(2)]; showIn(s && s.el, s ? s.n : ""); } else if (openK === "colors") showPanel("colors", "Colour"); else if (openK === "blend") blendSheet();
       else { giveBack(); box.innerHTML = `<div class="mqk">${["dup", "up", "down", "lock", "del"].map((k) => { const n = { dup: "Copy", up: "Forward", down: "Back", lock: "Lock", del: "Delete" }[k]; return `<span class="mqi"><button type="button" data-mk="${k}" aria-label="${n}"${k === "del" ? ' class="dan"' : ""}>${IC[k]}</button><small>${n}</small></span>`; }).join("")}</div>`; } }
-    else { cs.innerHTML = ""; showPanel("layers"); }
-    if (!(openK.startsWith("s:") || openK === "colors" || openK === "lib")) closeSheet();
+    else { const n = picked().length; cs.innerHTML = circ("many", many ? "Done" : "Select", IC.many, many) + (n > 1 ? circ("group", "Group " + n, IC.group) : "") + (b && b.group ? circ("ungroup", "Ungroup", IC.ungroup) : "") + (n ? circ("blend", "Blend", IC.blend, openK === "blend") : "") + (n ? circ("dup", "Copy", IC.dup) + circ("del", "Delete", IC.del) : "");
+      showPanel("layers"); if (openK === "blend") blendSheet(); }
+    if (!(openK.startsWith("s:") || openK === "colors" || openK === "lib" || openK === "blend")) closeSheet();
   }
   function tick() { const o = on(); if (H.classList.contains("mob") !== o) H.classList.toggle("mob", o);
-    if (!o) { giveBack(); closeSheet(); if (dock) dock.hidden = head.hidden = true; return; }
+    if (!o) { giveBack(); if (!(sheet && sheet._free)) closeSheet(); if (dock) dock.hidden = head.hidden = true; return; }
     build(); dock.hidden = head.hidden = false; paint(); if (held) sliders(held.el);
     const hgt = Math.round(dock.offsetHeight); if (hgt && hgt !== lastH) { lastH = hgt; H.style.setProperty("--mdock", hgt + "px"); typeof fitStage === "function" && requestAnimationFrame(() => fitStage()); } }
   let lastH = 0;
@@ -160,7 +178,7 @@ html.mob .mdock{display:grid;gap:12px;position:fixed;left:0;right:0;bottom:0;z-i
 .msk{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.msk button{all:unset;cursor:pointer;background:#fff;border-radius:12px;padding:8px 13px;font:700 14px -apple-system,Inter,sans-serif}
 .mtabs{justify-self:center;display:flex;gap:4px;padding:6px 10px;background:#2e2826;border-radius:999px;box-shadow:inset 0 0 0 1px #ffffff14,0 8px 24px #0006}
 .mtabs button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;width:74px;padding:6px 0;color:#7d726b;font:600 12px Inter,system-ui,sans-serif}.mtabs svg{width:22px;height:22px}.mtabs [aria-pressed=true]{color:#f4ece2}
-html.mob .pcpop{max-width:calc(100vw - 16px);z-index:400}
+html.mob .pcpop{max-width:calc(100vw - 16px);z-index:400}.mbl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.mbl button{all:unset;cursor:pointer;padding:11px 12px;border:2px solid #14100f;border-radius:3px;background:#fff;font:600 14px Inter,system-ui,sans-serif}.mbl [aria-pressed=true]{background:#14100f;color:#fff;box-shadow:3px 3px 0 #ba132f}
 html.mob.mfocus .mcs,html.mob.mfocus .mopt,html.mob.mfocus .msheet{display:none!important}.mqi{display:grid;justify-items:center;gap:6px}.mqi small{color:#a39890;font:700 10px "Space Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em}
 .msheet{all:unset;position:fixed;left:0;right:0;bottom:0;z-index:340;display:flex;flex-direction:column;max-height:58vh;background:#fbf8f5;color:#14100f;border-top:2px solid #14100f;box-shadow:0 -6px 0 #ba132f;padding-bottom:calc(14px + env(safe-area-inset-bottom));font:14px Inter,system-ui,sans-serif}.msheet[hidden]{display:none}
 .msh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}.msh b{font:700 13px "Space Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
