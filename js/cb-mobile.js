@@ -67,7 +67,9 @@
   const SHORT = [[/what the client/i, "Label"], [/placeholder/i, "Hint"], [/sample/i, "Sample"], [/accent/i, "Accent"], [/max/i, "Max"], [/stay in place|stay/i, "Lock"], [/line break/i, "Lines"], [/fixed/i, "Fixed"], [/typograph/i, "Type"], [/opacity/i, "Opacity"], [/corner|round/i, "Corners"], [/fill/i, "Fill"], [/stroke|outline|border/i, "Outline"], [/shadow/i, "Shadow"], [/size/i, "Size"], [/position/i, "Position"], [/rotat/i, "Rotate"], [/remove background/i, "Cut out"], [/crop/i, "Crop"], [/fit/i, "Fit"]];
   const short = (n) => { for (const [r, v] of SHORT) if (r.test(n)) return v; return n.split(" ").slice(0, 2).join(" ").slice(0, 10); };
   function sections() { const P = $q("#props"); if (!P) return [];
-    return [...P.children].filter((el) => !/^(H2|H3|P|HR|SCRIPT)$/.test(el.tagName) && !el.classList.contains("note"))
+    // a setting that is open in its panel still counts in its own place, so the buttons don't shift
+    const kids = [...P.childNodes].map((n) => (held && n === held.ph ? held.el : n)).filter((n) => n.nodeType === 1);
+    return kids.filter((el) => !/^(H2|H3|P|HR|SCRIPT)$/.test(el.tagName) && !el.classList.contains("note"))
       .map((el, i) => { let n = (el.querySelector("b,h3,legend,.st") || {}).textContent || "";
         if (!n) { const t = [...el.childNodes].find((c) => c.nodeType === 3 && c.textContent.trim()); n = t ? t.textContent : el.getAttribute("aria-label") || el.textContent; }
         n = n.replace(/\s+/g, " ").trim().split(/[—(:]/)[0].trim(); n = short(n) || "Option " + (i + 1); return { el, n }; }).filter((x) => x.el.querySelector("input,select,textarea,button"));
@@ -131,13 +133,16 @@
     const S = b ? sections() : [], key = [tab, openK, many, picked().join(","), b ? b.type : "", b && b.group, S.map((s) => s.n).join("|")].join("/");
     head.querySelector(".mmode").textContent = tab === "add" ? "ADD" : tab === "layers" ? "LAYERS" : b ? "EDIT · " + String(b.label || b.type || "").toUpperCase().slice(0, 14) : "EDIT";
     dock.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.tab === tab && !H.classList.contains("mfocus"))));
-    if (key === lastKey) return; lastKey = key; const cs = dock.querySelector(".mcs"), box = dock.querySelector(".mopt");
+    // the Properties panel redraws itself after some changes: if the open setting came from the old copy, show the new one
+    const stale = held && !held.ph.isConnected && openK.startsWith("s:");
+    if (key === lastKey && !stale) return; lastKey = key;
+    let refocus = null; if (stale) { const a = document.activeElement; if (a && held.el.contains(a)) refocus = [...held.el.querySelectorAll("input,select,textarea")].indexOf(a); held.el.remove(); held = null; } const cs = dock.querySelector(".mcs"), box = dock.querySelector(".mopt");
     if (tab === "add") { cs.innerHTML = circ("text", "Text") + circ("image", "Image") + circ("sticker", "Sticker", 0, openK === "sticker") + circ("shapes", "Shape") + circ("brush", "Draw") + circ("lib", "Library", 0, openK === "lib");
       if (openK === "lib") showPanel("lib", "Library"); else { giveBack(); box.innerHTML = openK === "sticker" ? `<div class="msk">${Object.entries(window.IGSTK || {}).map(([k, [n, col]]) => `<button type="button" data-mk="stk:${k}" style="color:${col}">${n}</button>`).join("")}</div>` : '<p class="mhint">Tap something to add it, or tap the design to edit it</p>'; } }
     else if (tab === "edit") { if (!b) { cs.innerHTML = ""; giveBack(); box.innerHTML = '<p class="mhint">Tap a layer on the design to edit it</p>'; return; }
-      cs.innerHTML = S.map((s, i) => circ("s:" + i, s.n, iconFor(s.n), openK === "s:" + i)).join("") + circ("colors", "Colour", IC.colors, openK === "colors") + circ("blend", "Blend", IC.blend, openK === "blend") + (b.group ? circ("ungroup", "Ungroup", IC.ungroup) : "");
-      if (openK.startsWith("s:")) { const s = S[+openK.slice(2)]; showIn(s && s.el, s ? s.n : ""); } else if (openK === "colors") showPanel("colors", "Colour"); else if (openK === "blend") blendSheet();
-      else { giveBack(); box.innerHTML = `<div class="mqk">${["dup", "up", "down", "lock", "del"].map((k) => { const n = { dup: "Copy", up: "Forward", down: "Back", lock: "Lock", del: "Delete" }[k]; return `<span class="mqi"><button type="button" data-mk="${k}" aria-label="${n}"${k === "del" ? ' class="dan"' : ""}>${IC[k]}</button><small>${n}</small></span>`; }).join("")}</div>`; } }
+      cs.innerHTML = S.map((s, i) => circ("s:" + i, s.n, iconFor(s.n), openK === "s:" + i)).join("") + circ("colors", "Colour", IC.colors, openK === "colors") + circ("blend", "Blend", IC.blend, openK === "blend") + (b.group ? circ("ungroup", "Ungroup", IC.ungroup) : "") + '<i class="msep" aria-hidden="true"></i>' + circ("dup", "Copy", IC.dup) + circ("up", "Forward", IC.up) + circ("down", "Back", IC.down) + circ("lock", "Lock", IC.lock) + circ("del", "Delete", IC.del).replace('class="mc', 'class="mc dz');
+      if (openK.startsWith("s:")) { const s = S[+openK.slice(2)]; showIn(s && s.el, s ? s.n : ""); if (refocus != null && refocus >= 0 && s) { const f = s.el.querySelectorAll("input,select,textarea")[refocus]; if (f) { f.focus(); try { const L = f.value.length; f.setSelectionRange(L, L); } catch (e) {} } } } else if (openK === "colors") showPanel("colors", "Colour"); else if (openK === "blend") blendSheet();
+      else { giveBack(); box.innerHTML = ""; } }
     else { const n = picked().length; cs.innerHTML = circ("many", many ? "Done" : "Select", IC.many, many) + (n > 1 ? circ("group", "Group " + n, IC.group) : "") + (b && b.group ? circ("ungroup", "Ungroup", IC.ungroup) : "") + (n ? circ("blend", "Blend", IC.blend, openK === "blend") : "") + (n ? circ("dup", "Copy", IC.dup) + circ("del", "Delete", IC.del) : "");
       showPanel("layers"); if (openK === "blend") blendSheet(); }
     if (!(openK.startsWith("s:") || openK === "colors" || openK === "lib" || openK === "blend")) closeSheet();
@@ -145,8 +150,9 @@
   function tick() { const o = on(); if (H.classList.contains("mob") !== o) H.classList.toggle("mob", o);
     if (!o) { giveBack(); if (!(sheet && sheet._free)) closeSheet(); if (dock) dock.hidden = head.hidden = true; return; }
     build(); dock.hidden = head.hidden = false; paint(); if (held) sliders(held.el);
-    const hgt = Math.round(dock.offsetHeight); if (hgt && hgt !== lastH) { lastH = hgt; H.style.setProperty("--mdock", hgt + "px"); typeof fitStage === "function" && requestAnimationFrame(() => fitStage()); } }
-  let lastH = 0;
+    const tbs = dock.querySelector(".mtabs"); if (tbs) { const th = Math.round(innerHeight - tbs.getBoundingClientRect().top + 10); if (th > 40 && th !== lastT) { lastT = th; H.style.setProperty("--mtabs", th + "px"); } }
+    const hgt = Math.round(dock.offsetHeight); if (hgt && Math.abs(hgt - lastH) > 6) { lastH = hgt; H.style.setProperty("--mdock", hgt + "px"); typeof fitStage === "function" && requestAnimationFrame(() => fitStage()); } }
+  let lastH = 0, lastT = 0;
   setInterval(tick, 300); PH.addEventListener("change", tick);
 
   const st = document.createElement("style"); st.textContent = `
@@ -178,9 +184,9 @@ html.mob .mdock{display:grid;gap:12px;position:fixed;left:0;right:0;bottom:0;z-i
 .msk{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.msk button{all:unset;cursor:pointer;background:#fff;border-radius:12px;padding:8px 13px;font:700 14px -apple-system,Inter,sans-serif}
 .mtabs{justify-self:center;display:flex;gap:4px;padding:6px 10px;background:#2e2826;border-radius:999px;box-shadow:inset 0 0 0 1px #ffffff14,0 8px 24px #0006}
 .mtabs button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;width:74px;padding:6px 0;color:#7d726b;font:600 12px Inter,system-ui,sans-serif}.mtabs svg{width:22px;height:22px}.mtabs [aria-pressed=true]{color:#f4ece2}
-html.mob .pcpop{max-width:calc(100vw - 16px);z-index:400}.mbl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.mbl button{all:unset;cursor:pointer;padding:11px 12px;border:2px solid #14100f;border-radius:3px;background:#fff;font:600 14px Inter,system-ui,sans-serif}.mbl [aria-pressed=true]{background:#14100f;color:#fff;box-shadow:3px 3px 0 #ba132f}
+html.mob .pcpop{max-width:calc(100vw - 16px);z-index:400}.msep{flex:none;width:2px;align-self:stretch;margin:6px 4px 22px;background:#f4ece233;border-radius:1px}html.mob .mc .mci{margin-right:4px}html.mob .mcs{padding-bottom:10px}html.mob .mc.dz .mci{border-color:#ff8a8a;color:#ff8a8a}.mbl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.mbl button{all:unset;cursor:pointer;padding:11px 12px;border:2px solid #14100f;border-radius:3px;background:#fff;font:600 14px Inter,system-ui,sans-serif}.mbl [aria-pressed=true]{background:#14100f;color:#fff;box-shadow:3px 3px 0 #ba132f}
 html.mob.mfocus .mcs,html.mob.mfocus .mopt,html.mob.mfocus .msheet{display:none!important}.mqi{display:grid;justify-items:center;gap:6px}.mqi small{color:#a39890;font:700 10px "Space Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em}
-.msheet{all:unset;position:fixed;left:0;right:0;bottom:0;z-index:340;display:flex;flex-direction:column;max-height:58vh;background:#fbf8f5;color:#14100f;border-top:2px solid #14100f;box-shadow:0 -6px 0 #ba132f;padding-bottom:calc(14px + env(safe-area-inset-bottom));font:14px Inter,system-ui,sans-serif}.msheet[hidden]{display:none}
+.msheet{all:unset;position:fixed;left:0;right:0;bottom:var(--mtabs,96px);z-index:340;display:flex;flex-direction:column;max-height:46vh;background:#fbf8f5;color:#14100f;border-top:2px solid #14100f;box-shadow:0 -6px 0 #ba132f;padding-bottom:14px;font:14px Inter,system-ui,sans-serif}.msheet[hidden]{display:none}
 .msh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}.msh b{font:700 13px "Space Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
 .mx{all:unset;cursor:pointer;width:42px;height:42px;display:grid;place-items:center;background:#14100f;color:#fff;border-radius:3px;box-shadow:3px 3px 0 #ba132f}.mx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
 .msb{overflow:auto;overscroll-behavior:contain;padding:4px 16px 8px;display:grid;gap:14px}.msb label{display:grid;gap:8px;font-weight:600;color:#3a322f}.msb .note{color:#7d726b;font-weight:400}
