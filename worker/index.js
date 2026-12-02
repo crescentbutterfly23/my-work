@@ -82,7 +82,9 @@ async function testAsSet(env, me, body) {
   const exp = Date.now() + 3600e3, v = `${cid}.${exp}.${await sign(env, 'testas:' + cid + ':' + exp)}`;
   return new Response(JSON.stringify({ ok: true, until: exp }), { headers: { 'content-type': 'application/json', 'set-cookie': `${TEST_COOKIE}=${v}; Path=/calendar; Max-Age=3600; HttpOnly; Secure; SameSite=Strict` } });
 }
+const WIDGET_AS = new WeakMap(); // internal requests made by the /w widget feed, signed in as the studio owner
 async function whoami(req, env) {
+  if (WIDGET_AS.has(req)) return WIDGET_AS.get(req);
   const email = await accessEmail(req, env); if (!email) return null;
   const dz = await designerOf(env, email);
   if (dz && dz.owner) { const t = await testAs(req, env); if (t) return { email, designer: false, testing: true, clientId: t, by: email }; }
@@ -934,7 +936,43 @@ async function betaApply(req, env) {
   return out({ ok: true });
 }
 
-export default {
+/* ---------- iPhone widgets: one small JSON feed, read with a private token ---------- */
+async function widgetToken(env, rotate) {
+  const cur = await getDoc(env, 'settings/widget');
+  if (cur && cur.data.token && !rotate) return cur.data.token;
+  const token = hex(crypto.getRandomValues(new Uint8Array(24)));
+  await putDoc(env, 'settings/widget', { token, at: new Date().toISOString() }); return token;
+}
+async function widgetFeed(req, env, url, worker) {
+  const hdr = { 'access-control-allow-origin': '*' };
+  const t = url.searchParams.get('t') || '', cur = await getDoc(env, 'settings/widget');
+  if (!t || !cur || !cur.data.token || t.length !== cur.data.token.length) return new Response(JSON.stringify({ error: 'Bad widget token' }), { status: 401, headers: { 'content-type': 'application/json', ...hdr } });
+  let diff = 0; for (let i = 0; i < t.length; i++) diff |= t.charCodeAt(i) ^ cur.data.token.charCodeAt(i);
+  if (diff) return new Response(JSON.stringify({ error: 'Bad widget token' }), { status: 401, headers: { 'content-type': 'application/json', ...hdr } });
+  const owner = owners(env)[0] || '';
+  const all = async (col) => (await env.DB.prepare('SELECT path, data FROM docs WHERE col=? AND deleted=0').bind(col).all()).results.map((r) => ({ id: r.path.split('/')[1], ...JSON.parse(r.data) }));
+  const [posts, clients] = await Promise.all([all('posts'), all('clients')]);
+  const nm = Object.fromEntries(clients.map((c) => [c.id, c.client || c.name || c.id]));
+  const tz = url.searchParams.get('tz') || 'America/New_York', day = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: tz }), today = day(Date.now()), now = Date.now();
+  const when = (p) => Date.parse(p.dueAt || p.date || '') || 0;
+  const row = (p) => ({ id: p.id, title: p.title || 'Untitled', client: nm[p.clientId] || '', at: p.dueAt || p.date || '', status: p.status || 'Idea', platforms: p.platforms || [], thumb: ((p.media || [])[0] || {}).url || '' });
+  const live = posts.filter((p) => ['Approved', 'Scheduled'].includes(p.status) && when(p) > now).sort((a, b) => when(a) - when(b));
+  const review = posts.filter((p) => p.status === 'For review').sort((a, b) => when(a) - when(b));
+  const changes = posts.filter((p) => p.status === 'Changes requested').sort((a, b) => when(a) - when(b));
+  const todays = posts.filter((p) => p.status !== 'Idea' && when(p) && day(when(p)) === today).sort((a, b) => when(a) - when(b));
+  // unread client messages: ask the studio's own /api/unread as the owner
+  let unread = { total: 0, items: [] };
+  try { const r = new Request(url.origin + '/calendar/api/unread', { headers: req.headers }); WIDGET_AS.set(r, { email: owner, designer: true, owner: true, clientId: null });
+    const res = await worker.fetch(r, env, env.__ctx); if (res.ok) { const u = await res.json(); unread = { total: u.total || 0, items: (u.items || []).slice(0, 4).map((x) => ({ client: x.client, topic: x.topic, text: x.text, at: x.at, kind: x.kind })) }; } } catch (e) {}
+  const body = { updated: new Date().toISOString(), studio: 'Crescent Butterfly', link: url.origin + '/desk/',
+    next: live.slice(0, 6).map(row),
+    review: { waiting: review.length, changes: changes.length, items: [...changes, ...review].slice(0, 6).map(row) },
+    unread,
+    today: { date: today, posts: todays.map(row), going: todays.filter((p) => ['Approved', 'Scheduled', 'Published'].includes(p.status)).length, toFix: changes.length, toReview: review.length, unread: unread.total } };
+  return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...hdr } });
+}
+
+const APP = {
   async fetch(req, env, ctx) {
     env.__ctx = ctx;
     const url = new URL(req.url);
@@ -942,6 +980,7 @@ export default {
     // Signed, unguessable image links Buffer fetches when posting. Outside /calendar
     // on purpose, so the one sign-in application on calendar/ never blocks them.
     if (url.pathname.startsWith('/p/')) return servePub(req, env, url.pathname.slice(3));
+    if (url.pathname === '/w') { await init(env); return widgetFeed(req, env, url, APP); } // Home/Lock Screen widgets (Scripting app), token in ?t=
     if (url.pathname === '/chat') return chat(req, env, url); // website support chat, no sign-in
     if (url.pathname === '/brief') return brief(req, env);
     if (url.pathname === '/beta') return betaApply(req, env);
@@ -1113,6 +1152,8 @@ export default {
         items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
         return json({ total: items.length, items: items.slice(0, 20) });
       }
+      if (path === '/api/widget/token') { const dz = await designerOf(env, me.email); if (!dz || !dz.owner) return err(403, 'Owner only');
+        const t = await widgetToken(env, req.method === 'POST'); return json({ token: t, url: url.origin + '/w?t=' + t }); }
       if (path === '/api/test-as' && req.method === 'GET') { // owner only: the clients to switch between while testing
         const dz = await designerOf(env, me.email); if (!dz || !dz.owner) return err(403, 'Owner only');
         const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all();
@@ -1252,3 +1293,4 @@ export default {
   },
   async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(stickerReminders(env).catch(e => console.log('sticker reminders failed', e.message))); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); ctx.waitUntil(igRefresh(env).catch(() => {})); ctx.waitUntil(igSnapshots(env).catch(() => {})); ctx.waitUntil(mediaCleanup(env).catch(e => console.log('cleanup failed', e.message))); }
 };
+export default APP;
