@@ -196,7 +196,7 @@ function paintAssets() { const el = $("#agrid"); if (!el) return;
 window.cbAddImage = () => { const f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.multiple = true; f.onchange = async () => { const fs = [...f.files]; if (!fs.length) return; const old = new Set(assetList().map((x) => x.url)); await uploadAssets(fs, null); for (const a of assetList().filter((x) => !old.has(x.url))) await window._cbPick(a); }; f.click(); };
 let WS = false; // the open template fills the screen
 function fitStage() { const sg = $("#stage"); if (!sg || !T) return;
-  if (WS) { const w = sg.parentElement.clientWidth - 40, h = sg.parentElement.clientHeight - 40, r = (T.w || 1080) / (T.h || 1350); sg.style.width = Math.max(120, Math.min(w, h * r) * (window.cbZoom || 1)) + "px"; return; }
+  if (WS) { const pe = sg.parentElement, cs = getComputedStyle(pe), w = pe.clientWidth - (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) || 40), h = pe.clientHeight - (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) || 40), r = (T.w || 1080) / (T.h || 1350); sg.style.width = Math.max(120, Math.min(w, h * r) * (window.cbZoom || 1)) + "px"; return; }
   const avail = Math.max(320, innerHeight - 64 - 120); sg.style.width = `min(100%, 560px, ${Math.round(avail * (T.w || 1080) / (T.h || 1350))}px)`; }
 addEventListener("resize", () => { fitStage(); });
 function render() { const cv = $("#cv"), sg = $("#stage"); fitStage(); if (cv) cbRenderCustom(cv, { ...T, preview: 1, emptyOptional: view === "empty" ? 1 : 0 }, brand(), {}, {}, logoImg);
