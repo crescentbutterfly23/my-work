@@ -1,7 +1,7 @@
 // Studio Desk widgets for the Scripting app.
 // Widget parameter: next | review | unread | today   (default: today)
 // Sizes: small, medium, large, and Lock Screen (circular, rectangular, inline).
-import { Widget, VStack, HStack, ZStack, Text, Spacer, Rectangle, Storage, fetch } from "scripting"
+import { Widget, VStack, HStack, Text, Spacer, Storage } from "scripting"
 
 const FEED = "https://my-work.crescentbutterfly23.workers.dev/w"
 // Paste your token between the quotes (from Studio → /desk/widgets.html). Used when the token box wasn't saved.
@@ -55,11 +55,8 @@ function Title({ text, count }: { text: string; count?: number }) {
 
 // a white card with a thick ink border and a hard offset shadow (the studio's .btn / card look)
 function Box({ children }: { children: any }) {
-  return <ZStack alignment="topLeading">
-    <Rectangle fill={INK} offset={{ x: 3, y: 3 }} />
-    <VStack alignment="leading" spacing={1} padding={{ horizontal: 7, vertical: 5 }} background={WHITE}
-      border={{ style: INK, width: 2 }} frame={{ maxWidth: "infinity", alignment: "leading" }}>{children}</VStack>
-  </ZStack>
+  return <VStack alignment="leading" spacing={1} padding={{ horizontal: 7, vertical: 5 }}
+    frame={{ maxWidth: "infinity", alignment: "leading" }} background={WHITE}>{children}</VStack>
 }
 
 function Row({ top, sub }: { top: string; sub: string }) {
@@ -71,7 +68,7 @@ function Row({ top, sub }: { top: string; sub: string }) {
 
 // paper background, crimson rule under the title, small wordmark at the bottom
 function Card({ children, brand = true }: { children: any; brand?: boolean }) {
-  return <VStack alignment="leading" spacing={7} padding={2} widgetBackground={PAPER}
+  return <VStack alignment="leading" spacing={7} padding={2} background={PAPER}
     frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" }}>
     {children}
     <Spacer />
@@ -135,12 +132,17 @@ function Stat({ label, value }: { label: string; value: number }) {
 }
 
 // the crimson line under every heading
-function Rule() { return <Rectangle fill={CRIMSON} frame={{ height: 2, maxWidth: "infinity" }} /> }
+function Rule() { return <HStack frame={{ height: 2, maxWidth: "infinity" }} background={CRIMSON}><Spacer /></HStack> }
 
 async function run() {
-  const kind = ["next", "review", "unread", "today"].includes(String(Widget.parameter || "").trim().toLowerCase())
-    ? String(Widget.parameter).trim().toLowerCase() : "today"
-  const d = await load()
-  Widget.present(<View d={d} kind={kind} />, { policy: "after", date: new Date(Date.now() + 15 * 60 * 1000) })
+  try {
+    const kind = ["next", "review", "unread", "today"].includes(String(Widget.parameter || "").trim().toLowerCase())
+      ? String(Widget.parameter).trim().toLowerCase() : "today"
+    const d = await load()
+    Widget.present(<View d={d} kind={kind} />)
+  } catch (e) {
+    // show what went wrong on the widget itself, instead of Scripting's "Set Up Widget" card
+    Widget.present(<VStack padding={8}><Text font={14}>Studio Desk error</Text><Text font={11}>{String(e)}</Text></VStack>)
+  }
 }
 run()
