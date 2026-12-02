@@ -11,7 +11,12 @@
   .bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .bar a,.bar button{font:600 14px Inter,system-ui,sans-serif;color:#fff;background:#2b2b2b;border:0;border-radius:999px;padding:8px 14px;text-decoration:none;cursor:pointer}
   .bar .tag{font-size:12px;padding:4px 10px;border-radius:999px;background:#5b4a00;color:#ffe9a8}
-  iframe{position:fixed;inset:52px 0 0 0;width:100%;height:calc(100% - 52px);border:0;background:#fff}
+  html,body{height:auto;min-height:100%}
+  .stage{padding-top:52px;overflow:hidden}
+  .stage iframe{display:block;border:0;background:#fff;transform-origin:0 0}
+  .zm{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:3;display:flex;gap:6px;background:#161616ee;padding:6px;border-radius:999px}
+  .zm button{all:unset;cursor:pointer;min-width:38px;height:38px;display:grid;place-items:center;border-radius:999px;background:#2b2b2b;color:#fff;font:700 16px Inter,system-ui,sans-serif;padding:0 6px}
+  .zm span{align-self:center;font:600 12px Inter,system-ui,sans-serif;color:#ccc;min-width:44px;text-align:center}
   .msg{padding:90px 24px;text-align:center;color:#ccc}
 </style>
 </head>
@@ -31,8 +36,20 @@
     document.title = document.getElementById("t").textContent = v.name || "Social media strategy";
     if (!v.shared) document.getElementById("tag").hidden = false; if (col === "cplan") document.getElementById("tag").textContent = "Content plan · only you can see it";
     // the deck runs in a sealed frame: it can't reach the studio or your sign-in
-    const f = document.createElement("iframe"); f.title = v.name || "Strategy"; f.setAttribute("sandbox", "allow-scripts allow-modals allow-popups");
-    f.srcdoc = v.html; m.remove(); document.body.append(f);
+    // it reports its natural size; we scale it to fit the screen, and you can zoom in (buttons or pinch)
+    const probe = '<script>(function(){var s=function(){var d=document.documentElement,b=document.body;parent.postMessage({cbSize:[Math.max(d.scrollWidth,b?b.scrollWidth:0),Math.max(d.scrollHeight,b?b.scrollHeight:0)]},"*")};addEventListener("load",function(){s();setTimeout(s,400);setTimeout(s,1500)});addEventListener("resize",s);})()<\/script>';
+    const html = /<\/body>/i.test(v.html) ? v.html.replace(/<\/body>/i, probe + "</body>") : v.html + probe;
+    const st = document.createElement("div"); st.className = "stage";
+    const f = document.createElement("iframe"); f.title = v.name || "Strategy"; f.setAttribute("sandbox", "allow-scripts allow-modals allow-popups"); f.setAttribute("scrolling", "no");
+    f.style.width = innerWidth + "px"; f.style.height = (innerHeight - 52) + "px";
+    f.srcdoc = html; m.remove(); st.append(f); document.body.append(st);
+    let W = 0, H = 0, z = 1, fit = 1;
+    const zm = document.createElement("div"); zm.className = "zm"; zm.innerHTML = '<button type="button" data-z="-" aria-label="Zoom out">−</button><span id="zp">100%</span><button type="button" data-z="+" aria-label="Zoom in">+</button><button type="button" data-z="fit">Fit</button>'; document.body.append(zm);
+    const lay = () => { if (!W) return; fit = Math.min(1, innerWidth / W); const k = fit * z; f.style.width = W + "px"; f.style.height = H + "px"; f.style.transform = "scale(" + k + ")"; st.style.width = Math.max(innerWidth, W * k) + "px"; st.style.height = (H * k + 52) + "px"; document.getElementById("zp").textContent = Math.round(k * 100) + "%"; };
+    addEventListener("message", (e) => { if (e.source !== f.contentWindow || !e.data || !e.data.cbSize) return; const [w, h] = e.data.cbSize; if (w > 0 && h > 0 && (Math.abs(w - W) > 2 || Math.abs(h - H) > 2)) { W = w; H = h; lay(); } });
+    zm.onclick = (e) => { const b = e.target.closest("[data-z]"); if (!b) return; const cx = (scrollX + innerWidth / 2) / (fit * z), cy = (scrollY + innerHeight / 2) / (fit * z);
+      z = b.dataset.z === "fit" ? 1 : Math.min(4, Math.max(1, z * (b.dataset.z === "+" ? 1.25 : 0.8))); lay(); scrollTo(cx * fit * z - innerWidth / 2, cy * fit * z - innerHeight / 2); };
+    addEventListener("resize", () => lay());
     const b = document.getElementById("pdf"); b.hidden = false; b.onclick = () => f.contentWindow.postMessage("cb-print", "*");
   } catch (e) { m.textContent = "Couldn’t load the strategy: " + e.message; }
 })();
