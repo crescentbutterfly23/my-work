@@ -41,7 +41,7 @@
     if (PHONE()) { p.classList.remove("fl"); R.append(p); } else if (P.dock === "left") L.append(p); else if (P.dock === "right") R.append(p);
     else { document.body.append(p); p.style.left = Math.max(4, Math.min(innerWidth - 330, P.x ?? 120)) + "px"; p.style.top = Math.max(60, Math.min(innerHeight - 120, P.y ?? 90)) + "px"; }
     sync(); }
-  const PHONE = () => matchMedia("(max-width:600px)").matches;
+  const PHONE = () => matchMedia("(max-width:600px), (max-height:500px) and (pointer:coarse)").matches;
   function toggle(id, on) { const P = pref(id); on = on ?? !P.open;
     if (on && PHONE()) for (const k of Object.keys(TITLE)) if (k !== id && pref(k).open) { keep(k, { open: false }); place(k); } // phone: one sheet at a time
     keep(id, { open: on }); place(id); }
@@ -176,6 +176,14 @@ html.pc .cbsb{bottom:16px;border-radius:16px;background:#1d1816f2}html.pc .cbsb 
 html.pc .penbar.br{top:auto;bottom:70px}
 @media(max-width:1000px){.cbdock{width:290px}html.pc.pc-l{--pcL:0px}html.pc.pc-r{--pcR:0px}html.pc.pc-l .pcside{left:10px}.pctools .pct{width:36px}}
 @media(max-width:760px){html.pc .wstop .vbar{display:none}}
+@media(max-height:500px) and (pointer:coarse) and (min-width:601px){
+ .cbdock#cbdL{display:none}.cbdock#cbdR{top:44px;width:min(300px,40vw);padding:6px}.cbdock#cbdR>.cbp{flex:1 1 auto;max-height:none}
+ .cbph [data-d]{display:none}.cbph .grip{display:none}.cbph{cursor:default}
+ html.pc{--pcL:0px!important}html.pc.pc-l .pcside{left:6px}
+ html.tws .wstop{min-height:44px}html.pc .wstop{overflow-x:auto;scrollbar-width:none;gap:4px;padding-inline:max(6px,env(safe-area-inset-left))}html.pc .wstop::-webkit-scrollbar{display:none}html.pc .wstop>*{flex:none}html.pc .wstop .nm{max-width:120px}html.pc .wstop .vbar{display:none}
+ .pcside{padding:6px 4px;gap:4px}.pcside .pcsl{height:90px}
+ .cbp.fl{left:auto!important;right:6px;top:50px!important;width:min(300px,40vw)}
+}
 @media(max-width:600px){
  .cbdock#cbdL{display:none}.cbdock#cbdR{top:auto;left:0;right:0;bottom:0;width:auto;max-height:46vh;padding:0;overflow:visible}
  .cbdock#cbdR>.cbp{max-height:46vh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -8px 30px rgba(0,0,0,.35)}
