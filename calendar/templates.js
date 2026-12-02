@@ -93,6 +93,7 @@
     for (const b of t.boxes || []) {
       const [x, y, w, h] = px(b);
       const tf = b.rot || b.flipX || b.flipY; if (tf) { c.save(); c.translate(x + w / 2, y + h / 2); if (b.rot) c.rotate(b.rot * Math.PI / 180); if (b.flipX || b.flipY) c.scale(b.flipX ? -1 : 1, b.flipY ? -1 : 1); c.translate(-(x + w / 2), -(y + h / 2)); }
+      c.globalCompositeOperation = b.blend || 'source-over'; // blend mode (multiply, screen, overlay…)
       try {
       if (b.type === 'shape') { if (!b._gone) cbDrawShape(c, b, x, y, w, h); continue; }
       if (b.type === 'igsticker') { if (t.preview) cbDrawSticker(c, b, x, y, w, h); continue; } // shown in previews only: the sticker is added inside Instagram
@@ -110,6 +111,7 @@
       const af = b.alt && b.alt.font; textBox(c, v, { ...b, weight: b.weight || (b.font === 'head' ? 700 : 400), _altFam: !af ? fam : af === 'head' ? head : af === 'body' ? body : af }, fam, x, y, w, h); c.globalAlpha = 1;
       } finally { if (tf) c.restore(); }
     }
+    c.globalCompositeOperation = 'source-over';
     return canvas;
   };
   window.cbFit = fit;
