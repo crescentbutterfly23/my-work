@@ -87,16 +87,21 @@ async function whoami(req, env) {
   if (WIDGET_AS.has(req)) return WIDGET_AS.get(req);
   const email = await accessEmail(req, env); if (!email) return null;
   const dz = await designerOf(env, email);
-  if (dz && dz.owner) { const t = await testAs(req, env); if (t) return { email, designer: false, testing: true, clientId: t, by: email }; }
+  // a company can own several brands: brand clients point at it with "parent"; the company login reaches all of them
+  const withBrands = async (m) => { const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all();
+    m.brands = results.filter((r) => { try { return JSON.parse(r.data).parent === m.clientId; } catch (e) { return false; } }).map((r) => r.path.split('/')[1]); m.ids = [m.clientId, ...m.brands]; return m; };
+  if (dz && dz.owner) { const t = await testAs(req, env); if (t) return withBrands({ email, designer: false, testing: true, clientId: t, by: email }); }
   if (dz) return { email, designer: true, owner: dz.owner, name: dz.name, clientId: null };
   const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all();
-  for (const r of results) { const d = JSON.parse(r.data); if ((d.logins || []).map(lc).includes(email)) return { email, designer: false, clientId: r.path.split('/')[1] }; }
+  for (const r of results) { const d = JSON.parse(r.data); if ((d.logins || []).map(lc).includes(email)) return withBrands({ email, designer: false, clientId: d.parent && results.some((x) => x.path === 'clients/' + d.parent) ? d.parent : r.path.split('/')[1] }); }
   return { email, designer: false, clientId: null };
 }
 
 /* ---------- permissions ---------- */
 const COLS = ['strategy', 'cplan', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver', 'sreview', 'pproj', 'dfiles']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
-const visible = (me, row) => me.designer || (me.clientId && row.client_id === me.clientId && row.col !== 'settings' && row.col !== 'dfiles'); // dfiles = the studio's private files kept in a client's folder
+const BRAND_COLS = new Set(['clients', 'brand', 'posts', 'pnotes', 'insights', 'tmpl', 'vproj', 'autos', 'sreview', 'products', 'events']); // what each brand keeps on its own; messages, invoices, documents stay with the company
+const mine = (me, cid) => !!cid && (cid === me.clientId || (me.brands || []).includes(cid));
+const visible = (me, row) => me.designer || (me.clientId && (row.client_id === me.clientId || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles'); // dfiles = the studio's private files kept in a client's folder
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 // Posts a client sees: from For review onward, plus posts they made themselves. Idea / Write / Design / Draft stay with the studio.
 const CLIENT_SEES = ['For review', 'Changes requested', 'Approved', 'Scheduled', 'Published'];
@@ -119,16 +124,17 @@ async function write(env, me, path, body, req) {
   if (!me.clientId) return err(403, 'Not linked to a client');
   if (col === 'posts') { // clients may only approve / request changes / comment — or make their own posts from templates
     const cur = await getDoc(env, path);
-    const own = (!cur && body && body.by === 'client') || (cur && cur.client_id === me.clientId && cur.data.by === 'client' && !Object.keys(cur.data.published || {}).length);
+    const own = (!cur && body && body.by === 'client') || (cur && mine(me, cur.client_id) && cur.data.by === 'client' && !Object.keys(cur.data.published || {}).length);
     if (own) {
-      const c = await getDoc(env, 'clients/' + me.clientId);
+      const pc = cur ? cur.client_id : mine(me, body.clientId) ? body.clientId : me.clientId; // which brand the post belongs to
+      const c = await getDoc(env, 'clients/' + pc);
       const self = !(c && c.data.selfPost === false); // the designer can switch this off per client
-      const next = { ...body, id, clientId: me.clientId, by: 'client', madeBy: me.email, published: cur ? cur.data.published || {} : {}, feedback: Array.isArray(body.feedback) ? body.feedback.slice(-200) : [] };
+      const next = { ...body, id, clientId: pc, by: 'client', madeBy: me.email, published: cur ? cur.data.published || {} : {}, feedback: Array.isArray(body.feedback) ? body.feedback.slice(-200) : [] };
       if (!['Draft', 'For review', 'Approved', 'Changes requested'].includes(next.status)) next.status = 'Draft';
       if (next.status === 'Approved' && !self) next.status = 'For review';
       return json({ updated: await putDoc(env, path, next) });
     }
-    if (!cur || cur.client_id !== me.clientId) return err(403, 'Not your post');
+    if (!cur || !mine(me, cur.client_id)) return err(403, 'Not your post');
     const next = { ...cur.data };
     if (CLIENT_STATUS.includes(body.status)) next.status = body.status;
     if (Array.isArray(body.feedback)) next.feedback = body.feedback.slice(-200).map(f => ({ ...f, byId: f.byId || me.email }));
@@ -136,7 +142,7 @@ async function write(env, me, path, body, req) {
   }
   if (col === 'sreview') { // website approval: the client comments, suggests text/photo/section changes, then requests changes or approves. Your page never changes from here.
     const cur = await getDoc(env, path);
-    if (!cur || cur.client_id !== me.clientId) return err(403, 'Not yours');
+    if (!cur || !mine(me, cur.client_id)) return err(403, 'Not yours');
     if (cur.data.status !== 'sent') return err(403, 'This review is closed. Ask your designer to send it again.');
     const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, n);
     const e = v => s(v, 60).replace(/[^\w:-]/g, '');
@@ -169,8 +175,8 @@ async function write(env, me, path, body, req) {
     return json({ updated: await putDoc(env, path, { ...cur.data, msgs: [...old, ...add], unread: false, closed: !!body.closed }) });
   }
   if (col === 'autos') { // the client switches their own automations on or off
-    if (id !== me.clientId) return err(403, 'Not yours');
-    return json({ updated: await putDoc(env, path, { clientId: me.clientId, eventPosts: body.eventPosts === true, reminders: body.reminders === true, monthly: body.monthly === true, updated: new Date().toISOString(), by: me.email }) });
+    if (!mine(me, id)) return err(403, 'Not yours');
+    return json({ updated: await putDoc(env, path, { clientId: id, eventPosts: body.eventPosts === true, reminders: body.reminders === true, monthly: body.monthly === true, updated: new Date().toISOString(), by: me.email }) });
   }
   if (col === 'mreact') { // a reaction on a message: one per person per message, in their own thread
     const [mid, who] = id.split('--'); if (who !== 'client' || !mid) return err(403, 'Not yours');
@@ -215,9 +221,10 @@ async function write(env, me, path, body, req) {
   }
   if (col === 'products') { // a client keeps their own products & services list; the designer's private notes stay untouched
     const cur = await getDoc(env, path);
-    if (cur && cur.client_id !== me.clientId) return err(403, 'Not your product');
+    if (cur && !mine(me, cur.client_id)) return err(403, 'Not your product');
+    const bc = cur ? cur.client_id : mine(me, body.clientId) ? body.clientId : me.clientId;
     const s = (v, n) => String(v == null ? '' : v).slice(0, n);
-    const next = { ...(cur ? cur.data : {}), clientEdit: { at: new Date().toISOString(), added: !cur }, clientId: me.clientId, kind: body.kind === 'service' ? 'service' : 'product', name: s(body.name, 140), category: s(body.category, 80), price: s(body.price, 60), ribbon: s(body.ribbon, 40),
+    const next = { ...(cur ? cur.data : {}), clientEdit: { at: new Date().toISOString(), added: !cur }, clientId: bc, kind: body.kind === 'service' ? 'service' : 'product', name: s(body.name, 140), category: s(body.category, 80), price: s(body.price, 60), ribbon: s(body.ribbon, 40),
       description: s(body.description, 3000), options: s(body.options, 2000), link: /^https:\/\//.test(body.link || '') ? s(body.link, 300) : '', sku: s(body.sku, 60),
       status: body.status === 'archived' ? 'archived' : 'active', photos: (Array.isArray(body.photos) ? body.photos : []).slice(0, 200).map(f => ({ url: s(f.url, 300), name: s(f.name, 200) })),
       updated: new Date().toISOString(), by: me.email };
@@ -226,9 +233,10 @@ async function write(env, me, path, body, req) {
   }
   if (col === 'events') { // a client keeps their own events list; the designer's private notes stay untouched
     const cur = await getDoc(env, path);
-    if (cur && cur.client_id !== me.clientId) return err(403, 'Not your event');
+    if (cur && !mine(me, cur.client_id)) return err(403, 'Not your event');
+    const bc = cur ? cur.client_id : mine(me, body.clientId) ? body.clientId : me.clientId;
     const s = (v, n) => String(v == null ? '' : v).slice(0, n), dt = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '', tm = (v) => /^\d{2}:\d{2}$/.test(v || '') ? v : '', url = (v) => /^https:\/\//.test(v || '') ? s(v, 300) : '';
-    const next = { ...(cur ? cur.data : {}), clientEdit: { at: new Date().toISOString(), added: !cur }, clientId: me.clientId, title: s(body.title, 140), type: s(body.type, 40), price: s(body.price, 60), date: dt(body.date), dateEnd: dt(body.dateEnd), start: tm(body.start), end: tm(body.end),
+    const next = { ...(cur ? cur.data : {}), clientEdit: { at: new Date().toISOString(), added: !cur }, clientId: bc, title: s(body.title, 140), type: s(body.type, 40), price: s(body.price, 60), date: dt(body.date), dateEnd: dt(body.dateEnd), start: tm(body.start), end: tm(body.end),
       place: s(body.place, 200), link: url(body.link), online: url(body.online), description: s(body.description, 3000), status: body.status === 'archived' ? 'archived' : 'active',
       photos: (Array.isArray(body.photos) ? body.photos : []).slice(0, 200).map(f => ({ url: s(f.url, 300), name: s(f.name, 200) })), updated: new Date().toISOString(), by: me.email };
     if (!next.title.trim()) return err(400, 'Name needed');
@@ -247,7 +255,7 @@ async function write(env, me, path, body, req) {
   }
   if (col === 'pnotes') {
     const cur = await getDoc(env, path);
-    if ((cur && cur.client_id !== me.clientId) || body.clientId !== me.clientId) return err(403, 'Not your client');
+    if ((cur && !mine(me, cur.client_id)) || !mine(me, body.clientId)) return err(403, 'Not your client');
     return json({ updated: await putDoc(env, path, body) });
   }
   return err(403, 'Clients can’t change this');
@@ -402,7 +410,7 @@ async function graph(path, params = {}, method = 'GET', base = GRAPH) {
   if (!r.ok || d.error) throw new Error((d.error && (d.error.error_user_msg || d.error.message)) || ('Meta returned ' + r.status));
   return d;
 }
-const canUseClient = (me, clientId) => me.designer || (me.clientId && me.clientId === clientId);
+const canUseClient = (me, clientId) => me.designer || (me.clientId && mine(me, clientId));
 async function signState(env, obj) { const s = b64e(JSON.stringify(obj)); return s + '.' + await sign(env, 'state:' + s); }
 async function readState(env, st) { const [s, sig] = String(st || '').split('.'); if (!s || sig !== await sign(env, 'state:' + s)) return null; const o = JSON.parse(new TextDecoder().decode(b64u(s))); return o.exp > now() ? o : null; }
 
@@ -1201,13 +1209,13 @@ const APP = {
       if (path === '/api/drive' && req.method === 'DELETE') { if (!me.designer) return err(403, 'Designer only'); await env.DB.prepare("DELETE FROM connections WHERE client_id='_studio' AND platform='gdrive'").run(); return json({ ok: true }); }
       if (path === '/api/drive/start') return driveStart(env, me);
       if (path === '/api/drive/session' && req.method === 'POST') { // big files (footage) go from the browser straight into the studio's Drive
-        const cid = me.designer ? url.searchParams.get('client') : me.clientId; if (!cid) return err(403, 'Not linked to a client');
+        const cid = me.designer ? url.searchParams.get('client') : (mine(me, url.searchParams.get('client')) ? url.searchParams.get('client') : me.clientId); if (!cid) return err(403, 'Not linked to a client');
         const b = await req.json(); try { return json(await driveSession(env, cid, 'Uploads', String(b.name || 'file'), String(b.type || 'application/octet-stream'), Number(b.size) || 0, req.headers.get('origin') || env.PUBLIC_ORIGIN)); } catch (e) { return err(503, String(e.message || e)); }
       }
       if (path === '/api/drive/callback') return driveCallback(env, me, url);
       if (path === '/api/drive/original' && req.method === 'POST') { // full-size original of a photo that was stored smaller: straight to Drive, not kept here
         if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
-        const forClient = me.designer ? url.searchParams.get('client') : me.clientId; if (!forClient) return json({ ok: false });
+        const forClient = me.designer ? url.searchParams.get('client') : (mine(me, url.searchParams.get('client')) ? url.searchParams.get('client') : me.clientId); if (!forClient) return json({ ok: false });
         const buf = await req.arrayBuffer(); if (buf.byteLength > MAX_UPLOAD) return err(413, 'Too big');
         const p = driveBackup(env, forClient, DRIVE_SUB(url.searchParams.get('kind')), decodeURIComponent(url.searchParams.get('name') || 'photo'), req.headers.get('content-type') || 'application/octet-stream', buf).catch(() => {});
         if (ctx) ctx.waitUntil(p); else await p;
@@ -1242,7 +1250,7 @@ const APP = {
         if (used + buf.byteLength * 1.05 > UPLOAD_STOP) return err(507, me.designer ? `Storage is nearly full (${Math.round(used / 1e6)} of ${DB_LIMIT / 1e6} MB). Uploads are paused at ${UPLOAD_STOP / 1e6} MB so posts and messages can still save. Free up space by deleting media from posts that are already published.` : 'Storage is full right now. Your designer has been told; please send the file in Messages later or share a link.');
         await putMedia(env, key, type, buf);
         // Client uploads and template-made graphics are also backed up to the studio's Google Drive.
-        const forClient = me.designer ? url.searchParams.get('client') : me.clientId;
+        const forClient = me.designer ? url.searchParams.get('client') : (mine(me, url.searchParams.get('client')) ? url.searchParams.get('client') : me.clientId);
         if (forClient && ctx && !url.searchParams.get('nodrive')) ctx.waitUntil(driveBackup(env, forClient, DRIVE_SUB(url.searchParams.get('kind')), decodeURIComponent(url.searchParams.get('name') || key), type, buf).catch(e => console.log('drive backup failed', e.message)));
         return json({ id: key, url: '/calendar/m/' + key, contentType: type });
       }

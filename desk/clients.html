@@ -62,6 +62,7 @@ textarea{min-height:96px;resize:vertical}
 .color .meta input{border:0;border-bottom:1px solid var(--line);padding:3px 0;background:transparent;width:100%}
 .color .meta .hex{font-family:"Space Mono",monospace;font-size:13px;text-transform:uppercase}
 .color .x{align-self:flex-end;margin:0 8px 8px;background:none;border:0;color:var(--crimson);font-weight:700;font-size:12px;cursor:pointer}
+.ci.brand{margin-left:22px;width:calc(100% - 22px)}.ci .bof{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--rose,#ba132f)}
 .add{border:3px dashed var(--ink);background:transparent;min-height:150px;display:grid;place-items:center;font-weight:700;cursor:pointer}
 .fonts{display:grid;gap:10px}
 .font{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center}
@@ -222,12 +223,13 @@ const logoOf = (id) => { const i = info[id] || {}; const l = (i.files || []).fin
 const blank = () => ({ contact: { name: "", email: "", phone: "" }, website: "", industry: "", since: "", notes: "", colors: [], fonts: [], files: [], links: [] });
 
 function renderList() {
-  const ids = Object.keys(clients).filter((id) => !q || (name(id) + " " + ((info[id] || {}).industry || "")).toLowerCase().includes(q)).sort((a, b) => name(a).localeCompare(name(b)));
+  const par = (id) => { const p = (clients[id] || {}).parent; return p && clients[p] ? p : ""; }, key = (id) => (par(id) ? name(par(id)) + "\u0001" + name(id) : name(id) + "\u0000");
+  const ids = Object.keys(clients).filter((id) => !q || (name(id) + " " + name(par(id) || id) + " " + ((info[id] || {}).industry || "")).toLowerCase().includes(q)).sort((a, b) => key(a).localeCompare(key(b)));
   $("#list").innerHTML = ids.length ? ids.map((id) => {
     const i = info[id] || {}, lg = logoOf(id);
-    return `<button class="ci" data-id="${esc(id)}" aria-current="${id === cur}">
+    return `<button class="ci${par(id) ? " brand" : ""}" data-id="${esc(id)}" aria-current="${id === cur}">
       <span class="lg" style="${tileOf(id)}">${esc(name(id)[0] || "?")}</span>
-      <span><b>${esc(name(id))}</b><span>${esc(i.industry || (i.contact && i.contact.name) || "No details yet")}</span>
+      <span><b>${esc(name(id))}</b>${par(id) ? `<span class="bof">Brand of ${esc(name(par(id)))}</span>` : Object.values(clients).some((x) => x.parent === id) ? `<span class="bof">Company · ${Object.values(clients).filter((x) => x.parent === id).length} brands</span>` : ""}<span>${esc(i.industry || (i.contact && i.contact.name) || "No details yet")}</span>
       ${(i.colors || []).length ? `<span class="sw">${i.colors.slice(0, 6).map((c) => `<i style="background:${esc(c.hex)}"></i>`).join("")}</span>` : ""}</span></button>`;
   }).join("") : `<div class="empty">${q ? "No clients match." : "No clients yet. Add your first one."}</div>`;
 }
@@ -245,6 +247,7 @@ function renderDetail() {
         <div class="links"><a class="btn sm" href="../calendar/#${encodeURIComponent(cur)}">Open in calendar</a><a class="btn sm" href="../calendar/home.html?client=${encodeURIComponent(cur)}" target="_blank" rel="noopener">Their dashboard</a>${i.website ? `<a class="btn sm" href="${esc(i.website)}" target="_blank" rel="noopener">Website ↗</a>` : ""}</div></div>
     </div>
     <div class="f">
+      <div><label for="f-par">Brand of a company</label><select id="f-par"><option value="">— Its own company —</option>${Object.keys(clients).filter((x) => x !== cur && !(clients[x] || {}).parent).sort((a, b) => name(a).localeCompare(name(b))).map((x) => `<option value="${esc(x)}"${c.parent === x ? " selected" : ""}>${esc(name(x))}</option>`).join("")}</select><p class="note" style="margin:4px 0 0">Pick the company that owns this brand. The company’s logins see every brand; messages, invoices and documents stay with the company.</p></div>
       <div><label for="f-ind">Industry</label><input id="f-ind" value="${esc(i.industry)}" placeholder="Perfume, retail, food…" /></div>
       <div><label for="f-since">Client since</label><input id="f-since" type="month" value="${esc(i.since)}" /></div>
       <div><label for="f-cn">Contact person</label><input id="f-cn" value="${esc(i.contact.name)}" /></div>
@@ -510,6 +513,7 @@ function grab() {
   if (!cur || !$("#f-name")) return;
   const D = info[cur];
   clients[cur] = { ...(clients[cur] || {}), client: $("#f-name").value.trim() };
+  { const pe = $("#f-par"); if (pe) { if (pe.value && !Object.values(clients).some((x) => x.parent === cur)) clients[cur].parent = pe.value; else if (!pe.value) delete clients[cur].parent; } }
   D.industry = $("#f-ind").value.trim(); D.since = $("#f-since").value; D.website = $("#f-web").value.trim(); D.notes = $("#f-notes").value;
   D.contact = { name: $("#f-cn").value.trim(), email: $("#f-ce").value.trim(), phone: $("#f-cp").value.trim() };
   D.templates = [...document.querySelectorAll("[data-tpl]:checked")].map((x) => x.dataset.tpl);
