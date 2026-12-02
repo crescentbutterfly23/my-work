@@ -134,18 +134,18 @@ html.mob .mdock{display:grid;gap:12px;position:fixed;left:0;right:0;bottom:0;z-i
 .mtabs button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;width:74px;padding:6px 0;color:#7d726b;font:600 12px Inter,system-ui,sans-serif}.mtabs svg{width:22px;height:22px}.mtabs [aria-pressed=true]{color:#f4ece2}
 html.mob .pcpop{max-width:calc(100vw - 16px);z-index:400}
 /* brand: squares with a hard shadow */
-html.mob .mp{border-radius:3px;border:2px solid #f4ece2;box-shadow:4px 4px 0 #ba132f;font:700 13px "Space Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;padding:8px 14px}
-html.mob .mp.sv{background:#ba132f;border-color:#f4ece2;box-shadow:4px 4px 0 #f4ece2}
-html.mob .mp:active,html.mob .mpg .mi:active,html.mob .mc:active .mci,html.mob .mqk button:active,html.mob .mtabs button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #ba132f}
-html.mob .mpg{border-radius:3px;border:2px solid #f4ece2;box-shadow:4px 4px 0 #ba132f;overflow:visible}html.mob .mpg .mi+.mi{border-left:2px solid #f4ece233}
+html.mob .mp{border-radius:3px;border:2px solid #f4ece2;box-shadow:4px 4px 0 #f4ece2;font:700 13px "Space Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;padding:8px 14px}
+html.mob .mp.sv{background:#ba132f;border-color:#f4ece2;box-shadow:4px 4px 0 #f4ece2}html.mob .mc.on .mci{box-shadow:4px 4px 0 #ba132f!important}
+html.mob .mp:active,html.mob .mpg .mi:active,html.mob .mc:active .mci,html.mob .mqk button:active,html.mob .mtabs button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #f4ece2}
+html.mob .mpg{border-radius:3px;border:2px solid #f4ece2;box-shadow:4px 4px 0 #f4ece2;overflow:visible}html.mob .mpg .mi+.mi{border-left:2px solid #f4ece233}
 html.mob .mmode{font:700 12px "Space Mono",ui-monospace,monospace;letter-spacing:.1em}
-html.mob .mci{border-radius:4px;border:2px solid #f4ece2;box-shadow:4px 4px 0 #ba132f;width:50px;height:50px}
-html.mob .mc.on .mci{background:#f4ece2;color:#14100f;box-shadow:4px 4px 0 #ba132f;border-color:#f4ece2}
+html.mob .mci{border-radius:4px;border:2px solid #f4ece2;box-shadow:4px 4px 0 #f4ece2;width:50px;height:50px}
+html.mob .mc.on .mci{background:#f4ece2;color:#14100f;box-shadow:4px 4px 0 #f4ece2;border-color:#f4ece2}
 html.mob .mcl{font:700 10px "Space Mono",ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;margin-top:3px}
-html.mob .mqk button{border-radius:4px;border:2px solid #f4ece2;box-shadow:3px 3px 0 #ba132f}html.mob .mqk .dan{border-color:#ff8a8a}
-html.mob .mtabs{border-radius:4px;border:2px solid #f4ece2;box-shadow:5px 5px 0 #ba132f;padding:4px 6px;gap:0}
+html.mob .mqk button{border-radius:4px;border:2px solid #f4ece2;box-shadow:3px 3px 0 #f4ece2}html.mob .mqk .dan{border-color:#ff8a8a}
+html.mob .mtabs{border-radius:4px;border:2px solid #f4ece2;box-shadow:5px 5px 0 #f4ece2;padding:4px 6px;gap:0}
 html.mob .mtabs button{font:700 11px "Space Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;border-radius:2px}html.mob .mtabs [aria-pressed=true]{background:#f4ece2;color:#14100f}
-html.mob .msk button{border-radius:3px;border:2px solid #14100f;box-shadow:3px 3px 0 #ba132f}
+html.mob .msk button{border-radius:3px;border:2px solid #14100f;box-shadow:3px 3px 0 #f4ece2}
 html.mob .mopt input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=number]),html.mob .mopt select,html.mob .mopt textarea{border-radius:3px;border:2px solid #f4ece255}
 html.mob .msl::-webkit-slider-thumb{border-radius:1px;background:#ba132f;box-shadow:2px 2px 0 #f4ece2}`;
   document.head.append(st);
