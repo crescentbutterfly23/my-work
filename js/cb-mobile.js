@@ -77,7 +77,9 @@
   function closeSheet() { if (sheet) sheet.hidden = true; }
   function showIn(el, title) { giveBack(); const box = title ? sheetFor(title) : dock.querySelector(".mopt"); box.innerHTML = ""; if (!title) closeSheet(); if (!el) return;
     const ph = document.createComment("m"); el.before(ph); held = { el, ph }; box.append(el); sliders(el); }
-  function showPanel(id, title) { const p = $q(`.cbp[data-pid="${id}"] .cbpb`); if (!p || !p.firstElementChild) { giveBack(); return; } showIn(p.firstElementChild, title); }
+  function showPanel(id, title) { // already showing this panel (e.g. a layer was just tapped): keep it open
+    if (held && held.pid === id && held.el.isConnected) { if (title) sheetFor(title); return; }
+    const p = $q(`.cbp[data-pid="${id}"] .cbpb`); if (!p || !p.firstElementChild) { giveBack(); return; } showIn(p.firstElementChild, title); if (held) held.pid = id; }
 
   function build() { if (dock) return;
     head = document.createElement("div"); head.className = "mhead";
