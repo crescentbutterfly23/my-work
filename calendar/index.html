@@ -374,7 +374,9 @@ let posts=[],S=blankS(),G={buffer:{orgId:'',orgName:'',channels:[]}},clients=[],
 const BF=()=>({...G.buffer,map:(S.buffer&&S.buffer.map)||{}});
 function scope(){posts=allPosts.filter(p=>p.clientId===cur);pnotes=allNotes.filter(n=>n.clientId===cur);const c=clients.find(c=>c.id===cur);S=c?{...blankS(),...JSON.parse(JSON.stringify(c)),buffer:{map:{},...(c.buffer||{})}}:blankS()}
 let locked='';
-function pick(id,user){if(!clients.some(c=>c.id===id)||(locked&&id!==locked))return;cur=id;detail=null;try{localStorage.setItem('cc.client',id)}catch(e){}if(des()&&location.hash!=='#'+id){try{history.replaceState(null,'','#'+id)}catch(e){location.hash=id}}scope();render()}
+// a company login can see several brands; it switches between them (the company itself shows only when it has no brands, or has posts of its own)
+function myBrands(){const kids=clients.filter(c=>c.parent&&clients.some(x=>x.id===c.parent));if(!kids.length)return clients;return clients.filter(c=>kids.includes(c)||allPosts.some(p=>p.clientId===c.id))}
+function pick(id,user){if(!clients.some(c=>c.id===id))return;cur=id;detail=null;try{localStorage.setItem('cc.client',id)}catch(e){}if(isDes&&location.hash!=='#'+id){try{history.replaceState(null,'','#'+id)}catch(e){location.hash=id}}scope();render()}
 let plat='instagram',detail=null,db=null,assets=null,mcp=null,me='',live=false,q='',fs='';
 let isDes=true,asClient=false,myId=null,user=null,desk=null,view=innerWidth<900?'feed':'table',names={};
 const des=()=>isDes&&!asClient;
@@ -752,7 +754,7 @@ function renderWho(){
  if(des()){const cnt=id=>allPosts.filter(p=>p.clientId===id&&p.status==='Changes requested').length+allNotes.filter(n=>n.clientId===id&&!n.done).length;
   w.innerHTML=`<select id="cliSel" aria-label="Client">${clients.map(c=>`<option value="${esc(c.id)}"${c.id===cur?' selected':''}>${esc(c.client||'Untitled client')}${cnt(c.id)?` · ${cnt(c.id)} to do`:''}</option>`).join('')}${clients.length?'':'<option value="">No clients yet</option>'}<option value="__add">+ Add client…</option></select>`;
   $('#cliSel').onchange=e=>{const v=e.target.value;if(v==='__add'){e.target.value=cur;addClient()}else pick(v)}}
- else w.innerHTML=(S.client?'Client: '+esc(S.client):'')+'<span class="mode">Client view</span>';
+ else{const bs=isDes?[]:myBrands();if(bs.length>1){w.innerHTML=`<select id="cliSel" aria-label="Brand">${bs.map(c=>`<option value="${esc(c.id)}"${c.id===cur?' selected':''}>${esc(c.client||'Brand')}</option>`).join('')}</select><span class="mode">Client view</span>`;$('#cliSel').onchange=e=>pick(e.target.value)}else w.innerHTML=(S.client?'Client: '+esc(S.client):'')+'<span class="mode">Client view</span>'}
 }
 function addClient(){
  open(`<h2>New client</h2><label for="nc">Client / brand name</label><input id="nc" placeholder="Brand name"><div class="foot"><button data-x>Cancel</button><button class="pri" id="ncs">Add client</button></div>`);
@@ -1046,9 +1048,8 @@ async function setupDesktop(k){
  db.collection('pnotes').onSnapshot(s=>{allNotes=s.docs.map(x=>({...x.data(),id:x.id}));scope();render()},()=>{});
  db.collection('clients').onSnapshot(s=>{clients=s.docs.map(x=>({...x.data(),id:x.id})).sort((a,b)=>(a.client||'').localeCompare(b.client||''));
   if(!clients.some(c=>c.id===cur)){const h=location.hash.slice(1);let ls='';try{ls=localStorage.getItem('cc.client')||''}catch(e){}
-   cur=clients.some(c=>c.id===h)?h:(!isDes&&clients.length>1)?'':clients.some(c=>c.id===ls)?ls:(clients[0]||{}).id||'';
-   if(!cur&&!isDes&&clients.length)flash('Open the link your designer sent you to see your calendar.')}
-  if(!isDes){if(!locked&&cur)locked=cur;if(locked)cur=locked}
+   const opts=isDes?clients:myBrands();cur=opts.some(c=>c.id===h)?h:opts.some(c=>c.id===ls)?ls:(opts[0]||{}).id||''}
+  if(!isDes&&cur&&!myBrands().some(c=>c.id===cur))cur=(myBrands()[0]||{}).id||cur;
   scope();render()},e=>flash('Couldn’t load clients: '+(e&&e.message||e.code)));
  addEventListener('hashchange',()=>{if(!isDes)return;const h=location.hash.slice(1);if(h!==cur&&clients.some(c=>c.id===h))pick(h)});
  db.doc('settings/main').onSnapshot(s=>{if(s.exists){const v=s.data();G={buffer:{orgId:'',orgName:'',channels:[],...((v&&v.buffer)||{})}};delete G.buffer.map}render()},()=>{});
