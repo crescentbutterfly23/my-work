@@ -61,6 +61,7 @@ h1{font:400 clamp(24px,2.8vw,32px)/1.05 "Young Serif",Georgia,serif;margin:0}
 .banner{margin:0 max(4vw,16px) 10px;padding:10px 14px;border-radius:10px;background:var(--rose2);font-size:14px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;padding:0 max(4vw,16px) 40px;align-items:start}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.tools input{flex:1 1 200px;width:auto}.tools select{width:auto}
+.pbrief{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13.5px;background:var(--panel)}.pbrief p{margin:6px 0 0}
 .tbl{border:1px solid var(--line);border-radius:14px;overflow:auto;background:var(--bg)}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th{text-align:left;font-weight:600;color:var(--mute);font-size:12.5px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel);white-space:nowrap}
@@ -822,6 +823,7 @@ function editor(p,fmt0){
    <label for="k-h">Save to highlight</label><select id="k-h"><option value="">—</option>${hls.map(x=>`<option${x===p.hl?' selected':''}>${esc(x)}</option>`).join('')}</select>
    <p class="note">Upload a 9:16 image or video (1080×1920). Stickers show here for approval; ${K.type!=='none'?'add the sticker in the app when it goes live, since the scheduling service sends the media only.':'they are added in the app when the story goes live.'}</p>
   </div></div>`:''}
+  ${p&&p.plan&&p.plan.brief?`<div class="pbrief"><b>Plan brief</b>${p.plan.why?`<p><i>Why:</i> ${esc(p.plan.why)}</p>`:''}<p style="white-space:pre-wrap">${esc(p.plan.brief)}</p>${p.plan.community?`<p><i>Community:</i> ${esc(p.plan.community)}</p>`:''}</div>`:''}
   <label for="e-c">${story?'Notes for this story (not published)':'Caption'} <span class="cnt${len>lim?' over':''}" id="cnt">${len} / ${lim}</span></label><textarea id="e-c">${esc(p.caption)}</textarea>
   <label>Media</label>${assets?`<input type="file" id="e-f" accept="image/*,video/*" multiple aria-label="Upload photos or videos">`:`<p class="note">Uploading needs edit access to this page.</p>`}
   <div class="thumbs">${(p.media||[]).map((m,i)=>`<figure><div class="im">${mediaHtml(m)}<button data-rm="${i}">Remove</button></div><input data-pub="${i}" value="${esc(m.pub||'')}" placeholder="Public link (optional)" aria-label="Public link for publishing"></figure>`).join('')}</div>
