@@ -31,7 +31,7 @@
     "ACCESS_TEAM": "crescent-butterfly",
     "ACCESS_AUD": "", // optional
     "PUBLIC_ORIGIN": "https://my-work.crescentbutterfly23.workers.dev",
-    "AUTO_POST": "off",
+    "AUTO_POST": "on",
     // Instagram & Facebook direct posting — your Meta app (not secret). Secret: META_APP_SECRET
     "META_APP_ID": "1441337141403103",
     // Unified Login configuration (Instagram or Facebook sign-in, no Page needed)
