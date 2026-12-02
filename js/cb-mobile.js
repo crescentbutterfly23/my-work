@@ -99,7 +99,7 @@
   window.cbBlend = () => { blendSheet(); sheet._free = !on(); sheet.querySelector(".mx").onclick = () => { sheet.hidden = true; sheet._free = false; if (on()) { openK = ""; lastKey = ""; paint(); } }; };
   function build() { if (dock) return;
     head = document.createElement("div"); head.className = "mhead";
-    head.innerHTML = `<div class="mrow"><button type="button" class="mp" data-mk="cancel">Cancel</button><button type="button" class="mp sv" data-mk="save">Save</button></div>
+    head.innerHTML = `<div class="mrow"><button type="button" class="mp mx" data-mk="exit" aria-label="Exit to templates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Exit</button><button type="button" class="mp sv" data-mk="save">Save</button></div>
       <div class="mrow"><div class="mpg"><button type="button" class="mi" data-mk="undo" aria-label="Undo">${IC.undo}</button><button type="button" class="mi" data-mk="redo" aria-label="Redo">${IC.redo}</button></div><span class="mmode"></span>
       <div class="mpg"><button type="button" class="mi" data-mk="eye" aria-label="Preview">${IC.eye}</button><button type="button" class="mi" data-mk="more" aria-label="More">${IC.more}</button></div></div>`;
     document.body.append(head);
@@ -110,7 +110,17 @@
     const focus = (on) => { H.classList.toggle("mfocus", on); lastH = -1; };
     document.addEventListener("click", (e) => { if (!on()) return; const tb = e.target.closest("[data-tab]"); if (tb && dock.contains(tb)) { if (tb.dataset.tab === tab && !H.classList.contains("mfocus")) { focus(true); openK = ""; lastKey = ""; paint(); return; } focus(false); tab = tb.dataset.tab; openK = ""; lastKey = ""; paint(); return; }
       const b = e.target.closest("[data-mk]"); if (!b || !(dock.contains(b) || head.contains(b))) return; const k = b.dataset.mk, T2 = window.cbTools || {};
-      if (k === "cancel") { const a = $q(".wstop a[href]"); return a && a.click(); }
+      if (k === "exit") { // leave the editor; with unsaved changes, offer to save first
+        const back = () => { const a = $q('.wstop [data-ws="back"]'); if (a) a.click(); };
+        let unsaved = false; try { unsaved = !!dirty; } catch (x) {}
+        if (!unsaved) return back();
+        let dg = document.getElementById("mexit"); if (dg) dg.remove(); dg = document.createElement("dialog"); dg.id = "mexit"; dg.className = "mexit";
+        dg.innerHTML = '<b>Save before leaving?</b><p>You have changes that aren’t saved.</p><button type="button" class="mp sv" data-x="save">Save &amp; exit</button><button type="button" class="mp" data-x="leave">Exit without saving</button><button type="button" class="mp" data-x="stay">Keep editing</button>';
+        document.body.append(dg); dg.showModal();
+        dg.onclick = async (ev) => { const x = ev.target.closest("[data-x]"); if (ev.target === dg) return dg.close(); if (!x) return; dg.close();
+          if (x.dataset.x === "save") { const sb = $q("#t-save"); if (sb) sb.click(); for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 150)); let d = true; try { d = !!dirty; } catch (y) { d = false; } if (!d) break; } back(); }
+          else if (x.dataset.x === "leave") { try { dirty = false; } catch (y) {} back(); } };
+        return; }
       if (k === "save") { const s = $q("#t-save"); return s && s.click(); }
       if (k === "undo") return ed().undo && ed().undo(); if (k === "redo") return ed().redo && ed().redo();
       if (k === "eye") { const pv = $q('[data-view="preview"]'), ev = $q('[data-view="edit"]'), inPrev = pv && pv.getAttribute("aria-pressed") === "true"; const t = inPrev ? ev : pv; return t && t.click(); }
@@ -189,6 +199,8 @@ html.mob .mdock{display:grid;gap:12px;position:fixed;left:0;right:0;bottom:0;z-i
 .mtabs button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;width:74px;padding:6px 0;color:#7d726b;font:600 12px Inter,system-ui,sans-serif}.mtabs svg{width:22px;height:22px}.mtabs [aria-pressed=true]{color:#f4ece2}
 html.mob .pcpop{max-width:calc(100vw - 16px);z-index:400}.msep{flex:none;width:2px;align-self:stretch;margin:6px 4px 22px;background:#f4ece233;border-radius:1px}html.mob .mc .mci{margin-right:4px}html.mob .mcs{padding-bottom:10px}html.mob .mc.dz .mci{border-color:#ff8a8a;color:#ff8a8a}.mbl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.mbl button{all:unset;cursor:pointer;padding:11px 12px;border:2px solid #14100f;border-radius:3px;background:#fff;font:600 14px Inter,system-ui,sans-serif}.mbl [aria-pressed=true]{background:#14100f;color:#fff;box-shadow:3px 3px 0 #ba132f}
 html.mob.mfocus .mcs,html.mob.mfocus .mopt,html.mob.mfocus .msheet{display:none!important}.mqi{display:grid;justify-items:center;gap:6px}.mqi small{color:#a39890;font:700 10px "Space Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em}
+.mp.mx{display:inline-flex;align-items:center;gap:4px;padding-left:10px}.mp.mx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.mexit{border:2px solid #14100f;border-radius:4px;box-shadow:6px 6px 0 #ba132f;padding:18px;width:min(320px,calc(100vw - 40px));background:#fbf8f5;color:#14100f;font:14px Inter,system-ui,sans-serif;display:grid;gap:10px}.mexit:not([open]){display:none}.mexit b{font-size:17px}.mexit p{margin:0 0 4px;color:#5c514c}.mexit .mp{justify-content:center;width:100%;box-sizing:border-box}.mexit::backdrop{background:#14100f99}
 .msheet{all:unset;position:fixed;left:0;right:0;bottom:var(--mtabs,96px);z-index:340;display:flex;flex-direction:column;max-height:40vh;background:#fbf8f5;color:#14100f;border-top:2px solid #14100f;box-shadow:0 -6px 0 #ba132f;padding-bottom:14px;font:14px Inter,system-ui,sans-serif}.msheet[hidden]{display:none}
 .msh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}.msh b{font:700 13px "Space Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
 .mx{all:unset;cursor:pointer;width:42px;height:42px;display:grid;place-items:center;background:#14100f;color:#fff;border-radius:3px;box-shadow:3px 3px 0 #ba132f}.mx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
