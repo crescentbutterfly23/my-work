@@ -61,6 +61,19 @@ h1{font:400 clamp(24px,2.8vw,32px)/1.05 "Young Serif",Georgia,serif;margin:0}
 .banner{margin:0 max(4vw,16px) 10px;padding:10px 14px;border-radius:10px;background:var(--rose2);font-size:14px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;padding:0 max(4vw,16px) 40px;align-items:start}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.tools input{flex:1 1 200px;width:auto}.tools select{width:auto}
+.lay{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.lay button{all:unset;cursor:pointer;padding:8px 14px;font-size:14px;font-weight:600;color:var(--mute)}.lay [aria-pressed=true]{background:var(--ink,#14100f);color:#fff}
+.mon{border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}
+.mhd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}.mhd b{font-size:17px;margin-right:auto}.mhd button{all:unset;cursor:pointer;padding:6px 11px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;font-weight:600}
+.mwk,.mgr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.mwk span{padding:8px;font-size:12px;font-weight:600;color:var(--mute);text-align:center;border-bottom:1px solid var(--line)}
+.mday{min-height:118px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:5px;position:relative;min-width:0}.mday:nth-child(7n){border-right:0}
+.mday.out{background:var(--panel)}.mday.out .mn{opacity:.45}.mday.drop{outline:2px dashed var(--rose,#ba132f);outline-offset:-3px}
+.mn{font-size:12.5px;font-weight:600;color:var(--mute);align-self:flex-end;display:flex;gap:6px;align-items:center}.mday.today .mn i{background:var(--rose,#ba132f);color:#fff;border-radius:999px;padding:1px 7px;font-style:normal}.mday:not(.today) .mn i{font-style:normal}
+.madd{all:unset;cursor:pointer;opacity:0;font-size:16px;line-height:1;padding:0 4px;color:var(--mute)}.mday:hover .madd,.madd:focus-visible{opacity:1}
+.mpc{all:unset;cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;align-items:start;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:12px;line-height:1.3;box-shadow:0 1px 0 var(--line)}.mpc:hover{border-color:var(--mute)}.mpc.sel{background:var(--rose2)}
+.mpc .tth{width:28px;height:35px;border-radius:4px;overflow:hidden;display:block}.mpc .tth img{width:100%;height:100%;object-fit:cover}.mpc b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600}.mpc .chip{font-size:10.5px;padding:1px 7px;margin-top:3px}.mpc .pl{display:block;font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mund{padding:12px 14px;border-top:1px solid var(--line)}.mund h4{margin:0 0 8px;font-size:13px;color:var(--mute)}.mund div{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+@media (max-width:700px){.mday{min-height:64px;padding:4px;gap:3px}.mpc{grid-template-columns:1fr;padding:0;border:0;box-shadow:none;background:none}.mpc b,.mpc .chip,.mpc .pl{display:none}.mpc .tth{width:100%;height:auto;aspect-ratio:4/5}.mday .mpc:nth-of-type(n+3){display:none}.mday .more{font-size:10.5px;color:var(--mute);text-align:center}.mday.pick{background:var(--rose2)}.mlist{padding:12px 14px;border-top:1px solid var(--line);display:grid;gap:8px}.mlist .mpc{grid-template-columns:44px minmax(0,1fr);padding:8px;border:1px solid var(--line);background:var(--bg)}.mlist .mpc .tth{width:44px;height:55px}.mlist .mpc b,.mlist .mpc .chip,.mlist .mpc .pl{display:block}.mlist .mpc .chip{display:inline-flex}}
+@media (min-width:701px){.mlist{display:none}.mday .more{display:none}}
 .tbl{border:1px solid var(--line);border-radius:14px;overflow:auto;background:var(--bg)}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th{text-align:left;font-weight:600;color:var(--mute);font-size:12.5px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel);white-space:nowrap}
@@ -326,7 +339,9 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
     <div class="tblw"><div class="tools">
       <input id="q" type="search" placeholder="Search posts" aria-label="Search posts">
       <select id="fs" aria-label="Filter by status"><option value="">All statuses</option></select>
+      <div class="lay" role="group" aria-label="Layout"><button data-lay="month">Month</button><button data-lay="list">List</button></div>
     </div>
+    <div class="mon" id="mon" hidden></div>
     <div class="tbl"><table class="stack"><thead><tr><th>Post</th><th>Status</th><th>When</th><th>Platforms</th><th class="fbh"><span class="sr">Client notes</span></th><th class="des edh"><span class="sr">Edit</span></th></tr></thead><tbody id="tb"></tbody></table><div class="empty" id="emp" hidden>No posts yet<span class="des"> — tap <b>+ New post</b> to plan the first one</span>.</div></div></div>
   </section>
   <aside class="side">
@@ -769,9 +784,37 @@ function render(){
  renderReview();
  if(desk&&desk.app)desk.app.dock.setBadge(des()?String(allPosts.filter(p=>p.status==='Changes requested').length+allNotes.filter(x=>!x.done).length||''):String(n||'')).catch(()=>{});
  renderWho();
- renderTable();renderPhone();
+ renderTable();renderMonth();renderPhone();
  const b=BF();$('#bufBtn').textContent=b.channels&&b.channels.length?`Buffer: ${b.channels.length} channel${b.channels.length===1?'':'s'}`:'Buffer: not connected';
 }
+
+/* ---------- month calendar ---------- */
+let lay=(()=>{try{return localStorage.getItem('cc.lay')||'month'}catch(e){return 'month'}})(),mAt=new Date(),mPick='';mAt.setDate(1);
+const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function mCard(p){const m=(p.media||[])[0],u=m&&safeUrl(m.kind==='video'?(m.poster||''):m.url),t=p.date&&p.date.length>10?new Date(p.date).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'';
+ return `<button class="mpc${detail===p.id?' sel':''}" data-mid="${esc(p.id)}" ${des()?'draggable="true"':''} title="${esc(p.title||'Untitled')}"><span class="tth" style="background:${pilColor(p.pillar)}">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:''}</span><span><b>${esc(p.title||'Untitled')}</b><span class="pl">${esc([t,isStory(p)?'Story':'',(p.platforms||[]).filter(k=>PL[k]).map(k=>PL[k].n).join(', ')].filter(Boolean).join(' · '))}</span>${chip(p.status||'Idea')}</span></button>`}
+function renderMonth(){const M=$('#mon');if(!M)return;
+ document.querySelectorAll('[data-lay]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lay===lay));M.hidden=lay!=='month';const tb=document.querySelector('.tbl');if(tb)tb.hidden=lay==='month';if(lay!=='month')return;
+ const r=rows(),by={},und=[];r.forEach(p=>{if(!p.date)und.push(p);else(by[p.date.slice(0,10)]=by[p.date.slice(0,10)]||[]).push(p)});Object.values(by).forEach(a=>a.sort((x,y)=>(x.date||'').localeCompare(y.date||'')));
+ const y=mAt.getFullYear(),mo=mAt.getMonth(),st=new Date(y,mo,1-((new Date(y,mo,1).getDay()+6)%7)),today=dk(new Date());
+ const last=new Date(y,mo+1,0),cells=Math.ceil((((new Date(y,mo,1).getDay()+6)%7)+last.getDate())/7)*7;
+ let g='';for(let i=0;i<cells;i++){const d=new Date(st);d.setDate(st.getDate()+i);const k=dk(d),ps=by[k]||[];
+  g+=`<div class="mday${d.getMonth()!==mo?' out':''}${k===today?' today':''}${k===mPick?' pick':''}" data-day="${k}"><span class="mn">${des()?`<button class="madd" data-addday="${k}" aria-label="New post on ${esc(d.toDateString())}">+</button>`:''}<i>${d.getDate()}</i></span>${ps.map(mCard).join('')}${ps.length>2?`<span class="more">+${ps.length-2}</span>`:''}</div>`}
+ const pick=mPick&&by[mPick]||[];
+ M.innerHTML=`<div class="mhd"><b>${mAt.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button data-mnav="0">Today</button><button data-mnav="-1" aria-label="Previous month">‹</button><button data-mnav="1" aria-label="Next month">›</button></div><div class="mwk">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<span>${x}</span>`).join('')}</div><div class="mgr">${g}</div>${mPick?`<div class="mlist">${pick.length?pick.map(mCard).join(''):'<span class="note">Nothing planned this day.</span>'}</div>`:''}${und.length?`<div class="mund"><h4>No date yet (${und.length})</h4><div>${und.map(mCard).join('')}</div></div>`:''}`}
+document.addEventListener('click',e=>{const L=e.target.closest('[data-lay]');if(L){lay=L.dataset.lay;try{localStorage.setItem('cc.lay',lay)}catch(x){}renderMonth();return}
+ const M=$('#mon');if(!M||!M.contains(e.target))return;
+ const nv=e.target.closest('[data-mnav]');if(nv){const n=+nv.dataset.mnav;if(!n){mAt=new Date();mAt.setDate(1)}else mAt=new Date(mAt.getFullYear(),mAt.getMonth()+n,1);renderMonth();return}
+ const ad=e.target.closest('[data-addday]');if(ad&&des()){editor(null);setTimeout(()=>{const f=$('#e-d');if(f){f.value=ad.dataset.addday+'T10:00';f.dispatchEvent(new Event('input',{bubbles:true}))}},40);return}
+ const c=e.target.closest('[data-mid]');
+ if(c&&innerWidth<=700&&!c.closest('.mlist')&&!c.closest('.mund')){mPick=c.closest('[data-day]').dataset.day;renderMonth();return}
+ if(c){const p=posts.find(x=>x.id===c.dataset.mid);if(!p)return;detail=p.id;if(!(p.platforms||[]).includes(plat)&&(p.platforms||[]).length)plat=p.platforms[0];if(innerWidth<900)view='feed';render();const s=$('#scr');if(s)s.scrollTop=0;return}
+ const dy=e.target.closest('[data-day]');if(dy){mPick=mPick===dy.dataset.day?'':dy.dataset.day;renderMonth()}});
+// drag a post to another day to move it (keeps its time)
+let mDrag='';document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('#mon [data-mid]');if(c){mDrag=c.dataset.mid;e.dataTransfer.effectAllowed='move'}});
+document.addEventListener('dragover',e=>{const d=mDrag&&e.target.closest&&e.target.closest('#mon [data-day]');if(d){e.preventDefault();document.querySelectorAll('.mday.drop').forEach(x=>x!==d&&x.classList.remove('drop'));d.classList.add('drop')}});
+document.addEventListener('drop',e=>{const d=mDrag&&e.target.closest&&e.target.closest('#mon [data-day]');document.querySelectorAll('.mday.drop').forEach(x=>x.classList.remove('drop'));if(!d)return;e.preventDefault();const p=posts.find(x=>x.id===mDrag);mDrag='';if(!p||!des())return;const tm=(p.date||'').slice(10)||'T10:00';if((p.date||'').slice(0,10)===d.dataset.day)return;p.date=d.dataset.day+tm;savePost(p)});
+document.addEventListener('dragend',()=>{mDrag='';document.querySelectorAll('.mday.drop').forEach(x=>x.classList.remove('drop'))});
 
 /* ---------- modals ---------- */
 const ov=$('#ov'),mod=$('#mod');
@@ -980,8 +1023,8 @@ function settings(){
 
 /* ---------- events ---------- */
 $('#fs').innerHTML+=Object.keys(ST).map(s=>`<option>${s}</option>`).join('');
-$('#q').oninput=e=>{q=e.target.value.toLowerCase();renderTable()};
-$('#fs').onchange=e=>{fs=e.target.value;renderTable()};
+$('#q').oninput=e=>{q=e.target.value.toLowerCase();renderTable();renderMonth()};
+$('#fs').onchange=e=>{fs=e.target.value;renderTable();renderMonth()};
 $('#newBtn').onclick=()=>cur?editor(null):addClient();
 $('#setBtn').onclick=settings;
 $('#bufBtn').onclick=settings;
