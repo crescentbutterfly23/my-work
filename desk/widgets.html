@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>iPhone widgets · Studio · Crescent Butterfly</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+:root{--paper:#f4ece2;--ink:#14100f;--ink-2:#6b5f57;--crimson:#ba132f}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.5 Inter,system-ui,sans-serif;background:var(--paper);color:var(--ink);padding:calc(24px + env(safe-area-inset-top)) clamp(16px,4vw,40px) 80px;max-width:760px;margin:0 auto}
+h1{font:400 clamp(34px,8vw,56px)/.95 "Archivo Black",Impact,sans-serif;text-transform:uppercase;letter-spacing:-.03em;margin:8px 0 10px}
+h2{font:700 18px Inter,sans-serif;margin:28px 0 8px}
+p,li{color:var(--ink-2)}ol{padding-left:20px;display:grid;gap:6px}
+a.back{color:var(--ink-2);text-decoration:none;font-weight:600}
+.box{background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:16px;margin-top:12px}
+code,.url{font:13px/1.4 "Space Mono",monospace;word-break:break-all}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button,.btn{font:700 13px "Space Mono",monospace;text-transform:uppercase;padding:10px 14px;border:3px solid var(--ink);background:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--ink);cursor:pointer;text-decoration:none}
+.hot{background:var(--crimson);color:#fff}
+.note{font-size:13px;margin-top:8px}
+</style>
+</head>
+<body>
+<a class="back" href="./">‹ Today</a>
+<h1>iPhone widgets</h1>
+<p>Next posts, things to review, unread messages and today at a glance, on your Home Screen and Lock Screen, through the Scripting app.</p>
+
+<h2>1. Your private link</h2>
+<div class="box"><div class="url" id="u">Loading…</div>
+  <div class="row"><button class="hot" id="cp">Copy token</button><button id="rot">Make a new token</button></div>
+  <p class="note">Anyone with this token can read your widget feed (post titles, client names, message previews). Making a new token switches off the old one.</p></div>
+
+<h2>2. Add the script to Scripting</h2>
+<ol>
+  <li>In Scripting, create a new script called <b>Studio Desk</b>.</li>
+  <li>Open <a href="../widgets/scripting/widget.tsx" target="_blank">widget.tsx</a> and <a href="../widgets/scripting/index.tsx" target="_blank">index.tsx</a>, and paste each one into the file with the same name.</li>
+  <li>Run the script once. When it asks, paste your token.</li>
+</ol>
+
+<h2>3. Add the widgets</h2>
+<ol>
+  <li>Long-press the Home Screen or Lock Screen, tap <b>+</b> / <b>Customize</b>, choose <b>Scripting</b>.</li>
+  <li>Pick a size, then edit the widget, choose <b>Studio Desk</b> as the script and type one of these as the parameter: <code>next</code>, <code>review</code>, <code>unread</code> or <code>today</code>.</li>
+  <li>Lock Screen: the round widget shows a count, the rectangular one shows the top item.</li>
+</ol>
+<script>
+const show = (d) => { document.getElementById("u").textContent = d.token; window.TOK = d.token; };
+fetch("../calendar/api/widget/token", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : r.json().then((e) => Promise.reject(new Error(e.error)))).then(show).catch((e) => document.getElementById("u").textContent = "Couldn't load: " + e.message);
+document.getElementById("cp").onclick = async () => { try { await navigator.clipboard.writeText(window.TOK); document.getElementById("cp").textContent = "Copied ✓"; } catch (e) {} };
+document.getElementById("rot").onclick = async () => { if (!confirm("Make a new token? Widgets using the old one stop updating until you paste the new one.")) return;
+  const r = await fetch("../calendar/api/widget/token", { method: "POST", credentials: "same-origin" }); if (r.ok) show(await r.json()); };
+</script>
+</body>
+</html>
