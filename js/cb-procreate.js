@@ -38,10 +38,13 @@
     return (SH[id] = p); }
   function place(id) { const p = shell(id), P = pref(id), [L, R] = docks(); p.hidden = !P.open; p.classList.toggle("fl", P.dock === "float"); p.style.left = p.style.top = p.style.width = "";
     p.querySelectorAll("[data-d]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.d === P.dock)));
-    if (P.dock === "left") L.append(p); else if (P.dock === "right") R.append(p);
+    if (PHONE()) { p.classList.remove("fl"); R.append(p); } else if (P.dock === "left") L.append(p); else if (P.dock === "right") R.append(p);
     else { document.body.append(p); p.style.left = Math.max(4, Math.min(innerWidth - 330, P.x ?? 120)) + "px"; p.style.top = Math.max(60, Math.min(innerHeight - 120, P.y ?? 90)) + "px"; }
     sync(); }
-  function toggle(id, on) { const P = pref(id); on = on ?? !P.open; keep(id, { open: on }); place(id); }
+  const PHONE = () => matchMedia("(max-width:600px)").matches;
+  function toggle(id, on) { const P = pref(id); on = on ?? !P.open;
+    if (on && PHONE()) for (const k of Object.keys(TITLE)) if (k !== id && pref(k).open) { keep(k, { open: false }); place(k); } // phone: one sheet at a time
+    keep(id, { open: on }); place(id); }
   const setC = (c, on) => { if (H.classList.contains(c) !== !!on) H.classList.toggle(c, !!on); };
   function sync() { const [L, R] = docks(); const vis = (d) => [...d.children].some((c) => !c.hidden); setC("pc-l", vis(L)); setC("pc-r", vis(R));
     document.querySelectorAll("[data-pt]").forEach((b) => b.setAttribute("aria-pressed", String(!!pref(b.dataset.pt).open))); }
@@ -129,6 +132,7 @@
     adopt("colors", colourEl()); paintColours(); adopt("settings", ed.querySelector(".side")); adopt("props", ed.querySelector("#props")); adopt("lib", ed.querySelector(".wslib"));
     const ly = $q(".cblay"); if (ly) adopt("layers", ly); else { keep("layers", {}); place("layers"); }
     ["tws-set", "tws-props", "tws-lib"].forEach((c) => setC(c, 0));
+    if (PHONE()) { let one = false; for (const k of Object.keys(TITLE)) if (pref(k).open) { if (one) { keep(k, { open: false }); place(k); } one = true; } }
     sync(); fitStage(); render(); };
   const lab = (b) => { const n = b.getAttribute("aria-label") || b.title || b.textContent.trim(); if (!b.querySelector(".pcl")) b.insertAdjacentHTML("beforeend", `<span class="pcl">${n}</span>`); return b; };
   // the Layers panel is made by cb-edtools a moment later: adopt it when it shows up
@@ -172,6 +176,16 @@ html.pc .cbsb{bottom:16px;border-radius:16px;background:#1d1816f2}html.pc .cbsb 
 html.pc .penbar.br{top:auto;bottom:70px}
 @media(max-width:1000px){.cbdock{width:290px}html.pc.pc-l{--pcL:0px}html.pc.pc-r{--pcR:0px}html.pc.pc-l .pcside{left:10px}.pctools .pct{width:36px}}
 @media(max-width:760px){html.pc .wstop .vbar{display:none}}
+@media(max-width:600px){
+ .cbdock#cbdL{display:none}.cbdock#cbdR{top:auto;left:0;right:0;bottom:0;width:auto;max-height:46vh;padding:0;overflow:visible}
+ .cbdock#cbdR>.cbp{max-height:46vh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -8px 30px rgba(0,0,0,.35)}
+ .cbph [data-d]{display:none}.cbph{cursor:default;padding:10px 8px 8px 14px;font-size:15px}.cbph .grip{display:none}.cbph button{width:36px;height:36px}
+ html.pc{--pcL:0px!important;--pcR:0px!important}html.pc.pc-l .pcside{left:6px}
+ html.pc .wstop{overflow-x:auto;scrollbar-width:none;gap:4px;padding-inline:6px}html.pc .wstop::-webkit-scrollbar{display:none}html.pc .wstop>*{flex:none}html.pc .wstop .nm{max-width:110px}
+ html.pc .wstop #t-save{padding:8px 12px;font-size:14px}.pctools{flex:none}.pctools .pct{width:38px}
+ .pcside{top:auto;bottom:84px;transform:none;flex-direction:row;padding:6px 8px}.pcside .pcsl{display:none}.pcside hr{width:1px;height:22px;border-top:0;border-left:1px solid #f4ece233}
+ .cbp.fl{left:0!important;right:0;top:auto!important;bottom:0;width:auto}
+}
 html.pc .bx:not(.sel):not(.msel){border-color:transparent!important;background:none!important}html.pc .bx:not(.sel):not(.msel) .tag,html.pc .bx:not(.sel):not(.msel) .h{display:none}@media(hover:hover){html.pc .bx:not(.sel):hover{border:1px solid #ba132f88!important}}
 .pct .ccirc{width:24px;height:24px;border-radius:50%;background:var(--cc,#14100f);border:2px solid #f4ece2;box-shadow:0 0 0 1px #0006}
 .cbcol{display:grid;gap:10px;padding:12px;font:13px Inter,system-ui,sans-serif}.cbcol .lbl{font-weight:600;font-size:12px;color:#6b5f57;display:block;margin-bottom:6px}
