@@ -964,7 +964,22 @@ async function widgetFeed(req, env, url, worker) {
   let unread = { total: 0, items: [] };
   try { const r = new Request(url.origin + '/calendar/api/unread', { headers: req.headers }); WIDGET_AS.set(r, { email: owner, designer: true, owner: true, clientId: null });
     const res = await worker.fetch(r, env, env.__ctx); if (res.ok) { const u = await res.json(); unread = { total: u.total || 0, items: (u.items || []).slice(0, 4).map((x) => ({ client: x.client, topic: x.topic, text: x.text, at: x.at, kind: x.kind })) }; } } catch (e) {}
-  const body = { updated: new Date().toISOString(), studio: 'Crescent Butterfly', link: url.origin + '/desk/',
+  // the next 7 days: posts per day (drafts and ready ones apart)
+  const week = []; for (let i = 0; i < 7; i++) { const d = new Date(now + i * 864e5), key = day(d), ps = posts.filter((p) => p.status !== 'Idea' && when(p) && day(when(p)) === key);
+    week.push({ date: key, label: d.toLocaleDateString('en-US', { weekday: 'short', timeZone: tz }), total: ps.length, ready: ps.filter((p) => ['Approved', 'Scheduled', 'Published'].includes(p.status)).length,
+      review: ps.filter((p) => ['For review', 'Changes requested'].includes(p.status)).length, draft: ps.filter((p) => p.status === 'Draft').length }); }
+  // pipeline: everything due in the next 30 days by status, plus what went out in the last 30
+  const soon = posts.filter((p) => when(p) > now && when(p) < now + 30 * 864e5), byS = (st) => soon.filter((p) => st.includes(p.status || 'Idea')).length;
+  const pipeline = { idea: byS(['Idea']), draft: byS(['Draft']), review: byS(['For review']), changes: byS(['Changes requested']), ready: byS(['Approved', 'Scheduled']),
+    published: posts.filter((p) => p.status === 'Published' && when(p) <= now && when(p) > now - 30 * 864e5).length };
+  // growth: each connected Instagram's numbers and its last 12 posts' engagement
+  let growth = []; try { const gs = await all('igstats');
+    growth = gs.map((g) => { const m = (g.media || []).filter((x) => x.timestamp).sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp))).slice(-12), t = g.totals || {};
+      return { id: g.clientId || g.id, client: nm[g.clientId || g.id] || (g.account || {}).username || '', handle: (g.account || {}).username || '', followers: (g.account || {}).followers_count || 0, posts: (g.account || {}).media_count || 0,
+        reach: t.reach || 0, views: t.views || 0, interactions: t.total_interactions || 0, engaged: t.accounts_engaged || 0, profile: t.profile_views || 0, updated: g.updated || '',
+        recent: m.map((x) => ({ at: x.timestamp, eng: (x.like_count || 0) + (x.comments_count || 0) + (x.saved || 0) + (x.shares || 0), reach: x.reach || 0 })) }; })
+      .sort((a, b) => b.followers - a.followers); } catch (e) {}
+  const body = { updated: new Date().toISOString(), studio: 'Crescent Butterfly', link: url.origin + '/desk/', week, pipeline, growth,
     next: live.slice(0, 6).map(row),
     review: { waiting: review.length, changes: changes.length, items: [...changes, ...review].slice(0, 6).map(row) },
     unread,
