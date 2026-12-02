@@ -23,12 +23,13 @@
   const m = document.getElementById("m"), q = new URLSearchParams(location.search), want = q.get("client"), one = q.get("id");
   try {
     const d = await (await fetch("api/docs?since=0", { credentials: "same-origin", cache: "no-store" })).json();
-    const hit = (d.docs || []).find((x) => x.data && x.path.startsWith("strategy/") && (one ? x.path === "strategy/" + one : !want || x.path === "strategy/" + want));
+    const col = q.get("plan") ? "cplan" : "strategy", key = q.get("plan") || one; // content plans use the same viewer
+    const hit = (d.docs || []).find((x) => x.data && x.path.startsWith(col + "/") && (key ? x.path === col + "/" + key : !want || x.path === col + "/" + want));
     const v = hit && hit.data;
     if (!v || !(v.html || v.url)) { m.textContent = "There’s no strategy here yet."; return; }
     if (!v.html) { location.replace(v.url); return; }
     document.title = document.getElementById("t").textContent = v.name || "Social media strategy";
-    if (!v.shared) document.getElementById("tag").hidden = false;
+    if (!v.shared) document.getElementById("tag").hidden = false; if (col === "cplan") document.getElementById("tag").textContent = "Content plan · only you can see it";
     // the deck runs in a sealed frame: it can't reach the studio or your sign-in
     const f = document.createElement("iframe"); f.title = v.name || "Strategy"; f.setAttribute("sandbox", "allow-scripts allow-modals allow-popups");
     f.srcdoc = v.html; m.remove(); document.body.append(f);
