@@ -94,7 +94,9 @@
       if (k === "save") { const s = $q("#t-save"); return s && s.click(); }
       if (k === "undo") return ed().undo && ed().undo(); if (k === "redo") return ed().redo && ed().redo();
       if (k === "eye") { const pv = $q('[data-view="preview"]'), ev = $q('[data-view="edit"]'), inPrev = pv && pv.getAttribute("aria-pressed") === "true"; const t = inPrev ? ev : pv; return t && t.click(); }
-      if (k === "more") { const a = $q('.wstop [aria-label="Actions"]'); return a && a.click(); }
+      if (k === "more") { const a = $q('.wstop [aria-label="Actions"]'); if (!a) return; a.click();
+        // the real Actions button is hidden at the top left: open its menu right under the ⋯ instead
+        const m = [...document.querySelectorAll(".pcpop")].pop(); if (m) { const r = b.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + "px"; m.style.top = r.bottom + 10 + "px"; } return; }
       if (k === "text") { const a = (window.cbAddBtns || {}).text; return a && a.click(); }
       if (k === "image") return window.cbAddImage && cbAddImage();
       if (k === "shapes" || k === "brush") return T2[k] && T2[k](b);
