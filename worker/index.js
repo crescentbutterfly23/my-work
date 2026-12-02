@@ -697,6 +697,33 @@ async function stickerReminders(env) {
     p.manual = { notifiedAt: t.toISOString(), by: self ? 'client' : 'designer' }; await putDoc(env, r.path, p);
   }
 }
+
+// missed posts: an approved post whose time passed without going out moves to the next best time,
+// when the client has "move it automatically" on (best times come from their content plan)
+async function autoReschedule(env) {
+  await init(env);
+  const now = Date.now(), cut = new Date(now - 2 * 36e5).toISOString(), from = new Date(now - 30 * 864e5).toISOString();
+  const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='posts' AND deleted=0 AND json_extract(data,'$.status') IN ('Approved','Scheduled') AND json_extract(data,'$.dueAt') < ? AND json_extract(data,'$.dueAt') > ? LIMIT 20").bind(cut, from).all();
+  const pad = (n) => String(n).padStart(2, '0'), cache = {};
+  for (const r of results) {
+    const p = JSON.parse(r.data), ks = p.platforms || [];
+    if (ks.length && ks.every((k) => (p.published || {})[k])) continue;
+    const c = cache[p.clientId] = cache[p.clientId] || await getDoc(env, 'clients/' + p.clientId);
+    if (!c || !c.data.autoResched) continue;
+    const off = Date.parse(p.dueAt) - Date.parse((p.date || '').slice(0, 16) + ':00Z'); // client's time zone offset, from the post itself
+    if (!isFinite(off)) continue;
+    const story = p.fmt === 'story', own = (p.date || '').slice(11, 16) || '10:00', best = (c.data.bestTimes || []).length ? c.data.bestTimes.slice(0, 3) : [own];
+    const { results: other } = await env.DB.prepare("SELECT json_extract(data,'$.date') d, json_extract(data,'$.fmt') f FROM docs WHERE col='posts' AND deleted=0 AND client_id=? AND json_extract(data,'$.status')!='Idea' AND json_extract(data,'$.date') >= ?").bind(p.clientId, new Date(now - off).toISOString().slice(0, 10)).all();
+    const taken = new Set(other.filter((o) => (o.f === 'story') === story && o.d).map((o) => o.d.slice(0, 10)));
+    let pick = null;
+    for (let i = 0; i < 21 && !pick; i++) { const d = new Date(now - off + i * 864e5), k = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; if (taken.has(k)) continue;
+      for (const t of best) { const loc = k + 'T' + t, due = Date.parse(loc + ':00Z') + off; if (due > now + 30 * 6e4) { pick = { loc, due }; break; } } }
+    if (!pick) continue;
+    p.rescheduled = { from: p.date, at: new Date().toISOString(), by: 'auto' }; p.date = pick.loc; p.dueAt = new Date(pick.due).toISOString();
+    if (p.autoErrors) p.autoErrors = {};
+    await putDoc(env, r.path, p);
+  }
+}
 async function autopost(env) {
   if (env.AUTO_POST !== 'on' || !env.PUBLIC_ORIGIN) return;
   await init(env);
@@ -1333,6 +1360,6 @@ const APP = {
       return err(404, 'Not found');
     } catch (e) { return err(500, String(e.message || e)); }
   },
-  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(stickerReminders(env).catch(e => console.log('sticker reminders failed', e.message))); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); ctx.waitUntil(igRefresh(env).catch(() => {})); ctx.waitUntil(igSnapshots(env).catch(() => {})); ctx.waitUntil(mediaCleanup(env).catch(e => console.log('cleanup failed', e.message))); }
+  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(autoReschedule(env).catch(e => console.log('reschedule failed', e.message))); ctx.waitUntil(stickerReminders(env).catch(e => console.log('sticker reminders failed', e.message))); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); ctx.waitUntil(igRefresh(env).catch(() => {})); ctx.waitUntil(igSnapshots(env).catch(() => {})); ctx.waitUntil(mediaCleanup(env).catch(e => console.log('cleanup failed', e.message))); }
 };
 export default APP;
