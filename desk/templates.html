@@ -111,6 +111,7 @@ html.tws .actbar{display:none}
 html.tws.pc-r .wsslides{max-width:calc(100vw - 420px)!important}
 .cropdg{border:0;border-radius:16px;padding:14px;background:#1d1816;color:#f4ece2;max-width:96vw}.cropdg::backdrop{background:#000a}.cpw{position:relative;margin:0 auto;touch-action:none;user-select:none}.cpw img{width:100%;height:100%;display:block;opacity:.45}.cpr{position:absolute;outline:2px solid #fff;box-shadow:0 0 0 9999px #0008;cursor:move;background-image:linear-gradient(#fff4 1px,transparent 1px),linear-gradient(90deg,#fff4 1px,transparent 1px);background-size:33.33% 33.33%}.cpr i{position:absolute;width:22px;height:22px;background:#fff;border-radius:50%;box-shadow:0 1px 4px #0008}.cpr [data-c=nw]{left:-11px;top:-11px}.cpr [data-c=ne]{right:-11px;top:-11px}.cpr [data-c=sw]{left:-11px;bottom:-11px}.cpr [data-c=se]{right:-11px;bottom:-11px}.cpb{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px;font:600 13px Inter,sans-serif}.cpb button{all:unset;padding:7px 11px;border-radius:9px;background:#ffffff14;cursor:pointer}.cpb [aria-pressed=true]{background:#f4ece2;color:#1d1816}.cpb .hot{background:#ba132f}
 .fxbox{margin:6px 0;border-top:1px solid #0002;padding-top:6px}.fxbox summary{cursor:pointer;list-style:none}.fxbox summary::after{content:' ▾';opacity:.5}
+.cpin{position:absolute;z-index:30;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:#ba132f;color:#fff;font:700 14px/26px system-ui;border:2px solid #fff;box-shadow:0 2px 8px #0007;cursor:pointer;padding:0}
 </style>
 </head>
 <body>
@@ -213,7 +214,14 @@ function fitStage() { const sg = $("#stage"); if (!sg || !T) return;
   if (WS) { const pe = sg.parentElement, cs = getComputedStyle(pe), w = pe.clientWidth - (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) || 40), h = pe.clientHeight - (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) || 40), r = (T.w || 1080) / (T.h || 1350); sg.style.width = Math.max(120, Math.min(w, h * r) * (window.cbZoom || 1)) + "px"; return; }
   const avail = Math.max(320, innerHeight - 64 - 120); sg.style.width = `min(100%, 560px, ${Math.round(avail * (T.w || 1080) / (T.h || 1350))}px)`; }
 addEventListener("resize", () => { fitStage(); });
-function render() { const cv = $("#cv"), sg = $("#stage"); fitStage(); cbApplyLayouts(T); if (cv) cbRenderCustom(cv, { ...T, preview: 1, emptyOptional: view === "empty" ? 1 : 0 }, brand(), {}, {}, logoImg);
+// client comments pinned on this picture (from the calendar post it belongs to), shown over the artboard while you fix them
+let pinFb = null, pinFor = "";
+async function loadPins() { const tg = T && T.target; if (!tg || tg.col !== "posts") { pinFb = null; return; } const key = tg.id + ":" + tg.i; if (pinFor === key) return; pinFor = key;
+  try { const { docs } = await api("docs?since=0"), p = ((docs.find((d) => d.path === "posts/" + tg.id) || {}).data) || {}; pinFb = (p.feedback || []).filter((f) => f.pin && !f.done && (f.pin.i === tg.i || tg.i == null)); } catch (x) { pinFb = null; } paintPins(); }
+function paintPins() { const sg = $("#stage"); if (!sg) return; sg.querySelectorAll(".cpin").forEach((x) => x.remove()); if (!pinFb || !pinFb.length || view === "preview") return;
+  pinFb.forEach((f) => { const d = document.createElement("button"); d.type = "button"; d.className = "cpin"; d.textContent = f.pin.n || "•"; d.title = f.text; d.style.left = f.pin.x * 100 + "%"; d.style.top = f.pin.y * 100 + "%";
+    d.onclick = (e) => { e.stopPropagation(); (window.cbToast || alert)((f.by ? f.by + ": " : "") + f.text); }; sg.append(d); }); }
+function render() { const cv = $("#cv"), sg = $("#stage"); fitStage(); cbApplyLayouts(T); loadPins(); paintPins(); if (cv) cbRenderCustom(cv, { ...T, preview: 1, emptyOptional: view === "empty" ? 1 : 0 }, brand(), {}, {}, logoImg);
   const bx = $("#bxs"); if (bx) bx.hidden = view !== "edit";
   document.querySelectorAll("[data-view]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.view === view)));
   paintBoxes(); }
