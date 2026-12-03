@@ -105,13 +105,7 @@
     if (m && k === "g") { e.preventDefault(); e.shiftKey ? act.ungroup() : act.group(); return; }
     if (m && k === "d") { e.preventDefault(); act.again(); return; }
     // ⇧A: auto layout (like Figma): stack the selected layers with spacing; on a group, toggles it
-    if (!m && e.shiftKey && !e.altKey && k === "a" && T) { e.preventDefault(); let b = box();
-      // nesting: the selection spans an existing auto layout plus other layers or layouts → wrap them all in a new outer stack
-      { const L0 = T.layouts || {}, sb = [...MS].map((id) => T.boxes.find((q) => q.id === id)).filter(Boolean), gs = [...new Set(sb.map((q) => q.group).filter((g) => g && L0[g]))];
-        if (MS.size > 1 && gs.length && (gs.length > 1 || sb.some((q) => !q.group))) { const top = (g) => { while (L0[g] && L0[g].parent) g = L0[g].parent; return g; }, outer = "g" + nid();
-          [...new Set(gs.map(top))].forEach((g) => { L0[g].parent = outer; }); sb.filter((q) => !q.group).forEach((q) => q.group = outer);
-          T.layouts = { ...L0, [outer]: { dir: L0[gs[0]].dir === "h" ? "v" : "h", gap: 24, pad: 0, align: "start" } }; T.groups = { ...(T.groups || {}), [outer]: "Stack " + (Object.keys(T.groups || {}).length + 1) }; MS.clear(); changed(); if (typeof paintProps === "function") paintProps(); return; } } if (MS.size > 1 && !(b && b.group && [...MS].every((id) => (T.boxes.find((q) => q.id === id) || {}).group === b.group))) { act.group(); b = box(); }
-      if (b && b.group) { const L = T.layouts = T.layouts || {}; if (L[b.group]) delete L[b.group]; else L[b.group] = { dir: "v", gap: 24, pad: 0, align: "start" }; changed(); if (typeof paintProps === "function") paintProps(); } return; }
+    if (!m && e.shiftKey && !e.altKey && k === "a" && T) { e.preventDefault(); act.autoLayout(); return; }
     if (m && k === "a") { e.preventDefault(); if (e.shiftKey) { MS.clear(); sel = null; paintBoxes(); paintProps(); } else { MS.clear(); T.boxes.forEach((q) => { if (!q.lock && !q.hidden) MS.add(q.id); }); sel = [...MS].pop() || null; window.cbShift = false; paintBoxes(); paintProps(); } return; }
     if (m && k === "x") { e.preventDefault(); act.copy(); act.del(); return; }
     if (m && k === "2") { e.preventDefault(); act.lock(); return; }
@@ -155,6 +149,13 @@
   act.uncombine = () => { const b = box(); if (!b || b.shape !== "compound") return; const at = T.boxes.indexOf(b);
     const out = b.parts.map((q) => ({ ...q, _new: true, id: nid(), label: "Shape", x: b.x + q.x * b.w, y: b.y + q.y * b.h, w: q.w * b.w, h: q.h * b.h }));
     T.boxes.splice(at, 1, ...out); sel = out[out.length - 1].id; setTimeout(() => T.boxes.forEach((q) => delete q._new), 0); changed(); };
+  act.autoLayout = () => { if (!T) return; let b = box();
+      // nesting: the selection spans an existing auto layout plus other layers or layouts → wrap them all in a new outer stack
+      { const L0 = T.layouts || {}, sb = [...MS].map((id) => T.boxes.find((q) => q.id === id)).filter(Boolean), gs = [...new Set(sb.map((q) => q.group).filter((g) => g && L0[g]))];
+        if (MS.size > 1 && gs.length && (gs.length > 1 || sb.some((q) => !q.group))) { const top = (g) => { while (L0[g] && L0[g].parent) g = L0[g].parent; return g; }, outer = "g" + nid();
+          [...new Set(gs.map(top))].forEach((g) => { L0[g].parent = outer; }); sb.filter((q) => !q.group).forEach((q) => q.group = outer);
+          T.layouts = { ...L0, [outer]: { dir: L0[gs[0]].dir === "h" ? "v" : "h", gap: 24, pad: 0, align: "start" } }; T.groups = { ...(T.groups || {}), [outer]: "Stack " + (Object.keys(T.groups || {}).length + 1) }; MS.clear(); changed(); if (typeof paintProps === "function") paintProps(); return; } }; if (MS.size > 1 && !(b && b.group && [...MS].every((id) => (T.boxes.find((q) => q.id === id) || {}).group === b.group))) { act.group(); b = box(); }
+      if (b && b.group) { const L = T.layouts = T.layouts || {}; if (L[b.group]) delete L[b.group]; else L[b.group] = { dir: "v", gap: 24, pad: 0, align: "start" }; changed(); if (typeof paintProps === "function") paintProps(); } };
   act.ungroup = () => { const b = box(); if (!b || !b.group) return; const g = b.group; T.boxes.forEach((q) => { if (q.group === g) delete q.group; }); if (T.groups) delete T.groups[g]; changed(); };
 
   /* ---------- drag with snapping + smart guides (replaces the page's own drag) ---------- */
@@ -325,6 +326,7 @@
     ["ci", "Combine: keep only where shapes overlap", I('<circle cx="9" cy="12" r="6" stroke-dasharray="2 2"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2"/><path d="M12 7a6 6 0 0 1 0 10a6 6 0 0 1 0-10z"/>'), () => act.combine("intersect")],
     ["cx", "Combine: remove where shapes overlap", I('<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/><path d="M12 7v10" stroke-dasharray="2 2"/>'), () => act.combine("exclude")],
     ["cn", "Split a combined shape back into its parts", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M14 4l6 6M20 4l-6 6"/>'), () => act.uncombine()],
+    ["al", "Auto layout: stack the selected layers with spacing (⇧A)", I('<rect x="4" y="3" width="16" height="5" rx="1"/><rect x="4" y="10" width="16" height="5" rx="1"/><rect x="4" y="17" width="16" height="4" rx="1"/>'), () => act.autoLayout()],
     ["ug", "Ungroup (⇧" + KM + "G)", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>'), () => act.ungroup()],
     ["gr", "Grid: off, columns, square", I('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'), () => { gridMode = gridMode === "off" ? "cols" : gridMode === "cols" ? "sq" : "off"; try { localStorage.setItem("cb-grid", gridMode); } catch (e) {} paintGrid(); const k = document.querySelector('.cbsb [data-k="gr"]'); if (k) k.setAttribute("aria-pressed", String(gridMode !== "off")); if (window.cbToast) cbToast(gridMode === "off" ? "Grid off" : gridMode === "cols" ? "Column grid" : "Square grid"); }],
     ["sn", "Snapping on/off: guides and rotation steps", I('<path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/>'), () => { snapOn = !snapOn; try { localStorage.setItem("cb-snap", snapOn ? "on" : "off"); } catch (e) {} const k = document.querySelector('.cbsb [data-k="sn"]'); if (k) k.setAttribute("aria-pressed", String(snapOn)); if (window.cbToast) cbToast(snapOn ? "Snapping on" : "Snapping off"); }],
