@@ -86,6 +86,15 @@ function paint() { paintSent(); const A = cbAssets(B()), n = (c) => A.filter((a)
   $("#grid").querySelectorAll("[draggable]").forEach((x) => x.ondragstart = (e) => e.dataTransfer.setData("text/cb-asset", x.dataset.i)); }
 // design icons, patterns and graphics in the builder; they save back here as editable SVGs
 async function design(i) { const f = i == null ? null : B().files[i], c = f ? f.cat : cat !== "All" ? cat : "Icons";
+  // videos open in the video builder: a project with this clip (re-uses the one made last time)
+  if (f && (/^video\//.test(f.type || "") || /\.(mp4|mov|m4v|webm)$/i.test(f.name || f.url || ""))) {
+    if (f.vproj) { location.href = "../calendar/video.html?client=" + encodeURIComponent(cid) + "&id=" + encodeURIComponent(f.vproj); return; }
+    $("#st").textContent = "Opening the video builder…";
+    const dur = await new Promise((ok) => { const v = document.createElement("video"); v.preload = "metadata"; v.muted = true; v.onloadedmetadata = () => ok(isFinite(v.duration) ? v.duration : 0); v.onerror = () => ok(0); setTimeout(() => ok(0), 6000); v.src = U(f.url); }) || 15;
+    const vid = "v" + Date.now().toString(36), u = () => Math.random().toString(36).slice(2, 9);
+    const V = { id: vid, clientId: cid, name: (f.name || "Video").slice(0, 40), w: 1080, h: 1920, clips: [{ id: u(), url: f.url, kind: "video", in: 0, out: dur, src: dur, vol: 1, name: f.name || "Clip" }], layers: [], board: [], at: new Date().toISOString() };
+    try { await api("docs/vproj/" + vid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(V) }); f.vproj = vid; await saveB(); location.href = "../calendar/video.html?client=" + encodeURIComponent(cid) + "&id=" + encodeURIComponent(vid); }
+    catch (x) { $("#st").textContent = "Couldn’t open: " + x.message; } return; }
   if (f && f.design) { location.href = "templates.html?client=" + encodeURIComponent(cid) + "&t=" + encodeURIComponent(f.design); return; } // made here before: reopen its layers
   const id = "tm" + Date.now().toString(36), sq = !/Pattern/i.test(c), t = { id, name: f ? f.name || "Asset" : "New " + c.replace(/s$/, "").toLowerCase(), desc: "Brand asset", w: sq ? 1080 : 1200, h: sq ? 1080 : 1200, fill: "transparent", photoLayer: "under", on: false, clientId: cid, by: "designer", kind: "asset",
     boxes: f ? [{ id: "b1", type: "image", label: f.name || "Asset", url: f.url, x: .1, y: .1, w: .8, h: .8, fixed: true }] : [], target: { col: "brand", id: cid, cat: c, name: f ? f.name : "" } };
