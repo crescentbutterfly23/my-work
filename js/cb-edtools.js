@@ -133,11 +133,11 @@
     T.boxes = T.boxes.filter((q) => !I.includes(q.id)); const at = Math.min(T.boxes.length, top - L.length + 1); L.forEach((q) => q.group = g); T.boxes.splice(at, 0, ...L);
     T.groups = { ...(T.groups || {}), [g]: "Group " + (Object.keys(T.groups || {}).length + 1) }; MS.clear(); changed(); };
   // combine 2+ selected shapes into one (like Illustrator's Pathfinder): union, subtract (top shapes cut the bottom one), intersect, exclude
-  act.combine = (op) => { const I = ids(), L = T.boxes.filter((q) => I.includes(q.id) && q.type === "shape" && q.shape !== "line" && q.shape !== "compound"); if (L.length < 2) { (window.cbToast || alert)("Select two or more shapes to combine."); return; }
+  act.combine = (op) => { const I = ids(), L0 = T.boxes.filter((q) => I.includes(q.id) && ((q.type === "shape" && q.shape !== "line" && q.shape !== "compound") || (q.type === "text" && (q.fixed || q.ph || q.sample)))), L = [...L0].sort((a2, b2) => (a2.type === "text") - (b2.type === "text")); if (L.length < 2 || L[0].type !== "shape") { (window.cbToast || alert)("Select two or more shapes (text can be one of them) to combine."); return; }
     const x0 = Math.min(...L.map((q) => q.x)), y0 = Math.min(...L.map((q) => q.y)), x1 = Math.max(...L.map((q) => q.x + q.w)), y1 = Math.max(...L.map((q) => q.y + q.h)), w = x1 - x0, h = y1 - y0;
     const at = Math.min(...L.map((q) => T.boxes.indexOf(q))), base = L[0];
     const c = { id: nid(), type: "shape", shape: "compound", op, label: { union: "Merged", subtract: "Cut-out", intersect: "Overlap", exclude: "Exclusion" }[op] + " shape", x: x0, y: y0, w, h, fill: base.fill, fillGrad: base.fillGrad, opacity: base.opacity, fx: base.fx, pin: true,
-      parts: L.map((q) => { const { id, label, x, y, w: qw, h: qh, fx, opacity, group, ...rest } = JSON.parse(JSON.stringify(q)); return { ...rest, x: (x - x0) / w, y: (y - y0) / h, w: qw / w, h: qh / h }; }) };
+      parts: L.map((q) => { const { id, label, x, y, w: qw, h: qh, fx, opacity, group, ...rest } = JSON.parse(JSON.stringify(q)); const geo = { x: (x - x0) / w, y: (y - y0) / h, w: qw / w, h: qh / h }; return q.type === "text" ? { kind: "text", text: q.fixed ? q.ph : (q.sample || q.ph || ""), font: q.font, weight: q.weight, italic: q.italic, upper: q.upper, case: q.case, align: q.align, ...geo } : { ...rest, ...geo }; }) };
     if (!c.fillGrad) delete c.fillGrad; if (!c.fx) delete c.fx;
     T.boxes = T.boxes.filter((q) => !L.includes(q)); T.boxes.splice(at, 0, c); MS.clear(); sel = c.id; changed(); };
   // edit the parts of a combined shape: split it for editing (points, sizes, moves), then combine again with the same look
@@ -147,7 +147,7 @@
     act.combine(look.op || "union"); const c = box(); if (c) { for (const k of ["fill", "fillGrad", "stroke", "sw", "mask", "maskX", "maskY", "maskZ", "opacity", "fx", "label"]) if (look[k] != null) c[k] = look[k]; else delete c[k];
       if (c.mask && act._mi && act._mi[key]) Object.defineProperty(c, "maskImg", { value: act._mi[key], writable: true, enumerable: false, configurable: true }); } changed(); };
   act.uncombine = () => { const b = box(); if (!b || b.shape !== "compound") return; const at = T.boxes.indexOf(b);
-    const out = b.parts.map((q) => ({ ...q, _new: true, id: nid(), label: "Shape", x: b.x + q.x * b.w, y: b.y + q.y * b.h, w: q.w * b.w, h: q.h * b.h }));
+    const out = b.parts.map((q) => { const geo = { _new: true, id: nid(), x: b.x + q.x * b.w, y: b.y + q.y * b.h, w: q.w * b.w, h: q.h * b.h }; if (q.kind === "text") { const { kind, text, x, y, w, h, ...rest } = q; return { type: "text", label: "Text", fixed: true, ph: text, resize: "width", ...rest, ...geo }; } return { ...q, label: "Shape", ...geo }; });
     T.boxes.splice(at, 1, ...out); sel = out[out.length - 1].id; setTimeout(() => T.boxes.forEach((q) => delete q._new), 0); changed(); };
   act.autoLayout = () => { if (!T) return; let b = box();
       // nesting: the selection spans an existing auto layout plus other layers or layouts → wrap them all in a new outer stack
