@@ -12,7 +12,7 @@
   let H = [], R = [], last = "", tid = null, lastT = null, restoring = false;
   const snap = () => JSON.stringify(T, (k, v) => (k === "bgImg" || k === "img" || k === "sampleImg" ? undefined : v));
   function watch() { if (!T || restoring) return; if (T !== lastT) { lastT = T; H = []; R = []; last = snap(); return; } const s = snap(); if (s !== last) { H.push(last); if (H.length > 80) H.shift(); R = []; last = s; } }
-  setInterval(watch, 350);
+  setInterval(() => { if (!document.hidden) watch(); }, 350);
   function restore(s) { restoring = true; const old = new Map(T.boxes.map((b) => [b.id, b])), bg = T.bgImg, n = JSON.parse(s);
     for (const k of Object.keys(T)) if (k !== "bgImg") delete T[k]; Object.assign(T, n); T.bgImg = bg;
     T.boxes.forEach((b) => { const o = old.get(b.id); for (const k of ["img", "sampleImg"]) { const v = o && o[k]; if (v) Object.defineProperty(b, k, { value: v, writable: true, enumerable: false, configurable: true }); }
@@ -112,7 +112,7 @@
     const { cols, margin: m, gutter: g } = GRID, key = gridMode + (T ? T.w + "x" + T.h : ""); if (o.dataset.k === key) return; o.dataset.k = key;
     if (gridMode === "cols") { const cw = (1 - m * 2 - g * (cols - 1)) / cols; o.innerHTML = Array.from({ length: cols }, (_, i) => `<i style="left:${(m + i * (cw + g)) * 100}%;width:${cw * 100}%"></i>`).join("") + `<b style="inset:${m * 100}%"></b>`; o.style.backgroundImage = ""; }
     else { const r = T && T.w ? T.h / T.w : 1.25, n = GRID.sq; o.innerHTML = ""; o.style.backgroundImage = "linear-gradient(to right,rgba(186,19,47,.28) 1px,transparent 1px),linear-gradient(to bottom,rgba(186,19,47,.28) 1px,transparent 1px)"; o.style.backgroundSize = `${100 / n}% ${100 / Math.round(n * r)}%`; } }
-  setInterval(paintGrid, 400);
+  setInterval(() => { if (!document.hidden) paintGrid(); }, 400);
   const gst = document.createElement("style"); gst.textContent = ".cbgrid{position:absolute;inset:0;pointer-events:none;z-index:3}.cbgrid i{position:absolute;top:0;bottom:0;background:rgba(186,19,47,.08);border-left:1px solid rgba(186,19,47,.35);border-right:1px solid rgba(186,19,47,.35)}.cbgrid b{position:absolute;border:1px dashed rgba(186,19,47,.5)}"; document.head.append(gst);
   let snapOn = true; try { snapOn = localStorage.getItem("cb-snap") !== "off"; } catch (e) {} window.cbSnapOn = () => snapOn;
   function guides(lines) { const g = $q("#bxs"); if (!g) return; g.querySelectorAll(".cbg").forEach((x) => x.remove()); for (const [ax, v] of lines) { const d = document.createElement("div"); d.className = "cbg"; d.style.cssText = ax === "x" ? `left:${v * 100}%;top:0;bottom:0;width:0;border-left:1px solid #ff3d8b` : `top:${v * 100}%;left:0;right:0;height:0;border-top:1px solid #ff3d8b`; d.style.position = "absolute"; d.style.pointerEvents = "none"; d.style.zIndex = 9; g.append(d); } }
@@ -308,5 +308,5 @@ html:not(.tws) .cbsb{position:sticky;bottom:8px;left:auto;transform:none;margin:
     // boxes: show rotation and lock
     if (T) T.boxes.forEach((q) => { const el = $q(`.bx[data-b="${q.id}"]`); if (!el) return; el.classList.toggle("lk", !!q.lock); el.style.transform = q.rot ? `rotate(${q.rot}deg)` : "";
       const want = q.id === sel && !q.lock && MS.size < 2; let rh = el.querySelector(".rh"); if (want && !rh) { rh = document.createElement("span"); rh.className = "rh"; rh.title = "Drag to rotate (⇧ for 15° steps)"; el.append(rh); } else if (!want && rh) rh.remove(); }); }
-  setInterval(() => { try { bar(); } catch (e) {} }, 250);
+  setInterval(() => { if (document.hidden) return; try { bar(); } catch (e) {} }, 250);
 })();

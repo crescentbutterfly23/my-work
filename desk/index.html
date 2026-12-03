@@ -203,7 +203,7 @@ function left(d) {
   const s = Math.floor(t / 1e3), D = Math.floor(s / 86400), H = Math.floor(s % 86400 / 3600), M = Math.floor(s % 3600 / 60);
   return "In " + (D ? `${D}d ${H}h` : H ? `${H}h ${M}m` : `${M}m ${String(s % 60).padStart(2, "0")}s`);
 }
-setInterval(() => document.querySelectorAll("[data-cd]").forEach((e) => { e.textContent = left(e.dataset.cd); }), 1000);
+setInterval(() => { if (!document.hidden) document.querySelectorAll("[data-cd]").forEach((e) => { e.textContent = left(e.dataset.cd); }); }, 1000);
 const when = (d) => new Date(d).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 /* portfolio */

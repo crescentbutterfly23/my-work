@@ -33,7 +33,7 @@
 <body>
 <div class="wrap">
   <div class="top"><div><h1>Asset library</h1><p>Every logo, icon, graphic and photo for each brand, in categories. Everything here can be placed in the template and video editors. SVGs can be recoloured there.</p></div></div>
-  <div class="bar"><select id="cl" aria-label="Brand"></select><input type="search" id="q" placeholder="Search this brand’s assets" aria-label="Search"><label class="btn">Upload<input type="file" id="up" accept="image/*,.svg" multiple hidden></label><span class="note" id="st"></span></div>
+  <div class="bar"><select id="cl" aria-label="Brand"></select><input type="search" id="q" placeholder="Search this brand’s assets" aria-label="Search"><button type="button" class="btn hot" id="mk">✦ Design an asset</button><label class="btn">Upload<input type="file" id="up" accept="image/*,.svg" multiple hidden></label><span class="note" id="st"></span></div>
   <div class="drag" id="drag">Drop files here to add them to <b id="dcat">Other</b></div>
   <div class="lay"><div class="cats" id="cats"></div><div class="grid" id="grid"><p class="note">Loading…</p></div></div>
 </div>
@@ -59,13 +59,23 @@ function paint() { const A = cbAssets(B()), n = (c) => A.filter((a) => a.cat ===
   const L = A.filter((a) => (cat === "All" || a.cat === cat) && (!q || (a.name || "").toLowerCase().includes(q)));
   $("#grid").innerHTML = L.length ? L.map((a) => `<article class="card"${a.from === "file" ? ` draggable="true" data-i="${a.i}"` : ""}><figure class="im" style="background-image:url('${esc(U(a.url))}')">${a.svg ? "<b>SVG</b>" : ""}</figure><div class="bd">
     ${a.from === "file" ? `<input type="text" data-n="${a.i}" value="${esc(a.name || "")}" aria-label="Name"><select data-k="${a.i}" aria-label="Category">${CB_ASSET_CATS.map((c) => `<option${c === a.cat ? " selected" : ""}>${c}</option>`).join("")}</select>
-      <div class="row"><a class="btn sm" href="${esc(U(a.url))}" download>Download</a><button type="button" class="btn sm" data-rm="${a.i}">Remove</button></div>`
+      <div class="row"><button type="button" class="btn sm" data-ed="${a.i}">Edit</button><a class="btn sm" href="${esc(U(a.url))}" download>Download</a><button type="button" class="btn sm" data-rm="${a.i}">Remove</button></div>`
     : `<b>${esc(a.name || "")}</b><span class="ro">From the brand guide · ${esc(a.cat)}</span><div class="row"><a class="btn sm" href="${esc(U(a.url))}" download>Download</a></div>`}</div></article>`).join("")
     : `<p class="note">${A.length ? "Nothing in " + esc(cat) + " yet. Upload, or drag cards onto a category." : "No assets for this brand yet. Upload logos, icons, graphics and photos."}</p>`;
   $("#grid").querySelectorAll("[data-n]").forEach((x) => x.onchange = () => { B().files[+x.dataset.n].name = x.value.trim(); saveB(); });
   $("#grid").querySelectorAll("[data-k]").forEach((x) => x.onchange = () => { B().files[+x.dataset.k].cat = x.value; saveB(); paint(); });
   $("#grid").querySelectorAll("[data-rm]").forEach((x) => x.onclick = () => { const f = B().files[+x.dataset.rm]; if (!confirm("Remove “" + (f.name || "this file") + "” from the library?")) return; B().files.splice(+x.dataset.rm, 1); saveB(); paint(); });
   $("#grid").querySelectorAll("[draggable]").forEach((x) => x.ondragstart = (e) => e.dataTransfer.setData("text/cb-asset", x.dataset.i)); }
+// design icons, patterns and graphics in the builder; they save back here as editable SVGs
+async function design(i) { const f = i == null ? null : B().files[i], c = f ? f.cat : cat !== "All" ? cat : "Icons";
+  if (f && f.design) { location.href = "templates.html?client=" + encodeURIComponent(cid) + "&t=" + encodeURIComponent(f.design); return; } // made here before: reopen its layers
+  const id = "tm" + Date.now().toString(36), sq = !/Pattern/i.test(c), t = { id, name: f ? f.name || "Asset" : "New " + c.replace(/s$/, "").toLowerCase(), desc: "Brand asset", w: sq ? 1080 : 1200, h: sq ? 1080 : 1200, fill: "transparent", photoLayer: "under", on: false, clientId: cid, by: "designer", kind: "asset",
+    boxes: f ? [{ id: "b1", type: "image", label: f.name || "Asset", url: f.url, x: .1, y: .1, w: .8, h: .8, fixed: true }] : [], target: { col: "brand", id: cid, cat: c, name: f ? f.name : "" } };
+  try { await api("docs/tmpl/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(t) });
+    if (f) { B().files[i].design = id; await saveB(); }
+    location.href = "templates.html?client=" + encodeURIComponent(cid) + "&t=" + encodeURIComponent(id); } catch (x) { $("#st").textContent = x.message; } }
+$("#mk").onclick = () => design(null);
+$("#grid").addEventListener("click", (e) => { const b = e.target.closest("[data-ed]"); if (b) design(+b.dataset.ed); });
 $("#up").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) upload(fs, cat); };
 $("#q").oninput = (e) => { q = e.target.value.toLowerCase(); paint(); };
 const dz = $("#drag"); dz.ondragover = (e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); dz.classList.add("on"); } }; dz.ondragleave = () => dz.classList.remove("on");

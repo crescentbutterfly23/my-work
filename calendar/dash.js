@@ -74,6 +74,11 @@ async function render(){
       <div class="lock"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
       <div>You sign in on Instagram’s or Facebook’s own page — your password never comes here, and your designer never sees it. Facebook gives this dashboard a key that can only post and read insights, stored locked on the server. Disconnect here any time, or remove the app under Business Integrations in your Facebook settings. <a href="/privacy.html">Privacy policy</a></div></div>
     </section>
+    <section class="card s12" id="limits"><h2>Content limits</h2><p class="sub" style="margin:-6px 0 12px;font-size:14px">Anything you don’t want in your posts. Your content plans follow these. Optional, change them any time.</p>
+      ${(()=>{const R=(window.__cbDocs||{})['restrict/'+cid]||{},on=new Set(R.items||[]);return `<div class="lim">${[['noFilm','I don’t want to film videos'],['noFace','Don’t show my face'],['noVoice','Don’t use my voice'],['noPersonal','Keep my personal life out'],['noKids','No children in photos or videos'],['noPolitics','No politics'],['noReligion','No religion'],['noCountries','Don’t mention countries or their hardships'],['cuba','Keep Cuban social media rules and laws in mind'],['noPrices','Don’t show prices'],['noCompetitors','Don’t mention competitors'],['noTrends','No trend sounds or dances']].map(([k,t])=>`<label><input type="checkbox" data-lim="${k}"${on.has(k)?' checked':''}> ${t}</label>`).join('')}</div>
+      <label style="display:grid;gap:6px;margin-top:10px">Anything else<textarea id="limNote" rows="3" placeholder="e.g. Never film inside the shop. No before/after photos of customers.">${esc(R.notes||'')}</textarea></label>
+      <div class="row" style="margin-top:10px"><button class="btn rose" id="limSave">Save limits</button><span class="sub" id="limSt"></span></div>`})()}
+    </section>
     <section class="card s12" id="autos"><h2>Automations</h2><p class="sub" style="margin:-6px 0 12px;font-size:14px">Let the Studio take care of the routine. Everything it makes still comes to you and your designer as a draft first.</p>
       ${(()=>{const A=(window.__cbDocs||{})['autos/'+cid]||{};return [['eventPosts','Posts for my events','When you add an event, draft posts are made for it: an announcement, a reminder the day before and a story on the day. Written only from what you entered.'],['reminders','Remind me about posts to approve','A message when posts have waited two days for your OK.'],['monthly','Monthly report','On the 1st, a summary of last month: what was posted and what got done.']].map(([k,t,s])=>`<label class="auto"><input type="checkbox" data-auto="${k}"${A[k]?' checked':''}><span class="sw" aria-hidden="true"></span><span class="t"><b>${t}</b><small>${s}</small></span></label>`).join('')})()}<p class="sub" id="autoMsg" aria-live="polite" style="font-size:13px;margin:6px 0 0"></p></section>
   </div>`;}
@@ -145,3 +150,9 @@ async function wireSend(){
     st.textContent=`Sent ✓ ${ok?ok+' file'+(ok>1?'s':''):''}${ok&&note?' and your note':note?'Your note':''} went to your designer.`;picked=[];sf.value='';$('#sn').value='';go.disabled=false;setTimeout(render,1500)};
 }
 boot();
+
+// Content limits (Settings): saved per brand; the content planner never plans anything that breaks them
+document.addEventListener('click',async e=>{if(e.target.id!=='limSave')return;const b=e.target,st=document.getElementById('limSt');b.disabled=true;st.textContent='Saving…';
+  try{const items=[...document.querySelectorAll('[data-lim]:checked')].map(x=>x.dataset.lim),notes=(document.getElementById('limNote').value||'').trim();
+    const r=await fetch('api/docs/restrict/'+encodeURIComponent(cid),{method:'PUT',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({clientId:cid,items,notes})});if(!r.ok)throw new Error((await r.text())||r.status);
+    (window.__cbDocs=window.__cbDocs||{})['restrict/'+cid]={clientId:cid,items,notes};st.textContent='Saved ✓'}catch(x){st.textContent='Couldn’t save: '+x.message}b.disabled=false});

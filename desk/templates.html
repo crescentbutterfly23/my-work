@@ -74,6 +74,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 /* gallery: cards wrap into a grid instead of one long scrolling row */
 html:not(.tws) #tl{flex-wrap:wrap;overflow:visible}html:not(.tws) #tl .tc{width:180px}
 /* carousel slides inside the workspace: a strip over the artboard */
+html.opening .wrap,html.opening .cb-bar-hide{visibility:hidden}.opening-msg{display:none}html.opening .opening-msg{display:grid;place-items:center;position:fixed;inset:0;z-index:300;background:#14100f;color:#f4ece2;font:600 16px Inter,system-ui,sans-serif}
 html.tws .wsslides{position:sticky;top:0;z-index:7;margin:0 auto 12px!important;background:#14100fe6;padding:6px 8px!important;border-radius:12px;width:max-content;max-width:100%;overflow-x:auto;flex-wrap:nowrap!important;color:#f4ece2;grid-column:1/-1}
 html.tws .wsslides .btn{background:#2b2523;color:#f4ece2;border-color:#f4ece244;box-shadow:none}html.tws .wsslides .btn[aria-current=true],html.tws .wsslides [aria-pressed=true]{background:#ba132f;border-color:#ba132f;color:#fff}
 .devmenu button{all:unset!important;cursor:pointer!important;color:#f4ece2!important;background:transparent!important;font:600 14px Inter,sans-serif!important;padding:10px 16px!important;border-radius:8px!important;display:block!important}.devmenu button:hover,.devmenu button:focus-visible{background:#3a322f!important;color:#fff!important}
@@ -84,6 +85,7 @@ html.tws .ed .wslib{position:fixed;z-index:260;left:64px;top:56px;bottom:0;width
 html.tws,html.tws body{overflow:hidden;overscroll-behavior:none}html.tws #cb-side,html.tws #cb-tabs,html.tws #cb-sheet,html.tws #cb-scrim{display:none!important}html.tws body{padding:0!important}
 html.tws .ed{position:fixed;inset:0;z-index:250;background:#2b2523;display:grid;grid-template-columns:64px minmax(0,1fr) 320px;grid-template-rows:56px minmax(0,1fr);gap:0;align-items:stretch}
 .wstop,.wsrail{display:none}
+#pnotes{position:fixed;z-index:270;right:12px;top:64px;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 140px);display:flex;flex-direction:column;background:#fbf8f5;color:#14100f;border:2px solid #14100f;border-radius:6px;box-shadow:6px 6px 0 #ba132f;font:14px Inter,system-ui,sans-serif}#pnotes .pnh{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:2px solid #14100f}#pnotes .pnb{overflow:auto;padding:10px 12px}#pnotes h4{margin:12px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#ba132f}#pnotes p,#pnotes li{margin:4px 0;line-height:1.4}#pnotes ol,#pnotes ul{padding-left:18px;margin:4px 0}#pnotes .pnt span{color:#6e625c;font-size:12.5px}@media(max-width:600px){#pnotes{top:auto;bottom:calc(var(--mdock,200px) + 8px);max-height:45dvh}}
 .stdlg{border:2px solid #14100f;border-radius:4px;box-shadow:6px 6px 0 #ba132f;padding:18px;width:min(340px,calc(100vw - 40px));background:#fbf8f5;color:#14100f;display:grid;gap:10px;font:14px Inter,system-ui,sans-serif}.stdlg:not([open]){display:none}.stdlg b{font-size:17px}.stdlg p{margin:0;color:#5c514c}.stdlg .btn{justify-content:center}.stdlg::backdrop{background:#14100f99}
 html.tws .wstop{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:0 12px;padding-top:env(safe-area-inset-top);background:#14100f;color:#f4ece2;border-bottom:2px solid #ba132f;min-width:0}
 html.tws .wstop .nm{all:unset;font:700 15px Inter,sans-serif;min-width:60px;max-width:260px;flex:0 1 auto;padding:6px 8px;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html.tws .wstop .nm:focus{background:#2b2523;outline:2px solid #f9c4d6}
@@ -111,6 +113,8 @@ html.tws.pc-r .wsslides{max-width:calc(100vw - 420px)!important}
 </style>
 </head>
 <body>
+<script>if(new URLSearchParams(location.search).get("t")){document.documentElement.classList.add("opening");setTimeout(()=>document.documentElement.classList.remove("opening"),8000)}</script>
+<div class="opening-msg">Opening the design…</div>
 <div class="wrap">
   <div class="top"><div><h1>Templates</h1><p>Make the templates your clients fill in. Design the background anywhere — Figma, Illustrator, Canva — export it as SVG, PNG or JPG, and set what they’re allowed to change.</p></div></div>
   <div class="bar"><label for="cl" class="st">Client</label><select id="cl"></select><button class="btn sm" id="libBtn">Import client package</button><input type="file" id="pkgf" multiple accept=".json,application/json" hidden /><span class="note" id="cnote"></span></div>
@@ -150,7 +154,8 @@ async function openClient() {
   for (const t of Object.values(tmpls)) await cbPrepTemplate(t, loadImg);
   const want = new URLSearchParams(location.search).get("t"); // opened from a calendar post or a document: go straight into editing it
   if (want && tmpls[want] && !openClient.done) { openClient.done = 1; T = clone(tmpls[want]); WS = true; }
-  paintList(); const first = Object.values(tmpls).find((t) => t.clientId === cid); if (!T) T = first ? clone(first) : null; paintEd();
+  setTimeout(() => document.documentElement.classList.remove("opening"), 60); // the editor is up (or the design wasn't found): show the page
+  paintList(); const first = Object.values(tmpls).find((t) => t.clientId === cid && !t.target); if (!T) T = first ? clone(first) : null; paintEd();
 }
 const clone = (t) => { const c = JSON.parse(JSON.stringify({ ...t, bgImg: undefined })); c.bgImg = t.bgImg; (c.boxes || []).forEach((b, i) => { const s = (t.boxes || [])[i]; if (s && s.sampleImg) Object.defineProperty(b, 'sampleImg', { value: s.sampleImg, writable: true, enumerable: false, configurable: true }); }); return c; };
 function paintVids() {
@@ -163,9 +168,14 @@ function paintVids() {
 }
 document.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { const v = b.dataset.kind === "vid"; document.querySelectorAll("[data-kind]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); $("#tl").hidden = v; $("#ed").hidden = v; $("#vl").hidden = !v; if (v) paintVids(); });
 if (new URLSearchParams(location.search).get("tab") === "videos") setTimeout(() => { const b = document.querySelector('[data-kind="vid"]'); if (b) b.click(); }, 0); // back from the video editor
+/* List thumbnails: draw full size once into one shared scratch canvas, keep only a small copy.
+   (A full 1080×1350 canvas per template used hundreds of MB, which slowed Safari down with several tabs open.) */
+const _thumbBig = document.createElement("canvas");
+function thumbOf(cv, t) { if (!cv) return; cbRenderCustom(_thumbBig, t, brand(), {}, {}, logoImg); const W = 270, H = Math.round(W * (_thumbBig.height / _thumbBig.width || 1.25));
+  cv.width = W * 2; cv.height = H * 2; cv.getContext("2d").drawImage(_thumbBig, 0, 0, cv.width, cv.height); }
 function paintList() { if (!$("#vl").hidden) paintVids();
   // carousels: slides that share carousel.group show as one card; open it to edit each slide
-  const all = Object.values(tmpls).filter((t) => t.clientId === cid), grp = (t) => t.carousel && t.carousel.group, seen = new Set(), slidesOf = (g) => all.filter((x) => grp(x) === g).sort((a, b) => (a.carousel.slide || 0) - (b.carousel.slide || 0));
+  const all = Object.values(tmpls).filter((t) => t.clientId === cid && !t.target), grp = (t) => t.carousel && t.carousel.group, seen = new Set(), slidesOf = (g) => all.filter((x) => grp(x) === g).sort((a, b) => (a.carousel.slide || 0) - (b.carousel.slide || 0));
   const mine = all.filter((t) => { const g = grp(t); if (!g) return true; if (seen.has(g)) return false; seen.add(g); return true; }).map((t) => grp(t) ? slidesOf(grp(t))[0] : t);
   $("#tl").innerHTML = mine.map((t) => grp(t) ? `<button class="tc" data-id="${esc(t.id)}" aria-current="${!!(T && grp(T) === grp(t))}"><canvas></canvas><b>${esc(t.carousel.name || t.name || "Carousel")}</b><small>Carousel · ${slidesOf(grp(t)).length} slides · ${t.on === false ? "Hidden from client" : "Client can use"}</small></button>` : `<button class="tc" data-id="${esc(t.id)}" aria-current="${T && T.id === t.id}"><canvas></canvas><b>${esc(t.name || "Untitled")}</b><small>${t.on === false ? "Hidden from client" : "Client can use"}</small></button>`).join("") + `<button class="tc new" id="newT">+ New template</button>`;
   { let sl = document.getElementById("slides"); if (!sl) { sl = document.createElement("div"); sl.id = "slides"; sl.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0"; $("#tl").after(sl); }
@@ -175,7 +185,7 @@ function paintList() { if (!$("#vl").hidden) paintVids();
       $("#addSlide").onclick = async () => { if (dirty && !(await cbConfirm("Leave this slide without saving?"))) return; const n = S.length, src = tmpls[T.id] || T, c = clone(src); delete c.bgImg;
         c.id = "t" + Date.now().toString(36); c.carousel = { ...src.carousel, slide: (Math.max(...S.map((x) => x.carousel.slide || 0)) + 1) }; c.name = (src.carousel.name || "Carousel") + " · Slide " + (n + 1);
         await api("docs/tmpl/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(c) }); c.bgImg = src.bgImg; tmpls[c.id] = c; T = clone(c); sel = null; dirty = false; paintList(); paintEd(); }; } }
-  $("#tl").querySelectorAll(".tc[data-id]").forEach((b) => { const t = tmpls[b.dataset.id]; cbRenderCustom(b.querySelector("canvas"), { ...t, preview: 1 }, brand(), {}, {}, logoImg);
+  $("#tl").querySelectorAll(".tc[data-id]").forEach((b) => { const t = tmpls[b.dataset.id]; thumbOf(b.querySelector("canvas"), { ...t, preview: 1 });
     b.onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return; T = clone(t); sel = null; dirty = false; WS = true; paintList(); paintEd(); }; });
   $("#newT").onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return;
     const b = brand(), cs = (b.colors || []).map((c) => c.hex);
@@ -290,7 +300,8 @@ function wsApply() { const ed = $("#ed .ed"); document.documentElement.classList
   const drw = (k, on) => { const h = document.documentElement, c = k === "set" ? "tws-set" : "tws-props"; on = on ?? !h.classList.contains(c); h.classList.toggle(c, on); top.querySelector(`[data-ws=${k}]`).setAttribute("aria-pressed", String(on)); if (on) drw(k === "set" ? "props" : "set", false); };
   top.querySelector("[data-ws=set]").onclick = () => drw("set"); pb.onclick = () => drw("props");
   if (document.documentElement.classList.contains("tws-set")) top.querySelector("[data-ws=set]").setAttribute("aria-pressed", "true");
-  if (T.target) { const sb = document.createElement("button"); sb.type = "button"; sb.className = "wb hot"; sb.innerHTML = "<span>" + (T.target.col === "posts" ? "Save to post" : "Save to document") + "</span>"; sb.onclick = () => saveToTarget(); top.append(sb); }
+  if (T.target && T.target.col === "posts") { const nb = document.createElement("button"); nb.type = "button"; nb.className = "wb"; nb.innerHTML = "<span>Post notes</span>"; nb.onclick = () => postNotes(); top.append(nb); if (!postNotes.shown) { postNotes.shown = 1; setTimeout(postNotes, 300); } }
+  if (T.target) { const sb = document.createElement("button"); sb.type = "button"; sb.className = "wb hot"; sb.innerHTML = "<span>" + (T.target.col === "posts" ? "Save to post" : T.target.col === "brand" ? "Save to asset library" : "Save to document") + "</span>"; sb.onclick = () => saveToTarget(); top.append(sb); }
   top.querySelector("[data-ws=back]").onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return; WS = false; if (dirty && tmpls[T.id]) T = clone(tmpls[T.id]); dirty = false; paintList(); paintEd(); scrollTo(0, 0); };
   const rail = document.createElement("div"); rail.className = "wsrail"; rail.setAttribute("role", "toolbar"); rail.setAttribute("aria-label", "Tools"); rail.setAttribute("aria-orientation", "vertical");
   ed.querySelectorAll(".side [data-add]").forEach((b) => { const k = b.dataset.add, n = { text: "Add text", photo: "Add a photo box", logo: "Add the logo" }[k]; b.innerHTML = WSI[k] || b.innerHTML; b.title = n; b.setAttribute("aria-label", n); rail.append(b); });
@@ -485,28 +496,32 @@ function paintDevice(P, b) { const cs = (brand().colors || []).map((c) => c.hex)
   const dx = P.querySelector("[data-dx]"); if (dx) dx.onclick = () => { delete b.url; b.img = null; ch(); paintProps(); };
 }
 async function setDeviceImg(b, url) { const im = await loadImg(url); b.url = url; Object.defineProperty(b, "img", { value: im, writable: true, enumerable: false, configurable: true }); dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); paintProps(); }
+const PS = { stroke: "", fill: "", sw: 6, closed: false }; // pen settings, kept between shapes
 function penMode(on) {
   const st = $("#stage"); $("#pen") && $("#pen").remove(); $(".penbar") && $(".penbar").remove(); $("#penBtn") && $("#penBtn").setAttribute("aria-pressed", String(!!on)); if (!on) return;
   editPoints(null);
   const ov = document.createElement("div"); ov.id = "pen"; ov.innerHTML = '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>'; st.append(ov);
-  const bar = document.createElement("div"); bar.className = "penbar"; bar.innerHTML = '<span>Pen: tap points, drag for curves</span><button class="btn sm" type="button" data-pf>Finish</button><button class="btn sm" type="button" data-pc>Cancel</button>'; st.append(bar);
+  const bar = document.createElement("div"); bar.className = "penbar"; const bcs = (brand().colors || []).map((c) => c.hex); PS.stroke = PS.stroke || bcs[1] || "#14100f"; PS.fill = PS.fill || bcs[2] || bcs[0] || "#ba132f";
+  bar.innerHTML = '<span>Pen: tap points, drag for curves</span><label title="Line color">Line <input type="color" data-ps="stroke" value="' + PS.stroke + '"></label><label title="Line width">Width <input type="number" min="0" max="80" data-ps="sw" value="' + PS.sw + '" style="width:4.2em"></label><label title="Fill when closed">Fill <input type="color" data-ps="fill" value="' + (PS.fill === 'none' ? '#ffffff' : PS.fill) + '"></label><label><input type="checkbox" data-ps="nofill"' + (PS.fill === 'none' ? ' checked' : '') + ' style="width:auto"> No fill</label><label><input type="checkbox" data-ps="closed"' + (PS.closed ? ' checked' : '') + ' style="width:auto"> Closed</label><button class="btn sm" type="button" data-pf>Finish</button><button class="btn sm" type="button" data-pc>Cancel</button>'; st.append(bar);
+  bar.oninput = (e) => { const k = e.target.dataset.ps; if (!k) return; if (k === "sw") PS.sw = Math.max(0, +e.target.value || 0); else if (k === "nofill") PS.fill = e.target.checked ? "none" : bar.querySelector('[data-ps="fill"]').value; else if (k === "closed") PS.closed = e.target.checked; else if (k === "fill") { if (!bar.querySelector('[data-ps="nofill"]').checked) PS.fill = e.target.value; } else PS[k] = e.target.value; draw(); };
+  bar.onpointerdown = (e) => e.stopPropagation();
   const svg = ov.querySelector("svg"), pts = [], R2 = () => st.getBoundingClientRect(), at = (e) => { const r = R2(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
   const d = (close) => pts.map((q, i) => { if (!i) return `M${q.x * 1000} ${q.y * 1000}`; const o = pts[i - 1]; return `C${(o.ox ?? o.x) * 1000} ${(o.oy ?? o.y) * 1000} ${(q.ix ?? q.x) * 1000} ${(q.iy ?? q.y) * 1000} ${q.x * 1000} ${q.y * 1000}`; }).join(" ") + (close && pts.length > 2 ? (() => { const o = pts[pts.length - 1], q = pts[0]; return ` C${(o.ox ?? o.x) * 1000} ${(o.oy ?? o.y) * 1000} ${(q.ix ?? q.x) * 1000} ${(q.iy ?? q.y) * 1000} ${q.x * 1000} ${q.y * 1000}Z`; })() : "");
-  const draw = () => { svg.innerHTML = `<path d="${d()}" fill="none" stroke="#ba132f" stroke-width="2" vector-effect="non-scaling-stroke"/>` + pts.map((q, i) => `${q.ox != null ? `<line x1="${q.ix * 1000}" y1="${q.iy * 1000}" x2="${q.ox * 1000}" y2="${q.oy * 1000}" stroke="#ba132f" stroke-width="1" vector-effect="non-scaling-stroke"/>` : ""}<rect x="${q.x * 1000 - 7}" y="${q.y * 1000 - 7}" width="14" height="14" fill="${i ? "#fff" : "#ba132f"}" stroke="#ba132f" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join(""); };
+  const draw = () => { const r = R2(), swv = PS.sw * (r.width / (T.w || 1080)); svg.innerHTML = `<path d="${d(PS.closed)}" fill="${PS.closed && PS.fill !== 'none' ? PS.fill : 'none'}" stroke="${PS.stroke}" stroke-width="${Math.max(1, swv)}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="${d()}" fill="none" stroke="#ba132f" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` + pts.map((q, i) => `${q.ox != null && i === pts.length - 1 ? `<line x1="${q.ix * 1000}" y1="${q.iy * 1000}" x2="${q.ox * 1000}" y2="${q.oy * 1000}" stroke="#ba132f" stroke-width="1" vector-effect="non-scaling-stroke"/>` : ""}<rect x="${q.x * 1000 - 7}" y="${q.y * 1000 - 7}" width="14" height="14" fill="${i ? "#fff" : "#ba132f"}" stroke="#ba132f" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join(""); };
   const finish = (closed) => { penMode(false); if (pts.length < 2) return;
     const xs = pts.flatMap((q) => [q.x, q.ix ?? q.x, q.ox ?? q.x]), ys = pts.flatMap((q) => [q.y, q.iy ?? q.y, q.oy ?? q.y]);
     const x0 = Math.max(0, Math.min(...xs)), y0 = Math.max(0, Math.min(...ys)), bw = Math.max(.01, Math.max(...xs) - x0), bh = Math.max(.01, Math.max(...ys) - y0), nx = (v) => (v - x0) / bw, ny = (v) => (v - y0) / bh;
     const P2 = pts.map((q) => { const o = { x: nx(q.x), y: ny(q.y) }; if (q.ox != null) Object.assign(o, { ix: nx(q.ix), iy: ny(q.iy), ox: nx(q.ox), oy: ny(q.oy) }); return o; });
     const bc = (brand().colors || []).map((c) => c.hex), n = T.boxes.filter((q) => q.type === "shape").length + 1;
-    const box = { id: uid(), type: "shape", shape: "path", label: "Pen shape" + (n > 1 ? " " + n : ""), x: x0, y: y0, w: bw, h: bh, pts: P2, closed, fill: closed ? bc[2] || bc[0] || "#ba132f" : "none", stroke: bc[1] || "#14100f", sw: closed ? 0 : 6, pin: true };
+    const box = { id: uid(), type: "shape", shape: "path", label: "Pen shape" + (n > 1 ? " " + n : ""), x: x0, y: y0, w: bw, h: bh, pts: P2, closed, fill: closed ? PS.fill : "none", stroke: PS.sw > 0 ? PS.stroke : "none", sw: PS.sw, pin: true };
     T.boxes.push(box); sel = box.id; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintBoxes(); paintProps(); };
   ov.onpointerdown = (e) => { e.preventDefault(); ov.setPointerCapture(e.pointerId); const [x, y] = at(e), r = R2();
     if (pts.length > 2 && Math.hypot((x - pts[0].x) * r.width, (y - pts[0].y) * r.height) < 14) { finish(true); return; }
     const q = { x, y }; pts.push(q); draw();
     ov.onpointermove = (ev) => { const [mx, my] = at(ev); if (Math.hypot((mx - x) * r.width, (my - y) * r.height) < 4) return; Object.assign(q, { ox: mx, oy: my, ix: 2 * x - mx, iy: 2 * y - my }); draw(); };
     ov.onpointerup = () => { ov.onpointermove = null; }; };
-  bar.querySelector("[data-pf]").onclick = () => finish(false); bar.querySelector("[data-pc]").onclick = () => penMode(false);
-  const key = (e) => { if (!$("#pen")) { removeEventListener("keydown", key); return; } if (e.key === "Enter") finish(false); if (e.key === "Escape") penMode(false); if (e.key === "Backspace" && pts.length) { e.preventDefault(); pts.pop(); draw(); } };
+  bar.querySelector("[data-pf]").onclick = () => finish(PS.closed); bar.querySelector("[data-pc]").onclick = () => penMode(false);
+  const key = (e) => { if (!$("#pen")) { removeEventListener("keydown", key); return; } if (e.key === "Enter") finish(PS.closed); if (e.key === "Escape") penMode(false); if (e.key === "Backspace" && pts.length) { e.preventDefault(); pts.pop(); draw(); } };
   addEventListener("keydown", key); draw();
 }
 /* Edit a pen shape's points: drag points and handles; double-click a point to switch sharp / smooth. */
@@ -514,11 +529,12 @@ function editPoints(b) {
   $("#pts") && $("#pts").remove(); if (!b) return; const st = $("#stage");
   const ov = document.createElement("div"); ov.id = "pts"; ov.innerHTML = '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>'; st.append(ov); const svg = ov.querySelector("svg");
   const G = (vx, vy) => [(b.x + vx * b.w) * 1000, (b.y + vy * b.h) * 1000];
+  let act = -1; // only the point you're working on shows its handles, like Illustrator
   const draw = () => { svg.innerHTML = b.pts.map((q, i) => { const [ax, ay] = G(q.x, q.y); let s = "";
-      if (q.ox != null) { const [ix, iy] = G(q.ix, q.iy), [ox, oy] = G(q.ox, q.oy); s += `<line x1="${ix}" y1="${iy}" x2="${ox}" y2="${oy}" stroke="#ba132f" stroke-width="1" vector-effect="non-scaling-stroke"/><circle class="hd" data-i="${i}" data-k="i" cx="${ix}" cy="${iy}" r="7" fill="#fff" stroke="#ba132f" stroke-width="2" vector-effect="non-scaling-stroke"/><circle class="hd" data-i="${i}" data-k="o" cx="${ox}" cy="${oy}" r="7" fill="#fff" stroke="#ba132f" stroke-width="2" vector-effect="non-scaling-stroke"/>`; }
+      if (q.ox != null && (i === act || i === act - 1 || i === act + 1)) { const [ix, iy] = G(q.ix, q.iy), [ox, oy] = G(q.ox, q.oy); s += `<line x1="${ix}" y1="${iy}" x2="${ox}" y2="${oy}" stroke="#ba132f" stroke-width="1" vector-effect="non-scaling-stroke"/><circle class="hd" data-i="${i}" data-k="i" cx="${ix}" cy="${iy}" r="7" fill="#fff" stroke="#ba132f" stroke-width="2" vector-effect="non-scaling-stroke"/><circle class="hd" data-i="${i}" data-k="o" cx="${ox}" cy="${oy}" r="7" fill="#fff" stroke="#ba132f" stroke-width="2" vector-effect="non-scaling-stroke"/>`; }
       return s + `<rect class="a" data-i="${i}" data-k="a" x="${ax - 8}" y="${ay - 8}" width="16" height="16" fill="#ba132f" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>`; }).join(""); };
   svg.onpointerdown = (e) => { const t = e.target.closest("[data-i]"); if (!t) return; e.preventDefault(); e.stopPropagation(); t.setPointerCapture(e.pointerId);
-    const q = b.pts[+t.dataset.i], k = t.dataset.k, r = st.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, o = { ...q };
+    const q = b.pts[+t.dataset.i], k = t.dataset.k, r = st.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, o = { ...q }; if (k === "a") { act = +t.dataset.i; draw(); }
     t.onpointermove = (ev) => { const dx = (ev.clientX - sx) / r.width / b.w, dy = (ev.clientY - sy) / r.height / b.h;
       if (k === "a") { q.x = o.x + dx; q.y = o.y + dy; if (o.ox != null) { q.ix = o.ix + dx; q.iy = o.iy + dy; q.ox = o.ox + dx; q.oy = o.oy + dy; } }
       else { const nx = o[k + "x"] + dx, ny = o[k + "y"] + dy, ok = k === "i" ? "o" : "i"; q[k + "x"] = nx; q[k + "y"] = ny; q[ok + "x"] = 2 * q.x - nx; q[ok + "y"] = 2 * q.y - ny; }
@@ -702,16 +718,71 @@ $("#bgf").onchange = async (e) => {
   } catch (x) { $("#st").textContent = "Couldn’t import: " + x.message; }
 };
 /* A design opened from a calendar post or a document: render it and save it back, over the original or as a copy. */
+/* The calendar post this design is for: its caption, plan brief, script or graphic text, side by side with the canvas */
+async function postNotes() {
+  let pn = document.getElementById("pnotes"); if (pn) { pn.remove(); return; }
+  const tg = T.target; if (!tg || tg.col !== "posts") return;
+  pn = document.createElement("aside"); pn.id = "pnotes"; pn.innerHTML = '<div class="pnh"><b>Post notes</b><button type="button" class="btn sm" aria-label="Close">×</button></div><div class="pnb">Loading…</div>'; document.body.append(pn);
+  pn.querySelector(".pnh button").onclick = () => pn.remove();
+  try { const { docs } = await api("docs?since=0"), p = ((docs.find((d) => d.path === "posts/" + tg.id) || {}).data) || null; if (!p) throw new Error("Post not found");
+    const P = p.plan || {}, sec = (h, b) => b ? `<h4>${h}</h4>${b}` : "", para = (t) => t ? `<p style="white-space:pre-wrap">${esc(t)}</p>` : "";
+    pn.querySelector(".pnb").innerHTML = `<p class="pnt"><b>${esc(p.title || "Untitled")}</b><br><span>${esc((p.date || "").replace("T", " · "))}${(p.platforms || []).length ? " · " + esc(p.platforms.join(", ")) : ""}</span></p>`
+      + sec("Text for the graphics", (P.slides || []).length ? `<ol>${P.slides.map((x) => `<li style="white-space:pre-wrap">${esc(x)}</li>`).join("")}</ol>` : "")
+      + sec("Script", para(P.script)) + sec("Brief", para(P.brief)) + sec("Caption", para(p.caption))
+      + sec("Job", para(P.why)) + (P.target ? sec("Success", para(`${P.target.goal}: target ${P.target.target}, stretch ${P.target.stretch}`)) : "")
+      + ((p.feedback || []).filter((f) => !f.done).length ? sec("Client notes", `<ul>${p.feedback.filter((f) => !f.done).map((f) => `<li>${esc(f.text)}</li>`).join("")}</ul>`) : "");
+  } catch (x) { pn.querySelector(".pnb").textContent = "Couldn’t load the post: " + x.message; }
+}
+
+/* Editable SVG of the design (for brand assets): shapes, pen paths, brush strokes, text and placed images */
+function designSVG(t) {
+  const W = t.w || 1080, H = t.h || 1350, fs = brand().fonts || [], fam = (f) => { const F = fs.filter((x) => x && x.name); return f === "head" ? ((F.find((x) => /head|title|display/i.test(x.use || "")) || F[0] || {}).name || "Georgia") : f === "body" ? ((F.find((x) => /body|text|copy/i.test(x.use || "")) || F[1] || F[0] || {}).name || "Helvetica") : f || "Helvetica"; };
+  const e = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), r1 = (v) => Math.round(v * 100) / 100;
+  const out = [];
+  if (t.fill && !/^(none|transparent)$/i.test(t.fill)) out.push(`<rect width="${W}" height="${H}" fill="${e(t.fill)}"/>`);
+  for (const b of t.boxes || []) { if (b.hidden) continue;
+    const x = b.x * W, y = b.y * H, w = b.w * W, h = b.h * H, cx = x + w / 2, cy = y + h / 2;
+    const tf = [b.rot ? `rotate(${b.rot} ${r1(cx)} ${r1(cy)})` : "", b.flipX || b.flipY ? `translate(${r1(cx)} ${r1(cy)}) scale(${b.flipX ? -1 : 1} ${b.flipY ? -1 : 1}) translate(${r1(-cx)} ${r1(-cy)})` : ""].filter(Boolean).join(" ");
+    const g = (inner) => out.push(`<g${tf ? ` transform="${tf}"` : ""}${b.opacity != null && b.opacity < 1 ? ` opacity="${b.opacity}"` : ""}${b.blend && b.blend !== "source-over" ? ` style="mix-blend-mode:${e(b.blend)}"` : ""}>${inner}</g>`);
+    if (b.type === "shape") { const k = b.shape || "rect", open = k === "line" || (k === "path" && !b.closed && !(b.paths || []).length);
+      const paint = ` fill="${open || !b.fill || b.fill === "none" ? "none" : e(b.fill)}"${b.stroke && b.stroke !== "none" && b.sw > 0 ? ` stroke="${e(b.stroke)}" stroke-width="${r1(b.sw)}" stroke-linejoin="round" stroke-linecap="round"` : ""}`;
+      let d = "";
+      if (k === "rect") { const rr = Math.min(w, h) / 2 * Math.min(1, Math.max(0, b.r || 0)); g(`<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}"${rr ? ` rx="${r1(rr)}"` : ""}${paint}/>`); continue; }
+      if (k === "ellipse") { g(`<ellipse cx="${r1(cx)}" cy="${r1(cy)}" rx="${r1(w / 2)}" ry="${r1(h / 2)}"${paint}/>`); continue; }
+      if (k === "line") d = `M${r1(x)} ${r1(cy)}H${r1(x + w)}`;
+      else if (k === "polygon" || k === "star") { const n = Math.max(3, Math.min(24, b.sides || (k === "star" ? 5 : 6))), inn = k === "star" ? Math.min(.95, Math.max(.1, b.inner || .45)) : 1, m = k === "star" ? n * 2 : n;
+        for (let i = 0; i < m; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / m, rr = k === "star" && i % 2 ? inn : 1; d += (i ? "L" : "M") + r1(cx + Math.cos(a) * w / 2 * rr) + " " + r1(cy + Math.sin(a) * h / 2 * rr); } d += "Z"; }
+      else if (k === "path" && (b.paths || []).length) d = b.paths.filter((P) => P && P.length > 2).map((P) => P.map((q, i) => (i ? "L" : "M") + r1(x + q[0] * w) + " " + r1(y + q[1] * h)).join("") + "Z").join("");
+      else if (k === "path") { const P = b.pts || [], X = (v) => r1(x + v * w), Y = (v) => r1(y + v * h);
+        P.forEach((q, i) => { if (!i) { d += `M${X(q.x)} ${Y(q.y)}`; return; } const o = P[i - 1]; d += `C${X(o.ox ?? o.x)} ${Y(o.oy ?? o.y)} ${X(q.ix ?? q.x)} ${Y(q.iy ?? q.y)} ${X(q.x)} ${Y(q.y)}`; });
+        if (b.closed && P.length > 2) { const o = P[P.length - 1], q = P[0]; d += `C${X(o.ox ?? o.x)} ${Y(o.oy ?? o.y)} ${X(q.ix ?? q.x)} ${Y(q.iy ?? q.y)} ${X(q.x)} ${Y(q.y)}Z`; } }
+      if (d) g(`<path d="${d}"${paint}${(b.paths || []).length ? ' fill-rule="nonzero"' : ""}/>`); continue; }
+    if (b.type === "text") { const txt = b.fixed ? (b.ph || "") : (b.sample || b.ph || ""); if (!txt) continue;
+      const size = b.size || 48, lh = (b.lh || 1.15) * size, anchor = b.align === "center" ? "middle" : b.align === "right" ? "end" : "start", tx = b.align === "center" ? cx : b.align === "right" ? x + w : x;
+      const lines = String(b.upper || b.case === "upper" ? txt.toUpperCase() : txt).replace(/\*/g, "").split("\n");
+      g(`<text font-family="${e(fam(b.font))}" font-size="${r1(size)}" font-weight="${b.weight || 400}"${b.italic ? ' font-style="italic"' : ""} fill="${e(b.color || "#14100f")}" text-anchor="${anchor}"${b.ls ? ` letter-spacing="${r1(b.ls / 100 * size)}"` : ""}>${lines.map((l, i) => `<tspan x="${r1(tx)}" y="${r1(y + size + i * lh)}">${e(l)}</tspan>`).join("")}</text>`); continue; }
+    if (b.type === "image" && b.url) { const u = new URL(/^(https?:|data:|\/)/.test(b.url) ? b.url : "../calendar/" + b.url, location.href).href; g(`<image href="${e(u)}" x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" preserveAspectRatio="xMidYMid meet"/>`); }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${out.join("")}</svg>`;
+}
+
 async function saveToTarget() {
   const tg = T.target; if (!tg) return;
   const how = await new Promise((res) => { const d = document.createElement("dialog"); d.className = "stdlg";
-    d.innerHTML = `<b>Save to the ${tg.col === "posts" ? "post" : "document"}</b><p>${esc(tg.name || "")}</p><button type="button" class="btn hot" data-h="over">Save over the original</button><button type="button" class="btn" data-h="copy">Save as a copy</button><button type="button" class="btn" data-h="">Cancel</button>`;
+    d.innerHTML = `<b>Save to the ${tg.col === "posts" ? "post" : tg.col === "brand" ? "asset library" : "document"}</b><p>${esc(tg.name || "")}</p><button type="button" class="btn hot" data-h="over">Save over the original</button><button type="button" class="btn" data-h="copy">Save as a copy</button><button type="button" class="btn" data-h="">Cancel</button>`;
     document.body.append(d); d.showModal(); d.onclick = (e) => { const b = e.target.closest("[data-h]"); if (e.target === d) { d.close(); d.remove(); res(""); } if (!b) return; d.close(); d.remove(); res(b.dataset.h); }; });
   if (!how) return;
   $("#st").textContent = "Saving…";
   try {
     await save(); // keep the editable design too
     const cv = document.createElement("canvas"); cbRenderCustom(cv, { ...T, preview: 0 }, brand(), {}, {}, logoImg);
+    if (tg.col === "brand") { // a brand asset: an editable SVG (and the design stays here for later edits)
+      const svg = designSVG(T), up2 = await api("upload?client=" + encodeURIComponent(cid) + "&name=" + encodeURIComponent((T.name || "asset") + ".svg"), { method: "POST", headers: { "content-type": "image/svg+xml" }, body: new Blob([svg], { type: "image/svg+xml" }) });
+      const { docs } = await api("docs?since=0"), b = ((docs.find((d) => d.path === "brand/" + cid) || {}).data) || { colors: [], fonts: [] };
+      const f = { name: T.name || "Asset", url: up2.url, type: "image/svg+xml", cat: tg.cat || "Graphics", design: T.id }, files = [...(b.files || [])], at = files.findIndex((x) => x.design === T.id);
+      if (how === "over" && at >= 0) files[at] = { ...files[at], ...f }; else files.push(how === "copy" && at >= 0 ? { ...f, name: f.name + " (copy)" } : f);
+      await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...b, files }) });
+      $("#st").textContent = "Saved to the asset library ✓"; return; }
     const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.92));
     const up = await api("upload?client=" + encodeURIComponent(cid) + "&kind=" + (tg.col === "posts" ? "posts" : "documents") + "&name=" + encodeURIComponent((T.name || "design") + ".jpg"), { method: "POST", headers: { "content-type": "image/jpeg" }, body: blob });
     const { docs } = await api("docs?since=0"), cur = (docs.find((d) => d.path === tg.col + "/" + tg.id) || {}).data;

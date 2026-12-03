@@ -473,7 +473,7 @@ const cdReady=p=>['Approved','Scheduled'].includes(p.status);
 const cdDay=d=>{const x=new Date(d);return isNaN(x)?'':x.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 const cdFull=e=>{const t=cdText(e.dataset.cd);return e.dataset.dd?e.dataset.dd+' · '+t.replace('Posts in ','in '):t};
 function cdh(p,c){if(p&&!p.date&&!(p.published&&Object.keys(p.published).length))return `<span class="cd nodate ${c||''}">No date yet</span>`;if(!cdOn(p))return '';const late=new Date(p.date)<Date.now()-36e5,dd=cdDay(p.date),todo=!cdReady(p);const t=cdFull({dataset:{cd:p.date,dd}});return `<span class="cd ${c||''}${todo?' todo':''}${late?' late':''}" data-cd="${esc(p.date)}" data-dd="${esc(dd)}" title="${todo?'Not finished yet · scheduled ':'Scheduled '}${esc(dd)}">${t}</span>`}
-setInterval(()=>document.querySelectorAll('[data-cd]').forEach(e=>{const t=cdFull(e);if(e.textContent!==t)e.textContent=t;e.classList.toggle('late',new Date(e.dataset.cd)<Date.now()-36e5)}),1000);
+setInterval(()=>!document.hidden&&document.querySelectorAll('[data-cd]').forEach(e=>{const t=cdFull(e);if(e.textContent!==t)e.textContent=t;e.classList.toggle('late',new Date(e.dataset.cd)<Date.now()-36e5)}),1000);
 const SP=['instagram','facebook'];const isStory=p=>p&&p.fmt==='story';
 function storyPosts(k){return posts.filter(p=>isStory(p)&&(p.platforms||[]).includes(k)).sort((a,b)=>(a.date||'').localeCompare(b.date||''))}
 function cdParts(d){const t=new Date(d)-Date.now();if(!d||isNaN(t))return['00','00','00'];const m=Math.max(0,Math.floor(t/60000));return[String(Math.floor(m/1440)).padStart(2,'0'),String(Math.floor(m/60)%24).padStart(2,'0'),String(m%60).padStart(2,'0')]}

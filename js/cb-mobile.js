@@ -101,7 +101,7 @@
     head = document.createElement("div"); head.className = "mhead";
     head.innerHTML = `<div class="mrow"><button type="button" class="mp mx" data-mk="exit" aria-label="Exit to templates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Exit</button><button type="button" class="mp sv" data-mk="save">Save</button></div>
       <div class="mrow"><div class="mpg"><button type="button" class="mi" data-mk="undo" aria-label="Undo">${IC.undo}</button><button type="button" class="mi" data-mk="redo" aria-label="Redo">${IC.redo}</button></div><span class="mmode"></span>
-      <div class="mpg"><button type="button" class="mi" data-mk="eye" aria-label="Preview">${IC.eye}</button><button type="button" class="mi" data-mk="more" aria-label="More">${IC.more}</button></div></div>`;
+      <div class="mpg">${typeof T !== "undefined" && T && T.target && T.target.col === "posts" ? `<button type="button" class="mi" data-mk="notes" aria-label="Post notes"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/></svg></button>` : ""}<button type="button" class="mi" data-mk="eye" aria-label="Preview">${IC.eye}</button><button type="button" class="mi" data-mk="more" aria-label="More">${IC.more}</button></div></div>`;
     document.body.append(head);
     dock = document.createElement("div"); dock.className = "mdock";
     dock.innerHTML = `<div class="mcs" role="toolbar"></div><div class="mopt cbp" data-mopt="1"></div><nav class="mtabs" aria-label="Mode">${[["add", "Add"], ["edit", "Edit"], ["layers", "Layers"]].map(([k, n]) => `<button type="button" data-tab="${k}">${IC[k]}<span>${n}</span></button>`).join("")}</nav>`;
@@ -121,7 +121,8 @@
           if (x.dataset.x === "save") { const sb = $q("#t-save"); if (sb) sb.click(); for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 150)); let d = true; try { d = !!dirty; } catch (y) { d = false; } if (!d) break; } back(); }
           else if (x.dataset.x === "leave") { try { dirty = false; } catch (y) {} back(); } };
         return; }
-      if (k === "save") { const s = $q("#t-save"); return s && s.click(); }
+      if (k === "save") { if (typeof T !== "undefined" && T && T.target && typeof saveToTarget === "function") return saveToTarget(); const s = $q("#t-save"); return s && s.click(); } // a design for a post or document saves back to it
+      if (k === "notes") { if (typeof postNotes === "function") postNotes(); return; }
       if (k === "undo") return ed().undo && ed().undo(); if (k === "redo") return ed().redo && ed().redo();
       if (k === "eye") { const pv = $q('[data-view="preview"]'), ev = $q('[data-view="edit"]'), inPrev = pv && pv.getAttribute("aria-pressed") === "true"; const t = inPrev ? ev : pv; return t && t.click(); }
       if (k === "more") { const a = $q('.wstop [aria-label="Actions"]'); if (!a) return; a.click();
@@ -166,7 +167,7 @@
     // a settings panel covers the lower screen: the artboard shrinks to fit the space above it
     if (sheet && !sheet.hidden && sheet.offsetHeight && !H.classList.contains("mfocus")) hgt = Math.max(hgt, Math.round(innerHeight - sheet.getBoundingClientRect().top)); if (hgt && Math.abs(hgt - lastH) > 6) { lastH = hgt; H.style.setProperty("--mdock", hgt + "px"); typeof fitStage === "function" && requestAnimationFrame(() => fitStage()); } }
   let lastH = 0, lastT = 0;
-  setInterval(tick, 300); PH.addEventListener("change", tick);
+  setInterval(() => { if (!document.hidden) tick(); }, 300); PH.addEventListener("change", tick);
 
   const st = document.createElement("style"); st.textContent = `
 html.mob .wstop,html.mob .pctools,html.mob .pcside,html.mob .cbsb,html.mob .cbdock,html.mob .cbp.fl{visibility:hidden!important;pointer-events:none!important}
