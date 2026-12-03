@@ -310,8 +310,8 @@
     for (const l of L.lines) { if (l.p !== prevP) { yy += L.gap; prevP = l.p; } const base = yy + L.lh / 2 + s * .35, tx = x + l.ind;
       let xx = b.align === 'center' ? tx + (w - l.ind - l.w) / 2 : b.align === 'right' ? tx + w - l.ind - l.w : tx;
       if (l.item) { const cy = yy + L.lh / 2;
-        if (list === 'number') { const st = styleOf(''); set({ ...st, weight: Math.max(700, st.weight) }, s); c.fillStyle = mcol; c.fillText(l.item + '.', x, base); }
-        else drawMarker(c, list, mx, cy, ms, mcol, ls.stroke, ls.stroke ? Math.max(2, s * .06) : 0); }
+        if (list === 'number') { const st = styleOf(''); set({ ...st, weight: Math.max(700, st.weight) }, s); c.fillStyle = (b.markerColors && b.markerColors[l.item - 1]) || mcol; c.fillText(l.item + '.', x, base); }
+        else drawMarker(c, list, mx, cy, ms, (b.markerColors && b.markerColors[l.item - 1]) || mcol, ls.stroke, ls.stroke ? Math.max(2, s * .06) : 0); }
       for (const it of l.items) { set(it.st, s); if (it.st.bg && !it.sp) { c.fillStyle = it.st.bg; c.fillRect(xx - s * .08, yy + L.lh * .1, it.w + s * .16, L.lh * .8); }
         c.fillStyle = it.st.color || base0; if (!it.sp) { c.fillText(it.t, xx, base); if (it.st.underline) c.fillRect(xx, base + s * .12, it.w, Math.max(2, s * .06)); } xx += it.w; }
       yy += L.lh; }
