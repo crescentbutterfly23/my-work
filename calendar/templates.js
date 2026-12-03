@@ -77,7 +77,7 @@
                  font:'head'|'body', weight, size (px at full size), color (hex), align, upper, lh }] } */
   window.cbRenderCustom = (canvas, t, brand, F, photos, logoImg) => {
     const W2 = t.w || 1080, H2 = t.h || 1350; canvas.width = W2; canvas.height = H2;
-    const c = canvas.getContext('2d'), { head, body } = fontsOf(brand); F = F || {}; photos = photos || {};
+    const c = canvas.getContext('2d'), { head, body } = fontsOf(brand); window._cbFams = { head, body }; F = F || {}; photos = photos || {};
     c.fillStyle = t.fillGrad ? gradOn(c, t.fillGrad, 0, 0, W2, H2) : t.fill || '#ffffff'; c.fillRect(0, 0, W2, H2);
     const px = b => [b.x * W2, b.y * H2, b.w * W2, b.h * H2];
     // what the client left empty: text with nothing typed, photo spots with no photo
@@ -171,7 +171,14 @@
     if (b.shape === 'compound' && b.parts) { const P = Math.ceil(b.stroke && b.stroke !== 'none' ? (b.sw || 0) : 0) + 1, W = Math.max(1, Math.ceil(w)), H = Math.max(1, Math.ceil(h)), CW = W + 2 * P, CH = H + 2 * P;
       const mk = document.createElement('canvas'); mk.width = CW; mk.height = CH; const m = mk.getContext('2d'); // the combined area
       b.parts.forEach((q, i) => { m.globalCompositeOperation = i === 0 ? 'source-over' : ({ union: 'source-over', subtract: 'destination-out', intersect: 'destination-in', exclude: 'xor' })[b.op] || 'source-over';
-        m.fillStyle = '#000'; m.fill(cbShapePath({ ...q, closed: true }, P + q.x * W, P + q.y * H, q.w * W, q.h * H)); });
+        m.fillStyle = '#000';
+        if (q.kind === 'text') { // letters as part of the shape (e.g. cut words out of a box): the text fills its own area
+          const fm = window._cbFams || {}, fam = q.font === 'head' ? fm.head : q.font === 'body' ? fm.body : (q.font || fm.body || 'Helvetica'), L = String(q.text || '').split('\n'), bx = P + q.x * W, by = P + q.y * H, bw = q.w * W, bh = q.h * H, wt = q.weight || (q.font === 'head' ? 700 : 400);
+          let sz = bh / L.length / 1.12; m.font = `${q.italic ? 'italic ' : ''}${wt} ${sz}px "${fam}", Helvetica, sans-serif`; const mw = Math.max(1, ...L.map((t) => m.measureText(q.upper || q.case === 'upper' ? t.toUpperCase() : t).width)); if (mw > bw) sz *= bw / mw;
+          m.font = `${q.italic ? 'italic ' : ''}${wt} ${sz}px "${fam}", Helvetica, sans-serif`; m.textBaseline = 'middle'; m.textAlign = q.align === 'left' ? 'left' : q.align === 'right' ? 'right' : 'center';
+          const tx = q.align === 'left' ? bx : q.align === 'right' ? bx + bw : bx + bw / 2, lh = sz * 1.12, y0 = by + bh / 2 - (L.length - 1) * lh / 2;
+          L.forEach((t, k) => m.fillText(q.upper || q.case === 'upper' ? t.toUpperCase() : t, tx, y0 + k * lh)); return; }
+        m.fill(cbShapePath({ ...q, closed: true }, P + q.x * W, P + q.y * H, q.w * W, q.h * H)); });
       const oc = document.createElement('canvas'); oc.width = CW; oc.height = CH; const o = oc.getContext('2d'); o.drawImage(mk, 0, 0); o.globalCompositeOperation = 'source-in';
       if (b.maskImg && (b.maskImg.naturalWidth || b.maskImg.width)) { const im = b.maskImg, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, z = b.maskZ || 1, sc = Math.max(W / iw, H / ih) * z, dw = iw * sc, dh = ih * sc; o.drawImage(im, P + (W - dw) * (b.maskX != null ? b.maskX : .5), P + (H - dh) * (b.maskY != null ? b.maskY : .5), dw, dh); }
       else { o.fillStyle = b.fillGrad ? gradOn(o, b.fillGrad, P, P, W, H) : (b.fill && b.fill !== 'none' ? b.fill : '#000'); o.fillRect(0, 0, CW, CH); }
