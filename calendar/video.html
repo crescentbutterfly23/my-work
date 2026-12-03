@@ -491,6 +491,20 @@ $("#exp").onclick = async () => {
           if (i != null && i < media.length) media[i] = mm; else media.push(mm); await api("docs/posts/" + P.target.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...cur, media, updated: new Date().toISOString() }) });
           m.innerHTML = `Saved into the post “${esc(cur.title || "")}” ✓. <a href="/calendar/#${encodeURIComponent(P.clientId)}">Back to the calendar</a>`; return; } } m.innerHTML = `Saved. Use it in a post from the content calendar: <a href="${esc(up.url)}" target="_blank" rel="noopener">open the file</a>.`; } catch (x) { m.textContent = x.message; e.target.disabled = false; } };
 };
+// client comments on the post this video is for: tap one to jump to its moment; reply or mark fixed
+async function videoCmts() { if (!P || !P.target || P.target.col !== "posts") return; let b = document.getElementById("vcmtBtn");
+  const { docs } = await api("docs?since=0"), post = ((docs || []).find((d) => d.path === "posts/" + P.target.id) || {}).data; if (!post) return;
+  const L = (post.feedback || []).map((f, fi) => ({ ...f, fi })).filter((f) => f.text && !f.done && !f.studio);
+  if (!b) { b = document.createElement("button"); b.id = "vcmtBtn"; b.className = "btn"; b.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:200"; document.body.append(b); }
+  b.hidden = !L.length; b.textContent = "Client comments (" + L.length + ")";
+  b.onclick = () => { let d = document.getElementById("vcmt"); if (d) { d.remove(); return; } d = document.createElement("aside"); d.id = "vcmt"; d.style.cssText = "position:fixed;z-index:210;right:12px;bottom:60px;width:min(340px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:#fff;color:#14110f;border:2px solid #14110f;border-radius:12px;padding:12px;font:14px system-ui;box-shadow:0 10px 30px #0005";
+    const ft = (t) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+    d.innerHTML = `<b>Client comments</b>` + L.map((f, k) => `<div style="border-top:1px solid #0002;padding:8px 0">${f.pin && f.pin.t != null ? `<button class="btn sm" data-sk="${f.pin.t}">▶ ${ft(f.pin.t)}</button> ` : ""}<b>${esc(f.by || "Client")}</b><p style="margin:4px 0">${esc(f.text)}</p>${(f.replies || []).map((r) => `<p style="margin:4px 0;border-left:3px solid #ba132f;padding-left:8px"><b>${esc(r.by || "")}</b> ${esc(r.text)}</p>`).join("")}<textarea rows="2" style="width:100%" data-vt="${k}" placeholder="Reply…"></textarea><button class="btn sm" data-vr="${k}">Reply</button> <button class="btn sm hot" data-vd="${k}">Mark fixed</button></div>`).join("");
+    document.body.append(d); d.onclick = async (e) => { const t = e.target; if (t.dataset.sk) { seek(+t.dataset.sk); return; } const k = t.dataset.vr ?? t.dataset.vd; if (k == null) return; const f = L[+k], txt = d.querySelector(`[data-vt="${k}"]`).value.trim(); if (t.dataset.vr != null && !txt) return;
+      const { docs: D } = await api("docs?since=0"), cur = ((D || []).find((x) => x.path === "posts/" + P.target.id) || {}).data; if (!cur) return; const fb = [...(cur.feedback || [])];
+      fb[f.fi] = { ...fb[f.fi], ...(txt ? { replies: [...(fb[f.fi].replies || []), { text: txt, by: "Studio", at: new Date().toISOString(), studio: true }] } : {}), ...(t.dataset.vd != null ? { done: true } : {}) };
+      await api("docs/posts/" + P.target.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...cur, feedback: fb }) }); d.remove(); videoCmts(); }; }; }
+setTimeout(() => videoCmts().catch(() => {}), 1500);
 addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 addEventListener("resize", () => paintTL());
 load().catch((x) => { $("#props").innerHTML = `<p class="note">${esc(x.message)}</p>`; });

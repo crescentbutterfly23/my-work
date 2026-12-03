@@ -114,6 +114,7 @@ html.tws.pc-r .wsslides{max-width:calc(100vw - 420px)!important}
 .cpin.mine{background:#14110f}.pinning{cursor:crosshair}.pinpop{position:absolute;z-index:40;transform:translate(12px,12px);background:#fff;border:2px solid #14110f;border-radius:10px;padding:10px;width:240px;font:13px system-ui;box-shadow:0 6px 20px #0004}.pinpop p{margin:4px 0}.pinpop .rp{border-left:3px solid #ba132f;padding-left:6px}.pinpop input{width:100%;margin-top:6px}
 .cpin{position:absolute;z-index:30;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:#ba132f;color:#fff;font:700 14px/26px system-ui;border:2px solid #fff;box-shadow:0 2px 8px #0007;cursor:pointer;padding:0}
 .clib{display:grid;gap:6px}.clibr{display:flex;gap:6px}.clibr [data-ci]{flex:1;justify-content:flex-start}
+.cmtd{position:fixed;z-index:300;right:12px;top:64px;bottom:12px;width:min(340px,calc(100vw - 24px));overflow:auto;background:#fff;color:#14110f;border:2px solid #14110f;border-radius:12px;padding:12px;box-shadow:0 10px 30px #0005;font:14px system-ui}.cmth{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.cmti{border-top:1px solid #0002;padding:8px 0}.cmti p{margin:4px 0}.cmti .rp{border-left:3px solid #ba132f;padding-left:8px}.cmti textarea{width:100%}.cpin.st{position:static;transform:none;display:inline-block;width:22px;height:22px;line-height:18px;font-size:11px;margin-right:4px}
 </style>
 </head>
 <body>
@@ -217,9 +218,31 @@ function fitStage() { const sg = $("#stage"); if (!sg || !T) return;
   const avail = Math.max(320, innerHeight - 64 - 120); sg.style.width = `min(100%, 560px, ${Math.round(avail * (T.w || 1080) / (T.h || 1350))}px)`; }
 addEventListener("resize", () => { fitStage(); });
 // client comments pinned on this picture (from the calendar post it belongs to), shown over the artboard while you fix them
-let pinFb = null, pinFor = "";
-async function loadPins() { const tg = T && T.target; if (!tg || tg.col !== "posts") { pinFb = null; return; } const key = tg.id + ":" + tg.i; if (pinFor === key) return; pinFor = key;
-  try { const { docs } = await api("docs?since=0"), p = ((docs.find((d) => d.path === "posts/" + tg.id) || {}).data) || {}; pinFb = (p.feedback || []).filter((f) => f.pin && !f.done && (f.pin.i === tg.i || tg.i == null)); } catch (x) { pinFb = null; } paintPins(); }
+// client comments for what you're editing: the calendar post's feedback (pins on this picture first) and comments pinned on the document it came from
+let pinFb = null, pinFor = "", cmts = [];
+async function loadPins(force) { const tg = T && T.target, dk = T && (T.docKey || (tg && /^(strategy|cplan)$/.test(tg.col) ? tg.col + "/" + tg.id : "")), key = (tg ? tg.col + ":" + tg.id + ":" + tg.i : "") + "|" + dk + "|" + T.id;
+  if (!force && pinFor === key) return; pinFor = key; cmts = []; pinFb = null;
+  if (!tg && !dk) { paintCmts(); return; }
+  try { const { docs } = await api("docs?since=0");
+    if (tg && tg.col === "posts") { const p = ((docs.find((d) => d.path === "posts/" + tg.id) || {}).data) || {};
+      (p.feedback || []).forEach((f, fi) => { if (!f.text || f.done || f.studio) return; cmts.push({ src: "post", id: tg.id, fi, text: f.text, by: f.by || "Client", at: f.at, replies: f.replies || [], pin: f.pin && (f.pin.i === tg.i || tg.i == null) && f.pin.t == null ? f.pin : null, t: f.pin && f.pin.t }); }); }
+    if (dk) docs.filter((d) => d.col === "dpins" && d.data && d.data.doc === dk && !d.data.done).forEach((d) => { const q = d.data, R = T.docRange, inPage = !R || (q.y >= R[0] && q.y <= R[1]);
+      cmts.push({ src: "doc", id: d.path.slice(6), data: q, text: q.text, by: q.by || "Client", at: q.at, replies: q.replies || [], pin: inPage ? { x: q.x, y: R ? (q.y - R[0]) / (R[1] - R[0]) : q.y, n: 0 } : null, other: !inPage }); });
+    let n = 0; cmts.forEach((c) => { if (c.pin) c.pin = { ...c.pin, n: ++n }; }); pinFb = cmts.filter((c) => c.pin).map((c) => ({ pin: c.pin, text: c.text, by: c.by }));
+  } catch (x) {} paintPins(); paintCmts(); }
+async function replyCmt(c, text, done) { const { docs } = await api("docs?since=0"), at = new Date().toISOString(), r = { text, by: "Studio", at, studio: true };
+  if (c.src === "post") { const p = ((docs.find((d) => d.path === "posts/" + c.id) || {}).data); if (!p) throw new Error("The post is gone"); const fb = [...(p.feedback || [])]; if (!fb[c.fi]) return; fb[c.fi] = { ...fb[c.fi], ...(text ? { replies: [...(fb[c.fi].replies || []), r] } : {}), ...(done ? { done: true } : {}) };
+    await api("docs/posts/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...p, feedback: fb }) }); }
+  else { const q = ((docs.find((d) => d.path === "dpins/" + c.id) || {}).data) || c.data; await api("docs/dpins/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...q, ...(text ? { replies: [...(q.replies || []), r] } : {}), ...(done ? { done: true } : {}) }) }); }
+  await loadPins(true); }
+function paintCmts() { let b = $("#cmtBtn"); const vb = document.querySelector(".vbar"); if (!vb) return; if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "cmtBtn"; b.onclick = () => { const d = $("#cmtDrawer"); if (d) d.remove(); else openCmts(); }; vb.append(b); }
+  b.hidden = !cmts.length; b.textContent = "Client comments (" + cmts.length + ")"; const d = $("#cmtDrawer"); if (d) { d.remove(); openCmts(); } }
+function openCmts() { const d = document.createElement("aside"); d.id = "cmtDrawer"; d.className = "cmtd";
+  const fmtT = (t) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+  d.innerHTML = `<div class="cmth"><b>Client comments</b><button type="button" class="btn sm" data-cx>Close</button></div>${cmts.length ? cmts.map((c, k) => `<div class="cmti">${c.pin ? `<span class="cpin st">${c.pin.n}</span>` : ""}${c.t != null ? `<b>${fmtT(c.t)}</b> ` : ""}${c.other ? `<span class="note">(another page)</span> ` : ""}<b>${esc(c.by)}</b><p>${esc(c.text)}</p>${c.replies.map((r) => `<p class="rp"><b>${esc(r.by || "")}</b> ${esc(r.text)}</p>`).join("")}
+    <textarea rows="2" placeholder="Reply…" data-rt="${k}" aria-label="Reply"></textarea><div style="display:flex;gap:6px"><button type="button" class="btn sm" data-ry="${k}">Reply</button><button type="button" class="btn sm hot" data-rd="${k}">Mark fixed</button></div></div>`).join("") : `<p class="note">No open comments.</p>`}`;
+  document.body.append(d); d.onclick = async (e) => { const t = e.target; if (t.dataset.cx != null) { d.remove(); return; } const k = t.dataset.ry ?? t.dataset.rd; if (k == null) return; const c = cmts[+k], txt = (d.querySelector(`[data-rt="${k}"]`).value || "").trim(); if (t.dataset.ry != null && !txt) return;
+    t.disabled = true; try { await replyCmt(c, txt, t.dataset.rd != null); } catch (x) { $("#st").textContent = "Couldn’t save: " + x.message; t.disabled = false; } }; }
 // comments on the design itself (T.pins): yours or your team's, with replies; each pin sticks to the layer it was dropped on, so it moves with it
 let pinMode = false;
 const pinPos = (p) => { const b = p.box && T.boxes.find((q) => q.id === p.box); return b ? { x: b.x + p.rx * b.w, y: b.y + p.ry * b.h } : { x: p.x, y: p.y }; };
@@ -230,7 +253,7 @@ function pinPop(p, el) { document.querySelectorAll(".pinpop").forEach((x) => x.r
     if (k === "done") { T.pins = (T.pins || []).filter((q) => q !== p); dirty = true; $("#st").textContent = "Unsaved changes"; d.remove(); paintPins(); } }; }
 function paintPins() { const sg = $("#stage"); if (!sg) return; sg.querySelectorAll(".cpin,.pinpop").forEach((x) => x.remove()); if (view === "preview") return;
   (pinFb || []).forEach((f) => { const d = document.createElement("button"); d.type = "button"; d.className = "cpin"; d.textContent = f.pin.n || "•"; d.title = f.text; d.style.left = f.pin.x * 100 + "%"; d.style.top = f.pin.y * 100 + "%";
-    d.onclick = (e) => { e.stopPropagation(); pinPop({ by: (f.by || "Client") + " (client)", text: f.text, client: true }, d); }; sg.append(d); });
+    d.onclick = (e) => { e.stopPropagation(); openCmts(); }; sg.append(d); });
   (T.pins || []).forEach((p, n) => { const q = pinPos(p), d = document.createElement("button"); d.type = "button"; d.className = "cpin mine"; d.textContent = (n + 1) + ((p.replies || []).length ? "·" + p.replies.length : ""); d.title = p.text; d.style.left = q.x * 100 + "%"; d.style.top = q.y * 100 + "%";
     d.onclick = (e) => { e.stopPropagation(); pinPop(p, d); }; sg.append(d); }); }
 document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#pinBtn")) { e.preventDefault(); togglePinMode(); } });
