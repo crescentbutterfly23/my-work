@@ -110,6 +110,7 @@ html.tws .actbar{display:none}
 #slides .slx{margin-left:6px;font-size:10px;opacity:.8}.slmenu{position:fixed;z-index:400;display:grid;min-width:180px;background:#1d1816f5;border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.4)}.slmenu button{all:unset;padding:9px 12px;border-radius:8px;color:#f4ece2;font:600 14px Inter,sans-serif;cursor:pointer}.slmenu button:hover{background:#ffffff1a}.slmenu button:disabled{opacity:.35;cursor:default}.slmenu .dl{color:#ff8a8a}
 html.tws.pc-r .wsslides{max-width:calc(100vw - 420px)!important}
 .cropdg{border:0;border-radius:16px;padding:14px;background:#1d1816;color:#f4ece2;max-width:96vw}.cropdg::backdrop{background:#000a}.cpw{position:relative;margin:0 auto;touch-action:none;user-select:none}.cpw img{width:100%;height:100%;display:block;opacity:.45}.cpr{position:absolute;outline:2px solid #fff;box-shadow:0 0 0 9999px #0008;cursor:move;background-image:linear-gradient(#fff4 1px,transparent 1px),linear-gradient(90deg,#fff4 1px,transparent 1px);background-size:33.33% 33.33%}.cpr i{position:absolute;width:22px;height:22px;background:#fff;border-radius:50%;box-shadow:0 1px 4px #0008}.cpr [data-c=nw]{left:-11px;top:-11px}.cpr [data-c=ne]{right:-11px;top:-11px}.cpr [data-c=sw]{left:-11px;bottom:-11px}.cpr [data-c=se]{right:-11px;bottom:-11px}.cpb{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px;font:600 13px Inter,sans-serif}.cpb button{all:unset;padding:7px 11px;border-radius:9px;background:#ffffff14;cursor:pointer}.cpb [aria-pressed=true]{background:#f4ece2;color:#1d1816}.cpb .hot{background:#ba132f}
+.fxbox{margin:6px 0;border-top:1px solid #0002;padding-top:6px}.fxbox summary{cursor:pointer;list-style:none}.fxbox summary::after{content:' ▾';opacity:.5}
 </style>
 </head>
 <body>
@@ -564,6 +565,30 @@ function paintSticker(P, b) { const K = window.IGSTK || {};
     ${b.kind === "link" ? `<label>Link <input type="url" data-p="url" value="${esc(b.url || "")}" placeholder="https://"></label>` : ""}`;
   P.querySelector("[data-sk]").onchange = (e) => { b.kind = e.target.value; b.label = (K[b.kind] || ["Sticker"])[0]; dirty = true; render(); paintBoxes(); paintProps(); };
   P.querySelectorAll("[data-p]").forEach((i) => i.oninput = () => { b[i.dataset.p] = i.value; dirty = true; $("#st").textContent = "Unsaved changes"; render(); }); }
+// effects (drop shadow, blur) for any layer, and masks (a picture inside a shape)
+const fxHTML = (b) => { const f = b.fx || {}, sh = f.shadow; return `<details class="fxbox"${sh || f.blur ? " open" : ""}><summary><b>Effects</b></summary>
+  <div class="kv"><span>Drop shadow</span><input type="checkbox" data-fx="sh"${sh ? " checked" : ""} style="width:auto" aria-label="Drop shadow"></div>
+  ${sh ? `<div class="kv"><span>Shadow colour</span><input type="color" data-fx="shc" value="${esc(/^#[0-9a-f]{6}/i.test(sh.color || "") ? sh.color.slice(0, 7) : "#000000")}" aria-label="Shadow colour"></div>
+  <div class="kv"><span>Softness</span><input type="range" data-fx="shb" min="0" max="120" value="${sh.blur || 0}" aria-label="Shadow softness" style="max-width:150px"></div>
+  <div class="kv"><span>Move X / Y</span><span style="display:flex;gap:6px"><input type="number" data-fx="shx" value="${sh.x || 0}" style="max-width:70px" aria-label="Shadow X"><input type="number" data-fx="shy" value="${sh.y || 0}" style="max-width:70px" aria-label="Shadow Y"></span></div>
+  <div class="kv"><span>Shadow strength</span><input type="range" data-fx="sha" min="0.05" max="1" step="0.05" value="${sh.a != null ? sh.a : .35}" aria-label="Shadow strength" style="max-width:150px"></div>` : ""}
+  <div class="kv"><span>Blur</span><input type="range" data-fx="bl" min="0" max="40" value="${f.blur || 0}" aria-label="Blur" style="max-width:150px"></div></details>`; };
+const maskHTML = (b) => b.shape === "line" || (b.shape === "path" && !b.closed) ? "" : `<details class="fxbox"${b.mask ? " open" : ""}><summary><b>Picture inside (mask)</b></summary>
+  <div class="acts" style="display:flex;gap:6px;flex-wrap:wrap"><label class="btn sm">${b.mask ? "Change picture" : "Add a picture"}<input type="file" data-mk="up" accept="image/*,.svg" hidden></label>${b.mask ? '<button type="button" class="btn sm del" data-mk="rm">Remove picture</button>' : ""}</div>
+  ${b.mask ? `<div class="kv"><span>Zoom</span><input type="range" data-mk="z" min="1" max="4" step="0.05" value="${b.maskZ || 1}" style="max-width:150px" aria-label="Picture zoom"></div><div class="kv"><span>Move left / right</span><input type="range" data-mk="x" min="0" max="1" step="0.01" value="${b.maskX != null ? b.maskX : .5}" style="max-width:150px" aria-label="Move picture sideways"></div><div class="kv"><span>Move up / down</span><input type="range" data-mk="y" min="0" max="1" step="0.01" value="${b.maskY != null ? b.maskY : .5}" style="max-width:150px" aria-label="Move picture up or down"></div>` : ""}</details>`;
+function bindFx(P, b) { const ch = (re) => { dirty = true; $("#st").textContent = "Unsaved changes"; render(); if (re) paintProps(); };
+  const hexA = (h, a) => h + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, "0");
+  P.querySelectorAll("[data-fx]").forEach((el) => { el.oninput = el.onchange = (e) => { const k = el.dataset.fx, f = b.fx = b.fx || {};
+    if (k === "sh") { if (el.checked) f.shadow = { x: 0, y: 12, blur: 30, color: "#00000059", a: .35 }; else delete f.shadow; }
+    else if (k === "bl") { +el.value ? f.blur = +el.value : delete f.blur; }
+    else if (f.shadow) { const S = f.shadow; if (k === "shb") S.blur = +el.value; if (k === "shx") S.x = +el.value; if (k === "shy") S.y = +el.value; if (k === "sha") S.a = +el.value; if (k === "shc") S.base = el.value; S.color = hexA(S.base || (S.color || "#000000").slice(0, 7), S.a != null ? S.a : .35); }
+    if (!f.shadow && !f.blur) delete b.fx; ch(k === "sh" || e.type === "change" && k === "bl" && false); }; });
+  P.querySelectorAll("[data-mk]").forEach((el) => { const k = el.dataset.mk;
+    if (k === "up") el.onchange = async () => { const fl = el.files[0]; if (!fl) return; $("#st").textContent = "Adding the picture…";
+      try { const up = await api("upload?client=" + encodeURIComponent(cid) + "&nodrive=1", { method: "POST", headers: { "content-type": fl.type || "image/png" }, body: fl }); b.mask = up.url;
+        Object.defineProperty(b, "maskImg", { value: await loadImg(up.url), writable: true, enumerable: false, configurable: true }); ch(true); } catch (x) { $("#st").textContent = "Couldn’t add it: " + x.message; } };
+    else if (k === "rm") el.onclick = () => { delete b.mask; delete b.maskX; delete b.maskY; delete b.maskZ; b.maskImg = null; ch(true); };
+    else el.oninput = () => { b["mask" + k.toUpperCase()] = +el.value; ch(); }; }); }
 function paintProps() {
   const P = $("#props"), b = T.boxes.find((q) => q.id === sel);
   if (b && b.type === "igsticker") return paintSticker(P, b);
@@ -608,14 +633,14 @@ function paintProps() {
      <div class="kv"><span>Colour type</span><span class="seg" role="group" aria-label="Colour type" style="min-width:170px"><button type="button" data-cm="solid" aria-pressed="${!b.colorGrad}" style="padding:0 10px">Solid</button><button type="button" data-cm="grad" aria-pressed="${!!b.colorGrad}" style="padding:0 10px">Gradient</button></span></div>${b.colorGrad ? '<div id="cgui"></div>' : ""}
      <div class="kv"${b.colorGrad ? " hidden" : ""}><span>Colour</span><span class="hexin"><input type="color" data-p="color" value="${esc(/^#[0-9a-f]{6}$/i.test(b.color) ? b.color : "#000000")}" aria-label="Pick colour" /><input type="text" data-p="hex" value="${esc(b.color || "#000000")}" maxlength="7" aria-label="Hex colour" /></span></div>
      ${cs.length ? `<div class="sw" aria-label="Brand colours">${cs.map((h) => `<button style="background:${esc(h)}" data-col="${esc(h)}" aria-label="Use ${esc(h)}" title="${esc(h)}"></button>`).join("")}</div>` : ""}
-     <div class="kv"><span>Opacity</span><input type="range" data-p="opacity" min="0.1" max="1" step="0.05" value="${b.opacity != null ? b.opacity : 1}" aria-label="Opacity" style="max-width:150px" /></div>
+     ${fxHTML(b)}<div class="kv"><span>Opacity</span><input type="range" data-p="opacity" min="0.1" max="1" step="0.05" value="${b.opacity != null ? b.opacity : 1}" aria-label="Opacity" style="max-width:150px" /></div>
     </div>
     <p class="note">Fixed and auto-width boxes shrink long text to fit, down to 40% of the size.</p>
     <button class="btn sm del" id="rm">Remove field</button>`
   : b.type === "image" ? `<h2>Image</h2>
     <label>Name <input type="text" data-p="label" value="${esc(b.label || "")}" maxlength="40" /></label><div class="row"><button type="button" class="btn sm" id="rimg">Replace image</button><input type="file" accept="image/*" hidden id="rimgf"></div><p class="note">Or tap an image in the Library while this layer is selected and hold ⇧ (or turn on the ⇧ button) to swap it.</p>
     <label>Fit <select data-p="fit"><option value="contain">Whole image</option><option value="cover"${b.fit === "cover" ? " selected" : ""}>Fill the box (crops edges)</option></select></label>
-    <div class="kv"><span>Opacity</span><input type="range" data-p="opacity" min="0.05" max="1" step="0.05" value="${b.opacity != null ? b.opacity : 1}" aria-label="Opacity" style="max-width:150px" /></div><div id="svgc"></div>
+    ${fxHTML(b)}<div class="kv"><span>Opacity</span><input type="range" data-p="opacity" min="0.05" max="1" step="0.05" value="${b.opacity != null ? b.opacity : 1}" aria-label="Opacity" style="max-width:150px" /></div><div id="svgc"></div>
     <div class="row"><button class="btn sm" id="imCrop">Crop</button>${b.crop ? `<button class="btn sm" id="imCropX">Uncrop</button>` : ""}<button class="btn sm" id="imRb">Remove background</button><button class="btn sm" data-ord2="up">Forward</button><button class="btn sm" data-ord2="down">Back</button></div>
     <p class="note">Part of the design: the client can’t change it. Drag the corner to resize.</p>
     <button class="btn sm del" id="rm">Remove image</button>`
@@ -630,7 +655,7 @@ function paintProps() {
      <div class="kv"><span>Outline</span><span class="hexin"><input type="color" data-p="strokec" value="${esc(/^#[0-9a-f]{6}$/i.test(b.stroke) ? b.stroke : "#000000")}" aria-label="Outline colour" /><input type="text" data-p="stroke" value="${esc(b.stroke || "none")}" aria-label="Outline colour code" /></span></div>
      ${cs.length ? `<div class="sw" aria-label="Brand colours for outline">${cs.map((h) => `<button style="background:${esc(h)}" data-strokecol="${esc(h)}" aria-label="Outline ${esc(h)}" title="${esc(h)}"></button>`).join("")}</div>` : ""}
      <div class="kv"><span>Outline width</span><input type="number" data-p="sw" min="0" max="200" value="${b.sw || 0}" style="max-width:90px" aria-label="Outline width" /></div>
-     <div class="kv"><span>Opacity</span><input type="range" data-p="opacity" min="0.05" max="1" step="0.05" value="${b.opacity != null ? b.opacity : 1}" aria-label="Opacity" style="max-width:150px" /></div>
+     ${maskHTML(b)}${fxHTML(b)}<div class="kv"><span>Opacity</span><input type="range" data-p="opacity" min="0.05" max="1" step="0.05" value="${b.opacity != null ? b.opacity : 1}" aria-label="Opacity" style="max-width:150px" /></div>
      <hr /><div class="kv"><span>Order</span><span class="seg" role="group" aria-label="Order" style="min-width:170px"><button type="button" data-ord="up" title="Bring forward" style="padding:0 10px">Forward</button><button type="button" data-ord="down" title="Send backward" style="padding:0 10px">Back</button></span></div>
     </div>
     <p class="note">Shapes are part of the design: the client can’t change them.</p>
@@ -666,6 +691,7 @@ function paintProps() {
     P.querySelectorAll("[data-fillcol]").forEach((x) => x.onclick = () => { sh("fill", x.dataset.fillcol); paintProps(); });
     P.querySelectorAll("[data-strokecol]").forEach((x) => x.onclick = () => { sh("stroke", x.dataset.strokecol); if (!b.sw) b.sw = 6; paintProps(); });
     P.querySelectorAll("[data-ord]").forEach((x) => x.onclick = () => { const i = T.boxes.indexOf(b), j = x.dataset.ord === "up" ? i + 1 : i - 1; if (j < 0 || j >= T.boxes.length) return; [T.boxes[i], T.boxes[j]] = [T.boxes[j], T.boxes[i]]; dirty = true; render(); paintBoxes(); });
+    bindFx(P, b);
     P.querySelectorAll("[data-fm]").forEach((x) => x.onclick = () => { if (x.dataset.fm === "grad") b.fillGrad = b.fillGrad || cbGradDefault(cs); else delete b.fillGrad; dirty = true; render(); paintProps(); });
     const fg = P.querySelector("#fgui"); if (fg) cbGradUI(fg, b.fillGrad, cs, (g) => { b.fillGrad = g; dirty = true; $("#st").textContent = "Unsaved changes"; render(); });
     const ep = P.querySelector("#editPts"); if (ep) ep.onclick = () => { editPoints($("#pts") ? null : b); paintProps(); };

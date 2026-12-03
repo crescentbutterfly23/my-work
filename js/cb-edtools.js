@@ -15,7 +15,7 @@
   setInterval(() => { if (!document.hidden) watch(); }, 350);
   function restore(s) { restoring = true; const old = new Map(T.boxes.map((b) => [b.id, b])), bg = T.bgImg, n = JSON.parse(s);
     for (const k of Object.keys(T)) if (k !== "bgImg") delete T[k]; Object.assign(T, n); T.bgImg = bg;
-    T.boxes.forEach((b) => { const o = old.get(b.id); for (const k of ["img", "sampleImg"]) { const v = o && o[k]; if (v) Object.defineProperty(b, k, { value: v, writable: true, enumerable: false, configurable: true }); }
+    T.boxes.forEach((b) => { const o = old.get(b.id); for (const k of ["img", "sampleImg", "maskImg"]) { const v = o && o[k]; if (v) Object.defineProperty(b, k, { value: v, writable: true, enumerable: false, configurable: true }); }
       if (!b.img && b.url && typeof loadImg === "function") loadImg(b.url).then((im) => { if (im) { Object.defineProperty(b, "img", { value: im, writable: true, enumerable: false, configurable: true }); render(); } }); });
     if (T.bg && !T.bgImg && typeof loadImg === "function") loadImg(T.bg).then((im) => { T.bgImg = im; render(); }); if (!T.bg) T.bgImg = null;
     if (sel && !T.boxes.some((b) => b.id === sel)) sel = null; last = s; changed(); restoring = false; }
@@ -28,11 +28,11 @@
     undo, redo,
     del() { const b = box(); if (!b || b.lock) return; T.boxes = T.boxes.filter((x) => x !== b); sel = null; changed(); },
     dup(dx = .02) { const b = box(); if (!b) return; const c = JSON.parse(JSON.stringify(b)); c.id = nid(); c.x = Math.min(1 - c.w, c.x + dx); c.y = Math.min(1 - c.h, c.y + dx); delete c.lock;
-      if (c.label) c.label = c.label.replace(/( copy( \d+)?)?$/, " copy"); for (const k of ["img", "sampleImg"]) if (b[k]) Object.defineProperty(c, k, { value: b[k], writable: true, enumerable: false, configurable: true });
+      if (c.label) c.label = c.label.replace(/( copy( \d+)?)?$/, " copy"); for (const k of ["img", "sampleImg", "maskImg"]) if (b[k]) Object.defineProperty(c, k, { value: b[k], writable: true, enumerable: false, configurable: true });
       T.boxes.splice(T.boxes.indexOf(b) + 1, 0, c); sel = c.id; changed(); },
-    copy() { const b = box(); if (b) clip = { b: JSON.parse(JSON.stringify(b)), img: b.img, sampleImg: b.sampleImg }; },
+    copy() { const b = box(); if (b) clip = { b: JSON.parse(JSON.stringify(b)), img: b.img, sampleImg: b.sampleImg, maskImg: b.maskImg }; },
     paste() { if (!clip || !T) return; const c = JSON.parse(JSON.stringify(clip.b)); c.id = nid(); c.x = Math.min(1 - c.w, c.x + .02); c.y = Math.min(1 - c.h, c.y + .02); delete c.lock;
-      for (const k of ["img", "sampleImg"]) if (clip[k]) Object.defineProperty(c, k, { value: clip[k], writable: true, enumerable: false, configurable: true }); T.boxes.push(c); sel = c.id; clip.b = JSON.parse(JSON.stringify(c)); changed(); },
+      for (const k of ["img", "sampleImg", "maskImg"]) if (clip[k]) Object.defineProperty(c, k, { value: clip[k], writable: true, enumerable: false, configurable: true }); T.boxes.push(c); sel = c.id; clip.b = JSON.parse(JSON.stringify(c)); changed(); },
     nudge(dx, dy) { const b = box(); if (!b || b.lock) return; b.x = Math.min(1 - b.w, Math.max(0, b.x + dx / (T.w || 1080))); b.y = Math.min(1 - b.h, Math.max(0, b.y + dy / (T.h || 1350))); changed(); },
     order(d) { const b = box(); if (!b) return; const a = T.boxes, i = a.indexOf(b), j = d === "front" ? a.length - 1 : d === "back" ? 0 : i + d; if (j < 0 || j >= a.length || j === i) return; a.splice(i, 1); a.splice(j, 0, b); changed(); },
     align(k) { const b = box(); if (!b || b.lock) return; if (k === "l") b.x = 0; if (k === "c") b.x = (1 - b.w) / 2; if (k === "r") b.x = 1 - b.w; if (k === "t") b.y = 0; if (k === "m") b.y = (1 - b.h) / 2; if (k === "b") b.y = 1 - b.h; changed(); },
