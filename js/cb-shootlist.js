@@ -30,8 +30,9 @@
       const S = head((p.title || "Video") + " · storyboard", sub + (sb.length > 6 ? `  ·  ${k / 6 + 1}/${Math.ceil(sb.length / 6)}` : "")), cols = 3, gx = .03, fw = (1 - 2 * M - gx * (cols - 1)) / cols, fh = fw * (16 / 9) * (W / H) * .62, rowH = .385;
       sb.slice(k, k + 6).forEach((f, j) => { const cx = M + (j % cols) * (fw + gx), cy = .2 + Math.floor(j / cols) * rowH, num = k + j + 1;
         S.push(rect({ label: "Frame " + num, x: cx, y: cy, w: fw, h: fh, fill: c.panel, stroke: c.ink, sw: 3, r: 14 }));
+        if (window.cbSketchURL) S.push({ id: uid(), type: "image", label: "Frame " + num + " sketch", url: cbSketchURL(f, { ink: c.ink, accent: c.accent }), x: cx + .006, y: cy + .006, w: fw - .012, h: fh - .012, fit: "cover", fixed: true });
         S.push(txt({ label: "Frame " + num + " number", text: num + (f.shot ? "  " + String(f.shot).toUpperCase() : ""), x: cx + .015, y: cy + .008, w: fw - .03, h: .03, size: 20, weight: 800, color: c.ink }));
-        if (f.text) S.push(txt({ label: "Frame " + num + " on-screen text", text: f.text, x: cx + .02, y: cy + fh * .35, w: fw - .04, h: fh * .4, font: "head", size: 30, weight: 800, align: "center", valign: "middle", color: c.ink }));
+        if (f.text && !window.cbSketchURL) S.push(txt({ label: "Frame " + num + " on-screen text", text: f.text, x: cx + .02, y: cy + fh * .35, w: fw - .04, h: fh * .4, font: "head", size: 30, weight: 800, align: "center", valign: "middle", color: c.ink }));
         if (f.secs) S.push(txt({ label: "Frame " + num + " seconds", text: f.secs + "s", x: cx + fw - .08, y: cy + fh - .035, w: .065, h: .028, size: 20, align: "right", color: c.soft }));
         const note = [f.show, f.say ? "“" + f.say + "”" : ""].filter(Boolean).join("\n");
         if (note) S.push(txt({ label: "Frame " + num + " notes", text: note, x: cx, y: cy + fh + .008, w: fw, h: rowH - fh - .02, size: 20, lh: 1.3, color: c.ink }));
