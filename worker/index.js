@@ -98,7 +98,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver', 'sreview', 'pproj', 'dfiles']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['htag', 'dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver', 'sreview', 'pproj', 'dfiles']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const BRAND_COLS = new Set(['restrict', 'clients', 'brand', 'posts', 'pnotes', 'insights', 'tmpl', 'vproj', 'autos', 'sreview', 'products', 'events']); // what each brand keeps on its own; messages, invoices, documents stay with the company
 const mine = (me, cid) => !!cid && (cid === me.clientId || (me.brands || []).includes(cid));
 const visible = (me, row) => me.designer || (me.clientId && (row.client_id === me.clientId || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles'); // dfiles = the studio's private files kept in a client's folder
@@ -1379,6 +1379,22 @@ const APP = {
         try { const d = await graph('/ig_audio', { audio_type: type, user_id: t.igId, ...(q ? { search_query: q } : {}), access_token: t.token }, 'GET', GRAPH);
           return json({ audio: (d.audio || d.data || []).slice(0, 30).map((a) => ({ id: String(a.audio_id || a.id || ''), title: a.title || '', artist: a.display_artist || a.ig_username || '', ms: a.duration_in_ms || 0, type: a.audio_type || type, cover: a.cover_artwork_thumbnail_uri || a.cover_artwork_thumbnail_url || a.profile_picture_url || '', preview: a.download_url || '', link: a.on_platform_audio_preview_link || '' })).filter((a) => a.id) }); }
         catch (e) { return err(502, String(e.message || e)); } }
+      // hashtag research (Instagram Public Content Access): top or recent posts for a hashtag. Instagram allows 30 different hashtags per account every 7 days.
+      const sht = path.match(/^\/api\/stats\/([\w-]+)\/hashtag$/);
+      if (sht && req.method === 'GET') { if (!me.designer) return err(403, 'Studio only'); const cid = sht[1]; const t = await metaTarget(env, cid); if (!t || !t.igId) return err(404, 'Instagram isn’t connected for this client');
+        if ((t.base || GRAPH) !== GRAPH) return err(400, 'Hashtag search needs the Instagram connection made through Facebook / Unified login. Reconnect Instagram with that option.');
+        const q = String(url.searchParams.get('q') || '').replace(/^#/, '').toLowerCase().replace(/[^\p{L}\p{N}_]/gu, '').slice(0, 100), kind = url.searchParams.get('type') === 'recent' ? 'recent_media' : 'top_media';
+        const U = (await getDoc(env, 'htag/' + cid)) || { data: {} }, D = U.data, wk = Date.now() - 7 * 864e5; D.used = (D.used || []).filter((x) => Date.parse(x.at) > wk);
+        if (!q) return json({ used: D.used, left: Math.max(0, 30 - new Set(D.used.map((x) => x.tag)).size), saved: D.saved || [] });
+        const seen = D.used.find((x) => x.tag === q), left = 30 - new Set(D.used.map((x) => x.tag)).size;
+        if (!seen && left <= 0) return err(429, 'This account has used its 30 hashtags for this week. Try one you already searched.');
+        try {
+          let hid = seen && seen.id; if (!hid) { const r = await graph('/ig_hashtag_search', { user_id: t.igId, q, access_token: t.token }); hid = r.data && r.data[0] && r.data[0].id; if (!hid) return err(404, 'Instagram has no hashtag #' + q); D.used.push({ tag: q, id: hid, at: new Date().toISOString() }); }
+          const r = await graph('/' + hid + '/' + kind, { user_id: t.igId, fields: 'id,caption,media_type,media_product_type,comments_count,like_count,permalink,timestamp,media_url,children{media_url,media_type}', limit: 30, access_token: t.token });
+          await putDoc(env, 'htag/' + cid, D);
+          return json({ tag: q, id: hid, kind, media: r.data || [], used: D.used, left: Math.max(0, 30 - new Set(D.used.map((x) => x.tag)).size) });
+        } catch (e) { const m = String(e.message || e); return err(502, /permission|#10|#200|Public Content/i.test(m) ? 'Instagram didn’t allow hashtag search. Reconnect Instagram (Facebook / Unified login) so it can ask for it; for client accounts it needs App Review approval.' : m); } }
+      if (sht && req.method === 'PUT') { if (!me.designer) return err(403, 'Studio only'); const b = await req.json().catch(() => ({})); const U = (await getDoc(env, 'htag/' + sht[1])) || { data: {} }; U.data.saved = (Array.isArray(b.saved) ? b.saved : []).map((x) => String(x).replace(/^#/, '').toLowerCase().replace(/[^\p{L}\p{N}_]/gu, '').slice(0, 100)).filter(Boolean).slice(0, 60); await putDoc(env, 'htag/' + sht[1], U.data); return json({ ok: true, saved: U.data.saved }); }
       const smd = path.match(/^\/api\/stats\/([\w-]+)\/media\/(\d+)(\/reply)?$/);
       if (smd) { if (!canUseClient(me, smd[1])) return err(403, 'Not your client'); const t = await metaTarget(env, smd[1]); if (!t || !t.igId) return err(404, 'Instagram isn’t connected for this client');
         const B = t.base || GRAPH, mid = smd[2];
