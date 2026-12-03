@@ -458,7 +458,7 @@ async function metaStart(env, me, url) {
   if (!canUseClient(me, clientId)) return err(403, 'Not your client');
   const state = await signState(env, { c: clientId, e: me.email, exp: now() + 15 * 60e3 });
   const q = new URLSearchParams({ client_id: env.META_APP_ID, redirect_uri: env.PUBLIC_ORIGIN + '/calendar/api/connect/meta/callback', state, response_type: 'code' });
-  if (env.META_CONFIG_ID) q.set('config_id', env.META_CONFIG_ID); else q.set('scope', META_SCOPES);
+  if (env.META_CONFIG_ID) { q.set('config_id', env.META_CONFIG_ID); q.set('prompt', 'login'); } else q.set('scope', META_SCOPES); // Unified Login: prompt=login always shows both the Instagram and Facebook options
   return go('https://www.facebook.com/v26.0/dialog/oauth?' + q);
 }
 async function metaCallback(env, me, url) {
@@ -944,7 +944,7 @@ async function commentDms(env, onlyMedia) {
         if (Date.now() - new Date(c.timestamp).getTime() > 7 * 864e5) continue; // Instagram only allows the DM within 7 days
         if (!dmMatch(c.text, A.words)) continue;
         const text = String(A.dm || '').replace(/\{name\}/g, c.username ? '@' + c.username : '').trim() + (A.link && !String(A.dm || '').includes(A.link) ? '\n' + A.link : '');
-        try { await graph('/' + (t.pageId || 'me') + '/messages', { recipient: JSON.stringify({ comment_id: c.id }), message: JSON.stringify({ text }), access_token: t.token }, 'POST', B); sent++; }
+        try { await graph('/' + (t.pageId || (B === GRAPH ? t.igId : 'me')) + '/messages', { recipient: JSON.stringify({ comment_id: c.id }), message: JSON.stringify({ text }), access_token: t.token }, 'POST', B); sent++; }
         catch (e) { errs = String(e.message || e); continue; }
         const rp = (A.replies || []).filter(Boolean); if (rp.length) { try { await graph('/' + c.id + '/replies', { message: rp[(A.sent + sent) % rp.length].replace(/\{name\}/g, c.username ? '@' + c.username : ''), access_token: t.token }, 'POST', B); } catch (e) {} }
       }
