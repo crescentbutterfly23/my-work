@@ -93,7 +93,12 @@
     if (m && k === "g") { e.preventDefault(); e.shiftKey ? act.ungroup() : act.group(); return; }
     if (m && k === "d") { e.preventDefault(); act.again(); return; }
     // ⇧A: auto layout (like Figma): stack the selected layers with spacing; on a group, toggles it
-    if (!m && e.shiftKey && !e.altKey && k === "a" && T) { e.preventDefault(); let b = box(); if (MS.size > 1 && !(b && b.group && [...MS].every((id) => (T.boxes.find((q) => q.id === id) || {}).group === b.group))) { act.group(); b = box(); }
+    if (!m && e.shiftKey && !e.altKey && k === "a" && T) { e.preventDefault(); let b = box();
+      // nesting: the selection spans an existing auto layout plus other layers or layouts → wrap them all in a new outer stack
+      { const L0 = T.layouts || {}, sb = [...MS].map((id) => T.boxes.find((q) => q.id === id)).filter(Boolean), gs = [...new Set(sb.map((q) => q.group).filter((g) => g && L0[g]))];
+        if (MS.size > 1 && gs.length && (gs.length > 1 || sb.some((q) => !q.group))) { const top = (g) => { while (L0[g] && L0[g].parent) g = L0[g].parent; return g; }, outer = "g" + nid();
+          [...new Set(gs.map(top))].forEach((g) => { L0[g].parent = outer; }); sb.filter((q) => !q.group).forEach((q) => q.group = outer);
+          T.layouts = { ...L0, [outer]: { dir: L0[gs[0]].dir === "h" ? "v" : "h", gap: 24, pad: 0, align: "start" } }; T.groups = { ...(T.groups || {}), [outer]: "Stack " + (Object.keys(T.groups || {}).length + 1) }; MS.clear(); changed(); if (typeof paintProps === "function") paintProps(); return; } } if (MS.size > 1 && !(b && b.group && [...MS].every((id) => (T.boxes.find((q) => q.id === id) || {}).group === b.group))) { act.group(); b = box(); }
       if (b && b.group) { const L = T.layouts = T.layouts || {}; if (L[b.group]) delete L[b.group]; else L[b.group] = { dir: "v", gap: 24, pad: 0, align: "start" }; changed(); if (typeof paintProps === "function") paintProps(); } return; }
     if (m && k === "a") { e.preventDefault(); if (e.shiftKey) { MS.clear(); sel = null; paintBoxes(); paintProps(); } else { MS.clear(); T.boxes.forEach((q) => { if (!q.lock && !q.hidden) MS.add(q.id); }); sel = [...MS].pop() || null; window.cbShift = false; paintBoxes(); paintProps(); } return; }
     if (m && k === "x") { e.preventDefault(); act.copy(); act.del(); return; }

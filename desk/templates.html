@@ -567,15 +567,34 @@ function paintSticker(P, b) { const K = window.IGSTK || {};
   P.querySelectorAll("[data-p]").forEach((i) => i.oninput = () => { b[i.dataset.p] = i.value; dirty = true; $("#st").textContent = "Unsaved changes"; render(); }); }
 // Auto layout (like Figma): a group laid out as a stack with spacing. T.layouts[group] = {dir:"v"|"h", gap, pad, align:"start"|"center"|"end", fill?}
 // The order follows where the layers sit (drag one past another to reorder); the stack starts at the group's top-left corner.
-function cbApplyLayouts(t) { const L = t && t.layouts; if (!L) return; const W = t.w || 1080, H = t.h || 1350;
-  for (const g of Object.keys(L)) { const o = L[g], M = t.boxes.filter((q) => q.group === g && !q.hidden && !q.frame); if (!M.length) { delete L[g]; continue; }
-    const v = o.dir !== "h", fr = t.boxes.find((q) => q.group === g && q.frame), pad = o.pad || 0, px = pad / W, py = pad / H;
-    M.sort((a, b) => v ? (a.y + a.h / 2) - (b.y + b.h / 2) : (a.x + a.w / 2) - (b.x + b.w / 2));
-    const x0 = (fr ? fr.x : Math.min(...M.map((q) => q.x)) - (o._px != null ? o._px : 0)), y0 = (fr ? fr.y : Math.min(...M.map((q) => q.y)) - (o._py != null ? o._py : 0));
-    const cross = v ? Math.max(...M.map((q) => q.w)) : Math.max(...M.map((q) => q.h)); let at = v ? y0 + py : x0 + px;
-    for (const q of M) { if (v) { q.y = at; q.x = x0 + px + (o.align === "center" ? (cross - q.w) / 2 : o.align === "end" ? cross - q.w : 0); at += q.h + (o.gap || 0) / H; }
-      else { q.x = at; q.y = y0 + py + (o.align === "center" ? (cross - q.h) / 2 : o.align === "end" ? cross - q.h : 0); at += q.w + (o.gap || 0) / W; } }
-    if (fr) { const end = at - (v ? (o.gap || 0) / H : (o.gap || 0) / W); if (v) { fr.h = end - y0 + py; fr.w = cross + 2 * px; } else { fr.w = end - x0 + px; fr.h = cross + 2 * py; } }
+function cbApplyLayouts(t) { const L = t && t.layouts; if (!L) return; const W = t.w || 1080, H = t.h || 1350, br = typeof brand === "function" ? brand() : {};
+  for (const g of Object.keys(L)) if (!t.boxes.some((q) => q.group === g) && !Object.values(L).some((o) => o.parent === g)) delete L[g];
+  // inner layouts first, so an outer stack moves finished inner stacks as one item
+  const depth = (g) => { let d = 0, o = L[g]; while (o && o.parent && L[o.parent] && d < 8) { d++; o = L[o.parent]; } return d; };
+  const order = Object.keys(L).sort((a, b) => depth(b) - depth(a)), boxesOf = (g) => { const own = t.boxes.filter((q) => q.group === g); return own.concat(...Object.keys(L).filter((k) => L[k].parent === g).map(boxesOf)); };
+  for (const g of order) { const o = L[g], v = o.dir !== "h", fr = t.boxes.find((q) => q.group === g && q.frame), pad = o.pad || 0, px = pad / W, py = pad / H, gx = (o.gap || 0) / W, gy = (o.gap || 0) / H, rg = (o.rowGap != null ? o.rowGap : o.gap || 0) / H;
+    // items: single layers, and nested auto layouts as one block
+    const items = t.boxes.filter((q) => q.group === g && !q.hidden && !q.frame).map((q) => ({ B: [q], one: q }))
+      .concat(Object.keys(L).filter((k) => L[k].parent === g).map((k) => ({ B: boxesOf(k).filter((q) => !q.hidden) })).filter((it) => it.B.length));
+    if (!items.length) continue;
+    const bb = (it) => { const B = it.B; const x = Math.min(...B.map((q) => q.x)), y = Math.min(...B.map((q) => q.y)); return { x, y, w: Math.max(...B.map((q) => q.x + q.w)) - x, h: Math.max(...B.map((q) => q.y + q.h)) - y }; };
+    const x0 = fr ? fr.x : Math.min(...items.map((it) => bb(it).x)) - (o._px != null ? o._px : 0), y0 = fr ? fr.y : Math.min(...items.map((it) => bb(it).y)) - (o._py != null ? o._py : 0);
+    const fixedW = o.width ? o.width : null, inner = fixedW ? fixedW - 2 * px : null;
+    // hug: text grows to fit its words; fill: stretch across the stack
+    for (const it of items) { const q = it.one; if (!q) continue;
+      if (q.fillW && v) q.w = inner || Math.max(...items.filter((z) => z !== it).map((z) => bb(z).w), q.w);
+      if (q.type === "text" && q.hug !== false && window.cbTextHeight) { const val = q.text || q.sample || q.ph || q.label || ""; q.h = Math.max(.02, window.cbTextHeight(q, val, q.w * W, br) / H); } }
+    items.sort((a, b) => { const A = bb(a), B = bb(b); return v ? (A.y + A.h / 2) - (B.y + B.h / 2) : (A.x + A.w / 2) - (B.x + B.w / 2); });
+    const move = (it, nx, ny) => { const r = bb(it), dx = nx - r.x, dy = ny - r.y; it.B.forEach((q) => { q.x += dx; q.y += dy; }); };
+    let endX = x0 + px, endY = y0 + py;
+    if (v) { const cross = inner || Math.max(...items.map((it) => bb(it).w)); let at = y0 + py;
+      for (const it of items) { const r = bb(it); move(it, x0 + px + (o.align === "center" ? (cross - r.w) / 2 : o.align === "end" ? cross - r.w : 0), at); at += r.h + gy; }
+      endY = at - gy; endX = x0 + px + cross; }
+    else { const lim = o.wrap ? (fixedW ? x0 + fixedW - px : 1 - px) : Infinity; let at = x0 + px, row = [], rowY = y0 + py, maxX = at;
+      const flush = () => { const rh = Math.max(...row.map((it) => bb(it).h)); row.forEach((it) => { const r = bb(it); move(it, r.x, rowY + (o.align === "center" ? (rh - r.h) / 2 : o.align === "end" ? rh - r.h : 0)); }); rowY += rh + rg; row = []; };
+      for (const it of items) { const r = bb(it); if (row.length && at + r.w > lim + 1e-6) { flush(); at = x0 + px; } move(it, at, rowY); row.push(it); at += r.w + gx; maxX = Math.max(maxX, at - gx); }
+      flush(); endY = rowY - rg; endX = fixedW ? x0 + fixedW - px : maxX; }
+    if (fr) { fr.w = endX - x0 + px; fr.h = endY - y0 + py; }
     o._px = px; o._py = py; } }
 window.cbApplyLayouts = cbApplyLayouts;
 const layoutHTML = (b) => { if (!b.group) return `<p class="note" style="margin:4px 0">Tip: select 2 or more layers and press <b>⇧A</b> to stack them with auto layout.</p>`;
@@ -585,6 +604,11 @@ const layoutHTML = (b) => { if (!b.group) return `<p class="note" style="margin:
   <div class="kv"><span>Spacing between</span><input type="number" data-al="gap" min="0" max="600" value="${o.gap || 0}" style="max-width:80px" aria-label="Spacing between"></div>
   <div class="kv"><span>Padding</span><input type="number" data-al="pad" min="0" max="400" value="${o.pad || 0}" style="max-width:80px" aria-label="Padding"></div>
   <div class="kv"><span>Align</span><span class="seg" role="group" aria-label="Align">${[["start", o.dir === "h" ? "Top" : "Left"], ["center", "Centre"], ["end", o.dir === "h" ? "Bottom" : "Right"]].map(([k, n]) => `<button type="button" data-al="a-${k}" aria-pressed="${(o.align || "start") === k}" style="padding:0 8px">${n}</button>`).join("")}</span></div>
+  <div class="kv"><span>Stack width</span><span class="seg" role="group" aria-label="Stack width"><button type="button" data-al="w-hug" aria-pressed="${!o.width}" style="padding:0 10px">Hug</button><button type="button" data-al="w-fix" aria-pressed="${!!o.width}" style="padding:0 10px">Fixed</button></span></div>
+  ${o.width ? `<div class="kv"><span>Width (px)</span><input type="number" data-al="wpx" min="40" max="${T.w || 1080}" value="${Math.round(o.width * (T.w || 1080))}" style="max-width:80px" aria-label="Stack width in pixels"></div>` : ""}
+  ${o.dir === "h" ? `<div class="kv"><span>Wrap into rows</span><input type="checkbox" data-al="wrap"${o.wrap ? " checked" : ""} style="width:auto" aria-label="Wrap into rows"></div>${o.wrap ? `<div class="kv"><span>Space between rows</span><input type="number" data-al="rowGap" min="0" max="600" value="${o.rowGap != null ? o.rowGap : o.gap || 0}" style="max-width:80px" aria-label="Space between rows"></div>` : ""}` : ""}
+  <div class="kv"><span>This layer</span><span style="display:flex;gap:10px;flex-wrap:wrap">${o.dir !== "h" ? `<label class="chk"><input type="checkbox" data-al="fillW"${b.fillW ? " checked" : ""}> Fill width</label>` : ""}${b.type === "text" ? `<label class="chk"><input type="checkbox" data-al="hug"${b.hug !== false ? " checked" : ""}> Grow with text</label>` : ""}</span></div>
+  <p class="note" style="margin:2px 0">To nest, select two auto layouts (or one and some layers) and press ⇧A again.</p>
   <div class="kv"><span>Background frame</span><input type="checkbox" data-al="frame"${T.boxes.some((q) => q.group === b.group && q.frame) ? " checked" : ""} style="width:auto" aria-label="Background frame"></div>
   <p class="note" style="margin:2px 0">Drag a layer past another to change the order. The frame grows with its content.</p>
   <div class="acts"><button type="button" class="btn sm del" data-al="off">Remove auto layout</button></div></details>`; };
@@ -592,7 +616,9 @@ function bindLayout(P, b) { P.querySelectorAll("[data-al]").forEach((el) => { co
   el[ev] = () => { const L = T.layouts = T.layouts || {}, g = b.group; if (!g) return;
     if (k === "on") L[g] = { dir: "v", gap: 24, pad: 0, align: "start" };
     else if (k === "off") { delete L[g]; T.boxes = T.boxes.filter((q) => !(q.group === g && q.frame)); }
-    else if (!L[g]) return; else if (k === "v" || k === "h") L[g].dir = k; else if (k === "gap" || k === "pad") L[g][k] = +el.value || 0; else if (k.startsWith("a-")) L[g].align = k.slice(2);
+    else if (!L[g]) return; else if (k === "v" || k === "h") L[g].dir = k; else if (k === "gap" || k === "pad" || k === "rowGap") L[g][k] = +el.value || 0;
+    else if (k === "w-hug") delete L[g].width; else if (k === "w-fix") { const fr = T.boxes.find((q) => q.group === g && q.frame), M = T.boxes.filter((q) => q.group === g); L[g].width = fr ? fr.w : Math.max(...M.map((q) => q.x + q.w)) - Math.min(...M.map((q) => q.x)) + 2 * (L[g].pad || 0) / (T.w || 1080); }
+    else if (k === "wpx") L[g].width = Math.max(40, +el.value || 0) / (T.w || 1080); else if (k === "wrap") L[g].wrap = el.checked; else if (k === "fillW") { if (el.checked) b.fillW = true; else delete b.fillW; } else if (k === "hug") { if (el.checked) delete b.hug; else b.hug = false; } else if (k.startsWith("a-")) L[g].align = k.slice(2);
     else if (k === "frame") { if (el.checked) { const M = T.boxes.filter((q) => q.group === g), i = Math.min(...M.map((q) => T.boxes.indexOf(q))), cs = (brand().colors || []).map((c) => c.hex);
         T.boxes.splice(i, 0, { id: uid(), type: "shape", shape: "rect", frame: true, stroke: "none", sw: 0, group: g, label: "Frame", x: 0, y: 0, w: .1, h: .1, fill: cs[2] || "#ffffff", r: .06, pin: true }); if (!L[g].pad) L[g].pad = 32; }
       else T.boxes = T.boxes.filter((q) => !(q.group === g && q.frame)); }
