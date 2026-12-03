@@ -190,7 +190,7 @@ function contactView(c, i) {
   const b = brandDocs[id] || {}, g = b.guide || {}, files = (() => { // everything in the brand's asset library (guide logos, uploaded logos/icons/graphics/photos/videos) plus files from intake
     const seen = new Set(), out = []; const add = (f) => { if (!f.url || seen.has(f.url)) return; seen.add(f.url); out.push(f); };
     (window.cbAssets ? cbAssets(b) : []).forEach((a) => add({ url: a.url, name: a.name || "Asset", type: a.type || (a.video ? "video/mp4" : a.svg ? "image/svg+xml" : "image/png"), cat: a.cat }));
-    (i.files || []).forEach(add); return out; })(), imgs = files.filter((f) => /^image\//.test(f.type || ""));
+    (i.files || []).forEach(add); (inbox[id] || []).filter((x) => x.url && !x.hidden).forEach((x) => add({ url: x.url, name: x.name || "From the client", type: x.type || "" })); return out; })(), imgs = files.filter((f) => /^image\//.test(f.type || ""));
   const act = (k, label, href, ext) => href ? `<a class="act" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ""}><span>${CIC[k]}</span>${label}</a>` : `<span class="act off" aria-disabled="true"><span>${CIC[k]}</span>${label}</span>`;
   const row = (lab, val, href, ic, ext) => `<${href ? `a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ""}` : "div"} class="crow"><span class="tx"><small>${esc(lab)}</small><b>${esc(val)}</b></span>${ic ? `<span class="ic">${CIC[ic]}</span>` : ""}</${href ? "a" : "div"}>`;
   const handles = Object.entries(c.handles || {}).filter(([k, v]) => v && SOC[k]);
