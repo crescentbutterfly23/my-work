@@ -36,7 +36,8 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 .tl{grid-column:1/-1;border-top:2px solid var(--ink);background:var(--paper);padding:10px 16px 14px;display:grid;gap:8px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .track{position:relative;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border:2px solid var(--ink);background:#fff;touch-action:pan-x}
-.lane{position:relative;height:64px}.lane.ov{height:auto;min-height:30px}
+.lane{position:relative;height:64px}.lane.sbl{height:84px;border-bottom:1px dashed #f4ece255;opacity:.92}.sbf2{position:absolute;top:4px;bottom:4px;border:2px dashed #f9c4d6;border-radius:6px;background:#fbf7f2 center/contain no-repeat;overflow:hidden}.sbf2 i{position:absolute;left:3px;bottom:2px;font:700 10px 'Space Mono',monospace;color:#14110f;background:#fffc;padding:0 3px;border-radius:3px;font-style:normal}#sbTog{position:sticky;left:0;z-index:5}
+.sbbar{display:flex;gap:6px;align-items:center;padding:4px 0}.lane.ov{height:auto;min-height:30px}
 .clip{position:absolute;top:4px;bottom:4px;border:2px solid var(--ink);background:#333 center/auto 100% repeat-x;cursor:grab;overflow:hidden}
 .clip[aria-current=true]{outline:3px solid var(--crimson);z-index:2}.clip .n{position:absolute;left:4px;bottom:2px;color:#fff;font:700 10px "Space Mono";text-shadow:0 1px 2px #000}
 .clip .hd{position:absolute;top:0;bottom:0;width:14px;background:var(--crimson);cursor:ew-resize;display:none}.clip[aria-current=true] .hd{display:block}.clip .hd.l{left:0}.clip .hd.r{right:0}
@@ -106,7 +107,7 @@ html.vws .track{background:#14100f;border-color:#f4ece233}html.vws .ruler{color:
       <span class="sp" style="flex:1"></span><span class="st">Zoom</span><input type="range" id="zoom" min="20" max="200" value="60" style="width:120px" aria-label="Timeline zoom">
     </div>
     <div id="assetsBox" hidden style="max-height:none;border:2px solid var(--ink);background:#fff;padding:6px"></div>
-    <div class="track" id="track"><div id="tin" style="position:relative"><div class="ruler" id="ruler"></div><div class="lane" id="lane"></div><div class="lane ov" id="ovl"></div><div class="ph" id="ph"></div></div></div>
+    <div class="track" id="track"><div id="tin" style="position:relative"><div class="ruler" id="ruler"></div><div class="lane sbl" id="sbl" hidden></div><div class="lane" id="lane"></div><div class="lane ov" id="ovl"></div><div class="ph" id="ph"></div></div></div>
   </div>
 </div>
 <script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js"></script><script src="../calendar/templates.js"></script><script src="../js/cb-assets.js"></script><script src="../js/cb-motion-kits.js"></script>
@@ -319,14 +320,28 @@ addEventListener("keydown", (e) => { if (e.target.closest("input,textarea,select
 /* timeline */
 $("#zoom").oninput = (e) => { pxs = +e.target.value; paintTL(); };
 function paintTL() {
-  if (!P) return; const T = total(), Wp = Math.max(T * pxs + 120, $("#track").clientWidth); $("#tin").style.width = Wp + "px";
+  if (!P) return;
+  // projects made before the storyboard track had the sketches as clips: move them to the storyboard, leave plain shot cards
+  if (!P.board && P.clips.some((c) => c.kind === "image" && /^data:image\/svg/.test(c.url || ""))) { P.board = []; P.clips = P.clips.map((c) => { if (c.kind === "image" && /^data:image\/svg/.test(c.url || "")) { P.board.push({ url: c.url, dur: c.dur || 3, name: c.name || "Shot" }); return { id: c.id, kind: "blank", dur: c.dur || 3, color: "#2b2523", tex: "lines", name: c.name || "Shot" }; } return c; }); mark(); } const T = total(), Wp = Math.max(T * pxs + 120, $("#track").clientWidth); $("#tin").style.width = Wp + "px";
   const step = pxs >= 100 ? 1 : pxs >= 40 ? 2 : 5; let rh = ""; for (let s = 0; s <= T + step; s += step) rh += `<span style="left:${s * pxs + 2}px">${fmtT(s).replace(/\.\d$/, "")}</span>`; $("#ruler").innerHTML = rh;
   $("#lane").innerHTML = P.clips.map((c, i) => { const th = c.kind === "image" ? c.url : thumbCache[c.url] && thumbCache[c.url] !== "pending" ? thumbCache[c.url] : "";
     return `<div class="clip" data-c="${c.id}" aria-current="${sel === c.id}" style="left:${startOf(i) * pxs}px;width:${Math.max(18, len(c) * pxs)}px;${c.kind === "blank" ? `background:${c.grad ? cbGradCss(c.grad) : esc(c.color || "#222")}` : th ? `background-image:url('${esc(th)}')` : ""}"><span class="n">${fmtT(len(c))}</span><span class="hd l" data-h="l"></span><span class="hd r" data-h="r"></span></div>`; }).join("") || `<p class="note" style="padding:20px 10px">Add clips to start. They play one after another; drag to reorder, tap one to trim it.</p>`;
   const rows = []; P.layers.forEach((L) => { let r = 0; while ((rows[r] || []).some((o) => !(L.end <= o.start || L.start >= o.end))) r++; (rows[r] = rows[r] || []).push(L); L._row = r; });
   $("#ovl").style.height = Math.max(30, rows.length * 26 + 6) + "px";
   $("#ovl").innerHTML = P.layers.map((L) => `<div class="bar2" data-l="${L.id}" aria-current="${sel === L.id}" style="left:${L.start * pxs}px;width:${Math.max(24, (L.end - L.start) * pxs)}px;top:${3 + L._row * 26}px">${esc(L.type === "text" ? L.text.split("\n")[0] || "Text" : ({ logo: "Logo", shape: "Shape", image: L.name || "Image" })[L.type])}<span class="hd l" data-h="l"></span><span class="hd r" data-h="r"></span></div>`).join("");
-  draw(); }
+  paintBoard(); draw(); }
+// storyboard: a reference track above the clips (sketches, timed like the plan); never exported. Show/hide it, and optionally ghost it over the preview.
+const sbImgs = {};
+function paintBoard() { const el = $("#sbl"), B = (P && P.board) || []; let bar = document.getElementById("sbBar");
+  if (!bar && $("#track")) { bar = document.createElement("div"); bar.id = "sbBar"; bar.className = "sbbar"; $("#track").before(bar); }
+  if (bar) { bar.hidden = !B.length; bar.innerHTML = B.length ? `<button class="btn sm" id="sbTog" aria-pressed="${!P.boardHidden}">${P.boardHidden ? "Show storyboard" : "Hide storyboard"}</button>${P.boardHidden ? "" : `<label class="st" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="sbGhost"${P.boardGhost ? " checked" : ""} style="width:auto"> Show the sketch over the preview</label>`}` : "";
+    const tg = document.getElementById("sbTog"); if (tg) tg.onclick = () => { P.boardHidden = !P.boardHidden; mark(); paintTL(); }; const gh = document.getElementById("sbGhost"); if (gh) gh.onchange = () => { P.boardGhost = gh.checked; mark(); draw(); }; }
+  if (!el) return; el.hidden = !B.length || !!P.boardHidden; if (el.hidden) return; let at0 = 0;
+  el.innerHTML = B.map((f, i) => { const d = Math.max(.5, +f.dur || 3), h = `<div class="sbf2" title="${esc((f.name || "") + (f.show ? " · " + f.show : ""))}" style="left:${at0 * pxs}px;width:${Math.max(18, d * pxs - 4)}px;background-image:url('${esc(f.url)}')"><i>${i + 1}</i></div>`; at0 += d; return h; }).join("");
+  B.forEach((f) => { if (f.url && !sbImgs[f.url]) { const im = new Image(); im.onload = () => draw(); im.src = f.url; sbImgs[f.url] = im; } }); }
+const _drawBase = draw;
+draw = function () { _drawBase(); if (!P || !P.board || !P.board.length || P.boardHidden || !P.boardGhost || REC) return; let a = 0, f = null; for (const q of P.board) { const d = Math.max(.5, +q.dur || 3); if (t >= a && t < a + d) { f = q; break; } a += d; }
+  const im = f && sbImgs[f.url]; if (!im || !im.naturalWidth) return; const cv = $("#cv"), g = cv.getContext("2d"); g.save(); g.globalAlpha = .4; g.drawImage(im, 0, 0, cv.width, cv.height); g.restore(); };
 // tap the ruler to move the playhead; drag clips to reorder, their edges to trim; drag bars to time titles
 $("#ruler").onpointerdown = (e) => { const r = $("#tin").getBoundingClientRect(); stop(); seek((e.clientX - r.left) / pxs); const mv = (ev) => seek((ev.clientX - r.left) / pxs), up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); }; addEventListener("pointermove", mv); addEventListener("pointerup", up); };
 $("#lane").onpointerdown = (e) => { const el = e.target.closest(".clip"); if (!el) return; if (FILL) { const i = P.clips.findIndex((c) => c.id === el.dataset.c); stop(); seek(startOf(i) + .01); return; } e.preventDefault(); stop(); const i = P.clips.findIndex((c) => c.id === el.dataset.c), c = P.clips[i], h = e.target.dataset.h, sx = e.clientX, o = { ...c }, s0 = startOf(i);

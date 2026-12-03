@@ -1008,9 +1008,10 @@ function editor(p,fmt0){
      if(mm&&mm.vproj){go(mm.vproj);return}
      const sb=(p.plan&&p.plan.storyboard)||[],br=(S.brand||{}),bg=((br.colors||[])[0]||{}).hex||'#14110f',uidv=()=>Math.random().toString(36).slice(2,9);let at0=0;
      let dur=mm&&mm.dur;if(mm&&!dur){dur=await new Promise(ok=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;v.onloadedmetadata=()=>ok(isFinite(v.duration)?v.duration:0);v.onerror=()=>ok(0);setTimeout(()=>ok(0),6000);v.src=mm.url})||15}
-     const clips=mm?[{id:uidv(),url:mm.url,kind:'video',in:0,out:dur,src:dur,vol:1,name:mm.name||'Clip'}]:(sb.length?sb:[{secs:5,text:p.title||''}]).map(f=>window.cbSketchURL&&sb.length?{id:uidv(),kind:'image',url:cbSketchURL(f,{w:1080,h:1920}),dur:Math.max(1,+f.secs||3),name:(f.shot||'Shot')+(f.show?' · '+String(f.show).slice(0,40):'')}:{id:uidv(),kind:'blank',dur:Math.max(1,+f.secs||3),color:bg,tex:'lines',name:(f.shot||'Shot')+(f.show?' · '+String(f.show).slice(0,40):'')});
+     const clips=mm?[{id:uidv(),url:mm.url,kind:'video',in:0,out:dur,src:dur,vol:1,name:mm.name||'Clip'}]:(sb.length?sb:[{secs:5,text:p.title||''}]).map(f=>({id:uidv(),kind:'blank',dur:Math.max(1,+f.secs||3),color:bg,tex:'lines',name:(f.shot||'Shot')+(f.show?' · '+String(f.show).slice(0,40):'')}));
      const layers=mm?[]:(sb.length?sb:[{secs:5,text:p.title||''}]).map(f=>{const d=Math.max(1,+f.secs||3),L=f.text?{id:uidv(),type:'text',text:f.text,font:'head',weight:700,size:84,color:'#ffffff',bg:'none',align:'center',x:.5,y:.45,anim:'pop',outAnim:'fade',shadow:true,start:at0,end:at0+d}:null;at0+=d;return L}).filter(Boolean);
-     const vid='v'+Date.now().toString(36),V={id:vid,clientId:cid2,name:(p.title||'Video').slice(0,40),w:1080,h:1920,clips,layers,at:new Date().toISOString(),target:{col:'posts',id:p.id,i,name:p.title||''}};
+     const board=window.cbSketchURL?sb.map(f=>({url:cbSketchURL(f,{w:1080,h:1920}),dur:Math.max(1,+f.secs||3),name:f.shot||'Shot',show:f.show||'',say:f.say||''})):[];
+     const vid='v'+Date.now().toString(36),V={id:vid,clientId:cid2,name:(p.title||'Video').slice(0,40),w:1080,h:1920,clips,layers,board,at:new Date().toISOString(),target:{col:'posts',id:p.id,i,name:p.title||''}};
      const r=await fetch('api/docs/vproj/'+vid,{method:'PUT',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(V)});if(!r.ok)throw new Error('Error '+r.status);
      go(vid);return}
     if(!mm){ // nothing designed yet: start a blank page in the post's format, with the title and the plan's on-screen text to build on
