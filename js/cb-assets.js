@@ -2,7 +2,8 @@
    Files live on the brand doc as b.files = [{ name, url, type, cat }]. Logos and photos on the brand
    guide show up too (read only here; edit them on the brand page). SVGs can be recoloured. */
 (function () {
-  const CATS = ["Logos", "Icons", "Graphics", "Patterns", "Photos", "Mockups", "Other"];
+  const CATS = ["Logos", "Icons", "Graphics", "Patterns", "Photos", "Mockups", "Videos", "Other"];
+  const isVid = (f) => /^video\//.test(f.type || "") || /\.(mp4|mov|m4v|webm)$/i.test(f.name || f.url || "");
   const isImg = (f) => /^image\//.test(f.type || "") || /\.(png|jpe?g|webp|svg|gif|avif)$/i.test(f.name || f.url || "");
   const isSvg = (a) => /svg/i.test(a.type || "") || /\.svg(\?|$)/i.test(a.name || "") || /\.svg(\?|$)/i.test(a.url || "");
   const guess = (f) => /logo|wordmark|monogram|isotipo/i.test(f.name || "") ? "Logos" : /icon/i.test(f.name || "") ? "Icons" : /pattern|texture/i.test(f.name || "") ? "Patterns" : /mock/i.test(f.name || "") ? "Mockups" : isSvg(f) ? "Graphics" : "Photos";
@@ -11,7 +12,7 @@
     const add = (a) => { if (!a.url || seen.has(a.url)) return; seen.add(a.url); a.svg = isSvg(a); out.push(a); };
     (g.logos || []).forEach((l) => add({ url: l.url, name: l.name || "Logo", cat: "Logos", from: "guide" }));
     add({ url: b.logo, name: "Logo", cat: "Logos", from: "guide" });
-    (b.files || []).forEach((f, i) => { if (isImg(f)) add({ url: f.url, name: f.name, type: f.type, cat: CATS.includes(f.cat) ? f.cat : guess(f), from: "file", i }); });
+    (b.files || []).forEach((f, i) => { if (isVid(f)) add({ url: f.url, name: f.name, type: f.type, cat: "Videos", video: true, from: "file", i }); else if (isImg(f)) add({ url: f.url, name: f.name, type: f.type, cat: CATS.includes(f.cat) ? f.cat : guess(f), from: "file", i }); });
     ((g.photo || {}).samples || []).forEach((u, i) => add({ url: u, name: "Photo " + (i + 1), cat: "Photos", from: "guide" }));
     (g.sections || []).forEach((s) => (s.images || []).forEach((u) => add({ url: u, name: s.title || "Image", cat: "Photos", from: "guide" })));
     return out;
