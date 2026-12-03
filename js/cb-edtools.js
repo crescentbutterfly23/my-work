@@ -316,7 +316,7 @@
     ["fv", "Flip vertically", I('<path d="M3 12h18"/><path d="M7 9l5-5 5 5z"/><path d="M7 15l5 5 5-5z" fill="none"/>'), () => act.flip("y"), 1],
     ["fw", "Bring forward (" + KM + "])", I('<rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/>'), () => act.order(1), 1],
     ["bk", "Send backward (" + KM + "[)", I('<rect x="4" y="4" width="12" height="12"/><path d="M20 8v12H8"/>'), () => act.order(-1), 1],
-    ["dp", "Duplicate (" + KM + "D)", I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>'), () => act.dup(), 1],
+    ["dp", "Duplicate (" + KM + "D)", I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/><path d="M14 11v6M11 14h6"/>'), () => act.dup(), 1],
     ["lk", "Lock / unlock", I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'), () => act.lock(), 1],
     ["dl", "Delete (⌫)", I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), () => act.del(), 1], ["|"],
     ["bl", "Blend mode: multiply, screen, overlay…", I('<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'), () => window.cbBlend && cbBlend()],
