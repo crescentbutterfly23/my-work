@@ -181,7 +181,7 @@ function paintList() { if (!$("#vl").hidden) paintVids();
   $("#tl").innerHTML = mine.map((t) => grp(t) ? `<button class="tc" data-id="${esc(t.id)}" aria-current="${!!(T && grp(T) === grp(t))}"><canvas></canvas><b>${esc(t.carousel.name || t.name || "Carousel")}</b><small>Carousel · ${slidesOf(grp(t)).length} slides · ${t.on === false ? "Hidden from client" : "Client can use"}</small></button>` : `<button class="tc" data-id="${esc(t.id)}" aria-current="${T && T.id === t.id}"><canvas></canvas><b>${esc(t.name || "Untitled")}</b><small>${t.on === false ? "Hidden from client" : "Client can use"}</small></button>`).join("") + `<button class="tc new" id="newT">+ New template</button>`;
   { let sl = document.getElementById("slides"); if (!sl) { sl = document.createElement("div"); sl.id = "slides"; sl.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0"; $("#tl").after(sl); }
     const g = T && grp(T); sl.hidden = !g;
-    if (g) { const S = slidesOf(g); sl.innerHTML = `<b style="margin-right:4px">${esc(T.carousel.name || "Carousel")}</b>` + S.map((x, i) => `<button class="btn sm" data-slide="${esc(x.id)}" aria-pressed="${x.id === T.id}">Slide ${i + 1}${x.id === T.id ? `<span class="slx" aria-hidden="true">▾</span>` : ""}</button>`).join("") + `<button class="btn sm" id="addSlide">+ Add slide</button>`;
+    if (g) { const S = slidesOf(g); sl.innerHTML = `<b style="margin-right:4px">${esc(T.carousel.name || "Carousel")}</b>` + S.map((x, i) => `<button class="btn sm" data-slide="${esc(x.id)}" aria-pressed="${x.id === T.id}">Slide ${i + 1}${x.id === T.id ? `<span class="slx" aria-hidden="true">▾</span>` : ""}</button>`).join("") + `<button class="btn sm" id="addSlide">+ Add slide</button><button class="btn sm" id="dlPdf">Download PDF</button>`; $("#dlPdf").onclick = () => downloadPdf();
       sl.querySelectorAll("[data-slide]").forEach((b) => b.onclick = async () => { if (b.dataset.slide === T.id) { slideMenu(b, S); return; } if (dirty && !(await cbConfirm("Leave this slide without saving?"))) return; T = clone(tmpls[b.dataset.slide]); sel = null; dirty = false; paintList(); paintEd(); });
       $("#addSlide").onclick = async () => { if (dirty && !(await cbConfirm("Leave this slide without saving?"))) return; const n = S.length, src = tmpls[T.id] || T, c = clone(src); delete c.bgImg;
         c.id = "t" + Date.now().toString(36); c.carousel = { ...src.carousel, slide: (Math.max(...S.map((x) => x.carousel.slide || 0)) + 1) }; c.name = (src.carousel.name || "Carousel") + " · Slide " + (n + 1);
@@ -679,6 +679,7 @@ function paintProps() {
      <label class="ico"><span aria-hidden="true">T</span><select data-p="font" aria-label="Font"><option value="head"${fontOpt === "head" ? " selected" : ""}>Brand headline${fonts[0] ? " · " + esc(fonts[0].name) : ""}</option><option value="body"${fontOpt === "body" ? " selected" : ""}>Brand body${fonts[1] ? " · " + esc(fonts[1].name) : ""}</option>${fonts.slice(2).map((f) => `<option value="${esc(f.name)}"${b.font === f.name ? " selected" : ""}>${esc(f.name)}</option>`).join("")}<option value="custom"${fontOpt === "custom" && !fonts.slice(2).some((f) => f.name === b.font) ? " selected" : ""}>Any Google font…</option></select></label>
      ${fontOpt === "custom" && !fonts.slice(2).some((f) => f.name === b.font) ? `<input type="text" data-p="fontname" value="${esc(b.font)}" placeholder="Google font name, e.g. Archivo" aria-label="Google font name" />` : ""}
      <div class="two"><select data-p="weight" aria-label="Weight">${WEIGHTS.map(([v, n]) => `<option value="${v}"${wt === v ? " selected" : ""}>${n}</option>`).join("")}</select><input type="number" data-p="size" min="8" max="600" value="${b.size || 60}" aria-label="Font size" title="Font size (px)" /></div>
+     <div class="kv"><span>List</span><span class="seg" role="group" aria-label="List"><button type="button" data-list="" aria-pressed="${!b.list}" style="padding:0 10px">None</button><button type="button" data-list="bullet" aria-pressed="${b.list === "bullet"}" style="padding:0 10px">• Bullets</button><button type="button" data-list="number" aria-pressed="${b.list === "number"}" style="padding:0 10px">1. Numbers</button></span></div>
      <div class="two"><label>Line height<span class="ico"><span aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2 2.5h12M2 13.5h12M8 5v6M6 6.5 8 4.5l2 2M6 9.5l2 2 2-2"/></svg></span><input type="number" data-p="lhPx" min="0" max="800" value="${b.lhPx || 0}" title="Line height in px. 0 = auto" /></span></label><label>Letter spacing<span class="ico"><span aria-hidden="true">|A|</span><input type="number" data-p="ls" min="-20" max="100" step=".5" value="${b.ls || 0}" title="Letter spacing in %" /><span aria-hidden="true">%</span></span></label></div>
      <label>Alignment</label>
      <div class="two">${seg("align", [["left", I.l, "Align left"], ["center", I.c, "Align center"], ["right", I.r, "Align right"], ["justify", I.j, "Justify"]], b.align || "left")}${seg("valign", [["top", I.t, "Top"], ["middle", I.m, "Middle"], ["bottom", I.bt, "Bottom"]], b.valign || "top")}</div>
@@ -730,6 +731,7 @@ function paintProps() {
     <button class="btn sm del" id="rm">Remove logo</button>`;
   const set = (k, v) => { b[k] = v; dirty = true; $("#st").textContent = "Unsaved changes"; };
   if (b.type === "text") { const alt = () => (b.alt = b.alt || {});
+    P.querySelectorAll("[data-list]").forEach((x) => x.onclick = () => { if (x.dataset.list) b.list = x.dataset.list; else delete b.list; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintProps(); });
     P.querySelectorAll("[data-altc]").forEach((x) => x.onclick = () => { if (x.dataset.altc) alt().color = x.dataset.altc; else delete alt().color; dirty = true; render(); paintProps(); });
     P.querySelectorAll("[data-alt]").forEach((x) => x.onchange = () => { const k = x.dataset.alt; if (x.type === "checkbox") alt().italic = x.checked; else if (x.value) alt()[k] = k === "weight" ? +x.value : x.value; else delete alt()[k]; dirty = true; render(); });
     const aw = $("#altWrap"); if (aw) aw.onclick = () => { const ta = P.querySelector('[data-p="sample"]'); let a = ta.selectionStart, z = ta.selectionEnd; if (a === z) { $("#st").textContent = "Select some words in the sample text first."; return; }
@@ -901,6 +903,10 @@ async function saveToTarget() {
 }
 
 // a shoot list (or any multi-page document made for a client): save, then render every page and send them to the client's Messages
+const pagesOfT = () => { const g = T.carousel && T.carousel.group; return g ? Object.values(tmpls).filter((x) => x.carousel && x.carousel.group === g).sort((a, b) => (a.carousel.slide || 0) - (b.carousel.slide || 0)).map((x) => x.id === T.id ? T : x) : [T]; };
+const pageCanvas = (pg) => { const cv = document.createElement("canvas"); cbRenderCustom(cv, { ...pg, preview: 0 }, brand(), {}, {}, logoImg); return cv; };
+async function downloadPdf() { $("#st").textContent = "Making the PDF…"; try { const b = await cbPdfFromCanvases(pagesOfT().map(pageCanvas)), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = ((T.carousel && T.carousel.name) || T.name || "design").replace(/[\\/:*?"<>|]/g, "") + ".pdf"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); $("#st").textContent = "PDF downloaded ✓"; } catch (x) { $("#st").textContent = "Couldn’t make the PDF: " + x.message; } }
+window.cbDownloadPdf = downloadPdf;
 const firstId = () => { const g = T.carousel && T.carousel.group; if (!g) return T.id; const pg = Object.values(tmpls).filter((x) => x.carousel && x.carousel.group === g).sort((a, b) => (a.carousel.slide || 0) - (b.carousel.slide || 0)); return (pg[0] || T).id; };
 async function sendShoot(tg) {
   const how = await new Promise((res) => { const d = document.createElement("dialog"); d.className = "stdlg";
@@ -909,12 +915,11 @@ async function sendShoot(tg) {
   if (!how) return;
   $("#st").textContent = "Saving…";
   try { await save(); if (how === "save") { $("#st").textContent = "Saved ✓"; return; }
-    const g = T.carousel && T.carousel.group, pages = g ? Object.values(tmpls).filter((x) => x.carousel && x.carousel.group === g).sort((a, b) => (a.carousel.slide || 0) - (b.carousel.slide || 0)) : [T], files = [];
-    for (let i = 0; i < pages.length; i++) { $("#st").textContent = `Sending page ${i + 1} of ${pages.length}…`;
-      const pg = pages[i].id === T.id ? T : pages[i], cv = document.createElement("canvas"); cbRenderCustom(cv, { ...pg, preview: 0 }, brand(), {}, {}, logoImg);
-      const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.9)), nm = (tg.name || "Shoot list") + " " + (i + 1) + ".jpg";
-      const up = await api("upload?client=" + encodeURIComponent(cid) + "&kind=documents&name=" + encodeURIComponent(nm), { method: "POST", headers: { "content-type": "image/jpeg" }, body: blob });
-      files.push({ name: nm, url: up.url, type: "image/jpeg" }); }
+    const pages = pagesOfT(), cvs = pages.map(pageCanvas), base = tg.name || "Shoot list";
+    $("#st").textContent = "Making the PDF…"; const pdf = await cbPdfFromCanvases(cvs);
+    const upP = await api("upload?client=" + encodeURIComponent(cid) + "&kind=documents&name=" + encodeURIComponent(base + ".pdf"), { method: "POST", headers: { "content-type": "application/pdf" }, body: pdf });
+    const cov = await new Promise((r) => cvs[0].toBlob(r, "image/jpeg", 0.85)), upC = await api("upload?client=" + encodeURIComponent(cid) + "&kind=documents&name=" + encodeURIComponent(base + " cover.jpg"), { method: "POST", headers: { "content-type": "image/jpeg" }, body: cov });
+    const files = [{ name: base + " cover.jpg", url: upC.url, type: "image/jpeg" }, { name: base + ".pdf", url: upP.url, type: "application/pdf" }];
     const es = /es/i.test((brand().lang || "")), mid = "m" + Date.now().toString(36);
     await api("docs/msgs/" + mid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: cid, from: "designer", channel: "web", at: new Date().toISOString(), form: "shoot", files,
       text: es ? "Aquí está tu lista de grabación: cada video con su guion y su storyboard. Grábalos antes de la fecha indicada y mándame los clips por aquí." : "Here’s your shoot list: every video with its script and storyboard. Record them by the ready-by dates and send me the clips here." }) });
@@ -1046,6 +1051,6 @@ $("#pkgf").onchange = async (ev) => {
 };
 load().catch((e) => { $("#ed").innerHTML = `<div class="pane empty">${esc(e.message)}</div>`; });
 </script>
-<script src="/js/cb-scrub.js"></script><script src="/js/cb-edtools.js"></script><script src="/js/cb-svgsplit.js"></script><script src="/js/cb-procreate.js"></script><script src="../js/cb-mobile.js"></script><script src="/js/cb-quickpost.js"></script>
+<script src="/js/cb-scrub.js"></script><script src="/js/cb-pdf.js"></script><script src="/js/cb-edtools.js"></script><script src="/js/cb-svgsplit.js"></script><script src="/js/cb-procreate.js"></script><script src="../js/cb-mobile.js"></script><script src="/js/cb-quickpost.js"></script>
 </body>
 </html>

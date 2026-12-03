@@ -235,6 +235,8 @@
       for (const it of l.items) { c.font = fontOf(it.alt, s); c.fillStyle = it.alt && A.color ? A.color : base0; if (!it.sp) c.fillText(it.t, xx, base); xx += it.w; } yy += lh; }
     c.fillStyle = base0; if ('letterSpacing' in c) c.letterSpacing = '0px';
   }
+  // lists: every line becomes a bullet (•) or a numbered item
+  const listed = (v, b) => { if (!b.list) return String(v); let n = 0; return String(v).split('\n').map(l => !l.trim() ? l : (b.list === 'number' ? (++n) + '.\u2002' : '•\u2002') + l.replace(/^\s*([•\-–]|\d+[.)])\s*/, '')).join('\n'); };
   // how tall a text layer needs to be to show all its words at its own size (for auto layout "hug"); px on the design
   let _mc = null;
   window.cbTextHeight = (b, v, wPx, brand) => { const f = (brand && brand.fonts) || [], head = (f.find(x => /head|title|display/i.test(x.use || '')) || f[0] || {}).name || 'Georgia', body = (f.find(x => /body|text/i.test(x.use || '')) || f[1] || f[0] || {}).name || 'Helvetica';
@@ -244,6 +246,7 @@
     for (const par of pars) { const ws = par.split(/\s+/).filter(Boolean); if (!ws.length) { n++; continue; } let line = ''; for (const wd of ws) { const tt = line ? line + ' ' + wd : wd; if (c.measureText(tt).width > wPx && line) { n++; line = wd; } else line = tt; } n++; }
     return n * lh + Math.max(0, pars.length - 1) * ps + s * .25; };
   function textBox(c, v, b, fam, x, y, w, h) {
+    v = listed(v, b);
     if (/\*[^*]+\*/.test(String(v))) return richBox(c, String(v), b, fam, x, y, w, h);
     v = String(v); if (b.upper && !b.case) b.case = 'upper'; if (CASE[b.case]) v = CASE[b.case](v);
     const size0 = b.size || 60, wt = b.weight || 400, mode = b.resize || 'fixed', min = Math.max(10, Math.round(size0 * .4));
