@@ -35,7 +35,12 @@
       for (const k of ["img", "sampleImg"]) if (clip[k]) Object.defineProperty(c, k, { value: clip[k], writable: true, enumerable: false, configurable: true }); T.boxes.push(c); sel = c.id; clip.b = JSON.parse(JSON.stringify(c)); changed(); },
     nudge(dx, dy) { const b = box(); if (!b || b.lock) return; b.x = Math.min(1 - b.w, Math.max(0, b.x + dx / (T.w || 1080))); b.y = Math.min(1 - b.h, Math.max(0, b.y + dy / (T.h || 1350))); changed(); },
     order(d) { const b = box(); if (!b) return; const a = T.boxes, i = a.indexOf(b), j = d === "front" ? a.length - 1 : d === "back" ? 0 : i + d; if (j < 0 || j >= a.length || j === i) return; a.splice(i, 1); a.splice(j, 0, b); changed(); },
-    align(k) { const b = box(); if (!b || b.lock) return; if (k === "l") b.x = 0; if (k === "c") b.x = (1 - b.w) / 2; if (k === "r") b.x = 1 - b.w; if (k === "t") b.y = 0; if (k === "m") b.y = (1 - b.h) / 2; if (k === "b") b.y = 1 - b.h; changed(); },
+    // align: 2+ selected → line them up with each other (the edges of the selection); one layer or one group → line it up on the canvas
+    align(k) { const I = ids(), L = T.boxes.filter((q) => I.includes(q.id) && !q.lock); if (!L.length) return;
+      const multi = MS.size > 1, x0 = Math.min(...L.map((q) => q.x)), y0 = Math.min(...L.map((q) => q.y)), x1 = Math.max(...L.map((q) => q.x + q.w)), y1 = Math.max(...L.map((q) => q.y + q.h));
+      if (multi) L.forEach((q) => { if (k === "l") q.x = x0; if (k === "c") q.x = (x0 + x1 - q.w) / 2; if (k === "r") q.x = x1 - q.w; if (k === "t") q.y = y0; if (k === "m") q.y = (y0 + y1 - q.h) / 2; if (k === "b") q.y = y1 - q.h; });
+      else { const dx = k === "l" ? -x0 : k === "c" ? (1 - (x1 - x0)) / 2 - x0 : k === "r" ? 1 - x1 : 0, dy = k === "t" ? -y0 : k === "m" ? (1 - (y1 - y0)) / 2 - y0 : k === "b" ? 1 - y1 : 0; L.forEach((q) => { q.x += dx; q.y += dy; }); }
+      changed(); },
     rot(d) { const b = box(); if (!b || b.lock) return; b.rot = ((((b.rot || 0) + d) % 360) + 360) % 360; if (b.rot === 0) delete b.rot; changed(); },
     lock() { const b = box(); if (!b) return; b.lock = !b.lock || undefined; changed(); },
     // ⌘D: repeat the last move. After an Alt-drag copy it makes another copy the same distance away (step and repeat); otherwise it duplicates
@@ -111,6 +116,7 @@
     if (e.key === "Escape" && !document.documentElement.classList.contains("tws-set") && !document.documentElement.classList.contains("tws-props")) { sel = null; paintBoxes(); paintProps(); } });
 
   /* ---------- selection: one layer, a group, or several (Shift-tap / the ⇧ button) ---------- */
+  const KM = /Mac|iP/.test(navigator.platform) ? "⌘" : "Ctrl+";
   const MS = new Set(); window.cbMS = MS;
   const ids = () => { const b = box(); if (MS.size > 1) return [...MS]; if (b && b.group) return T.boxes.filter((q) => q.group === b.group).map((q) => q.id); return b ? [b.id] : []; };
   const shiftOn = (e) => !!(e && e.shiftKey) || !!window.cbShift;
@@ -261,8 +267,8 @@
   /* ---------- floating selection bar + rotation/lock shown on the boxes ---------- */
   const I = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
   const BTN = [
-    ["undo", "Undo (⌘Z)", I('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'), () => undo()],
-    ["redo", "Redo (⇧⌘Z)", I('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>'), () => redo()], ["|"],
+    ["undo", "Undo (" + KM + "Z)", I('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'), () => undo()],
+    ["redo", "Redo (⇧" + KM + "Z)", I('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>'), () => redo()], ["|"],
     ["al", "Align left", I('<path d="M4 3v18"/><rect x="7" y="6" width="10" height="4"/><rect x="7" y="14" width="6" height="4"/>'), () => act.align("l"), 1],
     ["ac", "Align centre", I('<path d="M12 3v18"/><rect x="6" y="6" width="12" height="4"/><rect x="8" y="14" width="8" height="4"/>'), () => act.align("c"), 1],
     ["ar", "Align right", I('<path d="M20 3v18"/><rect x="7" y="6" width="10" height="4"/><rect x="11" y="14" width="6" height="4"/>'), () => act.align("r"), 1],
@@ -274,14 +280,14 @@
     ["rr", "Rotate right 15°", I('<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/>'), () => act.rot(15), 1],
     ["fh", "Flip horizontally", I('<path d="M12 3v18"/><path d="M9 7L4 12l5 5z"/><path d="M15 7l5 5-5 5z" fill="none"/>'), () => act.flip("x"), 1],
     ["fv", "Flip vertically", I('<path d="M3 12h18"/><path d="M7 9l5-5 5 5z"/><path d="M7 15l5 5 5-5z" fill="none"/>'), () => act.flip("y"), 1],
-    ["fw", "Bring forward (⌘])", I('<rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/>'), () => act.order(1), 1],
-    ["bk", "Send backward (⌘[)", I('<rect x="4" y="4" width="12" height="12"/><path d="M20 8v12H8"/>'), () => act.order(-1), 1],
-    ["dp", "Duplicate (⌘D)", I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>'), () => act.dup(), 1],
+    ["fw", "Bring forward (" + KM + "])", I('<rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/>'), () => act.order(1), 1],
+    ["bk", "Send backward (" + KM + "[)", I('<rect x="4" y="4" width="12" height="12"/><path d="M20 8v12H8"/>'), () => act.order(-1), 1],
+    ["dp", "Duplicate (" + KM + "D)", I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>'), () => act.dup(), 1],
     ["lk", "Lock / unlock", I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'), () => act.lock(), 1],
     ["dl", "Delete (⌫)", I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), () => act.del(), 1], ["|"],
     ["bl", "Blend mode: multiply, screen, overlay…", I('<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'), () => window.cbBlend && cbBlend()],
-    ["gp", "Group the selected layers (⌘G)", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M7 11v4h6M17 13V9h-6"/>'), () => act.group()],
-    ["ug", "Ungroup (⇧⌘G)", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>'), () => act.ungroup()],
+    ["gp", "Group the selected layers (" + KM + "G)", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M7 11v4h6M17 13V9h-6"/>'), () => act.group()],
+    ["ug", "Ungroup (⇧" + KM + "G)", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>'), () => act.ungroup()],
     ["gr", "Grid: off, columns, square", I('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'), () => { gridMode = gridMode === "off" ? "cols" : gridMode === "cols" ? "sq" : "off"; try { localStorage.setItem("cb-grid", gridMode); } catch (e) {} paintGrid(); const k = document.querySelector('.cbsb [data-k="gr"]'); if (k) k.setAttribute("aria-pressed", String(gridMode !== "off")); if (window.cbToast) cbToast(gridMode === "off" ? "Grid off" : gridMode === "cols" ? "Column grid" : "Square grid"); }],
     ["sn", "Snapping on/off: guides and rotation steps", I('<path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/>'), () => { snapOn = !snapOn; try { localStorage.setItem("cb-snap", snapOn ? "on" : "off"); } catch (e) {} const k = document.querySelector('.cbsb [data-k="sn"]'); if (k) k.setAttribute("aria-pressed", String(snapOn)); if (window.cbToast) cbToast(snapOn ? "Snapping on" : "Snapping off"); }],
     ["sh", "Shift: keep proportions, straight lines, and tap layers to select several", '<b style="font:700 15px Inter,sans-serif">⇧</b>', () => { window.cbShift = !window.cbShift; }],
