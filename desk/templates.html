@@ -962,8 +962,14 @@ async function saveToTarget() {
 // a shoot list (or any multi-page document made for a client): save, then render every page and send them to the client's Messages
 const pagesOfT = () => { const g = T.carousel && T.carousel.group; return g ? Object.values(tmpls).filter((x) => x.carousel && x.carousel.group === g).sort((a, b) => (a.carousel.slide || 0) - (b.carousel.slide || 0)).map((x) => x.id === T.id ? T : x) : [T]; };
 const pageCanvas = (pg) => { const cv = document.createElement("canvas"); cbRenderCustom(cv, { ...pg, preview: 0 }, brand(), {}, {}, logoImg); return cv; };
-async function downloadPdf() { $("#st").textContent = "Making the PDF…"; try { const pg0 = pagesOfT(), b = await cbPdfFromCanvases(pg0.map(pageCanvas), 0.92, pdfDesign(pg0)), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = ((T.carousel && T.carousel.name) || T.name || "design").replace(/[\\/:*?"<>|]/g, "") + ".pdf"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); $("#st").textContent = "PDF downloaded ✓"; } catch (x) { $("#st").textContent = "Couldn’t make the PDF: " + x.message; } }
+async function downloadPdf() { $("#st").textContent = "Making the PDF…"; try { const pg0 = pagesOfT(), b = await cbPdfFromCanvases(pg0.map(pageCanvas), 0.92, pdfDesign(pg0), pdfTexts(pg0)), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = ((T.carousel && T.carousel.name) || T.name || "design").replace(/[\\/:*?"<>|]/g, "") + ".pdf"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); $("#st").textContent = "PDF downloaded ✓"; } catch (x) { $("#st").textContent = "Couldn’t make the PDF: " + x.message; } }
 window.cbDownloadPdf = downloadPdf;
+// the words on each page, line by line, for the PDF's searchable text (positions in design px)
+const pdfTexts = (pages) => pages.map((p) => { const W = p.w || 1080, H = p.h || 1350, out = [], mc = document.createElement("canvas").getContext("2d");
+  for (const b of p.boxes || []) { if (b.type !== "text" || b.hidden) continue; const raw = String((b.fixed ? b.ph : b.sample || b.ph) || "").replace(/\{s\w+\|([^}]*)\}/g, "$1").replace(/\*([^*]*)\*/g, "$1"); if (!raw.trim()) continue;
+    const s = b.size || 60, lh = b.lhPx || s * (b.lh || 1.15), bw = b.w * W; mc.font = `${b.weight || 400} ${s}px Helvetica`; let y = b.y * H;
+    for (const par of raw.split("\n")) { let line = ""; for (const wd of par.split(/\s+/).filter(Boolean)) { const t = line ? line + " " + wd : wd; if (mc.measureText(t).width > bw && line) { out.push({ x: b.x * W, y: y + lh * .8, size: s, text: line }); y += lh; line = wd; } else line = t; } if (line) out.push({ x: b.x * W, y: y + lh * .8, size: s, text: line }); y += lh; } }
+  return out; });
 const pdfDesign = (pages) => ({ v: 1, app: "crescent-butterfly", name: (T.carousel && T.carousel.name) || T.name || "Design", pages: pages.map((p) => { const o = clone(p); delete o.bgImg; delete o.target; delete o.carousel; delete o.id; return o; }) });
 // open a PDF exported from here: every page comes back as editable layers (a new multi-page design for this client)
 async function openPdf(file) { $("#st").textContent = "Opening the PDF…"; try { const d = await cbPdfDesign(file);
@@ -981,7 +987,7 @@ async function sendShoot(tg) {
   $("#st").textContent = "Saving…";
   try { await save(); if (how === "save") { $("#st").textContent = "Saved ✓"; return; }
     const pages = pagesOfT(), cvs = pages.map(pageCanvas), base = tg.name || "Shoot list";
-    $("#st").textContent = "Making the PDF…"; const pdf = await cbPdfFromCanvases(cvs, 0.92, pdfDesign(pages));
+    $("#st").textContent = "Making the PDF…"; const pdf = await cbPdfFromCanvases(cvs, 0.92, pdfDesign(pages), pdfTexts(pages));
     const upP = await api("upload?client=" + encodeURIComponent(cid) + "&kind=documents&name=" + encodeURIComponent(base + ".pdf"), { method: "POST", headers: { "content-type": "application/pdf" }, body: pdf });
     const cov = await new Promise((r) => cvs[0].toBlob(r, "image/jpeg", 0.85)), upC = await api("upload?client=" + encodeURIComponent(cid) + "&kind=documents&name=" + encodeURIComponent(base + " cover.jpg"), { method: "POST", headers: { "content-type": "image/jpeg" }, body: cov });
     const files = [{ name: base + " cover.jpg", url: upC.url, type: "image/jpeg" }, { name: base + ".pdf", url: upP.url, type: "application/pdf" }];
