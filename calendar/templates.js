@@ -98,6 +98,7 @@
       if (b.type === 'shape') { if (!b._gone) cbDrawShape(c, b, x, y, w, h); continue; }
       if (b.type === 'igsticker') { if (t.preview) cbDrawSticker(c, b, x, y, w, h); continue; } // shown in previews only: the sticker is added inside Instagram
       if (b.type === 'device') { cbDrawDevice(c, b, (b.slot && photos[b.id]) || b.img || null, x, y, w, h, t.preview, cover); continue; }
+      if (b.hidden) continue;
       if (b.type === 'image') { const im = b.img; if (im && (im.naturalWidth || (im.complete && /svg/i.test(im.src || '')))) { c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; const NW = im.naturalWidth || w, NH = im.naturalHeight || h, K = b.crop, sx = K ? K.x * NW : 0, sy = K ? K.y * NH : 0, sw = K ? K.w * NW : NW, sh = K ? K.h * NH : NH;
           if (b.fit === 'cover') { const s = Math.max(w / sw, h / sh), cw = w / s, ch = h / s; c.drawImage(im, sx + (sw - cw) / 2, sy + (sh - ch) / 2, cw, ch, x, y, w, h); }
           else { const s = Math.min(w / sw, h / sh), dw = sw * s, dh = sh * s; c.drawImage(im, sx, sy, sw, sh, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); } c.restore(); } continue; }
@@ -171,7 +172,8 @@
      Returns a moved copy of the boxes; the saved template is unchanged. */
   window.cbAutoLayout = (t, isEmpty) => {
     const B = (t.boxes || []).map(b => ({ ...b }));
-    Object.keys(t.boxes || []).forEach(i => { const s = t.boxes[i]; if (s.sampleImg) Object.defineProperty(B[i], 'sampleImg', { value: s.sampleImg, enumerable: false, configurable: true, writable: true }); });
+    // the loaded pictures live in hidden fields; carry them over to the copies (losing img made placed images and assets vanish)
+    Object.keys(t.boxes || []).forEach(i => { const s = t.boxes[i]; for (const k of ['sampleImg', 'img', 'bgImg']) if (s[k]) Object.defineProperty(B[i], k, { value: s[k], enumerable: false, configurable: true, writable: true }); });
     if (t.autoLayout === false) return B;
     const pinned = b => b.pin === true || b.type === 'logo' || (b.pin == null && b.y + b.h >= 0.9);
     const over = (a, b) => a.x < b.x + b.w - 0.005 && b.x < a.x + a.w - 0.005;

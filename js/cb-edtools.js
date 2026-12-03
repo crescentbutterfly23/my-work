@@ -38,6 +38,13 @@
     align(k) { const b = box(); if (!b || b.lock) return; if (k === "l") b.x = 0; if (k === "c") b.x = (1 - b.w) / 2; if (k === "r") b.x = 1 - b.w; if (k === "t") b.y = 0; if (k === "m") b.y = (1 - b.h) / 2; if (k === "b") b.y = 1 - b.h; changed(); },
     rot(d) { const b = box(); if (!b || b.lock) return; b.rot = ((((b.rot || 0) + d) % 360) + 360) % 360; if (b.rot === 0) delete b.rot; changed(); },
     lock() { const b = box(); if (!b) return; b.lock = !b.lock || undefined; changed(); },
+    // ⌘D: repeat the last move. After an Alt-drag copy it makes another copy the same distance away (step and repeat); otherwise it duplicates
+    again() { const A = window.cbAgain, b = box(); if (!A || !b) { act.dup(); return; }
+      if (A.kind === "dupmove") act.dup(0); const c = box(); if (!c || c.lock) return; c.x = Math.min(1 - c.w, Math.max(0, c.x + A.dx)); c.y = Math.min(1 - c.h, Math.max(0, c.y + A.dy)); changed(); },
+    keys() { let d = document.getElementById("cbkeys"); if (d) { d.remove(); return; } const mac = /Mac|iP/.test(navigator.platform), M = mac ? "⌘" : "Ctrl+", A = mac ? "⌥" : "Alt+";
+      const L = [["Move a copy", A + "drag"], ["Move straight / keep proportions", "Shift + drag"], ["Repeat last move or copy", M + "D"], ["Copy · Cut · Paste", M + "C · " + M + "X · " + M + "V"], ["Undo · Redo", M + "Z · " + M + "Shift+Z"], ["Select all · Deselect", M + "A · " + M + "Shift+A"], ["Group · Ungroup", M + "G · " + M + "Shift+G"], ["Bring forward · to front", M + "] · " + M + "Shift+]"], ["Send backward · to back", M + "[ · " + M + "Shift+["], ["Lock · Hide", M + "2 · " + M + "3"], ["Nudge · 10 px", "Arrows · Shift+Arrows"], ["Nudge a copy", A + "Arrows"], ["Zoom in · out · fit", M + "+ · " + M + "− · " + M + "0"], ["Pen · Brush · Text", "P · B · T"], ["Rectangle · Ellipse · Line", "M · L · \\"], ["Flip horizontally", "H"], ["Delete", "Delete"], ["Deselect · leave a tool", "Esc"], ["These shortcuts", "?"]];
+      d = document.createElement("div"); d.id = "cbkeys"; d.innerHTML = `<div class="kh"><b>Keyboard shortcuts</b><button type="button" aria-label="Close">×</button></div><table>${L.map(([a, k]) => `<tr><td>${a}</td><td><kbd>${k}</kbd></td></tr>`).join("")}</table>`;
+      document.body.append(d); d.querySelector("button").onclick = () => d.remove(); },
     flip(ax) { const I = ids(); if (!I.length) return; const L = T.boxes.filter((q) => I.includes(q.id) && !q.lock); if (!L.length) return; const k = ax === "y" ? "flipY" : "flipX";
       // several layers flip as one picture: mirror their positions inside the selection too
       if (L.length > 1) { const x0 = Math.min(...L.map((q) => q.x)), x1 = Math.max(...L.map((q) => q.x + q.w)), y0 = Math.min(...L.map((q) => q.y)), y1 = Math.max(...L.map((q) => q.y + q.h)); L.forEach((q) => { if (ax === "y") q.y = y0 + y1 - q.y - q.h; else q.x = x0 + x1 - q.x - q.w; }); }
@@ -84,7 +91,19 @@
     const m = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
     if (m && k === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; } if (m && k === "y") { e.preventDefault(); redo(); return; }
     if (m && k === "g") { e.preventDefault(); e.shiftKey ? act.ungroup() : act.group(); return; }
-    if (m && k === "d") { e.preventDefault(); act.dup(); return; } if (m && k === "c") { act.copy(); return; } if (m && k === "v") { e.preventDefault(); act.paste(); return; }
+    if (m && k === "d") { e.preventDefault(); act.again(); return; }
+    if (m && k === "a") { e.preventDefault(); if (e.shiftKey) { MS.clear(); sel = null; paintBoxes(); paintProps(); } else { MS.clear(); T.boxes.forEach((q) => { if (!q.lock && !q.hidden) MS.add(q.id); }); sel = [...MS].pop() || null; window.cbShift = false; paintBoxes(); paintProps(); } return; }
+    if (m && k === "x") { e.preventDefault(); act.copy(); act.del(); return; }
+    if (m && k === "2") { e.preventDefault(); act.lock(); return; }
+    if (m && k === "3") { e.preventDefault(); const b = box(); if (b) { b.hidden = !b.hidden || undefined; changed(); } return; }
+    if (!m && !e.altKey) { // tool keys, like Illustrator
+      const click = (q) => { const x = document.querySelector(q); if (x) { e.preventDefault(); x.click(); return true; } };
+      if (k === "p" && click("#penBtn")) return; if (k === "b" && click("#brushBtn")) return; if (k === "t" && click('[data-add="text"]')) return;
+      if ((k === "m" || k === "r") && click('[data-shape="rect"]')) return; if (k === "l" && click('[data-shape="ellipse"]')) return; if (k === "\\" && click('[data-shape="line"]')) return;
+      if (k === "v" && $q("#pen")) { e.preventDefault(); penMode(false); return; }
+      if (e.key === "?" || (k === "/" && e.shiftKey)) { e.preventDefault(); act.keys(); return; }
+      if (k === "h" && sel) { e.preventDefault(); act.flip("x"); return; } }
+    if (e.altKey && !m && sel && /^arrow/.test(k)) { e.preventDefault(); const st2 = e.shiftKey ? 10 : 1; act.dup(0); act.nudge(k === "arrowleft" ? -st2 : k === "arrowright" ? st2 : 0, k === "arrowup" ? -st2 : k === "arrowdown" ? st2 : 0); return; } // Alt+arrow: nudge a copy if (m && k === "c") { act.copy(); return; } if (m && k === "v") { e.preventDefault(); act.paste(); return; }
     if (m && e.key === "]") { e.preventDefault(); act.order(e.shiftKey ? "front" : 1); return; } if (m && e.key === "[") { e.preventDefault(); act.order(e.shiftKey ? "back" : -1); return; }
     if (!sel) return;
     if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); act.del(); return; }
@@ -310,3 +329,6 @@ html:not(.tws) .cbsb{position:sticky;bottom:8px;left:auto;transform:none;margin:
       const want = q.id === sel && !q.lock && MS.size < 2; let rh = el.querySelector(".rh"); if (want && !rh) { rh = document.createElement("span"); rh.className = "rh"; rh.title = "Drag to rotate (⇧ for 15° steps)"; el.append(rh); } else if (!want && rh) rh.remove(); }); }
   setInterval(() => { if (document.hidden) return; try { bar(); } catch (e) {} }, 250);
 })();
+
+/* keyboard shortcuts sheet */
+{ const st = document.createElement("style"); st.textContent = "#cbkeys{position:fixed;z-index:400;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));max-height:80vh;overflow:auto;background:#fbf8f5;color:#14100f;border:2px solid #14100f;border-radius:6px;box-shadow:6px 6px 0 #ba132f;font:14px Inter,system-ui,sans-serif;padding:10px 14px}#cbkeys .kh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#cbkeys .kh button{all:unset;cursor:pointer;font-size:20px;padding:0 6px}#cbkeys table{width:100%;border-collapse:collapse}#cbkeys td{padding:5px 0;border-top:1px solid #e6ddd4}#cbkeys td:last-child{text-align:right}#cbkeys kbd{font:600 12.5px 'Space Mono',ui-monospace,monospace;background:#fff;border:1px solid #14100f;border-radius:4px;padding:2px 6px;white-space:nowrap}"; document.head.append(st); }

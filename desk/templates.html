@@ -345,12 +345,19 @@ function paintBoxes() {
 // drag to move, drag the corner to resize
 document.addEventListener("pointerdown", (e) => {
   const el = e.target.closest(".bx"); if (!el) return; e.preventDefault();
-  const b = T.boxes.find((q) => q.id === el.dataset.b); sel = b.id; const st = $("#stage").getBoundingClientRect(), resize = !!e.target.closest("[data-h]");
-  const sx = e.clientX, sy = e.clientY, o = { ...b }; paintBoxes(); paintProps();
-  const mv = (ev) => { const dx = (ev.clientX - sx) / st.width, dy = (ev.clientY - sy) / st.height, cl = (v, a, z) => Math.min(z, Math.max(a, v));
-    if (resize) { b.w = cl(o.w + dx, .03, 1 - b.x); b.h = cl(o.h + dy, .02, 1 - b.y); } else { b.x = cl(o.x + dx, 0, 1 - b.w); b.y = cl(o.y + dy, 0, 1 - b.h); }
-    dirty = true; $("#st").textContent = "Unsaved changes"; render(); };
-  const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); };
+  let b = T.boxes.find((q) => q.id === el.dataset.b); sel = b.id; const st = $("#stage").getBoundingClientRect(), resize = !!e.target.closest("[data-h]");
+  if (b.lock && !resize) return;
+  // Option/Alt-drag: leave the original where it is and drag a copy (like Illustrator)
+  const copying = e.altKey && !resize && window.cbEd; if (copying) { cbEd.dup(0); b = T.boxes.find((q) => q.id === sel) || b; }
+  const sx = e.clientX, sy = e.clientY, o = { ...b }; let ddx = 0, ddy = 0; paintBoxes(); paintProps();
+  const mv = (ev) => { let dx = (ev.clientX - sx) / st.width, dy = (ev.clientY - sy) / st.height; const cl = (v, a, z) => Math.min(z, Math.max(a, v));
+    // Shift: keep the move straight (horizontal or vertical) / keep proportions when resizing
+    if (ev.shiftKey && !resize) { if (Math.abs(dx * st.width) > Math.abs(dy * st.height)) dy = 0; else dx = 0; }
+    if (resize) { b.w = cl(o.w + dx, .03, 1 - b.x); b.h = ev.shiftKey ? cl(b.w * o.h / o.w, .02, 1 - b.y) : cl(o.h + dy, .02, 1 - b.y); } else { b.x = cl(o.x + dx, 0, 1 - b.w); b.y = cl(o.y + dy, 0, 1 - b.h); }
+    ddx = b.x - o.x; ddy = b.y - o.y; dirty = true; $("#st").textContent = "Unsaved changes"; render(); };
+  const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up);
+    if (!resize && (Math.abs(ddx) > 1e-4 || Math.abs(ddy) > 1e-4)) window.cbAgain = { kind: copying ? "dupmove" : "move", dx: ddx, dy: ddy }; // ⌘D repeats this
+    if (copying) paintBoxes(); };
   addEventListener("pointermove", mv); addEventListener("pointerup", up);
 });
 /* Pen tool: tap to add points, drag while adding to pull out a curve, tap the first point to close,
