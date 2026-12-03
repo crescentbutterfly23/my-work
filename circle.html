@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Butterfly Circle · Crescent Butterfly</title>
+  <meta name="description" content="Butterfly Circle: a circle of designers sharing the Crescent Butterfly studio tools, templates, critique and client work. Join the founding list." />
+  <link rel="icon" href="assets/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px;max-width:1120px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
+    .tier{border:3px solid var(--ink);background:#fff;box-shadow:6px 6px 0 var(--ink);padding:24px 22px;display:flex;flex-direction:column;gap:12px}
+    .tier.feat{background:var(--blush)}
+    .tier h3{font-family:"Archivo Black",sans-serif;font-size:26px;line-height:1.1;margin:0}
+    .tier .price{font:700 15px Inter,sans-serif;color:var(--ink);opacity:.8}
+    .tier ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15.5px;line-height:1.45}
+    .tier .later{opacity:.75;font-style:italic}
+    .inside{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px 28px;max-width:1120px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
+    .inside div{border-top:2.5px solid var(--ink);padding-top:12px}.inside h3{font-size:18px;margin:0 0 4px}.inside p{margin:0;font-size:15px;line-height:1.5}
+    .apply{max-width:760px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
+    .apply form{border:3px solid var(--ink);background:#fff;box-shadow:6px 6px 0 var(--ink);padding:26px 24px;display:grid;gap:16px}
+    .apply .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+    .apply label{display:grid;gap:6px;font-weight:600;font-size:15px}
+    .apply input,.apply select,.apply textarea{font:16px Inter,sans-serif;padding:11px 12px;border:2.5px solid var(--ink);background:#fff;color:var(--ink);width:100%;box-sizing:border-box}
+    .apply textarea{min-height:110px;resize:vertical}
+    .apply fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}.apply legend{font-weight:600;font-size:15px;margin-bottom:6px}
+    .apply .opts{display:flex;flex-wrap:wrap;gap:8px}.apply .opts label{display:flex;gap:8px;align-items:center;font-weight:500;border:2px solid var(--ink);padding:8px 12px;cursor:pointer;background:#fff}
+    .apply .opts label:has(input:checked){background:var(--blush)}.apply .opts input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
+    .apply .agree{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:14.5px}.apply .agree input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--ink)}
+    .apply .hp{position:absolute;left:-9999px}
+    .apply .msg{font-weight:600;min-height:1.2em}.apply .msg.err{color:var(--crimson)}
+    .done{border:3px solid var(--ink);background:var(--blush);box-shadow:6px 6px 0 var(--ink);padding:28px 24px}
+    section.block h2.center{text-align:center;margin-bottom:26px}
+  </style>
+</head>
+<body>
+
+<header class="site">
+  <a class="lockup" href="index.html" aria-label="Crescent Butterfly home">
+    <img class="mark" src="assets/mark_embossed.png" alt="" />
+    <img class="word" src="assets/wordmark_embossed.png" alt="Crescent Butterfly, Graphic Design" />
+  </a>
+  <nav>
+    <a href="work.html">Work</a>
+    <a href="services.html">Services</a>
+    <a href="studio.html">Studio</a>
+    <a class="nav-cta" href="start.html">Start a project</a>
+  </nav>
+</header>
+
+<section class="page-hero">
+  <div class="inner">
+    <h1 class="reveal">Butterfly Circle: <em>a studio behind every designer.</em></h1>
+    <p class="reveal" style="--d:.12s">A small circle of designers who share tools, templates, feedback and client work. Run your own clients with the same system Crescent Butterfly uses, and grow with people who get it.</p>
+    <p class="reveal" style="--d:.2s"><a class="btn" href="#apply">Join the founding list</a></p>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="center">What members get</h2>
+  <div class="inside">
+    <div><h3>The studio tools</h3><p>The template builder, video builder, content calendar, shoot lists and brand kits, to run your own clients.</p></div>
+    <div><h3>Monthly drops</h3><p>New editable templates, mockups and patterns every month, ready to make your own.</p></div>
+    <div><h3>Critique sessions</h3><p>One live session a month: bring your work and get honest, useful feedback. Recordings stay in the library.</p></div>
+    <div><h3>The business side</h3><p>Pricing guides, contracts, invoices, onboarding checklists and how content plans are run.</p></div>
+    <div><h3>Referral board</h3><p>Overflow client work shared with members first, plus collaborations between designers.</p></div>
+    <div><h3>The circle</h3><p>A members-only board for questions, wins and portfolio feedback, and the occasional spotlight on the studio’s socials.</p></div>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="center">Founding members</h2>
+  <div class="tiers">
+    <div class="tier feat"><h3>Founding perks</h3>
+      <ul><li>Your founding price, locked for life</li><li>A one-on-one portfolio review</li><li>First pick of referral work</li><li>A founding member badge</li><li>A say in which tools get built next</li></ul>
+      <p class="later">Founding spots are limited. Join the list and you’ll hear first when they open.</p></div>
+  </div>
+</section>
+
+<section class="block" id="apply">
+  <h2 class="center">Join the founding list</h2>
+  <div class="apply" id="applyBox"><form id="bf" novalidate>
+    <div class="row"><label>Your name<input name="name" autocomplete="name" required></label><label>Email<input name="email" type="email" autocomplete="email" required></label></div>
+    <div class="row"><label>Your studio or brand name<input name="business" required></label><label>Portfolio or Instagram<input name="link" placeholder="https://…"></label></div>
+    <label>What kind of design do you do?<input name="industry" placeholder="Branding, social media, web, illustration…"></label>
+    <fieldset><legend>What would help you most?</legend><div class="opts">
+      <label><input type="checkbox" name="needs" value="tools">The studio tools</label><label><input type="checkbox" name="needs" value="templates">Monthly drops</label><label><input type="checkbox" name="needs" value="critique">Critique sessions</label><label><input type="checkbox" name="needs" value="business">Business resources</label><label><input type="checkbox" name="needs" value="referrals">Client referrals</label></div></fieldset>
+    <label>Anything you’d like us to know? (optional)<textarea name="goal"></textarea></label>
+    <label class="agree"><input type="checkbox" name="ok"> Email me about Butterfly Circle. No spam, unsubscribe anytime.</label>
+    <input class="hp" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="btn" type="submit">Join the founding list</button><p class="msg" id="bm" aria-live="polite"></p>
+  </form></div>
+</section>
+
+<footer class="site">
+  © <span id="yr"></span> Crescent Butterfly Graphic Design · Natalie Cruz Serrat ·
+  <a href="mailto:crescentbutterfly23@gmail.com">crescentbutterfly23@gmail.com</a>
+</footer>
+<script src="shared.js"></script>
+<script>
+(() => {
+  const URL_ = /workers\.dev$|localhost|127\.0\.0\.1/.test(location.hostname) ? "/beta" : "https://my-work.crescentbutterfly23.workers.dev/beta";
+  const f = document.getElementById("bf"), m = document.getElementById("bm");
+  f.addEventListener("submit", async (e) => { e.preventDefault(); m.className = "msg";
+    const v = (n) => ((f.elements[n] && f.elements[n].value) || "").trim();
+    if (!v("name") || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("email")) || !v("business")) { m.textContent = "Please add your name, a valid email and your studio or brand name."; m.classList.add("err"); return; }
+    if (!f.elements.ok.checked) { m.textContent = "Please tick the box so we can email you."; m.classList.add("err"); return; }
+    const btn = f.querySelector("button"); btn.disabled = true; m.textContent = "Sending…";
+    try { const r = await fetch(URL_, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ program: "circle", name: v("name"), email: v("email"), business: v("business"), industry: v("industry"), link: v("link"), goal: v("goal"), needs: [...f.querySelectorAll("input[name=needs]:checked")].map((x) => x.value), _gotcha: v("_gotcha") }) });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Something went wrong");
+      document.getElementById("applyBox").innerHTML = `<div class="done"><h3 style="font-family:'Archivo Black',sans-serif;font-size:26px;margin:0 0 8px">Thank you, ${v("name").split(" ")[0].replace(/[<>&]/g, "")}!</h3><p style="margin:0">You’re on the Butterfly Circle founding list. You’ll hear from us first when founding spots open.</p></div>`;
+    } catch (x) { m.textContent = x.message === "Failed to fetch" ? "Couldn’t send. Please email crescentbutterfly23@gmail.com instead." : x.message; m.classList.add("err"); btn.disabled = false; } });
+})();
+</script>
+</body>
+</html>
