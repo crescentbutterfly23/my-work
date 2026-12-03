@@ -207,7 +207,6 @@ function contactView(c, i) {
       ${(i.colors || []).length ? `<div class="sw">${i.colors.map((k) => `<i style="background:${esc(k.hex)}" title="${esc(k.name)} ${esc(k.hex)}"></i>`).join("")}</div>` : '<p class="note">No colors yet.</p>'}
       ${(i.fonts || []).length ? `<p class="note">${i.fonts.map((f) => esc(f.name) + (f.use ? " · " + esc(f.use) : "")).join(" &nbsp;/&nbsp; ")}</p>` : ""}${g.tagline ? `<p class="tagl">${esc(g.tagline)}</p>` : ""}</div>
     <div class="cgrp" id="cpg"><div class="kith"><b>Content plan &amp; check-ins</b><span class="note" id="cpn"></span></div><div id="cpbox" class="agbox"></div></div>
-    <div class="cgrp" id="stg"><div class="kith"><b>Social media strategy</b><span class="note" id="stn"></span></div><div id="stbox" class="agbox"></div></div>
     <div class="cgrp"><div class="kith"><b>Agreement</b><span class="note" id="agn"></span></div><div id="agbox" class="agbox"></div></div>
     <div class="cgrp" id="sgn"><div class="kith"><b>Sign-in link</b><span class="note">Their page, in their brand</span></div><div id="sgnbox" class="agbox"></div></div>
     <div class="cgrp" id="web"><div class="kith"><b>Website</b><span class="note" id="webn"></span></div><div id="webbox" class="agbox"></div></div>
