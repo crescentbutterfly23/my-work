@@ -130,6 +130,23 @@ details.sp-g{margin:2px 0}details.sp-g>summary{list-style:none;display:flex;alig
  .tb button{flex:1;display:grid;justify-items:center;gap:2px;padding:8px 0 7px;border:0;background:#fff;font:600 11.5px Inter,system-ui,sans-serif;cursor:pointer}
  .tb button[aria-pressed="true"]{background:var(--blush)}
 }
+
+/* phone: one compact bar (back, page, undo/redo, publish, ⋯); everything else lives in the ⋯ sheet, with labels */
+.wb-more{display:none}
+@media (max-width:600px){
+  .wb-top{flex-wrap:nowrap!important;gap:6px!important;padding:6px 8px!important;overflow:visible!important;position:relative}
+  .wb-top h1,.wb-top .dev,.wb-top .grow-hide,.wb-top #st{display:none!important}
+  .wb-top #br{max-width:28vw;min-width:0;flex:0 1 auto}.wb-top .nm{flex:1 1 0!important;min-width:40px!important;width:0!important}.wb-top .bws-back{flex:none;font-size:0!important;gap:0!important;padding:0 6px!important}.wb-top .bws-back svg{width:20px;height:20px}
+  .wb-more{display:inline-grid!important}
+  .wb-top .tbi,.wb-top #revOpen,.wb-top #revSend,.wb-top #pub{display:none!important}
+  .wb-top.more .tbi,.wb-top.more #revOpen:not([hidden]),.wb-top.more #revSend:not([hidden]),.wb-top.more #pub:not([hidden]){display:flex!important}
+  .wb-top.more::after{content:"";position:fixed;inset:0;z-index:40;background:#0006}
+  .wb-top.more .tbi{position:fixed;z-index:50;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 56px);flex-direction:column;gap:2px;background:#1d1816;border:1px solid #f4ece233;border-radius:14px;padding:8px;box-shadow:0 12px 30px #0008}
+  .wb-top.more .tbi .ib{display:flex!important;flex-direction:row!important;align-items:center;width:100%!important;height:46px!important;justify-content:flex-start;gap:12px;padding:0 12px!important;border-radius:10px}
+  .wb-top.more .tbi .ib::after{content:attr(aria-label);font:600 15px Inter,system-ui,sans-serif;color:#f4ece2}
+  .wb-top.more #revOpen,.wb-top.more #revSend,.wb-top.more #pub{position:fixed;z-index:50;left:8px;right:8px;justify-content:center;align-items:center;height:44px;border-radius:12px;background:#f4ece2;color:#14100f;border:0;font:700 15px Inter,system-ui,sans-serif}
+  .wb-top.more #revOpen{bottom:calc(env(safe-area-inset-bottom) + 176px)}.wb-top.more #revSend{bottom:calc(env(safe-area-inset-bottom) + 126px)}.wb-top.more #pub{bottom:calc(env(safe-area-inset-bottom) + 76px)}
+}
 </style>
 <style>
 /* designer workspace: the page you're building fills the screen on a dark surround; dark top bar; the Studio menu steps aside (‹ Studio to go back) */
@@ -172,6 +189,7 @@ html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{bac
     <button class="wbtn" id="revSend" hidden>Send to client for approval</button>
     <button class="wbtn" id="pub" hidden>Publish to portfolio</button>
     <button class="wbtn hot" id="ghSave" hidden>Publish</button>
+    <button class="ib wb-more" id="wbMore" aria-label="More actions" aria-expanded="false" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
   </div>
   <div class="wb-main">
     <aside class="pnl" id="pL" aria-label="Blocks and layers">
@@ -1351,5 +1369,7 @@ setInterval(async () => { if (document.hidden) return; try { const d = await api
 <script>/* iPad Safari scrolls the whole page when a box gets focus or the keyboard opens, which hides the top bar: put it back */
 if (innerWidth > 900) { const back = () => { if (scrollY || scrollX) scrollTo(0, 0); }; addEventListener("focusout", () => setTimeout(back, 60)); addEventListener("scroll", () => { if (!document.activeElement || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) back(); }, { passive: true }); if (window.visualViewport) visualViewport.addEventListener("resize", () => setTimeout(back, 60)); }</script>
 <script src="/js/cb-scrub.js"></script>
+<script>(() => { const top = document.querySelector(".wb-top"), mb = document.getElementById("wbMore"); if (!top || !mb) return; const set = (on) => { top.classList.toggle("more", on); mb.setAttribute("aria-expanded", on); };
+  mb.onclick = (e) => { e.stopPropagation(); set(!top.classList.contains("more")); }; document.addEventListener("click", (e) => { if (top.classList.contains("more") && !e.target.closest("#wbMore")) setTimeout(() => set(false), 0); }); })();</script>
 </body>
 </html>
