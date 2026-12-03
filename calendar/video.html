@@ -79,6 +79,10 @@ html.vws .side{position:fixed;z-index:60;left:64px;top:56px;bottom:0;width:min(3
 html.vws.vws-p .side{transform:none}
 html.vws .tl{background:#1d1816;border-top:1px solid #f4ece21a;color:#f4ece2}html.vws .tl .st{color:#f4ece2aa}html.vws .tl .btn{background:#2b2523;color:#f4ece2;border-color:#f4ece244;box-shadow:none}html.vws .tl .btn.del{color:#f9a3b4;border-color:#f9a3b466}
 html.vws .track{background:#14100f;border-color:#f4ece233}html.vws .ruler{color:#f4ece288;border-bottom-color:#f4ece222}html.vws #assetsBox{background:#2b2523!important;border-color:#f4ece233!important}
+/* the asset library is a side menu next to the tool rail, so the preview and timeline keep their space */
+.adrw{position:fixed;left:72px;top:72px;bottom:0;z-index:40;width:min(320px,calc(100vw - 80px));overflow:auto;border:0;border-right:2px solid var(--ink);background:#fff;padding:10px;box-shadow:12px 0 30px #0006}
+.adrw .cba-grid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))!important}.adrw .adx{position:sticky;top:0;float:right;z-index:2;background:#14110f;color:#fff;border:0;border-radius:8px;padding:4px 10px;cursor:pointer;font:600 12px Inter,sans-serif}
+@media(max-width:700px){.adrw{left:0;right:0;top:auto;width:auto;height:55vh;border-right:0;border-top:2px solid var(--ink);box-shadow:0 -12px 30px #0006}}
 @media(max-width:1000px){html.vws .app{grid-template-columns:64px minmax(0,1fr)}html.vws .props{position:fixed;z-index:60;right:0;top:56px;bottom:0;width:min(320px,calc(100vw - 64px));transform:translateX(105%);transition:transform .2s ease;box-shadow:-12px 0 40px rgba(0,0,0,.35)}html.vws.vws-r .props{transform:none}}
 @media(min-width:1001px){html.vws #vwsR{display:none}}
 </style>
@@ -106,7 +110,7 @@ html.vws .track{background:#14100f;border-color:#f4ece233}html.vws .ruler{color:
       <button class="btn del" id="rmSel"><svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg>Delete</button>
       <span class="sp" style="flex:1"></span><span class="st">Zoom</span><input type="range" id="zoom" min="20" max="200" value="60" style="width:120px" aria-label="Timeline zoom">
     </div>
-    <div id="assetsBox" hidden style="max-height:none;border:2px solid var(--ink);background:#fff;padding:6px"></div>
+    <div id="assetsBox" class="adrw" hidden role="dialog" aria-label="Brand assets"></div>
     <div class="track" id="track"><div id="tin" style="position:relative"><div class="ruler" id="ruler"></div><div class="lane sbl" id="sbl" hidden></div><div class="lane" id="lane"></div><div class="lane ov" id="ovl"></div><div class="ph" id="ph"></div></div></div>
   </div>
 </div>
@@ -481,7 +485,10 @@ $("#figma").onclick = async () => { if (!P) $("#newp").onclick(); if (!P) return
     for (const f of r.frames) { const url = "../calendar/" + String(f.url).replace(/^\/?calendar\//, ""); if (asLayer) addImageLayer(url, f.name); else { prep(url, "image"); P.clips.push({ id: uid(), url, kind: "image", dur: 3, name: f.name }); } }
     mark(); paintTL(); paintProps(); $("#msg").textContent = r.frames.length + " frame" + (r.frames.length > 1 ? "s" : "") + " imported from Figma"; } catch (x) { $("#msg").textContent = x.message; } };
 $("#assetsBtn").onclick = () => { const box = $("#assetsBox"), open = box.hidden; box.hidden = !open; $("#assetsBtn").setAttribute("aria-expanded", String(open)); if (!open) return;
-  cbAssetPicker(box, { assets: () => cbAssets(brand()), onPick: async (a) => { if (!P) $("#newp").onclick(); if (!P) return; if (a.video) { const m = prep(a.url, "video"); await new Promise((r) => { if (m.ready && m.el.duration) return r(); m.el.addEventListener("loadedmetadata", r, { once: true }); setTimeout(r, 8000); }); const d = m.el.duration || 10; P.clips.push({ id: uid(), url: a.url, kind: "video", in: 0, out: d, src: d, vol: 1, name: a.name || "Clip" }); mark(); paintTL(); paintProps(); } else addImageLayer(a.url, a.name); } }); };
+  const shut = () => { box.hidden = true; $("#assetsBtn").setAttribute("aria-expanded", "false"); };
+  cbAssetPicker(box, { assets: () => cbAssets(brand()), onPick: async (a) => { if (!P) $("#newp").onclick(); if (!P) return; if (a.video) { const m = prep(a.url, "video"); await new Promise((r) => { if (m.ready && m.el.duration) return r(); m.el.addEventListener("loadedmetadata", r, { once: true }); setTimeout(r, 8000); }); const d = m.el.duration || 10; P.clips.push({ id: uid(), url: a.url, kind: "video", in: 0, out: d, src: d, vol: 1, name: a.name || "Clip" }); mark(); paintTL(); paintProps(); } else addImageLayer(a.url, a.name); shut(); } });
+  const x = document.createElement("button"); x.type = "button"; x.className = "adx"; x.textContent = "Close"; x.onclick = shut; box.prepend(x);
+  box.onkeydown = (e) => { if (e.key === "Escape") shut(); }; };
 $("#split").onclick = () => { if (!P) return; const a = at(t); if (!a) return; const c = a.c; if (a.local < .2 || len(c) - a.local < .2) { $("#msg").textContent = "Move the playhead inside a clip to split it."; return; }
   const b = { ...c, id: uid() }; if (c.kind === "image") { b.dur = c.dur - a.local; c.dur = a.local; } else { b.in = c.in + a.local; c.out = b.in; } P.clips.splice(a.i + 1, 0, b); sel = b.id; mark(); paintTL(); paintProps(); };
 $("#rmSel").onclick = () => { if (!P || !sel) return; const n = P.clips.length; P.clips = P.clips.filter((c) => c.id !== sel); P.layers = P.layers.filter((l) => l.id !== sel); if (P.clips.length !== n) seek(Math.min(t, total())); sel = null; mark(); paintTL(); paintProps(); };

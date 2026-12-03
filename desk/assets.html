@@ -74,15 +74,27 @@ function paint() { paintSent(); const A = cbAssets(B()), n = (c) => A.filter((a)
   const L = A.filter((a) => (cat === "All" || a.cat === cat) && (!q || (a.name || "").toLowerCase().includes(q)));
   $("#grid").innerHTML = L.length ? L.map((a) => `<article class="card"${a.from === "file" ? ` draggable="true" data-i="${a.i}"` : ""}>${a.video ? `<figure class="im"><video src="${esc(U(a.url))}" muted playsinline preload="metadata" controls></video><b>VIDEO</b></figure>` : `<figure class="im" style="background-image:url('${esc(U(a.url))}')">${a.svg ? "<b>SVG</b>" : ""}</figure>`}<div class="bd">
     ${a.from === "file" ? `<input type="text" data-n="${a.i}" value="${esc(a.name || "")}" aria-label="Name"><select data-k="${a.i}" aria-label="Category">${CB_ASSET_CATS.map((c) => `<option${c === a.cat ? " selected" : ""}>${c}</option>`).join("")}</select>
-      <div class="row"><button type="button" class="btn sm" data-ed="${a.i}">Edit</button><a class="btn sm" href="${esc(U(a.url))}" download>Download</a><button type="button" class="btn sm" data-rm="${a.i}">Remove</button></div>`
-    : `<b>${esc(a.name || "")}</b><span class="ro">From the brand guide · ${esc(a.cat)}</span><div class="row"><a class="btn sm" href="${esc(U(a.url))}" download>Download</a></div>`}</div></article>`).join("")
+      <div class="row">${a.cat === "Logos" && !a.video ? (B().logo === a.url ? `<span class="ro">Brand logo ✓</span>` : `<button type="button" class="btn sm" data-main="${esc(a.url)}">Make brand logo</button>`) : ""}<button type="button" class="btn sm" data-ed="${a.i}">Edit</button><a class="btn sm" href="${esc(U(a.url))}" download>Download</a><button type="button" class="btn sm" data-rm="${a.i}">Remove</button></div>`
+    : `<b>${esc(a.name || "")}</b><span class="ro">From the brand guide · ${esc(a.cat)}</span><div class="row">${a.cat === "Logos" && !a.video ? (B().logo === a.url ? `<span class="ro">Brand logo ✓</span>` : `<button type="button" class="btn sm" data-main="${esc(a.url)}">Make brand logo</button>`) : ""}<a class="btn sm" href="${esc(U(a.url))}" download>Download</a></div>`}</div></article>`).join("")
     : `<p class="note">${A.length ? "Nothing in " + esc(cat) + " yet. Upload, or drag cards onto a category." : "No assets for this brand yet. Upload logos, icons, graphics and photos."}</p>`;
   $("#grid").querySelectorAll("[data-n]").forEach((x) => x.onchange = () => { B().files[+x.dataset.n].name = x.value.trim(); saveB(); });
   $("#grid").querySelectorAll("[data-k]").forEach((x) => x.onchange = () => { B().files[+x.dataset.k].cat = x.value; saveB(); paint(); });
+  // the brand's main logo: used by templates, posts, documents and the client page; also first in the brand guide's logos
+  $("#grid").querySelectorAll("[data-main]").forEach((x) => x.onclick = async () => { const b = B(), u = x.dataset.main, a = cbAssets(b).find((q) => q.url === u) || {}; b.logo = u; b.guide = b.guide || {};
+    const L = (b.guide.logos || []).filter((l) => l.url !== u), old = (b.guide.logos || []).find((l) => l.url === u); b.guide.logos = [old || { name: a.name || "Logo", url: u, bg: "#F3EBE3" }, ...L]; await saveB(); paint(); });
   $("#grid").querySelectorAll("[data-rm]").forEach((x) => x.onclick = () => { const f = B().files[+x.dataset.rm]; if (!confirm("Remove “" + (f.name || "this file") + "” from the library?")) return; B().files.splice(+x.dataset.rm, 1); saveB(); paint(); });
   $("#grid").querySelectorAll("[draggable]").forEach((x) => x.ondragstart = (e) => e.dataTransfer.setData("text/cb-asset", x.dataset.i)); }
 // design icons, patterns and graphics in the builder; they save back here as editable SVGs
 async function design(i) { const f = i == null ? null : B().files[i], c = f ? f.cat : cat !== "All" ? cat : "Icons";
+  // videos open in the video builder: a project with this clip (re-uses the one made last time)
+  if (f && (/^video\//.test(f.type || "") || /\.(mp4|mov|m4v|webm)$/i.test(f.name || f.url || ""))) {
+    if (f.vproj) { location.href = "../calendar/video.html?client=" + encodeURIComponent(cid) + "&id=" + encodeURIComponent(f.vproj); return; }
+    $("#st").textContent = "Opening the video builder…";
+    const dur = await new Promise((ok) => { const v = document.createElement("video"); v.preload = "metadata"; v.muted = true; v.onloadedmetadata = () => ok(isFinite(v.duration) ? v.duration : 0); v.onerror = () => ok(0); setTimeout(() => ok(0), 6000); v.src = U(f.url); }) || 15;
+    const vid = "v" + Date.now().toString(36), u = () => Math.random().toString(36).slice(2, 9);
+    const V = { id: vid, clientId: cid, name: (f.name || "Video").slice(0, 40), w: 1080, h: 1920, clips: [{ id: u(), url: f.url, kind: "video", in: 0, out: dur, src: dur, vol: 1, name: f.name || "Clip" }], layers: [], board: [], at: new Date().toISOString() };
+    try { await api("docs/vproj/" + vid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(V) }); f.vproj = vid; await saveB(); location.href = "../calendar/video.html?client=" + encodeURIComponent(cid) + "&id=" + encodeURIComponent(vid); }
+    catch (x) { $("#st").textContent = "Couldn’t open: " + x.message; } return; }
   if (f && f.design) { location.href = "templates.html?client=" + encodeURIComponent(cid) + "&t=" + encodeURIComponent(f.design); return; } // made here before: reopen its layers
   const id = "tm" + Date.now().toString(36), sq = !/Pattern/i.test(c), t = { id, name: f ? f.name || "Asset" : "New " + c.replace(/s$/, "").toLowerCase(), desc: "Brand asset", w: sq ? 1080 : 1200, h: sq ? 1080 : 1200, fill: "transparent", photoLayer: "under", on: false, clientId: cid, by: "designer", kind: "asset",
     boxes: f ? [{ id: "b1", type: "image", label: f.name || "Asset", url: f.url, x: .1, y: .1, w: .8, h: .8, fixed: true }] : [], target: { col: "brand", id: cid, cat: c, name: f ? f.name : "" } };
