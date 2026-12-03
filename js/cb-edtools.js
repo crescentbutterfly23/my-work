@@ -36,10 +36,17 @@
     nudge(dx, dy) { const b = box(); if (!b || b.lock) return; b.x = Math.min(1 - b.w, Math.max(0, b.x + dx / (T.w || 1080))); b.y = Math.min(1 - b.h, Math.max(0, b.y + dy / (T.h || 1350))); changed(); },
     order(d) { const b = box(); if (!b) return; const a = T.boxes, i = a.indexOf(b), j = d === "front" ? a.length - 1 : d === "back" ? 0 : i + d; if (j < 0 || j >= a.length || j === i) return; a.splice(i, 1); a.splice(j, 0, b); changed(); },
     // align: 2+ selected → line them up with each other (the edges of the selection); one layer or one group → line it up on the canvas
+    // align: 2+ selected → line them up with each other (the edges of the selection); one layer or one group → on the canvas.
+    // Alt/Option-click an align button (or turn on "Key object") to line everything up to the last layer you clicked, which stays still, like Illustrator.
+    // Rotated layers align by what you see (their turned outline), not their unturned box.
     align(k) { const I = ids(), L = T.boxes.filter((q) => I.includes(q.id) && !q.lock); if (!L.length) return;
-      const multi = MS.size > 1, x0 = Math.min(...L.map((q) => q.x)), y0 = Math.min(...L.map((q) => q.y)), x1 = Math.max(...L.map((q) => q.x + q.w)), y1 = Math.max(...L.map((q) => q.y + q.h));
-      if (multi) L.forEach((q) => { if (k === "l") q.x = x0; if (k === "c") q.x = (x0 + x1 - q.w) / 2; if (k === "r") q.x = x1 - q.w; if (k === "t") q.y = y0; if (k === "m") q.y = (y0 + y1 - q.h) / 2; if (k === "b") q.y = y1 - q.h; });
-      else { const dx = k === "l" ? -x0 : k === "c" ? (1 - (x1 - x0)) / 2 - x0 : k === "r" ? 1 - x1 : 0, dy = k === "t" ? -y0 : k === "m" ? (1 - (y1 - y0)) / 2 - y0 : k === "b" ? 1 - y1 : 0; L.forEach((q) => { q.x += dx; q.y += dy; }); }
+      const W = T.w || 1080, H = T.h || 1350, rb = (q) => { const r = (q.rot || 0) * Math.PI / 180; if (!r) return { x: q.x, y: q.y, w: q.w, h: q.h }; const cx = q.x + q.w / 2, cy = q.y + q.h / 2, pw = q.w * W, ph = q.h * H, c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r)), bw = (pw * c + ph * s) / W, bh = (pw * s + ph * c) / H; return { x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh }; };
+      const multi = MS.size > 1, keyOn = multi && sel && L.some((q) => q.id === sel) && ((window.event && window.event.altKey) || act.keyObj), key = keyOn ? rb(T.boxes.find((q) => q.id === sel)) : null;
+      const R = L.map(rb), x0 = key ? key.x : Math.min(...R.map((r) => r.x)), y0 = key ? key.y : Math.min(...R.map((r) => r.y)), x1 = key ? key.x + key.w : Math.max(...R.map((r) => r.x + r.w)), y1 = key ? key.y + key.h : Math.max(...R.map((r) => r.y + r.h));
+      const to = (r) => { let dx = 0, dy = 0; if (k === "l") dx = x0 - r.x; if (k === "c") dx = (x0 + x1 - r.w) / 2 - r.x; if (k === "r") dx = x1 - r.w - r.x; if (k === "t") dy = y0 - r.y; if (k === "m") dy = (y0 + y1 - r.h) / 2 - r.y; if (k === "b") dy = y1 - r.h - r.y; return [dx, dy]; };
+      if (multi) L.forEach((q, n) => { if (keyOn && q.id === sel) return; const [dx, dy] = to(R[n]); q.x += dx; q.y += dy; });
+      else { const gx0 = Math.min(...R.map((r) => r.x)), gy0 = Math.min(...R.map((r) => r.y)), gw = Math.max(...R.map((r) => r.x + r.w)) - gx0, gh = Math.max(...R.map((r) => r.y + r.h)) - gy0;
+        const dx = k === "l" ? -gx0 : k === "c" ? (1 - gw) / 2 - gx0 : k === "r" ? 1 - gw - gx0 : 0, dy = k === "t" ? -gy0 : k === "m" ? (1 - gh) / 2 - gy0 : k === "b" ? 1 - gh - gy0 : 0; L.forEach((q) => { q.x += dx; q.y += dy; }); }
       changed(); },
     rot(d) { const b = box(); if (!b || b.lock) return; b.rot = ((((b.rot || 0) + d) % 360) + 360) % 360; if (b.rot === 0) delete b.rot; changed(); },
     lock() { const b = box(); if (!b) return; b.lock = !b.lock || undefined; changed(); },
@@ -294,6 +301,7 @@
     ["at", "Align top", I('<path d="M3 4h18"/><rect x="6" y="7" width="4" height="10"/><rect x="14" y="7" width="4" height="6"/>'), () => act.align("t"), 1],
     ["am", "Align middle", I('<path d="M3 12h18"/><rect x="6" y="6" width="4" height="12"/><rect x="14" y="8" width="4" height="8"/>'), () => act.align("m"), 1],
     ["ab", "Align bottom", I('<path d="M3 20h18"/><rect x="6" y="7" width="4" height="10"/><rect x="14" y="11" width="4" height="6"/>'), () => act.align("b"), 1],
+    ["ky", "Key object: align to the last layer you clicked (it stays still). Or hold Alt/Option while tapping an align button", I('<rect x="4" y="4" width="10" height="10"/><rect x="10" y="10" width="10" height="10" stroke-width="3"/>'), () => { act.keyObj = !act.keyObj; (window.cbToast || ((t) => {}))(act.keyObj ? "Key object on: align to the last layer you clicked" : "Key object off"); }],
     ["ds", "Even out the spaces between layers", I('<path d="M4 4v16M20 4v16"/><rect x="9" y="7" width="6" height="10"/>'), () => act.distribute()], ["|"],
     ["rl", "Rotate left 15°", I('<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>'), () => act.rot(-15), 1],
     ["rr", "Rotate right 15°", I('<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/>'), () => act.rot(15), 1],
