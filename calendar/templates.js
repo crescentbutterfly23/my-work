@@ -95,6 +95,7 @@
       const tf = b.rot || b.flipX || b.flipY; if (tf) { c.save(); c.translate(x + w / 2, y + h / 2); if (b.rot) c.rotate(b.rot * Math.PI / 180); if (b.flipX || b.flipY) c.scale(b.flipX ? -1 : 1, b.flipY ? -1 : 1); c.translate(-(x + w / 2), -(y + h / 2)); }
       c.globalCompositeOperation = b.blend || 'source-over'; // blend mode (multiply, screen, overlay…)
       // effects: drop shadow {x,y,blur,color} and blur, sized against a 1080-wide canvas
+      const cl = b._clip; if (cl) { c.save(); c.beginPath(); c.rect(cl[0] * W2, cl[1] * H2, cl[2] * W2, cl[3] * H2); c.clip(); }
       const fx = b.fx; if (fx) { c.save(); const k = W2 / 1080; if (fx.shadow) { c.shadowColor = fx.shadow.color || 'rgba(0,0,0,.35)'; c.shadowBlur = (fx.shadow.blur || 0) * k; c.shadowOffsetX = (fx.shadow.x || 0) * k; c.shadowOffsetY = (fx.shadow.y || 0) * k; } if (fx.blur) c.filter = 'blur(' + fx.blur * k + 'px)'; }
       try {
       if (b.type === 'shape') { if (!b._gone) cbDrawShape(c, b, x, y, w, h); continue; }
@@ -111,8 +112,12 @@
       if (!v) continue;
       const fam = b.font === 'head' ? head : b.font === 'body' ? body : (b.font || body);
       c.fillStyle = b.colorGrad ? gradOn(c, b.colorGrad, x, y, w, h) : b.color || '#000'; c.globalAlpha = b.opacity != null ? b.opacity : 1;
-      const af = b.alt && b.alt.font; textBox(c, v, { ...b, weight: b.weight || (b.font === 'head' ? 700 : 400), _altFam: !af ? fam : af === 'head' ? head : af === 'body' ? body : af, _head: head, _body: body, _ls: b.list === 'brand' ? (brand && brand.listStyle) || null : null }, fam, x, y, w, h); c.globalAlpha = 1;
-      } finally { if (fx) c.restore(); if (tf) c.restore(); }
+      const af = b.alt && b.alt.font, tb = { ...b, weight: b.weight || (b.font === 'head' ? 700 : 400), _altFam: !af ? fam : af === 'head' ? head : af === 'body' ? body : af, _head: head, _body: body, _ls: b.list === 'brand' ? (brand && brand.listStyle) || null : null };
+      // picture inside text (mask): draw the words, then paint the picture only where the words are
+      if (b.maskImg && (b.maskImg.naturalWidth || b.maskImg.width)) { const oc = document.createElement('canvas'); oc.width = W2; oc.height = H2; const o = oc.getContext('2d'); o.fillStyle = '#000'; textBox(o, v, tb, fam, x, y, w, h); o.globalCompositeOperation = 'source-in';
+        const im = b.maskImg, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, z = b.maskZ || 1, sc = Math.max(w / iw, h / ih) * z, dw = iw * sc, dh = ih * sc; o.drawImage(im, x + (w - dw) * (b.maskX != null ? b.maskX : .5), y + (h - dh) * (b.maskY != null ? b.maskY : .5), dw, dh); c.drawImage(oc, 0, 0); }
+      else textBox(c, v, tb, fam, x, y, w, h); c.globalAlpha = 1;
+      } finally { if (fx) c.restore(); if (cl) c.restore(); if (tf) c.restore(); }
     }
     c.globalCompositeOperation = 'source-over';
     return canvas;
@@ -163,11 +168,22 @@
   };
   window.cbDrawShape = (c, b, x, y, w, h) => {
     // combined shape (merge / subtract / intersect / exclude): draw the parts into a mask, then paint the fill through it
-    if (b.shape === 'compound' && b.parts) { const W = Math.max(1, Math.ceil(w)), H = Math.max(1, Math.ceil(h)), oc = document.createElement('canvas'); oc.width = W; oc.height = H; const o = oc.getContext('2d');
-      b.parts.forEach((q, i) => { o.globalCompositeOperation = i === 0 ? 'source-over' : ({ union: 'source-over', subtract: 'destination-out', intersect: 'destination-in', exclude: 'xor' })[b.op] || 'source-over';
-        o.fillStyle = '#000'; o.fill(cbShapePath({ ...q, closed: true }, q.x * W, q.y * H, q.w * W, q.h * H)); });
-      o.globalCompositeOperation = 'source-in'; o.fillStyle = b.fillGrad ? gradOn(o, b.fillGrad, 0, 0, W, H) : (b.fill && b.fill !== 'none' ? b.fill : '#000'); o.fillRect(0, 0, W, H);
-      c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; c.drawImage(oc, x, y, w, h); c.restore(); return; }
+    if (b.shape === 'compound' && b.parts) { const P = Math.ceil(b.stroke && b.stroke !== 'none' ? (b.sw || 0) : 0) + 1, W = Math.max(1, Math.ceil(w)), H = Math.max(1, Math.ceil(h)), CW = W + 2 * P, CH = H + 2 * P;
+      const mk = document.createElement('canvas'); mk.width = CW; mk.height = CH; const m = mk.getContext('2d'); // the combined area
+      b.parts.forEach((q, i) => { m.globalCompositeOperation = i === 0 ? 'source-over' : ({ union: 'source-over', subtract: 'destination-out', intersect: 'destination-in', exclude: 'xor' })[b.op] || 'source-over';
+        m.fillStyle = '#000'; m.fill(cbShapePath({ ...q, closed: true }, P + q.x * W, P + q.y * H, q.w * W, q.h * H)); });
+      const oc = document.createElement('canvas'); oc.width = CW; oc.height = CH; const o = oc.getContext('2d'); o.drawImage(mk, 0, 0); o.globalCompositeOperation = 'source-in';
+      if (b.maskImg && (b.maskImg.naturalWidth || b.maskImg.width)) { const im = b.maskImg, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, z = b.maskZ || 1, sc = Math.max(W / iw, H / ih) * z, dw = iw * sc, dh = ih * sc; o.drawImage(im, P + (W - dw) * (b.maskX != null ? b.maskX : .5), P + (H - dh) * (b.maskY != null ? b.maskY : .5), dw, dh); }
+      else { o.fillStyle = b.fillGrad ? gradOn(o, b.fillGrad, P, P, W, H) : (b.fill && b.fill !== 'none' ? b.fill : '#000'); o.fillRect(0, 0, CW, CH); }
+      if (b.stroke && b.stroke !== 'none' && (b.sw || 0) > 0) { // outline: the area grown by the line width, minus the area itself (centred on the edge)
+        const sw = b.sw, ed = document.createElement('canvas'); ed.width = CW; ed.height = CH; const e = ed.getContext('2d'), n = 24;
+        for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; e.drawImage(mk, Math.cos(a) * sw / 2, Math.sin(a) * sw / 2); }
+        e.globalCompositeOperation = 'source-in'; e.fillStyle = b.stroke; e.fillRect(0, 0, CW, CH);
+        const sh = document.createElement('canvas'); sh.width = CW; sh.height = CH; const s2 = sh.getContext('2d'); for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; s2.drawImage(mk, Math.cos(a) * sw / 2, Math.sin(a) * sw / 2); }
+        // inner half: keep the stroke where the shrunken area isn't
+        const inn = document.createElement('canvas'); inn.width = CW; inn.height = CH; const ii = inn.getContext('2d'); ii.drawImage(mk, 0, 0); ii.globalCompositeOperation = 'destination-in'; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; ii.drawImage(mk, -Math.cos(a) * sw / 2, -Math.sin(a) * sw / 2); }
+        e.globalCompositeOperation = 'destination-out'; e.drawImage(inn, 0, 0); o.globalCompositeOperation = 'source-over'; o.drawImage(ed, 0, 0); }
+      c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; c.drawImage(oc, x - P * (w / W), y - P * (h / H), CW * (w / W), CH * (h / H)); c.restore(); return; }
     const p = cbShapePath(b, x, y, w, h), open = b.shape === 'line' || (b.shape === 'path' && !b.closed);
     c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1;
     if (!open && b.fillGrad) { c.fillStyle = gradOn(c, b.fillGrad, x, y, w, h); c.fill(p); } else if (!open && b.fill && b.fill !== 'none') { c.fillStyle = b.fill; c.fill(p); }
@@ -214,7 +230,7 @@
   window.cbPrepTemplate = async (t, load) => {
     if (t.bg && !t.bgImg) t.bgImg = await load(t.bg);
     for (const b of t.boxes || []) if ((b.type === 'image' || b.type === 'device') && b.url && !b.img) Object.defineProperty(b, 'img', { value: await window.cbSizedImg(await load(b.url), b.url), writable: true, enumerable: false, configurable: true });
-    for (const b of t.boxes || []) if (b.type === 'shape' && b.mask && !b.maskImg) Object.defineProperty(b, 'maskImg', { value: await load(b.mask), writable: true, enumerable: false, configurable: true });
+    for (const b of t.boxes || []) if ((b.type === 'shape' || b.type === 'text') && b.mask && !b.maskImg) Object.defineProperty(b, 'maskImg', { value: await load(b.mask), writable: true, enumerable: false, configurable: true });
     for (const b of t.boxes || []) if (b.type === 'photo' && b.samplePhoto && !b.sampleImg) Object.defineProperty(b, 'sampleImg', { value: await load(b.samplePhoto), writable: true, enumerable: false, configurable: true });
     return t;
   };
