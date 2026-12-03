@@ -753,7 +753,9 @@ async function autopost(env) {
       if (k === 'instagram' && hasSticker(p)) continue; // posted by hand in Instagram (see stickerReminders)
       try { // straight to Instagram / Facebook when this client has connected them
         const direct = await postDirect(env, env.PUBLIC_ORIGIN, p.clientId, k, p);
-        if (direct) { p.published[k] = { at: new Date().toISOString(), mode: 'direct', id: direct }; ok++; continue; }
+        if (direct) { p.published[k] = { at: new Date().toISOString(), mode: 'direct', id: direct }; ok++;
+          if (k === 'instagram' && p.dmauto && p.dmauto.on) { try { await putDoc(env, 'dmauto/' + direct, { ...p.dmauto, clientId: p.clientId, mediaId: String(direct), postId: r.path.split('/')[1] }); } catch (e) {} } // comment-to-DM set up before it went live
+          continue; }
       } catch (e) { p.autoErrors[k] = { at: new Date().toISOString(), msg: String(e.message || e).slice(0, 300) }; bad++; continue; }
       const ch = map[k]; if (!ch) { p.autoErrors[k] = { at: t.toISOString(), msg: 'Connect this account (Accounts) or pick a Buffer channel for it' }; bad++; continue; }
       const svc = (chans.find(x => x.id === ch) || {}).service || k;
