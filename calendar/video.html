@@ -65,6 +65,7 @@ select{-webkit-appearance:none;appearance:none;border-radius:0;background:#fff u
 /* designer workspace: dark chrome, artboard centre, tool rail, projects in a drawer (Studio only; client fill-in and embeds keep the light page) */
 html.vws #cb-side,html.vws #cb-tabs,html.vws #cb-sheet,html.vws #cb-scrim{display:none!important}html.vws body{padding:0!important;overflow:hidden}
 html.vws .app{grid-template-columns:64px minmax(0,1fr) 310px;grid-template-rows:56px minmax(0,1fr) auto;background:#2b2523}
+@media (max-width:600px){html.vws .top{flex-wrap:wrap!important;overflow:visible!important;row-gap:6px;padding:6px 10px!important}html.vws .top .sp{display:none}html.vws .top .btn{min-height:36px}}
 html.vws .top{background:#14100f;color:#f4ece2;border-bottom:2px solid #ba132f;flex-wrap:nowrap;padding:0 12px;padding-top:env(safe-area-inset-top);overflow-x:auto;scrollbar-width:none}
 html.vws .top h1{color:#f4ece2;font-size:18px}html.vws .top .st{color:#f9c4d6}html.vws .top select{background:#2b2523;color:#f4ece2;border-color:#f4ece255;padding:6px 8px}
 html.vws .top .btn{background:transparent;color:#f4ece2;border:0;box-shadow:none;border-radius:10px;height:38px;flex:none}html.vws .top .btn:hover,html.vws .top .btn[aria-pressed=true]{background:#2b2523}html.vws .top .btn.hot{background:#ba132f;color:#fff}
@@ -127,7 +128,7 @@ const at = (time) => { let a = 0; for (let i = 0; i < P.clips.length; i++) { con
 let ME = {}, FILL = false, REC = false;
 async function load() {
   try { ME = await api("me"); } catch (e) {} FILL = !ME.designer; document.body.classList.toggle("fill", FILL); if (!FILL) { window.vwsReady = 1; if (window.vwsRun) window.vwsRun(); }
-  if (!FILL && new URLSearchParams(location.search).get("client")) { const b = document.createElement("a"); b.className = "btn"; b.href = "/desk/templates.html?client=" + encodeURIComponent(new URLSearchParams(location.search).get("client")); b.textContent = "‹ Templates"; document.querySelector(".top").prepend(b); }
+  if (!FILL && new URLSearchParams(location.search).get("client") && !new URLSearchParams(location.search).get("embed") && false) { const b = document.createElement("a"); b.className = "btn"; b.href = "/desk/templates.html?client=" + encodeURIComponent(new URLSearchParams(location.search).get("client")); b.textContent = "‹ Templates"; document.querySelector(".top").prepend(b); }
   if (FILL) { document.querySelector(".top h1").textContent = "Create"; document.querySelector(".top h1").insertAdjacentHTML("afterend", `<div class="cbsw" role="tablist" aria-label="What to make" style="margin:0 0 0 12px"><a role="tab" href="make.html${location.search}" aria-selected="false">Graphic</a><a role="tab" href="video.html${location.search}" aria-selected="true">Video</a></div>`); const b = document.createElement("a"); b.className = "btn"; b.href = "home.html"; b.textContent = "‹ Dashboard"; document.querySelector(".top").prepend(b); }
   const { docs } = await api("docs?since=0");
   for (const d of docs) { if (!d.data) continue; const [col, id] = d.path.split("/"); if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "vproj") projs[id] = d.data; }
