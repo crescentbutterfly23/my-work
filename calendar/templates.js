@@ -243,6 +243,14 @@
   }
   // lists: every line becomes a bullet (•) or a numbered item
   const listed = (v, b) => { if (!b.list) return String(v); let n = 0; return String(v).split('\n').map(l => !l.trim() ? l : (b.list === 'number' ? (++n) + '.\u2002' : '•\u2002') + l.replace(/^\s*([•\-–]|\d+[.)])\s*/, '')).join('\n'); };
+  // how tall a text layer needs to be to show all its words at its own size (for auto layout "hug"); px on the design
+  let _mc = null;
+  window.cbTextHeight = (b, v, wPx, brand) => { const f = (brand && brand.fonts) || [], head = (f.find(x => /head|title|display/i.test(x.use || '')) || f[0] || {}).name || 'Georgia', body = (f.find(x => /body|text/i.test(x.use || '')) || f[1] || f[0] || {}).name || 'Helvetica';
+    const fam = b.font === 'head' ? head : b.font === 'body' ? body : (b.font || body), s = b.size || 60, wt = b.weight || (b.font === 'head' ? 700 : 400), lh = b.lhPx ? b.lhPx : s * (b.lh || 1.15), ps = (b.para || 0);
+    _mc = _mc || document.createElement('canvas').getContext('2d'); const c = _mc; c.font = `${b.italic ? 'italic ' : ''}${wt} ${s}px "${fam}", Helvetica, sans-serif`; if ('letterSpacing' in c) c.letterSpacing = ((b.ls || 0) / 100 * s) + 'px';
+    let t = String(v || '').replace(/\*/g, ''); if (typeof listed === 'function') t = listed(t, b); if (CASE[b.case]) t = CASE[b.case](t); let n = 0; const pars = t.split('\n');
+    for (const par of pars) { const ws = par.split(/\s+/).filter(Boolean); if (!ws.length) { n++; continue; } let line = ''; for (const wd of ws) { const tt = line ? line + ' ' + wd : wd; if (c.measureText(tt).width > wPx && line) { n++; line = wd; } else line = tt; } n++; }
+    return n * lh + Math.max(0, pars.length - 1) * ps + s * .25; };
   function textBox(c, v, b, fam, x, y, w, h) {
     v = listed(v, b);
     if (/\*[^*]+\*/.test(String(v))) return richBox(c, String(v), b, fam, x, y, w, h);
