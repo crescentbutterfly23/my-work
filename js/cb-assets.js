@@ -69,6 +69,15 @@
 .cba-grid button{position:relative;border:2px solid var(--ink,#14100f);background:#fff;padding:0;cursor:copy;display:grid;grid-template-rows:64px auto;text-align:left}
 .cba-grid button span{background:#f4f2ef center/contain no-repeat;margin:3px}.cba-grid em{font:500 10px Inter,system-ui,sans-serif;font-style:normal;padding:0 4px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cba-rc{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.cba-rc i,.cba-rc button{width:22px;height:22px;border:2px solid var(--ink,#14100f);padding:0;cursor:pointer}.cba-rc button[aria-pressed=true]{outline:2px solid var(--ink,#14100f);outline-offset:1px}.cba-rc input{width:28px;height:24px;padding:0;border:0}
-.cba-grid b{position:absolute;top:2px;right:2px;font:700 8px 'Space Mono',monospace;background:var(--ink,#14100f);color:#fff;padding:1px 3px}`; document.head.append(st); }
+.cba-grid b{position:absolute;top:2px;right:2px;font:700 8px 'Space Mono',monospace;background:var(--ink,#14100f);color:#fff;padding:1px 3px}
+/* phone: one swipeable row of small chips, search + upload on one line, the grid gets the room */
+@media (max-width:600px){
+.assets,.wsl-a .assets{gap:8px!important;margin:0!important;border:0!important;padding:0!important}
+.assets>.row{display:flex!important;align-items:center;justify-content:space-between;gap:8px}.assets>.row .btn{width:auto!important;min-height:36px!important;padding:6px 12px!important;font-size:12px!important}
+.cba-chips{flex-wrap:nowrap!important;overflow-x:auto;gap:6px!important;margin:0 -2px 8px!important;padding:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.cba-chips::-webkit-scrollbar{display:none}
+.cba-chips button{flex:0 0 auto!important;width:auto!important;min-width:0!important;min-height:34px!important;height:34px!important;padding:0 12px!important;font-size:12px!important;white-space:nowrap;border-radius:999px}
+.cba-bar{gap:8px!important;align-items:stretch}.cba-bar input{height:40px!important;min-height:0!important;font-size:16px!important;padding:0 10px!important}.cba-bar .btn{width:auto!important;min-height:40px!important;padding:0 12px!important;font-size:12px!important;display:inline-flex;align-items:center;white-space:nowrap}
+.cba-grid{grid-template-columns:repeat(3,1fr)!important;gap:8px!important;max-height:none!important;overflow:visible!important}
+.cba-grid button{grid-template-rows:1fr auto!important;aspect-ratio:1;min-height:0!important;width:auto!important;padding:0!important}.cba-grid em{font-size:11px!important;padding:2px 6px 4px!important}}`; document.head.append(st); }
   Object.assign(window, { CB_ASSET_CATS: CATS, cbAssets, cbAssetPicker, cbSvgColors, cbSvgRecolor, cbSvgColorUI, cbIsSvg: isSvg });
 })();
