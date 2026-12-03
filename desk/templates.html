@@ -665,7 +665,7 @@ function cbApplyLayouts(t) { const L = t && t.layouts; if (!L) return; const W =
     const clipR = o.clip ? [x0, y0, SW, SH] : null; for (const it of items) it.B.forEach((q) => { if (clipR) q._clip = clipR; else delete q._clip; });
     o._px = px; o._py = py; } }
 window.cbApplyLayouts = cbApplyLayouts;
-const layoutHTML = (b) => { if (!b.group) return `<p class="note" style="margin:4px 0">Tip: select 2 or more layers and press <b>⇧A</b> to stack them with auto layout.</p>`;
+const layoutHTML = (b) => { if (!b.group) return `<details class="fxbox" open><summary><b>Auto layout</b></summary><p class="note" style="margin:4px 0">Stack layers with even spacing, like Figma. Shift-click 2 or more layers (or pick a group), then tap the button or press <b>⇧A</b>.</p><div class="acts"><button type="button" class="btn sm" data-al="mk">Add auto layout</button></div></details>`;
   const o = (T.layouts || {})[b.group]; if (!o) return `<div class="acts"><button type="button" class="btn sm" data-al="on">Add auto layout to this group</button></div>`;
   return `<details class="fxbox" open><summary><b>Auto layout</b></summary>
   <div class="kv"><span>Direction</span><span class="seg" role="group" aria-label="Direction"><button type="button" data-al="v" aria-pressed="${o.dir !== "h"}" style="padding:0 10px">↓ Down</button><button type="button" data-al="h" aria-pressed="${o.dir === "h"}" style="padding:0 10px">→ Across</button></span></div>
@@ -686,7 +686,7 @@ const layoutHTML = (b) => { if (!b.group) return `<p class="note" style="margin:
   <div class="kv"><span>Background frame</span><input type="checkbox" data-al="frame"${T.boxes.some((q) => q.group === b.group && q.frame) ? " checked" : ""} style="width:auto" aria-label="Background frame"></div>
   <p class="note" style="margin:2px 0">Drag a layer past another to change the order. The frame grows with its content.</p>
   <div class="acts"><button type="button" class="btn sm del" data-al="off">Remove auto layout</button></div></details>`; };
-function bindLayout(P, b) { P.querySelectorAll("[data-al]").forEach((el) => { const k = el.dataset.al, ev = el.tagName === "INPUT" && (el.type === "number" || el.type === "text") ? "oninput" : el.type === "checkbox" ? "onchange" : "onclick";
+function bindLayout(P, b) { P.querySelectorAll("[data-al=mk]").forEach((el) => el.onclick = () => { if (window.cbEd && cbEd.autoLayout) cbEd.autoLayout(); }); P.querySelectorAll("[data-al]:not([data-al=mk])").forEach((el) => { const k = el.dataset.al, ev = el.tagName === "INPUT" && (el.type === "number" || el.type === "text") ? "oninput" : el.type === "checkbox" ? "onchange" : "onclick";
   el[ev] = () => { const L = T.layouts = T.layouts || {}, g = b.group; if (!g) return;
     if (k === "on") L[g] = { dir: "v", gap: 24, pad: 0, align: "start" };
     else if (k === "off") { delete L[g]; T.boxes = T.boxes.filter((q) => !(q.group === g && q.frame)); T.boxes.forEach((q) => { if (q.group === g) delete q._clip; }); }
@@ -864,7 +864,7 @@ function paintProps() {
     P.querySelectorAll("[data-fillcol]").forEach((x) => x.onclick = () => { sh("fill", x.dataset.fillcol); paintProps(); });
     P.querySelectorAll("[data-strokecol]").forEach((x) => x.onclick = () => { sh("stroke", x.dataset.strokecol); if (!b.sw) b.sw = 6; paintProps(); });
     P.querySelectorAll("[data-ord]").forEach((x) => x.onclick = () => { const i = T.boxes.indexOf(b), j = x.dataset.ord === "up" ? i + 1 : i - 1; if (j < 0 || j >= T.boxes.length) return; [T.boxes[i], T.boxes[j]] = [T.boxes[j], T.boxes[i]]; dirty = true; render(); paintBoxes(); });
-    { const d = document.createElement("div"); d.innerHTML = layoutHTML(b); const h2 = P.querySelector("h2"); (h2 ? h2.after(d) : P.prepend(d)); }
+    { const d = document.createElement("div"); d.innerHTML = layoutHTML(b); P.append(d); }
     { const d2 = document.createElement("div"); d2.innerHTML = compHTML(b); P.append(d2); } bindComp(P, b);
     bindFx(P, b); bindLayout(P, b);
     P.querySelectorAll("[data-fm]").forEach((x) => x.onclick = () => { if (x.dataset.fm === "grad") b.fillGrad = b.fillGrad || cbGradDefault(cs); else delete b.fillGrad; dirty = true; render(); paintProps(); });
