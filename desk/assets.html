@@ -65,7 +65,10 @@ function paintSent() { const el = $("#sent"), have = new Set((B().files || []).m
   el.querySelectorAll("[data-hide]").forEach((b) => b.onclick = async () => { const x = inbox.find((y) => y._id === b.dataset.hide); if (!x) return; const { _id, ...d } = x; try { await api("docs/inbox/" + _id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...d, hiddenStudio: true }) }); x.hiddenStudio = true; paintSent(); } catch (e) { $("#st").textContent = e.message; } });
   el.querySelectorAll("[data-add]").forEach((b) => b.onclick = async () => { const x = L.find((y) => y.url === b.dataset.add); const f = { name: (x.name || "File").replace(/\.[a-z0-9]+$/i, ""), url: x.url, type: x.type || "", from: "client" };
     f.cat = vid(x) ? "Videos" : (cbAssets({ files: [{ ...f, name: x.name }] })[0] || {}).cat || "Other"; B().files = (B().files || []).concat(f); await saveB(); paint(); }); }
-function paint() { paintSent(); const A = cbAssets(B()), n = (c) => A.filter((a) => a.cat === c).length;
+// brand-guide pictures (logos, sample photos, section images) join the library as normal files, so every asset has the same options
+function adoptGuide() { const b = B(); if (!b || !cid) return false; const have = new Set((b.files || []).map((f) => f.url)), add = cbAssets(b).filter((a) => a.from === "guide" && a.url && !have.has(a.url) && !(b.hidden || []).includes(a.url));
+  if (!add.length) return false; b.files = (b.files || []).concat(add.map((a) => ({ name: a.name, url: a.url, type: a.svg ? "image/svg+xml" : "image/png", cat: a.cat, from: "guide" }))); return true; }
+function paint() { if (adoptGuide()) saveB(); paintSent(); const A = cbAssets(B()), n = (c) => A.filter((a) => a.cat === c).length;
   $("#dcat").textContent = cat === "All" ? "a category picked from the file name" : cat;
   $("#cats").innerHTML = ["All", ...CB_ASSET_CATS].map((c) => `<button type="button" data-c="${c}" aria-pressed="${c === cat}"><span>${c}</span><span>${c === "All" ? A.length : n(c)}</span></button>`).join("");
   $("#cats").querySelectorAll("[data-c]").forEach((b) => { b.onclick = () => { cat = b.dataset.c; paint(); };
@@ -82,7 +85,10 @@ function paint() { paintSent(); const A = cbAssets(B()), n = (c) => A.filter((a)
   // the brand's main logo: used by templates, posts, documents and the client page; also first in the brand guide's logos
   $("#grid").querySelectorAll("[data-main]").forEach((x) => x.onclick = async () => { const b = B(), u = x.dataset.main, a = cbAssets(b).find((q) => q.url === u) || {}; b.logo = u; b.guide = b.guide || {};
     const L = (b.guide.logos || []).filter((l) => l.url !== u), old = (b.guide.logos || []).find((l) => l.url === u); b.guide.logos = [old || { name: a.name || "Logo", url: u, bg: "#F3EBE3" }, ...L]; await saveB(); paint(); });
-  $("#grid").querySelectorAll("[data-rm]").forEach((x) => x.onclick = () => { const f = B().files[+x.dataset.rm]; if (!confirm("Remove “" + (f.name || "this file") + "” from the library?")) return; B().files.splice(+x.dataset.rm, 1); saveB(); paint(); });
+  $("#grid").querySelectorAll("[data-rm]").forEach((x) => x.onclick = () => { const f = B().files[+x.dataset.rm]; if (!confirm("Remove “" + (f.name || "this file") + "” from the library?")) return; const b = B(), u = f.url; b.files.splice(+x.dataset.rm, 1);
+    // also take it off the brand guide (and remember it, so it doesn't come back)
+    const g = b.guide || {}; if (g.logos) g.logos = g.logos.filter((l) => l.url !== u); if (g.photo && g.photo.samples) g.photo.samples = g.photo.samples.filter((v) => v !== u); (g.sections || []).forEach((sx) => { if (sx.images) sx.images = sx.images.filter((v) => v !== u); });
+    if (b.logo === u) delete b.logo; b.hidden = [...new Set([...(b.hidden || []), u])]; saveB(); paint(); });
   $("#grid").querySelectorAll("[draggable]").forEach((x) => x.ondragstart = (e) => e.dataTransfer.setData("text/cb-asset", x.dataset.i)); }
 // design icons, patterns and graphics in the builder; they save back here as editable SVGs
 async function design(i) { const f = i == null ? null : B().files[i], c = f ? f.cat : cat !== "All" ? cat : "Icons";
