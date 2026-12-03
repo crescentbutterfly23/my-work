@@ -175,7 +175,7 @@ function thumbOf(cv, t) { if (!cv) return; cbRenderCustom(_thumbBig, t, brand(),
   cv.width = W * 2; cv.height = H * 2; cv.getContext("2d").drawImage(_thumbBig, 0, 0, cv.width, cv.height); }
 function paintList() { if (!$("#vl").hidden) paintVids();
   // carousels: slides that share carousel.group show as one card; open it to edit each slide
-  const all = Object.values(tmpls).filter((t) => t.clientId === cid && !t.target), grp = (t) => t.carousel && t.carousel.group, seen = new Set(), slidesOf = (g) => all.filter((x) => grp(x) === g).sort((a, b) => (a.carousel.slide || 0) - (b.carousel.slide || 0));
+  const all = Object.values(tmpls).filter((t) => t.clientId === cid && !t.target), grp = (t) => t.carousel && t.carousel.group, seen = new Set(), slidesOf = (g) => Object.values(tmpls).filter((x) => x.clientId === cid && grp(x) === g).sort((a, b) => (a.carousel.slide || 0) - (b.carousel.slide || 0));
   const mine = all.filter((t) => { const g = grp(t); if (!g) return true; if (seen.has(g)) return false; seen.add(g); return true; }).map((t) => grp(t) ? slidesOf(grp(t))[0] : t);
   $("#tl").innerHTML = mine.map((t) => grp(t) ? `<button class="tc" data-id="${esc(t.id)}" aria-current="${!!(T && grp(T) === grp(t))}"><canvas></canvas><b>${esc(t.carousel.name || t.name || "Carousel")}</b><small>Carousel · ${slidesOf(grp(t)).length} slides · ${t.on === false ? "Hidden from client" : "Client can use"}</small></button>` : `<button class="tc" data-id="${esc(t.id)}" aria-current="${T && T.id === t.id}"><canvas></canvas><b>${esc(t.name || "Untitled")}</b><small>${t.on === false ? "Hidden from client" : "Client can use"}</small></button>`).join("") + `<button class="tc new" id="newT">+ New template</button>`;
   { let sl = document.getElementById("slides"); if (!sl) { sl = document.createElement("div"); sl.id = "slides"; sl.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0"; $("#tl").after(sl); }
@@ -775,6 +775,7 @@ function designSVG(t) {
 
 async function saveToTarget() {
   const tg = T.target; if (!tg) return;
+  if (tg.col === "shoot") return sendShoot(tg);
   const how = await new Promise((res) => { const d = document.createElement("dialog"); d.className = "stdlg";
     d.innerHTML = `<b>Save to the ${tg.col === "posts" ? "post" : tg.col === "brand" ? "asset library" : "document"}</b><p>${esc(tg.name || "")}</p><button type="button" class="btn hot" data-h="over">Save over the original</button><button type="button" class="btn" data-h="copy">Save as a copy</button><button type="button" class="btn" data-h="">Cancel</button>`;
     document.body.append(d); d.showModal(); d.onclick = (e) => { const b = e.target.closest("[data-h]"); if (e.target === d) { d.close(); d.remove(); res(""); } if (!b) return; d.close(); d.remove(); res(b.dataset.h); }; });
@@ -810,6 +811,25 @@ async function saveToTarget() {
   } catch (x) { $("#st").textContent = "Couldn’t save: " + x.message; }
 }
 
+// a shoot list (or any multi-page document made for a client): save, then render every page and send them to the client's Messages
+async function sendShoot(tg) {
+  const how = await new Promise((res) => { const d = document.createElement("dialog"); d.className = "stdlg";
+    d.innerHTML = `<b>${esc(tg.name || "Shoot list")}</b><p>Save your edits, or save and send every page to the client’s Messages.</p><button type="button" class="btn hot" data-h="send">Save and send to the client</button><button type="button" class="btn" data-h="save">Just save</button><button type="button" class="btn" data-h="">Cancel</button>`;
+    document.body.append(d); d.showModal(); d.onclick = (e) => { const b = e.target.closest("[data-h]"); if (e.target === d) { d.close(); d.remove(); res(""); } if (!b) return; d.close(); d.remove(); res(b.dataset.h); }; });
+  if (!how) return;
+  $("#st").textContent = "Saving…";
+  try { await save(); if (how === "save") { $("#st").textContent = "Saved ✓"; return; }
+    const g = T.carousel && T.carousel.group, pages = g ? Object.values(tmpls).filter((x) => x.carousel && x.carousel.group === g).sort((a, b) => (a.carousel.slide || 0) - (b.carousel.slide || 0)) : [T], files = [];
+    for (let i = 0; i < pages.length; i++) { $("#st").textContent = `Sending page ${i + 1} of ${pages.length}…`;
+      const pg = pages[i].id === T.id ? T : pages[i], cv = document.createElement("canvas"); cbRenderCustom(cv, { ...pg, preview: 0 }, brand(), {}, {}, logoImg);
+      const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.9)), nm = (tg.name || "Shoot list") + " " + (i + 1) + ".jpg";
+      const up = await api("upload?client=" + encodeURIComponent(cid) + "&kind=documents&name=" + encodeURIComponent(nm), { method: "POST", headers: { "content-type": "image/jpeg" }, body: blob });
+      files.push({ name: nm, url: up.url, type: "image/jpeg" }); }
+    const es = /es/i.test((brand().lang || "")), mid = "m" + Date.now().toString(36);
+    await api("docs/msgs/" + mid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: cid, from: "designer", channel: "web", at: new Date().toISOString(), form: "shoot", files,
+      text: es ? "Aquí está tu lista de grabación: cada video con su guion y su storyboard. Grábalos antes de la fecha indicada y mándame los clips por aquí." : "Here’s your shoot list: every video with its script and storyboard. Record them by the ready-by dates and send me the clips here." }) });
+    $("#st").textContent = "Sent to their Messages ✓"; } catch (x) { $("#st").textContent = "Couldn’t send: " + x.message; }
+}
 async function save() {
   if (!T.bg && !T.boxes.length) { $("#st").textContent = "Add a design or a box first."; return; }
   $("#st").textContent = "Saving…";

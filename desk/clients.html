@@ -141,7 +141,7 @@ a.crow:hover{background:var(--paper)}.crow .tx{flex:1;min-width:0;display:grid;g
   </div>
 </div>
 
-<script src="../calendar/templates.js"></script>
+<script src="../calendar/templates.js"></script><script src="../js/cb-shootlist.js"></script>
 <script src="../calendar/shrink.js"></script><script src="../calendar/contract-default.js"></script><script src="../calendar/products.js"></script><script src="../calendar/sitechat.js"></script><script src="../calendar/events.js"></script>
 <script>{ const s = document.createElement("style"); s.textContent = cbProductsCSS; document.head.append(s); }</script>
 <script>
@@ -367,13 +367,21 @@ function renderDetail() {
       const fmt = (v) => new Date(v.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
       cpb.innerHTML = (req ? `<p class="note" style="margin:0">Requested ${st.requestedAt ? esc(new Date(st.requestedAt).toLocaleString()) : ""}. Claude plans on Fridays and puts the report here and the planned posts in the calendar as Ideas.</p><div class="acts"><button class="btn sm del" id="cpcx">Cancel request</button></div>` : "")
         + (planned ? `<p class="note" style="margin:0">${planned} planned post${planned > 1 ? "s" : ""} coming up in the <a href="../calendar/#${encodeURIComponent(forId)}">calendar</a> (status Idea — the client can’t see them until you move them to For review).</p>` : "")
-        + list.map((v) => `<div class="ag-st"><b>${esc(fmt(v))}</b><span class="ag-pill">${v.kind === "checkin" ? "Check-in + replan" : "Monthly plan"}</span>${v.period ? `<span class="note">${esc(v.period)}</span>` : ""}</div><div class="acts"><a class="btn sm" href="../calendar/strategy.html?plan=${encodeURIComponent(v.id)}" target="_blank" rel="noopener">Open</a><button class="btn sm del" data-cprm="${esc(v.id)}">Remove</button></div>`).join("")
+        + list.map((v) => `<div class="ag-st"><b>${esc(fmt(v))}</b><span class="ag-pill">${v.kind === "checkin" ? "Check-in + replan" : "Monthly plan"}</span>${v.period ? `<span class="note">${esc(v.period)}</span>` : ""}</div><div class="acts"><a class="btn sm" href="../calendar/strategy.html?plan=${encodeURIComponent(v.id)}" target="_blank" rel="noopener">Open</a><button class="btn sm" data-cpsl="${esc(v.id)}">Shoot list</button><button class="btn sm del" data-cprm="${esc(v.id)}">Remove</button></div>`).join("")
         + (req ? "" : `<label style="display:grid;gap:4px;font-weight:600;font-size:13px">What should this plan focus on? (optional)<textarea id="cpnote" rows="2" placeholder="e.g. Get 3 new branding clients; launch of the holiday menu; Spanish please"></textarea></label>
         <div class="acts"><button class="btn sm hot" id="cpreq">${list.length ? "Replan now" : "Plan next month with Claude"}</button><label class="btn sm" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="cpauto"${st.auto ? " checked" : ""} style="width:auto"> Check in &amp; replan every other Friday</label></div>`) + `<p class="note" id="cpm" aria-live="polite" style="margin:0"></p>`;
       const m = $("#cpm"), put = (d2) => api("docs/cplan/" + forId, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: forId, ...st, ...d2 }) });
       const rq = $("#cpreq"); if (rq) rq.onclick = async () => { try { await put({ status: "requested", requestedAt: new Date().toISOString(), note: $("#cpnote").value.trim() }); await paintCp(); } catch (x) { m.textContent = x.message; } };
       const cx = $("#cpcx"); if (cx) cx.onclick = async () => { try { await put({ status: "", requestedAt: "" }); await paintCp(); } catch (x) { m.textContent = x.message; } };
       const au = $("#cpauto"); if (au) au.onchange = async () => { try { await put({ auto: au.checked }); await paintCp(); } catch (x) { m.textContent = x.message; au.checked = !au.checked; } };
+      // shoot list: every video in this plan (script + storyboard) as an editable multi-page design; edit it in the builder, then send it to the client
+      cpb.querySelectorAll("[data-cpsl]").forEach((b) => b.onclick = async () => { const v = list.find((x) => x.id === b.dataset.cpsl); b.disabled = true; m.textContent = "Making the shoot list…";
+        try { const P = d.docs.filter((x) => x.col === "posts" && x.data && x.data.clientId === forId && x.data.plan);
+          let posts = P.filter((x) => x.data.plan.id === v.id || x.data.plan.id === "cplan/" + v.id).map((x) => x.data);
+          if (!posts.length) posts = P.map((x) => x.data).filter((p) => p.date >= new Date().toISOString().slice(0, 10));
+          const cl = ((d.docs.find((x) => x.path === "clients/" + forId) || {}).data) || {}, br = ((d.docs.find((x) => x.path === "brand/" + forId) || {}).data) || {};
+          const id = await cbMakeShootList({ api, cid: forId, client: cl, brand: br, plan: v, posts });
+          location.href = "templates.html?client=" + encodeURIComponent(forId) + "&t=" + encodeURIComponent(id); } catch (x) { m.textContent = x.message; b.disabled = false; } });
       cpb.querySelectorAll("[data-cprm]").forEach((b) => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to remove"; return; } await api("docs/cplan/" + b.dataset.cprm, { method: "DELETE" }); await paintCp(); });
     };
     try { await paintCp(); } catch (x) { cpb.textContent = "Couldn’t load: " + x.message; }
