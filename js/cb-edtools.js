@@ -316,7 +316,7 @@
     ["fv", "Flip vertically", I('<path d="M3 12h18"/><path d="M7 9l5-5 5 5z"/><path d="M7 15l5 5 5-5z" fill="none"/>'), () => act.flip("y"), 1],
     ["fw", "Bring forward (" + KM + "])", I('<rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/>'), () => act.order(1), 1],
     ["bk", "Send backward (" + KM + "[)", I('<rect x="4" y="4" width="12" height="12"/><path d="M20 8v12H8"/>'), () => act.order(-1), 1],
-    ["dp", "Duplicate (" + KM + "D)", I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>'), () => act.dup(), 1],
+    ["dp", "Duplicate (" + KM + "D)", I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/><path d="M14 11v6M11 14h6"/>'), () => act.dup(), 1],
     ["lk", "Lock / unlock", I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'), () => act.lock(), 1],
     ["dl", "Delete (⌫)", I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), () => act.del(), 1], ["|"],
     ["bl", "Blend mode: multiply, screen, overlay…", I('<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'), () => window.cbBlend && cbBlend()],
@@ -326,7 +326,7 @@
     ["ci", "Combine: keep only where shapes overlap", I('<circle cx="9" cy="12" r="6" stroke-dasharray="2 2"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2"/><path d="M12 7a6 6 0 0 1 0 10a6 6 0 0 1 0-10z"/>'), () => act.combine("intersect")],
     ["cx", "Combine: remove where shapes overlap", I('<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/><path d="M12 7v10" stroke-dasharray="2 2"/>'), () => act.combine("exclude")],
     ["cn", "Split a combined shape back into its parts", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M14 4l6 6M20 4l-6 6"/>'), () => act.uncombine()],
-    ["al", "Auto layout: stack the selected layers with spacing (⇧A)", I('<rect x="4" y="3" width="16" height="5" rx="1"/><rect x="4" y="10" width="16" height="5" rx="1"/><rect x="4" y="17" width="16" height="4" rx="1"/>'), () => act.autoLayout()],
+    ["lo", "Auto layout: stack the selected layers with spacing (⇧A)", I('<rect x="4" y="3" width="16" height="5" rx="1"/><rect x="4" y="10" width="16" height="5" rx="1"/><rect x="4" y="17" width="16" height="4" rx="1"/>'), () => act.autoLayout()],
     ["ug", "Ungroup (⇧" + KM + "G)", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>'), () => act.ungroup()],
     ["gr", "Grid: off, columns, square", I('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'), () => { gridMode = gridMode === "off" ? "cols" : gridMode === "cols" ? "sq" : "off"; try { localStorage.setItem("cb-grid", gridMode); } catch (e) {} paintGrid(); const k = document.querySelector('.cbsb [data-k="gr"]'); if (k) k.setAttribute("aria-pressed", String(gridMode !== "off")); if (window.cbToast) cbToast(gridMode === "off" ? "Grid off" : gridMode === "cols" ? "Column grid" : "Square grid"); }],
     ["sn", "Snapping on/off: guides and rotation steps", I('<path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/>'), () => { snapOn = !snapOn; try { localStorage.setItem("cb-snap", snapOn ? "on" : "off"); } catch (e) {} const k = document.querySelector('.cbsb [data-k="sn"]'); if (k) k.setAttribute("aria-pressed", String(snapOn)); if (window.cbToast) cbToast(snapOn ? "Snapping on" : "Snapping off"); }],
@@ -343,6 +343,9 @@
 .stagewrap{position:relative}.bx.lk{border-style:dotted!important;cursor:default}.bx.lk .h{display:none}.bx.lk::after{content:"🔒";position:absolute;right:2px;top:2px;font-size:11px}
 .rh{position:absolute;left:50%;top:-30px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;border:2px solid #ba132f;cursor:grab;touch-action:none}.rh::after{content:"";position:absolute;left:50%;top:14px;width:2px;height:14px;margin-left:-1px;background:#ba132f}
 .bx.msel{outline:2px solid #ff3d8b;outline-offset:2px}
+.cbm{position:relative;display:inline-flex}.cbmb{position:relative}.cbmb em{position:absolute;right:2px;bottom:1px;font-size:8px;font-style:normal;opacity:.6}
+.cbpop{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#14100f;border:1px solid #f4ece233;border-radius:12px;padding:6px;display:grid;gap:2px;min-width:230px;box-shadow:0 12px 30px #0008;z-index:20}.cbpop[hidden]{display:none}.cbpop>b{font:700 11px Inter,sans-serif;color:#f4ece2aa;padding:4px 8px;text-transform:uppercase;letter-spacing:.06em}
+.cbsb .cbpop button.cbmi{width:auto!important;height:36px;display:flex!important;gap:10px;justify-content:flex-start;padding:0 10px;border-radius:8px}.cbmi span{font:500 13px Inter,sans-serif;color:#f4ece2;white-space:nowrap}.cbsb .cbmi:disabled{opacity:.35}
 .cblay{position:fixed;z-index:240;width:250px;max-height:calc(100vh - 140px);display:flex;flex-direction:column;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden;font:13px Inter,system-ui,sans-serif;color:#14100f}
 .cblh{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 8px;border-bottom:1px solid #eee5dc;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.cblh .grip{color:#b5aaa1;letter-spacing:-3px;margin-right:4px}.cblh b{margin-right:4px}.cblh button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7}.cblh button[aria-pressed=true]{background:#f9c4d6}
 .cblay.dk-float{box-shadow:0 10px 30px rgba(0,0,0,.35)}.cblay.moving{opacity:.92;cursor:grabbing;transition:none}.cblay[data-hint=left]{outline:3px solid #ba132f;outline-offset:-3px}.cblay[data-hint=right]{outline:3px solid #ba132f;outline-offset:-3px}
@@ -363,8 +366,20 @@ html:not(.tws) .cbsb{position:sticky;bottom:8px;left:auto;transform:none;margin:
   document.head.append(css);
   function bar() { const sw = $q(".stagewrap"); if (!sw) return; let b = sw.querySelector(".cbsb");
     if (!b) { b = document.createElement("div"); b.className = "cbsb"; b.setAttribute("role", "toolbar"); b.setAttribute("aria-label", "Arrange");
-      b.innerHTML = BTN.map((x) => x[0] === "|" ? "<i></i>" : `<button type="button" data-k="${x[0]}" title="${x[1]}" aria-label="${x[1]}">${x[2]}</button>`).join(""); sw.append(b);
-      b.querySelectorAll("button").forEach((el) => { const x = BTN.find((y) => y[0] === el.dataset.k); el.onclick = () => x[3](); }); }
+      // a short bar: the most used tools stay on it; the rest live in menus that open above it (each with its name written out)
+      const MENUS = [["mAlign", "Align & distribute", I('<path d="M4 3v18"/><rect x="7" y="6" width="10" height="4"/><rect x="7" y="14" width="6" height="4"/>'), ["al", "ac", "ar", "at", "am", "ab", "ds", "ky"]],
+        ["mArr", "Rotate, flip & order", I('<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>'), ["rl", "rr", "fh", "fv", "fw", "bk"]],
+        ["mGrp", "Group & auto layout", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M11 7h4v4"/>'), ["gp", "ug", "lo"]],
+        ["mComb", "Combine shapes", I('<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/><path d="M12 7v10"/>'), ["cu", "cs", "ci", "cx", "cn"]],
+        ["mView", "Grid, snapping & Shift", I('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'), ["gr", "sn", "sh"]]];
+      const inMenu = new Set(MENUS.flatMap((m) => m[3])), TOP = ["undo", "redo", "|", "mAlign", "mArr", "mGrp", "mComb", "|", "dp", "lk", "dl", "bl", "|", "mView", "|", "zo", "zf", "zi", "ly"];
+      const btn = (x) => `<button type="button" data-k="${x[0]}" title="${x[1]}" aria-label="${x[1]}">${x[2]}</button>`;
+      b.innerHTML = TOP.map((k) => { if (k === "|") return "<i></i>"; const m = MENUS.find((q) => q[0] === k); if (m) return `<span class="cbm"><button type="button" class="cbmb" data-m="${m[0]}" title="${m[1]}" aria-label="${m[1]}" aria-expanded="false">${m[2]}<em>▴</em></button><div class="cbpop" hidden role="menu" aria-label="${m[1]}"><b>${m[1]}</b>${m[3].map((id) => { const x = BTN.find((y) => y[0] === id); return x ? `<button type="button" data-k="${x[0]}" title="${x[1]}" aria-label="${x[1]}" class="cbmi">${x[2]}<span>${x[1].replace(/ \(.*\)$/, "").replace(/^Combine: /, "")}</span></button>` : ""; }).join("")}</div></span>`;
+        const x = BTN.find((y) => y[0] === k); return x ? btn(x) : ""; }).join("") + BTN.filter((x) => x[0] !== "|" && !inMenu.has(x[0]) && !TOP.includes(x[0])).map(btn).join(""); sw.append(b);
+      const closeAll = () => b.querySelectorAll(".cbpop").forEach((p) => { p.hidden = true; p.previousElementSibling.setAttribute("aria-expanded", "false"); });
+      b.querySelectorAll(".cbmb").forEach((mb) => mb.onclick = (e) => { e.stopPropagation(); const p = mb.nextElementSibling, open = p.hidden; closeAll(); p.hidden = !open; mb.setAttribute("aria-expanded", String(open)); });
+      document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".cbm")) closeAll(); });
+      b.querySelectorAll("button[data-k]").forEach((el) => { const x = BTN.find((y) => y[0] === el.dataset.k); el.onclick = () => { x[3](); if (el.classList.contains("cbmi") && !["sh", "sn", "gr", "ky"].includes(x[0])) closeAll(); }; }); }
     const s = box(); b.querySelectorAll("button").forEach((el) => { const x = BTN.find((y) => y[0] === el.dataset.k); if (x[4]) el.disabled = !s || (!!s.lock && !["lk", "dp", "fw", "bk"].includes(x[0])); });
     { const I2 = ids(); b.querySelector('[data-k="gp"]').disabled = I2.length < 2 || (MS.size < 2); b.querySelector('[data-k="ug"]').disabled = !(s && s.group); b.querySelector('[data-k="sh"]').setAttribute("aria-pressed", String(!!window.cbShift)); b.querySelector('[data-k="sn"]').setAttribute("aria-pressed", String(snapOn)); b.querySelector('[data-k="gr"]').setAttribute("aria-pressed", String(gridMode !== "off")); const lp = $q(".cblay"); b.querySelector('[data-k="ly"]').setAttribute("aria-pressed", String(!!lp && !lp.hidden)); }
     if (T) { const I3 = new Set(ids()); document.querySelectorAll(".bx").forEach((el) => el.classList.toggle("msel", I3.size > 1 && I3.has(el.dataset.b))); }
