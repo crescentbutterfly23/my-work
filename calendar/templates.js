@@ -162,6 +162,12 @@
     return p;
   };
   window.cbDrawShape = (c, b, x, y, w, h) => {
+    // combined shape (merge / subtract / intersect / exclude): draw the parts into a mask, then paint the fill through it
+    if (b.shape === 'compound' && b.parts) { const W = Math.max(1, Math.ceil(w)), H = Math.max(1, Math.ceil(h)), oc = document.createElement('canvas'); oc.width = W; oc.height = H; const o = oc.getContext('2d');
+      b.parts.forEach((q, i) => { o.globalCompositeOperation = i === 0 ? 'source-over' : ({ union: 'source-over', subtract: 'destination-out', intersect: 'destination-in', exclude: 'xor' })[b.op] || 'source-over';
+        o.fillStyle = '#000'; o.fill(cbShapePath({ ...q, closed: true }, q.x * W, q.y * H, q.w * W, q.h * H)); });
+      o.globalCompositeOperation = 'source-in'; o.fillStyle = b.fillGrad ? gradOn(o, b.fillGrad, 0, 0, W, H) : (b.fill && b.fill !== 'none' ? b.fill : '#000'); o.fillRect(0, 0, W, H);
+      c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; c.drawImage(oc, x, y, w, h); c.restore(); return; }
     const p = cbShapePath(b, x, y, w, h), open = b.shape === 'line' || (b.shape === 'path' && !b.closed);
     c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1;
     if (!open && b.fillGrad) { c.fillStyle = gradOn(c, b.fillGrad, x, y, w, h); c.fill(p); } else if (!open && b.fill && b.fill !== 'none') { c.fillStyle = b.fill; c.fill(p); }
