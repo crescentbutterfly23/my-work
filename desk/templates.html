@@ -197,7 +197,7 @@ function paintList() { if (!$("#vl").hidden) paintVids();
 }
 let view = "edit"; // edit: boxes and labels · preview: the finished post · empty: optional fields left blank (shows auto layout)
 /* the brand's own logos, photos and files, ready to place */
-function assetList() { return cbAssets(brand()); }
+function assetList() { return cbAssets(brand()).filter((a) => !a.video); } // videos live in the library, not on the artboard
 async function uploadAssets(fs, cat) { const b0 = brands[cid] = brands[cid] || { colors: [], fonts: [] }; $("#st").textContent = "Uploading…";
   try { for (const f of fs) { const type = f.type || (/\.svg$/i.test(f.name) ? "image/svg+xml" : "application/octet-stream"), up = await api("upload?client=" + encodeURIComponent(cid), { method: "POST", headers: { "content-type": type }, body: f }); b0.files = (b0.files || []).concat({ name: f.name, url: up.url, type, ...(cat ? { cat } : {}) }); }
     await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(b0) }); $("#st").textContent = "Added to the brand library"; } catch (x) { $("#st").textContent = x.message; } }
