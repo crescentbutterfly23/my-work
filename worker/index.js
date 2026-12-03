@@ -98,7 +98,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver', 'sreview', 'pproj', 'dfiles']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver', 'sreview', 'pproj', 'dfiles']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const BRAND_COLS = new Set(['restrict', 'clients', 'brand', 'posts', 'pnotes', 'insights', 'tmpl', 'vproj', 'autos', 'sreview', 'products', 'events']); // what each brand keeps on its own; messages, invoices, documents stay with the company
 const mine = (me, cid) => !!cid && (cid === me.clientId || (me.brands || []).includes(cid));
 const visible = (me, row) => me.designer || (me.clientId && (row.client_id === me.clientId || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles'); // dfiles = the studio's private files kept in a client's folder
@@ -421,7 +421,7 @@ async function putConn(env, clientId, platform, info, secret) {
     .bind(clientId, platform, JSON.stringify(info), await seal(env, secret), now()).run();
 }
 const IGRAPH = 'https://graph.instagram.com/v26.0';
-const IG_SCOPES = 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments';
+const IG_SCOPES = 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments,instagram_business_manage_messages';
 async function graph(path, params = {}, method = 'GET', base = GRAPH) {
   const u = new URL(base + path); let body;
   if (method === 'GET') Object.entries(params).forEach(([k, v]) => v != null && u.searchParams.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v)));
@@ -925,6 +925,34 @@ async function chat(req, env, url) {
    eventPosts — draft posts for upcoming events, written only from what the client entered for the event
    reminders  — a message when posts have waited 2+ days for the client's OK (at most every 3 days)
    monthly    — on the 1st, a short report with counts from the calendar (no invented numbers) */
+/* ---------- "Comment WORD and we'll DM you" ----------
+   dmauto/<mediaId> = { clientId, mediaId, on, words: ["GUIDE"], dm: "text with the link", link, replies: ["Sent! Check your DMs"], done: [commentIds], sent, lastErr, lastAt }
+   Every 5 minutes (and right away when Instagram's webhook pings us) we read the post's newest comments, and for each new one that has a keyword:
+   send the commenter a private reply (Instagram's comment-to-DM, allowed once per comment within 7 days) and answer the comment publicly. */
+const dmMatch = (text, words) => { const t = ' ' + String(text || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ') + ' '; return (words || []).some((w) => { const k = String(w || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); return k && t.includes(' ' + k + ' '); }); };
+async function commentDms(env, onlyMedia) {
+  await init(env);
+  const rows = (await env.DB.prepare("SELECT path, data FROM docs WHERE col='dmauto' AND deleted=0").all()).results || [];
+  for (const r of rows) { const A = JSON.parse(r.data), mid = r.path.split('/')[1]; if (!A.on || (onlyMedia && onlyMedia !== mid)) continue;
+    try {
+      const t = await metaTarget(env, A.clientId); if (!t || !t.igId) { A.lastErr = 'Instagram isn’t connected for this client'; await putDoc(env, r.path, A); continue; }
+      const B = t.base || GRAPH, me = String(t.igId), done = new Set(A.done || []); let sent = 0, errs = '';
+      const res = await graph('/' + mid + '/comments', { fields: 'id,text,timestamp,from{id,username},username', limit: 50, access_token: t.token }, 'GET', B);
+      for (const c of res.data || []) {
+        if (done.has(c.id)) continue; done.add(c.id);
+        const who = (c.from && c.from.id) || ''; if (who === me || (c.username && A.self && c.username === A.self)) continue; // skip the account's own comments
+        if (Date.now() - new Date(c.timestamp).getTime() > 7 * 864e5) continue; // Instagram only allows the DM within 7 days
+        if (!dmMatch(c.text, A.words)) continue;
+        const text = String(A.dm || '').replace(/\{name\}/g, c.username ? '@' + c.username : '').trim() + (A.link && !String(A.dm || '').includes(A.link) ? '\n' + A.link : '');
+        try { await graph('/' + (t.pageId || 'me') + '/messages', { recipient: JSON.stringify({ comment_id: c.id }), message: JSON.stringify({ text }), access_token: t.token }, 'POST', B); sent++; }
+        catch (e) { errs = String(e.message || e); continue; }
+        const rp = (A.replies || []).filter(Boolean); if (rp.length) { try { await graph('/' + c.id + '/replies', { message: rp[(A.sent + sent) % rp.length].replace(/\{name\}/g, c.username ? '@' + c.username : ''), access_token: t.token }, 'POST', B); } catch (e) {} }
+      }
+      A.done = [...done].slice(-3000); A.sent = (A.sent || 0) + sent; A.lastAt = new Date().toISOString();
+      A.lastErr = errs ? (/permission|scope|#10|#200|#3\b/i.test(errs) ? 'Instagram didn’t allow the DM. Reconnect Instagram in Settings and allow messages.' : errs) : ''; await putDoc(env, r.path, A);
+    } catch (e) { A.lastErr = String(e.message || e); try { await putDoc(env, r.path, A); } catch (e2) {} }
+  }
+}
 async function automations(env, force) {
   await init(env);
   const ny = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })), today = ny.toISOString().slice(0, 10);
@@ -1057,6 +1085,14 @@ const APP = {
     if (url.pathname === '/chat') return chat(req, env, url); // website support chat, no sign-in
     if (url.pathname === '/brief') return brief(req, env);
     if (url.pathname === '/beta') return betaApply(req, env);
+    if (url.pathname === '/igwh') { // Instagram webhook (comments): outside /calendar so sign-in never blocks Meta
+      if (req.method === 'GET') { const q = url.searchParams; return q.get('hub.mode') === 'subscribe' && env.IG_VERIFY_TOKEN && q.get('hub.verify_token') === env.IG_VERIFY_TOKEN ? new Response(q.get('hub.challenge') || '') : new Response('no', { status: 403 }); }
+      if (req.method !== 'POST') return new Response('', { status: 405 });
+      const raw = await req.text(), sig = req.headers.get('x-hub-signature-256') || '', key = env.INSTAGRAM_APP_SECRET || env.META_APP_SECRET;
+      if (key) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); const h = 'sha256=' + [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(raw)))].map((b) => b.toString(16).padStart(2, '0')).join(''); if (h !== sig) return new Response('bad signature', { status: 401 }); }
+      let ids = new Set(); try { for (const e of (JSON.parse(raw).entry || [])) for (const ch of (e.changes || [])) { const m = ch.value && ch.value.media && ch.value.media.id; if (ch.field === 'comments' && m) ids.add(String(m)); } } catch (e) {}
+      ctx.waitUntil(Promise.all([...ids].map((m) => commentDms(env, m).catch(() => {})))); return new Response('ok');
+    }
     if (url.pathname === '/signout') { // sign out, then land on the right branded sign-in page
       await init(env); let to = '/signin'; try { const me = await whoami(req, env); const cid = me && (me.clientId || null);
         if (me && !me.designer && cid) { const c = await getDoc(env, 'clients/' + cid); const k = String((c && c.data.client) || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ''); if (k) to = '/signin/' + k; } } catch (e) {}
@@ -1371,6 +1407,6 @@ const APP = {
       return err(404, 'Not found');
     } catch (e) { return err(500, String(e.message || e)); }
   },
-  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(autoReschedule(env).catch(e => console.log('reschedule failed', e.message))); ctx.waitUntil(stickerReminders(env).catch(e => console.log('sticker reminders failed', e.message))); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); ctx.waitUntil(igRefresh(env).catch(() => {})); ctx.waitUntil(igSnapshots(env).catch(() => {})); ctx.waitUntil(mediaCleanup(env).catch(e => console.log('cleanup failed', e.message))); }
+  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(autoReschedule(env).catch(e => console.log('reschedule failed', e.message))); ctx.waitUntil(stickerReminders(env).catch(e => console.log('sticker reminders failed', e.message))); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); ctx.waitUntil(igRefresh(env).catch(() => {})); ctx.waitUntil(commentDms(env).catch(e => console.log('comment DMs failed', e.message))); ctx.waitUntil(igSnapshots(env).catch(() => {})); ctx.waitUntil(mediaCleanup(env).catch(e => console.log('cleanup failed', e.message))); }
 };
 export default APP;
