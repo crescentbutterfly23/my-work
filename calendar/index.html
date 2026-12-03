@@ -990,6 +990,16 @@ function editor(p,fmt0){
   // open this image in the template builder to change it, then save it back over itself (or as a copy)
   mod.querySelectorAll('[data-edb]').forEach(b=>b.onclick=async()=>{grab();const i=+b.dataset.edb,m=(p.media||[])[i];b.disabled=true;b.textContent='Opening…';
    try{await savePost(p);const live=posts.find(x=>x.id===p.id)||p,mm=(live.media||[])[i]||m;
+    // a video post (Reel, story video, anything to record, or a video already attached) opens in the video builder instead
+    const isVid=(mm&&(mm.kind==='video'||/^video\//.test(mm.type||'')))||(!mm&&p.plan&&(p.plan.record||(p.plan.storyboard||[]).length||/reel|video/i.test(p.plan.format||'')));
+    if(isVid){const cid2=p.clientId||cur,go=vid=>{location.href='/calendar/video.html?client='+encodeURIComponent(cid2)+'&id='+encodeURIComponent(vid)};
+     if(mm&&mm.vproj){go(mm.vproj);return}
+     const sb=(p.plan&&p.plan.storyboard)||[],br=(S.brand||{}),bg=((br.colors||[])[0]||{}).hex||'#14110f',uidv=()=>Math.random().toString(36).slice(2,9);let at0=0;
+     const clips=mm?[{id:uidv(),url:mm.url,kind:'video',in:0,out:mm.dur||15,src:mm.dur||15,vol:1,name:mm.name||'Clip'}]:(sb.length?sb:[{secs:5,text:p.title||''}]).map(f=>({id:uidv(),kind:'blank',dur:Math.max(1,+f.secs||3),color:bg,tex:'lines',name:(f.shot||'Shot')+(f.show?' · '+String(f.show).slice(0,40):'')}));
+     const layers=mm?[]:(sb.length?sb:[{secs:5,text:p.title||''}]).map(f=>{const d=Math.max(1,+f.secs||3),L=f.text?{id:uidv(),type:'text',text:f.text,font:'head',weight:700,size:84,color:'#ffffff',bg:'none',align:'center',x:.5,y:.45,anim:'pop',outAnim:'fade',shadow:true,start:at0,end:at0+d}:null;at0+=d;return L}).filter(Boolean);
+     const vid='v'+Date.now().toString(36),V={id:vid,clientId:cid2,name:(p.title||'Video').slice(0,40),w:1080,h:1920,clips,layers,at:new Date().toISOString(),target:{col:'posts',id:p.id,i,name:p.title||''}};
+     const r=await fetch('api/docs/vproj/'+vid,{method:'PUT',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(V)});if(!r.ok)throw new Error('Error '+r.status);
+     go(vid);return}
     if(!mm){ // nothing designed yet: start a blank page in the post's format, with the title and the plan's on-screen text to build on
      const tall=isStory(p)||(p.plan&&/reel|video|story/i.test(p.plan.format||'')),H=tall?1920:1350,br=(S.brand||{});
      const id='tm'+Date.now().toString(36),txt=(p.plan&&p.plan.brief)||'',t={id,name:(p.title||'Post').slice(0,34)+(i?' · '+(i+1):''),desc:'Designed for a calendar post',w:1080,h:H,fill:'#f4ece2',photoLayer:'under',on:false,clientId:p.clientId||cur,by:'designer',target:{col:'posts',id:p.id,i,name:p.title||''},
