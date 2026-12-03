@@ -1021,7 +1021,20 @@ async function betaApply(req, env) {
   const mine = recent.results.map(r => JSON.parse(r.data)).filter(x => x.ip === h);
   if (mine.length >= 5 || mine.some(x => Date.parse(x.at) > Date.now() - 60000)) return out({ error: 'Already received, thank you' }, 429);
   d.ip = h; await putDoc(env, 'beta/a' + Date.now().toString(36) + hex(crypto.getRandomValues(new Uint8Array(3))), d); notify(env, owners(env));
+  try { await signupEmail(env, d); } catch (e) { console.log('signup email failed', e.message); }
   return out({ ok: true });
+}
+/* a short "we got it" email to people who sign up (Butterfly Circle founding list, Glow Up Plan, Studio). Needs RESEND_API_KEY and MAIL_FROM (a sender on a domain verified in Resend). */
+async function signupEmail(env, d) {
+  if (!env.RESEND_API_KEY || !env.MAIL_FROM || !d.email) return;
+  const first = (d.name || '').split(/\s+/)[0] || 'there', es = /^es/i.test(d.lang || '');
+  const T = { circle: es ? ['Estás en la lista de Butterfly Circle', `Hola ${first}, gracias por unirte a la lista de fundadores de Butterfly Circle. Te escribiremos cuando abramos los primeros lugares.`] : ['You’re on the Butterfly Circle list', `Hi ${first}, thanks for joining the Butterfly Circle founding list. We’ll write to you when the first seats open.`],
+    glowup: es ? ['Recibimos tu solicitud del Glow Up Plan', `Hola ${first}, gracias por pedir el Glow Up Plan para ${d.business}. Te escribiremos pronto con tu mini estrategia.`] : ['We got your Glow Up Plan request', `Hi ${first}, thanks for requesting the Glow Up Plan for ${d.business}. We’ll be in touch soon with your mini strategy.`] };
+  const [subject, line] = T[d.program] || (es ? ['Recibimos tu mensaje', `Hola ${first}, gracias por escribirnos. Te responderemos pronto.`] : ['We got your message', `Hi ${first}, thanks for reaching out. We’ll reply soon.`]);
+  const esc2 = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const html = `<div style="font:16px/1.5 Helvetica,Arial,sans-serif;color:#14110f;max-width:520px"><p>${esc2(line)}</p><p style="margin-top:24px">Natalie<br>Crescent Butterfly</p></div>`;
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ from: env.MAIL_FROM, to: [d.email], subject, html, reply_to: (env.DESIGNERS || '').split(',')[0] || undefined }) });
+  if (!r.ok) throw new Error('Resend ' + r.status);
 }
 
 /* ---------- iPhone widgets: one small JSON feed, read with a private token ---------- */
