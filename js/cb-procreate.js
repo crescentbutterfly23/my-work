@@ -40,6 +40,8 @@
     p.querySelectorAll("[data-d]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.d === P.dock)));
     if (PHONE()) { p.classList.remove("fl"); R.append(p); } else if (P.dock === "left") L.append(p); else if (P.dock === "right") R.append(p);
     else { document.body.append(p); p.style.left = Math.max(4, Math.min(innerWidth - 330, P.x ?? 120)) + "px"; p.style.top = Math.max(60, Math.min(innerHeight - 120, P.y ?? 90)) + "px"; }
+    // never let a panel run past the bottom of the window: it scrolls inside instead
+    p.style.maxHeight = P.dock === "float" && !PHONE() ? Math.max(120, innerHeight - parseFloat(p.style.top || 60) - 10) + "px" : "";
     sync(); }
   const PHONE = () => matchMedia("(max-width:600px), (max-height:500px) and (pointer:coarse)").matches;
   window.cbPanel = (id, on) => toggle(id, on);
@@ -144,7 +146,7 @@
   // leaving the workspace: tidy up
   // (only touch the class list when something actually changes: removing a class always re-fires this observer, which froze Safari)
   new MutationObserver(() => { const on = H.classList.contains("tws"); document.querySelectorAll(".cbdock,.pcside,.cbp.fl").forEach((x) => { const d = on ? "" : "none"; if (x.style.display !== d) x.style.display = d; }); if (!on) ["pc", "pc-l", "pc-r"].forEach((c) => { if (H.classList.contains(c)) H.classList.remove(c); }); }).observe(H, { attributes: true, attributeFilter: ["class"] });
-  addEventListener("resize", () => { if (H.classList.contains("pc")) Object.keys(TITLE).forEach((id) => { const p = $q(`.cbp[data-pid="${id}"]`); if (p && pref(id).dock === "float") place(id); }); });
+  addEventListener("resize", () => { if (H.classList.contains("pc")) Object.keys(TITLE).forEach((id) => { const p = $q(`.cbp[data-pid="${id}"]`); if (p) place(id); }); });
 
   const css = document.createElement("style"); css.textContent = `
 html.pc .ed{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:52px minmax(0,1fr)!important}
@@ -162,9 +164,9 @@ html.pc .wstop{gap:6px}html.pc .wstop .pci-t{padding:0 9px}html.pc .wstop .vbar{
 .cbp #props,.cbp .side,.cbp .wslib{position:static!important;transform:none!important;width:auto!important;box-shadow:none!important;inset:auto!important}
 .cbp .cbpb{overflow-x:hidden;min-width:0}.cbp .cbpb *{max-width:100%;box-sizing:border-box}.cbp .cbpb .row{flex-wrap:wrap}.cbp .cbpb input:not([type=checkbox]):not([type=radio]):not([type=range]),.cbp .cbpb select,.cbp .cbpb textarea{width:100%;min-width:0}.cbp .cbpb .sw{flex-wrap:wrap}
 html.tws body,html.tws .ed,html.tws .cbp,html.tws .cbdock,html.tws .pcside,html.tws #slides,html.tws .cbsb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}html.tws input,html.tws textarea,html.tws select,html.tws [contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}html.tws img{-webkit-user-drag:none}
-.cbdock{position:fixed;top:52px;bottom:0;width:310px;z-index:270;display:flex;flex-direction:column;gap:8px;padding:8px;overflow-y:auto;pointer-events:none}#cbdL{left:0}#cbdR{right:0}.cbdock>.cbp{pointer-events:auto}
+.cbdock{position:fixed;top:52px;bottom:0;width:310px;z-index:270;display:flex;flex-direction:column;gap:8px;padding:8px;overflow:hidden;pointer-events:none}#cbdL{left:0}#cbdR{right:0}.cbdock>.cbp{pointer-events:auto}
 .cbp{background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;min-height:0;max-height:calc(100vh - 70px);overflow:hidden;color:#14100f}
-.cbdock>.cbp{flex:0 1 auto}.cbdock>.cbp[data-pid=props],.cbdock>.cbp[data-pid=settings]{flex:1 1 auto}
+.cbdock>.cbp{flex:0 1 auto;min-height:44px;max-height:100%}.cbdock>.cbp[data-pid=layers]{max-height:45%}.cbdock>.cbp[data-pid=props],.cbdock>.cbp[data-pid=settings]{flex:1 1 0;min-height:120px}.cbdock>.cbp>.cbpb{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .cbp.fl{position:fixed;z-index:280;width:310px}.cbp.moving{opacity:.92;transition:none}.cbp[data-hint]:not([data-hint=""]){outline:3px solid #ba132f}
 .cbph{display:flex;align-items:center;gap:2px;padding:6px 6px 6px 10px;border-bottom:1px solid #eee5dc;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font:600 13.5px Inter,system-ui,sans-serif;flex:none}.cbph .grip{color:#b5aaa1;letter-spacing:-3px;margin-right:6px}.cbph .sp{flex:1}
 .cbph button{all:unset;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;border-radius:7px;color:#6b5f57}.cbph button svg{width:15px;height:15px}.cbph button:hover{background:#f4ece2}.cbph button[aria-pressed=true]{background:#f9c4d6;color:#14100f}
