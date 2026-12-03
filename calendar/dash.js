@@ -139,14 +139,17 @@ async function wireSend(){
   const rec=async d=>{const id='in'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await api('api/docs/inbox/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({...d,clientId:cid})});inbox.push({...d,clientId:cid,at:new Date().toISOString()})};
   go.onclick=async()=>{const note=$('#sn').value.trim();if(!picked.length&&!note){st.textContent='Pick a file or write a note first.';return}
     go.disabled=true;let ok=0;
+    const sent=[];
     for(let i=0;i<picked.length;i++){const f=picked[i];st.textContent=`Sending ${i+1} of ${picked.length}…`;
       try{let s=null;try{s=await api('api/drive/session'+q,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:f.name,type:f.type,size:f.size})})}catch(e){}
-        if(s&&s.upload){await put(s.upload,f,i);await rec({kind:'file',name:f.name,type:f.type,size:f.size,drive:'yes',text:note})}
+        if(s&&s.upload){const up=await put(s.upload,f,i);let dv={};try{dv=JSON.parse(up||'{}')}catch(e){}await rec({kind:'file',name:f.name,type:f.type,size:f.size,drive:'yes',driveId:dv.id||'',driveLink:dv.id?'https://drive.google.com/file/d/'+dv.id+'/view':'',text:note});sent.push({name:f.name,drive:1})}
         else{if(f.size>25*1024*1024)throw new Error(f.name+' is over 25 MB — send it through a link in the note for now.');
           const r=await fetch('api/upload'+(q?q+'&':'?')+'kind=upload&name='+encodeURIComponent(f.name),{method:'POST',headers:{'content-type':f.type||'application/octet-stream'},body:f});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Upload failed');
-          const u=await r.json();const b=$('#pb'+i);if(b)b.style.width='100%';await rec({kind:'file',name:f.name,type:f.type,size:f.size,url:u.url,text:note})}
+          const u=await r.json();const b=$('#pb'+i);if(b)b.style.width='100%';await rec({kind:'file',name:f.name,type:f.type,size:f.size,url:u.url,text:note});sent.push({name:f.name,url:u.url,type:f.type||''})}
         ok++}catch(e){st.textContent=e.message;go.disabled=false;return}}
     if(note&&!picked.length)await rec({kind:'note',text:note});
+    // tell the studio: a message in their thread (notifies the designer and shows in Messages)
+    if(picked.length&&ok&&!me.designer){try{const mid='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);await api('api/docs/msgs/'+mid,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({clientId:cid,from:me.designer?'designer':'client',channel:'web',at:new Date().toISOString(),text:(ok>1?'I sent you '+ok+' files':'I sent you a file')+(note?': '+note:'')+' ('+picked.map(f=>f.name).join(', ')+')',files:sent.filter(x=>x.url)})})}catch(e){}}
     st.textContent=`Sent ✓ ${ok?ok+' file'+(ok>1?'s':''):''}${ok&&note?' and your note':note?'Your note':''} went to your designer.`;picked=[];sf.value='';$('#sn').value='';go.disabled=false;setTimeout(render,1500)};
 }
 boot();
