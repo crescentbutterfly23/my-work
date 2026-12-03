@@ -726,6 +726,7 @@ function paintProps() {
     P.querySelectorAll("[data-strokecol]").forEach((x) => x.onclick = () => { sh("stroke", x.dataset.strokecol); if (!b.sw) b.sw = 6; paintProps(); });
     P.querySelectorAll("[data-ord]").forEach((x) => x.onclick = () => { const i = T.boxes.indexOf(b), j = x.dataset.ord === "up" ? i + 1 : i - 1; if (j < 0 || j >= T.boxes.length) return; [T.boxes[i], T.boxes[j]] = [T.boxes[j], T.boxes[i]]; dirty = true; render(); paintBoxes(); });
     { const d = document.createElement("div"); d.innerHTML = layoutHTML(b); const h2 = P.querySelector("h2"); (h2 ? h2.after(d) : P.prepend(d)); }
+    { const d2 = document.createElement("div"); d2.innerHTML = compHTML(b); P.append(d2); } bindComp(P, b);
     bindFx(P, b); bindLayout(P, b);
     P.querySelectorAll("[data-fm]").forEach((x) => x.onclick = () => { if (x.dataset.fm === "grad") b.fillGrad = b.fillGrad || cbGradDefault(cs); else delete b.fillGrad; dirty = true; render(); paintProps(); });
     const fg = P.querySelector("#fgui"); if (fg) cbGradUI(fg, b.fillGrad, cs, (g) => { b.fillGrad = g; dirty = true; $("#st").textContent = "Unsaved changes"; render(); });
@@ -899,11 +900,26 @@ async function sendShoot(tg) {
       text: es ? "Aquí está tu lista de grabación: cada video con su guion y su storyboard. Grábalos antes de la fecha indicada y mándame los clips por aquí." : "Here’s your shoot list: every video with its script and storyboard. Record them by the ready-by dates and send me the clips here." }) });
     $("#st").textContent = "Sent to their Messages ✓"; } catch (x) { $("#st").textContent = "Couldn’t send: " + x.message; }
 }
+// Reusable pieces (like Figma components): layers marked with the same comp id stay identical on every page of a multi-page design.
+// Edit the piece on any page and save: the other pages get the same layers (same place, same look).
+async function syncComps() { const C = [...new Set(T.boxes.map((q) => q.comp).filter(Boolean))]; if (!C.length) return;
+  const g = T.carousel && T.carousel.group; if (!g) return; const others = Object.values(tmpls).filter((x) => x.id !== T.id && x.carousel && x.carousel.group === g);
+  for (const o of others) { let ch = false; for (const k of C) { if (!o.boxes.some((q) => q.comp === k)) continue; const at = o.boxes.findIndex((q) => q.comp === k), src = T.boxes.filter((q) => q.comp === k).map((q) => { const c = clone(q); for (const f of ["img", "maskImg", "sampleImg"]) if (q[f]) Object.defineProperty(c, f, { value: q[f], writable: true, enumerable: false, configurable: true }); return c; });
+      o.boxes = o.boxes.filter((q) => q.comp !== k); o.boxes.splice(at, 0, ...src); ch = true; }
+    if (ch) { const out = { ...o }; delete out.bgImg; await api("docs/tmpl/" + o.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(out) }); } } }
+const compHTML = (b) => { const g = T.carousel && T.carousel.group; return `<details class="fxbox"${b.comp ? " open" : ""}><summary><b>Reusable piece</b></summary>${b.comp
+  ? `<p class="note" style="margin:2px 0">This is a reusable piece. Change it on any page and save: every page that has it updates.</p><div class="acts" style="display:flex;gap:6px;flex-wrap:wrap">${g ? '<button type="button" class="btn sm" data-cp="all">Put it on every page</button>' : ""}<button type="button" class="btn sm del" data-cp="off">Detach (edit just this one)</button></div>`
+  : `<p class="note" style="margin:2px 0">Make this ${b.group ? "group" : "layer"} reusable, e.g. a header, footer or logo block.</p><div class="acts"><button type="button" class="btn sm" data-cp="on">Make reusable</button></div>`}</details>`; };
+function bindComp(P, b) { P.querySelectorAll("[data-cp]").forEach((el) => el.onclick = async () => { const k = el.dataset.cp, L = b.group ? T.boxes.filter((q) => q.group === b.group) : [b];
+  if (k === "on") { const id = "c" + uid(); L.forEach((q) => q.comp = id); }
+  else if (k === "off") { const id = b.comp; T.boxes.forEach((q) => { if (q.comp === id) delete q.comp; }); }
+  else if (k === "all") { const g = T.carousel && T.carousel.group, id = b.comp, src = T.boxes.filter((q) => q.comp === id); for (const o of Object.values(tmpls).filter((x) => x.id !== T.id && x.carousel && x.carousel.group === g)) { if (o.boxes.some((q) => q.comp === id)) continue; o.boxes = o.boxes.concat(src.map((q) => ({ ...clone(q), id: uid() }))); const out = { ...o }; delete out.bgImg; await api("docs/tmpl/" + o.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(out) }); } $("#st").textContent = "Added to every page ✓"; }
+  dirty = true; render(); paintProps(); }); }
 async function save() {
   if (!T.bg && !T.boxes.length) { $("#st").textContent = "Add a design or a box first."; return; }
   $("#st").textContent = "Saving…";
   try { const out = { ...T }; delete out.bgImg; await api("docs/tmpl/" + T.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(out) });
-    tmpls[T.id] = clone(T); dirty = false; paintList(); $("#st").textContent = "Saved " + (T.on === false ? "(hidden from the client)" : "— it’s in their Make a post now."); }
+    tmpls[T.id] = clone(T); dirty = false; await syncComps(); paintList(); $("#st").textContent = "Saved " + (T.on === false ? "(hidden from the client)" : "— it’s in their Make a post now."); }
   catch (x) { $("#st").textContent = "Couldn’t save: " + x.message; }
 }
 
