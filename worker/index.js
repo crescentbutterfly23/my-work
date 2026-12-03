@@ -397,7 +397,7 @@ async function bufferTool(env, origin, tool, args) {
    password; Meta gives the server Page keys, which are stored encrypted and are
    never sent to any browser — the designer's included. */
 const GRAPH = 'https://graph.facebook.com/v26.0';
-const META_SCOPES = 'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,instagram_manage_insights,instagram_manage_comments,business_management';
+const META_SCOPES = 'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,instagram_manage_insights,instagram_manage_comments,instagram_manage_messages,pages_manage_metadata,business_management';
 async function aesKey(env) {
   const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('connections:' + (env.TOKEN_KEY || env.MEDIA_SECRET || '')));
   return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
