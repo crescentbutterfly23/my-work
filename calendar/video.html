@@ -465,15 +465,31 @@ function previewLayer(L) { stop(); t = L.start; const t0 = performance.now(), go
 /* saving and export */
 $("#save").onclick = async () => { if (!P) return; P.at = new Date().toISOString(); P.clientId = cid; const clean = JSON.parse(JSON.stringify(P, (k, v) => k === "_row" ? undefined : v));
   try { await api("docs/vproj/" + P.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(clean) }); projs[P.id] = clean; dirty = false; $("#msg").textContent = "Saved"; paintList(); } catch (x) { $("#msg").textContent = x.message; } };
+// built-in MP4 converter: where the browser can only record WebM (Chrome, Edge), encode H.264 + AAC ourselves and pack an MP4 Instagram and TikTok accept
+function mp4Rec(stream, w0, h0, parts) { const w = w0 & ~1, h = h0 & ~1, M = Mp4Muxer, at = stream.getAudioTracks()[0], vt = stream.getVideoTracks()[0];
+  const R = { state: "inactive", onstop: null }; let muxer, venc, aenc, stopFlag = false, t0 = null, n = 0;
+  R.start = async () => { R.state = "recording"; let audio = null;
+    if (at) { const st = at.getSettings(), cfg = { codec: "mp4a.40.2", sampleRate: st.sampleRate || 48000, numberOfChannels: st.channelCount || 2, bitrate: 160000 }; try { if ((await AudioEncoder.isConfigSupported(cfg)).supported) audio = cfg; } catch (e) {} }
+    muxer = new M.Muxer({ target: new M.ArrayBufferTarget(), video: { codec: "avc", width: w, height: h }, ...(audio ? { audio: { codec: "aac", sampleRate: audio.sampleRate, numberOfChannels: audio.numberOfChannels } } : {}), fastStart: "in-memory", firstTimestampBehavior: "offset" });
+    venc = new VideoEncoder({ output: (c, m) => { if (m && m.decoderConfig && !m.decoderConfig.colorSpace) m = { ...m, decoderConfig: { ...m.decoderConfig, colorSpace: { primaries: "bt709", transfer: "bt709", matrix: "bt709", fullRange: false } } }; const d = new Uint8Array(c.byteLength); c.copyTo(d); muxer.addVideoChunkRaw(d, c.type, c.timestamp, c.duration || 33333, m); }, error: (e) => console.log(e) }); venc.configure({ codec: "avc1.640028", width: w, height: h, bitrate: 10e6, framerate: 30, avc: { format: "avc" } });
+    const vr = new MediaStreamTrackProcessor({ track: vt }).readable.getReader();
+    (async () => { for (;;) { const { value: f, done } = await vr.read(); if (done || stopFlag) { if (f) f.close(); break; } if (t0 == null) t0 = f.timestamp; venc.encode(f, { keyFrame: n++ % 60 === 0 }); f.close(); } })();
+    if (audio) { aenc = new AudioEncoder({ output: (c, m) => { const d = new Uint8Array(c.byteLength); c.copyTo(d); muxer.addAudioChunkRaw(d, c.type, c.timestamp, c.duration || 21333, m); }, error: (e) => console.log(e) }); aenc.configure(audio); const ar = new MediaStreamTrackProcessor({ track: at }).readable.getReader();
+      (async () => { for (;;) { const { value: a, done } = await ar.read(); if (done || stopFlag) { if (a) a.close(); break; } aenc.encode(a); a.close(); } })(); } };
+  R.stop = async () => { if (R.state === "inactive") return; R.state = "inactive"; stopFlag = true; await new Promise((r) => setTimeout(r, 120));
+    try { await venc.flush(); if (aenc) await aenc.flush(); muxer.finalize(); parts.push(new Blob([muxer.target.buffer], { type: "video/mp4" })); } catch (e) { console.log("mp4 convert failed", e); }
+    if (R.onstop) R.onstop(); };
+  return R; }
 $("#exp").onclick = async () => {
   if (!P || !P.clips.length) { $("#msg").textContent = "Add clips first."; return; }
   if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { alert("This browser can’t export video. Try Safari or Chrome."); return; }
-  const type = ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find((x) => MediaRecorder.isTypeSupported(x)); if (!type) { alert("This browser can’t export video."); return; }
+  const nativeMp4 = ["video/mp4;codecs=avc1,mp4a", "video/mp4"].find((x) => MediaRecorder.isTypeSupported(x)), canConvert = !nativeMp4 && window.VideoEncoder && window.MediaStreamTrackProcessor && window.Mp4Muxer;
+  let type = nativeMp4 || (canConvert ? "video/mp4" : ["video/webm;codecs=vp9,opus", "video/webm"].find((x) => MediaRecorder.isTypeSupported(x))); if (!type) { alert("This browser can’t export video."); return; }
   stop(); sel = null; REC = true; paintTL(); const cv = $("#cv"), stream = cv.captureStream(30);
   let ac; try { ac = new (window.AudioContext || window.webkitAudioContext)(); const dest = ac.createMediaStreamDestination();
     for (const c of P.clips) { if (c.kind !== "video") continue; const m = media[c.url]; if (!m || m._src) continue; m._src = ac.createMediaElementSource(m.el); m._src.connect(ac.destination); }
     for (const m of Object.values(media)) if (m._src) m._src.connect(dest); dest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr)); } catch (e) {}
-  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 10e6 }), parts = []; rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+  const parts = [], rec = canConvert ? mp4Rec(stream, cv.width, cv.height, parts) : new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 10e6 }); if (!canConvert) rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
   const ov = document.createElement("div"); ov.className = "prog"; ov.innerHTML = `<div><h2 style="font-size:22px">Exporting</h2><p class="note">The video plays through once while it records. Keep this tab open.</p><div class="b"><i></i></div><button class="btn" data-x>Cancel</button></div>`; document.body.append(ov);
   let cancelled = false; ov.querySelector("[data-x]").onclick = () => { cancelled = true; stop(); rec.stop(); };
   const bar = ov.querySelector("i"), T = total(), iv = setInterval(() => { bar.style.width = Math.min(100, t / T * 100) + "%"; }, 200);
@@ -510,7 +526,7 @@ addEventListener("resize", () => paintTL());
 load().catch((x) => { $("#props").innerHTML = `<p class="note">${esc(x.message)}</p>`; });
 </script>
 <script>if (document.fonts) document.fonts.addEventListener("loadingdone", () => { try { draw(); } catch (e) {} });</script>
-<script src="/js/cb-scrub.js"></script>
+<script src="/js/mp4-muxer.js"></script><script src="/js/cb-scrub.js"></script>
 <script>
 /* designer workspace (see the style above). Moves the add-tools into a rail and Projects into a drawer. */
 (() => { const q = new URLSearchParams(location.search); if (q.get("embed") || document.body.classList.contains("fill")) return;
