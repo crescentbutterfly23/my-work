@@ -94,6 +94,8 @@
       const [x, y, w, h] = px(b);
       const tf = b.rot || b.flipX || b.flipY; if (tf) { c.save(); c.translate(x + w / 2, y + h / 2); if (b.rot) c.rotate(b.rot * Math.PI / 180); if (b.flipX || b.flipY) c.scale(b.flipX ? -1 : 1, b.flipY ? -1 : 1); c.translate(-(x + w / 2), -(y + h / 2)); }
       c.globalCompositeOperation = b.blend || 'source-over'; // blend mode (multiply, screen, overlay…)
+      // effects: drop shadow {x,y,blur,color} and blur, sized against a 1080-wide canvas
+      const fx = b.fx; if (fx) { c.save(); const k = W2 / 1080; if (fx.shadow) { c.shadowColor = fx.shadow.color || 'rgba(0,0,0,.35)'; c.shadowBlur = (fx.shadow.blur || 0) * k; c.shadowOffsetX = (fx.shadow.x || 0) * k; c.shadowOffsetY = (fx.shadow.y || 0) * k; } if (fx.blur) c.filter = 'blur(' + fx.blur * k + 'px)'; }
       try {
       if (b.type === 'shape') { if (!b._gone) cbDrawShape(c, b, x, y, w, h); continue; }
       if (b.type === 'igsticker') { if (t.preview) cbDrawSticker(c, b, x, y, w, h); continue; } // shown in previews only: the sticker is added inside Instagram
@@ -110,7 +112,7 @@
       const fam = b.font === 'head' ? head : b.font === 'body' ? body : (b.font || body);
       c.fillStyle = b.colorGrad ? gradOn(c, b.colorGrad, x, y, w, h) : b.color || '#000'; c.globalAlpha = b.opacity != null ? b.opacity : 1;
       const af = b.alt && b.alt.font; textBox(c, v, { ...b, weight: b.weight || (b.font === 'head' ? 700 : 400), _altFam: !af ? fam : af === 'head' ? head : af === 'body' ? body : af }, fam, x, y, w, h); c.globalAlpha = 1;
-      } finally { if (tf) c.restore(); }
+      } finally { if (fx) c.restore(); if (tf) c.restore(); }
     }
     c.globalCompositeOperation = 'source-over';
     return canvas;
@@ -163,6 +165,9 @@
     const p = cbShapePath(b, x, y, w, h), open = b.shape === 'line' || (b.shape === 'path' && !b.closed);
     c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1;
     if (!open && b.fillGrad) { c.fillStyle = gradOn(c, b.fillGrad, x, y, w, h); c.fill(p); } else if (!open && b.fill && b.fill !== 'none') { c.fillStyle = b.fill; c.fill(p); }
+    // mask: a picture clipped to the shape (cover, moved with maskX/maskY, zoomed with maskZ)
+    if (!open && b.maskImg && (b.maskImg.naturalWidth || b.maskImg.width)) { const im = b.maskImg, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, z = b.maskZ || 1, s = Math.max(w / iw, h / ih) * z, dw = iw * s, dh = ih * s;
+      c.save(); c.clip(p); c.drawImage(im, x + (w - dw) * (b.maskX != null ? b.maskX : .5), y + (h - dh) * (b.maskY != null ? b.maskY : .5), dw, dh); c.restore(); }
     if (b.stroke && b.stroke !== 'none' && (b.sw || 0) > 0) { c.strokeStyle = b.stroke; c.lineWidth = b.sw; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(p); }
     c.restore();
   };
@@ -173,7 +178,7 @@
   window.cbAutoLayout = (t, isEmpty) => {
     const B = (t.boxes || []).map(b => ({ ...b }));
     // the loaded pictures live in hidden fields; carry them over to the copies (losing img made placed images and assets vanish)
-    Object.keys(t.boxes || []).forEach(i => { const s = t.boxes[i]; for (const k of ['sampleImg', 'img', 'bgImg']) if (s[k]) Object.defineProperty(B[i], k, { value: s[k], enumerable: false, configurable: true, writable: true }); });
+    Object.keys(t.boxes || []).forEach(i => { const s = t.boxes[i]; for (const k of ['sampleImg', 'img', 'bgImg', 'maskImg']) if (s[k]) Object.defineProperty(B[i], k, { value: s[k], enumerable: false, configurable: true, writable: true }); });
     if (t.autoLayout === false) return B;
     const pinned = b => b.pin === true || b.type === 'logo' || (b.pin == null && b.y + b.h >= 0.9);
     const over = (a, b) => a.x < b.x + b.w - 0.005 && b.x < a.x + a.w - 0.005;
@@ -203,6 +208,7 @@
   window.cbPrepTemplate = async (t, load) => {
     if (t.bg && !t.bgImg) t.bgImg = await load(t.bg);
     for (const b of t.boxes || []) if ((b.type === 'image' || b.type === 'device') && b.url && !b.img) Object.defineProperty(b, 'img', { value: await window.cbSizedImg(await load(b.url), b.url), writable: true, enumerable: false, configurable: true });
+    for (const b of t.boxes || []) if (b.type === 'shape' && b.mask && !b.maskImg) Object.defineProperty(b, 'maskImg', { value: await load(b.mask), writable: true, enumerable: false, configurable: true });
     for (const b of t.boxes || []) if (b.type === 'photo' && b.samplePhoto && !b.sampleImg) Object.defineProperty(b, 'sampleImg', { value: await load(b.samplePhoto), writable: true, enumerable: false, configurable: true });
     return t;
   };
