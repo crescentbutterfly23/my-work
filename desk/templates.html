@@ -802,16 +802,21 @@ async function saveToTarget() {
       if (how === "over") await put("posts/" + tg.id, { ...cur, media, updated: new Date().toISOString() });
       else { const nid = "p" + Date.now().toString(36); await put("posts/" + nid, { ...cur, id: nid, media, title: (cur.title || "Post") + " (copy)", status: "Draft", published: {}, autoErrors: {}, feedback: [], updated: new Date().toISOString() }); T.target = { ...tg, id: nid }; dirty = true; await save(); }
     } else {
-      const abs = new URL(/^https?:|^\//.test(up.url) ? up.url : "../calendar/" + up.url, location.href).href;
-      const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#fff}img{display:block;width:100%;height:auto}@media print{@page{margin:0}}</style></head><body><img src="${abs}" alt="${esc(cur.name || "")}"><script>addEventListener('message',e=>{if(e.data==='cb-print')print()})<\/script></body></html>`;
-      if (how === "over") await put(tg.col + "/" + tg.id, { ...cur, html, design: T.id, at: new Date().toISOString() });
-      else { const nid = tg.id.split("--")[0] + "--" + new Date().toLocaleDateString("en-CA") + "-" + Date.now().toString(36).slice(-4); await put(tg.col + "/" + nid, { ...cur, html, design: T.id, name: (cur.name || "Document") + " (copy)", shared: false, at: new Date().toISOString() }); }
+      const absOf = (u) => new URL(/^https?:|^\//.test(u) ? u : "../calendar/" + u, location.href).href, urls = [up.url];
+      // a document opened as several pages: picture every page, in order
+      const g = T.carousel && T.carousel.group; if (g) { urls.length = 0; const pg = Object.values(tmpls).filter((x) => x.carousel && x.carousel.group === g).sort((a, b) => (a.carousel.slide || 0) - (b.carousel.slide || 0));
+        for (let i = 0; i < pg.length; i++) { $("#st").textContent = `Saving page ${i + 1} of ${pg.length}…`; const q = pg[i].id === T.id ? T : pg[i], c2 = document.createElement("canvas"); cbRenderCustom(c2, { ...q, preview: 0 }, brand(), {}, {}, logoImg);
+          const bl = await new Promise((r) => c2.toBlob(r, "image/jpeg", 0.92)), u2 = await api("upload?client=" + encodeURIComponent(cid) + "&kind=documents&name=" + encodeURIComponent((cur.name || "document") + " " + (i + 1) + ".jpg"), { method: "POST", headers: { "content-type": "image/jpeg" }, body: bl }); urls.push(u2.url); } }
+      const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#fff}img{display:block;width:100%;height:auto;break-after:page;page-break-after:always}@media print{@page{margin:0}}</style></head><body>${urls.map((u) => `<img src="${absOf(u)}" alt="${esc(cur.name || "")}">`).join("")}<script>addEventListener('message',e=>{if(e.data==='cb-print')print()})<\/script></body></html>`;
+      if (how === "over") await put(tg.col + "/" + tg.id, { ...cur, html, design: firstId(), at: new Date().toISOString() });
+      else { const nid = tg.id.split("--")[0] + "--" + new Date().toLocaleDateString("en-CA") + "-" + Date.now().toString(36).slice(-4); await put(tg.col + "/" + nid, { ...cur, html, design: firstId(), name: (cur.name || "Document") + " (copy)", shared: false, at: new Date().toISOString() }); }
     }
     $("#st").textContent = how === "over" ? "Saved over the original ✓" : "Saved as a copy ✓";
   } catch (x) { $("#st").textContent = "Couldn’t save: " + x.message; }
 }
 
 // a shoot list (or any multi-page document made for a client): save, then render every page and send them to the client's Messages
+const firstId = () => { const g = T.carousel && T.carousel.group; if (!g) return T.id; const pg = Object.values(tmpls).filter((x) => x.carousel && x.carousel.group === g).sort((a, b) => (a.carousel.slide || 0) - (b.carousel.slide || 0)); return (pg[0] || T).id; };
 async function sendShoot(tg) {
   const how = await new Promise((res) => { const d = document.createElement("dialog"); d.className = "stdlg";
     d.innerHTML = `<b>${esc(tg.name || "Shoot list")}</b><p>Save your edits, or save and send every page to the client’s Messages.</p><button type="button" class="btn hot" data-h="send">Save and send to the client</button><button type="button" class="btn" data-h="save">Just save</button><button type="button" class="btn" data-h="">Cancel</button>`;

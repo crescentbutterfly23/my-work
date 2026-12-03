@@ -39,8 +39,10 @@ const CONV = "addEventListener(\"message\",function(e){if(e.data!==\"cb-totempla
     // the deck runs in a sealed frame: it can't reach the studio or your sign-in
     // it reports its natural size; we scale it to fit the screen, and you can zoom in (buttons or pinch)
     const probe = '<script>(function(){var s=function(){var d=document.documentElement,b=document.body;parent.postMessage({cbSize:[Math.max(d.scrollWidth,b?b.scrollWidth:0),Math.max(d.scrollHeight,b?b.scrollHeight:0)]},"*")};addEventListener("load",function(){s();setTimeout(s,400);setTimeout(s,1500)});addEventListener("resize",s);})()<\/script>';
-    const conv = "<script>" + CONV + "<\/script>"; // turns the page into template-builder layers when you tap Edit
-    const html = /<\/body>/i.test(v.html) ? v.html.replace(/<\/body>/i, probe + conv + "</body>") : v.html + probe + conv;
+    const conv = "<script>" + CONV + "<\/script>"; 
+    // and where its pages are: slides that break pages, else screen-sized chunks (so long reports open as separate pages)
+    const pgs = '<script>addEventListener("message",function(e){if(e.data!=="cb-totemplate")return;var D=document.documentElement,B=document.body,H=Math.max(D.scrollHeight,B.scrollHeight),W=Math.max(D.scrollWidth,B.scrollWidth),out=[];[].forEach.call(B.querySelectorAll("*"),function(el){var cs=getComputedStyle(el),br=cs.breakAfter||cs.pageBreakAfter;if(!/page|always/.test(br||""))return;var r=el.getBoundingClientRect();if(r.height<50)return;if(out.some(function(p){return r.top+scrollY>=p[0]-1&&r.bottom+scrollY<=p[1]+1}))return;out.push([r.top+scrollY,r.bottom+scrollY])});out.sort(function(a,b){return a[0]-b[0]});if(!out.length){var ch=W*1.25;for(var y=0;y<H;y+=ch)out.push([y,Math.min(H,y+ch)])}parent.postMessage({cbPages:out.map(function(p){return[p[0]/H,p[1]/H]})},"*")})<\/script>'; // turns the page into template-builder layers when you tap Edit
+    const html = /<\/body>/i.test(v.html) ? v.html.replace(/<\/body>/i, probe + conv + pgs + "</body>") : v.html + probe + conv + pgs;
     const st = document.createElement("div"); st.className = "stage";
     const f = document.createElement("iframe"); f.title = v.name || "Strategy"; f.setAttribute("sandbox", "allow-scripts allow-modals allow-popups"); f.setAttribute("scrolling", "no");
     f.style.width = innerWidth + "px"; f.style.height = (innerHeight - 52) + "px";
@@ -54,14 +56,25 @@ const CONV = "addEventListener(\"message\",function(e){if(e.data!==\"cb-totempla
     addEventListener("resize", () => lay());
     { let me = {}; try { me = await (await fetch("api/me", { credentials: "same-origin" })).json(); } catch (x) {}
       const eb = document.getElementById("edt"); if (me.designer) { eb.hidden = false;
-        eb.onclick = () => { eb.disabled = true; eb.textContent = "Opening…"; f.contentWindow.postMessage("cb-totemplate", "*"); };
+        eb.onclick = async () => { eb.disabled = true; eb.textContent = "Opening…";
+          // edited here before: reopen those layers instead of converting the saved picture again
+          if (v.design) { try { const r = await fetch("api/docs?since=0", { credentials: "same-origin" }), j = r.ok ? await r.json() : { docs: [] }; if ((j.docs || []).some((d) => d.path === "tmpl/" + v.design && d.data)) { const cid = v.clientId || hit.path.split("/")[1].split("--")[0]; location.href = "/desk/templates.html?client=" + encodeURIComponent(cid) + "&t=" + encodeURIComponent(v.design); return; } } catch (x) {} }
+          f.contentWindow.postMessage("cb-totemplate", "*"); };
         addEventListener("message", async (e) => { if (e.source !== f.contentWindow || !e.data) return;
           if (e.data.cbTemplateErr) { eb.disabled = false; eb.textContent = "Edit"; alert("Couldn’t open it in the builder: " + e.data.cbTemplateErr); return; }
-          if (!e.data.cbTemplate) return; const cid = v.clientId || hit.path.split("/")[1].split("--")[0], id = "tm" + Date.now().toString(36);
-          const t = { ...e.data.cbTemplate, id, name: (v.name || "Document").slice(0, 40), desc: "Edited from a document", photoLayer: "under", on: false, clientId: cid, by: "designer", target: { col, id: hit.path.slice(col.length + 1), name: v.name || "" } };
-          try { const r = await fetch("api/docs/tmpl/" + id, { method: "PUT", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(t) }); if (!r.ok) throw new Error("Error " + r.status);
-            location.href = "/desk/templates.html?client=" + encodeURIComponent(cid) + "&t=" + encodeURIComponent(id); }
-          catch (x) { eb.disabled = false; eb.textContent = "Edit"; alert("Couldn’t open it in the builder: " + x.message); } }); } }
+          if (e.data.cbPages) { pages = e.data.cbPages; if (got) go(got); return; }
+          if (!e.data.cbTemplate) return; got = e.data.cbTemplate; if (pages) go(got); else setTimeout(() => go(got), 800); });
+        let pages = null, got = null, went = false;
+        // one builder page per slide (a carousel group), each with its own layers
+        const go = async (tp) => { if (went) return; went = true; const cid = v.clientId || hit.path.split("/")[1].split("--")[0], base = "tm" + Date.now().toString(36), group = "dc" + Date.now().toString(36), nm = (v.name || "Document").slice(0, 40);
+          const P = pages && pages.length ? pages : [[0, 1]], out = [];
+          P.forEach(([a, b], i) => { const hh = b - a, bx = tp.boxes.filter((q) => { const c = q.y + q.h / 2; return c >= a && (c < b || (i === P.length - 1 && c <= b)); }).map((q) => ({ ...q, y: (q.y - a) / hh, h: q.h / hh }));
+            if (bx.length || P.length === 1) out.push({ ...tp, h: Math.max(200, Math.round(tp.h * hh)), boxes: bx }); });
+          const ids = out.map((_, i) => base + i.toString(36));
+          try { for (let i = 0; i < out.length; i++) { const t = { ...out[i], id: ids[i], name: nm + (out.length > 1 ? " · " + (i + 1) : ""), desc: "Edited from a document", photoLayer: "under", on: false, clientId: cid, by: "designer", ...(out.length > 1 ? { carousel: { group, name: nm, slide: i + 1 } } : {}), target: { col, id: hit.path.slice(col.length + 1), name: v.name || "" } };
+              const r = await fetch("api/docs/tmpl/" + t.id, { method: "PUT", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(t) }); if (!r.ok) throw new Error("Error " + r.status); }
+            location.href = "/desk/templates.html?client=" + encodeURIComponent(cid) + "&t=" + encodeURIComponent(ids[0]); }
+          catch (x) { eb.disabled = false; eb.textContent = "Edit"; alert("Couldn’t open it in the builder: " + x.message); } }; } }
     const b = document.getElementById("pdf"); b.hidden = false; b.onclick = () => f.contentWindow.postMessage("cb-print", "*");
   } catch (e) { m.textContent = "Couldn’t load the strategy: " + e.message; }
 })();
