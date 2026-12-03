@@ -776,9 +776,25 @@ async function igPost(mid){let dg=$('#igdg');if(dg)dg.remove();dg=document.creat
   ${d.story?'':`<h3>Comentarios (${N(m.comments_count)})</h3>${d.comErr?`<p class="note">${esc(d.comErr)}</p>`:(d.comments||[]).map(c=>cm(c,true)).join('')||'<p class="note">No comments yet.</p>'}
   ${des()&&!d.comErr?`<form class="igr" id="igr"><input id="igrt" placeholder="Write a comment…" maxlength="2200"><button class="btn hot">Post</button></form><p class="note" id="igrm" aria-live="polite"></p>`:''}`}`;
  dg.querySelector('.igx').onclick=()=>dg.close();let to='';
+ if(des()&&!d.story)dmAuto(dg,mid);
  dg.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{to=b.dataset.rp;const t=$('#igrt');t.placeholder='Reply a @'+b.dataset.u+'…';t.value='@'+b.dataset.u+' ';t.focus()});
  const f=$('#igr');if(f)f.onsubmit=async e=>{e.preventDefault();const t=$('#igrt'),msg=$('#igrm');if(!t.value.trim())return;msg.textContent='Posting…';try{const r=await fetch('api/stats/'+encodeURIComponent(cur)+'/media/'+encodeURIComponent(mid)+'/reply',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({text:t.value,commentId:to})});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);msg.textContent='Posted on Instagram ✓';setTimeout(()=>igPost(mid),900)}catch(x){msg.textContent='Couldn’t post: '+x.message}};
 }
+/* "Comment WORD and we'll DM you": per post, the studio's worker answers matching comments with a DM (Instagram private reply) and a public reply */
+async function dmAuto(dg,mid){const box=document.createElement('div');box.className='isec';box.innerHTML='<p class="note">Loading comment-to-DM…</p>';dg.append(box);
+ let A={clientId:cur,mediaId:mid,on:false,words:[],dm:'',link:'',replies:['Sent! Check your DMs','Just sent it, check your messages']};
+ try{const d=await (await fetch('api/docs?since=0',{credentials:'same-origin'})).json();const x=(d.docs||[]).find(q=>q.path==='dmauto/'+mid);if(x&&x.data)A={...A,...x.data}}catch(e){}
+ const paint=()=>{box.innerHTML=`<h3 style="margin:0 0 4px">Comment-to-DM</h3><p class="note" style="margin:0 0 8px">When someone comments a keyword on this post, they get a DM from this account (and a public reply). Checks every 5 minutes; Instagram allows it within 7 days of the comment.</p>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="dmOn" style="width:auto"${A.on?' checked':''}> On</label>
+  <label style="display:grid;gap:4px;margin-top:8px">Keywords (comma separated)<input id="dmW" value="${esc((A.words||[]).join(', '))}" placeholder="GUIDE, guía"></label>
+  <label style="display:grid;gap:4px;margin-top:8px">DM message<textarea id="dmT" rows="3" placeholder="Hi {name}! Here’s the guide you asked for:">${esc(A.dm||'')}</textarea></label>
+  <label style="display:grid;gap:4px;margin-top:8px">Link (added at the end)<input id="dmL" value="${esc(A.link||'')}" placeholder="https://"></label>
+  <label style="display:grid;gap:4px;margin-top:8px">Public replies (one per line, they take turns; leave empty for none)<textarea id="dmR" rows="2">${esc((A.replies||[]).join('\n'))}</textarea></label>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn hot" id="dmS">Save</button><span class="note" id="dmM">${A.sent?esc(A.sent+' DMs sent'):''}${A.lastAt?' · last check '+esc(new Date(A.lastAt).toLocaleString()):''}</span></div>${A.lastErr?`<p class="note" style="color:#ba132f">${esc(A.lastErr)}</p>`:''}`;
+  box.querySelector('#dmS').onclick=async()=>{const m=box.querySelector('#dmM');A={...A,on:box.querySelector('#dmOn').checked,words:box.querySelector('#dmW').value.split(',').map(x=>x.trim()).filter(Boolean),dm:box.querySelector('#dmT').value.trim(),link:box.querySelector('#dmL').value.trim(),replies:box.querySelector('#dmR').value.split('\n').map(x=>x.trim()).filter(Boolean)};
+   if(A.on&&(!A.words.length||!A.dm)){m.textContent='Add a keyword and a DM message first.';return}
+   m.textContent='Saving…';try{const r=await fetch('api/docs/dmauto/'+encodeURIComponent(mid),{method:'PUT',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(A)});if(!r.ok)throw new Error(await r.text());m.textContent=A.on?'Saved. It’s on.':'Saved (off).'}catch(e){m.textContent='Couldn’t save: '+e.message}}};
+ paint()}
 function bindIns(){
  document.querySelectorAll('[data-igm]').forEach(b=>b.onclick=()=>igPost(b.dataset.igm));
  document.querySelectorAll('[name=ip]').forEach(i=>i.onchange=()=>{insPlat=i.value;renderInsights()});
