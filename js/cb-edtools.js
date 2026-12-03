@@ -146,9 +146,15 @@
       parts: L.map((q) => { const { id, label, x, y, w: qw, h: qh, fx, opacity, group, ...rest } = JSON.parse(JSON.stringify(q)); return { ...rest, x: (x - x0) / w, y: (y - y0) / h, w: qw / w, h: qh / h }; }) };
     if (!c.fillGrad) delete c.fillGrad; if (!c.fx) delete c.fx;
     T.boxes = T.boxes.filter((q) => !L.includes(q)); T.boxes.splice(at, 0, c); MS.clear(); sel = c.id; changed(); };
+  // edit the parts of a combined shape: split it for editing (points, sizes, moves), then combine again with the same look
+  act.editParts = () => { const b = box(); if (!b || b.shape !== "compound") return; const key = "rc" + nid(), look = { op: b.op, fill: b.fill, fillGrad: b.fillGrad, stroke: b.stroke, sw: b.sw, mask: b.mask, maskX: b.maskX, maskY: b.maskY, maskZ: b.maskZ, opacity: b.opacity, fx: b.fx, label: b.label };
+    (act._mi = act._mi || {})[key] = b.maskImg; act.uncombine(); T.boxes.forEach((q) => { if (q._new) { q.recomb = { key, ...JSON.parse(JSON.stringify(look)) }; q.group = key; delete q._new; } }); T.groups = { ...(T.groups || {}), [key]: "Editing " + (b.label || "shape") }; changed(); (window.cbToast || (() => {}))("Edit the parts, then tap Combine again"); };
+  act.recombine = (key) => { const L = T.boxes.filter((q) => q.recomb && q.recomb.key === key); if (L.length < 2) { L.forEach((q) => { delete q.recomb; }); changed(); return; } const look = L[0].recomb; MS.clear(); L.forEach((q) => { MS.add(q.id); delete q.recomb; delete q.group; }); sel = L[0].id; if (T.groups) delete T.groups[key];
+    act.combine(look.op || "union"); const c = box(); if (c) { for (const k of ["fill", "fillGrad", "stroke", "sw", "mask", "maskX", "maskY", "maskZ", "opacity", "fx", "label"]) if (look[k] != null) c[k] = look[k]; else delete c[k];
+      if (c.mask && act._mi && act._mi[key]) Object.defineProperty(c, "maskImg", { value: act._mi[key], writable: true, enumerable: false, configurable: true }); } changed(); };
   act.uncombine = () => { const b = box(); if (!b || b.shape !== "compound") return; const at = T.boxes.indexOf(b);
-    const out = b.parts.map((q) => ({ ...q, id: nid(), label: "Shape", x: b.x + q.x * b.w, y: b.y + q.y * b.h, w: q.w * b.w, h: q.h * b.h }));
-    T.boxes.splice(at, 1, ...out); sel = out[out.length - 1].id; changed(); };
+    const out = b.parts.map((q) => ({ ...q, _new: true, id: nid(), label: "Shape", x: b.x + q.x * b.w, y: b.y + q.y * b.h, w: q.w * b.w, h: q.h * b.h }));
+    T.boxes.splice(at, 1, ...out); sel = out[out.length - 1].id; setTimeout(() => T.boxes.forEach((q) => delete q._new), 0); changed(); };
   act.ungroup = () => { const b = box(); if (!b || !b.group) return; const g = b.group; T.boxes.forEach((q) => { if (q.group === g) delete q.group; }); if (T.groups) delete T.groups[g]; changed(); };
 
   /* ---------- drag with snapping + smart guides (replaces the page's own drag) ---------- */
