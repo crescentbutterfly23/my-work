@@ -9,10 +9,10 @@
   const guess = (f) => /logo|wordmark|monogram|isotipo/i.test(f.name || "") ? "Logos" : /icon/i.test(f.name || "") ? "Icons" : /pattern|texture/i.test(f.name || "") ? "Patterns" : /mock/i.test(f.name || "") ? "Mockups" : isSvg(f) ? "Graphics" : "Photos";
   function cbAssets(b) {
     b = b || {}; const g = b.guide || {}, out = [], seen = new Set();
-    const add = (a) => { if (!a.url || seen.has(a.url)) return; seen.add(a.url); a.svg = isSvg(a); out.push(a); };
+    const hid = new Set(b.hidden || []), add = (a) => { if (!a.url || seen.has(a.url) || (a.from === "guide" && hid.has(a.url))) return; seen.add(a.url); a.svg = isSvg(a); out.push(a); };
+    (b.files || []).forEach((f, i) => { if (isVid(f)) add({ url: f.url, name: f.name, type: f.type, cat: "Videos", video: true, from: "file", i }); else if (isImg(f)) add({ url: f.url, name: f.name, type: f.type, cat: CATS.includes(f.cat) ? f.cat : guess(f), from: "file", i }); });
     (g.logos || []).forEach((l) => add({ url: l.url, name: l.name || "Logo", cat: "Logos", from: "guide" }));
     add({ url: b.logo, name: "Logo", cat: "Logos", from: "guide" });
-    (b.files || []).forEach((f, i) => { if (isVid(f)) add({ url: f.url, name: f.name, type: f.type, cat: "Videos", video: true, from: "file", i }); else if (isImg(f)) add({ url: f.url, name: f.name, type: f.type, cat: CATS.includes(f.cat) ? f.cat : guess(f), from: "file", i }); });
     ((g.photo || {}).samples || []).forEach((u, i) => add({ url: u, name: "Photo " + (i + 1), cat: "Photos", from: "guide" }));
     (g.sections || []).forEach((s) => (s.images || []).forEach((u) => add({ url: u, name: s.title || "Image", cat: "Photos", from: "guide" })));
     return out;
