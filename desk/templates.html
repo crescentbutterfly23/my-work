@@ -263,6 +263,8 @@ document.addEventListener("pointerdown", (e) => { if (!pinMode || !T) return; co
   const r = sg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; togglePinMode();
   const text = prompt("Comment"); if (!text || !text.trim()) return; const hit = [...T.boxes].reverse().find((q) => !q.hidden && x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
   (T.pins = T.pins || []).push({ id: uid(), text: text.trim(), by: (window.ME && ME.name) || "Studio", at: new Date().toISOString(), x, y, ...(hit ? { box: hit.id, rx: (x - hit.x) / hit.w, ry: (y - hit.y) / hit.h } : {}) }); dirty = true; $("#st").textContent = "Unsaved changes"; paintPins(); }, true);
+// when a font finishes loading, measure text again so auto layout stacks use the real text height (not a fallback font's)
+if (document.fonts) { let fT = 0; document.fonts.addEventListener("loadingdone", () => { clearTimeout(fT); fT = setTimeout(() => { try { if (typeof T !== "undefined" && T) render(); } catch (e) {} }, 80); }); }
 function render() { const cv = $("#cv"), sg = $("#stage"); fitStage(); cbApplyLayouts(T); loadPins(); paintPins(); if (cv) cbRenderCustom(cv, { ...T, preview: 1, emptyOptional: view === "empty" ? 1 : 0 }, brand(), {}, {}, logoImg);
   const bx = $("#bxs"); if (bx) bx.hidden = view !== "edit";
   document.querySelectorAll("[data-view]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.view === view)));
