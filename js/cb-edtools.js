@@ -126,6 +126,17 @@
   act.group = () => { const I = ids(); if (I.length < 2) return; const g = "g" + nid(), L = T.boxes.filter((q) => I.includes(q.id)), top = Math.max(...L.map((q) => T.boxes.indexOf(q)));
     T.boxes = T.boxes.filter((q) => !I.includes(q.id)); const at = Math.min(T.boxes.length, top - L.length + 1); L.forEach((q) => q.group = g); T.boxes.splice(at, 0, ...L);
     T.groups = { ...(T.groups || {}), [g]: "Group " + (Object.keys(T.groups || {}).length + 1) }; MS.clear(); changed(); };
+  // combine 2+ selected shapes into one (like Illustrator's Pathfinder): union, subtract (top shapes cut the bottom one), intersect, exclude
+  act.combine = (op) => { const I = ids(), L = T.boxes.filter((q) => I.includes(q.id) && q.type === "shape" && q.shape !== "line" && q.shape !== "compound"); if (L.length < 2) { (window.cbToast || alert)("Select two or more shapes to combine."); return; }
+    const x0 = Math.min(...L.map((q) => q.x)), y0 = Math.min(...L.map((q) => q.y)), x1 = Math.max(...L.map((q) => q.x + q.w)), y1 = Math.max(...L.map((q) => q.y + q.h)), w = x1 - x0, h = y1 - y0;
+    const at = Math.min(...L.map((q) => T.boxes.indexOf(q))), base = L[0];
+    const c = { id: nid(), type: "shape", shape: "compound", op, label: { union: "Merged", subtract: "Cut-out", intersect: "Overlap", exclude: "Exclusion" }[op] + " shape", x: x0, y: y0, w, h, fill: base.fill, fillGrad: base.fillGrad, opacity: base.opacity, fx: base.fx, pin: true,
+      parts: L.map((q) => { const { id, label, x, y, w: qw, h: qh, fx, opacity, group, ...rest } = JSON.parse(JSON.stringify(q)); return { ...rest, x: (x - x0) / w, y: (y - y0) / h, w: qw / w, h: qh / h }; }) };
+    if (!c.fillGrad) delete c.fillGrad; if (!c.fx) delete c.fx;
+    T.boxes = T.boxes.filter((q) => !L.includes(q)); T.boxes.splice(at, 0, c); MS.clear(); sel = c.id; changed(); };
+  act.uncombine = () => { const b = box(); if (!b || b.shape !== "compound") return; const at = T.boxes.indexOf(b);
+    const out = b.parts.map((q) => ({ ...q, id: nid(), label: "Shape", x: b.x + q.x * b.w, y: b.y + q.y * b.h, w: q.w * b.w, h: q.h * b.h }));
+    T.boxes.splice(at, 1, ...out); sel = out[out.length - 1].id; changed(); };
   act.ungroup = () => { const b = box(); if (!b || !b.group) return; const g = b.group; T.boxes.forEach((q) => { if (q.group === g) delete q.group; }); if (T.groups) delete T.groups[g]; changed(); };
 
   /* ---------- drag with snapping + smart guides (replaces the page's own drag) ---------- */
@@ -290,6 +301,11 @@
     ["dl", "Delete (⌫)", I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), () => act.del(), 1], ["|"],
     ["bl", "Blend mode: multiply, screen, overlay…", I('<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'), () => window.cbBlend && cbBlend()],
     ["gp", "Group the selected layers (" + KM + "G)", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M7 11v4h6M17 13V9h-6"/>'), () => act.group()],
+    ["cu", "Combine: merge the selected shapes", I('<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'), () => act.combine("union")],
+    ["cs", "Combine: cut the top shapes out of the bottom one", I('<rect x="3" y="5" width="12" height="12"/><circle cx="16" cy="12" r="5" stroke-dasharray="2 2"/>'), () => act.combine("subtract")],
+    ["ci", "Combine: keep only where shapes overlap", I('<circle cx="9" cy="12" r="6" stroke-dasharray="2 2"/><circle cx="15" cy="12" r="6" stroke-dasharray="2 2"/><path d="M12 7a6 6 0 0 1 0 10a6 6 0 0 1 0-10z"/>'), () => act.combine("intersect")],
+    ["cx", "Combine: remove where shapes overlap", I('<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/><path d="M12 7v10" stroke-dasharray="2 2"/>'), () => act.combine("exclude")],
+    ["cn", "Split a combined shape back into its parts", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M14 4l6 6M20 4l-6 6"/>'), () => act.uncombine()],
     ["ug", "Ungroup (⇧" + KM + "G)", I('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>'), () => act.ungroup()],
     ["gr", "Grid: off, columns, square", I('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'), () => { gridMode = gridMode === "off" ? "cols" : gridMode === "cols" ? "sq" : "off"; try { localStorage.setItem("cb-grid", gridMode); } catch (e) {} paintGrid(); const k = document.querySelector('.cbsb [data-k="gr"]'); if (k) k.setAttribute("aria-pressed", String(gridMode !== "off")); if (window.cbToast) cbToast(gridMode === "off" ? "Grid off" : gridMode === "cols" ? "Column grid" : "Square grid"); }],
     ["sn", "Snapping on/off: guides and rotation steps", I('<path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/>'), () => { snapOn = !snapOn; try { localStorage.setItem("cb-snap", snapOn ? "on" : "off"); } catch (e) {} const k = document.querySelector('.cbsb [data-k="sn"]'); if (k) k.setAttribute("aria-pressed", String(snapOn)); if (window.cbToast) cbToast(snapOn ? "Snapping on" : "Snapping off"); }],
