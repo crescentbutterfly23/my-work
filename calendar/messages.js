@@ -158,7 +158,7 @@
       } catch (x) { st.textContent = x.message; }
       btn.disabled = false; ta.focus();
     };
-    pull(); timer = setInterval(pull, 5000);
+    pull(); timer = setInterval(() => { if (!document.hidden) pull(); }, 5000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
     return { stop: () => clearInterval(timer) };
   };

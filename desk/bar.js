@@ -195,7 +195,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
     document.body ? app() : addEventListener("DOMContentLoaded", app); }
   if (vv) { const kb = () => document.documentElement.classList.toggle("cb-kb", vv.height < innerHeight * 0.75 && !!(document.activeElement && document.activeElement.matches("input,textarea,select,[contenteditable]"))); vv.addEventListener("resize", kb); addEventListener("focusin", kb); addEventListener("focusout", () => setTimeout(kb, 50)); }
   // Some tools rebuild their whole page after loading; put the navigation back if it disappears.
-  setInterval(() => { if (document.body && !document.getElementById("cb-side")) put(); }, 700);
+  setInterval(() => { if (!document.hidden && document.body && !document.getElementById("cb-side")) put(); }, 700);
 })();
 
 /* Home Screen app + push notifications for the design team */

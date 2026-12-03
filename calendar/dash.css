@@ -79,3 +79,5 @@ details.fold .fb{margin-top:16px}details.fold .fb.grid{gap:16px}
 .showdone{all:unset;cursor:pointer;margin-top:10px;font-weight:600;font-size:14px;color:var(--mute)}.showdone:hover,.showdone:focus-visible{color:var(--ink);text-decoration:underline}
 .list .more{display:block;text-align:center;padding:10px;font-weight:600;font-size:14px;color:inherit}
 @media(max-width:600px){.steps li .t{flex:1 1 180px}}
+
+.lim{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}.lim label{display:flex;gap:8px;align-items:center;font-size:15px}.lim input{width:auto}

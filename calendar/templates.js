@@ -188,12 +188,16 @@
   };
   // load each template's background and on-brand placeholder photos (kept off the saved data)
   /* Safari gives SVGs saved without width/height a size of 0, so they never draw: read the viewBox and give them a size */
-  window.cbSizedImg = async (im, src) => { if (!im || im.naturalWidth || !/svg/i.test(src || im.src || '')) return im;
+  // SVGs: always redraw at their real proportions (from the viewBox) and large enough to stay sharp.
+  // A missing or tiny width/height (icons are often 24×24, or Chrome's 300×150 default) made them squashed or blurry on the artboard.
+  window.cbSizedImg = async (im, src) => { if (!im || !/svg/i.test(src || im.src || '') || im._cbSized) return im;
     try { let txt = await (await fetch(src || im.src)).text(); const vb = (txt.match(/viewBox\s*=\s*["']([^"']+)["']/i) || [])[1], n = vb ? vb.trim().split(/[\s,]+/).map(Number) : null;
-      const W = n && n[2] > 0 ? n[2] : 1000, H = n && n[3] > 0 ? n[3] : 1000;
+      const wa = +((txt.match(/<svg\b[^>]*\swidth\s*=\s*["']([\d.]+)(px)?["']/i) || [])[1]), ha = +((txt.match(/<svg\b[^>]*\sheight\s*=\s*["']([\d.]+)(px)?["']/i) || [])[1]);
+      let W = n && n[2] > 0 ? n[2] : wa || 1000, H = n && n[3] > 0 ? n[3] : ha || 1000; const k = 2000 / Math.max(W, H); W = Math.round(W * k); H = Math.round(H * k);
+      if (!vb && wa && ha) txt = txt.replace(/<svg\b/i, `<svg viewBox="0 0 ${wa} ${ha}"`);
       txt = txt.replace(/<svg\b([^>]*)>/i, (m, at) => '<svg' + at.replace(/\s(width|height)\s*=\s*["'][^"']*["']/gi, '') + ` width="${W}" height="${H}">`);
       const u = URL.createObjectURL(new Blob([txt], { type: 'image/svg+xml' })); const i2 = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });
-      return i2 && i2.naturalWidth ? i2 : im; } catch (e) { return im; } };
+      if (i2 && i2.naturalWidth) { i2._cbSized = 1; return i2; } return im; } catch (e) { return im; } };
   window.cbPrepTemplate = async (t, load) => {
     if (t.bg && !t.bgImg) t.bgImg = await load(t.bg);
     for (const b of t.boxes || []) if ((b.type === 'image' || b.type === 'device') && b.url && !b.img) Object.defineProperty(b, 'img', { value: await window.cbSizedImg(await load(b.url), b.url), writable: true, enumerable: false, configurable: true });

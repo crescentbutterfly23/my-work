@@ -71,7 +71,7 @@
     const op = slider("op", "Opacity", () => brushOn() ? (BOPT.op - 5) / 95 : b() ? (b().opacity ?? 1) : null, (v) => { if (brushOn()) { BOPT.op = Math.round(5 + v * 95); try { localStorage.setItem("cb-brush-opt", JSON.stringify(BOPT)); } catch (e) {} } else if (b()) { const q = b(); q.opacity = Math.max(.05, Math.round(v * 100) / 100); if (q.opacity >= 1) delete q.opacity; dirty = true; render(); } });
     const u = document.createElement("button"); u.type = "button"; u.className = "pcb"; u.title = "Undo (⌘Z)"; u.setAttribute("aria-label", "Undo"); u.innerHTML = IC.undo; u.onclick = () => window.cbEd && cbEd.undo();
     const r = document.createElement("button"); r.type = "button"; r.className = "pcb"; r.title = "Redo (⇧⌘Z)"; r.setAttribute("aria-label", "Redo"); r.innerHTML = IC.redo; r.onclick = () => window.cbEd && cbEd.redo();
-    sd.append(size, document.createElement("hr"), op, document.createElement("hr"), u, r); setInterval(() => { if (H.classList.contains("pc")) { size.paint(); op.paint(); } }, 300); return sd; }
+    sd.append(size, document.createElement("hr"), op, document.createElement("hr"), u, r); setInterval(() => { if (!document.hidden && H.classList.contains("pc")) { size.paint(); op.paint(); } }, 300); return sd; }
 
   /* ---------- Colours: brand palette first, then a picker, hex and recent colours ---------- */
   let CUR = "#14100f"; const hist = () => { try { return JSON.parse(localStorage.getItem("cb-col-hist") || "[]"); } catch (e) { return []; } };
@@ -102,7 +102,7 @@
     const cb = $q('.pct[data-pt="colors"]'); if (cb) cb.style.setProperty("--cc", CUR); }
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   // the circle follows the selected layer's colour
-  setInterval(() => { if (!H.classList.contains("pc") || typeof T === "undefined" || !T) return; const q = T.boxes.find((x) => x.id === sel); const c = q && hx(q.type === "text" ? q.color : q.type === "shape" ? (q.shape === "line" || (q.shape === "path" && !q.closed) ? q.stroke : q.fill) : q.type === "device" ? q.frame : null);
+  setInterval(() => { if (document.hidden || !H.classList.contains("pc") || typeof T === "undefined" || !T) return; const q = T.boxes.find((x) => x.id === sel); const c = q && hx(q.type === "text" ? q.color : q.type === "shape" ? (q.shape === "line" || (q.shape === "path" && !q.closed) ? q.stroke : q.fill) : q.type === "device" ? q.frame : null);
     if (c && c !== CUR && !document.querySelector(".cbcol .sv[style*=cursor]")) { CUR = c; const el = $q(".cbcol"); if (el && el.sync) el.sync(); paintColours(); } }, 400);
   /* ---------- build the layout after each workspace build ---------- */
   document.addEventListener("selectstart", (e) => { if (!document.documentElement.classList.contains("tws")) return; if (e.target.closest && e.target.closest("input,textarea,[contenteditable]")) return; e.preventDefault(); });
@@ -138,7 +138,7 @@
     sync(); fitStage(); render(); };
   const lab = (b) => { const n = b.getAttribute("aria-label") || b.title || b.textContent.trim(); if (!b.querySelector(".pcl")) b.insertAdjacentHTML("beforeend", `<span class="pcl">${n}</span>`); return b; };
   // the Layers panel is made by cb-edtools a moment later: adopt it when it shows up
-  setInterval(() => { if (!H.classList.contains("pc") || !H.classList.contains("tws")) return; const ly = $q(".cblay"); if (ly && !ly.closest(".cbp")) adopt("layers", ly);
+  setInterval(() => { if (document.hidden || !H.classList.contains("pc") || !H.classList.contains("tws")) return; const ly = $q(".cblay"); if (ly && !ly.closest(".cbp")) adopt("layers", ly);
     setC("hassel", typeof sel !== "undefined" && sel); const bb = $q('.pct[data-brush]'); if (bb) bb.setAttribute("aria-pressed", String(!!$q("#brush")));
     if (!H.classList.contains("tws")) document.querySelectorAll(".cbp,.cbdock,.pcside").forEach((x) => x.hidden = true); }, 250);
   // leaving the workspace: tidy up
