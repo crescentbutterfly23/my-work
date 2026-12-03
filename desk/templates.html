@@ -642,6 +642,26 @@ function bindLayout(P, b) { P.querySelectorAll("[data-al]").forEach((el) => { co
       else T.boxes = T.boxes.filter((q) => !(q.group === g && q.frame)); }
     dirty = true; $("#st").textContent = "Unsaved changes"; render(); if (el.type !== "number") paintProps(); else if (typeof paintBoxes === "function") paintBoxes(); }; }); }
 // effects (drop shadow, blur) for any layer, and masks (a picture inside a shape)
+// the brand's list look (saved on the brand, so every design for this client uses it)
+const listStyleHTML = () => { const L = brand().listStyle || {}, cs = (brand().colors || []).map((c) => c.hex), mk = L.marker || "diamond";
+  return `<details class="fxbox" open><summary><b>Brand list look</b> <span class="note">for every design of this brand</span></summary>
+  <div class="kv"><span>Marker</span><select data-ls="marker" style="max-width:150px">${[["diamond", "◆ Diamond"], ["circle", "● Dot"], ["ring", "○ Ring"], ["square", "■ Square"], ["dash", "– Dash"], ["check", "✓ Check"], ["star", "★ Star"], ["number", "1. Number"]].map(([v, n]) => `<option value="${v}"${mk === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+  <div class="kv"><span>Marker colour</span><span class="hexin"><input type="color" data-ls="color" value="${esc(/^#[0-9a-f]{6}$/i.test(L.color || "") ? L.color : "#ba132f")}" aria-label="Marker colour"></span></div>
+  ${cs.length ? `<div class="sw">${cs.map((h) => `<button style="background:${esc(h)}" data-lsc="${esc(h)}" aria-label="Marker ${esc(h)}"></button>`).join("")}</div>` : ""}
+  <div class="kv"><span>Marker outline</span><span class="hexin"><input type="checkbox" data-ls="stroke-on"${L.stroke ? " checked" : ""} style="width:auto" aria-label="Marker outline"><input type="color" data-ls="stroke" value="${esc(L.stroke || "#14110f")}" aria-label="Outline colour"></span></div>
+  <div class="kv"><span>Marker size</span><input type="range" data-ls="size" min="0.3" max="1.4" step="0.05" value="${L.size || .55}" style="max-width:150px" aria-label="Marker size"></div>
+  <div class="kv"><span>Space between items</span><input type="range" data-ls="gap" min="0" max="2" step="0.05" value="${L.gap || 0}" style="max-width:150px" aria-label="Space between items"></div>
+  <div class="kv"><span>Timeline line</span><span class="hexin"><input type="checkbox" data-ls="line-on"${L.line ? " checked" : ""} style="width:auto" aria-label="Join markers with a line"><input type="color" data-ls="lineColor" value="${esc((L.line || {}).color || "#14110f")}" aria-label="Line colour"></span></div>
+  ${L.line ? `<div class="kv"><span>Line width</span><input type="number" data-ls="lineW" min="1" max="40" value="${L.line.width || 4}" style="max-width:80px" aria-label="Line width"></div>` : ""}</details>`; };
+async function saveListStyle(L) { const b0 = brands[cid] = brands[cid] || { colors: [], fonts: [] }; b0.listStyle = L; render();
+  clearTimeout(saveListStyle.t); saveListStyle.t = setTimeout(async () => { try { const { docs } = await api("docs?since=0"), cur = ((docs.find((d) => d.path === "brand/" + cid) || {}).data) || b0; await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...cur, listStyle: L }) }); $("#st").textContent = "Brand list look saved ✓"; } catch (x) { $("#st").textContent = "Couldn’t save the list look: " + x.message; } }, 500); }
+function bindListStyle(P) { const L = { ...(brand().listStyle || {}) };
+  P.querySelectorAll("[data-ls]").forEach((el) => { const k = el.dataset.ls; el[el.type === "checkbox" || el.tagName === "SELECT" ? "onchange" : "oninput"] = () => {
+    if (k === "marker") L.marker = el.value; else if (k === "color") L.color = el.value; else if (k === "stroke-on") { if (el.checked) L.stroke = L.stroke || "#14110f"; else delete L.stroke; }
+    else if (k === "stroke") { if (L.stroke) L.stroke = el.value; } else if (k === "size" || k === "gap") L[k] = +el.value; else if (k === "line-on") { if (el.checked) L.line = L.line || { color: "#14110f", width: 6 }; else delete L.line; }
+    else if (k === "lineColor") { if (L.line) L.line.color = el.value; } else if (k === "lineW") { if (L.line) L.line.width = +el.value || 4; }
+    saveListStyle(L); if (el.type === "checkbox" || el.tagName === "SELECT") paintProps(); }; });
+  P.querySelectorAll("[data-lsc]").forEach((el) => el.onclick = () => { L.color = el.dataset.lsc; saveListStyle(L); paintProps(); }); }
 const fxHTML = (b) => { const f = b.fx || {}, sh = f.shadow; return `<details class="fxbox"${sh || f.blur ? " open" : ""}><summary><b>Effects</b></summary>
   <div class="kv"><span>Drop shadow</span><input type="checkbox" data-fx="sh"${sh ? " checked" : ""} style="width:auto" aria-label="Drop shadow"></div>
   ${sh ? `<div class="kv"><span>Shadow colour</span><input type="color" data-fx="shc" value="${esc(/^#[0-9a-f]{6}/i.test(sh.color || "") ? sh.color.slice(0, 7) : "#000000")}" aria-label="Shadow colour"></div>
@@ -680,7 +700,7 @@ function paintProps() {
   const wt = +(b.weight || (b.font === "head" ? 700 : 400)), cs2 = b.case || (b.upper ? "upper" : "none");
   P.innerHTML = b.type === "text" ? `<h2>Text field</h2>
     <label>What the client sees <input type="text" data-p="label" value="${esc(b.label)}" maxlength="40" placeholder="Product name" /></label>
-    <label>Placeholder <span class="note">Shown in the empty field, e.g. “Headline”</span><input type="text" data-p="ph" value="${esc(b.ph || "")}" maxlength="60" /></label>
+    <label>Placeholder <span class="note">Shown in the empty field, e.g. “Headline”</span>${b.fixed ? `<textarea data-p="ph" rows="4">${esc(b.ph || "")}</textarea>` : `<input type="text" data-p="ph" value="${esc(b.ph || "")}" maxlength="60" />`}</label>
     <label>Sample text <span class="note">On-brand copy for previews</span><textarea data-p="sample" rows="2" maxlength="400">${esc(b.sample || "")}</textarea></label>
     <div class="alt2"><div class="row" style="justify-content:space-between;align-items:center"><b class="st">Accent words</b><button type="button" class="btn sm" id="altWrap" title="Select words in the sample text first">Style selected words</button></div>
       <p class="note" style="margin:2px 0 6px">Words in *stars* get this style, inside the same box. Clients can do the same with the Accent button on their field.</p>
@@ -688,6 +708,11 @@ function paintProps() {
       <div class="two"><select data-alt="font" aria-label="Accent font"><option value="">Same font</option><option value="head"${(b.alt || {}).font === "head" ? " selected" : ""}>Brand headline</option><option value="body"${(b.alt || {}).font === "body" ? " selected" : ""}>Brand body</option>${fonts.slice(2).map((f) => `<option${(b.alt || {}).font === f.name ? " selected" : ""}>${esc(f.name)}</option>`).join("")}</select>
       <select data-alt="weight" aria-label="Accent weight"><option value="">Same weight</option>${WEIGHTS.map(([v, n]) => `<option value="${v}"${String((b.alt || {}).weight || "") === String(v) ? " selected" : ""}>${n}</option>`).join("")}</select></div>
       <label class="chk"><input type="checkbox" data-alt="italic"${(b.alt || {}).italic !== false ? " checked" : ""} /> Italic</label></div>
+    <div class="alt2"><b class="st">Style selected words</b><p class="note" style="margin:2px 0 6px">Select words in the placeholder or sample text, then tap a style. Mix as many as you like in one box.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button type="button" class="btn sm" data-rs="weight" style="font-weight:800">B</button><button type="button" class="btn sm" data-rs="italic" style="font-style:italic">I</button><button type="button" class="btn sm" data-rs="underline" style="text-decoration:underline">U</button><button type="button" class="btn sm" data-rs="head">Headline font</button>
+      ${cs.map((h) => `<button type="button" data-rs="color" data-v="${esc(h)}" aria-label="Colour ${esc(h)}" style="width:26px;height:26px;border:2px solid var(--ink);background:${esc(h)};cursor:pointer"></button>`).join("")}
+      ${cs.map((h) => `<button type="button" data-rs="bg" data-v="${esc(h)}" aria-label="Highlight ${esc(h)}" title="Highlight" style="width:26px;height:26px;border:2px dashed var(--ink);background:${esc(h)};cursor:pointer;opacity:.75"></button>`).join("")}
+      <button type="button" class="btn sm" data-rs="clear">Clear styles</button></div></div>
     <div class="row"><label>Max characters <input type="number" data-p="max" min="1" max="400" value="${b.max || 40}" /></label><label class="chk" style="margin-top:18px"><input type="checkbox" data-p="req"${b.req ? " checked" : ""} /> Required</label></div>
     <label class="chk"><input type="checkbox" data-p="pin"${b.pin === true || (b.pin == null && b.y + b.h >= 0.9) ? " checked" : ""} /> Stay in place <span class="note">when a field above is left empty</span></label>
     <label class="chk"><input type="checkbox" data-p="lines"${b.lines ? " checked" : ""} /> Let them add line breaks</label>
@@ -697,7 +722,8 @@ function paintProps() {
      <label class="ico"><span aria-hidden="true">T</span><select data-p="font" aria-label="Font"><option value="head"${fontOpt === "head" ? " selected" : ""}>Brand headline${fonts[0] ? " · " + esc(fonts[0].name) : ""}</option><option value="body"${fontOpt === "body" ? " selected" : ""}>Brand body${fonts[1] ? " · " + esc(fonts[1].name) : ""}</option>${fonts.slice(2).map((f) => `<option value="${esc(f.name)}"${b.font === f.name ? " selected" : ""}>${esc(f.name)}</option>`).join("")}<option value="custom"${fontOpt === "custom" && !fonts.slice(2).some((f) => f.name === b.font) ? " selected" : ""}>Any Google font…</option></select></label>
      ${fontOpt === "custom" && !fonts.slice(2).some((f) => f.name === b.font) ? `<input type="text" data-p="fontname" value="${esc(b.font)}" placeholder="Google font name, e.g. Archivo" aria-label="Google font name" />` : ""}
      <div class="two"><select data-p="weight" aria-label="Weight">${WEIGHTS.map(([v, n]) => `<option value="${v}"${wt === v ? " selected" : ""}>${n}</option>`).join("")}</select><input type="number" data-p="size" min="8" max="600" value="${b.size || 60}" aria-label="Font size" title="Font size (px)" /></div>
-     <div class="kv"><span>List</span><span class="seg" role="group" aria-label="List"><button type="button" data-list="" aria-pressed="${!b.list}" style="padding:0 10px">None</button><button type="button" data-list="bullet" aria-pressed="${b.list === "bullet"}" style="padding:0 10px">• Bullets</button><button type="button" data-list="number" aria-pressed="${b.list === "number"}" style="padding:0 10px">1. Numbers</button></span></div>
+     <div class="kv"><span>List</span><span class="seg" role="group" aria-label="List"><button type="button" data-list="" aria-pressed="${!b.list}" style="padding:0 10px">None</button><button type="button" data-list="bullet" aria-pressed="${b.list === "bullet"}" style="padding:0 10px">• Bullets</button><button type="button" data-list="number" aria-pressed="${b.list === "number"}" style="padding:0 10px">1. Numbers</button><button type="button" data-list="brand" aria-pressed="${b.list === "brand"}" style="padding:0 10px">◆ Brand</button></span></div>
+     ${b.list === "brand" ? listStyleHTML() : ""}
      <div class="two"><label>Line height<span class="ico"><span aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2 2.5h12M2 13.5h12M8 5v6M6 6.5 8 4.5l2 2M6 9.5l2 2 2-2"/></svg></span><input type="number" data-p="lhPx" min="0" max="800" value="${b.lhPx || 0}" title="Line height in px. 0 = auto" /></span></label><label>Letter spacing<span class="ico"><span aria-hidden="true">|A|</span><input type="number" data-p="ls" min="-20" max="100" step=".5" value="${b.ls || 0}" title="Letter spacing in %" /><span aria-hidden="true">%</span></span></label></div>
      <label>Alignment</label>
      <div class="two">${seg("align", [["left", I.l, "Align left"], ["center", I.c, "Align center"], ["right", I.r, "Align right"], ["justify", I.j, "Justify"]], b.align || "left")}${seg("valign", [["top", I.t, "Top"], ["middle", I.m, "Middle"], ["bottom", I.bt, "Bottom"]], b.valign || "top")}</div>
@@ -749,9 +775,19 @@ function paintProps() {
     <button class="btn sm del" id="rm">Remove logo</button>`;
   const set = (k, v) => { b[k] = v; dirty = true; $("#st").textContent = "Unsaved changes"; };
   if (b.type === "text") { const alt = () => (b.alt = b.alt || {});
+    bindListStyle(P);
     P.querySelectorAll("[data-list]").forEach((x) => x.onclick = () => { if (x.dataset.list) b.list = x.dataset.list; else delete b.list; dirty = true; $("#st").textContent = "Unsaved changes"; render(); paintProps(); });
     P.querySelectorAll("[data-altc]").forEach((x) => x.onclick = () => { if (x.dataset.altc) alt().color = x.dataset.altc; else delete alt().color; dirty = true; render(); paintProps(); });
     P.querySelectorAll("[data-alt]").forEach((x) => x.onchange = () => { const k = x.dataset.alt; if (x.type === "checkbox") alt().italic = x.checked; else if (x.value) alt()[k] = k === "weight" ? +x.value : x.value; else delete alt()[k]; dirty = true; render(); });
+    // style selected words: wraps the selection in {sN|…} and keeps the look in b.styles (several styles per box)
+    { let lastTa = null; P.querySelectorAll('[data-p="sample"],[data-p="ph"]').forEach((ta) => ta.addEventListener("focus", () => lastTa = ta));
+      P.querySelectorAll("[data-rs]").forEach((x) => { x.onmousedown = (e) => e.preventDefault(); x.onclick = () => { const ta = lastTa || P.querySelector('[data-p="sample"]'); if (!ta) return; let a = ta.selectionStart, z = ta.selectionEnd, v = ta.value;
+        if (a === z) { $("#st").textContent = "Select some words first."; return; } const k = x.dataset.rs, sel = v.slice(a, z);
+        let out; if (k === "clear") out = sel.replace(/\{s\w+\|([^}]*)\}/g, "$1").replace(/\*([^*]*)\*/g, "$1").replace(/[{}]/g, "");
+        else { const st = k === "weight" ? { weight: 800 } : k === "italic" ? { italic: true } : k === "underline" ? { underline: true } : k === "head" ? { font: "head" } : { [k]: x.dataset.v }, S = b.styles = b.styles || {};
+          let key = Object.keys(S).find((q) => JSON.stringify(S[q]) === JSON.stringify(st)); if (!key) { let n = 1; while (S["s" + n]) n++; key = "s" + n; S[key] = st; }
+          out = "{" + key + "|" + sel.replace(/\{s\w+\|([^}]*)\}/g, "$1").replace(/[{}]/g, "") + "}"; }
+        ta.value = v.slice(0, a) + out + v.slice(z); ta.focus(); ta.setSelectionRange(a, a + out.length); ta.dispatchEvent(new Event("input", { bubbles: true })); }; }); }
     const aw = $("#altWrap"); if (aw) aw.onclick = () => { const ta = P.querySelector('[data-p="sample"]'); let a = ta.selectionStart, z = ta.selectionEnd; if (a === z) { $("#st").textContent = "Select some words in the sample text first."; return; }
       ta.value = ta.value.slice(0, a) + "*" + ta.value.slice(a, z).replace(/\*/g, "") + "*" + ta.value.slice(z); ta.dispatchEvent(new Event("input", { bubbles: true })); }; }
   P.querySelectorAll("[data-p]").forEach((i) => i.addEventListener(i.type === "checkbox" || i.tagName === "SELECT" ? "change" : "input", async () => {
