@@ -111,7 +111,7 @@
       if (!v) continue;
       const fam = b.font === 'head' ? head : b.font === 'body' ? body : (b.font || body);
       c.fillStyle = b.colorGrad ? gradOn(c, b.colorGrad, x, y, w, h) : b.color || '#000'; c.globalAlpha = b.opacity != null ? b.opacity : 1;
-      const af = b.alt && b.alt.font; textBox(c, v, { ...b, weight: b.weight || (b.font === 'head' ? 700 : 400), _altFam: !af ? fam : af === 'head' ? head : af === 'body' ? body : af }, fam, x, y, w, h); c.globalAlpha = 1;
+      const af = b.alt && b.alt.font; textBox(c, v, { ...b, weight: b.weight || (b.font === 'head' ? 700 : 400), _altFam: !af ? fam : af === 'head' ? head : af === 'body' ? body : af, _head: head, _body: body, _ls: b.list === 'brand' ? (brand && brand.listStyle) || null : null }, fam, x, y, w, h); c.globalAlpha = 1;
       } finally { if (fx) c.restore(); if (tf) c.restore(); }
     }
     c.globalCompositeOperation = 'source-over';
@@ -248,11 +248,62 @@
   window.cbTextHeight = (b, v, wPx, brand) => { const f = (brand && brand.fonts) || [], head = (f.find(x => /head|title|display/i.test(x.use || '')) || f[0] || {}).name || 'Georgia', body = (f.find(x => /body|text/i.test(x.use || '')) || f[1] || f[0] || {}).name || 'Helvetica';
     const fam = b.font === 'head' ? head : b.font === 'body' ? body : (b.font || body), s = b.size || 60, wt = b.weight || (b.font === 'head' ? 700 : 400), lh = b.lhPx ? b.lhPx : s * (b.lh || 1.15), ps = (b.para || 0);
     _mc = _mc || document.createElement('canvas').getContext('2d'); const c = _mc; c.font = `${b.italic ? 'italic ' : ''}${wt} ${s}px "${fam}", Helvetica, sans-serif`; if ('letterSpacing' in c) c.letterSpacing = ((b.ls || 0) / 100 * s) + 'px';
-    let t = String(v || '').replace(/\*/g, ''); if (typeof listed === 'function') t = listed(t, b); if (CASE[b.case]) t = CASE[b.case](t); let n = 0; const pars = t.split('\n');
+    if (b.list || /\*[^*]+\*|\{s\w+\|/.test(String(v || ''))) return runsBox(c, String(v || ''), { ...b, _head: head, _body: body, _ls: b.list === 'brand' ? (brand && brand.listStyle) || null : null }, fam, 0, 0, wPx, 1e6, true) + s * .25;
+    let t = String(v || ''); if (CASE[b.case]) t = CASE[b.case](t); let n = 0; const pars = t.split('\n');
     for (const par of pars) { const ws = par.split(/\s+/).filter(Boolean); if (!ws.length) { n++; continue; } let line = ''; for (const wd of ws) { const tt = line ? line + ' ' + wd : wd; if (c.measureText(tt).width > wPx && line) { n++; line = wd; } else line = tt; } n++; }
     return n * lh + Math.max(0, pars.length - 1) * ps + s * .25; };
+
+  /* Rich text: several styles in one box and lists.
+     Markup: *words* = the accent style (b.alt); {s1|words} = style s1 from b.styles {s1:{color,weight,italic,font,underline,bg}}.
+     Lists (b.list: bullet | number | brand): one item per line, marker in its own column, wrapped lines start under the text (hanging indent).
+     "brand" uses the brand's list look (brand.listStyle): {marker: diamond|circle|ring|square|dash|check|star|number|bullet, color, stroke, size (× text size), line: {color, width}} */
+  const MK = { bullet: 'circle' };
+  function drawMarker(c, kind, cx, cy, r, fill, stroke, sw) { c.save(); c.beginPath();
+    if (kind === 'diamond') { c.moveTo(cx, cy - r); c.lineTo(cx + r, cy); c.lineTo(cx, cy + r); c.lineTo(cx - r, cy); c.closePath(); }
+    else if (kind === 'square') c.rect(cx - r * .8, cy - r * .8, r * 1.6, r * 1.6);
+    else if (kind === 'dash') c.rect(cx - r, cy - r * .18, r * 2, r * .36);
+    else if (kind === 'star') { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; c.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); } c.closePath(); }
+    else if (kind === 'check') { c.moveTo(cx - r * .8, cy); c.lineTo(cx - r * .2, cy + r * .6); c.lineTo(cx + r * .9, cy - r * .7); c.lineWidth = Math.max(2, r * .35); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = fill; c.stroke(); c.restore(); return; }
+    else c.arc(cx, cy, kind === 'ring' ? r * .8 : r * .7, 0, Math.PI * 2);
+    if (kind === 'ring') { c.lineWidth = Math.max(2, r * .3); c.strokeStyle = fill; c.stroke(); } else { c.fillStyle = fill; c.fill(); if (stroke && sw) { c.lineWidth = sw; c.strokeStyle = stroke; c.lineJoin = 'round'; c.stroke(); } }
+    c.restore(); }
+  function runsBox(c, v, b, fam, x, y, w, h, measureOnly) {
+    const size0 = b.size || 60, wt = b.weight || 400, mode = b.resize || 'fixed', min = Math.max(10, Math.round(size0 * .4)), base0 = c.fillStyle, ps = b.para || 0;
+    const A = { italic: true, ...(b.alt || {}) }, S = b.styles || {}, famOf = (f) => !f ? fam : f === 'head' ? (b._head || fam) : f === 'body' ? (b._body || fam) : f;
+    const styleOf = (k) => k === 'alt' ? { italic: A.italic, weight: A.weight || wt, color: A.color, fam: b._altFam || famOf(A.font), scale: A.scale || 1 } : k && S[k] ? { italic: !!S[k].italic, weight: S[k].weight || wt, color: S[k].color, fam: famOf(S[k].font), underline: S[k].underline, bg: S[k].bg, scale: 1 } : { italic: !!b.italic, weight: wt, fam, scale: 1 };
+    const lhOf = (s) => b.lhPx ? b.lhPx * s / size0 : s * (b.lh || 1.15);
+    if (CASE[b.case]) v = CASE[b.case](v.replace(/\{(s\w+)\|/g, '\u0001$1\u0002')).replace(/\u0001(\w+)\u0002/g, (m, k) => '{' + k.toLowerCase() + '|');
+    // paragraphs → tokens with a style key
+    const pars = String(v).split('\n').map((par) => { const out = []; const re = /\{(s\w+)\|([^}]*)\}|\*([^*]*)\*/g; let i = 0, m; const push = (t, k) => t.split(/(\s+)/).forEach((q) => { if (q) out.push({ t: q, k, sp: /^\s+$/.test(q) }); });
+      while ((m = re.exec(par))) { if (m.index > i) push(par.slice(i, m.index), ''); push(m[1] ? m[2] : m[3], m[1] || 'alt'); i = re.lastIndex; } if (i < par.length) push(par.slice(i), ''); return out; });
+    const ls = b._ls || {}, list = b.list ? (b.list === 'brand' ? (ls.marker || 'diamond') : b.list === 'number' ? 'number' : MK[b.list] || b.list) : null;
+    const set = (st, s) => { c.font = `${st.italic ? 'italic ' : ''}${st.weight} ${s * st.scale}px "${st.fam}", Helvetica, sans-serif`; if ('letterSpacing' in c) c.letterSpacing = ((b.ls || 0) / 100 * s) + 'px'; };
+    const layout = (s) => { const ind = list ? s * (list === 'number' ? 1.6 : (ls.size || .55) * 2 + .5) : 0, lw = w - ind, lines = []; let n = 0;
+      pars.forEach((tk, pi) => { const item = list && tk.some((q) => !q.sp) ? ++n : 0; let cur = [], cw = 0; const flush = (first) => { while (cur.length && cur[cur.length - 1].sp) cw -= cur.pop().w; lines.push({ items: cur, w: cw, p: pi, item: first ? item : 0, ind }); cur = []; cw = 0; };
+        let first = true; for (const q of tk) { const st = styleOf(q.k); set(st, s); const ww = c.measureText(q.sp ? ' ' : q.t).width; if (q.sp && !cur.length) continue; if (!q.sp && cw + ww > lw && cur.length && mode !== 'width') { flush(first); first = false; } if (q.sp && !cur.length) continue; cur.push({ ...q, w: ww, st }); cw += ww; }
+        flush(first); });
+      const lh = lhOf(s), gap = ps * s / size0 + (list ? (ls.gap || 0) * s : 0), tot = lines.length * lh + Math.max(0, pars.length - 1) * gap; return { lines, lh, gap, tot, ind }; };
+    let s = size0, L = layout(s); if (mode !== 'height' && !measureOnly) while (s > min && (L.tot > h + .5 || L.lines.some((l) => l.w > w - l.ind + .5))) { s -= 2; L = layout(s); }
+    if (measureOnly) return L.tot;
+    let yy = b.valign === 'bottom' ? y + h - L.tot : b.valign === 'middle' ? y + (h - L.tot) / 2 : y; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+    const mcol = ls.color || base0, ms = s * (ls.size || .55) / 2 * 1.3, mx = x + (list === 'number' ? 0 : ms), marks = [];
+    { let y2 = yy, pp = L.lines[0] && L.lines[0].p; for (const l of L.lines) { if (l.p !== pp) { y2 += L.gap; pp = l.p; } if (l.item) marks.push(y2 + L.lh / 2); y2 += L.lh; } }
+    // brand lists can join their markers with a line (a timeline), drawn under the markers
+    if (list && list !== 'number' && ls.line && marks.length > 1) { const lw2 = Math.max(2, (ls.line.width || 4)); c.fillStyle = ls.line.color || mcol; c.fillRect(mx - lw2 / 2, marks[0], lw2, marks[marks.length - 1] - marks[0]); }
+    let prevP = L.lines[0] && L.lines[0].p;
+    for (const l of L.lines) { if (l.p !== prevP) { yy += L.gap; prevP = l.p; } const base = yy + L.lh / 2 + s * .35, tx = x + l.ind;
+      let xx = b.align === 'center' ? tx + (w - l.ind - l.w) / 2 : b.align === 'right' ? tx + w - l.ind - l.w : tx;
+      if (l.item) { const cy = yy + L.lh / 2;
+        if (list === 'number') { const st = styleOf(''); set({ ...st, weight: Math.max(700, st.weight) }, s); c.fillStyle = mcol; c.fillText(l.item + '.', x, base); }
+        else drawMarker(c, list, mx, cy, ms, mcol, ls.stroke, ls.stroke ? Math.max(2, s * .06) : 0); }
+      for (const it of l.items) { set(it.st, s); if (it.st.bg && !it.sp) { c.fillStyle = it.st.bg; c.fillRect(xx - s * .08, yy + L.lh * .1, it.w + s * .16, L.lh * .8); }
+        c.fillStyle = it.st.color || base0; if (!it.sp) { c.fillText(it.t, xx, base); if (it.st.underline) c.fillRect(xx, base + s * .12, it.w, Math.max(2, s * .06)); } xx += it.w; }
+      yy += L.lh; }
+    c.fillStyle = base0; if ('letterSpacing' in c) c.letterSpacing = '0px';
+  }
+  window.cbRunsHeight = (c, v, b, fam, w) => runsBox(c, v, b, fam, 0, 0, w, 1e6, true);
   function textBox(c, v, b, fam, x, y, w, h) {
-    v = listed(v, b);
+    if (b.list || /\*[^*]+\*|\{s\w+\|/.test(String(v))) return runsBox(c, String(v), b, fam, x, y, w, h);
     if (/\*[^*]+\*/.test(String(v))) return richBox(c, String(v), b, fam, x, y, w, h);
     v = String(v); if (b.upper && !b.case) b.case = 'upper'; if (CASE[b.case]) v = CASE[b.case](v);
     const size0 = b.size || 60, wt = b.weight || 400, mode = b.resize || 'fixed', min = Math.max(10, Math.round(size0 * .4));
