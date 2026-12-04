@@ -1,4 +1,5 @@
 import puppeteer from '@cloudflare/puppeteer';
+import { connect } from 'cloudflare:sockets';
 import { circleRoute, circleAdmin } from './circle.js';
 // Crescent Butterfly — my-work site on Cloudflare.
 // The public site is plain static files (served without this Worker).
@@ -24,6 +25,7 @@ async function init(env) {
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS media (key TEXT NOT NULL, part INTEGER NOT NULL, type TEXT, size INTEGER, data BLOB NOT NULL, PRIMARY KEY (key, part))`),
     // Social account connections. secret = encrypted access keys, never sent to any browser.
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS connections (client_id TEXT NOT NULL, platform TEXT NOT NULL, info TEXT NOT NULL, secret TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (client_id, platform))`)
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS auth (k TEXT PRIMARY KEY, v TEXT NOT NULL, exp INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0)`), // sign-in codes and the session key; never sent to a browser
   ]);
   ready = true;
 }
@@ -41,6 +43,7 @@ async function delDoc(env, path) { await env.DB.prepare("UPDATE docs SET deleted
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), c => c.charCodeAt(0));
 let certs = null, certsAt = 0;
 async function accessEmail(req, env) {
+  const ses = await sessionEmail(req, env); if (ses) return ses;
   if (!env.ACCESS_TEAM) return env.DEV_EMAIL ? lc(env.DEV_EMAIL) : null; // local dev only
   // Access adds this header on the protected path (calendar/*). Elsewhere on the
   // site (the desk) we read the same signed token from Access's cookie.
@@ -59,6 +62,62 @@ async function accessEmail(req, env) {
   if (!ok || pl.iss !== 'https://' + team || (env.ACCESS_AUD && !aud.includes(env.ACCESS_AUD)) || !pl.exp || pl.exp * 1000 < now()) return null;
   return lc(pl.email);
 }
+/* ---------- the studio's own email sign-in: a 6-digit code sent from the studio's Gmail, then a 30-day session cookie ---------- */
+const SES = 'cb_s', SES_DAYS = 30, te = new TextEncoder();
+const hexOf = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+async function sesKey(env) { await init(env); let r = await env.DB.prepare("SELECT v FROM auth WHERE k='key'").first();
+  if (!r) { const v = hexOf(crypto.getRandomValues(new Uint8Array(32))); await env.DB.prepare("INSERT OR IGNORE INTO auth (k, v, exp) VALUES ('key', ?, 0)").bind(v).run(); r = await env.DB.prepare("SELECT v FROM auth WHERE k='key'").first(); }
+  return crypto.subtle.importKey('raw', te.encode(r.v), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); }
+const mac = async (env, t) => hexOf(await crypto.subtle.sign('HMAC', await sesKey(env), te.encode(t)));
+async function sessionEmail(req, env) { const m = (req.headers.get('cookie') || '').match(new RegExp('(?:^|;\\s*)' + SES + '=([^;]+)')); if (!m) return null;
+  const [body, sig] = decodeURIComponent(m[1]).split('~'); if (!body || !sig) return null; const [email, exp, ver] = body.split('|'); if (!email || +exp < now()) return null;
+  if (sig !== await mac(env, body)) return null; const r = await env.DB.prepare("SELECT v FROM auth WHERE k=?").bind('ver:' + email).first(); if (r && r.v !== ver) return null; // signed out everywhere
+  return lc(email); }
+async function sessionCookie(env, email) { const r = await env.DB.prepare("SELECT v FROM auth WHERE k=?").bind('ver:' + email).first(), ver = r ? r.v : '1', body = `${email}|${now() + SES_DAYS * 864e5}|${ver}`;
+  return `${SES}=${encodeURIComponent(body + '~' + await mac(env, body))}; Path=/; Max-Age=${SES_DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`; }
+async function canSignIn(env, email) { if (await designerOf(env, email)) return true; const { results } = await env.DB.prepare("SELECT data FROM docs WHERE col='clients' AND deleted=0").all();
+  return results.some((r) => { try { return (JSON.parse(r.data).logins || []).map(lc).includes(email); } catch (e) { return false; } }); }
+/* Gmail over SMTP (port 465, TLS) with an app password: GMAIL_APP_PASSWORD secret, sender GMAIL_USER or the studio owner */
+async function gmailSend(env, to, subject, text, html) {
+  const user = lc(env.GMAIL_USER || owners(env)[0] || ''), pass = String(env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, ''); if (!user || !pass) throw new Error('Sign-in emails aren’t set up yet');
+  const sock = connect({ hostname: 'smtp.gmail.com', port: 465 }, { secureTransport: 'on' }), w = sock.writable.getWriter(), rd = sock.readable.getReader(), dec = new TextDecoder(); let buf = '';
+  const reply = async () => { for (;;) { const lines = buf.split('\r\n'); for (let i = 0; i < lines.length - 1; i++) if (/^\d{3} /.test(lines[i])) { const out = lines.slice(0, i + 1).join('\n'); buf = lines.slice(i + 1).join('\r\n'); return out; }
+      const { value, done } = await rd.read(); if (done) throw new Error('Gmail closed the connection'); buf += dec.decode(value); } };
+  const cmd = async (c, ok) => { if (c != null) await w.write(te.encode(c + '\r\n')); const r = await reply(); if (!String(ok).split(',').includes(r.slice(0, 3))) throw new Error('Gmail said: ' + r.slice(0, 160)); return r; };
+  const b64 = (x) => btoa(String.fromCharCode(...te.encode(x))), hdr = (x) => '=?UTF-8?B?' + b64(x) + '?=', bd = 'b' + hexOf(crypto.getRandomValues(new Uint8Array(8)));
+  const name = (await teamDoc(env)).ownerName || 'Crescent Butterfly';
+  try { await cmd(null, 220); await cmd('EHLO crescentbutterfly.studio', 250); await cmd('AUTH PLAIN ' + b64('\0' + user + '\0' + pass), 235); await cmd(`MAIL FROM:<${user}>`, 250); await cmd(`RCPT TO:<${to}>`, '250,251'); await cmd('DATA', 354);
+    const wrap = (x) => b64(x).replace(/.{1,76}/g, '$&\r\n');
+    const msg = [`From: ${hdr('Crescent Butterfly · ' + name)} <${user}>`, `To: <${to}>`, `Subject: ${hdr(subject)}`, `Date: ${new Date().toUTCString()}`, `Message-ID: <${hexOf(crypto.getRandomValues(new Uint8Array(12)))}@crescentbutterfly.studio>`, 'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${bd}"`, '',
+      `--${bd}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap(text), `--${bd}`, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap(html), `--${bd}--`, ''].join('\r\n');
+    await cmd(msg + '\r\n.', 250); await w.write(te.encode('QUIT\r\n')); } finally { try { await sock.close(); } catch (e) {} } }
+async function authRoute(req, env, url) { await init(env);
+  const out = (o, st = 200, h = {}) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } });
+  if (req.method !== 'POST') return out({ error: 'Not allowed' }, 405);
+  const o = req.headers.get('origin'); if (o && o !== url.origin) return out({ error: 'Not allowed' }, 403);
+  let b = {}; try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch (e) { return out({ error: 'Bad request' }, 400); }
+  const email = lc(b.email); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return out({ error: 'Check the email address.' }, 400);
+  const K = 'otp:' + email, row = await env.DB.prepare("SELECT v, exp, n FROM auth WHERE k=?").bind(K).first();
+  if (url.pathname === '/auth/send') {
+    const hr = await env.DB.prepare("SELECT v, exp, n FROM auth WHERE k=?").bind('sent:' + email).first(), cnt = hr && hr.exp > now() ? hr.n : 0;
+    if (cnt >= 5) return out({ error: 'Too many codes asked for. Wait an hour and try again.' }, 429);
+    await env.DB.prepare("INSERT OR REPLACE INTO auth (k, v, exp, n) VALUES (?, '', ?, ?)").bind('sent:' + email, hr && hr.exp > now() ? hr.exp : now() + 36e5, cnt + 1).run();
+    if (!(await canSignIn(env, email))) return out({ ok: true }); // same answer either way, so nobody can test which emails have access
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0');
+    await env.DB.prepare("INSERT OR REPLACE INTO auth (k, v, exp, n) VALUES (?, ?, ?, 0)").bind(K, await mac(env, 'otp|' + email + '|' + code), now() + 10 * 6e4).run();
+    const es = b.lang === 'es', sub = es ? `Tu código para entrar: ${code}` : `Your sign-in code: ${code}`;
+    const txt = es ? `Tu código para entrar a Crescent Butterfly es ${code}\n\nVence en 10 minutos. Si no lo pediste, ignora este correo.` : `Your Crescent Butterfly sign-in code is ${code}\n\nIt expires in 10 minutes. If you didn’t ask for it, you can ignore this email.`;
+    const html = `<div style="font:16px/1.5 Arial,sans-serif;color:#14100f;max-width:440px;margin:0 auto;padding:24px"><p style="margin:0 0 6px">${es ? 'Tu código para entrar' : 'Your sign-in code'}</p><p style="font:700 34px/1.2 'Courier New',monospace;letter-spacing:8px;margin:0 0 16px">${code}</p><p style="color:#6b5f57;font-size:14px;margin:0">${es ? 'Vence en 10 minutos. Si no lo pediste, ignora este correo.' : 'It expires in 10 minutes. If you didn’t ask for it, you can ignore this email.'}</p><p style="color:#6b5f57;font-size:13px;margin:22px 0 0">Crescent Butterfly</p></div>`;
+    try { await gmailSend(env, email, sub, txt, html); } catch (e) { console.log('sign-in email failed', e.message); return out({ error: es ? 'No pudimos enviar el código. Inténtalo de nuevo en un momento.' : 'We couldn’t send the code. Try again in a moment.' }, 502); }
+    return out({ ok: true }); }
+  if (url.pathname === '/auth/verify') {
+    const code = String(b.code || '').replace(/\D/g, ''); if (!row || row.exp < now()) return out({ error: b.lang === 'es' ? 'El código venció. Pide uno nuevo.' : 'That code has expired. Ask for a new one.' }, 400);
+    if (row.n >= 5) { await env.DB.prepare("DELETE FROM auth WHERE k=?").bind(K).run(); return out({ error: b.lang === 'es' ? 'Demasiados intentos. Pide un código nuevo.' : 'Too many tries. Ask for a new code.' }, 429); }
+    if (code.length !== 6 || row.v !== await mac(env, 'otp|' + email + '|' + code)) { await env.DB.prepare("UPDATE auth SET n=n+1 WHERE k=?").bind(K).run(); return out({ error: b.lang === 'es' ? 'Ese código no es correcto.' : 'That code isn’t right.' }, 400); }
+    await env.DB.prepare("DELETE FROM auth WHERE k=?").bind(K).run(); await env.DB.prepare("DELETE FROM auth WHERE k < 'otq' AND k > 'otp' AND exp < ?").bind(now()).run();
+    return out({ ok: true }, 200, { 'set-cookie': await sessionCookie(env, email) }); }
+  return out({ error: 'Not found' }, 404); }
+
 /* ---------- the studio team: owners come from the DESIGNERS setting; other designers are added in the Studio (settings/team) ---------- */
 const owners = (env) => String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean);
 async function teamDoc(env) { try { await init(env); const r = await env.DB.prepare("SELECT data FROM docs WHERE path='settings/team' AND deleted=0").first(); return r ? JSON.parse(r.data) : {}; } catch (e) { return {}; } }
@@ -306,7 +365,7 @@ async function publicUrl(env, origin, url) {
 }
 /* Sign-in welcome pages, outside the sign-in itself: /signin is the studio's (designers), /signin/<client> is each client's,
    dressed in their own brand. The button goes to the dashboard, where Cloudflare emails a one-time code. */
-async function signinPage(env, url, slug) {
+async function signinPage(req, env, url, slug) {
   await init(env); const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col IN ('clients','brand') AND deleted=0").all();
   const D = {}; for (const r of results) D[r.path] = JSON.parse(r.data);
   const key = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
@@ -323,19 +382,33 @@ async function signinPage(env, url, slug) {
   const logo = lg && lg.url ? await publicUrl(env, url.origin, lg.url).catch(() => '') : '';
   const head = ((g.type || [])[0] || {}).name || 'Inter', body = ((g.type || [])[1] || (g.type || [])[0] || {}).name || 'Inter';
   const name = (c && c.client) || 'Crescent Butterfly', es = g.lang === 'es', team = !slug;
-  const T = team ? { h: 'Studio sign-in', p: 'For the Crescent Butterfly team. Use your studio email; we’ll email you a one-time code.', b: 'Sign in to the Studio', go: '/desk/' }
-    : es ? { h: 'Bienvenido', p: 'Tu panel con Crescent Butterfly: publicaciones, marca, mensajes y documentos. Escribe tu correo y te enviaremos un código para entrar. Sin contraseñas.', b: 'Entrar', go: '/calendar/home.html' }
-    : { h: 'Welcome back', p: 'Your dashboard with Crescent Butterfly: posts, brand guide, messages and documents. Enter your email and we’ll send you a one-time code. No passwords.', b: 'Sign in', go: '/calendar/home.html' };
+  const T = team ? { h: 'Studio sign-in', p: 'Enter your email and we’ll send you a one-time code. No passwords.', b: 'Send me a code', go: '/desk/' }
+    : es ? { h: 'Bienvenido', p: 'Tu panel con Crescent Butterfly: publicaciones, marca, mensajes y documentos. Escribe tu correo y te enviaremos un código para entrar. Sin contraseñas.', b: 'Enviarme un código', go: '/calendar/home.html' }
+    : { h: 'Welcome back', p: 'Your dashboard with Crescent Butterfly: posts, brand guide, messages and documents. Enter your email and we’ll send you a one-time code. No passwords.', b: 'Send me a code', go: '/calendar/home.html' };
   const e = (s) => String(s).replace(/[&<>"']/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));
+  const toQ = url.searchParams.get('to') || '', dest = /^\/(?!\/)/.test(toQ) ? toQ : T.go, signedIn = !!(await sessionEmail(req, env));
+  const L = es && !team ? { em: 'Tu correo', cd: 'Código de 6 dígitos', again: 'Usar otro correo o pedir otro código', sending: 'Enviando el código…', sent: 'Te enviamos un código a %. Revisa también la carpeta de spam.', go: 'Entrar', bad: 'Revisa el correo.', six: 'Escribe los 6 dígitos.', checking: 'Comprobando…', ok: 'Listo, entrando…' }
+    : { em: 'Your email', cd: '6-digit code', again: 'Use another email or get a new code', sending: 'Sending your code…', sent: 'We sent a code to %. Check your spam folder too.', go: 'Sign in', bad: 'Check the email address.', six: 'Type all 6 digits.', checking: 'Checking…', ok: 'Done, signing you in…' };
   const fam = (f) => encodeURIComponent(f).replace(/%20/g, '+');
   const html = `<!DOCTYPE html><html lang="${es && !team ? 'es' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="${paper}"><meta name="robots" content="noindex"><title>${e(name)} · ${e(T.b)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${fam(head)}&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${fam(body)}:wght@400;600&display=swap">
 <style>*{box-sizing:border-box}html,body{margin:0;min-height:100%}body{min-height:100vh;display:grid;place-items:center;background:${paper};color:${ink};font-family:'${e(body)}',system-ui,sans-serif;padding:24px}
 main{width:min(460px,100%);display:grid;gap:22px;justify-items:center;text-align:center}.lg{max-width:260px;max-height:120px;object-fit:contain}
 h1{margin:8px 0 0;font-family:'${e(head)}',Georgia,serif;font-weight:400;font-size:clamp(34px,8vw,48px);line-height:1.05}p{margin:0;font-size:17px;line-height:1.55;opacity:.82}
+.fm{display:grid;gap:12px;width:100%}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.fm input{width:100%;min-height:52px;padding:0 18px;border-radius:14px;border:1.5px solid ${ink}33;background:#fff;color:#161616;font:inherit;font-size:17px;text-align:center}.fm input:focus{outline:3px solid ${accent};outline-offset:1px}#cd{font-size:26px;letter-spacing:10px;font-variant-numeric:tabular-nums}
+.ms{font-size:15px;min-height:1.4em}.lk{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;opacity:.75}button.go{display:inline-flex;justify-content:center;align-items:center;min-height:52px;border-radius:999px;background:${accent};color:#fff;font-weight:600;font-size:17px;width:100%;border:0;cursor:pointer;font-family:inherit}button.go:disabled{opacity:.6}
 a.go{display:inline-flex;justify-content:center;align-items:center;min-height:52px;padding:0 34px;border-radius:999px;background:${accent};color:#fff;font-weight:600;font-size:17px;text-decoration:none;width:100%}a.go:focus-visible{outline:3px solid ${ink};outline-offset:3px}
 small{font-size:13px;opacity:.6}</style></head><body><main>${logo ? `<img class="lg" src="${e(logo)}" alt="${e(name)}">` : `<b style="font-family:'${e(head)}';font-size:28px">${e(name)}</b>`}
-<h1>${e(T.h)}</h1><p>${e(T.p)}</p><a class="go" href="${T.go}">${e(T.b)}</a><small>${team ? 'Crescent Butterfly Studio' : (es ? 'Con ' : 'With ') + 'Crescent Butterfly'}</small></main></body></html>`;
+<h1>${e(T.h)}</h1><p>${e(T.p)}</p>${signedIn ? `<a class="go" href="${e(dest)}">${es && !team ? 'Ir a mi panel' : 'Continue'}</a>` : `<form id="f" class="fm" novalidate><label for="em" class="sr">${L.em}</label><input id="em" type="email" autocomplete="email" inputmode="email" required placeholder="${L.em}" autocapitalize="off" spellcheck="false">
+<div id="cw" hidden><label for="cd" class="sr">${L.cd}</label><input id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="${L.cd}"></div>
+<button class="go" id="bt" type="submit">${e(T.b)}</button><p id="ms" role="status" aria-live="polite" class="ms"></p><button type="button" id="again" class="lk" hidden>${L.again}</button></form>
+<script>(function(){var f=document.getElementById('f'),em=document.getElementById('em'),cd=document.getElementById('cd'),cw=document.getElementById('cw'),bt=document.getElementById('bt'),ms=document.getElementById('ms'),ag=document.getElementById('again'),step=1,L=${JSON.stringify(L)};
+function post(u,b){return fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({lang:'${es && !team ? 'es' : 'en'}'},b))}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Error');return j;});});}
+function send(){ms.textContent=L.sending;bt.disabled=true;return post('/auth/send',{email:em.value}).then(function(){step=2;cw.hidden=false;em.readOnly=true;bt.textContent=L.go;ms.textContent=L.sent.replace('%',em.value);ag.hidden=false;cd.focus();}).catch(function(x){ms.textContent=x.message;}).then(function(){bt.disabled=false;});}
+f.onsubmit=function(ev){ev.preventDefault();if(step===1){if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.value.trim())){ms.textContent=L.bad;em.focus();return;}send();return;}
+if(cd.value.replace(/\D/g,'').length!==6){ms.textContent=L.six;cd.focus();return;}bt.disabled=true;ms.textContent=L.checking;post('/auth/verify',{email:em.value,code:cd.value}).then(function(){ms.textContent=L.ok;location.replace(${JSON.stringify(dest)});}).catch(function(x){ms.textContent=x.message;bt.disabled=false;cd.select();});};
+cd.oninput=function(){if(cd.value.replace(/\D/g,'').length===6)f.requestSubmit();};
+ag.onclick=function(){step=1;em.readOnly=false;cw.hidden=true;cd.value='';ag.hidden=true;bt.textContent=${JSON.stringify(T.b)};ms.textContent='';em.focus();};})();</script>`}<small>${team ? 'Crescent Butterfly Studio' : (es ? 'Con ' : 'With ') + 'Crescent Butterfly'}</small></main></body></html>`;
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 async function servePub(req, env, rest) {
@@ -803,7 +876,7 @@ const DESK_PAGES = ['/desk', '/admin', '/admin.html', '/project-edit', '/project
 async function desk(req, env, url) {
   const email = await accessEmail(req, env);
   const dz = await designerOf(env, email);
-  if (!email && !url.pathname.startsWith('/desk/api/')) return Response.redirect(url.origin + '/calendar/signin?to=' + encodeURIComponent(url.pathname + url.search), 302);
+  if (!email && !url.pathname.startsWith('/desk/api/')) return Response.redirect(url.origin + '/signin?to=' + encodeURIComponent(url.pathname + url.search), 302);
   if (!email || !dz) return new Response('The studio desk is only for the design team. Sign in with your studio email.', { status: email ? 403 : 401 });
   if (url.pathname === '/desk/api/me') return json({ email, owner: dz.owner, name: dz.name || '', github: !!env.GITHUB_TOKEN && dz.owner });
   if (url.pathname.startsWith('/desk/api/github') && !dz.owner) return err(403, 'Only the studio owner can publish the public site');
@@ -1212,11 +1285,12 @@ const APP = {
       let ids = new Set(); try { for (const e of (JSON.parse(raw).entry || [])) for (const ch of (e.changes || [])) { const m = ch.value && ch.value.media && ch.value.media.id; if (ch.field === 'comments' && m) ids.add(String(m)); } } catch (e) {}
       ctx.waitUntil(Promise.all([...ids].map((m) => commentDms(env, m).catch(() => {})))); return new Response('ok');
     }
+    if (url.pathname === '/auth/send' || url.pathname === '/auth/verify') return authRoute(req, env, url);
     if (url.pathname === '/signout') { // sign out, then land on the right branded sign-in page
       await init(env); let to = '/signin'; try { const me = await whoami(req, env); const cid = me && (me.clientId || null);
         if (me && !me.designer && cid) { const c = await getDoc(env, 'clients/' + cid); const k = String((c && c.data.client) || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ''); if (k) to = '/signin/' + k; } } catch (e) {}
-      return new Response(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signing out</title><style>body{font:16px Inter,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;color:#555}</style></head><body><p>Signing out…</p><iframe src="/cdn-cgi/access/logout" hidden title="sign out" onload="setTimeout(function(){location.replace('${to}')},300)"></iframe><script>setTimeout(function(){location.replace('${to}')},4000)</script></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } }); }
-    { const sm = url.pathname.match(/^\/signin(?:\/([\w-]+))?\/?$/); if (sm) return signinPage(env, url, sm[1] || ''); }
+      return new Response(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signing out</title><style>body{font:16px Inter,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;color:#555}</style></head><body><p>Signing out…</p><iframe src="/cdn-cgi/access/logout" hidden title="sign out" onload="setTimeout(function(){location.replace('${to}')},300)"></iframe><script>setTimeout(function(){location.replace('${to}')},4000)</script></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'set-cookie': `${SES}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` } }); }
+    { const sm = url.pathname.match(/^\/signin(?:\/([\w-]+))?\/?$/); if (sm) return signinPage(req, env, url, sm[1] || ''); }
     { const pv = url.pathname.match(/^\/work\/private\/([\w-]+)\.json$/); if (pv) return privateProject(req, env, pv[1]); } // private portfolio projects: only with the passcode
     const wp = url.pathname.match(/^\/work\/([\w-]+)\/?$/); // portfolio pages made in the web builder
     if (wp || url.pathname === '/work/pages.json') { await init(env);
@@ -1235,7 +1309,7 @@ const APP = {
     const path = url.pathname.slice('/calendar'.length); // "/", "/api/…", "/m/…"
     await init(env);
     const me = await whoami(req, env);
-    if (!me) return new Response('Sign in to use the calendar.', { status: 401 });
+    if (!me) { if (req.method === 'GET' && !path.startsWith('/api/') && !path.startsWith('/m/')) { const to = path === '/signin' ? (url.searchParams.get('to') || '') : url.pathname + url.search; return Response.redirect(url.origin + '/signin' + (to ? '?to=' + encodeURIComponent(to) : ''), 302); } return new Response('Sign in to use the calendar.', { status: 401 }); }
     if (path === '/signin') { // after signing in through the calendar, go back where you were headed
       const to = url.searchParams.get('to') || (me.designer ? '/calendar/' : '/calendar/home.html'); // clients land on their dashboard
       return Response.redirect(url.origin + (/^\/(?!\/)/.test(to) ? to : '/calendar/'), 302);
