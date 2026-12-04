@@ -44,7 +44,7 @@
     const A = (d, sw = 6, dash) => `<path d="${d}" fill="none" stroke="${acc}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
     const head = (x, y, ang, sz = 18) => { const a1 = ang + 2.5, a2 = ang - 2.5; return A(`M${x + Math.cos(a1) * sz} ${y + Math.sin(a1) * sz} L${x} ${y} L${x + Math.cos(a2) * sz} ${y + Math.sin(a2) * sz}`); };
     const arrow = (x1, y1, x2, y2, dash) => A(`M${x1} ${y1} L${x2} ${y2}`, 6, dash) + head(x2, y2, Math.atan2(y2 - y1, x2 - x1));
-    const moves = [], m = (k) => moves.push(k), mv = String(words + " " + (f.move || "")).toLowerCase();
+    const moves = [], m = (k) => moves.push(k), mv = String(f.moveSet ? (f.move || "") : words + " " + (f.move || "")).toLowerCase(); // a move picked by hand replaces the guess from the words
     if (/zoom out|pull (back|out)/.test(mv)) m("zoomout"); else if (/zoom|push in|punch in/.test(mv)) m("zoomin");
     if (/dolly in|walk (in|toward)|move (in|closer)/.test(mv)) m("dollyin"); if (/dolly out|walk (back|away)/.test(mv)) m("dollyout");
     if (/whip/.test(mv)) m("whip"); else if (/pan (left)|slide left/.test(mv)) m("panl"); else if (/pan|slide|move across|truck/.test(mv)) m("panr");
@@ -78,7 +78,10 @@
     if (secs) cap += `<text x="${W - 16}" y="${H - 16}" text-anchor="end" font-family="Space Mono, monospace" font-size="16" fill="${ink}" opacity=".6">${secs}</text>`;
     if (f.text && shot !== "card") cap += `<text x="${W / 2}" y="${CH - 24}" text-anchor="middle" font-family="Archivo Black, Arial Black, sans-serif" font-size="22" fill="${ink}" stroke="#fff" stroke-width="5" paint-order="stroke">${esc2(String(f.text).slice(0, 28))}</text>`;
     // the drawing goes in the top part so the caption has room
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${paper}"/><g transform="translate(${W * .14} 18) scale(.72 .66)">${g}</g>${gm}${cap}${chipSvg}</svg>`;
+    // a frame with a real photo (o.img: a data: URL, or f.img when the page draws the photo underneath) skips the generic drawing
+    const pic = o.img ? `<image href="${String(o.img).replace(/"/g, "%22")}" x="0" y="0" width="${W}" height="${CH}" preserveAspectRatio="xMidYMid slice" style="filter:grayscale(1) contrast(1.15)" opacity=".85"/>` : "";
+    const art = f.img || o.img ? pic : `<rect width="${W}" height="${H}" fill="${paper}"/><g transform="translate(${W * .14} 18) scale(.72 .66)">${g}</g>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${art}${gm}${cap}${chipSvg}</svg>`;
   }
   const cbSketchURL = (f, o) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(cbSketchSVG(f, o));
   Object.assign(window, { cbSketchSVG, cbSketchURL });
