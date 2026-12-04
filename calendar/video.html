@@ -114,7 +114,7 @@ html.vws .track{background:#14100f;border-color:#f4ece233}html.vws .ruler{color:
     <div class="track" id="track"><div id="tin" style="position:relative"><div class="ruler" id="ruler"></div><div class="lane sbl" id="sbl" hidden></div><div class="lane" id="lane"></div><div class="lane ov" id="ovl"></div><div class="ph" id="ph"></div></div></div>
   </div>
 </div>
-<script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js"></script><script src="../calendar/templates.js"></script><script src="../js/cb-assets.js"></script><script src="../js/cb-motion-kits.js"></script>
+<script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js"></script><script src="../calendar/templates.js"></script><script src="../js/cb-assets.js?v=2"></script><script src="../js/cb-motion-kits.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const API = "../calendar/api/", uid = () => Math.random().toString(36).slice(2, 9);
@@ -126,7 +126,8 @@ const brand = () => brands[cid] || {}, cols = () => ((brand().guide || {}).color
 const fonts = () => { const g = (brand().guide || {}).type || [], f = brand().fonts || []; return { head: (g[0] || f[0] || {}).name || "Archivo Black", body: (g[1] || f[1] || g[0] || f[0] || {}).name || "Inter", alt: (g[2] || f[2] || {}).name || (g[1] || f[1] || {}).name || "Inter" }; };
 const mark = (m) => { dirty = true; $("#msg").textContent = m || "Unsaved changes"; };
 const len = (c) => c.kind === "image" || c.kind === "blank" ? c.dur : (c.out - c.in) / (c.speed || 1);
-const total = () => (P ? P.clips.reduce((a, c) => a + len(c), 0) : 0) || 0;
+// with no clips yet, the video lasts as long as its layers, so images and titles still play
+const total = () => (P ? P.clips.reduce((a, c) => a + len(c), 0) || Math.max(0, ...P.layers.map((l) => l.end || 0)) : 0) || 0;
 const startOf = (i) => P.clips.slice(0, i).reduce((a, c) => a + len(c), 0);
 const at = (time) => { let a = 0; for (let i = 0; i < P.clips.length; i++) { const L = len(P.clips[i]); if (time < a + L || i === P.clips.length - 1) return { i, c: P.clips[i], local: Math.min(L, Math.max(0, time - a)), s: a }; a += L; } return null; };
 
@@ -229,7 +230,7 @@ function draw() {
       const z = (k === "in" ? 1 + .1 * q : k === "out" ? 1.1 - .1 * q : k === "left" || k === "right" ? 1.12 : 1) * (a.c.zoom || 1), s = fit * z, ox = k === "left" ? (.5 - q) * (iw * s - W) * .9 : k === "right" ? (q - .5) * (iw * s - W) * .9 : 0;
       if (a.c.key) keyBack(g, W, H, a.c); g.filter = fxFilter(fxAt(a.c, a.local), P.grade, W); g.drawImage(a.c.key ? keyed(el, a.c, iw, ih) : el, W / 2 - iw * s / 2 + Math.max(-Math.abs(iw * s - W) / 2, Math.min(Math.abs(iw * s - W) / 2, ox)) + (a.c.px || 0) * W, H / 2 - ih * s / 2 + (a.c.py || 0) * H, iw * s, ih * s); g.filter = "none"; } }
     if (a.c.slot && !a.c.mine && !REC) { g.font = `700 ${W * .024}px Inter`; const tx = "Replace: " + (a.c.slotLabel || "your clip"), tw = g.measureText(tx).width; g.fillStyle = "rgba(20,16,15,.72)"; g.beginPath(); g.roundRect(W / 2 - tw / 2 - W * .02, H * .035, tw + W * .04, W * .055, W * .027); g.fill(); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(tx, W / 2, H * .035 + W * .0275); g.textBaseline = "alphabetic"; } } }
-  else if (P) { g.fillStyle = "#fff"; g.font = `600 ${W * .04}px Inter`; g.textAlign = "center"; g.fillText("Add clips to start", W / 2, H / 2); }
+  else if (P && !P.layers.length) { g.fillStyle = "#fff"; g.font = `600 ${W * .04}px Inter`; g.textAlign = "center"; g.fillText("Add clips to start", W / 2, H / 2); }
   if (P && P.clips.length) { const a = at(t); if (a) { postFx(g, W, H, fxAt(a.c, a.local)); transIn(g, W, H, a); } }
   if (P) for (const L of P.layers) { if (L.hidden || t < L.start || t > L.end) continue; drawLayer(g, L, W, H); }
   if (P && P.grade) postFx(g, W, H, P.grade);
