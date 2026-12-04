@@ -38,7 +38,7 @@ input[type=color]{width:38px;height:32px;padding:2px;border:1px solid var(--line
 .note{font-size:12px;color:var(--ink-2);margin:0}
 h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin:6px 0 0;color:var(--ink-2)}
 .pg{display:block;width:100%;border:2px solid transparent;border-radius:8px;background:none;padding:4px;cursor:pointer;text-align:left;margin-bottom:6px}
-.pg[aria-current=true]{border-color:var(--ink)}
+.pg[aria-current=true]{border-color:var(--ink)}.pg.dragging{opacity:.4}.pg.dropB{box-shadow:0 -4px 0 -1px var(--crimson,#ba132f)}.pg.dropA{box-shadow:0 4px 0 -1px var(--crimson,#ba132f)}@media (max-width:900px){.pg.dropB{box-shadow:-4px 0 0 -1px var(--crimson,#ba132f)}.pg.dropA{box-shadow:4px 0 0 -1px var(--crimson,#ba132f)}}
 .pg .th{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);overflow:hidden;position:relative;pointer-events:none}
 .pg small{display:flex;justify-content:space-between;font-weight:600;font-size:12px;margin-top:3px}
 .stagewrap{overflow:auto;position:relative;background:#d9cfc4}
@@ -209,14 +209,24 @@ function drawSel() { const ov = $("#ov"); if (!ov) return; const o = origin(); l
   ov.innerHTML = h; drawPeers(); if (LIVE && WS && WS.readyState === 1 && C) WS.send(JSON.stringify({ t: "cur", p: C.pages[P] && C.pages[P].id, sel })); }
 function drawPages() { const m = slotMap(), W = 150, s = W / pageW();
   $("#pages").innerHTML = C.pages.map((pg, i) => { const g = pageGrids(pg).reduce((n, x) => n + gridCells(x).length, 0);
-    return `<button class="pg" data-p="${i}" aria-current="${i === P}" aria-label="Page ${i + 1}"><div class="th" style="width:${W}px;height:${pageH() * s}px"><div style="width:${pageW()}pt;height:${pageH()}pt;transform:scale(${s * 72 / 96});transform-origin:0 0;position:absolute">${pageHTML(i, false)}</div></div><small><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i + 1}${pg.title ? " · " + esc(pg.title) : ""}</span><span>${g ? g + " product" + (g > 1 ? "s" : "") : ""}</span></small></button>`; }).join("")
+    return `<button class="pg" draggable="true" data-p="${i}" aria-current="${i === P}" aria-label="Page ${i + 1}"><div class="th" style="width:${W}px;height:${pageH() * s}px"><div style="width:${pageW()}pt;height:${pageH()}pt;transform:scale(${s * 72 / 96});transform-origin:0 0;position:absolute">${pageHTML(i, false)}</div></div><small><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i + 1}${pg.title ? " · " + esc(pg.title) : ""}</span><span>${g ? g + " product" + (g > 1 ? "s" : "") : ""}</span></small></button>`; }).join("")
     + `<div class="row" style="margin-top:4px"><button class="b sm" id="addPg">+ Page</button><button class="b sm" id="dupPg">Duplicate</button></div>`;
-  $$(".pg").forEach((b) => { b.onclick = () => { P = +b.dataset.p; sel = []; card = null; draw(); }; b.ondblclick = () => { P = +b.dataset.p; renamePage(); }; b.oncontextmenu = (ev) => { ev.preventDefault(); P = +b.dataset.p; draw(); menu(ev, [["Rename page…", renamePage], ["Move up", () => movePage(-1)], ["Move down", () => movePage(1)], ["Duplicate", dupPage], ["Delete page", delPage]]); }; });
+  let dragP = null; const clr = () => $$(".pg").forEach((x) => x.classList.remove("dropB", "dropA"));
+  $$(".pg").forEach((b) => { b.ondragstart = (e) => { dragP = +b.dataset.p; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "page"); b.classList.add("dragging"); };
+    b.ondragend = () => { dragP = null; clr(); b.classList.remove("dragging"); };
+    b.ondragover = (e) => { if (dragP == null) return; e.preventDefault(); const r = b.getBoundingClientRect(), after = window.innerWidth <= 900 ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2; clr(); b.classList.add(after ? "dropA" : "dropB"); };
+    b.ondrop = (e) => { e.preventDefault(); if (dragP == null) return; const i = +b.dataset.p, after = b.classList.contains("dropA"); let to = after ? i + 1 : i; if (dragP < to) to--; clr(); const f = dragP; dragP = null; reorderPage(f, to); };
+    b.onclick = () => { P = +b.dataset.p; sel = []; card = null; draw(); }; b.ondblclick = () => { P = +b.dataset.p; renamePage(); }; b.oncontextmenu = (ev) => { ev.preventDefault(); P = +b.dataset.p; draw(); menu(ev, [["Rename page…", renamePage], ["Move up", () => movePage(-1)], ["Move down", () => movePage(1)], ["Duplicate", dupPage], ["Delete page", delPage]]); }; });
   $("#addPg").onclick = () => change("Page added", () => { C.pages.splice(P + 1, 0, { id: uid("pg"), bg: "#ffffff", els: [] }); P++; sel = []; });
   $("#dupPg").onclick = dupPage; }
 const dupPage = () => change("Page duplicated", () => { const n = clone(C.pages[P]); n.id = uid("pg"); const re = (L) => L.forEach((e) => { e.id = uid("e"); if (e.card) re(e.card.els); }); re(n.els); C.pages.splice(P + 1, 0, n); P++; sel = []; });
 async function renamePage() { const n = await cbAsk(`Name page ${P + 1}. The name shows in the pages list and in the Contents.`, { value: C.pages[P].title || "", placeholder: "e.g. Limpieza", ok: "Save" }); if (n == null) return; change("Page renamed", () => C.pages[P].title = n.trim()); }
-const movePage = (d) => { const j = P + d; if (j < 0 || j >= C.pages.length) return; change("Page moved", () => { [C.pages[P], C.pages[j]] = [C.pages[j], C.pages[P]]; P = j; }); };
+/* move a page; its products travel with it (picks fill spots in page order, so each page's share is moved too) */
+function reorderPage(from, to) { if (from === to || to < 0 || to >= C.pages.length) return; change("Page moved", () => {
+  let n = 0; const share = C.pages.map((pg) => { const c = pageGrids(pg).reduce((k, g) => k + gridCells(g).length, 0), a = C.picks.slice(n, n + c); n += c; return a; }), rest = C.picks.slice(n);
+  const [pg] = C.pages.splice(from, 1), [sh] = share.splice(from, 1); C.pages.splice(to, 0, pg); share.splice(to, 0, sh);
+  C.picks = share.flat().concat(rest); P = to; }); }
+const movePage = (d) => reorderPage(P, P + d);
 async function delPage() { if (C.pages.length < 2) return cbAlert("A catalog needs at least one page."); if (C.pages[P].els.length && !(await cbConfirm(`Delete page ${P + 1} and everything on it?`))) return; change("Page deleted", () => { C.pages.splice(P, 1); P = Math.max(0, P - 1); sel = []; card = null; }); }
 async function setPageCount(n) { n = Math.max(1, Math.min(500, Math.round(n) || 1)); if (n === C.pages.length) return;
   if (n < C.pages.length) { const lost = C.pages.slice(n).filter((p) => p.els.length).length; if (lost && !(await cbConfirm(`That removes the last ${C.pages.length - n} pages, ${lost} of them with designs on them. Continue?`))) return draw(); }
