@@ -125,11 +125,15 @@
   /* Interactions (B): data-cb-on (when) + data-cb-do (what) + data-cb-target (on what), set in the builder's Interactions panel */
   function interactions(scope) {
     $$("[data-cb-start-hidden]", scope).forEach((t) => { if (!t.__cbh) { t.__cbh = 1; t.hidden = true; } });
-    $$("[data-cb-on]", scope).forEach((el) => { if (el.__cbi) return; el.__cbi = 1; const on = el.dataset.cbOn, act = el.dataset.cbDo, val = el.dataset.cbTarget || "";
-      const tgt = () => { try { return val && /^#[\w-]+$/.test(val) ? document.querySelector(val) : null; } catch (e) { return null; } };
-      const run = (rev) => { const t = tgt();
-        if (act === "go") { if (!rev && val) { if (el.dataset.cbNew != null) open(val, "_blank", "noopener"); else location.href = val; } return; }
-        if (act === "copy") { if (rev) return; (navigator.clipboard ? navigator.clipboard.writeText(val) : Promise.reject()).then(() => { const o = el.textContent; if (el.children.length === 0) { el.textContent = el.dataset.cbDone || "Copied ✓"; setTimeout(() => el.textContent = o, 1600); } }).catch(() => prompt("Copy this:", val)); return; }
+    $$("[data-cb-ix], [data-cb-on]", scope).forEach((el) => { if (el.__cbi) return; el.__cbi = 1;
+      let L = []; try { L = JSON.parse(el.dataset.cbIx || "[]"); } catch (e) {} // several: [{on, do, t, after, nw}]
+      if (!L.length && el.dataset.cbOn) L = [{ on: el.dataset.cbOn, do: el.dataset.cbDo, t: el.dataset.cbTarget, after: el.dataset.cbAfter, nw: el.hasAttribute("data-cb-new") }];
+      L = L.filter((x) => x && x.on && x.do); if (!L.length) return;
+      const tgt = (v) => { try { return v && /^#[\w-]+$/.test(v) ? document.querySelector(v) : null; } catch (e) { return null; } };
+      const vis = L.find((x) => ["show", "hide", "toggle"].includes(x.do) && tgt(x.t));
+      const run = (x, rev) => { const act = x.do, val = x.t || "", t = tgt(val);
+        if (act === "go") { if (!rev && val) { if (x.nw) open(val, "_blank", "noopener"); else location.href = val; } return; }
+        if (act === "copy") { if (rev) return; (navigator.clipboard ? navigator.clipboard.writeText(val) : Promise.reject()).then(() => { if (el.children.length === 0) { const o = el.textContent; el.textContent = "Copied ✓"; setTimeout(() => el.textContent = o, 1600); } }).catch(() => prompt("Copy this:", val)); return; }
         if (!t) return;
         if (act === "show") t.hidden = !!rev;
         else if (act === "hide") t.hidden = !rev;
@@ -137,13 +141,15 @@
         else if (act === "scroll") { if (!rev) t.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }
         else if (act === "popup") { if (!rev && t.showModal && !t.open) t.showModal(); }
         else if (act === "animate") { t.classList.remove("cb-on"); void t.offsetWidth; if (!rev) t.classList.add("cb-on"); }
-        if (["show", "hide", "toggle"].includes(act)) { el.setAttribute("aria-expanded", String(!t.hidden)); if (!t.hidden && !reduce) t.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" }); } };
-      const t0 = tgt(); if (t0 && ["show", "hide", "toggle"].includes(act)) { el.setAttribute("aria-controls", id(t0, "cbt")); el.setAttribute("aria-expanded", String(!t0.hidden)); }
-      if (on === "click") { if (!/^(A|BUTTON|INPUT|SUMMARY)$/.test(el.tagName)) { el.setAttribute("role", "button"); el.tabIndex = 0; el.style.cursor = "pointer"; el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); run(); } }); }
-        el.addEventListener("click", (e) => { if (el.tagName === "A" && act !== "go") e.preventDefault(); run(); }); }
-      else if (on === "hover") { el.addEventListener("mouseenter", () => run()); el.addEventListener("mouseleave", () => { if (act !== "toggle") run(true); }); el.addEventListener("focusin", () => run()); el.addEventListener("focusout", () => { if (act !== "toggle") run(true); }); }
-      else if (on === "inview") { if ("IntersectionObserver" in window) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { run(); io.disconnect(); } }), { threshold: .3 }); io.observe(el); } else run(); }
-      else if (on === "load") setTimeout(() => run(), (parseFloat(el.dataset.cbAfter) || 0) * 1000); }); }
+        if (["show", "hide", "toggle"].includes(act)) { if (vis === x) el.setAttribute("aria-expanded", String(!t.hidden)); if (!t.hidden && !reduce) t.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" }); } };
+      if (vis) { const t0 = tgt(vis.t); el.setAttribute("aria-controls", id(t0, "cbt")); el.setAttribute("aria-expanded", String(!t0.hidden)); }
+      const of = (k) => L.filter((x) => x.on === k);
+      const C = of("click"); if (C.length) { if (!/^(A|BUTTON|INPUT|SUMMARY)$/.test(el.tagName)) { el.setAttribute("role", "button"); el.tabIndex = 0; el.style.cursor = "pointer"; el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); C.forEach((x) => run(x)); } }); }
+        el.addEventListener("click", (e) => { if (el.tagName === "A" && !C.some((x) => x.do === "go")) e.preventDefault(); C.forEach((x) => run(x)); }); }
+      const H = of("hover"); if (H.length) { const enter = () => H.forEach((x) => run(x)), leave = () => H.forEach((x) => { if (x.do !== "toggle") run(x, true); });
+        el.addEventListener("mouseenter", enter); el.addEventListener("mouseleave", leave); el.addEventListener("focusin", enter); el.addEventListener("focusout", leave); }
+      const V = of("inview"); if (V.length) { if ("IntersectionObserver" in window) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { V.forEach((x) => run(x)); io.disconnect(); } }), { threshold: .3 }); io.observe(el); } else V.forEach((x) => run(x)); }
+      of("load").forEach((x) => setTimeout(() => run(x), (parseFloat(x.after) || 0) * 1000)); }); }
   (window.cbSiteHooks = window.cbSiteHooks || []).push(interactions);
 
 
