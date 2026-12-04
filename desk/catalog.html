@@ -23,6 +23,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 .b.sm{min-height:28px;padding:3px 9px;font-size:13px}
 select,input[type=text],input[type=number],input:not([type]),textarea{min-height:34px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%}
 textarea{min-height:70px;resize:vertical}
+input[type=checkbox]{width:auto;margin:0}.props{overflow-x:hidden}
 input[type=color]{width:38px;height:32px;padding:2px;border:1px solid var(--line);border-radius:8px;background:#fff}
 .main{flex:1;display:grid;grid-template-columns:190px 1fr 300px;min-height:0}
 .side{overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:10px}
@@ -57,12 +58,12 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin:6px 0 0;c
 .empty>div{max-width:520px;display:grid;gap:12px}
 .tok{display:flex;flex-wrap:wrap;gap:4px}.tok button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 8px;font-size:12px;cursor:pointer}
 .plist{display:grid;gap:4px;max-height:none}
-.pi{display:grid;grid-template-columns:22px 36px 1fr auto;gap:8px;align-items:center;padding:5px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.pi{display:grid;grid-template-columns:20px 36px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px;border:1px solid var(--line);border-radius:8px;background:#fff}
 .pi img,.pi .ph{width:36px;height:36px;object-fit:cover;border-radius:5px;background:#eee}
 .pi b{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pi small{color:var(--ink-2);font-size:11px}
 .pi .n{font:700 11px "Space Mono";color:var(--ink-2);text-align:center}
 .pi[draggable=true]{cursor:grab}.pi.drag{opacity:.4}.pi.over{border-color:var(--sel);box-shadow:0 -2px 0 var(--sel)}
-.pi .x{border:0;background:none;cursor:pointer;font-size:16px;padding:2px 6px}
+.pi>span:last-child{display:flex;white-space:nowrap}.pi .x{border:0;background:none;cursor:pointer;font-size:16px;padding:2px 6px}
 .meter{height:6px;border-radius:9px;background:#e6ddd2;overflow:hidden}.meter i{display:block;height:100%;background:var(--ink)}
 dialog{border:0;border-radius:14px;padding:20px;max-width:560px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(20,16,15,.45)}
@@ -394,7 +395,7 @@ $("#imgIn").onchange = async (ev) => { const f = ev.target.files[0]; ev.target.v
 function svgToEls(txt) { const doc = new DOMParser().parseFromString(cleanSvg(txt), "image/svg+xml"), root = doc.documentElement; if (root.nodeName !== "svg") throw new Error("That isn’t an SVG file.");
   const vb = (root.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number), W = vb.length === 4 ? vb[2] : parseFloat(root.getAttribute("width")) || 600, H = vb.length === 4 ? vb[3] : parseFloat(root.getAttribute("height")) || 800, vx = vb.length === 4 ? vb[0] : 0, vy = vb.length === 4 ? vb[1] : 0;
   const host = document.createElement("div"); host.style.cssText = `position:fixed;left:-99999px;top:0;width:${W}px;height:${H}px`; const s = document.importNode(root, true); s.setAttribute("width", W); s.setAttribute("height", H); host.append(s); document.body.append(host);
-  const defs = [...s.querySelectorAll("defs, style")].map((d) => d.outerHTML).join(""), k = Math.max(W / pageW(), H / pageH()), fx = (pageW() - W / k) / 2 - C.bleed, fy = (pageH() - H / k) / 2 - C.bleed, out = [];
+  const defs = [...s.querySelectorAll("defs, style")].map((d) => d.outerHTML).join(""), withBleed = C.bleed && Math.abs(W / H - pageW() / pageH()) < Math.abs(W / H - C.w / C.h), BW = withBleed ? pageW() : C.w, BH = withBleed ? pageH() : C.h, k = Math.max(W / BW, H / BH), fx = (BW - W / k) / 2 - (withBleed ? C.bleed : 0), fy = (BH - H / k) / 2 - (withBleed ? C.bleed : 0), out = [];
   const sr = s.getBoundingClientRect(), toV = (r) => ({ x: (r.left - sr.left) * W / sr.width, y: (r.top - sr.top) * H / sr.height, w: r.width * W / sr.width, h: r.height * H / sr.height });
   let L = [...s.children].filter((c) => !/^(defs|style|title|desc|metadata)$/i.test(c.nodeName)), wrap = [];
   while (L.length === 1 && L[0].nodeName === "g" && L[0].children.length) { if (L[0].getAttribute("transform")) wrap.push(L[0].getAttribute("transform")); L = [...L[0].children]; }
