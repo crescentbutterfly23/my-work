@@ -46,7 +46,7 @@ const $ = (s) => document.querySelector(s);
 const U = (u) => !u ? "" : /^(https?:|\/|data:)/.test(u) ? u : "../calendar/" + u;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const api = async (p, o) => { const r = await fetch("../calendar/api/" + p, o); if (!r.ok) throw new Error((await r.text()) || "Couldn’t save (" + r.status + ")"); return r.json(); };
-let clients = {}, brands = {}, cid = new URLSearchParams(location.search).get("c") || "", cat = "All", q = "";
+let clients = {}, brands = {}, products = {}, cid = new URLSearchParams(location.search).get("c") || "", cat = "All", q = "";
 const B = () => brands[cid] = brands[cid] || { colors: [], fonts: [] };
 const saveB = async () => { $("#st").textContent = "Saving…"; try { await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(B()) }); $("#st").textContent = "Saved"; } catch (x) { $("#st").textContent = x.message; } };
 async function upload(fs, into) { const b = B(); $("#st").textContent = "Uploading " + fs.length + "…";
@@ -68,7 +68,9 @@ function paintSent() { const el = $("#sent"), have = new Set((B().files || []).m
 // brand-guide pictures (logos, sample photos, section images) join the library as normal files, so every asset has the same options
 function adoptGuide() { const b = B(); if (!b || !cid) return false; const have = new Set((b.files || []).map((f) => f.url)), add = cbAssets(b).filter((a) => a.from === "guide" && a.url && !have.has(a.url) && !(b.hidden || []).includes(a.url));
   if (!add.length) return false; b.files = (b.files || []).concat(add.map((a) => ({ name: a.name, url: a.url, type: a.svg ? "image/svg+xml" : "image/png", cat: a.cat, from: "guide" }))); return true; }
-function paint() { if (adoptGuide()) saveB(); paintSent(); const A = cbAssets(B()), n = (c) => A.filter((a) => a.cat === c).length;
+function paint() { if (adoptGuide()) saveB(); paintSent(); const PH = []; Object.values(products).filter((pr) => pr.clientId === cid && !pr.archived).forEach((pr) => (pr.photos || []).forEach((ph, i) => { const nm = (pr.name || "Product") + (i ? " " + (i + 1) : "");
+    PH.push({ url: ph.withBg || ph.url, name: nm, cat: "Photos", from: "product" }); if (ph.noBg) PH.push({ url: ph.noBg, name: nm + " (no bg)", cat: "Photos", from: "product" }); }));
+  const have = new Set(cbAssets(B()).map((a) => a.url)), A = cbAssets(B()).concat(PH.filter((a) => a.url && !have.has(a.url) && have.add(a.url))), n = (c) => A.filter((a) => a.cat === c).length;
   $("#dcat").textContent = cat === "All" ? "a category picked from the file name" : cat;
   $("#cats").innerHTML = ["All", ...CB_ASSET_CATS].map((c) => `<button type="button" data-c="${c}" aria-pressed="${c === cat}"><span>${c}</span><span>${c === "All" ? A.length : n(c)}</span></button>`).join("");
   $("#cats").querySelectorAll("[data-c]").forEach((b) => { b.onclick = () => { cat = b.dataset.c; paint(); };
@@ -78,7 +80,7 @@ function paint() { if (adoptGuide()) saveB(); paintSent(); const A = cbAssets(B(
   $("#grid").innerHTML = L.length ? L.map((a) => `<article class="card"${a.from === "file" ? ` draggable="true" data-i="${a.i}"` : ""}>${a.video ? `<figure class="im"><video src="${esc(U(a.url))}" muted playsinline preload="metadata" controls></video><b>VIDEO</b></figure>` : `<figure class="im" style="background-image:url('${esc(U(a.url))}')">${a.svg ? "<b>SVG</b>" : ""}</figure>`}<div class="bd">
     ${a.from === "file" ? `<input type="text" data-n="${a.i}" value="${esc(a.name || "")}" aria-label="Name"><select data-k="${a.i}" aria-label="Category">${CB_ASSET_CATS.map((c) => `<option${c === a.cat ? " selected" : ""}>${c}</option>`).join("")}</select>
       <div class="row">${a.cat === "Logos" && !a.video ? (B().logo === a.url ? `<span class="ro">Brand logo ✓</span>` : `<button type="button" class="btn sm" data-main="${esc(a.url)}">Make brand logo</button>`) : ""}<button type="button" class="btn sm" data-ed="${a.i}">Edit</button><a class="btn sm" href="${esc(U(a.url))}" download>Download</a><button type="button" class="btn sm" data-rm="${a.i}">Remove</button></div>`
-    : `<b>${esc(a.name || "")}</b><span class="ro">From the brand guide · ${esc(a.cat)}</span><div class="row">${a.cat === "Logos" && !a.video ? (B().logo === a.url ? `<span class="ro">Brand logo ✓</span>` : `<button type="button" class="btn sm" data-main="${esc(a.url)}">Make brand logo</button>`) : ""}<a class="btn sm" href="${esc(U(a.url))}" download>Download</a></div>`}</div></article>`).join("")
+    : `<b>${esc(a.name || "")}</b><span class="ro">${a.from === "product" ? "Product photo · edit it in Products" : "From the brand guide · " + esc(a.cat)}</span><div class="row">${a.cat === "Logos" && !a.video ? (B().logo === a.url ? `<span class="ro">Brand logo ✓</span>` : `<button type="button" class="btn sm" data-main="${esc(a.url)}">Make brand logo</button>`) : ""}<a class="btn sm" href="${esc(U(a.url))}" download>Download</a></div>`}</div></article>`).join("")
     : `<p class="note">${A.length ? "Nothing in " + esc(cat) + " yet. Upload, or drag cards onto a category." : "No assets for this brand yet. Upload logos, icons, graphics and photos."}</p>`;
   $("#grid").querySelectorAll("[data-n]").forEach((x) => x.onchange = () => { B().files[+x.dataset.n].name = x.value.trim(); saveB(); });
   $("#grid").querySelectorAll("[data-k]").forEach((x) => x.onchange = () => { B().files[+x.dataset.k].cat = x.value; saveB(); paint(); });
@@ -114,7 +116,7 @@ $("#q").oninput = (e) => { q = e.target.value.toLowerCase(); paint(); };
 const dz = $("#drag"); dz.ondragover = (e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); dz.classList.add("on"); } }; dz.ondragleave = () => dz.classList.remove("on");
 dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("on"); if (e.dataTransfer.files.length) upload([...e.dataTransfer.files], cat); };
 (async () => { try { const r = await fetch("../calendar/api/docs?since=0"); if (!r.ok) throw new Error("Sign in again.");
-    const { docs } = await r.json(); for (const d of docs) { if (!d.data) continue; const [c, id] = d.path.split("/"); if (c === "clients") clients[id] = d.data; if (c === "brand") brands[id] = d.data; if (c === "inbox") inbox.push({ ...d.data, _id: id }); }
+    const { docs } = await r.json(); for (const d of docs) { if (!d.data) continue; const [c, id] = d.path.split("/"); if (c === "clients") clients[id] = d.data; if (c === "brand") brands[id] = d.data; if (c === "products") products[id] = d.data; if (c === "inbox") inbox.push({ ...d.data, _id: id }); }
     const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)); if (!clients[cid]) cid = ids[0] || "";
     $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
     $("#cl").onchange = (e) => { cid = e.target.value; cat = "All"; history.replaceState(null, "", "?c=" + encodeURIComponent(cid)); paint(); }; paint();
