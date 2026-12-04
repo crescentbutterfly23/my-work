@@ -1349,7 +1349,7 @@ const APP = {
       if (path === '/api/captions' && req.method === 'POST') {
         if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
         if (!env.AI) return err(501, 'Automatic captions are not switched on yet.');
-        const b64 = await req.text(); if (!b64 || b64.length > 14e6) return err(413, 'That video is too long to caption in one go (about 5 minutes is the limit). Split it and try again.');
+        const b64 = await req.text(); if (b64.length < 100) return err(400, 'No sound found to caption. Add a clip with audio first.'); if (b64.length > 14e6) return err(413, 'That video is too long to caption in one go (about 5 minutes is the limit). Split it and try again.');
         try { const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: b64, task: 'transcribe', vad_filter: true });
           const words = []; for (const sg of r.segments || []) for (const w of sg.words || []) words.push({ w: String(w.word).trim(), s: +w.start, e: +w.end });
           return json({ text: r.text || '', lang: (r.transcription_info || {}).language || '', words, segments: (r.segments || []).map((sg) => ({ s: +sg.start, e: +sg.end, text: String(sg.text).trim() })) });
