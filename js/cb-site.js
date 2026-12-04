@@ -2,6 +2,7 @@
    Everything is driven by data-cb attributes the web builder writes. Blocks still show their content if this script never loads. */
 (function () {
   if (window.cbSite) return; window.cbSite = true;
+  const ORIGIN = (() => { try { return new URL(document.currentScript.src).origin; } catch (e) { return ""; } })();
   const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let n = 0; const id = (el, p) => el.id || (el.id = (p || "cb") + "-" + (++n));
@@ -103,6 +104,22 @@
         if (el.dataset.cbWhen === "load" || !io) requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add("cb-on"))); else io.observe(t); }); }); }
   (window.cbSiteHooks = window.cbSiteHooks || []).push(animate);
   window.cbAnimFrom = FROM; window.cbAnimEase = EASE;
+
+
+  /* Forms that send (D): form[data-cb-form] posts to the Studio; the business gets it in their inbox and by email */
+  function forms(scope) { $$("form[data-cb-form]", scope).forEach((f) => { if (f.__cbf) return; f.__cbf = 1; const t0 = Date.now();
+    const msg = f.querySelector("[data-cb-msg]") || f.appendChild(Object.assign(document.createElement("p"), { className: "cb-msg" })); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite");
+    f.addEventListener("submit", async (e) => { e.preventDefault(); if (!f.reportValidity()) return; const btn = f.querySelector("[type=submit]"), fields = {}; let gotcha = "";
+      for (const el of f.elements) { if (!el.name || el.type === "submit") continue; if (el.name === "_gotcha") { gotcha = el.value; continue; } if ((el.type === "checkbox" || el.type === "radio") && !el.checked) continue;
+        const lab = (el.labels && el.labels[0] ? el.labels[0].textContent : el.name).replace(/\s*\*\s*$/, "").trim(); fields[lab] = fields[lab] ? fields[lab] + ", " + el.value : el.value; }
+      if (btn) { btn.disabled = true; btn.dataset.t = btn.dataset.t || btn.textContent; btn.textContent = f.dataset.sending || "Sending…"; } msg.textContent = "";
+      try { const r = await fetch((f.dataset.endpoint || ORIGIN) + "/form", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client: f.dataset.client, form: f.dataset.cbForm, fields, page: location.href, _gotcha: gotcha, ms: Date.now() - t0 }) });
+        const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "It didn’t send. Please try again.");
+        const ok = f.querySelector("[data-cb-sent]"); if (ok) { [...f.children].forEach((c) => { if (c !== ok) c.hidden = true; }); ok.hidden = false; ok.tabIndex = -1; ok.focus(); } else msg.textContent = "Thanks! We got your message.";
+        if (f.dataset.go) location.href = f.dataset.go;
+      } catch (x) { msg.textContent = x.message === "Failed to fetch" ? "No connection. Check your internet and try again." : x.message; }
+      finally { if (btn) { btn.disabled = false; btn.textContent = btn.dataset.t; } } }); }); }
+  (window.cbSiteHooks = window.cbSiteHooks || []).push(forms);
 
   const KINDS = { menu, accordion, tabs, slider, lightbox, popup, countdown };
   function init(scope) { $$("[data-cb]", scope).forEach((el) => { if (el.__cb) return; const f = KINDS[el.dataset.cb]; if (f) { el.__cb = 1; try { f(el); } catch (e) { console.warn("cb-site", el.dataset.cb, e); } } });

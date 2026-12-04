@@ -892,6 +892,40 @@ async function privateProject(req, env, id) {
   return out({ project: await walk(d.data) });
 }
 
+/* ---------- web builder forms (js/cb-site.js): each sent form becomes a thread in the client's inbox, like the support chat,
+   plus an email to the business when Resend is set up. Spam: hidden field, too-fast check, per-visitor daily limit. */
+async function siteForm(req, env) {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type' };
+  const out = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors } });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (req.method !== 'POST') return out({ error: 'Not allowed' }, 405);
+  let b; try { const t = await req.text(); if (t.length > 12000) return out({ error: 'That’s too long to send' }, 413); b = JSON.parse(t); } catch (e) { return out({ error: 'Bad form' }, 400); }
+  const client = String(b.client || ''); if (!/^[\w-]{1,60}$/.test(client)) return out({ error: 'This form isn’t connected' }, 400);
+  if (b._gotcha || (+b.ms > 0 && +b.ms < 2500)) return out({ ok: true }); // a bot: pretend it worked
+  const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n).trim();
+  const F = Object.entries(b.fields && typeof b.fields === 'object' ? b.fields : {}).slice(0, 25).map(([k, v]) => [s(k, 60), s(v, 3000)]).filter(([k, v]) => k && v);
+  if (!F.length) return out({ error: 'Fill in the form first' }, 400);
+  const pick = (re) => (F.find(([k]) => re.test(k)) || [])[1] || '';
+  const email = pick(/e-?mail|correo/i), name = pick(/name|nombre/i);
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return out({ error: 'Check the email address' }, 400);
+  await init(env);
+  const biz = await getDoc(env, 'clients/' + client); if (!biz) return out({ error: 'This form isn’t connected' }, 404);
+  const ip = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode((req.headers.get('cf-connecting-ip') || '') + '|' + (env.MEDIA_SECRET || 'form'))))).slice(0, 24), day = Date.now() - 86400000;
+  const r = await env.DB.prepare("SELECT data FROM docs WHERE col='chats' AND updated > ?").bind(day).all();
+  if (r.results.map(x => JSON.parse(x.data)).filter(x => x.ip === ip && x.form && Date.parse(x.started) > day).length >= 8) return out({ error: 'Please try again tomorrow' }, 429);
+  const form = s(b.form, 80) || 'Website form', now = new Date().toISOString();
+  const text = '📝 ' + form + '\n' + F.map(([k, v]) => k + ': ' + v).join('\n');
+  const id = client + '-f' + hex(crypto.getRandomValues(new Uint8Array(10)));
+  await putDoc(env, 'chats/' + id, { clientId: client, started: now, ip, form, page: s(b.page, 300), msgs: [{ from: 'visitor', text, at: now }], unread: true, closed: false, ...(name ? { name } : {}), ...(email ? { email } : {}) });
+  notify(env, owners(env));
+  const to = biz.data && (biz.data.formEmail || biz.data.email);
+  if (env.RESEND_API_KEY && env.MAIL_FROM && to) { const e2 = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const p = fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject: form + (name ? ' from ' + name : ''), reply_to: email || undefined,
+      html: `<div style="font:15px/1.5 Helvetica,Arial,sans-serif;color:#14110f;max-width:560px"><p><b>${e2(form)}</b> from your website${b.page ? ' (' + e2(s(b.page, 300)) + ')' : ''}</p><table style="border-collapse:collapse">${F.map(([k, v]) => `<tr><td style="padding:6px 14px 6px 0;color:#6b625d;vertical-align:top">${e2(k)}</td><td style="padding:6px 0;white-space:pre-wrap">${e2(v)}</td></tr>`).join('')}</table><p style="color:#6b625d;font-size:13px">It’s also in your Studio inbox.${email ? ' Reply to this email to answer them.' : ''}</p></div>` }) }).catch(() => {});
+    if (env.__ctx) env.__ctx.waitUntil(p); }
+  return out({ ok: true });
+}
+
 /* ---------- website support chat (js/cb-chat.js on client sites, any domain) ----------
    A visitor's browser keeps a random token; the thread id is derived from it, so only that
    browser can read its thread. Replies come from the client hub or the Studio. */
@@ -1101,6 +1135,7 @@ const APP = {
     if (url.pathname.startsWith('/p/')) return servePub(req, env, url.pathname.slice(3));
     if (url.pathname === '/w') { await init(env); return widgetFeed(req, env, url, APP); } // Home/Lock Screen widgets (Scripting app), token in ?t=
     if (url.pathname === '/chat') return chat(req, env, url); // website support chat, no sign-in
+    if (url.pathname === '/form') return siteForm(req, env); // web builder forms, no sign-in
     if (url.pathname === '/brief') return brief(req, env);
     if (url.pathname === '/beta') return betaApply(req, env);
     // Butterfly Circle members area: its own email sign-in, never Cloudflare Access, never the Studio's data
