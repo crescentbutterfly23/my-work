@@ -63,12 +63,12 @@
     el.querySelectorAll("input[data-f]").forEach((x) => x.onchange = () => { map[x.dataset.f] = x.value.toLowerCase(); apply(); });
     const r = el.querySelector("[data-reset]"); if (r) r.onclick = () => { Object.keys(map).forEach((k) => delete map[k]); apply(); }; }
   if (!document.getElementById("cba-css")) { const st = document.createElement("style"); st.id = "cba-css"; st.textContent = `
-.cba-chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}.cba-chips button{font:700 11px 'Space Mono',monospace;text-transform:uppercase;border:2px solid var(--ink,#14100f);background:#fff;padding:3px 7px;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
+.cba-chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}.cba-chips button{font:700 11px 'Space Mono',monospace;text-transform:uppercase;border:2px solid var(--ink,#14100f);background:#fff;color:#14100f;padding:3px 7px;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
 .cba-chips button i{font-style:normal;opacity:.55}.cba-chips button[aria-pressed=true]{background:var(--ink,#14100f);color:#fff}
 .cba-bar{display:flex;gap:6px;margin-bottom:6px}.cba-bar input{flex:1;min-width:0;border:2px solid var(--ink,#14100f);padding:6px 8px;font:14px Inter,system-ui,sans-serif}
 .cba-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;max-height:300px;overflow:auto}
 .cba-grid button{position:relative;border:2px solid var(--ink,#14100f);background:#fff;padding:0;cursor:copy;display:grid;grid-template-rows:64px auto;text-align:left}
-.cba-grid button span{background:#f4f2ef center/contain no-repeat;margin:3px}.cba-grid em{font:500 10px Inter,system-ui,sans-serif;font-style:normal;padding:0 4px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cba-grid button span{background:#f4f2ef center/contain no-repeat;margin:3px}.cba-grid em{font:500 10px Inter,system-ui,sans-serif;font-style:normal;color:#14100f;padding:0 4px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cba-rc{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.cba-rc i,.cba-rc button{width:22px;height:22px;border:2px solid var(--ink,#14100f);padding:0;cursor:pointer}.cba-rc button[aria-pressed=true]{outline:2px solid var(--ink,#14100f);outline-offset:1px}.cba-rc input{width:28px;height:24px;padding:0;border:0}
 .cba-grid b{position:absolute;top:2px;right:2px;font:700 8px 'Space Mono',monospace;background:var(--ink,#14100f);color:#fff;padding:1px 3px}
 /* phone: one swipeable row of small chips, search + upload on one line, the grid gets the room */
