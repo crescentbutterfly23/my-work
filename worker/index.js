@@ -24,7 +24,7 @@ async function init(env) {
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS docs_col ON docs (col, client_id)`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS media (key TEXT NOT NULL, part INTEGER NOT NULL, type TEXT, size INTEGER, data BLOB NOT NULL, PRIMARY KEY (key, part))`),
     // Social account connections. secret = encrypted access keys, never sent to any browser.
-    env.DB.prepare(`CREATE TABLE IF NOT EXISTS connections (client_id TEXT NOT NULL, platform TEXT NOT NULL, info TEXT NOT NULL, secret TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (client_id, platform))`)
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS connections (client_id TEXT NOT NULL, platform TEXT NOT NULL, info TEXT NOT NULL, secret TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (client_id, platform))`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS auth (k TEXT PRIMARY KEY, v TEXT NOT NULL, exp INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0)`), // sign-in codes and the session key; never sent to a browser
   ]);
   ready = true;
