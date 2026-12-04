@@ -295,7 +295,13 @@ function bindDesign() { const el = $("#pane"), S = selEls(), e = S[0];
   const rc = $("#rtclr"); if (rc) rc.onclick = () => { const t = $("#txt"); change("Styles removed", () => S.forEach((x) => x.text = t.value.replace(/\[\/?(b|i|u|c|s|f)(=[^\]]*)?\]/g, ""))); };
   const pt = $("#ptitle"); if (pt) pt.onchange = () => change("", () => C.pages[P].title = pt.value.trim());
   const lb = $("#libBtn"); if (lb) lb.onclick = () => { LIBOPEN = !LIBOPEN; drawProps(); };
-  const al = $("#alib"); if (al && LIBOPEN && window.cbAssetPicker) { const A = () => cbAssets(brand()).filter((a) => !a.video);
+  const al = $("#alib"); if (al && LIBOPEN && window.cbAssetPicker) { const A = () => { // the brand library, plus its linked brands, every product photo and the pictures already in this catalog
+      const ids = [cid, ...Object.keys(clients).filter((x) => (clients[x] || {}).parent === cid), (clients[cid] || {}).parent].filter(Boolean), files = [];
+      ids.forEach((id) => { const b = brands[id]; if (b) cbAssets(b).forEach((x) => files.push(x)); });
+      Object.values(products).filter((pr) => pr.clientId === cid && !pr.archived).forEach((pr) => (pr.photos || []).forEach((ph, i) => { const nm = (pr.name || "Product") + (i ? " " + (i + 1) : "");
+        if (ph.noBg) files.push({ url: ph.noBg, name: nm + " (no bg)", cat: "Photos", type: "image/png" }); files.push({ url: ph.withBg || ph.url, name: nm, cat: "Photos", type: "image/jpeg" }); }));
+      (C ? C.pages : []).forEach((pg) => (pg.els || []).forEach((e) => { if (e.type === "image" && e.src && !/\{\{/.test(e.src)) { files.push({ url: e.src, name: (pg.title || "Catalog") + " picture", cat: "Photos", type: "image/jpeg" }); if (e.srcOrig) files.push({ url: e.srcOrig, name: (pg.title || "Catalog") + " picture (original)", cat: "Photos", type: "image/jpeg" }); } }));
+      const seen = new Set(); return files.filter((x) => x.url && !x.video && !seen.has(x.url) && seen.add(x.url)); };
     if (!A().length) al.innerHTML = `<p class="note">This client’s asset library is empty. Add logos, graphics and photos in Asset library.</p>`;
     else cbAssetPicker(al, { assets: A, U: photoUrl, onPick: (a) => pickAsset(a) }); }
   const db = $("#doneCard"); if (db) db.onclick = () => { card = null; sel = []; draw(); };
