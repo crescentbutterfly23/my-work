@@ -58,7 +58,7 @@
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say($("askMsg"), "Please type a valid email.", true);
     const b = f.querySelector("button"); b.disabled = true; say($("askMsg"), "Sending…");
     try { const j = await post("/circle/api/auth/start", { email });
-      if (!j.mail) { say($("askMsg"), "Sign-in emails aren’t switched on yet. Please use “Can’t get in?” below.", true); return; }
+      if (!j.mail) { say($("askMsg"), "Sign-in emails aren’t switched on yet. Please use “Can’t get in?” below.", true); $("help").open = true; $("help").scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
       say($("askMsg"), ""); f.hidden = true; $("code").hidden = false; $("code").code.focus();
     } catch (x) { say($("askMsg"), x.message, true); } finally { b.disabled = false; } });
   $("again").onclick = () => { $("code").hidden = true; $("ask").hidden = false; };
