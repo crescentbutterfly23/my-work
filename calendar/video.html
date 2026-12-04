@@ -140,7 +140,8 @@ async function load() {
   const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
   cid = FILL ? ME.clientId || ids[0] || "" : new URLSearchParams(location.search).get("client") || ids[0] || "";
   $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
-  $("#cl").onchange = (e) => { if (dirty && !confirm("Leave without saving?")) { e.target.value = cid; return; } cid = e.target.value; history.replaceState(null, "", "?client=" + encodeURIComponent(cid)); openClient(); };
+  const _ask=(t,o={})=>window.cbAsk?cbAsk(t,o):Promise.resolve(prompt(t,o.value||"")),_ok=(t,o={})=>window.cbConfirm?cbConfirm(t,o):Promise.resolve(confirm(t)),_say=(t)=>window.cbAlert?cbAlert(t):Promise.resolve(alert(t)); // in-app dialogs, with the browser's as a fallback
+$("#cl").onchange = async (e) => { if (dirty && !(await _ok("Leave without saving?", { ok: "Leave" }))) { e.target.value = cid; return; } cid = e.target.value; history.replaceState(null, "", "?client=" + encodeURIComponent(cid)); openClient(); };
   openClient();
 }
 async function openClient() {
@@ -162,10 +163,10 @@ function paintList() {
   const mine = Object.values(projs).filter((p) => p.clientId === cid && (!FILL || p.template)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
   $("#plist").innerHTML = mine.length ? mine.map((p) => `<button data-p="${esc(p.id)}" aria-current="${P && P.id === p.id}">${FILL ? livePrev("id=" + encodeURIComponent(p.id)) : ""}${esc(p.name || "Untitled video")}${!FILL && p.template ? " · <b>template</b>" : ""}<small>${p.clips.length} clip${p.clips.length === 1 ? "" : "s"} · ${fmtT(p.clips.reduce((a, c) => a + len(c), 0))}</small></button>`).join("") : `<p class="note">${FILL ? "" : "No videos yet."}</p>`;
   $("#plist").insertAdjacentHTML("beforeend", `<span class="lbl" style="margin-top:10px">Ready-made for ${esc((clients[cid] || {}).client || "this brand")}</span>` + PRESETS_().map((p, i) => `<button data-pi="${i}" aria-current="${!!(P && P.name === p.n && !projs[P.id])}">${FILL ? livePrev("preset=" + i) : ""}${esc(p.n)}<small>${esc(p.d)}</small></button>`).join(""));
-  $("#plist").querySelectorAll("[data-pi]").forEach((b) => b.onclick = () => { if (dirty && !confirm("Leave without saving?")) return; usePreset(+b.dataset.pi); });
-  $("#plist").querySelectorAll("[data-p]").forEach((b) => b.onclick = () => { if (dirty && !confirm("Leave without saving?")) return; P = JSON.parse(JSON.stringify(projs[b.dataset.p])); sel = null; t = 0; dirty = false; paintList(); setup(); });
+  $("#plist").querySelectorAll("[data-pi]").forEach((b) => b.onclick = async () => { if (dirty && !(await _ok("Leave without saving?", { ok: "Leave" }))) return; usePreset(+b.dataset.pi); });
+  $("#plist").querySelectorAll("[data-p]").forEach((b) => b.onclick = async () => { if (dirty && !(await _ok("Leave without saving?", { ok: "Leave" }))) return; P = JSON.parse(JSON.stringify(projs[b.dataset.p])); sel = null; t = 0; dirty = false; paintList(); setup(); });
 }
-$("#newp").onclick = () => { if (dirty && !confirm("Leave without saving?")) return; P = { id: "v" + Date.now().toString(36), clientId: cid, name: "New video", w: 1080, h: 1920, clips: [], layers: [], at: new Date().toISOString() }; sel = null; t = 0; mark("New video, not saved yet"); paintList(); setup(); };
+$("#newp").onclick = async () => { if (dirty && !(await _ok("Leave without saving?", { ok: "Leave" }))) return; P = { id: "v" + Date.now().toString(36), clientId: cid, name: "New video", w: 1080, h: 1920, clips: [], layers: [], at: new Date().toISOString() }; sel = null; t = 0; mark("New video, not saved yet"); paintList(); setup(); };
 function setup() { if (FILL && !document.documentElement.classList.contains("embed")) setTimeout(() => { if (!playing && !REC) { t = 0; play(); } }, 500);
   const cv = $("#cv");
   if (!P) { $("#props").innerHTML = `<h2 style="font-size:22px">Video</h2><p class="note">Cut clips, join them and add titles in ${esc((clients[cid] || {}).client || "the client")}’s brand. Start with <b>+ New video</b>.</p>`; $("#lane").innerHTML = ""; $("#ovl").innerHTML = ""; cv.width = 1080; cv.height = 1920; $("#phone").style.aspectRatio = "9/16"; draw(); return; }
@@ -179,7 +180,7 @@ function brandSet() { const cs = cols(), hx = (h) => [1, 3, 5].map((i) => parseI
 /* ready-made templates come from the brand's motion kit (js/cb-motion-kits.js): each brand moves its own way */
 function kitInfo() { const I = cbKitInfo(brand(), clients[cid]); I.fonts = [fonts().head, fonts().body]; I.colors = cols(); return I; }
 let kitCache = null; const PRESETS_ = () => { const k = cid + JSON.stringify(brand()).length; if (!kitCache || kitCache.k !== k) kitCache = { k, ...cbMotionKits(kitInfo()) }; return kitCache.templates; };
-$("#presets").onclick = () => { if (dirty && !confirm("Leave without saving?")) return;
+$("#presets").onclick = async () => { if (dirty && !(await _ok("Leave without saving?", { ok: "Leave" }))) return;
   const d = document.createElement("div"); d.className = "prog"; d.innerHTML = `<div style="width:min(620px,94vw)"><h2 style="font-size:22px">Start from a template</h2><p class="note">Each one is built with ${esc((clients[cid] || {}).client || "the client")}’s colours, fonts and logo. Change anything, then tick “Template for the client” if they should fill it in.</p>
     <div style="display:grid;gap:8px">${PRESETS_().map((p, i) => `<button type="button" class="btn" data-pr="${i}" style="justify-content:flex-start;text-align:left;text-transform:none;font:600 14px Inter,system-ui,sans-serif;display:grid;gap:2px"><b style="font:700 13px 'Space Mono',monospace;text-transform:uppercase">${esc(p.n)}</b><span class="note">${esc(p.d)}</span></button>`).join("")}</div><div class="tools" style="justify-content:flex-end"><button class="btn" data-x>Cancel</button></div></div>`;
   document.body.append(d); d.querySelector("[data-x]").onclick = () => d.remove();
@@ -475,16 +476,16 @@ const span = () => { const s = Math.min(t, Math.max(0, total() - .5)); return { 
 $("#addCard").onclick = () => { if (!P) $("#newp").onclick(); if (!P) return; const B = brandSet(), c = { id: uid(), kind: "blank", dur: 3, color: B.bg, tex: "lines", name: "Colour card" }; P.clips.push(c); sel = c.id; mark(); paintTL(); paintProps(); seek(startOf(P.clips.length - 1) + .1); };
 $("#addText").onclick = () => { if (!P) $("#newp").onclick(); if (!P) return; const c = cols(), L = { id: uid(), type: "text", text: "Your title", font: "head", weight: 700, size: 96, color: c.find((h) => h.toLowerCase() !== "#000000") || "#ffffff", bg: "none", align: "center", x: .5, y: .45, anim: "pop", outAnim: "fade", shadow: true, ...span() }; P.layers.push(L); sel = L.id; mark(); paintTL(); paintProps(); seek(L.start + .5); };
 $("#addShape").onclick = () => { if (!P) $("#newp").onclick(); if (!P) return; const c = cols(), L = { id: uid(), type: "shape", shape: "rect", w: .7, h: .12, r: .3, fill: c[1] || c[0] || "#ba132f", x: .5, y: .75, anim: "slide", outAnim: "fade", ...span() }; P.layers.unshift(L); sel = L.id; mark(); paintTL(); paintProps(); seek(L.start + .5); };
-$("#addLogo").onclick = () => { if (!P) $("#newp").onclick(); if (!P) return; if (!logoImg) { alert("This client has no logo on their brand page yet."); return; } const L = { id: uid(), type: "logo", w: .4, x: .5, y: .12, anim: "fade", outAnim: "fade", start: 0, end: Math.max(3, total()) }; P.layers.push(L); sel = L.id; mark(); paintTL(); paintProps(); seek(.5); };
+$("#addLogo").onclick = () => { if (!P) $("#newp").onclick(); if (!P) return; if (!logoImg) { _say("This client has no logo on their brand page yet."); return; } const L = { id: uid(), type: "logo", w: .4, x: .5, y: .12, anim: "fade", outAnim: "fade", start: 0, end: Math.max(3, total()) }; P.layers.push(L); sel = L.id; mark(); paintTL(); paintProps(); seek(.5); };
 $("#addImg").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; if (!P) $("#newp").onclick(); if (!P) return; $("#msg").textContent = "Uploading…";
   try { const up = await api("upload", { method: "POST", headers: { "content-type": f.type }, body: f }); addImageLayer("../calendar/" + String(up.url).replace(/^\/?calendar\//, ""), f.name); $("#msg").textContent = ""; } catch (x) { $("#msg").textContent = x.message; } };
 function addImageLayer(url, name) { prep(url, "image"); const L = { id: uid(), type: "image", url, name, w: .6, x: .5, y: .5, anim: "pop", outAnim: "fade", ...span() }; P.layers.push(L); sel = L.id; mark(); paintTL(); paintProps(); seek(L.start + .5); }
 /* Figma: paste a link to a frame (or a page of frames); each frame comes in as a still clip or a layer, at 2× */
 $("#figma").onclick = async () => { if (!P) $("#newp").onclick(); if (!P) return;
-  const link = prompt("Paste the Figma link to a frame or a selection (Share → Copy link to selection).\nEach frame comes in as a 3-second still you can trim, or as a layer on top."); if (!link) return;
+  const link = await _ask("Paste the Figma link to a frame or a selection (Share → Copy link to selection).\nEach frame comes in as a 3-second still you can trim, or as a layer on top.", { placeholder: "https://www.figma.com/…", ok: "Bring in" }); if (!link) return;
   $("#msg").textContent = "Getting frames from Figma…";
   try { const r = await api("figma?url=" + encodeURIComponent(link)); if (!r.frames.length) throw new Error("No frames found at that link.");
-    const asLayer = r.frames.length === 1 && P.clips.length && confirm("Put “" + r.frames[0].name + "” on top of the video as a layer? (Cancel adds it as a still clip.)");
+    const asLayer = r.frames.length === 1 && P.clips.length && (await _ok("Put “" + r.frames[0].name + "” on top of the video as a layer, or add it as a still clip?", { ok: "As a layer", cancel: "As a clip" }));
     for (const f of r.frames) { const url = "../calendar/" + String(f.url).replace(/^\/?calendar\//, ""); if (asLayer) addImageLayer(url, f.name); else { prep(url, "image"); P.clips.push({ id: uid(), url, kind: "image", dur: 3, name: f.name }); } }
     mark(); paintTL(); paintProps(); $("#msg").textContent = r.frames.length + " frame" + (r.frames.length > 1 ? "s" : "") + " imported from Figma"; } catch (x) { $("#msg").textContent = x.message; } };
 $("#assetsBtn").onclick = () => { const box = $("#assetsBox"), open = box.hidden; box.hidden = !open; $("#assetsBtn").setAttribute("aria-expanded", String(open)); if (!open) return;
@@ -644,9 +645,9 @@ function mp4Rec(stream, w0, h0, parts) { const w = w0 & ~1, h = h0 & ~1, M = Mp4
   return R; }
 $("#exp").onclick = async () => {
   if (!P || !P.clips.length) { $("#msg").textContent = "Add clips first."; return; }
-  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { alert("This browser can’t export video. Try Safari or Chrome."); return; }
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { _say("This browser can’t export video. Try Safari or Chrome."); return; }
   const nativeMp4 = ["video/mp4;codecs=avc1,mp4a", "video/mp4"].find((x) => MediaRecorder.isTypeSupported(x)), canConvert = !nativeMp4 && window.VideoEncoder && window.MediaStreamTrackProcessor && window.Mp4Muxer;
-  let type = nativeMp4 || (canConvert ? "video/mp4" : ["video/webm;codecs=vp9,opus", "video/webm"].find((x) => MediaRecorder.isTypeSupported(x))); if (!type) { alert("This browser can’t export video."); return; }
+  let type = nativeMp4 || (canConvert ? "video/mp4" : ["video/webm;codecs=vp9,opus", "video/webm"].find((x) => MediaRecorder.isTypeSupported(x))); if (!type) { _say("This browser can’t export video."); return; }
   stop(); sel = null; REC = true; paintTL(); const cv = $("#cv"), stream = cv.captureStream(30);
   let ac; try { ac = new (window.AudioContext || window.webkitAudioContext)(); const dest = ac.createMediaStreamDestination();
     for (const c of P.clips) { if (c.kind !== "video") continue; const m = media[c.url]; if (!m || m._src) continue; m._src = ac.createMediaElementSource(m.el); m._src.connect(ac.destination); }

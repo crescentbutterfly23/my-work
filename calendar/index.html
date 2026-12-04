@@ -431,6 +431,7 @@ if(!PL[plat])plat='instagram';
 /* ---------- saving ---------- */
 const chains={};
 function write(path,data){chains[path]=(chains[path]||Promise.resolve()).then(()=>db?db.doc(path).set(data):null).catch(e=>{flash(e&&e.code==='invalid_argument'?'You have view-only access, so changes aren’t saved.':'Couldn’t save: '+(e&&e.message||e))});return chains[path]}
+const _ask=(t,o={})=>window.cbAsk?cbAsk(t,o):Promise.resolve(prompt(t,o.value||"")),_ok=(t,o={})=>window.cbConfirm?cbConfirm(t,o):Promise.resolve(confirm(t)),_say=(t)=>window.cbAlert?cbAlert(t):Promise.resolve(alert(t)); // in-app dialogs, with the browser's as a fallback
 const SBMOVES=['static','zoom in','zoom out','dolly in','dolly out','pan left','pan right','whip pan','tilt up','tilt down','orbit','follow','handheld','slow motion','jump cut'];
 // storyboard: pick a frame's camera move or a real photo by hand (the sketch otherwise guesses from the words)
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-sbm],[data-sbi]'))return;const p=(allPosts||[]).find(x=>x.id===t.dataset.pid);const f=p&&p.plan&&(p.plan.storyboard||[])[+(t.dataset.sbm??t.dataset.sbi)];if(!f)return;
@@ -964,10 +965,14 @@ document.addEventListener('dragend',()=>{mDrag='';document.querySelectorAll('.md
 
 /* ---------- modals ---------- */
 const ov=$('#ov'),mod=$('#mod');
-function open(h){mod.innerHTML=h;ov.classList.add('on');setTimeout(()=>{const f=mod.querySelector('input,textarea,select');f&&f.focus()},30)}
-function close(){ov.classList.remove('on');mod.innerHTML=''}
-ov.addEventListener('click',e=>{if(e.target===ov)close()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))close()});
+function open(h){mod.innerHTML=h;delete mod.dataset.typed;ov.classList.add('on');setTimeout(()=>{const f=mod.querySelector('input,textarea,select');f&&f.focus()},30)}
+function close(){ov.classList.remove('on');mod.innerHTML='';delete mod.dataset.typed}
+// typing in a box marks the window; a stray click outside or Esc then asks before throwing the words away
+mod.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('input[type=text],input:not([type]),textarea,[contenteditable]'))mod.dataset.typed='1'});
+async function softClose(){if(mod.dataset.typed&&!(await _ok('Close without saving what you typed?',{ok:'Close',cancel:'Keep editing'})))return;close()}
+let ovDown=null;ov.addEventListener('pointerdown',e=>{ovDown=e.target});
+ov.addEventListener('click',e=>{if(e.target===ov&&ovDown===ov)softClose()}); // a drag that starts inside (selecting text) and ends outside doesn't close it
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on')&&!document.querySelector('dialog[open]'))softClose()});
 
 function reqChanges(p){
  // pin comments: tap the picture where the change goes, then say what to change there
@@ -1041,7 +1046,7 @@ function editor(p,fmt0){
   mod.querySelectorAll('.pick input').forEach(i=>i.onchange=()=>{grab();draw()});
   mod.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{grab();p.media.splice(+b.dataset.rm,1);draw()});
   // open this image in the template builder to change it, then save it back over itself (or as a copy)
-  mod.querySelectorAll('[data-fbr]').forEach(b=>b.onclick=()=>{const t=prompt('Your reply');if(!t||!t.trim())return;const live=posts.find(x=>x.id===p.id)||p,i=+b.dataset.fbr,fb=[...(live.feedback||[])];if(!fb[i])return;fb[i]={...fb[i],replies:[...(fb[i].replies||[]),{text:t.trim(),by:me||'',byId:myId,at:new Date().toISOString(),studio:!!(typeof isDes!=='undefined'&&isDes)}]};live.feedback=fb;p.feedback=fb;savePost(live);const d=document.createElement('div');d.className='fbr';d.innerHTML='<b>'+esc(me||'')+'</b> '+esc(t.trim());b.before(d)});
+  mod.querySelectorAll('[data-fbr]').forEach(b=>b.onclick=async()=>{const t=await _ask('Your reply',{ok:'Reply'});if(!t||!t.trim())return;const live=posts.find(x=>x.id===p.id)||p,i=+b.dataset.fbr,fb=[...(live.feedback||[])];if(!fb[i])return;fb[i]={...fb[i],replies:[...(fb[i].replies||[]),{text:t.trim(),by:me||'',byId:myId,at:new Date().toISOString(),studio:!!(typeof isDes!=='undefined'&&isDes)}]};live.feedback=fb;p.feedback=fb;savePost(live);const d=document.createElement('div');d.className='fbr';d.innerHTML='<b>'+esc(me||'')+'</b> '+esc(t.trim());b.before(d)});
   mod.querySelectorAll('[data-edb]').forEach(b=>b.onclick=async()=>{grab();const i=+b.dataset.edb,m=(p.media||[])[i];b.disabled=true;b.textContent='Opening…';
    try{await savePost(p);const live=posts.find(x=>x.id===p.id)||p,mm=(live.media||[])[i]||m;
     // a video post (Reel, story video, anything to record, or a video already attached) opens in the video builder instead
@@ -1067,7 +1072,7 @@ function editor(p,fmt0){
     const u=/^https?:|^\//.test(mm.url)?mm.url:mm.url,im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error('Couldn’t load the image'));im.src=u});
     const id='tm'+Date.now().toString(36),t={id,name:(p.title||'Post').slice(0,34)+((p.media||[]).length>1?' · '+(i+1):''),desc:'Edited from a calendar post',w:1080,h:Math.round(1080*im.naturalHeight/im.naturalWidth),fill:'#ffffff',bg:mm.url,photoLayer:'under',boxes:[],on:false,clientId:p.clientId||cur,by:'designer',target:{col:'posts',id:p.id,i,name:p.title||''}};
     const r=await fetch('api/docs/tmpl/'+id,{method:'PUT',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(t)});if(!r.ok)throw new Error('Error '+r.status);
-    location.href='/desk/templates.html?client='+encodeURIComponent(t.clientId)+'&t='+encodeURIComponent(id)}catch(x){b.disabled=false;b.textContent='Edit';alert(x.message)}});
+    location.href='/desk/templates.html?client='+encodeURIComponent(t.clientId)+'&t='+encodeURIComponent(id)}catch(x){b.disabled=false;b.textContent='Edit';_say(x.message)}});
   const f=$('#e-f');if(f)f.onchange=async()=>{grab();const files=[...f.files];const m=$('#upm');
    for(const [i,file] of files.entries()){m.textContent=`Uploading ${i+1} of ${files.length}…`;
     try{const r=await assets.upload(file);p.media.push({id:r.id,url:r.url||('/_blob/'+r.id),kind:(r.contentType||file.type).startsWith('video')?'video':'image',type:r.contentType||file.type})}
