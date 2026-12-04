@@ -1524,6 +1524,21 @@ const APP = {
         return json({ ok: true, url: '/work/' + id });
       }
       if (path === '/api/automations/run' && req.method === 'POST') { const dz = await designerOf(env, me.email); if (!dz || !dz.owner) return err(403, 'Owner only'); return json(await automations(env, true)); }
+      if (path === '/api/catalog/pdf' && req.method === 'POST') { // print catalog → a real PDF file (links kept), made in Cloudflare's browser
+        if (!env.BROWSER) return err(503, 'The PDF maker isn’t switched on yet');
+        const b = await req.json().catch(() => ({})); let html = String(b.html || ''); const W = Math.max(36, Math.min(5000, +b.w || 612)), H = Math.max(36, Math.min(5000, +b.h || 792));
+        if (!html.startsWith('<!DOCTYPE html>') || html.length > 40e6) return err(400, 'Nothing to make');
+        html = html.replace('<head>', `<head><base href="${url.origin}/">`);
+        let browser; try {
+          browser = await puppeteer.launch(env.BROWSER); const pg = await browser.newPage();
+          const ck = (req.headers.get('cookie') || '').match(new RegExp('(?:^|;\\s*)' + SES + '=([^;]+)')); if (ck) await pg.setCookie({ name: SES, value: ck[1], domain: url.hostname, path: '/', secure: true, httpOnly: true }); // so private photos load
+          await pg.setViewport({ width: Math.round(W * 4 / 3), height: Math.round(H * 4 / 3) });
+          await pg.setContent(html, { waitUntil: 'networkidle0', timeout: 50000 }); await pg.evaluate(() => document.fonts.ready);
+          const pdf = await pg.pdf({ width: W + 'pt', height: H + 'pt', printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+          const name = String(b.name || 'Catalog').replace(/[^\w .()-]+/g, '').slice(0, 80) || 'Catalog';
+          return new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${name}.pdf"`, 'cache-control': 'no-store' } });
+        } catch (e) { return err(503, /429|limit/i.test(e.message) ? 'Today’s PDF time is used up' : 'The PDF maker didn’t answer'); }
+        finally { try { browser && await browser.close(); } catch (e) {} } }
       if (path === '/api/brand/pdf' && req.method === 'POST') { // brand guide presentation → real PDF, made in Cloudflare's browser
         if (!env.BROWSER) return err(503, 'The PDF maker isn’t switched on yet');
         const b = await req.json().catch(() => ({})), html = String(b.html || '');
