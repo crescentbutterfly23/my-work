@@ -156,7 +156,8 @@ async function openClient() {
   const b = brand(); $("#cnote").textContent = (b.colors || []).length ? "" : "Tip: add this client’s colors, fonts and logo on the Clients page first.";
   await cbLoadBrandFonts(b); logoImg = await loadImg(b.logo || (clients[cid] || {}).avatar);
   await cbLoadBrandFonts(b, cbTemplateFonts(Object.values(tmpls).filter((t) => t.clientId === cid)));
-  for (const t of Object.values(tmpls)) await cbPrepTemplate(t, loadImg);
+  // only this client's templates, all at once (loading every client's images one by one kept the page on “Loading…” for minutes)
+  await Promise.all(Object.values(tmpls).filter((t) => t.clientId === cid).map((t) => cbPrepTemplate(t, loadImg).catch(() => t)));
   const want = new URLSearchParams(location.search).get("t"); // opened from a calendar post or a document: go straight into editing it
   if (want && tmpls[want] && !openClient.done) { openClient.done = 1; T = clone(tmpls[want]); WS = true; }
   setTimeout(() => document.documentElement.classList.remove("opening"), 60); // the editor is up (or the design wasn't found): show the page
