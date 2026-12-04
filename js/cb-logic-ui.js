@@ -88,7 +88,7 @@
       card.append(E("div", { className: "lg-br" }, E("b", {}, "Then"), stepList(st.then = st.then || [], ctx)), E("div", { className: "lg-br" }, E("b", {}, "Otherwise"), stepList(st.else = st.else || [], ctx))); }
     if (st.a === "each") { row("The list", valueField(st, "v", "pick a list from { }, e.g. {{products.items}}", ctx, () => paint()));
       row("At most", E("input", { type: "number", min: "1", max: "200", value: st.max || 20, on: { change: (e) => { st.max = e.target.value; save(); } } }));
-      const keys = itemKeys(st.v); card.append(E("p", { className: "lg-note" }, "Design one card inside that part. Type {{item.…}} in its text, or pick from { }; it repeats once per item." + (keys.length ? "" : " (Try the connector first to see what each item has.)")));
+      const keys = itemKeys(st.v); card.append(E("p", { className: "lg-note" }, "The first thing inside that part (or the one marked as the item) is the card that repeats, once per item; everything else in it stays put. Type {{item.…}} in the card’s text, or pick from { }." + (keys.length ? "" : " (Try the connector first to see what each item has.)")));
       card.append(E("div", { className: "lg-br" }, E("b", {}, "Also, for each item"), stepList(st.steps = st.steps || [], { ...ctx, item: keys.map((k) => ["item." + k, ""]), index: 1 }))); }
     return card; }
   const slug = (s) => String(s || "result").toLowerCase().replace(/[^a-z0-9]+(.)?/g, (m, c) => c ? c.toUpperCase() : "").replace(/^[^a-z]+/, "") || "result";
