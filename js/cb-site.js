@@ -121,6 +121,31 @@
       finally { if (btn) { btn.disabled = false; btn.textContent = btn.dataset.t; } } }); }); }
   (window.cbSiteHooks = window.cbSiteHooks || []).push(forms);
 
+
+  /* Interactions (B): data-cb-on (when) + data-cb-do (what) + data-cb-target (on what), set in the builder's Interactions panel */
+  function interactions(scope) {
+    $$("[data-cb-start-hidden]", scope).forEach((t) => { if (!t.__cbh) { t.__cbh = 1; t.hidden = true; } });
+    $$("[data-cb-on]", scope).forEach((el) => { if (el.__cbi) return; el.__cbi = 1; const on = el.dataset.cbOn, act = el.dataset.cbDo, val = el.dataset.cbTarget || "";
+      const tgt = () => { try { return val && /^#[\w-]+$/.test(val) ? document.querySelector(val) : null; } catch (e) { return null; } };
+      const run = (rev) => { const t = tgt();
+        if (act === "go") { if (!rev && val) { if (el.dataset.cbNew != null) open(val, "_blank", "noopener"); else location.href = val; } return; }
+        if (act === "copy") { if (rev) return; (navigator.clipboard ? navigator.clipboard.writeText(val) : Promise.reject()).then(() => { const o = el.textContent; if (el.children.length === 0) { el.textContent = el.dataset.cbDone || "Copied ✓"; setTimeout(() => el.textContent = o, 1600); } }).catch(() => prompt("Copy this:", val)); return; }
+        if (!t) return;
+        if (act === "show") t.hidden = !!rev;
+        else if (act === "hide") t.hidden = !rev;
+        else if (act === "toggle") t.hidden = !t.hidden;
+        else if (act === "scroll") { if (!rev) t.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }
+        else if (act === "popup") { if (!rev && t.showModal && !t.open) t.showModal(); }
+        else if (act === "animate") { t.classList.remove("cb-on"); void t.offsetWidth; if (!rev) t.classList.add("cb-on"); }
+        if (["show", "hide", "toggle"].includes(act)) { el.setAttribute("aria-expanded", String(!t.hidden)); if (!t.hidden && !reduce) t.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" }); } };
+      const t0 = tgt(); if (t0 && ["show", "hide", "toggle"].includes(act)) { el.setAttribute("aria-controls", id(t0, "cbt")); el.setAttribute("aria-expanded", String(!t0.hidden)); }
+      if (on === "click") { if (!/^(A|BUTTON|INPUT|SUMMARY)$/.test(el.tagName)) { el.setAttribute("role", "button"); el.tabIndex = 0; el.style.cursor = "pointer"; el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); run(); } }); }
+        el.addEventListener("click", (e) => { if (el.tagName === "A" && act !== "go") e.preventDefault(); run(); }); }
+      else if (on === "hover") { el.addEventListener("mouseenter", () => run()); el.addEventListener("mouseleave", () => { if (act !== "toggle") run(true); }); el.addEventListener("focusin", () => run()); el.addEventListener("focusout", () => { if (act !== "toggle") run(true); }); }
+      else if (on === "inview") { if ("IntersectionObserver" in window) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { run(); io.disconnect(); } }), { threshold: .3 }); io.observe(el); } else run(); }
+      else if (on === "load") setTimeout(() => run(), (parseFloat(el.dataset.cbAfter) || 0) * 1000); }); }
+  (window.cbSiteHooks = window.cbSiteHooks || []).push(interactions);
+
   const KINDS = { menu, accordion, tabs, slider, lightbox, popup, countdown };
   function init(scope) { $$("[data-cb]", scope).forEach((el) => { if (el.__cb) return; const f = KINDS[el.dataset.cb]; if (f) { el.__cb = 1; try { f(el); } catch (e) { console.warn("cb-site", el.dataset.cb, e); } } });
     (window.cbSiteHooks || []).forEach((h) => { try { h(scope || document); } catch (e) {} }); }

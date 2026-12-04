@@ -565,6 +565,9 @@ function mergeEdits(b, L, B) { // stored block + (your edits = live − as-loade
   for (const id of touched) { const l = ml.get(id), p = mp.get(id), bb = mb.get(id); if (!l || !p) continue; // text, links, photos you changed
     if (!bb || l.innerHTML !== bb.innerHTML) { const c = l.cloneNode(true); cleanEd(c); p.innerHTML = c.innerHTML; }
     for (const a of ["href", "target", "rel", "src", "srcset", "alt", "title"]) { const lv = l.getAttribute(a), bv = bb ? bb.getAttribute(a) : null; if (lv !== bv) lv == null ? p.removeAttribute(a) : p.setAttribute(a, lv); } }
+  // Studio settings (smart blocks, animations, interactions, form fields) and ids they point at: copy every change, on every element
+  for (const [id, l] of ml) { const p = mp.get(id), bb = mb.get(id); if (!p) continue; const names = new Set([...l.getAttributeNames(), ...(bb ? bb.getAttributeNames() : []), ...p.getAttributeNames()].filter((n) => /^data-cb|^(id|hidden|required|name|type)$/.test(n)));
+    for (const a of names) { const lv = l.getAttribute(a), bv = bb ? bb.getAttribute(a) : null; if (lv !== bv) lv == null ? p.removeAttribute(a) : p.setAttribute(a, lv); } }
   b.html = P.outerHTML;
 }
 function syncFromDom(what) {
@@ -733,6 +736,34 @@ async function paintLinked(el) {
       dataDraft = list; msg.textContent = "Saved. The editor shows it now; your live site updates when it redeploys, usually in a minute or two."; paint(true);
     } catch (x) { msg.textContent = x.message; } finally { b.disabled = false; } };
 }
+/* ---------- interactions (B): When… → Do… → On…, like Figma prototyping; played by js/cb-site.js on the live page and in Preview ---------- */
+const I_ON = [["", "Nothing"], ["click", "Clicked or tapped"], ["hover", "Hovered (computer)"], ["inview", "Scrolled into view"], ["load", "Page opens"]];
+const I_DO = [["toggle", "Show / hide (toggle)"], ["show", "Show"], ["hide", "Hide"], ["scroll", "Scroll to"], ["popup", "Open pop-up"], ["animate", "Play its animation"], ["go", "Go to a page or link"], ["copy", "Copy text"]];
+function targetsOf(d, self) { const out = []; const nm = (n) => { const h = n.querySelector && n.querySelector("h1,h2,h3,b,strong"); return (n.getAttribute("aria-label") || (h && h.textContent) || n.textContent || n.tagName).trim().replace(/\s+/g, " ").slice(0, 36); };
+  d.querySelectorAll("body > section, body > header, body > footer, body > div, dialog[data-cb=popup], [id]:not(script):not(style):not(html):not(body), [data-cb-start-hidden]").forEach((n) => { if (n === self || !n.dataset || !n.dataset.e || out.some((o) => o.n === n)) return; out.push({ n, label: (n.tagName === "DIALOG" ? "Pop-up: " : n.hasAttribute("data-cb-start-hidden") ? "Hidden: " : "") + nm(n) }); });
+  return out; }
+function interHTML(el) { if (!el || el.tagName === "BODY" || el.tagName === "DIALOG") return ""; const D = el.dataset, on = D.cbOn || "", act = D.cbDo || "toggle", o = (L, v) => L.map(([a, b]) => `<option value="${a}"${a === v ? " selected" : ""}>${esc(b)}</option>`).join("");
+  let rest = "";
+  if (on) { const T = targetsOf(el.ownerDocument, el), cur = D.cbTarget || "";
+    rest = `<label class="fl">Do<select data-in="data-cb-do">${o(I_DO, act)}</select></label>`;
+    if (act === "go") rest += `<label class="fl">Link<input data-in="data-cb-target" value="${esc(cur)}" placeholder="contact.html or https://…"></label><label class="fl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-in-flag="data-cb-new"${el.hasAttribute("data-cb-new") ? " checked" : ""} style="width:auto"> Open in a new tab</label>`;
+    else if (act === "copy") rest += `<label class="fl">Text to copy<input data-in="data-cb-target" value="${esc(cur)}" placeholder="e.g. a discount code or phone number"></label>`;
+    else { const curEl = cur && /^#[\w-]+$/.test(cur) ? el.ownerDocument.querySelector(cur) : null;
+      rest += `<label class="fl">On<select data-in-tgt><option value="">Pick a part of the page…</option>${T.map((t, i) => `<option value="${i}"${curEl === t.n ? " selected" : ""}>${esc(t.label)}</option>`).join("")}</select></label>`;
+      if (curEl && ["show", "toggle"].includes(act)) rest += `<label class="fl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-in-hid${curEl.hasAttribute("data-cb-start-hidden") ? " checked" : ""} style="width:auto"> Hide it until then</label>`;
+      if (cur && !curEl) rest += `<p class="note" style="color:#ba132f">The part it pointed to was removed. Pick another.</p>`; }
+    if (on === "load") rest += `<label class="fl">After (s)<input type="number" min="0" max="60" step=".5" data-in="data-cb-after" value="${esc(D.cbAfter || 0)}"></label>`;
+    if (on === "hover" && act !== "toggle") rest += `<p class="note">It goes back when the pointer leaves.</p>`;
+    rest += `<p class="note">Try it with 👁 Preview. Tip: pick a part, or select it and give it a clear heading so it's easy to find here.</p>`; }
+  return `<div class="grp"><b>Interaction</b><label class="fl">When this is<select data-in="data-cb-on">${o(I_ON, on)}</select></label>${rest}</div>`; }
+function bindInter(el) { const P = $("#sty"), d = el.ownerDocument, done = () => { syncFromDom("Interaction"); panelStyles(); };
+  P.querySelectorAll("[data-in]").forEach((f) => f.onchange = () => { const a = f.dataset.in, v = f.value.trim();
+    if (a === "data-cb-on" && !v) ["data-cb-on", "data-cb-do", "data-cb-target", "data-cb-after", "data-cb-new"].forEach((x) => el.removeAttribute(x));
+    else { if (v === "") el.removeAttribute(a); else el.setAttribute(a, v); if (a === "data-cb-on" && !el.dataset.cbDo) el.setAttribute("data-cb-do", "toggle"); if (a === "data-cb-do" && /^(go|copy)$/.test(v) !== /^(go|copy)$/.test(el.dataset.cbDoPrev || "")) el.removeAttribute("data-cb-target"); }
+    done(); });
+  P.querySelectorAll("[data-in-flag]").forEach((f) => f.onchange = () => { el.toggleAttribute(f.dataset.inFlag, f.checked); done(); });
+  const tg = P.querySelector("[data-in-tgt]"); if (tg) tg.onchange = () => { const t = targetsOf(d, el)[+tg.value]; if (!t) { el.removeAttribute("data-cb-target"); return done(); } if (!t.n.id) t.n.id = "part-" + uid("").slice(-6); el.setAttribute("data-cb-target", "#" + t.n.id); done(); };
+  const hid = P.querySelector("[data-in-hid]"); if (hid) hid.onchange = () => { const t = d.querySelector(el.dataset.cbTarget); if (t) t.toggleAttribute("data-cb-start-hidden", hid.checked); done(); }; }
 /* ---------- scroll & entrance animations (C): saved as data-cb-anim settings, played by js/cb-site.js ---------- */
 const ANIM = [["", "None"], ["fade-up", "Fade up"], ["fade", "Fade in"], ["fade-down", "Fade down"], ["slide-left", "Slide in from right"], ["slide-right", "Slide in from left"], ["zoom", "Zoom in"], ["zoom-out", "Zoom out"], ["blur", "Blur in"], ["flip", "Flip up"], ["rise", "Rise"], ["parallax", "Parallax (moves slower on scroll)"]];
 const AEASE = [["out", "Ease out"], ["inout", "Ease in & out"], ["in", "Ease in"], ["linear", "Linear"], ["overshoot", "Overshoot"], ["back", "Anticipate"], ["spring", "Spring"], ["bounce", "Bounce"]];
@@ -800,7 +831,7 @@ function panelStyles() {
   const bgUrl = (/url\(["']?([^"')]+)/.exec(own["background-image"] || curStyle("background-image") || "") || [])[1] || "";
   const focal = (prop, src) => { const fp = (own[prop] || curStyle(prop) || "50% 50%").replace(/center/g, "50%").replace(/(left|top)/g, "0%").replace(/(right|bottom)/g, "100%"), [fx, fy] = fp.split(/\s+/).map((x) => parseFloat(x)); return `<div class="fl">Focal point<div><div class="focal" data-focal="${prop}" role="button" tabindex="0" aria-label="Pick the part of the photo to keep in view"><img src="${esc(src)}" alt=""><b class="crop" data-dv="d" hidden><span>Desktop</span></b><b class="crop" data-dv="t" hidden><span>Tablet</span></b><b class="crop" data-dv="m" hidden><span>Phone</span></b><i style="left:${isNaN(fx) ? 50 : fx}%;top:${isNaN(fy) ? 50 : fy}%"></i></div><span class="note cropn">Boxes show what each screen size shows.</span><span class="note">${esc(own[prop] || "50% 50%")} · <button type="button" class="lnk" data-fpr="${prop}">Reset to centre</button></span></div></div>`; };
   P.innerHTML = `<div class="crumb"><b>${tagName(el)}</b>${el.parentElement && el.parentElement !== cdoc().body ? `<button type="button" id="up">Select parent</button>` : ""}</div>
-  ${smartHTML(el)}${animHTML(el)}
+  ${smartHTML(el)}${interHTML(el)}${animHTML(el)}
   ${dataEl ? `<div class="dnote" style="background:#eef3ff">${grp && nGrp > 1 ? `Styling <b>all ${nGrp}</b> of these: one change styles every one. <button type="button" class="wbtn" id="one1">Style only this one</button> ` : grp && groupOf ? `Styling <b>only this one</b>. Its own changes win over the shared style. <button type="button" class="wbtn" id="allN">Back to all of them</button> ` : ""}This comes from your projects, so its words are changed in <b>Linked content</b> below and update everywhere they show.</div><div class="grp lk" id="lk"><b>Linked content</b><p class="note">Loading…</p></div>` : ""}
   <div class="dnote">Editing <b>${DEVN[dev]}</b>${dev === "d" ? " — applies to every screen size unless you change tablet or phone." : " — only this screen size."}</div>
   ${img ? `<div class="grp"><b>Photo</b>${dataEl ? "" : `<div class="acts"><label class="wbtn">Replace photo<input type="file" id="rep" accept="image/*" hidden></label></div>
@@ -864,7 +895,7 @@ function panelStyles() {
   const hs = $("#hrefSel"); if (hs) hs.onchange = () => { const row = $("#hrefRow"), inp = $("#href"); if (hs.value === "__url") { row.hidden = false; inp.value = ""; inp.focus(); } else { row.hidden = true; inp.value = hs.value; inp.onchange(); } };
   const href = $("#href"); if (href) href.onchange = () => { const h = href.value.trim(); if (/^(https?:|mailto:|tel:|#|\/|[\w.-]+\.html?(#[\w-]*)?$)/.test(h) || !h) { link.setAttribute("href", h || "#"); syncFromDom("Link"); } };
   const bl = $("#blank"); if (bl) bl.onchange = () => { if (bl.checked) { link.target = "_blank"; link.rel = "noopener"; } else { link.removeAttribute("target"); link.removeAttribute("rel"); } syncFromDom("Link"); };
-  bindSmart(el); bindAnim(el);
+  bindSmart(el); bindInter(el); bindAnim(el);
   if ($("#dupE")) $("#dupE").onclick = () => { const c = el.cloneNode(true); [c, ...c.querySelectorAll("[data-e]")].forEach((n) => { n.removeAttribute("data-sel"); n.dataset.e = uid("e"); }); el.after(c); syncFromDom("Duplicate"); select(c.dataset.e); };
   if ($("#delE")) $("#delE").onclick = () => { const b = blockOf(sel); if (b && b.root === sel) { const i = site.blocks.indexOf(b); snap(); site.blocks.splice(i, 1); sel = null; paint(true); dirty("Delete"); return; } el.remove(); sel = null; syncFromDom("Delete"); panelStyles(); };
   const o1 = $("#one1"); if (o1) o1.onclick = () => { const t = clickedEl && clickedEl.isConnected ? clickedEl : el, k = oneKey(t); if (k) { groupOf = sel; select(k); } };
