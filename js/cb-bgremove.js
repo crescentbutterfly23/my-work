@@ -23,6 +23,7 @@
           <div class="cbr-st"><canvas></canvas></div>
           <div class="cbr-r"><button type="button" data-auto>Auto</button><button type="button" data-m="tap" aria-pressed="true">Tap to clear</button><button type="button" data-m="erase" aria-pressed="false">Erase brush</button><button type="button" data-m="keep" aria-pressed="false">Restore brush</button><button type="button" data-undo>Undo</button><button type="button" data-reset>Start over</button></div>
           <div class="cbr-r"><span>Tolerance</span><input type="range" min="4" max="120" value="14" data-tol aria-label="Tolerance"><span>Brush</span><input type="range" min="4" max="160" value="40" data-bs aria-label="Brush size"><span>Soft edge</span><input type="range" min="0" max="4" value="1" data-fe aria-label="Soft edge"></div>
+          <div class="cbr-r"><span>Check on</span><button type="button" data-bg="ck" aria-pressed="true">Checks</button><button type="button" data-bg="#000" aria-pressed="false">Black</button><button type="button" data-bg="#fff" aria-pressed="false">White</button><button type="button" data-bg="#ff00c8" aria-pressed="false">Pink</button><button type="button" data-zm aria-pressed="false">Zoom 2×</button><span style="font-weight:400;text-transform:none">Leftover background shows up as a halo on black or pink.</span></div>
           <div class="cbr-r" style="justify-content:flex-end"><button type="button" data-x>Cancel</button><button type="button" class="pri" data-ok>Use this</button></div></div>`;
         document.body.append(ov); ov.showModal(); // a real modal, so it sits above other open windows (like the product editor)
         const cv = ov.querySelector('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true });
@@ -54,6 +55,9 @@
           cv.onpointermove = (ev) => { const [mx, my] = posOf(ev), n = Math.max(1, Math.hypot(mx - last[0], my - last[1]) / 4); for (let i = 1; i <= n; i++) brush(last[0] + (mx - last[0]) * i / n, last[1] + (my - last[1]) * i / n, mode === 'erase' ? 0 : 255); last = [mx, my]; paint(); };
           cv.onpointerup = () => { cv.onpointermove = null; }; };
         ov.querySelector('[data-auto]').onclick = auto;
+        const st = ov.querySelector('.cbr-st');
+        ov.querySelectorAll('[data-bg]').forEach((b) => b.onclick = () => { ov.querySelectorAll('[data-bg]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); st.style.background = b.dataset.bg === 'ck' ? '' : b.dataset.bg; });
+        const zb = ov.querySelector('[data-zm]'); zb.onclick = () => { const on = zb.getAttribute('aria-pressed') !== 'true'; zb.setAttribute('aria-pressed', String(on)); st.style.overflow = on ? 'auto' : ''; st.style.placeItems = on ? 'start' : ''; cv.style.maxWidth = cv.style.maxHeight = on ? 'none' : ''; cv.style.width = on ? Math.min(W, st.clientWidth * 2) + 'px' : ''; };
         ov.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { mode = b.dataset.m; ov.querySelectorAll('[data-m]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
         ov.querySelector('[data-undo]').onclick = () => { const h = hist.pop(); if (h) { A.set(h); paint(); } };
         ov.querySelector('[data-reset]').onclick = () => { save(); A.fill(255); paint(); };
