@@ -22,7 +22,7 @@
         ov.innerHTML = `<div class="cbr-b"><h2>Remove background</h2><p>Works best on plain backgrounds. Auto clears the colour around the edges; tap any area to clear it; use the brush to fix the rest.</p>
           <div class="cbr-st"><canvas></canvas></div>
           <div class="cbr-r"><button type="button" data-auto>Auto</button><button type="button" data-m="tap" aria-pressed="true">Tap to clear</button><button type="button" data-m="erase" aria-pressed="false">Erase brush</button><button type="button" data-m="keep" aria-pressed="false">Restore brush</button><button type="button" data-undo>Undo</button><button type="button" data-reset>Start over</button></div>
-          <div class="cbr-r"><span>Tolerance</span><input type="range" min="4" max="120" value="38" data-tol aria-label="Tolerance"><span>Brush</span><input type="range" min="4" max="160" value="40" data-bs aria-label="Brush size"><span>Soft edge</span><input type="range" min="0" max="4" value="1" data-fe aria-label="Soft edge"></div>
+          <div class="cbr-r"><span>Tolerance</span><input type="range" min="4" max="120" value="14" data-tol aria-label="Tolerance"><span>Brush</span><input type="range" min="4" max="160" value="40" data-bs aria-label="Brush size"><span>Soft edge</span><input type="range" min="0" max="4" value="1" data-fe aria-label="Soft edge"></div>
           <div class="cbr-r" style="justify-content:flex-end"><button type="button" data-x>Cancel</button><button type="button" class="pri" data-ok>Use this</button></div></div>`;
         document.body.append(ov);
         const cv = ov.querySelector('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true });
