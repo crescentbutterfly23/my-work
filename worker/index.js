@@ -99,7 +99,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['htag', 'dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'wlogic', 'webds', 'wver', 'sreview', 'pproj', 'dfiles']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['htag', 'dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'wlogic', 'webds', 'wver', 'sreview', 'pproj', 'dfiles', 'catalog']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const BRAND_COLS = new Set(['restrict', 'clients', 'brand', 'posts', 'pnotes', 'insights', 'tmpl', 'vproj', 'autos', 'sreview', 'products', 'events']); // what each brand keeps on its own; messages, invoices, documents stay with the company
 const mine = (me, cid) => !!cid && (cid === me.clientId || (me.brands || []).includes(cid));
 const visible = (me, row) => me.designer || (me.clientId && (row.client_id === me.clientId || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles'); // dfiles = the studio's private files kept in a client's folder
@@ -1441,6 +1441,9 @@ const APP = {
           if (nid) { const d = await F(`/files/${key}/nodes?ids=${encodeURIComponent(nid)}&depth=2`), n = (d.nodes[nid] || {}).document; if (!n) throw new Error('That frame wasn’t found.'); nodes = FR.includes(n.type) ? [n] : (n.children || []).filter((c) => FR.includes(c.type)); }
           else { const d = await F(`/files/${key}?depth=2`); nodes = ((d.document.children || [])[0] || {}).children?.filter((c) => FR.includes(c.type)) || []; }
           nodes = nodes.slice(0, 20); if (!nodes.length) return json({ frames: [] });
+          if (url.searchParams.get('as') === 'svg') { const iv = await F(`/images/${key}?ids=${encodeURIComponent(nodes.map((n) => n.id).join(','))}&format=svg&svg_outline_text=false&svg_include_id=true`), out = [];
+            for (const n of nodes) { const src = iv.images[n.id]; if (!src) continue; const r = await fetch(src); if (!r.ok) continue; const t = await r.text(); if (t.length > 8e6) continue; out.push({ name: n.name, svg: t }); }
+            return json({ frames: out }); }
           const im = await F(`/images/${key}?ids=${encodeURIComponent(nodes.map((n) => n.id).join(','))}&format=png&scale=2`), out = [];
           for (const n of nodes) { const src = im.images[n.id]; if (!src) continue; const r = await fetch(src); if (!r.ok) continue; const buf = await r.arrayBuffer(); if (buf.byteLength > MAX_UPLOAD) continue;
             const k = hex(crypto.getRandomValues(new Uint8Array(16))) + '.png'; await putMedia(env, k, 'image/png', buf); out.push({ name: n.name, url: '/calendar/m/' + k }); }
