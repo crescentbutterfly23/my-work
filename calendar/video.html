@@ -83,7 +83,7 @@ html.vws .top{background:#14100f;color:#f4ece2;border-bottom:2px solid #ba132f;f
 html.vws .top h1{color:#f4ece2;font-size:18px}html.vws .top .st{color:#f9c4d6}html.vws .top select{background:#2b2523;color:#f4ece2;border-color:#f4ece255;padding:6px 8px}
 html.vws .top .btn{background:transparent;color:#f4ece2;border:0;box-shadow:none;border-radius:10px;height:38px;flex:none}html.vws .top .btn:hover,html.vws .top .btn[aria-pressed=true]{background:#2b2523}html.vws .top .btn.hot{background:#ba132f;color:#fff}
 html.vws .vrail{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;background:#1d1816;border-right:1px solid #f4ece21a;overflow-y:auto}
-html.vws .vrail .btn{all:unset;cursor:pointer;width:46px;height:46px;display:grid;place-items:center;border-radius:12px;color:#f4ece2;font-size:0;flex:none;position:relative}html.vws .vrail .btn:hover{background:#f4ece214}html.vws .vrail .btn[aria-expanded=true]{background:#ba132f}
+html.vws .vrail .btn{all:unset;cursor:pointer;width:46px;height:46px;display:flex;align-items:center;justify-content:center;line-height:0;border-radius:12px;color:#f4ece2;font-size:0;flex:none;position:relative}html.vws .vrail .btn:hover{background:#f4ece214}html.vws .vrail .btn[aria-expanded=true]{background:#ba132f}
 html.vws .vrail .btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}html.vws .vrail .btn:focus-within,html.vws .vrail .btn:focus-visible{outline:2px solid #f9c4d6}
 html.vws .stage{grid-column:2;background:radial-gradient(circle at 50% 40%,#3a322f,#221d1b);padding:24px}html.vws .phone{border:0;box-shadow:0 18px 60px rgba(0,0,0,.55);border-radius:6px}
 html.vws .props{grid-column:3;border-left:1px solid #0004;background:var(--paper)}
@@ -208,6 +208,8 @@ const startOf = (i) => P.clips.slice(0, i).reduce((a, c) => a + len(c), 0);
 const at = (time) => { let a = 0; for (let i = 0; i < P.clips.length; i++) { const L = len(P.clips[i]); if (time < a + L || i === P.clips.length - 1) return { i, c: P.clips[i], local: Math.min(L, Math.max(0, time - a)), s: a }; a += L; } return null; };
 
 let ME = {}, FILL = false, REC = false;
+// in-app dialogs, with the browser's as a fallback (used by the Figma import, exports and confirmations)
+const _ask = (t, o = {}) => window.cbAsk ? cbAsk(t, o) : Promise.resolve(prompt(t, o.value || "")), _ok = (t, o = {}) => window.cbConfirm ? cbConfirm(t, o) : Promise.resolve(confirm(t)), _say = (t) => window.cbAlert ? cbAlert(t) : Promise.resolve(alert(t));
 async function load() {
   try { ME = await api("me"); } catch (e) {} FILL = !ME.designer; document.body.classList.toggle("fill", FILL); if (!FILL) { window.vwsReady = 1; if (window.vwsRun) window.vwsRun(); }
   if (!FILL && new URLSearchParams(location.search).get("client") && !new URLSearchParams(location.search).get("embed") && false) { const b = document.createElement("a"); b.className = "btn"; b.href = "/desk/templates.html?client=" + encodeURIComponent(new URLSearchParams(location.search).get("client")); b.textContent = "‹ Templates"; document.querySelector(".top").prepend(b); }
