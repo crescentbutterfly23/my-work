@@ -171,7 +171,7 @@ function paintSide() {
   for (const c of cl.sort((a, b) => lastAt(b.id).localeCompare(lastAt(a.id)) || String(a.client).localeCompare(b.client))) {
     const cid = c.id, tps = topics(cid), lg = U((D["brand/" + cid] || {}).logo || c.avatar);
     const nMsg = unreadMsgs(cid, "") + tps.reduce((a, t) => a + unreadMsgs(cid, t.tp), 0), nF = unreadForms(cid), nW = unreadChats(cid), tot = nMsg + nF + nW;
-    const last = of("msgs").filter((m) => m.clientId === cid).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
+    const shown = new Set(["", ...tps.filter((t) => !t.archived).map((t) => t.tp)]), last = of("msgs").filter((m) => m.clientId === cid && shown.has(m.topic || "")).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
     const isOpen = openGroups.has(cid) || (sel && sel.cid === cid);
     const sub = (k, label, n, s) => item(k, `<span class="tx"><b>${esc(label)}</b>${s ? `<span class="s">${esc(s)}</span>` : ""}</span>${n ? `<span class="n">${n}</span>` : ""}`);
     h += `<details class="grp" data-g="${esc(cid)}"${isOpen ? " open" : ""}><summary class="it"><span class="lg" style="${lg ? `background-image:url('${esc(lg)}');color:transparent` : ""}">${esc((c.client || "?")[0])}</span><span class="tx"><b>${esc(c.client)}</b><span class="s">${(() => { const o = tps.filter((t) => t.status !== "done" && !t.archived).length; return o ? `${o} open ticket${o > 1 ? "s" : ""} · ` : ""; })()}${esc(preview(last) || "No messages yet")}</span></span>${tot ? `<span class="n">${tot}</span>` : ""}${CHEV}</summary>
