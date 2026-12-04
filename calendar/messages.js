@@ -140,8 +140,13 @@
       } catch (e) { st.textContent = e.message; }
     };
     const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 180) + 'px'; };
-    ta.addEventListener('input', grow);
-    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+    // unsent words survive switching chats, closing the page or a refresh (kept on this device until sent)
+    const dk = 'cb-draft:' + side + ':' + clientId + ':' + topic, keepDraft = () => { try { ta.value.trim() ? localStorage.setItem(dk, ta.value) : localStorage.removeItem(dk); } catch (e) {} };
+    try { const dv = localStorage.getItem(dk); if (dv) { ta.value = dv; setTimeout(grow, 0); } } catch (e) {}
+    ta.addEventListener('input', () => { grow(); keepDraft(); });
+    // Enter sends on a keyboard; on a phone or iPad the return key makes a new line, like Messages and WhatsApp (send with the button)
+    const touchOnly = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touchOnly) { e.preventDefault(); form.requestSubmit(); } });
     fileIn.onchange = () => { files = files.concat([...fileIn.files]).slice(0, 10); fileIn.value = ''; fl.innerHTML = files.map((f, i) => `<span class="mt-chip">${esc(f.name)}<button type="button" data-x="${i}" aria-label="Remove ${esc(f.name)}">×</button></span>`).join(''); };
     fl.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; files.splice(+b.dataset.x, 1); fileIn.onchange(); });
     form.onsubmit = async e => {
@@ -154,7 +159,7 @@
         if (noteMode) { const nid = 'n' + id.slice(1), n = { clientId, topic, kind: noteKind, text, files: up, at: m.at, by: (opts.author || {}).email || '', byName: (opts.author || {}).name || '' };
           await call('docs/tnotes/' + nid, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(n) }); msgs.push({ id: 'n:' + nid, note: true, ...n }); }
         else { await call('docs/msgs/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(m) });
-        msgs.push({ id, ...m }); } replyTo = null; rbar.hidden = true; ta.value = ''; grow(); files = []; fl.innerHTML = ''; st.textContent = ''; paint(); list.scrollTop = list.scrollHeight;
+        msgs.push({ id, ...m }); } replyTo = null; rbar.hidden = true; ta.value = ''; keepDraft(); grow(); files = []; fl.innerHTML = ''; st.textContent = ''; paint(); list.scrollTop = list.scrollHeight;
       } catch (x) { st.textContent = x.message; }
       btn.disabled = false; ta.focus();
     };

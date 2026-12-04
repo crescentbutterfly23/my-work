@@ -85,7 +85,7 @@ function paint() { if (adoptGuide()) saveB(); paintSent(); const A = cbAssets(B(
   // the brand's main logo: used by templates, posts, documents and the client page; also first in the brand guide's logos
   $("#grid").querySelectorAll("[data-main]").forEach((x) => x.onclick = async () => { const b = B(), u = x.dataset.main, a = cbAssets(b).find((q) => q.url === u) || {}; b.logo = u; b.guide = b.guide || {};
     const L = (b.guide.logos || []).filter((l) => l.url !== u), old = (b.guide.logos || []).find((l) => l.url === u); b.guide.logos = [old || { name: a.name || "Logo", url: u, bg: "#F3EBE3" }, ...L]; await saveB(); paint(); });
-  $("#grid").querySelectorAll("[data-rm]").forEach((x) => x.onclick = () => { const f = B().files[+x.dataset.rm]; if (!confirm("Remove “" + (f.name || "this file") + "” from the library?")) return; const b = B(), u = f.url; b.files.splice(+x.dataset.rm, 1);
+  $("#grid").querySelectorAll("[data-rm]").forEach((x) => x.onclick = async () => { const f = B().files[+x.dataset.rm]; if (!(await (window.cbConfirm ? cbConfirm : confirm)("Remove “" + (f.name || "this file") + "” from the library?", { ok: "Remove", danger: true }))) return; const b = B(), u = f.url; b.files.splice(+x.dataset.rm, 1);
     // also take it off the brand guide (and remember it, so it doesn't come back)
     const g = b.guide || {}; if (g.logos) g.logos = g.logos.filter((l) => l.url !== u); if (g.photo && g.photo.samples) g.photo.samples = g.photo.samples.filter((v) => v !== u); (g.sections || []).forEach((sx) => { if (sx.images) sx.images = sx.images.filter((v) => v !== u); });
     if (b.logo === u) delete b.logo; b.hidden = [...new Set([...(b.hidden || []), u])]; saveB(); paint(); });

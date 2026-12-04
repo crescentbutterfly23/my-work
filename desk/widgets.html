@@ -50,7 +50,7 @@ button,.btn{font:700 13px "Space Mono",monospace;text-transform:uppercase;paddin
 const show = (d) => { document.getElementById("u").textContent = d.token; window.TOK = d.token; };
 fetch("../calendar/api/widget/token", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : r.json().then((e) => Promise.reject(new Error(e.error)))).then(show).catch((e) => document.getElementById("u").textContent = "Couldn't load: " + e.message);
 document.getElementById("cp").onclick = async () => { try { await navigator.clipboard.writeText(window.TOK); document.getElementById("cp").textContent = "Copied ✓"; } catch (e) {} };
-document.getElementById("rot").onclick = async () => { if (!confirm("Make a new token? Widgets using the old one stop updating until you paste the new one.")) return;
+document.getElementById("rot").onclick = async () => { if (!(await (window.cbConfirm ? cbConfirm : confirm)("Make a new token? Widgets using the old one stop updating until you paste the new one.", { ok: "Make a new token" }))) return;
   const r = await fetch("../calendar/api/widget/token", { method: "POST", credentials: "same-origin" }); if (r.ok) show(await r.json()); };
 </script>
 </body>
