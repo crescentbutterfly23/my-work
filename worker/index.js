@@ -892,6 +892,27 @@ async function privateProject(req, env, id) {
   return out({ project: await walk(d.data) });
 }
 
+/* ---------- live lists on client sites (js/cb-site.js, option E): public fields only, photos as signed public links, cached 5 minutes ---------- */
+async function siteFeed(req, env, url, ctx) {
+  const cors = { 'access-control-allow-origin': '*' }, client = url.searchParams.get('client') || '', kind = url.searchParams.get('kind') || 'products';
+  if (!/^[\w-]{1,60}$/.test(client) || !/^(products|services|events)$/.test(kind)) return new Response('{"error":"Bad list"}', { status: 400, headers: { 'content-type': 'application/json', ...cors } });
+  const cache = caches.default, key = new Request(url.origin + '/feed?client=' + client + '&kind=' + kind);
+  const hit = await cache.match(key); if (hit) return hit;
+  await init(env);
+  const col = kind === 'events' ? 'events' : 'products';
+  const rows = (await env.DB.prepare("SELECT data FROM docs WHERE col=? AND deleted=0").bind(col).all()).results || [];
+  const today = new Date().toISOString().slice(0, 10);
+  let items = rows.map((r) => JSON.parse(r.data)).filter((d) => (d.clientId || d.client) === client && d.status !== 'archived' && d.status !== 'draft');
+  if (kind === 'products') items = items.filter((d) => d.kind !== 'service'); if (kind === 'services') items = items.filter((d) => d.kind === 'service');
+  if (kind === 'events') items = items.filter((d) => !(d.end || d.date || d.start) || String(d.end || d.date || d.start).slice(0, 10) >= today).sort((a, b) => String(a.date || a.start || '').localeCompare(String(b.date || b.start || '')));
+  const out = [];
+  for (const d of items.slice(0, 60)) { const ph = d.photos && d.photos[0] && d.photos[0].url; let photo = '';
+    if (ph) { try { photo = await publicUrl(env, url.origin, ph); } catch (e) { photo = ''; } }
+    out.push({ name: d.name || d.title || '', category: d.category || d.type || '', price: d.price || '', description: String(d.description || '').slice(0, 600), link: d.link || '', photo, date: d.date || d.start || '', end: d.end || '', place: d.place || '' }); }
+  const res = new Response(JSON.stringify({ items: out }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300', ...cors } });
+  if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(key, res.clone())); return res;
+}
+
 /* ---------- web builder forms (js/cb-site.js): each sent form becomes a thread in the client's inbox, like the support chat,
    plus an email to the business when Resend is set up. Spam: hidden field, too-fast check, per-visitor daily limit. */
 async function siteForm(req, env) {
@@ -1136,6 +1157,7 @@ const APP = {
     if (url.pathname === '/w') { await init(env); return widgetFeed(req, env, url, APP); } // Home/Lock Screen widgets (Scripting app), token in ?t=
     if (url.pathname === '/chat') return chat(req, env, url); // website support chat, no sign-in
     if (url.pathname === '/form') return siteForm(req, env); // web builder forms, no sign-in
+    if (url.pathname === '/feed') return siteFeed(req, env, url, ctx); // live lists on client sites, no sign-in
     if (url.pathname === '/brief') return brief(req, env);
     if (url.pathname === '/beta') return betaApply(req, env);
     // Butterfly Circle members area: its own email sign-in, never Cloudflare Access, never the Studio's data
