@@ -18,7 +18,11 @@
     T.boxes.forEach((b) => { const o = old.get(b.id); for (const k of ["img", "sampleImg", "maskImg"]) { const v = o && o[k]; if (v) Object.defineProperty(b, k, { value: v, writable: true, enumerable: false, configurable: true }); }
       if (!b.img && b.url && typeof loadImg === "function") loadImg(b.url).then((im) => { if (im) { Object.defineProperty(b, "img", { value: im, writable: true, enumerable: false, configurable: true }); render(); } }); });
     if (T.bg && !T.bgImg && typeof loadImg === "function") loadImg(T.bg).then((im) => { T.bgImg = im; render(); }); if (!T.bg) T.bgImg = null;
-    if (sel && !T.boxes.some((b) => b.id === sel)) sel = null; last = s; changed(); restoring = false; }
+    if (sel && !T.boxes.some((b) => b.id === sel)) sel = null; last = s; changed(); restoring = false; cleanCheck(s); }
+  /* undoing back to the saved version: nothing left to save, so drop the "Unsaved changes" state */
+  function cleanCheck(s) { try { const saved = typeof tmpls === "object" && T && tmpls[T.id]; if (!saved) return;
+      const rep = (k, v) => (k === "bgImg" || k === "img" || k === "sampleImg" ? undefined : v);
+      if (JSON.stringify(saved, rep) === s) { dirty = false; const st = document.getElementById("st"); if (st) st.textContent = ""; } } catch (_) {} }
   const undo = () => { watch(); if (!H.length) return; R.push(last); restore(H.pop()); };
   const redo = () => { if (!R.length) return; H.push(last); restore(R.pop()); };
 

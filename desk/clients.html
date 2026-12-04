@@ -198,7 +198,8 @@ function contactView(c, i) {
     <div class="chero"><span class="cphoto" style="${tileOf(id)}">${esc(name(id)[0] || "?")}</span>
       <h2>${esc(name(id))}</h2><p>${esc([i.industry, i.since && "Client since " + i.since].filter(Boolean).join(" · ") || (g.tagline || ""))}</p>
       <button class="btn sm" id="editBtn">Edit</button></div>
-    <div class="acts">${act("msg", "Message", "messages.html#" + encodeURIComponent(id))}${act("call", "Call", ph && "tel:" + ph.replace(/[^\d+]/g, ""))}${act("wa", "WhatsApp", digits && "https://wa.me/" + digits, 1)}${act("mail", "Email", em && "mailto:" + em)}${act("web", "Website", web, 1)}</div>
+    <div class="acts">${(() => { const co = company[id] || {}, aph = ph || co.phone || "", awa = digits || (co.whatsapp || co.phone || "").replace(/[^\d]/g, ""), aem = em || co.email || ""; // the client's own contact first, then the business details from their hub
+      return act("msg", "Message", "messages.html#" + encodeURIComponent(id)) + act("call", "Call", aph && "tel:" + aph.replace(/[^\d+]/g, "")) + act("wa", "WhatsApp", awa && "https://wa.me/" + awa, 1) + act("mail", "Email", aem && "mailto:" + aem); })()}${act("web", "Website", web, 1)}</div>
     ${i.contact.name || ph || em || web ? `<div class="cgrp">${i.contact.name ? row("contact", i.contact.name) : ""}${ph ? row("phone · WhatsApp", ph, "tel:" + ph.replace(/[^\d+]/g, ""), "call") : ""}${em ? row("email", em, "mailto:" + em, "mail") : ""}${web ? row("website", web.replace(/^https?:\/\//, ""), web, "web", 1) : ""}</div>` : `<div class="cgrp"><div class="crow"><span class="tx"><b>No contact details yet</b><small>Tap Edit to add a phone, email and website.</small></span></div></div>`}
     ${(() => { const co = company[id]; if (!co || !(co.phone || co.email)) return `<div class="cgrp"><div class="crow"><span class="tx"><b>Business phone and email not given yet</b><small>They fill these in under Documents in their hub. Used on their website and materials.</small></span></div></div>`;
       return `<div class="cgrp"><div class="kith"><b>Business details</b><span class="note">from their hub</span></div>${co.phone ? row("business phone", co.phone, "tel:" + co.phone.replace(/[^\d+]/g, ""), "call") : ""}${co.email ? row("business email", co.email, "mailto:" + co.email, "mail") : ""}${co.whatsapp ? row("WhatsApp", co.whatsapp, "https://wa.me/" + co.whatsapp.replace(/[^\d]/g, ""), "go", 1) : ""}${co.address ? row("address", co.address) : ""}${co.hours ? row("hours", co.hours) : ""}</div>`; })()}
@@ -231,7 +232,7 @@ function renderList() {
     const i = info[id] || {}, lg = logoOf(id);
     return `<button class="ci${par(id) ? " brand" : ""}" data-id="${esc(id)}" aria-current="${id === cur}">
       <span class="lg" style="${tileOf(id)}">${esc(name(id)[0] || "?")}</span>
-      <span><b>${esc(name(id))}</b>${par(id) ? `<span class="bof">Brand of ${esc(name(par(id)))}</span>` : Object.values(clients).some((x) => x.parent === id) ? `<span class="bof">Company · ${Object.values(clients).filter((x) => x.parent === id).length} brands</span>` : ""}<span>${esc(i.industry || (i.contact && i.contact.name) || "No details yet")}</span>
+      <span><b>${esc(name(id))}</b>${par(id) ? `<span class="bof">Brand of ${esc(name(par(id)))}</span>` : Object.values(clients).some((x) => x.parent === id) ? `<span class="bof">Company · ${Object.values(clients).filter((x) => x.parent === id).length} brands</span>` : ""}<span>${esc(i.industry || (i.contact && i.contact.name) || (company[id] && (company[id].email || company[id].phone)) || "No details yet")}</span>
       ${(i.colors || []).length ? `<span class="sw">${i.colors.slice(0, 6).map((c) => `<i style="background:${esc(c.hex)}"></i>`).join("")}</span>` : ""}</span></button>`;
   }).join("") : `<div class="empty">${q ? "No clients match." : "No clients yet. Add your first one."}</div>`;
 }
@@ -308,7 +309,7 @@ function renderDetail() {
   // ---- wiring
   const D = info[cur] = i;
   const ed = $("#editBtn"); if (ed) ed.onclick = () => { editing = true; renderDetail(); };
-  $("#done").onclick = async () => { if (dirty && !(await cbConfirm("Discard your changes?", { ok: "Discard" }))) return; if (dirty) { dirty = false; load().then(() => { editing = false; renderDetail(); }); return; } editing = false; renderDetail(); };
+  $("#done").onclick = async () => { if (dirty && !(await cbConfirm("Discard your changes?", { ok: "Discard changes", cancel: "Keep editing" }))) return; if (dirty) { dirty = false; load().then(() => { editing = false; renderDetail(); }); return; } editing = false; renderDetail(); };
   paintDrive();
   const mark = () => { dirty = true; $("#st").textContent = "Unsaved changes"; $("#st").className = "status"; };
   d.querySelectorAll("[data-tpl],#f-self").forEach((el) => el.addEventListener("change", mark));
@@ -555,12 +556,12 @@ async function save() {
 }
 $("#list").addEventListener("click", async (e) => {
   const b = e.target.closest(".ci"); if (!b) return;
-  if (dirty && !(await cbConfirm("You have unsaved changes. Leave without saving?"))) return;
+  if (dirty && !(await cbConfirm("You have unsaved changes. Leave without saving?", { ok: "Discard changes", cancel: "Keep editing" }))) return;
   dirty = false; editing = false; cur = b.dataset.id; renderList(); renderDetail(); showClient(true);
 });
 $("#q").oninput = (e) => { q = e.target.value.toLowerCase(); renderList(); };
 $("#new").onclick = async () => {
-  if (dirty && !(await cbConfirm("You have unsaved changes. Leave without saving?"))) return;
+  if (dirty && !(await cbConfirm("You have unsaved changes. Leave without saving?", { ok: "Discard changes", cancel: "Keep editing" }))) return;
   cur = uid(); clients[cur] = { client: "", handles: {}, pillars: [], profiles: {} }; info[cur] = blank(); dirty = true; editing = true;
   renderList(); renderDetail(); showClient(true); $("#f-name").focus(); $("#st").textContent = "New client — add a name and tap Save.";
 };
@@ -573,12 +574,13 @@ function showClient(push) {
 }
 function showList() { $(".layout").classList.remove("open"); document.body.classList.remove("cl-open"); }
 $("#back").onclick = async () => {
-  if (dirty && !(await cbConfirm("You have unsaved changes. Leave without saving?"))) return;
+  if (dirty && !(await cbConfirm("You have unsaved changes. Leave without saving?", { ok: "Discard changes", cancel: "Keep editing" }))) return;
   dirty = false; editing = false;
   if (history.state && history.state.c) history.back(); else { history.replaceState(null, "", location.pathname); showList(); }
 };
 addEventListener("popstate", () => { if (!location.hash) { dirty = false; editing = false; showList(); } });
 if (location.hash.length > 1 || new URLSearchParams(location.search).get("c")) showClient(false);
+addEventListener("keydown", (e) => { if (e.key !== "Escape" || !editing || document.querySelector("dialog[open]")) return; const d = $("#done"); if (d) { e.preventDefault(); d.click(); } });
 addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 load().catch((x) => { $("#detail").innerHTML = `<div class="empty">Couldn’t load clients: ${esc(x.message)}. Open the calendar to sign in again, then come back.</div>`; });
 </script>

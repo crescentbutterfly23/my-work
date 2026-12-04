@@ -11,7 +11,7 @@
 <style>
 :root{--accent:var(--ink);--panel:#fffaf5;--bg:#fff;--mute:var(--ink-2)}
 .board{display:grid;grid-template-columns:320px minmax(0,1fr);height:calc(100vh - 170px);min-height:460px;border:3px solid var(--ink);background:#fff;box-shadow:5px 5px 0 var(--ink)}
-.side{border-right:3px solid var(--ink);overflow-y:auto}
+.side{border-right:3px solid var(--ink);overflow-y:auto;scrollbar-gutter:stable}html{scrollbar-gutter:stable}
 .sec{font:700 12px/1 Inter,system-ui,sans-serif;color:var(--ink-2);padding:14px 14px 6px;display:flex;justify-content:space-between;align-items:center}
 .it{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 14px;border:0;border-bottom:1px solid var(--line);background:#fff;cursor:pointer;font:inherit;color:inherit}
 .it[aria-current=true]{background:var(--blush)}
@@ -183,7 +183,7 @@ function paintSide() {
   if (!cl.length) h += `<p class="empty">No clients yet.</p>`;
   $("#side").innerHTML = h;
   $("#side").querySelectorAll("[data-k]").forEach((b) => b.onclick = () => go(JSON.parse(b.dataset.k)));
-  $("#side").querySelectorAll("details.grp").forEach((d) => d.ontoggle = () => { d.open ? openGroups.add(d.dataset.g) : openGroups.delete(d.dataset.g); keepOpen(); });
+  $("#side").querySelectorAll("details.grp").forEach((d) => d.ontoggle = () => { if (d.open) { openGroups.clear(); openGroups.add(d.dataset.g); $("#side").querySelectorAll("details.grp[open]").forEach((o) => { if (o !== d) o.open = false; }); requestAnimationFrame(() => d.scrollIntoView({ block: "nearest", behavior: "smooth" })); } else openGroups.delete(d.dataset.g); keepOpen(); });
   $("#side").querySelectorAll("[data-new]").forEach((b) => b.onclick = () => newTopic(b.dataset.new));
 }
 async function newTopic(cid) {

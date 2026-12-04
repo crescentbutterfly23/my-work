@@ -1230,6 +1230,9 @@ window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get si
 
   /* ---------- shared header in the canvas: click it to edit the Header page ---------- */
   cv.addEventListener("load", () => { const d = cv.contentDocument; if (!d) return;
+    /* Esc clears the selection, from inside the page or from the builder (not while typing in a text box) */
+    const escSel = (e) => { if (e.key !== "Escape" || !sel || document.querySelector("dialog[open]")) return; const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; e.preventDefault(); select(null); };
+    d.addEventListener("keydown", escSel); if (!window._escSel) { window._escSel = 1; addEventListener("keydown", escSel); }
     d.addEventListener("click", async (e) => { const sh = e.target.closest && e.target.closest("[data-shared]"); if (!sh) return; e.preventDefault(); e.stopImmediatePropagation();
       const h = headerOf(site.clientId); if (!h) { makeHeader(site.clientId); return; }
       if (await cbConfirm("The header is shared by every page. Edit it on the Header page?", { ok: "Edit header" })) open(h.id); }, true); });

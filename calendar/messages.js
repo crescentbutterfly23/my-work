@@ -26,7 +26,7 @@
   window.cbThread = function (opts) {
     const { el, api, clientId, side } = opts, team = side === 'designer' && !opts.asClient, topic = opts.topic || ''; let msgs = [], seenAt = '', since = 0, timer = null, files = [], reacts = {}, replyTo = null;
     const call = async (p, o) => { const r = await fetch(api + p, o); if (!r.ok) { let m = ''; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || 'Error ' + r.status); } return r.json(); };
-    el.innerHTML = `<div class="mt-list" role="log" aria-live="polite" aria-label="Messages"></div>
+    el.innerHTML = `<div class="mt-list" role="log" aria-live="polite" aria-label="Messages"><p class="mt-empty">Loading messages…</p></div>
       <form class="mt-box">${team ? '<div class="mt-mode" role="group" aria-label="Send as"><button type="button" data-mode="msg" aria-pressed="true">Message</button><button type="button" data-mode="note" aria-pressed="false">Internal note</button></div><span class="mt-nk" hidden role="group" aria-label="Kind of note"><button type="button" data-nk="note" aria-pressed="true">Note</button><button type="button" data-nk="status" aria-pressed="false">Status update</button><button type="button" data-nk="decision" aria-pressed="false">Decision</button></span>' : ''}<div class="mt-reply" hidden></div><div class="mt-files"></div><div class="mt-row">
         <label class="mt-attach" title="Attach a file">${ICON.clip}<span class="mt-sr">Attach a file</span><input type="file" multiple hidden></label>
         <textarea rows="1" maxlength="4000" placeholder="Write a message" aria-label="Message"></textarea>

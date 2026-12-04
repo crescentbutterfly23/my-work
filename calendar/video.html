@@ -291,11 +291,11 @@ function transIn(g, W, H, a) { const T = a.c.tin; if (!T || !T.type) return; con
   else if (k === "spin") { bg(); g.translate(W / 2, H / 2); g.rotate((1 - e) * -Math.PI / 3); const s = .3 + .7 * e; g.scale(s, s); g.globalAlpha = Math.min(1, p * 2); g.drawImage(_fxTmp, -W / 2, -H / 2); }
   else if (k === "glitch") { const n = 8; for (let j = 0; j < n; j++) { const y = H * j / n, h = H / n, off = (Math.random() - .5) * W * .12 * (1 - p); g.drawImage(_fxTmp, 0, y, W, h, off, y, W, h); } g.globalCompositeOperation = "lighter"; g.globalAlpha = .25 * (1 - p); g.drawImage(_fxTmp, W * .015, 0); }
   g.restore(); }
-function fxHTMLv(o, kind) { const f = o.fx || {}, sl = (k, n, min, max) => `<div class="kv"><span>${n}</span><input type="range" min="${min}" max="${max}" step="1" data-vfx="${k}" value="${f[k] || 0}" aria-label="${n}" style="max-width:140px"></div>`;
+function fxHTMLv(o, kind) { const f = o.fx || {}, sl = (k, n, min, max) => `<div class="kv"><span>${n}</span><input type="range" min="${min}" max="${max}" step="1" data-vfx="${k}" value="${f[k] || 0}" aria-label="${n}" title="Double-click to reset" style="max-width:120px"><output class="vfxv" style="min-width:3ch;text-align:right;font:600 12px Inter,sans-serif;font-variant-numeric:tabular-nums">${f[k] || 0}</output></div>`;
   return `<details class="kfx"${o.fx ? " open" : ""}><summary><b>Effects</b></summary>${kind !== "layer" ? sl("bright", "Brightness", -60, 60) + sl("contrast", "Contrast", -60, 80) + sl("sat", "Saturation", -100, 100) + sl("hue", "Hue", -180, 180) + sl("gray", "Black & white", 0, 100) + sl("sepia", "Sepia", 0, 100) : ""}
     ${sl("blur", "Blur", 0, 30)}${kind === "layer" ? sl("glow", "Glow", 0, 100) + sl("shadow", "Shadow", 0, 100) : sl("vignette", "Vignette", 0, 100) + sl("grain", "Film grain", 0, 100) + sl("rgb", "RGB split", 0, 30)}
     ${o.fx || o.fxKeys ? '<button type="button" class="btn sm" data-vfxclr>Reset effects</button>' : ""}
-    ${kind === "clip" ? fxKeysHTML(o) + keyHTML(o) : ""}</details>`; }
+    ${kind === "clip" ? fxKeysHTML(o) + (o.kind === "video" || o.key ? keyHTML(o) : "") : ""}</details>`; }
 const clipLocal = (c) => Math.max(0, Math.min(len(c), t - startOf(P.clips.indexOf(c))));
 function fxKeysHTML(c) { const K = (c.fxKeys || []).slice().sort((a, b) => a.t - b.t), lt = clipLocal(c);
   return `<div style="margin-top:8px"><b style="font-size:12px">Change over time</b><p class="note" style="margin:2px 0 6px">${K.length ? "Moving a slider sets the effect at the playhead (a keyframe is added there if there isn't one)." : "Add a keyframe, move the playhead, add another and change the sliders: the effects slide from one to the next."}</p>
@@ -308,7 +308,8 @@ function keyHTML(c) { const k = c.key; return `<div style="margin-top:10px"><lab
     <div class="kv"><span>Behind the person</span><select data-gk="bgurl"><option value="">A colour</option>${[...new Set(P.clips.filter((q) => q !== c && q.url && (q.kind === "image" || q.kind === "video")).map((q) => q.url))].map((u) => { const q = P.clips.find((z) => z.url === u); return `<option value="${esc(u)}"${(k.bg || {}).url === u ? " selected" : ""}>${esc(q.name || (q.kind === "image" ? "Picture" : "Video"))}</option>`; }).join("")}</select></div>
     ${(k.bg || {}).url ? "" : `<div class="kv"><span>Colour</span><input type="color" data-gk="bgcolor" value="${esc((k.bg || {}).color || "#000000")}"></div>`}
     <p class="note" style="margin:2px 0">To use a picture or video as the background, add it to the timeline, pick it here, then you can delete it from the timeline (it stays as the background). Text and logo layers still go on top.</p>` : ""}</div>`; }
-function bindFxV(el, o) { el.querySelectorAll("[data-vfx]").forEach((i) => i.oninput = () => { const v = +i.value;
+function bindFxV(el, o) { el.querySelectorAll("[data-vfx]").forEach((i) => { const out = i.nextElementSibling; i.addEventListener("input", () => { if (out && out.tagName === "OUTPUT") out.value = i.value; }); i.ondblclick = () => { i.value = 0; i.dispatchEvent(new Event("input")); }; });
+  el.querySelectorAll("[data-vfx]").forEach((i) => i.oninput = () => { const v = +i.value;
     if (o.fxKeys && o.fxKeys.length && P.clips.includes(o)) { const lt = Math.round(clipLocal(o) * 20) / 20; let k = o.fxKeys.find((q) => Math.abs(q.t - lt) < .06); if (!k) { k = { t: lt, fx: { ...(fxAt(o, lt) || {}) } }; o.fxKeys.push(k); } if (v) k.fx[i.dataset.vfx] = v; else delete k.fx[i.dataset.vfx]; mark(); draw(); return; }
     const f = { ...(o.fx || {}) }; if (v) f[i.dataset.vfx] = v; else delete f[i.dataset.vfx]; o.fx = Object.keys(f).length ? f : undefined; mark(); draw(); });
   el.querySelectorAll("[data-vfxclr]").forEach((b) => b.onclick = () => { o.fx = undefined; delete o.fxKeys; mark(); draw(); paintProps(); });
@@ -322,7 +323,7 @@ function bindFxV(el, o) { el.querySelectorAll("[data-vfx]").forEach((i) => i.oni
     if (!o.key) return; if (f === "bgurl" || f === "bgcolor") { o.key.bg = f === "bgurl" ? (i.value ? { url: i.value } : { color: "#000000" }) : { color: i.value }; mark(); draw(); if (f === "bgurl") paintProps(); return; }
     o.key[f] = f === "color" ? i.value : f === "spill" ? i.checked : +i.value; mark(); draw(); });
   // sliders show the values at the playhead when the effects change over time
-  if (o.fxKeys && o.fxKeys.length && P.clips.includes(o)) { const cur = fxAt(o, clipLocal(o)) || {}; el.querySelectorAll("[data-vfx]").forEach((i) => { i.value = cur[i.dataset.vfx] || 0; }); } }
+  if (o.fxKeys && o.fxKeys.length && P.clips.includes(o)) { const cur = fxAt(o, clipLocal(o)) || {}; el.querySelectorAll("[data-vfx]").forEach((i) => { i.value = cur[i.dataset.vfx] || 0; const out = i.nextElementSibling; if (out && out.tagName === "OUTPUT") out.value = i.value; }); } }
 const ez = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 4); // the reels' cubic-bezier(.2,.8,.2,1)
 function anim(L) { const din = L.din || (L.anim === "wipe" || L.anim === "wipeU" ? .8 : L.anim === "stamp" ? .5 : L.anim === "track" ? 1 : .6), dout = L.dout || .35, pi = (t - L.start) / din, po = (L.end - t) / dout;
   let a = 1, dx = 0, dy = 0, s = 1, sx = 1, chars = 1, rot = 0, wipe = 1, wipeU = 1, words = null, skew = 0, ls = null;
@@ -749,6 +750,8 @@ load().catch((x) => { $("#props").innerHTML = `<p class="note">${esc(x.message)}
     top.prepend(back, pj); top.querySelector("#exp").before(rp);
     const tg = (c, b, on) => { on = on ?? !h.classList.contains(c); h.classList.toggle(c, on); b.setAttribute("aria-pressed", String(on)); };
     pj.onclick = () => { tg("vws-p", pj); if (h.classList.contains("vws-p")) tg("vws-r", rp, false); }; rp.onclick = () => { tg("vws-r", rp); if (h.classList.contains("vws-r")) tg("vws-p", pj, false); };
+    /* opened without a client or project in the link: show Projects first, so nobody edits the wrong client's video by accident */
+    { const q0 = new URLSearchParams(location.search); if (!FILL && !q0.get("client") && !q0.get("id") && !q0.get("preset") && !q0.get("new") && !q0.get("embed")) tg("vws-p", pj, true); }
     app.querySelector(".side").addEventListener("click", (e) => { if (e.target.closest(".plist button,#presets,#newp")) setTimeout(() => tg("vws-p", pj, false), 50); });
     app.querySelector(".stage").addEventListener("pointerdown", () => { tg("vws-p", pj, false); });
     const rail = document.createElement("div"); rail.className = "vrail"; rail.setAttribute("role", "toolbar"); rail.setAttribute("aria-orientation", "vertical"); rail.setAttribute("aria-label", "Add to the video");
