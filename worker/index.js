@@ -1400,10 +1400,10 @@ const APP = {
     }
     try {
       { const lv = path.match(/^\/api\/live\/catalog\/([\w-]{1,40})$/); if (lv) { // join a catalog's live room
-        if (req.headers.get('upgrade') !== 'websocket') return err(426, 'Live editing needs a WebSocket');
         if (!env.ROOMS) return err(501, 'Live editing isn’t switched on');
         const doc = await getDoc(env, 'catalog/' + lv[1]); if (!doc) return err(404, 'Save the catalog first');
         if (me.designer ? !inScope(me, doc.data.clientId) : !mine(me, doc.client_id)) return err(403, 'Not your catalog');
+        if ((req.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return err(426, 'Live editing needs a WebSocket');
         const r2 = new Request(url.origin + '/room?id=' + lv[1], { headers: { upgrade: 'websocket', 'x-cb-user': JSON.stringify({ email: me.email, name: me.name || (me.designer ? '' : me.email) }) } });
         return env.ROOMS.get(env.ROOMS.idFromName('catalog:' + lv[1])).fetch(r2); } }
       if (me.scope && path.startsWith('/api/')) { // designers assigned to some clients: only the tools for those clients
