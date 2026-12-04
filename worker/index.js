@@ -959,13 +959,15 @@ async function pushTo(env, emails) {
     emails = [...new Set(emails.filter(Boolean).map(lc))]; if (!emails.length) return;
     const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='pushsubs' AND deleted=0").all();
     const subs = results.map(r => ({ path: r.path, ...JSON.parse(r.data) })).filter(s => emails.includes(s.email) && s.sub && /^https:\/\//.test(s.sub.endpoint || ''));
-    if (!subs.length) return; const v = await vapid(env);
+    if (!subs.length) return []; const v = await vapid(env), res = [];
     for (const s of subs) {
       const aud = new URL(s.sub.endpoint).origin, head = b64e(JSON.stringify({ typ: 'JWT', alg: 'ES256' })), body = b64e(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:' + (owners(env)[0] || 'studio@example.com') }));
       const sig = b64uBytes(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, v.key, new TextEncoder().encode(head + '.' + body)));
       const r = await fetch(s.sub.endpoint, { method: 'POST', headers: { authorization: `vapid t=${head}.${body}.${sig}, k=${v.pub}`, ttl: '86400', urgency: 'high', 'content-length': '0' } }).catch(() => null);
+      res.push({ host: new URL(s.sub.endpoint).host, status: r ? r.status : 'network error', body: r && !r.ok ? (await r.text()).slice(0, 200) : '' });
       if (r && (r.status === 404 || r.status === 410)) await delDoc(env, s.path); // that device unsubscribed
     }
+    return res;
   } catch (e) { console.log('push failed', e.message); }
 }
 const notify = (env, emails) => { const p = pushTo(env, emails); if (env.__ctx) env.__ctx.waitUntil(p); return p; };
@@ -1614,6 +1616,7 @@ const APP = {
         if (act === 'decline') { d.teamReq = d.teamReq.filter((r) => r.email !== to); await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
         if (act === 'remove') { d.logins = d.logins.filter((x) => lc(x) !== to); delete d.people[to]; await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
         return err(404, 'Unknown'); }
+      if (path === '/api/pushtest' && me.owner) return json({ results: await pushTo(env, owners(env)) });
       if (path === '/api/alerts') { if (!me.owner) return json({}); const a = await env.DB.prepare("SELECT v, exp FROM auth WHERE k='alert:signin'").first();
         if (!a || a.exp < now()) return json({}); await env.DB.prepare("DELETE FROM auth WHERE k='alert:signin'").run(); return json({ signin: JSON.parse(a.v) }); }
       if (path === '/api/invite' && req.method === 'POST') { if (!me.designer) return err(403, 'Designer only'); // email someone their sign-in link and the steps, from the studio's Gmail
