@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Print catalogs · Studio</title>
+<link rel="icon" href="/assets/favicon.ico" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script>if (/github\.io$/.test(location.hostname)) location.replace("https://my-work.crescentbutterfly23.workers.dev/calendar/catalog.html");</script>
+<style>
+:root{--paper:#f4ece2;--ink:#14100f;--ink-2:#6b5f57;--crimson:#ba132f;--line:rgba(20,16,15,.16);--panel:#fffaf4;--sel:#2f6bff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.45 Inter,system-ui,sans-serif;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.top h1{font:400 20px/1 "Archivo Black",Impact,sans-serif;text-transform:uppercase;letter-spacing:-.02em;margin:0 8px 0 0}
+.grow{flex:1}
+.b{min-height:34px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600;white-space:nowrap}
+.b:hover{border-color:var(--ink)}.b:disabled{opacity:.45;cursor:default}
+.b.hot{background:var(--ink);color:#fff;border-color:var(--ink)}
+.b.sm{min-height:28px;padding:3px 9px;font-size:13px}
+select,input[type=text],input[type=number],input:not([type]),textarea{min-height:34px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%}
+textarea{min-height:70px;resize:vertical}
+input[type=checkbox]{width:auto;margin:0}.props{overflow-x:hidden}
+input[type=color]{width:38px;height:32px;padding:2px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.main{flex:1;display:grid;grid-template-columns:190px 1fr 300px;min-height:0}
+.side{overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:10px}
+.props{overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:0}
+.tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
+.tabs button{flex:1;border:0;background:none;padding:10px 4px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;font-size:13px}
+.tabs button[aria-selected=true]{border-color:var(--ink)}
+.pane{padding:12px;display:grid;gap:10px}
+.fl{display:grid;gap:3px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.note{font-size:12px;color:var(--ink-2);margin:0}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin:6px 0 0;color:var(--ink-2)}
+.pg{display:block;width:100%;border:2px solid transparent;border-radius:8px;background:none;padding:4px;cursor:pointer;text-align:left;margin-bottom:6px}
+.pg[aria-current=true]{border-color:var(--ink)}
+.pg .th{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);overflow:hidden;position:relative;pointer-events:none}
+.pg small{display:flex;justify-content:space-between;font-weight:600;font-size:12px;margin-top:3px}
+.stagewrap{overflow:auto;position:relative;background:#d9cfc4}
+#stage{position:relative;margin:40px auto;transform-origin:0 0}
+.page{position:absolute;background:#fff;box-shadow:0 4px 30px rgba(0,0,0,.18);overflow:hidden}
+.el{position:absolute}
+.guides{position:absolute;inset:0;pointer-events:none}
+.gtrim{position:absolute;outline:1px solid rgba(186,19,47,.65)}
+.gsafe{position:absolute;outline:1px dashed rgba(47,107,255,.55)}
+.selbox{position:absolute;outline:1.5px solid var(--sel);pointer-events:none}
+.selbox i{position:absolute;width:10px;height:10px;background:#fff;border:1.5px solid var(--sel);pointer-events:auto;border-radius:2px}
+.hov{position:absolute;outline:1px solid rgba(47,107,255,.5);pointer-events:none}
+.snap{position:absolute;background:#ff2f9a;pointer-events:none}
+.cardedit{position:absolute;outline:2px dashed #ff2f9a;pointer-events:none}
+.badge{position:absolute;background:var(--ink);color:#fff;font:700 11px/1 Inter;padding:3px 6px;border-radius:5px;pointer-events:none;white-space:nowrap}
+.empty{display:grid;place-items:center;height:100%;text-align:center;padding:30px}
+.empty>div{max-width:520px;display:grid;gap:12px}
+.tok{display:flex;flex-wrap:wrap;gap:4px}.tok button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 8px;font-size:12px;cursor:pointer}
+.plist{display:grid;gap:4px;max-height:none}
+.pi{display:grid;grid-template-columns:20px 36px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.pi img,.pi .ph{width:36px;height:36px;object-fit:cover;border-radius:5px;background:#eee}
+.pi b{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pi small{color:var(--ink-2);font-size:11px}
+.pi .n{font:700 11px "Space Mono";color:var(--ink-2);text-align:center}
+.pi[draggable=true]{cursor:grab}.pi.drag{opacity:.4}.pi.over{border-color:var(--sel);box-shadow:0 -2px 0 var(--sel)}
+.pi>span:last-child{display:flex;white-space:nowrap}.pi .x{border:0;background:none;cursor:pointer;font-size:16px;padding:2px 6px}
+.meter{height:6px;border-radius:9px;background:#e6ddd2;overflow:hidden}.meter i{display:block;height:100%;background:var(--ink)}
+dialog{border:0;border-radius:14px;padding:20px;max-width:560px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,16,15,.45)}
+.st{font-size:13px;color:var(--ink-2)}
+.ctx{position:fixed;z-index:50;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px;display:grid;min-width:180px}
+.ctx button{border:0;background:none;text-align:left;padding:7px 10px;border-radius:6px;cursor:pointer}.ctx button:hover{background:#f2ece4}
+@media (max-width:900px){.main{grid-template-columns:1fr}.side{display:flex;gap:8px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);max-height:150px}.pg{width:90px;flex:none}.props{border-left:0;border-top:1px solid var(--line);max-height:45vh}body{overflow:auto}}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="/calendar/home.html" class="b sm cbk" style="text-decoration:none;color:inherit" hidden>‹ Dashboard</a><h1>Catalogs</h1>
+  <select id="cl" aria-label="Client" style="width:auto"></select>
+  <select id="cat" aria-label="Catalog" style="width:auto"></select>
+  <button class="b" id="newBtn">+ New catalog</button>
+  <span class="grow"></span>
+  <span class="st" id="st" role="status"></span>
+  <button class="b sm" id="undo" title="Undo (⌘Z)" aria-label="Undo">↶</button><button class="b sm" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
+  <select id="zoom" aria-label="Zoom" style="width:auto"><option value="fit">Fit</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select>
+  <label class="row" style="font-size:13px;font-weight:600"><input type="checkbox" id="prev"> Preview</label>
+  <button class="b" id="saveBtn">Save</button>
+  <button class="b hot" id="printBtn">Make PDF</button>
+</div>
+<div class="main" id="main">
+  <aside class="side" id="pages" aria-label="Pages"></aside>
+  <div class="stagewrap" id="wrap"><div id="stage"></div></div>
+  <aside class="props" id="props"></aside>
+</div>
+<input type="file" id="svgIn" accept="image/svg+xml,.svg" multiple hidden />
+<input type="file" id="imgIn" accept="image/*" hidden />
+<input type="file" id="csvIn" accept=".csv,text/csv,.tsv,text/tab-separated-values" hidden />
+<script src="/js/cb-dialog.js?v=2"></script>
+<script src="/calendar/templates.js"></script>
+<script src="/js/cb-assets.js"></script>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const API = "/calendar/api/";
+const api = async (p, o) => { const r = await fetch(API + p, o); if (!r.ok) { let m = ""; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || "Error " + r.status); } return r.json(); };
+const uid = (p = "") => p + Math.random().toString(36).slice(2, 9);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const say = (t) => { $("#st").textContent = t || ""; };
+const IN = 72, MM = 72 / 25.4;
+const SIZES = [["Letter", 612, 792], ["Half letter", 396, 612], ["Tabloid", 792, 1224], ["A4", 595.28, 841.89], ["A5", 419.53, 595.28], ["A6", 297.64, 419.53], ["Square 8 × 8 in", 576, 576], ["Square 210 mm", 595.28, 595.28], ["Landscape letter", 792, 612]];
+const FIELDS = [["name", "Name"], ["price", "Price"], ["sku", "SKU"], ["category", "Category"], ["description", "Description"], ["options", "Options"], ["ribbon", "Ribbon"], ["link", "Link"], ["photo", "Photo"], ["photo2", "2nd photo"]];
+const SYS = [["page", "Page number"], ["pages", "Page count"], ["brand", "Brand name"]];
+
+let ME = {}, clients = {}, brands = {}, products = {}, cats = {}, cid = "", C = null, P = 0, sel = [], card = null, dirty = false, hist = [], fut = [], scale = 1;
+
+/* ---------- data ---------- */
+const brand = () => brands[cid] || { colors: [], fonts: [] };
+const bColors = () => (brand().colors || []).map((c) => typeof c === "string" ? c : c && (c.hex || c.value)).filter(Boolean), bFonts = () => (brand().fonts || []).map((f) => typeof f === "string" ? f : f && (f.name || f.family)).filter(Boolean);
+const photoUrl = (u) => { u = typeof u === "string" ? u : (u && u.url) || ""; return /^media\//.test(u) ? "/calendar/" + u : u; };
+const prodList = () => {
+  const L = Object.entries(products).filter(([, p]) => p.clientId === cid && !p.archived).map(([id, p]) => ({ key: "p:" + id, ...p, photo: photoUrl((p.photos || [])[0]), photo2: photoUrl((p.photos || [])[1]), from: "Products" }));
+  for (const r of (C && C.rows) || []) L.push({ ...r, key: "r:" + r.id, from: "Spreadsheet" });
+  return L; };
+const byKey = (k) => prodList().find((p) => p.key === k);
+const fieldList = () => { const f = new Map(FIELDS); for (const r of (C && C.rows) || []) for (const k of Object.keys(r)) if (!f.has(k) && k !== "id") f.set(k, k); return [...f]; };
+
+/* ---------- tokens ---------- */
+const look = (k, ctx) => { k = k.trim(); const lk = k.toLowerCase();
+  if (lk === "page") return ctx.page; if (lk === "pages") return ctx.pages; if (lk === "brand") return (clients[cid] || {}).client || "";
+  const v = (C.vars || []).find((x) => x.k.toLowerCase() === lk); if (v) return v.v;
+  if (ctx.prod) { const key = Object.keys(ctx.prod).find((x) => x.toLowerCase() === lk); if (key != null) return ctx.prod[key]; return ""; }
+  if (ctx.sample) { const f = FIELDS.find(([a]) => a === lk); return f ? (lk === "price" ? "$00" : lk === "photo" || lk === "photo2" ? "" : f[1]) : k; }
+  return ""; };
+const fill = (t, ctx) => String(t ?? "").replace(/\{\{\s*([^}]+?)\s*\}\}/g, (m, k) => { const v = look(k, ctx); return v == null ? "" : String(v); });
+
+/* ---------- slots: every product spot in reading order ---------- */
+const gridCells = (g) => { const cols = Math.max(1, +g.cols || 1), rows = Math.max(1, +g.rows || 1), gap = +g.gap || 0, cw = (g.w - gap * (cols - 1)) / cols, ch = (g.h - gap * (rows - 1)) / rows, out = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push({ x: c * (cw + gap), y: r * (ch + gap), w: cw, h: ch }); return out; };
+const pageGrids = (pg) => pg.els.filter((e) => e.type === "grid").sort((a, b) => (a.y - b.y) || (a.x - b.x));
+const slotMap = () => { const m = new Map(); let n = 0; C.pages.forEach((pg) => pageGrids(pg).forEach((g) => { m.set(g.id, n); n += gridCells(g).length; })); m.total = n; return m; };
+
+/* ---------- render ---------- */
+const FONTS_LOADED = new Set();
+const useFont = (f) => { if (!f || FONTS_LOADED.has(f) || /^(system-ui|serif|sans-serif|Georgia|Arial|Helvetica|Times)/i.test(f)) return; FONTS_LOADED.add(f);
+  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(f).replace(/%20/g, "+") + ":ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap"; document.head.append(l); };
+const fontsOf = () => { const s = new Set(); const walk = (L) => L.forEach((e) => { if (e.font) s.add(e.font); richFonts(e.text).forEach((f) => s.add(f)); if (e.card) walk(e.card.els); }); C.pages.forEach((p) => walk(p.els)); return [...s]; };
+const cleanSvg = (t) => String(t || "").replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "").replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "").replace(/(href\s*=\s*["'])\s*javascript:[^"']*/gi, "$1#");
+function elHTML(e, ctx, edit) { const h = elInner(e, ctx, edit); if (!h || !ctx.links || !e.link) return h;
+  let u = fill(e.link, ctx).trim(); const pg = /^#?page[-:](\d+)$/i.exec(u); if (pg) u = "#page-" + pg[1]; else if (/^www\./i.test(u)) u = "https://" + u; else if (/^[^\s@]+@[^\s@]+\.\w+$/.test(u)) u = "mailto:" + u;
+  if (!/^(https?:|mailto:|tel:|#page-\d+$)/i.test(u)) return h;
+  return h + `<a href="${esc(u)}" aria-label="${esc(e.text ? fill(e.text, ctx).slice(0, 80) : "Link")}" style="position:absolute;left:${e.x}pt;top:${e.y}pt;width:${e.w}pt;height:${e.h}pt;display:block;z-index:5"></a>`; }
+function elInner(e, ctx, edit) {
+  const box = `left:${e.x}pt;top:${e.y}pt;width:${e.w}pt;height:${e.h}pt;${e.rot ? `transform:rotate(${e.rot}deg);` : ""}${e.op != null && e.op < 1 ? `opacity:${e.op};` : ""}`;
+  const dat = edit ? ` data-id="${e.id}"` : "";
+  if (e.hide && !edit) return "";
+  if (e.type === "text") { const t = fill(e.text, ctx); if (!t.trim() && !edit && /\{\{/.test(e.text || "")) return "";
+    return `<div class="el"${dat} style="${box}font-family:'${esc(e.font || "Inter")}',sans-serif;font-size:${e.size || 12}pt;font-weight:${e.weight || 400};${e.italic ? "font-style:italic;" : ""}color:${esc(e.color || "#14100f")};text-align:${e.align || "left"};line-height:${e.lh || 1.2};letter-spacing:${(e.ls || 0) / 1000}em;${e.upper ? "text-transform:uppercase;" : ""}white-space:pre-wrap;overflow-wrap:break-word;display:flex;flex-direction:column;justify-content:${{ top: "flex-start", middle: "center", bottom: "flex-end" }[e.va || "top"]}">${rich(t) || (edit ? `<span style="opacity:.35">Text</span>` : "")}</div>`; }
+  if (e.type === "image") { const src = fill(e.src, ctx); if (!src && !edit) return "";
+    return `<div class="el"${dat} style="${box}overflow:hidden;border-radius:${e.r || 0}pt;background:${src ? "transparent" : "repeating-linear-gradient(45deg,#eee 0 8px,#f7f7f7 8px 16px)"}">${src ? `<img src="${esc(src)}" alt="" style="width:100%;height:100%;object-fit:${e.fit || "cover"};display:block" draggable="false">` : `<div style="display:grid;place-items:center;height:100%;font:600 9pt Inter;color:#888">${/\{\{/.test(e.src || "") ? "Product photo" : "Photo"}</div>`}</div>`; }
+  if (e.type === "rect" || e.type === "ellipse") return `<div class="el"${dat} style="${box}background:${esc(e.fill || "transparent")};${e.sw ? `border:${e.sw}pt solid ${esc(e.stroke || "#14100f")};` : ""}border-radius:${e.type === "ellipse" ? "50%" : (e.r || 0) + "pt"}"></div>`;
+  if (e.type === "line") return `<div class="el"${dat} style="${box}"><div style="position:absolute;left:0;right:0;top:50%;border-top:${e.sw || 1}pt solid ${esc(e.stroke || "#14100f")};translate:0 -50%"></div></div>`;
+  if (e.type === "svg") return `<div class="el"${dat} style="${box}">${cleanSvg(e.svg).replace(/<svg\b/, '<svg width="100%" height="100%" preserveAspectRatio="none" style="display:block;overflow:visible"')}</div>`;
+  if (e.type === "toc") { const L = e.items && e.items.length ? e.items : tocEntries(); const row = (x) => `<div style="display:flex;align-items:baseline;gap:6pt;margin-bottom:${e.gap ?? 8}pt"><span>${rich(fill(x.t, ctx))}</span><span style="flex:1;border-bottom:${e.dots === false ? 0 : 1}pt dotted ${esc(e.color || "#14100f")};opacity:.5;transform:translateY(-3pt)"></span><span style="font-variant-numeric:tabular-nums">${x.n}</span></div>`;
+    return `<div class="el"${dat} style="${box}font-family:'${esc(e.font || "Inter")}',sans-serif;font-size:${e.size || 12}pt;font-weight:${e.weight || 400};color:${esc(e.color || "#14100f")};line-height:1.25;overflow:hidden">${e.title ? `<div style="font-size:${(e.size || 12) * 2}pt;font-weight:700;margin-bottom:${(e.size || 12)}pt">${esc(fill(e.title, ctx))}</div>` : ""}${L.length ? L.map((x) => ctx.links ? `<a href="#page-${x.n}" style="color:inherit;text-decoration:none;display:block">${row(x)}</a>` : row(x)).join("") : edit ? `<p style="opacity:.5;font-size:10pt">Name your pages (Design tab, with nothing selected) to list them here, or add product spots and it lists their categories.</p>` : ""}</div>`; }
+  if (e.type === "grid") { const cells = gridCells(e), start = ctx.slots.get(e.id) || 0;
+    const cw = cells[0].w, ch = cells[0].h, sx = cw / (e.card.w || cw), sy = ch / (e.card.h || ch);
+    return `<div class="el"${dat} style="${box}">` + cells.map((c, i) => { const key = C.picks[start + i], prod = key ? byKey(key) : null, editing = edit && card && card.gid === e.id && i === 0;
+      if (!prod && !edit) return "";
+      const cctx = { ...ctx, prod, sample: !prod };
+      const tag = ctx.links && prod && !e.card.els.some((k) => k.link) && /^https:\/\//.test(prod.link || "") ? ["a", ` href="${esc(prod.link)}"`] : ["div", ""];
+      return `<${tag[0]}${tag[1]} style="position:absolute;display:block;color:inherit;text-decoration:none;left:${c.x}pt;top:${c.y}pt;width:${c.w}pt;height:${c.h}pt;${!prod && edit ? "opacity:.55;" : ""}">${e.card.els.map((k) => elHTML({ ...k, x: k.x * sx, y: k.y * sy, w: k.w * sx, h: k.h * sy }, cctx, editing)).join("")}${edit && !prod ? `<span class="badge" style="right:4pt;top:4pt;background:#fff;color:#14100f;border:1px solid #ccc">Spot ${start + i + 1}</span>` : ""}</${tag[0]}>`; }).join("") + `</div>`; }
+  return ""; }
+function tocEntries() { const named = C.pages.map((p, i) => p.title ? { t: p.title, n: i + 1 } : null).filter(Boolean); if (named.length) return named;
+  const out = [], m = slotMap(); C.pages.forEach((pg, i) => pageGrids(pg).forEach((g) => { const k = C.picks[m.get(g.id)], pr = k && byKey(k), c = pr && pr.category; if (c && !out.some((x) => x.t === c)) out.push({ t: c, n: i + 1 }); })); return out; }
+/* styled words inside a text: [b]bold[/b] [i]italic[/i] [u]underline[/u] [c=#hex]colour[/c] [s=18]size in pt[/s] [f=Font]font[/f] */
+const rich = (t) => esc(t).replace(/\[(\/?)(b|i|u)\]/g, (m, sl, k) => `<${sl}${k === "b" ? "strong" : k === "i" ? "em" : "u"}>`)
+  .replace(/\[c=(#[0-9a-fA-F]{3,8})\]/g, '<span style="color:$1">').replace(/\[s=(\d{1,3}(?:\.\d+)?)\]/g, '<span style="font-size:$1pt">').replace(/\[f=([\w\s-]{1,40})\]/g, "<span style=\"font-family:'$1',sans-serif\">").replace(/\[\/(c|s|f)\]/g, "</span>");
+const richFonts = (t) => [...String(t || "").matchAll(/\[f=([\w\s-]{1,40})\]/g)].map((m) => m[1]);
+const pageW = () => C.w + 2 * C.bleed, pageH = () => C.h + 2 * C.bleed;
+function pageHTML(i, edit, links) { const pg = C.pages[i], slots = slotMap(), ctx = { page: i + 1, pages: C.pages.length, slots, sample: false, links };
+  return `<div style="position:absolute;inset:0;background:${esc(pg.bg || "#fff")}"></div><div style="position:absolute;left:${C.bleed}pt;top:${C.bleed}pt;width:${C.w}pt;height:${C.h}pt;overflow:visible">${pg.els.map((e) => elHTML(e, ctx, edit)).join("")}</div>`; }
+
+/* ---------- history ---------- */
+const snap = () => JSON.stringify({ C, P });
+function change(label, fn) { hist.push(snap()); if (hist.length > 80) hist.shift(); fut = []; fn && fn(); dirty = true; draw(); say(label ? label + " · not saved" : "Not saved"); }
+const undo = () => { if (!hist.length) return; fut.push(snap()); const s = JSON.parse(hist.pop()); C = s.C; P = Math.min(s.P, C.pages.length - 1); sel = sel.filter((id) => findEl(id)); dirty = true; draw(); };
+const redo = () => { if (!fut.length) return; hist.push(snap()); const s = JSON.parse(fut.pop()); C = s.C; P = s.P; dirty = true; draw(); };
+
+/* ---------- element lookup ---------- */
+const list = () => card ? (findEl(card.gid) || { card: { els: [] } }).card.els : C.pages[P].els;
+const findEl = (id, L) => { L = L || C.pages[P].els; for (const e of L) { if (e.id === id) return e; if (e.card) { const f = e.card.els.find((k) => k.id === id); if (f) return f; } } return null; };
+const selEls = () => sel.map((id) => list().find((e) => e.id === id)).filter(Boolean);
+const origin = () => { if (!card) return { x: 0, y: 0 }; const g = findEl(card.gid); return { x: g.x, y: g.y }; };
+
+/* ---------- drawing ---------- */
+function fitScale() { const z = $("#zoom").value, wr = $("#wrap"); if (z !== "fit") return +z * 96 / 72; return Math.max(.15, Math.min((wr.clientWidth - 80) / (pageW() * 96 / 72), (wr.clientHeight - 80) / (pageH() * 96 / 72))) * 96 / 72; }
+function draw() { if (!C) return empty(); scale = fitScale(); const st = $("#stage"), pv = $("#prev").checked, W = pageW(), H = pageH();
+  st.style.width = W * scale + "px"; st.style.height = H * scale + "px";
+  st.innerHTML = `<div class="page" id="pageEl" style="width:${W}pt;height:${H}pt;transform:scale(${scale * 72 / 96});transform-origin:0 0">${pageHTML(P, !pv)}${pv ? "" : `<div class="guides"><div class="gtrim" style="left:${C.bleed}pt;top:${C.bleed}pt;width:${C.w}pt;height:${C.h}pt"></div><div class="gsafe" style="left:${C.bleed + C.margin}pt;top:${C.bleed + C.margin}pt;width:${C.w - 2 * C.margin}pt;height:${C.h - 2 * C.margin}pt"></div></div><div id="ov" style="position:absolute;left:${C.bleed}pt;top:${C.bleed}pt;width:${C.w}pt;height:${C.h}pt;pointer-events:none"></div>`}</div>`;
+  drawSel(); drawPages(); drawProps(); $("#undo").disabled = !hist.length; $("#redo").disabled = !fut.length; $("#saveBtn").textContent = dirty ? "Save •" : "Saved"; }
+function drawSel() { const ov = $("#ov"); if (!ov) return; const o = origin(); let h = "";
+  if (card) { const g = findEl(card.gid), c = gridCells(g)[0]; h += `<div class="cardedit" style="left:${g.x + c.x}pt;top:${g.y + c.y}pt;width:${c.w}pt;height:${c.h}pt"></div><span class="badge" style="left:${g.x}pt;top:${g.y - 16}pt;background:#ff2f9a">Editing the product card · Esc to finish</span>`; }
+  for (const e of selEls()) { const x = o.x + e.x, y = o.y + e.y;
+    h += `<div class="selbox" style="left:${x}pt;top:${y}pt;width:${e.w}pt;height:${e.h}pt;${e.rot ? `transform:rotate(${e.rot}deg)` : ""}">${sel.length === 1 ? ["nw", "n", "ne", "e", "se", "s", "sw", "w"].map((k) => `<i data-h="${k}" style="${k.includes("n") ? "top:-6px;" : k.includes("s") ? "bottom:-6px;" : "top:calc(50% - 5px);"}${k.includes("w") ? "left:-6px;" : k.includes("e") ? "right:-6px;" : "left:calc(50% - 5px);"}cursor:${k}-resize"></i>`).join("") : ""}</div>`; }
+  if (sel.length === 1) { const e = selEls()[0]; h += `<span class="badge" style="left:${o.x + e.x}pt;top:${o.y + e.y + e.h + 4}pt">${(e.w / IN).toFixed(2)} × ${(e.h / IN).toFixed(2)} in</span>`; }
+  ov.innerHTML = h; }
+function drawPages() { const m = slotMap(), W = 150, s = W / pageW();
+  $("#pages").innerHTML = C.pages.map((pg, i) => { const g = pageGrids(pg).reduce((n, x) => n + gridCells(x).length, 0);
+    return `<button class="pg" data-p="${i}" aria-current="${i === P}" aria-label="Page ${i + 1}"><div class="th" style="width:${W}px;height:${pageH() * s}px"><div style="width:${pageW()}pt;height:${pageH()}pt;transform:scale(${s * 72 / 96});transform-origin:0 0;position:absolute">${pageHTML(i, false)}</div></div><small><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i + 1}${pg.title ? " · " + esc(pg.title) : ""}</span><span>${g ? g + " product" + (g > 1 ? "s" : "") : ""}</span></small></button>`; }).join("")
+    + `<div class="row" style="margin-top:4px"><button class="b sm" id="addPg">+ Page</button><button class="b sm" id="dupPg">Duplicate</button></div>`;
+  $$(".pg").forEach((b) => { b.onclick = () => { P = +b.dataset.p; sel = []; card = null; draw(); }; b.ondblclick = () => { P = +b.dataset.p; renamePage(); }; b.oncontextmenu = (ev) => { ev.preventDefault(); P = +b.dataset.p; draw(); menu(ev, [["Rename page…", renamePage], ["Move up", () => movePage(-1)], ["Move down", () => movePage(1)], ["Duplicate", dupPage], ["Delete page", delPage]]); }; });
+  $("#addPg").onclick = () => change("Page added", () => { C.pages.splice(P + 1, 0, { id: uid("pg"), bg: "#ffffff", els: [] }); P++; sel = []; });
+  $("#dupPg").onclick = dupPage; }
+const dupPage = () => change("Page duplicated", () => { const n = clone(C.pages[P]); n.id = uid("pg"); const re = (L) => L.forEach((e) => { e.id = uid("e"); if (e.card) re(e.card.els); }); re(n.els); C.pages.splice(P + 1, 0, n); P++; sel = []; });
+async function renamePage() { const n = await cbAsk(`Name page ${P + 1}. The name shows in the pages list and in the Contents.`, { value: C.pages[P].title || "", placeholder: "e.g. Limpieza", ok: "Save" }); if (n == null) return; change("Page renamed", () => C.pages[P].title = n.trim()); }
+const movePage = (d) => { const j = P + d; if (j < 0 || j >= C.pages.length) return; change("Page moved", () => { [C.pages[P], C.pages[j]] = [C.pages[j], C.pages[P]]; P = j; }); };
+async function delPage() { if (C.pages.length < 2) return cbAlert("A catalog needs at least one page."); if (C.pages[P].els.length && !(await cbConfirm(`Delete page ${P + 1} and everything on it?`))) return; change("Page deleted", () => { C.pages.splice(P, 1); P = Math.max(0, P - 1); sel = []; card = null; }); }
+async function setPageCount(n) { n = Math.max(1, Math.min(500, Math.round(n) || 1)); if (n === C.pages.length) return;
+  if (n < C.pages.length) { const lost = C.pages.slice(n).filter((p) => p.els.length).length; if (lost && !(await cbConfirm(`That removes the last ${C.pages.length - n} pages, ${lost} of them with designs on them. Continue?`))) return draw(); }
+  change("Page count set", () => { while (C.pages.length < n) C.pages.push({ id: uid("pg"), bg: "#ffffff", els: [] }); C.pages.length = n; P = Math.min(P, n - 1); sel = []; card = null; }); }
+
+/* ---------- properties panel ---------- */
+let TAB = "design", LIBOPEN = false;
+const unit = () => C.unit || "in", toU = (pt) => +(pt / (unit() === "mm" ? MM : IN)).toFixed(unit() === "mm" ? 1 : 3), fromU = (v) => (+v || 0) * (unit() === "mm" ? MM : IN);
+const colorRow = (k, v) => `<div class="row"><input type="color" data-k="${k}" value="${/^#[0-9a-f]{6}$/i.test(v || "") ? v : "#000000"}"><input data-k="${k}" value="${esc(v || "")}" style="flex:1" aria-label="Color code">${bColors().slice(0, 8).map((c) => `<button type="button" data-sw="${k}" data-c="${esc(c)}" title="${esc(c)}" aria-label="Brand color ${esc(c)}" style="width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:${esc(c)};cursor:pointer"></button>`).join("")}</div>`;
+const tokBtns = (tgt, prod) => `<div class="tok">${(prod ? fieldList() : []).map(([k, n]) => `<button type="button" data-tok="${esc(k)}" data-tt="${tgt}">${esc(n)}</button>`).join("")}${(C.vars || []).map((v) => `<button type="button" data-tok="${esc(v.k)}" data-tt="${tgt}" style="border-style:dashed">${esc(v.k)}</button>`).join("")}${SYS.map(([k, n]) => `<button type="button" data-tok="${k}" data-tt="${tgt}" style="background:#f2ece4">${n}</button>`).join("")}</div>`;
+function drawProps() { const p = $("#props");
+  p.innerHTML = `<div class="tabs" role="tablist">${[["design", "Design"], ["show", "Showcase"], ["data", "Data"], ["doc", "Setup"]].map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${TAB === k}">${n}</button>`).join("")}</div><div class="pane" id="pane"></div>`;
+  $$("[data-tab]", p).forEach((b) => b.onclick = () => { TAB = b.dataset.tab; drawProps(); });
+  ({ design: paneDesign, show: paneShow, data: paneData, doc: paneDoc })[TAB](); }
+
+function paneDesign() { const el = $("#pane"), S = selEls(), e = S[0];
+  const add = `<h3>Add</h3><div class="row">${[["text", "Text"], ["image", "Photo"], ["rect", "Box"], ["ellipse", "Circle"], ["line", "Line"]].map(([k, n]) => `<button class="b sm" data-add="${k}">${n}</button>`).join("")}${card ? "" : `<button class="b sm hot" data-add="grid">Product spots</button><button class="b sm hot" data-add="spot">Spotlight</button><button class="b sm" data-add="toc">Contents</button>`}<button class="b sm" id="libBtn" aria-expanded="${!!LIBOPEN}">Asset library</button></div><div id="alib"${LIBOPEN ? "" : " hidden"}></div>
+    ${card ? `<p class="note">You’re designing the product card. Use the field buttons on a text or photo to show each product’s name, price, photo… Every spot uses this design.</p><button class="b sm" id="doneCard">Done editing card</button>` : `<div class="row"><button class="b sm" id="svgBtn">Import SVG pages</button>${ME.designer ? `<button class="b sm" id="figBtn">Import from Figma</button>` : ""}</div>`}`;
+  if (!e) { el.innerHTML = add + (card ? "" : `<h3>Page ${P + 1}</h3><label class="fl">Name in the contents<input id="ptitle" value="${esc(C.pages[P].title || "")}" placeholder="e.g. Cleaning, Hair care"></label><label class="fl">Background${colorRow("pbg", C.pages[P].bg || "#ffffff")}</label><p class="note">Red line: where the paper is cut. Blue dashes: keep words inside. Fill colour and photos past the red line, to the page edge, so nothing white shows after cutting.</p><p class="note">Tip: double-click a set of product spots to design its card.</p>`); bindDesign(); return; }
+  const num = (k, lab, v, st = 1) => `<label class="fl">${lab}<input type="number" step="${st}" data-n="${k}" value="${v}"></label>`;
+  let h = add + `<h3>${S.length > 1 ? S.length + " selected" : ({ toc: "Contents", text: "Text", image: "Photo", rect: "Box", ellipse: "Circle", line: "Line", svg: "Vector art", grid: "Product spots" })[e.type]}</h3>`;
+  if (S.length === 1) h += `<div class="r2">${num("x", "X (" + unit() + ")", toU(e.x), .01)}${num("y", "Y", toU(e.y), .01)}${num("w", "Width", toU(e.w), .01)}${num("h", "Height", toU(e.h), .01)}</div><div class="r2">${num("rot", "Rotate °", e.rot || 0)}<label class="fl">Opacity<input type="range" min="0" max="1" step=".05" data-k="op" value="${e.op ?? 1}"></label></div>`;
+  if (e.type === "text") h += `<label class="fl">Words<textarea id="txt" data-k="text">${esc(e.text || "")}</textarea></label><div class="row" id="rtb" style="gap:4px" aria-label="Style selected words"><button type="button" class="b sm" data-rt="b" title="Bold"><b>B</b></button><button type="button" class="b sm" data-rt="i" title="Italic"><i>I</i></button><button type="button" class="b sm" data-rt="u" title="Underline"><u>U</u></button><input type="color" id="rtc" value="${/^#[0-9a-f]{6}$/i.test(bColors()[1] || "") ? bColors()[1] : "#ba132f"}" aria-label="Colour for selected words" style="width:30px;height:28px"><button type="button" class="b sm" data-rt="c">Colour</button><input type="number" id="rts" value="${Math.round((e.size || 12) * 1.5)}" aria-label="Size for selected words" style="width:56px;min-height:28px"><button type="button" class="b sm" data-rt="s">Size</button><input id="rtf" list="fontl" value="${esc(bFonts()[0] || "Inter")}" aria-label="Font for selected words" style="width:110px;min-height:28px"><button type="button" class="b sm" data-rt="f">Font</button><button type="button" class="b sm" id="rtclr" title="Remove all word styles">Clear</button></div><p class="note" style="margin-top:-4px">Select words in the box, then pick a style. Only those words change.</p>${tokBtns("txt", !!card)}
+    <label class="fl">Font<input data-k="font" list="fontl" value="${esc(e.font || "Inter")}"><datalist id="fontl">${[...new Set([...bFonts(), "Inter", "Playfair Display", "DM Serif Display", "Cormorant Garamond", "Montserrat", "Lora", "Poppins", "Archivo Black", "Space Mono", "Libre Baskerville"])].map((f) => `<option value="${esc(f)}">`).join("")}</datalist></label>
+    <div class="r3">${num("size", "Size (pt)", e.size || 12, .5)}<label class="fl">Weight<select data-k="weight">${[300, 400, 500, 600, 700, 800, 900].map((w) => `<option${+e.weight === w || (!e.weight && w === 400) ? " selected" : ""}>${w}</option>`).join("")}</select></label>${num("lh", "Line height", e.lh || 1.2, .05)}</div>
+    <div class="r3">${num("ls", "Spacing", e.ls || 0, 10)}<label class="fl">Align<select data-k="align">${["left", "center", "right", "justify"].map((a) => `<option${(e.align || "left") === a ? " selected" : ""}>${a}</option>`).join("")}</select></label><label class="fl">Vertical<select data-k="va">${["top", "middle", "bottom"].map((a) => `<option${(e.va || "top") === a ? " selected" : ""}>${a}</option>`).join("")}</select></label></div>
+    <div class="row"><label class="row"><input type="checkbox" data-c="upper"${e.upper ? " checked" : ""}> CAPITALS</label><label class="row"><input type="checkbox" data-c="italic"${e.italic ? " checked" : ""}> Italic</label></div><label class="fl">Colour${colorRow("color", e.color || "#14100f")}</label>`;
+  if (e.type === "image") h += `<label class="fl">Photo${card ? "" : ""}<div class="row"><button class="b sm" id="pickImg">Upload…</button>${card ? `<button class="b sm" data-src="{{photo}}">Product photo</button><button class="b sm" data-src="{{photo2}}">2nd photo</button>` : ""}</div></label><input data-k="src" value="${esc(e.src || "")}" placeholder="https://… or {{photo}}" aria-label="Photo address"><div class="r2"><label class="fl">Fit<select data-k="fit"><option value="cover"${e.fit !== "contain" ? " selected" : ""}>Fill the frame</option><option value="contain"${e.fit === "contain" ? " selected" : ""}>Show all of it</option></select></label>${num("r", "Rounded (pt)", e.r || 0)}</div>`;
+  if (e.type === "rect" || e.type === "ellipse") h += `<label class="fl">Fill${colorRow("fill", e.fill || "")}</label><div class="r2">${num("sw", "Border (pt)", e.sw || 0, .25)}${e.type === "rect" ? num("r", "Rounded (pt)", e.r || 0) : ""}</div>${e.sw ? `<label class="fl">Border colour${colorRow("stroke", e.stroke || "#14100f")}</label>` : ""}`;
+  if (e.type === "line") h += `${num("sw", "Thickness (pt)", e.sw || 1, .25)}<label class="fl">Colour${colorRow("stroke", e.stroke || "#14100f")}</label>`;
+  if (e.type === "svg") h += `<label class="fl">Recolour (every fill and line in it)${colorRow("recolor", "")}</label><p class="note">Vector art stays sharp at any print size.</p>`;
+  if (e.type === "toc") h += `<label class="fl">Heading<input data-k="title" value="${esc(e.title ?? "")}" placeholder="Contents"></label><label class="fl">Font<input data-k="font" value="${esc(e.font || "Inter")}"></label><div class="r3">${num("size", "Size (pt)", e.size || 12, .5)}${num("gap", "Row gap", e.gap ?? 8)}<label class="fl">Dots<select data-k="dots"><option value="1">Dotted line</option><option value="0"${e.dots === false ? " selected" : ""}>None</option></select></label></div><label class="fl">Colour${colorRow("color", e.color || "#14100f")}</label>${e.items && e.items.length ? `<h3>Entries</h3><div style="display:grid;gap:6px">${e.items.map((x, i) => `<div class="row" style="flex-wrap:nowrap"><input data-ti="${i}" value="${esc(x.t)}" aria-label="Entry ${i + 1} words" style="flex:1"><input type="number" min="1" max="${C.pages.length}" data-tn="${i}" value="${x.n}" aria-label="Entry ${i + 1} page" style="width:64px"><button class="b sm" data-tx="${i}" aria-label="Remove entry ${i + 1}">✕</button></div>`).join("")}</div><div class="row"><button class="b sm" id="tAdd">+ Entry</button><button class="b sm" id="tAuto">Go back to automatic</button></div><p class="note">Entries can use styled words too, like [b]bold[/b].</p>`
+    : `<p class="note">Automatic: lists pages that have a name (right-click a page → Rename), or else the product categories.</p><button class="b sm" id="tEdit">Edit the entries myself</button>`}<p class="note">Each line jumps to its page in the online PDF.</p>`;
+  if (e.type === "grid") { const m = slotMap(), a = m.get(e.id) + 1, b = a + gridCells(e).length - 1; h += `<div class="r3">${num("cols", "Across", e.cols)}${num("rows", "Down", e.rows)}${num("gap", "Gap (pt)", e.gap || 0)}</div><p class="note">Spots ${a}–${b} of ${m.total}. Products fill spots in order, page by page (choose them in Showcase).</p><button class="b sm hot" id="editCard">Design the product card</button>`; }
+  if (S.length === 1 && e.type !== "grid") { const L = e.link || "", kind = !L ? "" : /^#?page[-:]/i.test(L) ? "page" : L === "{{link}}" ? "prod" : "url";
+    h += `<h3>Link (online PDF)</h3><label class="fl">When someone clicks this<select id="lk"><option value="">Nothing</option><option value="url"${kind === "url" ? " selected" : ""}>Open a web address, email or phone</option><option value="page"${kind === "page" ? " selected" : ""}>Go to a page in this catalog</option>${card ? `<option value="prod"${kind === "prod" ? " selected" : ""}>Open the product’s own link</option>` : ""}</select></label>
+      ${kind === "url" ? `<input id="lkv" value="${esc(L)}" placeholder="https://…, name@email.com or tel:+1…" aria-label="Link address">` : ""}${kind === "page" ? `<select id="lkp" aria-label="Page">${C.pages.map((_, i) => `<option value="${i + 1}"${+L.replace(/\D/g, "") === i + 1 ? " selected" : ""}>Page ${i + 1}</option>`).join("")}</select>` : ""}`; }
+  if (S.length) h += `<h3>Arrange</h3><div class="row"><button class="b sm" data-z="1">Bring forward</button><button class="b sm" data-z="-1">Send back</button><button class="b sm" id="dupEl">Duplicate</button><button class="b sm" id="delEl" style="color:var(--crimson)">Delete</button></div>${S.length > 1 ? `<div class="row">${[["l", "⟸ Left"], ["c", "Centre"], ["r", "Right ⟹"], ["t", "Top"], ["m", "Middle"], ["b", "Bottom"]].map(([k, n]) => `<button class="b sm" data-al="${k}">${n}</button>`).join("")}</div>` : `<div class="row"><button class="b sm" data-al="pc">Centre on page</button></div>`}`;
+  el.innerHTML = h; bindDesign(); }
+function bindDesign() { const el = $("#pane"), S = selEls(), e = S[0];
+  $$("[data-add]", el).forEach((b) => b.onclick = () => addEl(b.dataset.add));
+  const tE = $("#tEdit"); if (tE) tE.onclick = () => change("", () => { e.items = tocEntries().map((x) => ({ ...x })); if (!e.items.length) e.items = [{ t: "Section", n: Math.min(2, C.pages.length) }]; });
+  const tA = $("#tAdd"); if (tA) tA.onclick = () => change("", () => e.items.push({ t: "Section", n: C.pages.length }));
+  const tU = $("#tAuto"); if (tU) tU.onclick = () => change("", () => delete e.items);
+  $$("[data-ti]", el).forEach((f) => f.onchange = () => change("", () => e.items[+f.dataset.ti].t = f.value));
+  $$("[data-tn]", el).forEach((f) => f.onchange = () => change("", () => e.items[+f.dataset.tn].n = Math.max(1, Math.min(C.pages.length, Math.round(+f.value) || 1))));
+  $$("[data-tx]", el).forEach((b) => b.onclick = () => change("", () => e.items.splice(+b.dataset.tx, 1)));
+  const rt = $("#rtb"); if (rt) rt.onclick = (ev) => { const b = ev.target.closest("[data-rt]"); if (!b) return; const t = $("#txt"), a = t.selectionStart, z = t.selectionEnd; if (a === z) { say("Select some words in the box first, then pick a style."); t.focus(); return; }
+    let o = b.dataset.rt, c = o.replace(/=.*/, ""); if (o === "c") o = "c=" + ($("#rtc").value || "#ba132f"); if (o === "s") o = "s=" + (+$("#rts").value || 18); if (o === "f") o = "f=" + ($("#rtf").value || "Inter").replace(/[^\w\s-]/g, "");
+    const v = t.value.slice(0, a) + `[${o}]` + t.value.slice(a, z) + `[/${c}]` + t.value.slice(z); if (o.startsWith("f=")) useFont(o.slice(2)); change("Styled", () => S.forEach((x) => x.text = v)); };
+  const rc = $("#rtclr"); if (rc) rc.onclick = () => { const t = $("#txt"); change("Styles removed", () => S.forEach((x) => x.text = t.value.replace(/\[\/?(b|i|u|c|s|f)(=[^\]]*)?\]/g, ""))); };
+  const pt = $("#ptitle"); if (pt) pt.onchange = () => change("", () => C.pages[P].title = pt.value.trim());
+  const lb = $("#libBtn"); if (lb) lb.onclick = () => { LIBOPEN = !LIBOPEN; drawProps(); };
+  const al = $("#alib"); if (al && LIBOPEN && window.cbAssetPicker) { const A = () => cbAssets(brand()).filter((a) => !a.video);
+    if (!A().length) al.innerHTML = `<p class="note">This client’s asset library is empty. Add logos, graphics and photos in Asset library.</p>`;
+    else cbAssetPicker(al, { assets: A, U: photoUrl, onPick: (a) => pickAsset(a) }); }
+  const db = $("#doneCard"); if (db) db.onclick = () => { card = null; sel = []; draw(); };
+  const ec = $("#editCard"); if (ec) ec.onclick = () => enterCard(e.id);
+  const sv = $("#svgBtn"); if (sv) sv.onclick = () => $("#svgIn").click();
+  const fg = $("#figBtn"); if (fg) fg.onclick = figma;
+  const setK = (k, v) => { if (k === "dots") { S.forEach((x) => x.dots = v === "1"); return; } if (k === "pbg") { C.pages[P].bg = v; return; } if (k === "recolor") { S.forEach((x) => { if (x.type === "svg" && v) x.svg = x.svg.replace(/(fill|stroke)="(?!none)[^"]*"/g, `$1="${v}"`).replace(/(fill|stroke):(?!\s*none)[^;"]+/g, `$1:${v}`); }); return; } S.forEach((x) => x[k] = v); if (k === "font") useFont(v); };
+  $$("[data-k]", el).forEach((f) => { const ev = f.tagName === "TEXTAREA" || (f.tagName === "INPUT" && f.type !== "color" && f.type !== "range") ? "change" : "input";
+    f.addEventListener(ev, () => change("", () => setK(f.dataset.k, f.value)));
+    if (f.tagName === "TEXTAREA") f.addEventListener("input", () => { S.forEach((x) => x.text = f.value); dirty = true; liveText(); }); });
+  $$("[data-sw]", el).forEach((b) => b.onclick = () => change("", () => setK(b.dataset.sw, b.dataset.c)));
+  $$("[data-c]:not([data-sw])", el).forEach((f) => f.onchange = () => change("", () => S.forEach((x) => x[f.dataset.c] = f.checked)));
+  $$("[data-n]", el).forEach((f) => f.onchange = () => change("", () => { const k = f.dataset.n, v = +f.value; S.forEach((x) => { if (["x", "y", "w", "h"].includes(k)) x[k] = Math.max(k === "w" || k === "h" ? 1 : -1e4, fromU(v)); else x[k] = k === "cols" || k === "rows" ? Math.max(1, Math.min(12, Math.round(v))) : v; }); }));
+  $$("[data-src]", el).forEach((b) => b.onclick = () => change("", () => S.forEach((x) => x.src = b.dataset.src)));
+  $$("[data-tok]", el).forEach((b) => b.onclick = () => { const t = $("#" + b.dataset.tt); if (!t) return; const s = t.selectionStart ?? t.value.length, ins = "{{" + b.dataset.tok + "}}"; t.value = t.value.slice(0, s) + ins + t.value.slice(t.selectionEnd ?? s); change("", () => S.forEach((x) => x.text = t.value)); setTimeout(() => { const n = $("#txt"); if (n) { n.focus(); n.selectionStart = n.selectionEnd = s + ins.length; } }); });
+  const lk = $("#lk"); if (lk) lk.onchange = () => change("Link set", () => { e.link = { "": "", url: "https://", page: "#page-1", prod: "{{link}}" }[lk.value]; });
+  const lkv = $("#lkv"); if (lkv) lkv.onchange = () => change("Link set", () => e.link = lkv.value.trim());
+  const lkp = $("#lkp"); if (lkp) lkp.onchange = () => change("Link set", () => e.link = "#page-" + lkp.value);
+  const pi = $("#pickImg"); if (pi) pi.onclick = () => $("#imgIn").click();
+  $$("[data-z]", el).forEach((b) => b.onclick = () => change("Reordered", () => { const L = list(); S.forEach((x) => { const i = L.indexOf(x), j = Math.max(0, Math.min(L.length - 1, i + +b.dataset.z)); L.splice(i, 1); L.splice(j, 0, x); }); }));
+  const du = $("#dupEl"); if (du) du.onclick = dupSel; const de = $("#delEl"); if (de) de.onclick = delSel;
+  $$("[data-al]", el).forEach((b) => b.onclick = () => change("Aligned", () => align(b.dataset.al))); }
+function liveText() { clearTimeout(liveText.t); liveText.t = setTimeout(() => { const ae = document.activeElement, s = ae && ae.selectionStart; const keep = ae && ae.id; const st = $("#stage"); const pv = $("#prev").checked; const pe = $("#pageEl"); if (!pe) return; pe.innerHTML = pageHTML(P, !pv) + pe.innerHTML.slice(pe.innerHTML.indexOf('<div class="guides">')); drawSel(); }, 60); }
+function align(k) { const S = selEls(); if (k === "pc") { const o = origin(), W = card ? gridCells(findEl(card.gid))[0].w : C.w; S.forEach((e) => e.x = (W - e.w) / 2); return; }
+  const L = Math.min(...S.map((e) => e.x)), R = Math.max(...S.map((e) => e.x + e.w)), T = Math.min(...S.map((e) => e.y)), B = Math.max(...S.map((e) => e.y + e.h));
+  S.forEach((e) => { if (k === "l") e.x = L; if (k === "r") e.x = R - e.w; if (k === "c") e.x = (L + R - e.w) / 2; if (k === "t") e.y = T; if (k === "b") e.y = B - e.h; if (k === "m") e.y = (T + B - e.h) / 2; }); }
+
+function addEl(t) { const W = card ? gridCells(findEl(card.gid))[0].w : C.w, H = card ? gridCells(findEl(card.gid))[0].h : C.h, m = card ? 0 : C.margin;
+  const base = { id: uid("e"), type: t, x: m, y: m };
+  const e = { text: { ...base, w: Math.min(300, W - 2 * m), h: 40, text: card ? "{{name}}" : "Your headline", font: bFonts()[card ? 1 : 0] || bFonts()[0] || "Inter", size: card ? 11 : 28, weight: card ? 600 : 700 },
+    image: { ...base, w: Math.min(200, W), h: Math.min(200, H), src: card ? "{{photo}}" : "", fit: card ? "contain" : "cover" },
+    rect: { ...base, w: 120, h: 80, fill: bColors()[4] || bColors()[0] || "#f4ece2" }, ellipse: { ...base, w: 80, h: 80, fill: bColors()[1] || "#ba132f" },
+    line: { ...base, w: 200, h: 8, sw: 1, stroke: "#14100f" },
+    grid: { ...base, w: C.w - 2 * m, h: C.h - 2 * m, cols: 2, rows: 2, gap: 18 }, spot: { ...base }, toc: { ...base } }[t];
+  if (t === "toc") { e.type = "toc"; Object.assign(e, { w: C.w - 2 * m, h: C.h * .6, title: "Contents", size: 14, font: bFonts()[1] || bFonts()[0] || "Inter" }); }
+  if (t === "spot") { const W2 = C.w - 2 * m, H2 = C.h - 2 * m; Object.assign(e, { type: "grid", w: W2, h: H2, cols: 1, rows: 1, gap: 0 }); const hf = bFonts()[0] || "Inter", bf = bFonts()[1] || hf;
+    e.card = { w: W2, h: H2, els: [{ id: uid("e"), type: "image", x: 0, y: 0, w: W2, h: H2 * .62, src: "{{photo}}", fit: "contain" }, { id: uid("e"), type: "text", x: 0, y: H2 * .66, w: W2, h: 24, text: "{{category}}", size: 11, weight: 600, upper: true, ls: 120, color: bColors()[1] || "#ba132f", font: bf },
+      { id: uid("e"), type: "text", x: 0, y: H2 * .66 + 26, w: W2 * .72, h: 80, text: "{{name}}", size: 34, weight: 800, lh: 1.05, font: hf }, { id: uid("e"), type: "text", x: W2 * .72, y: H2 * .66 + 26, w: W2 * .28, h: 44, text: "{{price}}", size: 26, weight: 700, align: "right", font: hf },
+      { id: uid("e"), type: "text", x: 0, y: H2 * .66 + 112, w: W2, h: H2 * .34 - 112, text: "{{description}}", size: 12, lh: 1.45, color: "#4a403a", font: bf }] }; }
+  if (t === "grid") { const c = gridCells(e)[0]; e.card = { w: c.w, h: c.h, els: [{ id: uid("e"), type: "image", x: 0, y: 0, w: c.w, h: c.h * .72, src: "{{photo}}", fit: "contain" }, { id: uid("e"), type: "text", x: 0, y: c.h * .75, w: c.w * .7, h: 18, text: "{{name}}", size: 11, weight: 700, font: "Inter" }, { id: uid("e"), type: "text", x: c.w * .7, y: c.h * .75, w: c.w * .3, h: 18, text: "{{price}}", size: 11, weight: 600, align: "right", font: "Inter" }, { id: uid("e"), type: "text", x: 0, y: c.h * .75 + 18, w: c.w, h: c.h * .25 - 18, text: "{{description}}", size: 8, lh: 1.35, color: "#6b5f57", font: "Inter" }] }; }
+  change(t === "spot" ? "Spotlight added: choose its product in Showcase" : "Added", () => { list().push(e); sel = [e.id]; }); }
+async function pickAsset(a) { const url = photoUrl(a.url), S = selEls().filter((x) => x.type === "image"); if (S.length) return change("Photo set", () => S.forEach((x) => x.src = url));
+  const W = card ? gridCells(findEl(card.gid))[0].w : C.w, m = card ? 0 : C.margin;
+  if (a.svg) { try { const t = await (await fetch(url)).text(); if (t.length < 2e6 && /<svg/i.test(t)) { const d = new DOMParser().parseFromString(t, "image/svg+xml").documentElement, vb = (d.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number), r = vb.length === 4 && vb[3] ? vb[2] / vb[3] : (parseFloat(d.getAttribute("width")) || 1) / (parseFloat(d.getAttribute("height")) || 1), w = Math.min(200, W - 2 * m);
+      return change("Added from the library", () => { const e = { id: uid("e"), type: "svg", x: m, y: m, w, h: w / (r || 1), svg: cleanSvg(t) }; list().push(e); sel = [e.id]; }); } } catch (x) {} }
+  const im = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = url; }), r = im ? im.naturalWidth / im.naturalHeight : 1, w = Math.min(240, W - 2 * m);
+  change("Added from the library", () => { const e = { id: uid("e"), type: "image", x: m, y: m, w, h: w / r, src: url, fit: "contain" }; list().push(e); sel = [e.id]; }); }
+const dupSel = () => change("Duplicated", () => { const L = list(), n = selEls().map((e) => { const c = clone(e); c.id = uid("e"); c.x += 12; c.y += 12; if (c.card) c.card.els.forEach((k) => k.id = uid("e")); return c; }); L.push(...n); sel = n.map((e) => e.id); });
+const delSel = () => { if (!sel.length) return; change("Deleted", () => { const L = list(); for (const id of sel) { const i = L.findIndex((e) => e.id === id); if (i > -1) L.splice(i, 1); } sel = []; }); };
+function enterCard(gid) { const g = findEl(gid); if (!g) return; const c = gridCells(g)[0], sx = c.w / (g.card.w || c.w), sy = c.h / (g.card.h || c.h);
+  if (Math.abs(sx - 1) > .001 || Math.abs(sy - 1) > .001) { g.card.els.forEach((k) => { k.x *= sx; k.w *= sx; k.y *= sy; k.h *= sy; }); g.card.w = c.w; g.card.h = c.h; }
+  card = { gid }; sel = []; TAB = "design"; draw(); }
+
+/* ---------- canvas pointer: select, move, resize, snap ---------- */
+const ptOf = (ev) => { const r = $("#pageEl").getBoundingClientRect(), k = r.width / pageW(); return { x: (ev.clientX - r.left) / k - C.bleed, y: (ev.clientY - r.top) / k - C.bleed }; };
+$("#wrap").addEventListener("pointerdown", (ev) => { if (!C || $("#prev").checked || ev.button !== 0) return; const pe = $("#pageEl"); if (!pe) return;
+  const h = ev.target.closest("[data-h]"), node = ev.target.closest("[data-id]"), o = origin();
+  if (!h) { const id = node && node.dataset.id, inL = id && list().some((e) => e.id === id);
+    if (!inL) { if (card) { const g = node && findEl(node.dataset.id); if (!ev.target.closest(".page")) { card = null; } } if (!ev.shiftKey) sel = []; draw(); if (!node) return; if (!card) return; return; }
+    if (ev.shiftKey) sel = sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]; else if (!sel.includes(id)) sel = [id];
+    drawSel(); drawProps(); }
+  const S = selEls(); if (!S.length) return; ev.preventDefault();
+  const p0 = ptOf(ev), start = S.map((e) => ({ e, x: e.x, y: e.y, w: e.w, h: e.h })), hk = h && h.dataset.h; let moved = false; const before = snap();
+  const W = card ? gridCells(findEl(card.gid))[0].w : C.w, H = card ? gridCells(findEl(card.gid))[0].h : C.h;
+  const others = list().filter((e) => !sel.includes(e.id)), xs = [0, W / 2, W, ...(card ? [] : [C.margin, W - C.margin]), ...others.flatMap((e) => [e.x, e.x + e.w / 2, e.x + e.w])], ys = [0, H / 2, H, ...(card ? [] : [C.margin, H - C.margin]), ...others.flatMap((e) => [e.y, e.y + e.h / 2, e.y + e.h])];
+  const mv = (e2) => { const p = ptOf(e2); let dx = p.x - p0.x, dy = p.y - p0.y; if (!moved && Math.hypot(dx, dy) * scale < 3) return; moved = true; const tol = 5 / scale * 1.33, lines = [];
+    if (!hk) { const bx = Math.min(...start.map((s) => s.x)) + dx, by = Math.min(...start.map((s) => s.y)) + dy, bw = Math.max(...start.map((s) => s.x + s.w)) - Math.min(...start.map((s) => s.x)), bh = Math.max(...start.map((s) => s.y + s.h)) - Math.min(...start.map((s) => s.y));
+      if (!e2.altKey) { let best = null; for (const off of [0, bw / 2, bw]) for (const x of xs) { const d = x - (bx + off); if (Math.abs(d) < tol && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, x }; } if (best) { dx += best.d; lines.push(["x", best.x]); }
+        best = null; for (const off of [0, bh / 2, bh]) for (const y of ys) { const d = y - (by + off); if (Math.abs(d) < tol && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, y }; } if (best) { dy += best.d; lines.push(["y", best.y]); } }
+      if (e2.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+      start.forEach((s) => { s.e.x = s.x + dx; s.e.y = s.y + dy; }); }
+    else { const s = start[0], e = s.e, ar = s.w / s.h; let x = s.x, y = s.y, w = s.w, hh = s.h;
+      if (hk.includes("e")) w = s.w + dx; if (hk.includes("s")) hh = s.h + dy; if (hk.includes("w")) { w = s.w - dx; x = s.x + dx; } if (hk.includes("n")) { hh = s.h - dy; y = s.y + dy; }
+      if ((e2.shiftKey || e.type === "svg" && !e2.altKey) && hk.length === 2) { if (w / ar > hh) hh = w / ar; else w = hh * ar; if (hk.includes("w")) x = s.x + s.w - w; if (hk.includes("n")) y = s.y + s.h - hh; }
+      e.x = x; e.y = y; e.w = Math.max(4, w); e.h = Math.max(4, hh); }
+    const pe = $("#pageEl"); pe.innerHTML = pageHTML(P, true) + pe.innerHTML.slice(pe.innerHTML.indexOf('<div class="guides">')); drawSel();
+    $("#ov").insertAdjacentHTML("beforeend", lines.map(([a, v]) => a === "x" ? `<div class="snap" style="left:${o.x + v}pt;top:${-C.bleed}pt;width:.6pt;height:${pageH()}pt"></div>` : `<div class="snap" style="top:${o.y + v}pt;left:${-C.bleed}pt;height:.6pt;width:${pageW()}pt"></div>`).join("")); };
+  const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); if (moved) { hist.push(before); fut = []; dirty = true; draw(); say("Moved · not saved"); } };
+  addEventListener("pointermove", mv); addEventListener("pointerup", up); });
+$("#wrap").addEventListener("dblclick", (ev) => { const n = ev.target.closest("[data-id]"); if (!n || card) return; const e = list().find((x) => x.id === n.dataset.id);
+  if (e && e.type === "grid") enterCard(e.id); else if (e && e.type === "text") setTimeout(() => { const t = $("#txt"); if (t) { t.focus(); t.select(); } }); });
+$("#wrap").addEventListener("contextmenu", (ev) => { const n = ev.target.closest("[data-id]"); if (!n || !list().some((e) => e.id === n.dataset.id)) return; ev.preventDefault(); if (!sel.includes(n.dataset.id)) sel = [n.dataset.id]; draw();
+  menu(ev, [["Duplicate", dupSel], ["Bring to front", () => change("", () => { const L = list(); selEls().forEach((x) => { L.splice(L.indexOf(x), 1); L.push(x); }); })], ["Send to back", () => change("", () => { const L = list(); selEls().forEach((x) => { L.splice(L.indexOf(x), 1); L.unshift(x); }); })], ["Delete", delSel]]); });
+function menu(ev, items) { $$(".ctx").forEach((m) => m.remove()); const m = document.createElement("div"); m.className = "ctx"; m.style.left = ev.clientX + "px"; m.style.top = ev.clientY + "px";
+  items.forEach(([n, f]) => { const b = document.createElement("button"); b.textContent = n; b.onclick = () => { m.remove(); f(); }; m.append(b); }); document.body.append(m); setTimeout(() => addEventListener("pointerdown", (e) => { if (!m.contains(e.target)) m.remove(); }, { once: true })); }
+addEventListener("keydown", (ev) => { if (!C) return; const tag = (document.activeElement || {}).tagName, typing = /INPUT|TEXTAREA|SELECT/.test(tag), mod = ev.metaKey || ev.ctrlKey;
+  if (mod && ev.key.toLowerCase() === "s") { ev.preventDefault(); save(); return; }
+  if (mod && ev.key.toLowerCase() === "p") { ev.preventDefault(); printIt(); return; }
+  if (typing) return;
+  if (mod && ev.key.toLowerCase() === "z") { ev.preventDefault(); ev.shiftKey ? redo() : undo(); return; }
+  if (mod && ev.key.toLowerCase() === "d") { ev.preventDefault(); dupSel(); return; }
+  if (mod && ev.key.toLowerCase() === "a") { ev.preventDefault(); sel = list().map((e) => e.id); draw(); return; }
+  if (ev.key === "Escape") { if (card) card = null; sel = []; draw(); return; }
+  if ((ev.key === "Delete" || ev.key === "Backspace") && sel.length) { ev.preventDefault(); delSel(); return; }
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key]; if (d && sel.length) { ev.preventDefault(); const k = ev.shiftKey ? 9 : 1; change("", () => selEls().forEach((e) => { e.x += d[0] * k; e.y += d[1] * k; })); }
+  if (ev.key === "PageDown" && P < C.pages.length - 1) { P++; sel = []; card = null; draw(); } if (ev.key === "PageUp" && P > 0) { P--; sel = []; card = null; draw(); } });
+
+/* ---------- Showcase: choose products and their order ---------- */
+let SQ = "", SCAT = "";
+function paneShow() { const el = $("#pane"), m = slotMap(), all = prodList(), picked = C.picks.map((k) => byKey(k)).filter(Boolean);
+  C.picks = C.picks.filter((k) => byKey(k)); const catsL = [...new Set(all.map((p) => p.category).filter(Boolean))].sort();
+  const avail = all.filter((p) => !C.picks.includes(p.key) && (!SCAT || p.category === SCAT) && (!SQ || (p.name + " " + (p.sku || "") + " " + (p.category || "")).toLowerCase().includes(SQ.toLowerCase())));
+  const spotPage = (i) => { let n = 0; for (let p = 0; p < C.pages.length; p++) for (const g of pageGrids(C.pages[p])) { const c = gridCells(g).length; if (i < n + c) return p + 1; n += c; } return 0; };
+  el.innerHTML = `<div><div class="row" style="justify-content:space-between"><b>${picked.length} of ${m.total} spots filled</b>${picked.length > m.total ? `<span class="note" style="color:var(--crimson)">${picked.length - m.total} won’t fit</span>` : ""}</div><div class="meter" style="margin-top:6px"><i style="width:${m.total ? Math.min(100, picked.length / m.total * 100) : 0}%"></i></div></div>
+    ${!m.total ? `<p class="note">Add <b>Product spots</b> to your pages first (Design tab). Each spot shows one product.</p>` : ""}
+    <h3>In the catalog, in order</h3><p class="note">Drag to reorder. Spot 1 is the first spot on the first page with products.</p>
+    <div class="plist" id="pk">${picked.map((p, i) => `<div class="pi" draggable="true" data-i="${i}"><span class="n">${i + 1}</span>${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span class="ph"></span>`}<span><b>${esc(p.name)}</b><small>${i < m.total ? "Page " + spotPage(i) : "No spot left"}${p.price ? " · " + esc(p.price) : ""}</small></span><span><button class="x" data-up="${i}" aria-label="Move ${esc(p.name)} up">↑</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(p.name)}">✕</button></span></div>`).join("") || `<p class="note">Nothing chosen yet.</p>`}</div>
+    ${picked.length ? `<button class="b sm" id="clrPk">Clear all</button>` : ""}
+    <h3>Add products</h3><div class="r2"><input id="sq" placeholder="Search" value="${esc(SQ)}" aria-label="Search products"><select id="scat" aria-label="Category"><option value="">All categories</option>${catsL.map((c) => `<option${c === SCAT ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
+    ${avail.length ? `<button class="b sm" id="addAll">Add all ${avail.length} shown</button>` : ""}
+    <div class="plist">${avail.map((p) => `<div class="pi"><span></span>${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span class="ph"></span>`}<span><b>${esc(p.name)}</b><small>${esc([p.category, p.price, p.from === "Spreadsheet" ? "spreadsheet" : ""].filter(Boolean).join(" · "))}</small></span><button class="b sm" data-add="${esc(p.key)}">Add</button></div>`).join("") || `<p class="note">${all.length ? "Everything here is already in." : "No products yet. Add them on the client’s Products page, or bring in a spreadsheet in the Data tab."}</p>`}</div>`;
+  $("#sq").oninput = (e) => { SQ = e.target.value; const s = e.target.selectionStart; paneShow(); const q = $("#sq"); q.focus(); q.selectionStart = q.selectionEnd = s; };
+  $("#scat").onchange = (e) => { SCAT = e.target.value; paneShow(); };
+  $$("[data-add]", el).forEach((b) => b.onclick = () => change("Product added", () => C.picks.push(b.dataset.add)));
+  const aa = $("#addAll"); if (aa) aa.onclick = () => change("Products added", () => C.picks.push(...avail.map((p) => p.key)));
+  const cl = $("#clrPk"); if (cl) cl.onclick = async () => { if (await cbConfirm("Take every product out of the catalog?")) change("Cleared", () => C.picks = []); };
+  $$("[data-rm]", el).forEach((b) => b.onclick = () => change("Removed", () => C.picks.splice(+b.dataset.rm, 1)));
+  $$("[data-up]", el).forEach((b) => b.onclick = () => { const i = +b.dataset.up; if (i) change("Moved", () => C.picks.splice(i - 1, 0, C.picks.splice(i, 1)[0])); });
+  let from = null; $$("#pk .pi").forEach((r) => { r.ondragstart = (e) => { from = +r.dataset.i; r.classList.add("drag"); e.dataTransfer.effectAllowed = "move"; }; r.ondragend = () => r.classList.remove("drag");
+    r.ondragover = (e) => { e.preventDefault(); $$("#pk .over").forEach((x) => x.classList.remove("over")); r.classList.add("over"); };
+    r.ondrop = (e) => { e.preventDefault(); const to = +r.dataset.i; if (from == null || from === to) return; change("Reordered", () => C.picks.splice(to, 0, C.picks.splice(from, 1)[0])); }; }); }
+
+/* ---------- Data: variables and spreadsheet ---------- */
+function paneData() { const el = $("#pane"), rows = C.rows || [];
+  el.innerHTML = `<h3>Catalog variables</h3><p class="note">Words you use on many pages, like the season or a sale end date. Change one here and every page updates. Put them in text with the dashed buttons.</p>
+    <div id="vars" style="display:grid;gap:6px">${(C.vars || []).map((v, i) => `<div class="row" style="flex-wrap:nowrap"><input data-vk="${i}" value="${esc(v.k)}" placeholder="name" style="width:40%" aria-label="Variable name"><input data-vv="${i}" value="${esc(v.v)}" placeholder="value" aria-label="Variable value"><button class="x b sm" data-vx="${i}" aria-label="Remove">✕</button></div>`).join("")}</div>
+    <button class="b sm" id="addVar">+ Variable</button>
+    <h3>Product fields</h3><p class="note">Every product has: ${FIELDS.map((f) => f[1]).join(", ")}${fieldList().length > FIELDS.length ? `, plus from your spreadsheet: <b>${fieldList().slice(FIELDS.length).map((f) => esc(f[1])).join(", ")}</b>` : ""}. Use them inside the product card.</p>
+    <h3>Spreadsheet</h3><p class="note">Bring products from a CSV (Excel or Google Sheets → Download → CSV). The first row is the column names. A column called name, price, sku, category, description or photo fills that field; any other column becomes a new field.</p>
+    <div class="row"><button class="b sm" id="csvBtn">${rows.length ? "Replace spreadsheet" : "Import CSV"}</button>${rows.length ? `<button class="b sm" id="csvClr">Remove ${rows.length} rows</button>` : ""}</div>
+    ${rows.length ? `<p class="note">${rows.length} products from the spreadsheet, alongside ${prodList().length - rows.length} from the Products page.</p>` : ""}`;
+  $$("[data-vk]", el).forEach((f) => f.onchange = () => change("", () => C.vars[+f.dataset.vk].k = f.value.trim().replace(/[{}]/g, "")));
+  $$("[data-vv]", el).forEach((f) => f.onchange = () => change("", () => C.vars[+f.dataset.vv].v = f.value));
+  $$("[data-vx]", el).forEach((b) => b.onclick = () => change("", () => C.vars.splice(+b.dataset.vx, 1)));
+  $("#addVar").onclick = () => change("", () => (C.vars = C.vars || []).push({ k: "season", v: "Spring " + (new Date().getFullYear() + 1) }));
+  $("#csvBtn").onclick = () => $("#csvIn").click();
+  const cc = $("#csvClr"); if (cc) cc.onclick = async () => { if (await cbConfirm("Remove the spreadsheet products? Any of them in the catalog come out too.")) change("", () => { C.rows = []; C.picks = C.picks.filter((k) => !k.startsWith("r:")); }); }; }
+function parseCSV(t) { const tab = (t.split("\n")[0].match(/\t/g) || []).length > (t.split("\n")[0].match(/,/g) || []).length, d = tab ? "\t" : ",", out = []; let row = [], f = "", q = false;
+  for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; } else if (c === '"') q = true; else if (c === d) { row.push(f); f = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; row.push(f); f = ""; if (row.some((x) => x.trim())) out.push(row); row = []; } else f += c; }
+  row.push(f); if (row.some((x) => x.trim())) out.push(row); return out; }
+$("#csvIn").onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return; const R = parseCSV(await f.text()); if (R.length < 2) return cbAlert("That file has no rows under the column names.");
+  const ALIAS = { title: "name", product: "name", "product name": "name", cost: "price", "unit price": "price", image: "photo", picture: "photo", "image url": "photo", "photo url": "photo", "image 2": "photo2", details: "description", desc: "description", code: "sku", "item #": "sku", type: "category" };
+  const H = R[0].map((h) => { const k = h.trim().toLowerCase(); return ALIAS[k] || (FIELDS.some((x) => x[0] === k) ? k : h.trim()); });
+  const rows = R.slice(1).map((r, i) => { const o = { id: "x" + i + Date.now().toString(36).slice(-3) }; H.forEach((h, j) => { if (h) o[h] = (r[j] || "").trim(); }); return o; }).filter((o) => o.name);
+  change(rows.length + " products imported", () => { C.picks = C.picks.filter((k) => !k.startsWith("r:")); C.rows = rows; }); TAB = "show"; drawProps(); };
+
+/* ---------- Setup: size, bleed, page count ---------- */
+function paneDoc() { const el = $("#pane"), cur = SIZES.findIndex(([, w, h]) => Math.abs(w - C.w) < 1 && Math.abs(h - C.h) < 1);
+  el.innerHTML = `<label class="fl">Name<input id="dn" value="${esc(C.name)}"></label>
+    <label class="fl">Number of pages<input type="number" id="pc" min="1" max="500" value="${C.pages.length}"></label>${C.pages.length % 4 && C.pages.length > 4 ? `<p class="note">Stapled (saddle-stitched) catalogs need a multiple of 4 pages. ${Math.ceil(C.pages.length / 4) * 4} would work.</p>` : ""}
+    <label class="fl">Page size<select id="psz">${SIZES.map(([n], i) => `<option value="${i}"${i === cur ? " selected" : ""}>${n}</option>`).join("")}<option value="c"${cur < 0 ? " selected" : ""}>Custom</option></select></label>
+    <div class="r2"><label class="fl">Width (${unit()})<input type="number" step=".01" id="pw" value="${toU(C.w)}"></label><label class="fl">Height (${unit()})<input type="number" step=".01" id="ph" value="${toU(C.h)}"></label></div>
+    <div class="r2"><label class="fl">Bleed (${unit()})<input type="number" step=".01" id="pb" value="${toU(C.bleed)}"></label><label class="fl">Safe margin (${unit()})<input type="number" step=".01" id="pm" value="${toU(C.margin)}"></label></div>
+    <label class="fl">Units<select id="pu"><option value="in"${unit() === "in" ? " selected" : ""}>Inches</option><option value="mm"${unit() === "mm" ? " selected" : ""}>Millimetres</option></select></label>
+    <label class="row"><input type="checkbox" id="marks"${C.marks ? " checked" : ""}> Crop marks on the PDF (for the print shop)</label>
+    <p class="note">Most printers ask for 0.125 in (3 mm) bleed. Make PDF gives you a print version (with bleed) or an online version (trimmed, with clickable product links).</p>
+    <h3>Catalog</h3><div class="row"><button class="b sm" id="dupCat">Duplicate catalog</button>${ME.designer ? `<button class="b sm" id="delCat" style="color:var(--crimson)">Delete catalog</button>` : ""}</div>`;
+  $("#dn").onchange = (e) => change("", () => C.name = e.target.value.trim() || "Catalog");
+  $("#pc").onchange = (e) => setPageCount(+e.target.value);
+  $("#psz").onchange = (e) => { if (e.target.value === "c") return; const s = SIZES[+e.target.value]; resize(s[1], s[2]); };
+  $("#pw").onchange = (e) => resize(fromU(e.target.value), C.h); $("#ph").onchange = (e) => resize(C.w, fromU(e.target.value));
+  $("#pb").onchange = (e) => change("", () => C.bleed = Math.max(0, fromU(e.target.value))); $("#pm").onchange = (e) => change("", () => C.margin = Math.max(0, fromU(e.target.value)));
+  $("#pu").onchange = (e) => change("", () => C.unit = e.target.value); $("#marks").onchange = (e) => change("", () => C.marks = e.target.checked);
+  $("#dupCat").onclick = () => { const n = clone(C); n.id = uid("k"); n.name = C.name + " copy"; cats[n.id] = n; openCat(n.id, true); dirty = true; save(); };
+  if ($("#delCat")) $("#delCat").onclick = async () => { if (!(await cbConfirm(`Delete “${C.name}”? This can’t be undone.`))) return; try { await api("docs/catalog/" + C.id, { method: "DELETE" }); } catch (e) {} delete cats[C.id]; C = null; dirty = false; pickList(); }; }
+function resize(w, h) { if (!(w > 36 && h > 36)) return draw(); const sx = w / C.w, sy = h / C.h; change("Page size changed", () => { const sc = (L) => L.forEach((e) => { e.x *= sx; e.w *= sx; e.y *= sy; e.h *= sy; }); C.pages.forEach((p) => sc(p.els)); C.w = w; C.h = h; }); }
+
+/* ---------- uploads ---------- */
+$("#imgIn").onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return; say("Uploading…");
+  try { const r = await api("upload?client=" + encodeURIComponent(cid) + "&kind=images&name=" + encodeURIComponent(f.name), { method: "POST", headers: { "content-type": f.type }, body: f }); change("Photo added", () => selEls().forEach((e) => e.src = r.url)); } catch (x) { say("Upload failed: " + x.message); } };
+
+/* ---------- SVG import: each file (or Figma frame) becomes a page, broken into pieces you can edit ---------- */
+function svgToEls(txt) { const doc = new DOMParser().parseFromString(cleanSvg(txt), "image/svg+xml"), root = doc.documentElement; if (root.nodeName !== "svg") throw new Error("That isn’t an SVG file.");
+  const vb = (root.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number), W = vb.length === 4 ? vb[2] : parseFloat(root.getAttribute("width")) || 600, H = vb.length === 4 ? vb[3] : parseFloat(root.getAttribute("height")) || 800, vx = vb.length === 4 ? vb[0] : 0, vy = vb.length === 4 ? vb[1] : 0;
+  const host = document.createElement("div"); host.style.cssText = `position:fixed;left:-99999px;top:0;width:${W}px;height:${H}px`; const s = document.importNode(root, true); s.setAttribute("width", W); s.setAttribute("height", H); host.append(s); document.body.append(host);
+  const defs = [...s.querySelectorAll("defs, style")].map((d) => d.outerHTML).join(""), withBleed = C.bleed && Math.abs(W / H - pageW() / pageH()) < Math.abs(W / H - C.w / C.h), BW = withBleed ? pageW() : C.w, BH = withBleed ? pageH() : C.h, k = Math.max(W / BW, H / BH), fx = (BW - W / k) / 2 - (withBleed ? C.bleed : 0), fy = (BH - H / k) / 2 - (withBleed ? C.bleed : 0), out = [];
+  const sr = s.getBoundingClientRect(), toV = (r) => ({ x: (r.left - sr.left) * W / sr.width, y: (r.top - sr.top) * H / sr.height, w: r.width * W / sr.width, h: r.height * H / sr.height });
+  const SKIP = /^(defs|style|title|desc|metadata|clipPath|mask|pattern|linearGradient|radialGradient|filter|symbol)$/i, kids = (n) => [...n.children].filter((c) => !SKIP.test(c.nodeName));
+  // open groups so each shape, word and photo is its own piece; groups with masks, filters or see-through stay whole (opening them would change the look)
+  const keepWhole = (g) => ["mask", "filter", "opacity"].some((a) => g.getAttribute(a) && g.getAttribute(a) !== "1") || /mask|filter|opacity\s*:\s*0?\.\d/.test(g.getAttribute("style") || "");
+  const items = []; const walk = (n, wrap, depth) => { for (const c of kids(n)) { if ((c.nodeName === "g" || c.nodeName === "a" || c.nodeName === "switch") && kids(c).length && (depth === 0 && kids(n).length === 1 || !keepWhole(c)) && depth < 12) walk(c, c.getAttribute("transform") ? [...wrap, c.getAttribute("transform")] : wrap, depth + 1); else items.push([c, wrap]); } };
+  walk(s, [], 0); let L = items.length > 400 ? kids(s).map((c) => [c, []]) : items; if (L.length > 400) L = [[s, []]];
+  const patImg = (n) => { const f = (n.getAttribute("fill") || "").match(/url\(#([^)]+)\)/); if (!f) return ""; const pt = s.querySelector("#" + CSS.escape(f[1])); if (!pt || pt.nodeName !== "pattern") return ""; let im = pt.querySelector("image"); const u = pt.querySelector("use"); if (!im && u) { const id = (u.getAttribute("href") || u.getAttribute("xlink:href") || "").slice(1); im = id && s.querySelector("#" + CSS.escape(id)); } return im && im.nodeName === "image" ? im.getAttribute("href") || im.getAttribute("xlink:href") || "" : ""; };
+  for (const [n, wrap] of L) { let r; try { r = toV(n.getBoundingClientRect()); } catch (e) { continue; } if (!(r.w > .2 || r.h > .2)) continue;
+    const box = { id: uid("e"), x: r.x / k + fx, y: r.y / k + fy, w: Math.max(1, r.w / k), h: Math.max(1, r.h / k) };
+    const cs = getComputedStyle(n);
+    if (n.nodeName === "text" && n.textContent.trim()) { const fs = parseFloat(cs.fontSize) || 12, ts = [...n.querySelectorAll("tspan")], lines = ts.length > 1 ? ts.map((t) => t.textContent) : [n.textContent.trim()];
+      const ys = ts.map((t) => parseFloat(t.getAttribute("y"))).filter((y) => !isNaN(y)), lh = ys.length > 1 ? Math.max(.8, Math.min(3, (ys[ys.length - 1] - ys[0]) / (ys.length - 1) / fs)) : 1.2;
+      const anchor = (ts[0] && getComputedStyle(ts[0]).textAnchor) || cs.textAnchor, fw = cs.fontWeight === "bold" ? 700 : +cs.fontWeight || 400, ls = parseFloat(cs.letterSpacing);
+      out.push({ ...box, type: "text", text: lines.join("\n").replace(/\s+$/, ""), font: (cs.fontFamily || "Inter").split(",")[0].replace(/["']/g, "").trim(), size: +(fs / k).toFixed(2), weight: fw, italic: cs.fontStyle === "italic", color: cs.fill && cs.fill.startsWith("rgb") ? rgbHex(cs.fill) : "#14100f", align: { middle: "center", end: "right" }[anchor] || "left", lh: +lh.toFixed(2), ls: isNaN(ls) ? 0 : Math.round(ls / fs * 1000), w: box.w * 1.06 + 2, h: box.h * 1.1 }); continue; }
+    if (n.nodeName === "image" && !wrap.length && !n.getAttribute("transform")) { const src = n.getAttribute("href") || n.getAttribute("xlink:href") || ""; if (src) { out.push({ ...box, type: "image", src, fit: n.getAttribute("preserveAspectRatio") === "none" ? "fill" : "cover" }); continue; } }
+    { const src = /^(rect|path)$/.test(n.nodeName) ? patImg(n) : ""; if (src) { out.push({ ...box, type: "image", src, fit: "cover", r: n.nodeName === "rect" ? (parseFloat(n.getAttribute("rx")) || 0) / k : 0 }); continue; } } // Figma photo fills
+    if (n === s) { out.push({ ...box, type: "svg", svg: txt.length < 4e6 ? cleanSvg(txt) : "" }); continue; }
+    let inner = n.outerHTML; for (const t of wrap.slice().reverse()) inner = `<g transform="${esc(t)}">${inner}</g>`;
+    out.push({ ...box, type: "svg", svg: `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${vx + r.x} ${vy + r.y} ${r.w || 1} ${r.h || 1}">${defs}${inner}</svg>` }); }
+  host.remove(); return out; }
+const rgbHex = (c) => { const m = c.match(/\d+(\.\d+)?/g) || [0, 0, 0]; return "#" + m.slice(0, 3).map((x) => (+x | 0).toString(16).padStart(2, "0")).join(""); };
+async function importSvgs(items) { if (!items.length) return; say("Reading the design…"); const made = [];
+  for (const it of items) { try { made.push({ id: uid("pg"), bg: "#ffffff", els: svgToEls(it.svg), name: it.name }); } catch (x) { cbAlert(`${it.name}: ${x.message}`); } }
+  if (!made.length) return say("");
+  const blank = C.pages.length === 1 && !C.pages[0].els.length;
+    change(`${made.length} page${made.length > 1 ? "s" : ""} imported`, () => { if (blank) C.pages = made; else C.pages.splice(P + 1, 0, ...made); P = blank ? 0 : P + 1; sel = []; card = null; });
+  say(`${made.length} page${made.length > 1 ? "s" : ""} imported. Each piece can be moved, resized or deleted; text came in as editable text. Turn any area into Product spots from the Design tab.`); }
+$("#svgIn").onchange = async (ev) => { const fs = [...ev.target.files]; ev.target.value = ""; importSvgs(await Promise.all(fs.map(async (f) => ({ name: f.name, svg: await f.text() })))); };
+async function figma() { const u = await cbAsk("Paste the Figma link to the file, or to one frame (Share → Copy link). Each frame comes in as a page.", { placeholder: "https://www.figma.com/design/…", ok: "Import" }); if (!u) return; say("Asking Figma…");
+  try { const r = await api("figma?as=svg&url=" + encodeURIComponent(u.trim())); if (!r.frames.length) return say("No frames found on that Figma page."); await importSvgs(r.frames.map((f) => ({ name: f.name, svg: f.svg }))); }
+  catch (x) { say(""); cbAlert(/FIGMA_TOKEN|isn’t connected/.test(x.message) ? "Figma isn’t connected yet. In Figma: Settings → Security → Personal access tokens → Generate (read access to files). Then in Cloudflare: Workers → my-work → Settings → Variables and secrets → add a secret named FIGMA_TOKEN with that token. Meanwhile, you can export frames from Figma as SVG (Export → SVG, untick Outline text) and use Import SVG pages." : "Figma: " + x.message); } }
+
+/* ---------- print / PDF ---------- */
+async function printIt() { if (!C) return; const d0 = document.createElement("dialog"); d0.innerHTML = `<h2 style="margin:0 0 6px;font-size:18px">Make the PDF</h2><p class="note" style="margin-bottom:12px">The catalog stays editable here. Make a new PDF whenever you change it.</p><div style="display:grid;gap:8px"><button class="b hot" data-m="print" style="text-align:left;padding:12px">For printing<br><small style="font-weight:400">Extra colour past the edge (bleed)${C.marks ? " and crop marks" : ""}, for the print shop</small></button><button class="b" data-m="web" style="text-align:left;padding:12px">For online<br><small style="font-weight:400">Trimmed pages for email, your website or socials. Links you set work: open websites, jump to pages, tap a product to open it</small></button><button class="b" data-m="">Cancel</button></div><p class="note" style="margin-top:10px">In the print window: Destination <b>Save as PDF</b>, Margins <b>None</b>, Scale <b>100</b>, and tick <b>Background graphics</b>.</p>`;
+  document.body.append(d0); d0.showModal(); const mode = await new Promise((r) => { d0.onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) r(b.dataset.m); }; d0.oncancel = () => r(""); }); d0.remove(); if (!mode) return;
+  const web = mode === "web", slug = !web && C.marks ? 30 : 0, b = C.bleed, W = web ? C.w : pageW() + 2 * slug, H = web ? C.h : pageH() + 2 * slug, m = slotMap();
+  const filled = Math.min(C.picks.length, m.total); if (m.total && filled < m.total && !(await cbConfirm(`${m.total - filled} product spot${m.total - filled > 1 ? "s are" : " is"} empty and will print blank. Print anyway?`))) return;
+  const mark = (x, y, w, h) => `<i style="position:absolute;left:${x}pt;top:${y}pt;width:${w}pt;height:${h}pt;background:#000"></i>`;
+  const marks = () => { if (!slug) return ""; const L = slug + b, T = slug + b, R = L + C.w, B = T + C.h, len = slug - 6, t = .25; return [[L, 0, t, len], [R, 0, t, len], [L, H - len, t, len], [R, H - len, t, len], [0, T, len, t], [0, B, len, t], [W - len, T, len, t], [W - len, B, len, t]].map((a) => mark(...a)).join("") + `<span style="position:absolute;left:${slug + b}pt;bottom:4pt;font:6pt Inter;color:#000">${esc(C.name)} · page ${"__P__"}</span>`; };
+  const fonts = fontsOf().filter((f) => !/^(system-ui|serif|sans-serif)$/i.test(f)).map((f) => `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${encodeURIComponent(f).replace(/%20/g, "+")}:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=block">`).join("");
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(C.name)}${web ? "" : " (print)"}</title>${fonts}<style>@page{size:${W}pt ${H}pt;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0}.sh{position:relative;width:${W}pt;height:${H}pt;overflow:hidden;page-break-after:always;break-after:page}.sh:last-child{page-break-after:auto}.pg{position:absolute;left:${web ? -b : slug}pt;top:${web ? -b : slug}pt;width:${pageW()}pt;height:${pageH()}pt;overflow:hidden}.el{position:absolute}</style></head><body>${C.pages.map((_, i) => `<div class="sh" id="page-${i + 1}"><div class="pg">${pageHTML(i, false, web)}</div>${marks().replace("__P__", i + 1)}</div>`).join("")}</body></html>`;
+  say("Getting the pages ready…"); const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0"; document.body.append(fr);
+  fr.srcdoc = html; await new Promise((r) => fr.onload = r); const d = fr.contentDocument;
+  try { await Promise.race([d.fonts.ready, new Promise((r) => setTimeout(r, 4000))]); await Promise.all([...d.images].map((im) => im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; setTimeout(r, 8000); }))); } catch (e) {}
+  say(""); fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 60000); }
+
+/* ---------- save / open ---------- */
+async function save() { if (!C) return; say("Saving…"); C.updated = new Date().toISOString(); try { await api("docs/catalog/" + C.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(C) }); cats[C.id] = clone(C); dirty = false; say("Saved ✓"); draw(); pickList(true); } catch (x) { say("Couldn’t save: " + x.message); } }
+function blankCat(name) { const s = SIZES[0]; return { id: uid("k"), clientId: cid, name, w: s[1], h: s[2], bleed: 9, margin: 36, unit: "in", marks: false, pages: Array.from({ length: 1 }, () => ({ id: uid("pg"), bg: "#ffffff", els: [] })), vars: [], picks: [], rows: [] }; }
+function pickList(keep) { const mine = Object.values(cats).filter((c) => c.clientId === cid).sort((a, b) => String(b.updated || "").localeCompare(a.updated || ""));
+  $("#cat").innerHTML = `<option value="">${mine.length ? "Open a catalog…" : "No catalogs yet"}</option>` + mine.map((c) => `<option value="${esc(c.id)}"${C && C.id === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("");
+  if (!keep && !C) { if (mine.length) openCat(mine[0].id); else draw(); } }
+function openCat(id, fresh) { const c = cats[id]; if (!c) return; C = clone(c); C.pages = C.pages && C.pages.length ? C.pages : [{ id: uid("pg"), els: [] }]; C.picks = C.picks || []; C.vars = C.vars || []; C.rows = C.rows || [];
+  P = 0; sel = []; card = null; hist = []; fut = []; dirty = !!fresh; fontsOf().forEach(useFont); history.replaceState(null, "", `?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(id)}`); pickList(true); draw(); }
+function empty() { $("#stage").innerHTML = ""; $("#pages").innerHTML = ""; $("#props").innerHTML = "";
+  $("#stage").innerHTML = `<div class="empty" style="position:fixed;inset:60px 0 0 0;pointer-events:none"><div style="pointer-events:auto"><h2 style="font:400 28px 'Archivo Black';text-transform:uppercase;margin:0">Make a print catalog</h2><p class="note" style="font-size:14px">1. Choose the size and how many pages. 2. Design the pages and drop in product spots. 3. Choose which products show, and in what order. 4. Make the PDF, for print or online. It stays editable here.</p><div class="row" style="justify-content:center"><button class="b hot" id="e1">Start a catalog</button><button class="b" id="e2">Start from SVG pages</button><button class="b" id="e3">Start from Figma</button></div></div></div>`;
+  $("#e1").onclick = newCat; $("#e2").onclick = async () => { if (await newCat()) $("#svgIn").click(); }; $("#e3").onclick = async () => { if (await newCat()) figma(); }; }
+async function newCat() { if (dirty && !(await cbConfirm("Leave without saving?"))) return false; const n = await cbAsk("Name the catalog", { value: "Spring catalog", ok: "Create" }); if (n == null) return false;
+  const c = blankCat(n.trim() || "Catalog"); cats[c.id] = c; openCat(c.id, true); TAB = "doc"; draw(); return true; }
+
+$("#newBtn").onclick = newCat;
+$("#cat").onchange = async (e) => { if (dirty && !(await cbConfirm("Leave without saving?"))) { e.target.value = C ? C.id : ""; return; } if (e.target.value) openCat(e.target.value); };
+$("#undo").onclick = undo; $("#redo").onclick = redo; $("#saveBtn").onclick = save; $("#printBtn").onclick = printIt;
+$("#zoom").onchange = draw; $("#prev").onchange = () => { sel = []; card = null; draw(); };
+addEventListener("resize", () => { if (C && $("#zoom").value === "fit") draw(); });
+addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+(async () => { try { say("Loading…"); ME = await api("me").catch(() => ({})); document.body.classList.toggle("cl", !ME.designer); if (!ME.designer) document.querySelector(".cbk").hidden = false; const { docs } = await api("docs?since=0");
+  for (const d of docs) { if (!d.data) continue; const [col, id] = d.path.split("/"); if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "products") products[id] = { id, ...d.data }; if (col === "catalog") cats[id] = d.data; }
+  const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)), q = new URLSearchParams(location.search);
+  cid = q.get("client") || ids[0] || ""; $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
+  $("#cl").onchange = async (e) => { if (dirty && !(await cbConfirm("Leave without saving?"))) { e.target.value = cid; return; } cid = e.target.value; C = null; dirty = false; history.replaceState(null, "", "?client=" + encodeURIComponent(cid)); boot(); };
+  const boot = async () => { try { if (window.cbLoadBrandFonts) await cbLoadBrandFonts(brand()); } catch (e) {} if (q.get("id") && cats[q.get("id")] && cats[q.get("id")].clientId === cid) openCat(q.get("id")); else pickList(); };
+  say(""); boot(); } catch (x) { say("Couldn’t load: " + x.message); } })();
+window.__cat = { get C() { return C; }, draw, svgToEls, slotMap };
+}
+</script>
+</body>
+</html>

@@ -29,7 +29,7 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? String(d.clientId || id.split('--')[0]) || null : null) : col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' || col === 'restrict' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' || col === 'sreview' || col === 'dpins' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? String(d.clientId || id.split('--')[0]) || null : null) : col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' || col === 'restrict' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' || col === 'sreview' || col === 'dpins' || col === 'catalog' ? String(d.clientId || '') : null;
 async function getDoc(env, path) { const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -303,6 +303,10 @@ async function write(env, me, path, body, req) {
     const next = { kind: body.kind === 'note' ? 'note' : 'file', clientId: me.clientId, by: me.email, at: new Date().toISOString(), name: String(body.name || '').slice(0, 200), text: String(body.text || '').slice(0, 5000), url: String(body.url || '').slice(0, 300), drive: String(body.drive || '').slice(0, 300), type: String(body.type || '').slice(0, 100), size: Number(body.size) || 0 };
     return json({ updated: await putDoc(env, path, next) });
   }
+  if (col === 'catalog') { // a client's own print catalogs (Business → Catalogs)
+    const cur = await getDoc(env, path); if (cur && !mine(me, cur.client_id)) return err(403, 'Not your catalog');
+    const bc = cur ? cur.client_id : mine(me, body.clientId) ? body.clientId : me.clientId; if (JSON.stringify(body).length > 4e6) return err(413, 'This catalog is too big to save');
+    return json({ updated: await putDoc(env, path, { ...body, id, clientId: bc, editedBy: me.email }) }); }
   if (col === 'products') { // a client keeps their own products & services list; the designer's private notes stay untouched
     const cur = await getDoc(env, path);
     if (cur && !mine(me, cur.client_id)) return err(403, 'Not your product');
