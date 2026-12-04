@@ -125,6 +125,7 @@ a.crow:hover{background:var(--paper)}.crow .tx{flex:1;min-width:0;display:grid;g
 .assets a{display:grid;gap:4px;text-decoration:none;font-size:12px;color:var(--ink-2)}.assets img,.assets .fi{width:100%;aspect-ratio:1;object-fit:contain;background:var(--paper);border-radius:10px;display:grid;place-items:center}
 .assets span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
+<script src="/js/cb-dialog.js?v=2"></script>
 </head>
 <body>
 <div class="wrap">
@@ -180,7 +181,7 @@ const name = (id) => (clients[id] && clients[id].client) || "Untitled client";
 var brandDocs = {}, editing = false;
 /* Contact card: logo as the photo, quick actions, then everything about the client. */
 const CI = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const CIC = { msg: CI('<path d="M4 5.5h16v10H9.5L5.5 19v-3.5H4z"/>'), call: CI('<path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7L16 13l4 1.5v3A2 2 0 0 1 18 19.5 15.5 15.5 0 0 1 4.5 6 2 2 0 0 1 6.5 4z"/>'),
+const CIC = { inv: CI('<path d="M3.5 6.5h17v11h-17z"/><path d="M3.5 7l8.5 6 8.5-6"/><path d="M17 3.5v4M15 5.5h4"/>'), msg: CI('<path d="M4 5.5h16v10H9.5L5.5 19v-3.5H4z"/>'), call: CI('<path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7L16 13l4 1.5v3A2 2 0 0 1 18 19.5 15.5 15.5 0 0 1 4.5 6 2 2 0 0 1 6.5 4z"/>'),
   wa: CI('<path d="M5 19l1.1-3.6A7.5 7.5 0 1 1 9 18.4z"/><path d="M9.5 9.2c.3 2 2.2 4.1 4.6 4.6l.9-1-1.5-.8-.6.6a4 4 0 0 1-2-2l.6-.6-.8-1.5z"/>'),
   mail: CI('<rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="M4 6.5l8 6 8-6"/>'), web: CI('<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.6 2.6 2.6 13.4 0 16M12 4c-2.6 2.6-2.6 13.4 0 16"/>'),
   go: CI('<path d="M9 6l6 6-6 6"/>'), dl: CI('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/>') };
@@ -199,7 +200,7 @@ function contactView(c, i) {
       <h2>${esc(name(id))}</h2><p>${esc([i.industry, i.since && "Client since " + i.since].filter(Boolean).join(" · ") || (g.tagline || ""))}</p>
       <button class="btn sm" id="editBtn">Edit</button></div>
     <div class="acts">${(() => { const co = company[id] || {}, aph = ph || co.phone || "", awa = digits || (co.whatsapp || co.phone || "").replace(/[^\d]/g, ""), aem = em || co.email || ""; // the client's own contact first, then the business details from their hub
-      return act("msg", "Message", "messages.html#" + encodeURIComponent(id)) + act("call", "Call", aph && "tel:" + aph.replace(/[^\d+]/g, "")) + act("wa", "WhatsApp", awa && "https://wa.me/" + awa, 1) + act("mail", "Email", aem && "mailto:" + aem); })()}${act("web", "Website", web, 1)}</div>
+      return act("msg", "Message", "messages.html#" + encodeURIComponent(id)) + act("call", "Call", aph && "tel:" + aph.replace(/[^\d+]/g, "")) + act("wa", "WhatsApp", awa && "https://wa.me/" + awa, 1) + act("mail", "Email", aem && "mailto:" + aem); })()}${act("web", "Website", web, 1)}<button type="button" class="act" id="invBtn" data-to="${esc((c.logins || [])[0] || em || (company[id] || {}).email || "")}" style="background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:0"><span>${CIC.inv}</span>Invite</button></div>
     ${i.contact.name || ph || em || web ? `<div class="cgrp">${i.contact.name ? row("contact", i.contact.name) : ""}${ph ? row("phone · WhatsApp", ph, "tel:" + ph.replace(/[^\d+]/g, ""), "call") : ""}${em ? row("email", em, "mailto:" + em, "mail") : ""}${web ? row("website", web.replace(/^https?:\/\//, ""), web, "web", 1) : ""}</div>` : `<div class="cgrp"><div class="crow"><span class="tx"><b>No contact details yet</b><small>Tap Edit to add a phone, email and website.</small></span></div></div>`}
     ${(() => { const co = company[id]; if (!co || !(co.phone || co.email)) return `<div class="cgrp"><div class="crow"><span class="tx"><b>Business phone and email not given yet</b><small>They fill these in under Documents in their hub. Used on their website and materials.</small></span></div></div>`;
       return `<div class="cgrp"><div class="kith"><b>Business details</b><span class="note">from their hub</span></div>${co.phone ? row("business phone", co.phone, "tel:" + co.phone.replace(/[^\d+]/g, ""), "call") : ""}${co.email ? row("business email", co.email, "mailto:" + co.email, "mail") : ""}${co.whatsapp ? row("WhatsApp", co.whatsapp, "https://wa.me/" + co.whatsapp.replace(/[^\d]/g, ""), "go", 1) : ""}${co.address ? row("address", co.address) : ""}${co.hours ? row("hours", co.hours) : ""}</div>`; })()}
@@ -308,6 +309,10 @@ function renderDetail() {
 
   // ---- wiring
   const D = info[cur] = i;
+  const ib = $("#invBtn"); if (ib) ib.onclick = async () => { const em = await (window.cbAsk ? cbAsk("Email their sign-in invite to", { value: ib.dataset.to, placeholder: "name@company.com", ok: "Send invite" }) : prompt("Email their sign-in invite to", ib.dataset.to)); if (!em || !em.trim()) return;
+    const lab = ib.lastChild; lab.textContent = "Sending…"; ib.disabled = true;
+    try { await api("invite", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: em.trim(), cid: cur, add: true }) }); lab.textContent = "Sent ✓"; const c = clients[cur]; if (c && !(c.logins || []).includes(em.trim().toLowerCase())) c.logins = [...(c.logins || []), em.trim().toLowerCase()]; }
+    catch (x) { lab.textContent = "Invite"; (window.cbAlert || alert)(x.message); } finally { ib.disabled = false; setTimeout(() => { lab.textContent = "Invite"; }, 4000); } };
   const ed = $("#editBtn"); if (ed) ed.onclick = () => { editing = true; renderDetail(); };
   $("#done").onclick = async () => { if (dirty && !(await cbConfirm("Discard your changes?", { ok: "Discard changes", cancel: "Keep editing" }))) return; if (dirty) { dirty = false; load().then(() => { editing = false; renderDetail(); }); return; } editing = false; renderDetail(); };
   paintDrive();

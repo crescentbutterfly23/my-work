@@ -342,7 +342,7 @@ $("#wrap").addEventListener("pointerdown", (ev) => { if (!C || $("#prev").checke
       start.forEach((s) => { s.e.x = s.x + dx; s.e.y = s.y + dy; }); }
     else { const s = start[0], e = s.e, ar = s.w / s.h; let x = s.x, y = s.y, w = s.w, hh = s.h;
       if (hk.includes("e")) w = s.w + dx; if (hk.includes("s")) hh = s.h + dy; if (hk.includes("w")) { w = s.w - dx; x = s.x + dx; } if (hk.includes("n")) { hh = s.h - dy; y = s.y + dy; }
-      if ((e2.shiftKey || e.type === "svg" && !e2.altKey) && hk.length === 2) { if (w / ar > hh) hh = w / ar; else w = hh * ar; if (hk.includes("w")) x = s.x + s.w - w; if (hk.includes("n")) y = s.y + s.h - hh; }
+      if ((e2.shiftKey || (e.type === "svg" || e.type === "image") && !e2.altKey) && hk.length === 2) { if (w / ar > hh) hh = w / ar; else w = hh * ar; if (hk.includes("w")) x = s.x + s.w - w; if (hk.includes("n")) y = s.y + s.h - hh; }
       e.x = x; e.y = y; e.w = Math.max(4, w); e.h = Math.max(4, hh); }
     const pe = $("#pageEl"); pe.innerHTML = pageHTML(P, true) + pe.innerHTML.slice(pe.innerHTML.indexOf('<div class="guides">')); drawSel();
     $("#ov").insertAdjacentHTML("beforeend", lines.map(([a, v]) => a === "x" ? `<div class="snap" style="left:${o.x + v}pt;top:${-C.bleed}pt;width:.6pt;height:${pageH()}pt"></div>` : `<div class="snap" style="top:${o.y + v}pt;left:${-C.bleed}pt;height:.6pt;width:${pageW()}pt"></div>`).join("")); };
@@ -370,26 +370,29 @@ addEventListener("keydown", (ev) => { if (!C) return; const tag = (document.acti
 let SQ = "", SCAT = "";
 function paneShow() { const el = $("#pane"), m = slotMap(), all = prodList(), picked = C.picks.map((k) => byKey(k)).filter(Boolean);
   C.picks = C.picks.filter((k) => byKey(k)); const catsL = [...new Set(all.map((p) => p.category).filter(Boolean))].sort();
-  const avail = all.filter((p) => !C.picks.includes(p.key) && (!SCAT || p.category === SCAT) && (!SQ || (p.name + " " + (p.sku || "") + " " + (p.category || "")).toLowerCase().includes(SQ.toLowerCase())));
+  const avail = all.filter((p) => (!SCAT || p.category === SCAT) && (!SQ || (p.name + " " + (p.sku || "") + " " + (p.category || "")).toLowerCase().includes(SQ.toLowerCase())));
   const spotPage = (i) => { let n = 0; for (let p = 0; p < C.pages.length; p++) for (const g of pageGrids(C.pages[p])) { const c = gridCells(g).length; if (i < n + c) return p + 1; n += c; } return 0; };
+  const dupPage = (pk) => { const seen = {}; for (let i = 0; i < Math.min(pk.length, m.total); i++) { const pg = spotPage(i), k = pg + "|" + pk[i]; if (seen[k]) return pg; seen[k] = 1; } return 0; };
+  const safe = (label, fn) => { const t = C.picks.slice(); fn(t); const d = dupPage(t); if (d) { (window.cbAlert || alert)(`That would show the same product twice on page ${d}. A product can be in the catalog more than once, but only once per page.`); return; } change(label, () => { C.picks = t; }); };
+  const fresh = avail.filter((p) => !C.picks.includes(p.key)), times = (k) => C.picks.filter((x) => x === k).length;
   el.innerHTML = `<div><div class="row" style="justify-content:space-between"><b>${picked.length} of ${m.total} spots filled</b>${picked.length > m.total ? `<span class="note" style="color:var(--crimson)">${picked.length - m.total} won’t fit</span>` : ""}</div><div class="meter" style="margin-top:6px"><i style="width:${m.total ? Math.min(100, picked.length / m.total * 100) : 0}%"></i></div></div>
     ${!m.total ? `<p class="note">Add <b>Product spots</b> to your pages first (Design tab). Each spot shows one product.</p>` : ""}
     <h3>In the catalog, in order</h3><p class="note">Drag to reorder. Spot 1 is the first spot on the first page with products.</p>
     <div class="plist" id="pk">${picked.map((p, i) => `<div class="pi" draggable="true" data-i="${i}"><span class="n">${i + 1}</span>${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span class="ph"></span>`}<span><b>${esc(p.name)}</b><small>${i < m.total ? "Page " + spotPage(i) : "No spot left"}${p.price ? " · " + esc(p.price) : ""}</small></span><span><button class="x" data-up="${i}" aria-label="Move ${esc(p.name)} up">↑</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(p.name)}">✕</button></span></div>`).join("") || `<p class="note">Nothing chosen yet.</p>`}</div>
     ${picked.length ? `<button class="b sm" id="clrPk">Clear all</button>` : ""}
     <h3>Add products</h3><div class="r2"><input id="sq" placeholder="Search" value="${esc(SQ)}" aria-label="Search products"><select id="scat" aria-label="Category"><option value="">All categories</option>${catsL.map((c) => `<option${c === SCAT ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
-    ${avail.length ? `<button class="b sm" id="addAll">Add all ${avail.length} shown</button>` : ""}
-    <div class="plist">${avail.map((p) => `<div class="pi"><span></span>${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span class="ph"></span>`}<span><b>${esc(p.name)}</b><small>${esc([p.category, p.price, p.from === "Spreadsheet" ? "spreadsheet" : ""].filter(Boolean).join(" · "))}</small></span><button class="b sm" data-add="${esc(p.key)}">Add</button></div>`).join("") || `<p class="note">${all.length ? "Everything here is already in." : "No products yet. Add them on the client’s Products page, or bring in a spreadsheet in the Data tab."}</p>`}</div>`;
+    ${fresh.length ? `<button class="b sm" id="addAll">Add all ${fresh.length} not in yet</button>` : ""}
+    <div class="plist">${avail.map((p) => `<div class="pi"><span></span>${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span class="ph"></span>`}<span><b>${esc(p.name)}</b><small>${esc([p.category, p.price, p.from === "Spreadsheet" ? "spreadsheet" : "", times(p.key) ? "in catalog ×" + times(p.key) : ""].filter(Boolean).join(" · "))}</small></span><button class="b sm" data-add="${esc(p.key)}">${times(p.key) ? "Add again" : "Add"}</button></div>`).join("") || `<p class="note">${all.length ? "No products match." : "No products yet. Add them on the client’s Products page, or bring in a spreadsheet in the Data tab."}</p>`}</div>`;
   $("#sq").oninput = (e) => { SQ = e.target.value; const s = e.target.selectionStart; paneShow(); const q = $("#sq"); q.focus(); q.selectionStart = q.selectionEnd = s; };
   $("#scat").onchange = (e) => { SCAT = e.target.value; paneShow(); };
-  $$("[data-add]", el).forEach((b) => b.onclick = () => change("Product added", () => C.picks.push(b.dataset.add)));
-  const aa = $("#addAll"); if (aa) aa.onclick = () => change("Products added", () => C.picks.push(...avail.map((p) => p.key)));
+  $$("[data-add]", el).forEach((b) => b.onclick = () => safe("Product added", (t) => t.push(b.dataset.add)));
+  const aa = $("#addAll"); if (aa) aa.onclick = () => change("Products added", () => C.picks.push(...fresh.map((p) => p.key)));
   const cl = $("#clrPk"); if (cl) cl.onclick = async () => { if (await cbConfirm("Take every product out of the catalog?")) change("Cleared", () => C.picks = []); };
   $$("[data-rm]", el).forEach((b) => b.onclick = () => change("Removed", () => C.picks.splice(+b.dataset.rm, 1)));
-  $$("[data-up]", el).forEach((b) => b.onclick = () => { const i = +b.dataset.up; if (i) change("Moved", () => C.picks.splice(i - 1, 0, C.picks.splice(i, 1)[0])); });
+  $$("[data-up]", el).forEach((b) => b.onclick = () => { const i = +b.dataset.up; if (i) safe("Moved", (t) => t.splice(i - 1, 0, t.splice(i, 1)[0])); });
   let from = null; $$("#pk .pi").forEach((r) => { r.ondragstart = (e) => { from = +r.dataset.i; r.classList.add("drag"); e.dataTransfer.effectAllowed = "move"; }; r.ondragend = () => r.classList.remove("drag");
     r.ondragover = (e) => { e.preventDefault(); $$("#pk .over").forEach((x) => x.classList.remove("over")); r.classList.add("over"); };
-    r.ondrop = (e) => { e.preventDefault(); const to = +r.dataset.i; if (from == null || from === to) return; change("Reordered", () => C.picks.splice(to, 0, C.picks.splice(from, 1)[0])); }; }); }
+    r.ondrop = (e) => { e.preventDefault(); const to = +r.dataset.i; if (from == null || from === to) return; safe("Reordered", (t) => t.splice(to, 0, t.splice(from, 1)[0])); }; }); }
 
 /* ---------- Data: variables and spreadsheet ---------- */
 function paneData() { const el = $("#pane"), rows = C.rows || [];
