@@ -549,8 +549,16 @@ addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLow
 function dirty(what, nosnap) {
   if (!nosnap && !justSnapped && base && site && base.id === site.id) { hist.push(base); if (hist.length > 80) hist.shift(); fut = []; $("#undo").disabled = false; $("#redo").disabled = true; } justSnapped = false; base = site ? clone(site) : null;
   site.updated = new Date().toISOString(); $("#st").textContent = "Saving…";
-  clearTimeout(saveT); saveT = setTimeout(async () => { try { await api("docs/sites/" + site.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(site) }); $("#st").textContent = "Saved"; } catch (x) { $("#st").textContent = "Not saved: " + x.message; } }, 2000);
+  clearTimeout(saveT); pendingSave = site; saveT = setTimeout(flushSave, 2000);
 }
+// autosave: a change waits 2 s, then saves. Leaving the page before that saves right away; a failed save tries again instead of giving up.
+let pendingSave = null, saveTry = 0;
+async function flushSave() { const sv = pendingSave; if (!sv) return; clearTimeout(saveT);
+  try { await api("docs/sites/" + sv.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(sv) }); if (pendingSave === sv) pendingSave = null; saveTry = 0; $("#st").textContent = "Saved"; }
+  catch (x) { saveTry++; $("#st").textContent = "Not saved yet, trying again… (" + x.message + ")"; saveT = setTimeout(flushSave, Math.min(30000, 3000 * saveTry)); } }
+addEventListener("pagehide", () => { const sv = pendingSave; if (!sv) return; try { fetch(API + "docs/sites/" + sv.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(sv), keepalive: true, credentials: "same-origin" }); } catch (e) {} });
+addEventListener("beforeunload", (e) => { if (pendingSave && saveTry) { e.preventDefault(); e.returnValue = ""; } }); // only warn when saving is actually failing
+addEventListener("online", () => { if (pendingSave) flushSave(); });
 
 /* ---------- blocks: add, move, remove ---------- */
 function addBlock(html, css, name) {
