@@ -118,6 +118,13 @@ async function sendInvite(env, origin, to, cid, team) {
   const text = `${T.h}\n\n${T.p}\n\n${link}\n\n` + T.s.map(([a, b], i) => `${i + 1}. ${a}: ${b.replace(/<[^>]+>/g, '')}`).join('\n') + `\n\n${T.f}`;
   await gmailSend(env, to, T.sub, text, mailShell(L, inner, `${T.f} · ${e2(L.name)} · Crescent Butterfly`)); }
 
+/* each sign-in code request also lands in the Studio inbox, in a thread under the studio's own client (only the owner sees it) */
+async function signinNote(env, email, who, code) { try {
+  const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all(); const st = results.find((r) => { try { return /crescent\s*butterfly/i.test(JSON.parse(r.data).client || ''); } catch (e) { return false; } }); if (!st) return;
+  const cid = st.path.split('/')[1], at = new Date().toISOString(), id = cid + '-s' + hex(crypto.getRandomValues(new Uint8Array(8)));
+  const text = code ? `🔑 Sign-in code ${code}\nFor ${email}${who ? ' (' + who + ')' : ''}\nIt works for 30 minutes. If their email is slow, you can pass it on.` : `🔑 Someone asked for a sign-in code with ${email}\nThis email isn’t on any client or team list, so no code was sent.`;
+  await putDoc(env, 'chats/' + id, { clientId: cid, started: at, form: 'Sign-in code', name: who || email, email, msgs: [{ from: 'visitor', text, at }], unread: true, closed: false });
+} catch (e) { console.log('signin note failed', e.message); } }
 async function authRoute(req, env, url) { await init(env);
   const out = (o, st = 200, h = {}) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } });
   if (req.method !== 'POST') return out({ error: 'Not allowed' }, 405);
@@ -132,11 +139,11 @@ async function authRoute(req, env, url) { await init(env);
     { const dz = await designerOf(env, email); let who = dz ? 'designer' + (dz.name ? ' ' + dz.name : '') : '';
       if (!dz) { const { results } = await env.DB.prepare("SELECT data FROM docs WHERE col='clients' AND deleted=0").all(); for (const r of results) { try { const d = JSON.parse(r.data); if ((d.logins || []).map(lc).includes(email)) { who = d.client || 'a client'; break; } } catch (e) {} } }
       if (!owners(env).includes(email)) { // tell the studio owner someone asked for a code (never the code itself)
-        await env.DB.prepare("INSERT OR REPLACE INTO auth (k, v, exp, n) VALUES ('alert:signin', ?, ?, 0)").bind(JSON.stringify({ email, who, at: new Date().toISOString() }), now() + 30 * 6e4).run(); if (!(await canSignIn(env, email))) notify(env, owners(env)); } }
+        await env.DB.prepare("INSERT OR REPLACE INTO auth (k, v, exp, n) VALUES ('alert:signin', ?, ?, 0)").bind(JSON.stringify({ email, who, at: new Date().toISOString() }), now() + 30 * 6e4).run(); if (!(await canSignIn(env, email))) { await signinNote(env, email, '', ''); notify(env, owners(env)); } } }
     if (!(await canSignIn(env, email))) return out({ ok: true }); // same answer either way, so nobody can test which emails have access
     const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0');
     await env.DB.prepare("INSERT OR REPLACE INTO auth (k, v, exp, n) VALUES (?, ?, ?, 0)").bind(K, await mac(env, 'otp|' + email + '|' + code), now() + 30 * 6e4).run();
-    if (!owners(env).includes(email)) { const al = await env.DB.prepare("SELECT v FROM auth WHERE k='alert:signin'").first(); if (al) { const v = JSON.parse(al.v); if (v.email === email) await env.DB.prepare("UPDATE auth SET v=? WHERE k='alert:signin'").bind(JSON.stringify({ ...v, code })).run(); } notify(env, owners(env)); } // the owner can pass the code on if they can't see their email
+    if (!owners(env).includes(email)) { const al = await env.DB.prepare("SELECT v FROM auth WHERE k='alert:signin'").first(); if (al) { const v = JSON.parse(al.v); if (v.email === email) await env.DB.prepare("UPDATE auth SET v=? WHERE k='alert:signin'").bind(JSON.stringify({ ...v, code })).run(); await signinNote(env, email, v.who, code); } notify(env, owners(env)); } // the owner can pass the code on if they can't see their email
     const es = b.lang === 'es', sub = es ? `Tu código para entrar: ${code}` : `Your sign-in code: ${code}`;
     const txt = es ? `Tu código para entrar a Crescent Butterfly es ${code}\n\nVence en 30 minutos. Si no lo pediste, ignora este correo.` : `Your Crescent Butterfly sign-in code is ${code}\n\nIt expires in 30 minutes. If you didn’t ask for it, you can ignore this email.`;
     let ccid = ''; if (!(await designerOf(env, email))) { const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all(); for (const r of results) { try { if ((JSON.parse(r.data).logins || []).map(lc).includes(email)) { ccid = r.path.split('/')[1]; break; } } catch (e) {} } }
