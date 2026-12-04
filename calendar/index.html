@@ -79,6 +79,14 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;padding:0 m
 .mday.out{background:var(--panel)}.mday.out .mn{opacity:.45}.mday.drop{outline:2px dashed var(--rose,#ba132f);outline-offset:-3px}
 .mn{font-size:12.5px;font-weight:600;color:var(--mute);align-self:flex-end;display:flex;gap:6px;align-items:center}.mday.today .mn i{background:var(--rose,#ba132f);color:#fff;border-radius:999px;padding:1px 7px;font-style:normal}.mday:not(.today) .mn i{font-style:normal}
 .madd{all:unset;cursor:pointer;opacity:0;font-size:16px;line-height:1;padding:0 4px;color:var(--mute)}.mday:hover .madd,.madd:focus-visible{opacity:1}
+.mmenu{position:absolute;z-index:80;width:230px;display:grid;gap:2px;padding:6px;background:#fff;border:2px solid #14110f;border-radius:12px;box-shadow:4px 4px 0 #14110f}.mmenu .mmt{font:700 13px Inter,sans-serif;padding:6px 8px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mmenu button{all:unset;cursor:pointer;padding:8px;border-radius:8px;font:500 14px Inter,sans-serif}.mmenu button:hover:not([disabled]),.mmenu button:focus-visible{background:#f3efe8}.mmenu button[disabled]{opacity:.45;cursor:default}.mmenu .mmdl{display:grid}.mmenu .cb-save-msg{padding:0 8px;font-size:12px}.mmenu .cb-save-msg:empty{display:none}.mmenu .mmq{border-top:1px solid #eee;border-radius:0 0 8px 8px;margin-top:2px}
+@keyframes mjig{0%{transform:rotate(-1.1deg)}50%{transform:rotate(1.1deg)}100%{transform:rotate(-1.1deg)}}
+#mon.mwig .mpc{animation:mjig .28s ease-in-out infinite;cursor:grab}#mon.mwig .mpc.mfoc{outline:2px solid #b3263a;outline-offset:2px}#mon.mwig .madd{visibility:hidden}
+.mbt{display:inline-block;font:600 11px Inter,sans-serif;color:#1e6b34;background:#ddf3e3;border-radius:99px;padding:2px 7px;margin:2px 0}
+.mtimes{display:flex;flex-wrap:wrap;gap:4px;margin:-2px 0 6px}.mtimes button{all:unset;cursor:pointer;font:600 11px Inter,sans-serif;padding:3px 7px;border-radius:99px;border:1px solid #cfc8bc;background:#fff}.mtimes button[aria-pressed=true]{background:#14110f;color:#fff;border-color:#14110f}
+.mwbar{position:sticky;top:8px;z-index:30;display:flex;gap:12px;align-items:center;justify-content:space-between;margin:0 0 10px;padding:10px 14px;background:#fff7e0;border:2px solid #14110f;border-radius:12px;font:14px Inter,sans-serif}
+@media (prefers-reduced-motion:reduce){#mon.mwig .mpc{animation:none;outline:1px dashed #b3263a}}
+@media (max-width:700px){.mday .mtimes{display:none}.mbt{font-size:9px;padding:1px 4px}.mwbar{flex-wrap:wrap;font-size:13px}.mmenu{width:min(260px,calc(100vw - 16px))}.mmenu button{padding:11px 10px}}
 .mpc{all:unset;cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;align-items:start;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:12px;line-height:1.3;box-shadow:0 1px 0 var(--line)}.mpc:hover{border-color:var(--mute)}.mpc.sel{background:var(--rose2)}
 .mpc b svg{width:12px;height:12px;fill:none;stroke:#ba132f;stroke-width:2.4;vertical-align:-1px;margin-right:3px}
 .mpc .tth{width:28px;height:35px;border-radius:4px;overflow:hidden;display:block}.mpc .tth img{width:100%;height:100%;object-fit:cover}.mpc b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600}.mpc .chip{font-size:10.5px;padding:1px 7px;margin-top:3px}.mpc .pl{display:block;font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -93,7 +101,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;padding:0 m
  .mpc .chip{position:absolute;top:8px;left:8px;margin:0;padding:0;width:12px;height:12px;border-radius:50%;font-size:0;gap:0;box-shadow:0 0 0 2px #fff;justify-content:center}
  .mpc .chip .dot{width:12px;height:12px}
 }
-@media (max-width:700px){.mday{min-height:64px;padding:4px;gap:3px}.mpc{grid-template-columns:1fr;padding:0;border:0;box-shadow:none;background:none}.mpc b,.mpc .chip,.mpc .pl{display:none}.mpc .tth{width:100%;height:auto;aspect-ratio:4/5}.mday .mpc:nth-of-type(n+3){display:none}.mday .more{font-size:10.5px;color:var(--mute);text-align:center}.mday.pick{background:var(--rose2)}.mlist{padding:12px 14px;border-top:1px solid var(--line);display:grid;gap:8px}.mlist .mpc{grid-template-columns:44px minmax(0,1fr);padding:8px;border:1px solid var(--line);background:var(--bg)}.mlist .mpc .tth{width:44px;height:55px}.mlist .mpc b,.mlist .mpc .chip,.mlist .mpc .pl{display:block}.mlist .mpc .chip{display:inline-flex}}
+@media (max-width:700px){.mday{min-height:64px;padding:4px;gap:3px}.mpc{grid-template-columns:1fr;padding:0;border:0;box-shadow:none;background:none}.mpc b,.mpc .pl{display:none}.mday .mpc{position:relative}.mday .mpc .chip{position:absolute;top:4px;left:4px;margin:0;padding:0;width:9px;height:9px;border-radius:50%;font-size:0;gap:0;box-shadow:0 0 0 1.5px #fff;overflow:hidden}.mday .mpc .chip .dot{width:100%;height:100%;margin:0}.mpc .tth{width:100%;height:auto;aspect-ratio:4/5}.mday .mpc:nth-of-type(n+3){display:none}.mday .more{font-size:10.5px;color:var(--mute);text-align:center}.mday.pick{background:var(--rose2)}.mlist{padding:12px 14px;border-top:1px solid var(--line);display:grid;gap:8px}.mlist .mpc{grid-template-columns:44px minmax(0,1fr);padding:8px;border:1px solid var(--line);background:var(--bg)}.mlist .mpc .tth{width:44px;height:55px}.mlist .mpc b,.mlist .mpc .chip,.mlist .mpc .pl{display:block}.mlist .mpc .chip{display:inline-flex}}
 @media (min-width:701px){.mlist{display:none}.mday .more{display:none}}
 .tbl{border:1px solid var(--line);border-radius:14px;overflow:auto;background:var(--bg)}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -323,7 +331,7 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
 .pmw{position:relative}.carb{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#262626;display:none;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3);font:700 16px/1 Inter,sans-serif}.carb.l{left:8px}.carb.r{right:8px}
 @media(hover:hover){.pmw:hover .carb{display:grid}}.carb[disabled]{display:none!important}.car.drag{scroll-snap-type:none;cursor:grabbing}.car{cursor:grab}
 .fsb{bottom:auto!important;top:10px}.mute{position:absolute;right:10px;bottom:10px;z-index:3;width:32px!important;height:32px!important;min-width:0!important;min-height:0!important;max-width:32px;padding:0!important;aspect-ratio:1;flex:none;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;cursor:pointer}.mute svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:900px){html.cb-studio .tabs{position:static;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;border:0;background:none;padding:2px 16px 10px;z-index:auto}
+@media(max-width:900px){html.cb-studio .tabs{position:static;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);border:0;background:none;padding:2px 16px 10px;z-index:auto}
  html.cb-studio .tabs::-webkit-scrollbar{display:none}
  html.cb-studio .tabs button{flex:none;display:flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--ink);background:var(--bg)}
  html.cb-studio .tabs button svg{width:16px;height:16px}
@@ -940,7 +948,7 @@ let lay=(()=>{try{return localStorage.getItem('cc.lay')||'month'}catch(e){return
 const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function mCard(p){const m=(p.media||[])[0],u=m&&safeUrl(m.kind==='video'?(m.poster||''):m.url),t=p.date&&p.date.length>10?new Date(p.date).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'';
  return `<button class="mpc${detail===p.id?' sel':''}" data-mid="${esc(p.id)}" ${des()?'draggable="true"':''} title="${esc(p.title||'Untitled')}"><span class="tth" style="background:${pilColor(p.pillar)}">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:''}</span><span><b>${needsRec(p)?CAMI:''}${esc(p.title||'Untitled')}</b><span class="pl">${esc([t,isStory(p)?'Story':'',(p.platforms||[]).filter(k=>PL[k]).map(k=>PL[k].n).join(', ')].filter(Boolean).join(' · '))}</span>${pchip(p)}</span></button>`}
-function renderMonth(){const M=$('#mon');if(!M)return;
+function renderMonth(){const M=$('#mon');if(!M)return;if(mWig&&!renderMonth.inW){renderMonth.inW=1;try{renderMonth()}finally{renderMonth.inW=0}mWiggle(true);return}
  document.querySelectorAll('[data-lay]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lay===lay));M.hidden=lay!=='month';const tb=document.querySelector('.tbl');if(tb)tb.hidden=lay==='month';if(lay!=='month')return;
  const r=rows(),by={},und=[];r.forEach(p=>{if(!p.date)und.push(p);else(by[p.date.slice(0,10)]=by[p.date.slice(0,10)]||[]).push(p)});Object.values(by).forEach(a=>a.sort((x,y)=>(x.date||'').localeCompare(y.date||'')));
  const y=mAt.getFullYear(),mo=mAt.getMonth(),st=new Date(y,mo,1-((new Date(y,mo,1).getDay()+6)%7)),today=dk(new Date());
@@ -955,6 +963,7 @@ document.addEventListener('click',e=>{const L=e.target.closest('[data-lay]');if(
  const ad=e.target.closest('[data-addday]');if(ad&&des()){editor(null);setTimeout(()=>{const f=$('#e-d');if(f){f.value=ad.dataset.addday+'T10:00';f.dispatchEvent(new Event('input',{bubbles:true}))}},40);return}
  const c=e.target.closest('[data-mid]');
  if(c&&innerWidth<=700&&!c.closest('.mlist')&&!c.closest('.mund')){mPick=c.closest('[data-day]').dataset.day;renderMonth();return}
+ if(c&&mWig&&des())return;if(c&&des()&&!e.target.closest('.mmenu')){mMenu(c);return}
  if(c){const p=posts.find(x=>x.id===c.dataset.mid);if(!p)return;detail=p.id;if(!(p.platforms||[]).includes(plat)&&(p.platforms||[]).length)plat=p.platforms[0];if(innerWidth<900)view='feed';render();const s=$('#scr');if(s)s.scrollTop=0;return}
  const dy=e.target.closest('[data-day]');if(dy){mPick=mPick===dy.dataset.day?'':dy.dataset.day;renderMonth()}});
 // drag a post to another day to move it (keeps its time)
@@ -962,6 +971,50 @@ let mDrag='';document.addEventListener('dragstart',e=>{const c=e.target.closest&
 document.addEventListener('dragover',e=>{const d=mDrag&&e.target.closest&&e.target.closest('#mon [data-day]');if(d){e.preventDefault();document.querySelectorAll('.mday.drop').forEach(x=>x!==d&&x.classList.remove('drop'));d.classList.add('drop')}});
 document.addEventListener('drop',e=>{const d=mDrag&&e.target.closest&&e.target.closest('#mon [data-day]');document.querySelectorAll('.mday.drop').forEach(x=>x.classList.remove('drop'));if(!d)return;e.preventDefault();const p=posts.find(x=>x.id===mDrag);mDrag='';if(!p||!des())return;const tm=(p.date||'').slice(10)||'T10:00';if((p.date||'').slice(0,10)===d.dataset.day)return;p.date=d.dataset.day+tm;savePost(p)});
 document.addEventListener('dragend',()=>{mDrag='';document.querySelectorAll('.mday.drop').forEach(x=>x.classList.remove('drop'))});
+/* ---------- month: post options menu + "change posting time" wiggle mode ---------- */
+let mWig=false;
+// best times for this account: the plan's best times, or else the times its published posts went out most often
+function mBest(){if((S.bestTimes||[]).length)return {list:S.bestTimes.slice(0,3),from:'plan'};const n={};posts.filter(p=>p.status==='Published'&&p.date&&p.date.length>15).forEach(p=>{const t=p.date.slice(11,16);n[t]=(n[t]||0)+1});
+ const l=Object.entries(n).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);return {list:l.length?l:['10:00','12:00','19:00'],from:l.length?'history':'default'}}
+const fmtT=t=>{const [h,m]=t.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);return d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+function mClose(){document.querySelector('.mmenu')?.remove()}
+function mMenu(c){mClose();const p=posts.find(x=>x.id===c.dataset.mid);if(!p)return;const ks=(p.platforms||[]).filter(k=>PL[k]),posted=ks.length&&ks.every(k=>(p.published||{})[k]);
+ const m=document.createElement('div');m.className='mmenu';m.setAttribute('role','menu');m.dataset.pid=p.id;
+ m.innerHTML=`<b class="mmt">${esc(p.title||'Untitled')}</b>
+  <button role="menuitem" data-mm="posted"${posted||!ks.length?' disabled':''}>${posted?'Already posted ✓':'Already posted'}</button>
+  <button role="menuitem" data-mm="review"${p.status==='For review'||posted?' disabled':''}>${p.status==='For review'?'Sent for review ✓':'Send for review'}</button>
+  <span class="mmdl">${(p.media||[]).length?`<button role="menuitem" data-cbsave="${esc(p.id)}">Download asset${p.media.length>1?'s ('+p.media.length+')':''}</button>`:'<button role="menuitem" disabled>No asset yet</button>'}<span class="cb-save-msg note"></span></span>
+  <button role="menuitem" data-mm="edit">Edit post</button>
+  <button role="menuitem" data-mm="time">Change posting time</button>
+  <button role="menuitem" data-mm="open" class="mmq">Open details</button>`;
+ document.body.append(m);const r=c.getBoundingClientRect(),w=230;m.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px';const below=r.bottom+6,h=m.offsetHeight;m.style.top=(below+h>innerHeight-8?Math.max(8,r.top-h-6):below)+scrollY+'px';
+ m.querySelector('button:not([disabled])')?.focus()}
+document.addEventListener('click',async e=>{const b=e.target.closest('.mmenu [data-mm]');if(!b){if(!e.target.closest('.mmenu')&&!e.target.closest('#mon [data-mid]'))mClose();return}
+ const m=b.closest('.mmenu'),p=posts.find(x=>x.id===m.dataset.pid);if(!p)return;const k=b.dataset.mm;
+ if(k==='posted'){if(!(await cbConfirm(`Mark “${p.title||'this post'}” as posted on ${(p.platforms||[]).filter(x=>PL[x]).map(x=>PL[x].n).join(' and ')}? It won’t be sent again.`,{ok:'Mark as posted',cancel:'Not yet'})))return;(p.platforms||[]).filter(x=>PL[x]).forEach(x=>{if(!(p.published||{})[x])markManual(p.id,x)});mClose();render();return}
+ if(k==='review'){p.status='For review';savePost(p);mClose();render();return}
+ if(k==='edit'){mClose();editor(p);return}
+ if(k==='open'){mClose();detail=p.id;if(!(p.platforms||[]).includes(plat)&&(p.platforms||[]).length)plat=p.platforms[0];if(innerWidth<900)view='feed';render();const s=$('#scr');if(s)s.scrollTop=0;return}
+ if(k==='time'){mClose();mWiggle(true,p.id)}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.querySelector('.mmenu')){mClose();return}if(mWig)mWiggle(false)});
+addEventListener('scroll',()=>{if(document.querySelector('.mmenu'))mClose()},{passive:true});
+function mWiggle(on,focusId){mWig=on;const M=$('#mon');if(!M)return;M.classList.toggle('mwig',on);document.querySelector('.mwbar')?.remove();M.querySelectorAll('.mbt,.mtimes').forEach(x=>x.remove());if(!on){renderMonth();return}
+ const B=mBest(),bar=document.createElement('div');bar.className='mwbar';
+ bar.innerHTML=`<span><b>Moving posts.</b> Drag a post to another day, or tap a time under it. ${B.from==='plan'?'Best times from the plan':B.from==='history'?'Best times from when this account usually posts':'Suggested times'}: <b>${B.list.map(fmtT).join(' · ')}</b></span><button type="button" class="btn hot" data-mwdone>Done</button>`;
+ M.before(bar);bar.querySelector('[data-mwdone]').onclick=()=>mWiggle(false);
+ // each day: a hint of the best free time; each card: one-tap time chips
+ const taken={};posts.forEach(p=>{if(p.date)(taken[p.date.slice(0,10)]=taken[p.date.slice(0,10)]||new Set()).add(p.date.slice(11,16))});
+ M.querySelectorAll('.mday[data-day]').forEach(d=>{if(d.classList.contains('out'))return;const free=B.list.find(t=>!(taken[d.dataset.day]||new Set()).has(t));if(free&&Date.parse(d.dataset.day+'T'+free)>Date.now()){const h=document.createElement('span');h.className='mbt';h.textContent='Best '+fmtT(free);d.querySelector('.mn')?.after(h)}});
+ M.querySelectorAll('[data-mid]').forEach(c=>{c.setAttribute('draggable','true');c.style.animationDelay=(-Math.random()*.3).toFixed(2)+'s';const p=posts.find(x=>x.id===c.dataset.mid);if(!p||!p.date)return;const cur=p.date.slice(11,16),t=document.createElement('span');t.className='mtimes';
+  t.innerHTML=B.list.map(x=>`<button type="button" data-mtime="${x}" aria-pressed="${x===cur}" aria-label="Post at ${fmtT(x)}">${fmtT(x)}</button>`).join('');c.after(t)});
+ if(focusId){const c=M.querySelector(`[data-mid="${CSS.escape(focusId)}"]`);if(c){c.classList.add('mfoc');c.scrollIntoView({block:'nearest',behavior:'smooth'})}}}
+let mMove='';
+document.addEventListener('click',e=>{if(!mWig||!des())return;const M=$('#mon');if(!M||!M.contains(e.target)||e.target.closest('[data-mtime],[data-mnav]'))return;const c=e.target.closest('[data-mid]');
+ if(c){e.preventDefault();e.stopPropagation();mMove=mMove===c.dataset.mid?'':c.dataset.mid;M.querySelectorAll('.mpc.mfoc').forEach(x=>x.classList.remove('mfoc'));if(mMove)c.classList.add('mfoc');const bt=$('.mwbar span');if(bt&&mMove)bt.firstElementChild.textContent='Now tap the day to move it to.';return}
+ const d=e.target.closest('[data-day]');if(d&&mMove){e.preventDefault();e.stopPropagation();const p=posts.find(x=>x.id===mMove);mMove='';if(!p)return;if((p.date||'').slice(0,10)!==d.dataset.day){const B=mBest(),tm=(p.date||'').slice(10)||('T'+B.list[0]);p.date=d.dataset.day+tm;savePost(p)}renderMonth();mWiggle(true,p.id);return}
+ if(d){e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('#mon [data-mtime]');if(!b||!mWig)return;e.preventDefault();e.stopPropagation();const c=b.parentElement.previousElementSibling,p=c&&posts.find(x=>x.id===c.dataset.mid);if(!p||!p.date)return;p.date=p.date.slice(0,10)+'T'+b.dataset.mtime;savePost(p);renderMonth();mWiggle(true,p.id)},true);
+
 
 /* ---------- modals ---------- */
 const ov=$('#ov'),mod=$('#mod');
@@ -1238,7 +1291,7 @@ $('#fs').onchange=e=>{fs=e.target.value;renderTable();renderMonth()};
 $('#newBtn').onclick=()=>cur?editor(null):addClient();
 $('#setBtn').onclick=settings;
 $('#bufBtn').onclick=settings;
-document.querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;render();scrollTo(0,0)});
+document.querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;render();scrollTo(0,0);if(b.closest('.tabs'))b.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'})});
 document.querySelector('[data-new]').onclick=()=>cur?editor(null):addClient();document.querySelector('[data-set]').onclick=settings;
 $('#asClient').onclick=()=>{asClient=!asClient;render()};
 addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(render,150)});
