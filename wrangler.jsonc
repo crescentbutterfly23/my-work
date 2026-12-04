@@ -3,6 +3,7 @@
   // Everything in this folder is served as the public site, except:
   //   /calendar/                  the client content calendar (sign-in)
   //   /admin.html, /project-edit.html, /desk/   the studio desk (designer only)
+//   /circle/                    Butterfly Circle members area (its own email sign-in)
 //   /p/                         signed image links Buffer fetches when posting
   // Those paths run through worker/index.js first; everything else is plain static files.
   "name": "my-work",
@@ -13,7 +14,7 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": ["/calendar", "/calendar/*", "/admin", "/admin.html", "/project-edit", "/project-edit.html", "/desk", "/desk/*", "/p/*", "/w", "/signin", "/signin/*", "/signout",
+    "run_worker_first": ["/calendar", "/calendar/*", "/admin", "/admin.html", "/project-edit", "/project-edit.html", "/desk", "/desk/*", "/p/*", "/w", "/signin", "/signin/*", "/signout", "/circle", "/circle/*",
       "/mockups", "/mockups/", "/mockups/index.html",
       "/assets/projects/typography-tool", "/assets/projects/typography-tool.html",
       "/assets/projects/mold-box-studio", "/assets/projects/mold-box-studio.html",
@@ -41,5 +42,6 @@
     "GOOGLE_CLIENT_ID": ""
   }
   // Secrets — add in the Cloudflare dashboard, never in this public repo:
+  //   RESEND_API_KEY, MAIL_FROM (Butterfly Circle sign-in emails; without them nobody can get a sign-in email)
   //   MEDIA_SECRET, GITHUB_TOKEN, META_APP_SECRET, GOOGLE_CLIENT_SECRET, BUFFER_TOKEN (optional)
 }

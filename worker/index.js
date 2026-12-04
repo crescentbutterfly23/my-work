@@ -1,4 +1,5 @@
 import puppeteer from '@cloudflare/puppeteer';
+import { circleRoute, circleAdmin } from './circle.js';
 // Crescent Butterfly — my-work site on Cloudflare.
 // The public site is plain static files (served without this Worker).
 // This Worker only runs for /calendar/: it serves the calendar app, keeps data and uploads in D1, checks every
@@ -8,7 +9,7 @@ import puppeteer from '@cloudflare/puppeteer';
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261203a'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261203c'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -808,6 +809,7 @@ async function desk(req, env, url) {
     const r = await fetch(t.href, { method, headers: { authorization: 'Bearer ' + env.GITHUB_TOKEN, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'crescent-butterfly-desk' }, body: body ? JSON.stringify(body) : undefined });
     return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
   }
+  if (url.pathname === '/desk/api/circle' || url.pathname.startsWith('/desk/api/circle/')) { await init(env); return circleAdmin(req, env, url, dz, CIRCLE_H); } // Butterfly Circle admin (owner only)
   if (url.pathname.startsWith('/desk/api/')) return err(404, 'Not found');
   if (url.pathname === '/desk') return Response.redirect(url.origin + '/desk/', 301);
   return withBar(req, env, await env.ASSETS.fetch(req), email); // the studio dashboard (desk/), admin.html, project-edit.html
@@ -849,6 +851,7 @@ const dbSize = async (env) => { const p = await env.DB.prepare('SELECT 1').run()
 /* ---------- project briefs from the public site (replaces Formspree) ----------
    Saved in the Studio, shown on Today. Spam guards: a hidden field bots fill in, size limits,
    and at most one brief a minute (and 10 a day) from the same connection. */
+const CIRCLE_H = { getDoc, putDoc, notifyOwners: (env) => notify(env, owners(env)) };
 const BRIEF_ORIGINS = ['https://my-work.crescentbutterfly23.workers.dev', 'https://crescentbutterfly23.github.io'];
 async function brief(req, env) {
   const origin = req.headers.get('origin') || '', cors = { 'access-control-allow-origin': BRIEF_ORIGINS.includes(origin) ? origin : BRIEF_ORIGINS[0], 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' };
@@ -1100,6 +1103,8 @@ const APP = {
     if (url.pathname === '/chat') return chat(req, env, url); // website support chat, no sign-in
     if (url.pathname === '/brief') return brief(req, env);
     if (url.pathname === '/beta') return betaApply(req, env);
+    // Butterfly Circle members area: its own email sign-in, never Cloudflare Access, never the Studio's data
+    if (url.pathname === '/circle' || url.pathname.startsWith('/circle/')) { await init(env); return circleRoute(req, env, url, CIRCLE_H); }
     if (url.pathname === '/igwh') { // Instagram webhook (comments): outside /calendar so sign-in never blocks Meta
       if (req.method === 'GET') { const q = url.searchParams; return q.get('hub.mode') === 'subscribe' && env.IG_VERIFY_TOKEN && q.get('hub.verify_token') === env.IG_VERIFY_TOKEN ? new Response(q.get('hub.challenge') || '') : new Response('no', { status: 403 }); }
       if (req.method !== 'POST') return new Response('', { status: 405 });
