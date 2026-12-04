@@ -82,3 +82,7 @@ details.fold .fb{margin-top:16px}details.fold .fb.grid{gap:16px}
 @media(max-width:600px){.steps li .t{flex:1 1 180px}}
 
 .lim{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}.lim label{display:flex;gap:8px;align-items:center;font-size:15px}.lim input{width:auto}
+
+.lgopt{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600;font-size:14.5px}
+.lgopt:has(input:checked){border-color:var(--accent);background:var(--rose2)}
+.lgopt input{accent-color:var(--accent);margin:0}

@@ -205,7 +205,7 @@ async function whoami(req, env) {
 /* client teams: each sign-in email can be the main person (sees everything) or a teammate who only opens some areas */
 const AREAS = { posts: ['posts', 'pnotes', 'insights', 'autos', 'sreview', 'vproj', 'dpins', 'htag', 'cplan', 'strategy', 'inbox', 'dmauto', 'tmpl'], brand: ['brand'], products: ['products'], events: ['events'], catalog: ['catalog'], documents: ['contracts', 'invoices', 'briefs', 'company'], messages: ['msgs', 'mread', 'chats', 'mtopics', 'mreact'] };
 const AREA_OF = Object.fromEntries(Object.entries(AREAS).flatMap(([a, cols]) => cols.map((c) => [c, a])));
-const teamOf = (d, email) => { const p = (d.people || {})[email]; return p && Array.isArray(p.areas) ? { areas: p.areas.filter((a) => AREAS[a]), name: p.name || '' } : { name: (p && p.name) || '' }; };
+const teamOf = (d, email) => { const p = (d.people || {})[email], lang = p && (p.lang === 'es' || p.lang === 'en') ? { lang: p.lang } : {}; return p && Array.isArray(p.areas) ? { areas: p.areas.filter((a) => AREAS[a]), name: p.name || '', ...lang } : { name: (p && p.name) || '', ...lang }; };
 const areaOk = (me, col) => me.designer || !Array.isArray(me.areas) || !AREA_OF[col] || me.areas.includes(AREA_OF[col]);
 const COLS = ['htag', 'dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'wlogic', 'webds', 'wver', 'sreview', 'pproj', 'dfiles', 'catalog']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const BRAND_COLS = new Set(['restrict', 'clients', 'brand', 'posts', 'pnotes', 'insights', 'tmpl', 'vproj', 'autos', 'sreview', 'products', 'events']); // what each brand keeps on its own; messages, invoices, documents stay with the company
@@ -432,7 +432,7 @@ async function signinPage(req, env, url, slug) {
   const logos = g.logos || [], lg = logos.find((l) => l.bg && lum(/^#[0-9a-f]{6}$/i.test(l.bg) ? l.bg : '#ffffff') > .6) || logos[0] || (b.logo ? { url: b.logo } : null);
   const logo = lg && lg.url ? await publicUrl(env, url.origin, lg.url).catch(() => '') : '';
   const head = ((g.type || [])[0] || {}).name || 'Inter', body = ((g.type || [])[1] || (g.type || [])[0] || {}).name || 'Inter';
-  const name = (c && c.client) || 'Crescent Butterfly', es = g.lang === 'es', team = !slug;
+  const name = (c && c.client) || 'Crescent Butterfly', ck = ((req.headers.get('cookie') || '').match(/(?:^|;\s*)cb_lang=(es|en)/) || [])[1], es = ck ? ck === 'es' : g.lang === 'es', team = !slug; // a client's own choice from Settings (remembered in this browser) beats the brand guide
   const T = team ? { h: 'Studio sign-in', p: 'Enter your email and we’ll send you a one-time code. No passwords.', b: 'Send me a code', go: '/desk/' }
     : es ? { h: 'Bienvenido', p: 'Tu panel con Crescent Butterfly: publicaciones, marca, mensajes y documentos. Escribe tu correo y te enviaremos un código para entrar. Sin contraseñas.', b: 'Enviarme un código', go: '/calendar/home.html' }
     : { h: 'Welcome back', p: 'Your dashboard with Crescent Butterfly: posts, brand guide, messages and documents. Enter your email and we’ll send you a one-time code. No passwords.', b: 'Send me a code', go: '/calendar/home.html' };
@@ -1594,7 +1594,17 @@ const APP = {
       if (path === '/api/me') { // aud: which Access application this sign-in came through (for pinning ACCESS_AUD)
         const tok = req.headers.get('cf-access-jwt-assertion') || ''; let aud = null;
         try { aud = JSON.parse(new TextDecoder().decode(b64u(tok.split('.')[1]))).aud; } catch (e) {}
-        return json({ ...me, aud });
+        let lang = me.lang; // a client's own language choice; otherwise the language of their brand guide. Designers (and owner previews) keep English.
+        if (!lang && !me.designer && !me.testing && me.clientId) { try { const bd = await getDoc(env, 'brand/' + me.clientId); lang = bd && bd.data && bd.data.guide && bd.data.guide.lang === 'es' ? 'es' : 'en'; } catch (e) { lang = 'en'; } }
+        return json({ ...me, aud, ...(lang ? { lang } : {}) });
+      }
+      if (path === '/api/lang' && req.method === 'POST') { // a client picks English or Español for their own dashboard
+        const b = await req.json().catch(() => ({})), lang = b.lang === 'es' ? 'es' : 'en';
+        if (me.designer || me.testing || !me.clientId) return json({ ok: true, local: true }); // studio side: the browser remembers it
+        const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all();
+        const r = results.find((x) => { try { return (JSON.parse(x.data).logins || []).map(lc).includes(me.email); } catch (e) { return false; } }); if (!r) return err(404, 'Client not found');
+        const d = JSON.parse(r.data); d.people = { ...(d.people || {}) }; d.people[me.email] = { ...(d.people[me.email] || {}), lang }; await putDoc(env, r.path, d);
+        return json({ ok: true, lang });
       }
       if (path === '/api/docs' && req.method === 'GET') {
         const since = Number(url.searchParams.get('since') || 0);
@@ -1618,7 +1628,7 @@ const APP = {
         if (act === 'cancel') { d.teamReq = d.teamReq.filter((r) => r.email !== to); await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
         if (!me.designer) return err(403, 'Only the studio can change the team');
         if (act === 'approve' || act === 'set') { if (!okMail) return err(400, 'Check the email address'); const rq = d.teamReq.find((r) => r.email === to), A = act === 'approve' && rq ? rq.areas : areas, N = nm || (rq && rq.name) || (d.people[to] || {}).name || '';
-          d.people[to] = { name: N, ...(Array.isArray(A) ? { areas: A } : {}) }; const isNew = !d.logins.map(lc).includes(to); if (isNew) d.logins.push(to); d.teamReq = d.teamReq.filter((r) => r.email !== to); await putDoc(env, 'clients/' + cid, d);
+          d.people[to] = { name: N, ...(Array.isArray(A) ? { areas: A } : {}), ...((d.people[to] || {}).lang ? { lang: d.people[to].lang } : {}) }; const isNew = !d.logins.map(lc).includes(to); if (isNew) d.logins.push(to); d.teamReq = d.teamReq.filter((r) => r.email !== to); await putDoc(env, 'clients/' + cid, d);
           let sent = false; if (isNew && b.invite !== false) { try { await sendInvite(env, url.origin, to, cid, null); sent = true; } catch (e) {} } return json({ ok: true, sent }); }
         if (act === 'decline') { d.teamReq = d.teamReq.filter((r) => r.email !== to); await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
         if (act === 'remove') { d.logins = d.logins.filter((x) => lc(x) !== to); delete d.people[to]; await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }

@@ -95,7 +95,11 @@ async function render(){
     </section>
     <section class="card s12" id="autos"><h2>Automations</h2><p class="sub" style="margin:-6px 0 12px;font-size:14px">Let the Studio take care of the routine. Everything it makes still comes to you and your designer as a draft first.</p>
       ${(()=>{const A=(window.__cbDocs||{})['autos/'+cid]||{};return [['eventPosts','Posts for my events','When you add an event, draft posts are made for it: an announcement, a reminder the day before and a story on the day. Written only from what you entered.'],['reminders','Remind me about posts to approve','A message when posts have waited two days for your OK.'],['monthly','Monthly report','On the 1st, a summary of last month: what was posted and what got done.']].map(([k,t,s])=>`<label class="auto"><input type="checkbox" data-auto="${k}"${A[k]?' checked':''}><span class="sw" aria-hidden="true"></span><span class="t"><b>${t}</b><small>${s}</small></span></label>`).join('')})()}<p class="sub" id="autoMsg" aria-live="polite" style="font-size:13px;margin:6px 0 0"></p></section>
-  ${teamCard(c)}</div>`;wireTeam(c);}
+    <section class="card s12" id="lang"><h2>Language</h2><p class="sub" style="margin:-6px 0 12px;font-size:14px">The language your dashboard tools show in. Your posts and messages stay as written.</p>
+      <div class="row" role="radiogroup" aria-label="Language" data-noi18n>${[['en','English'],['es','Español']].map(([v,t])=>`<label class="lgopt"><input type="radio" name="lg" value="${v}"${(window.cbI18n?cbI18n.lang:'en')===v?' checked':''}> ${t}</label>`).join('')}<span class="sub" id="lgSt"></span></div>
+      ${me.designer||me.testing?'<p class="sub" style="font-size:13px;margin-top:8px">Studio preview: this only changes what you see on this browser. The client picks their own.</p>':''}</section>
+  ${teamCard(c)}</div>`;wireTeam(c);
+    document.querySelectorAll('input[name=lg]').forEach(r=>r.onchange=async()=>{const st=$('#lgSt');st.textContent=r.value==='es'?'Guardando…':'Saving…';try{await cbI18n.set(r.value,me)}catch(x){st.textContent=x.message}});}
   else if(VIEW==='files'){$('#main').innerHTML=top('Send files','Photos, videos and new wording for upcoming posts go straight to your designer.')+`<div class="grid">
     <section class="card s12" id="send"><h2>Send us files</h2>
       <p style="margin-top:0">Share anything for upcoming posts — videos and footage, new product photos, or new wording. It goes straight to your designer.</p>

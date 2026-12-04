@@ -34,7 +34,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
 (function () {
   const API = '/calendar/api/';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const ES = /^es/.test(navigator.language || '');
+  const ES = window.cbI18n ? cbI18n.lang === 'es' : /^es/.test(navigator.language || '');
   const L = ES ? { btn: 'Comentarios', title: 'Cuéntanos', sub: '¿Algo no funciona o tienes una idea para mejorar esta herramienta? Llega directo a tu diseñadora.', bug: 'Algo no funciona', idea: 'Una idea', other: 'Otro comentario', ph: '¿Qué pasó o qué te gustaría? Si es un error, dinos qué estabas haciendo.', shot: 'Añadir captura de pantalla (opcional)', send: 'Enviar', cancel: 'Cancelar', ok: '¡Gracias! Lo recibimos.', fail: 'No se pudo enviar' }
     : { btn: 'Feedback', title: 'Tell us', sub: 'Something not working, or an idea to make this tool better? It goes straight to your designer.', bug: 'Something’s not working', idea: 'An idea', other: 'Other feedback', ph: 'What happened, or what would you like? For a bug, tell us what you were doing.', shot: 'Add a screenshot (optional)', send: 'Send', cancel: 'Cancel', ok: 'Thank you! We got it.', fail: 'Couldn’t send' };
   const css = `.cbfb-b{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;font:600 13.5px Inter,system-ui,sans-serif;padding:9px 14px;border-radius:999px;border:1px solid var(--line,#e6e6e4);background:var(--bg,#fff);color:var(--ink,#161616);box-shadow:0 4px 14px rgba(0,0,0,.12);cursor:pointer;display:flex;gap:6px;align-items:center}

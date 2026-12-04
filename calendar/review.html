@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script src="/js/cb-i18n.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Review your website</title>
 <meta name="color-scheme" content="light">
@@ -56,7 +56,7 @@ aside ol,aside ul{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px
 (async () => {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const ES = /^es/.test(navigator.language || '');
+const ES = window.cbI18n ? cbI18n.lang === 'es' : /^es/.test(navigator.language || '');
 const L = ES ? {
   t: 'Revisa tu página web', c: 'Comentar', x: 'Cambiar texto', p: 'Cambiar foto', m: 'Mover secciones',
   hc: 'Toca cualquier parte de la página para dejar un comentario.', hx: 'Toca un texto para cambiarlo. Toca fuera cuando termines.', hp: 'Toca una foto para cambiarla por otra.', hm: 'Usa las flechas para cambiar el orden de las secciones.',
