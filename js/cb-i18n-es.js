@@ -249,3 +249,7 @@ cbI18n.add({
   [/^New post on (.+)$/, 'Nueva publicación el $1'], [/^Edit Story · (.+)$/, 'Editar historia · $1'], [/^Edit (.+)$/, 'Editar $1'],
   [/^Ready-made for (.+)$/, 'Listos para $1'], [/^Template for (.+)$/, 'Plantilla para $1']
 ]);
+cbI18n.add({ 'Show finished steps': 'Ver pasos terminados' }, [
+  [/^Hi, (.+)$/, 'Hola, $1'], [/^Show finished steps \((\d+)\)$/, 'Ver pasos terminados ($1)'],
+  [/^([^·]+?) · (.+)$/, (m, a, b) => { const t = cbI18n.t(a); return t === a ? m : t + ' · ' + b; }]
+]);
