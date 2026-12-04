@@ -99,7 +99,7 @@ async function whoami(req, env) {
 }
 
 /* ---------- permissions ---------- */
-const COLS = ['htag', 'dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'webds', 'wver', 'sreview', 'pproj', 'dfiles']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['htag', 'dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'wlogic', 'webds', 'wver', 'sreview', 'pproj', 'dfiles']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const BRAND_COLS = new Set(['restrict', 'clients', 'brand', 'posts', 'pnotes', 'insights', 'tmpl', 'vproj', 'autos', 'sreview', 'products', 'events']); // what each brand keeps on its own; messages, invoices, documents stay with the company
 const mine = (me, cid) => !!cid && (cid === me.clientId || (me.brands || []).includes(cid));
 const visible = (me, row) => me.designer || (me.clientId && (row.client_id === me.clientId || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles'); // dfiles = the studio's private files kept in a client's folder
@@ -892,6 +892,38 @@ async function privateProject(req, env, id) {
   return out({ project: await walk(d.data) });
 }
 
+/* ---------- Logic connectors (web builder recipes): the page asks, this Worker calls the service with the stored keys and returns the answer ---------- */
+const hookTries = new Map();
+async function runHook(c, vars) {
+  const fill = (t, enc) => String(t || '').replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (m, k) => { const v = vars[k] == null ? '' : String(vars[k]); return enc ? encodeURIComponent(v) : v; });
+  let u; try { u = new URL(fill(c.url, true)); } catch (e) { throw new Error('That web address isn’t complete. It should start with https://'); }
+  if (u.protocol !== 'https:' || /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.|\[)/.test(u.hostname) || /\.(local|internal)$/.test(u.hostname)) throw new Error('Connectors can only call public https:// addresses');
+  const headers = { accept: 'application/json, text/plain, */*', 'user-agent': 'CrescentButterflyStudio/1.0' };
+  for (const h of c.headers || []) if (h.k && /^[\w-]+$/.test(h.k)) headers[h.k.toLowerCase()] = h.secret ? h.v : fill(h.v);
+  let body; if (c.method && c.method !== 'GET' && (c.body || []).length) { const o = {}; for (const x of c.body) if (x.k) o[x.k] = fill(x.v);
+    if (c.bodyAs === 'form') { body = new URLSearchParams(o).toString(); headers['content-type'] = 'application/x-www-form-urlencoded'; } else { body = JSON.stringify(o); headers['content-type'] = headers['content-type'] || 'application/json'; } }
+  const r = await fetch(u.href, { method: c.method || 'GET', headers, body, redirect: 'follow' });
+  const txt = (await r.text()).slice(0, 400000); let data; try { data = JSON.parse(txt); } catch (e) { data = { text: txt.slice(0, 20000) }; }
+  return { status: r.status, ok: r.ok, data };
+}
+async function siteHook(req, env, ctx) {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type' };
+  const out = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors } });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (req.method !== 'POST') return out({ error: 'Not allowed' }, 405);
+  let b; try { const t = await req.text(); if (t.length > 20000) return out({ error: 'Too long' }, 413); b = JSON.parse(t); } catch (e) { return out({ error: 'Bad request' }, 400); }
+  const client = String(b.client || ''), id = String(b.conn || ''); if (!/^[\w-]{1,60}$/.test(client) || !/^[\w-]{1,40}$/.test(id)) return out({ error: 'Bad connector' }, 400);
+  const ip = req.headers.get('cf-connecting-ip') || '', k = ip + '|' + client + '|' + id, nowT = Date.now(), recent = (hookTries.get(k) || []).filter((t) => nowT - t < 60000);
+  if (recent.length >= 30) return out({ error: 'Too many requests. Wait a minute.' }, 429); recent.push(nowT); hookTries.set(k, recent); if (hookTries.size > 5000) hookTries.clear();
+  const vars = {}; for (const [kk, v] of Object.entries(b.vars && typeof b.vars === 'object' ? b.vars : {}).slice(0, 40)) vars[String(kk).slice(0, 60)] = String(v == null ? '' : v).slice(0, 2000);
+  await init(env); const doc = await getDoc(env, 'wlogic/' + client), c = doc && doc.data.conns && doc.data.conns[id]; if (!c) return out({ error: 'This connector isn’t set up' }, 404);
+  const cacheable = (c.method || 'GET') === 'GET', key = cacheable ? new Request('https://hook.cache/' + client + '/' + id + '?' + new URLSearchParams(vars).toString()) : null;
+  if (key) { const hit = await caches.default.match(key); if (hit) return hit; }
+  let res; try { res = await runHook(c, vars); } catch (e) { return out({ error: e.message }, 400); }
+  const resp = new Response(JSON.stringify(res), { headers: { 'content-type': 'application/json', 'cache-control': cacheable && res.ok ? 'public, max-age=60' : 'no-store', ...cors } });
+  if (key && res.ok && ctx && ctx.waitUntil) ctx.waitUntil(caches.default.put(key, resp.clone())); return resp;
+}
+
 /* ---------- live lists on client sites (js/cb-site.js, option E): public fields only, photos as signed public links, cached 5 minutes ---------- */
 async function siteFeed(req, env, url, ctx) {
   const cors = { 'access-control-allow-origin': '*' }, client = url.searchParams.get('client') || '', kind = url.searchParams.get('kind') || 'products';
@@ -1158,6 +1190,7 @@ const APP = {
     if (url.pathname === '/chat') return chat(req, env, url); // website support chat, no sign-in
     if (url.pathname === '/form') return siteForm(req, env); // web builder forms, no sign-in
     if (url.pathname === '/feed') return siteFeed(req, env, url, ctx); // live lists on client sites, no sign-in
+    if (url.pathname === '/hook') return siteHook(req, env, ctx); // Logic connectors on client sites, no sign-in
     if (url.pathname === '/brief') return brief(req, env);
     if (url.pathname === '/beta') return betaApply(req, env);
     // Butterfly Circle members area: its own email sign-in, never Cloudflare Access, never the Studio's data
@@ -1217,6 +1250,18 @@ const APP = {
           const html = (await r.text()).slice(0, 3e6);
           const wix = /static\.wixstatic\.com|wix-bolt|_wixCssImports|X-Wix/i.test(html) || /wix/i.test(r.headers.get('x-wix-request-id') ? 'wix' : ''), sq = /squarespace/i.test(html), wp = /wp-content|wp-includes/i.test(html), shop = /cdn\.shopify\.com/i.test(html);
           return json({ html, base: r.url, platform: wix ? 'wix' : sq ? 'squarespace' : shop ? 'shopify' : wp ? 'wordpress' : '' });
+        }
+        if (path === '/api/site/hooks') { // Logic connectors for one client: secrets are kept here and never sent back
+          const cid = String(b.cid || url.searchParams.get('cid') || '').replace(/[^\w-]/g, ''); if (!cid) return err(400, 'Whose site?');
+          const pth = 'wlogic/' + cid, cur = ((await getDoc(env, pth)) || { data: { conns: {} } }).data; cur.conns = cur.conns || {};
+          const mask = (c) => ({ ...c, headers: (c.headers || []).map((h) => h.secret ? { k: h.k, v: '', secret: true, has: !!h.v } : h) });
+          if (req.method === 'GET') return json({ conns: Object.fromEntries(Object.entries(cur.conns).map(([k, c]) => [k, mask(c)])) });
+          const id = String(b.id || '').replace(/[^\w-]/g, '').slice(0, 40);
+          const merged = (c) => { const old = cur.conns[id] || {}; return { ...c, headers: (c.headers || []).slice(0, 12).map((h) => { const o = (old.headers || []).find((x) => x.k === h.k && x.secret); return { k: String(h.k || '').slice(0, 80), v: h.secret && !h.v && o ? o.v : String(h.v || '').slice(0, 2000), secret: !!h.secret }; }) }; };
+          if (req.method === 'PUT') { if (!id) return err(400, 'Which connector?'); if (b.conn === null) delete cur.conns[id]; else { const c = b.conn || {}; cur.conns[id] = merged({ name: String(c.name || 'Connector').slice(0, 60), method: /^(GET|POST|PUT|PATCH|DELETE)$/.test(c.method) ? c.method : 'GET', url: String(c.url || '').slice(0, 2000), headers: c.headers, body: (c.body || []).slice(0, 30).map((x) => ({ k: String(x.k || '').slice(0, 80), v: String(x.v || '').slice(0, 2000) })), bodyAs: c.bodyAs === 'form' ? 'form' : 'json', sample: c.sample && JSON.stringify(c.sample).length < 40000 ? c.sample : undefined }); }
+            await putDoc(env, pth, cur); return json({ ok: true, conns: Object.fromEntries(Object.entries(cur.conns).map(([k, c]) => [k, mask(c)])) }); }
+          if (req.method === 'POST') { const c = b.conn ? merged(b.conn) : cur.conns[id]; if (!c) return err(404, 'Save the connector first'); try { return json(await runHook(c, b.vars || {})); } catch (e) { return err(400, e.message); } }
+          return err(405, 'Not allowed');
         }
         if (path === '/api/site/versions') { // saved versions of one builder page
           const sid = String(url.searchParams.get('site') || '').replace(/[^\w-]/g, ''); if (!sid) return err(400, 'Which page?');
@@ -1356,7 +1401,7 @@ const APP = {
       if (path === '/api/docs' && req.method === 'GET') {
         const since = Number(url.searchParams.get('since') || 0);
         const { results } = await env.DB.prepare('SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ?').bind(since).all();
-        return json({ now: now(), docs: results.filter(r => visible(me, r) && r.path !== 'settings/_vapid' && r.col !== 'pushsubs' && r.col !== 'webconn' && r.col !== 'wver').map(r => { let d = r.deleted ? null : JSON.parse(r.data); if (d && !me.designer && r.col === 'posts' && !clientSeesPost(d)) d = null; // sent as removed, so it also disappears if moved back to Draft
+        return json({ now: now(), docs: results.filter(r => visible(me, r) && r.path !== 'settings/_vapid' && r.col !== 'pushsubs' && r.col !== 'webconn' && r.col !== 'wlogic' && r.col !== 'wver').map(r => { let d = r.deleted ? null : JSON.parse(r.data); if (d && !me.designer && r.col === 'posts' && !clientSeesPost(d)) d = null; // sent as removed, so it also disappears if moved back to Draft
         if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
       }
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);

@@ -193,7 +193,7 @@ html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{bac
   </div>
   <div class="wb-main">
     <aside class="pnl" id="pL" aria-label="Blocks and layers">
-      <div class="tabs" role="tablist"><button role="tab" id="tP" aria-selected="false">Pages</button><button role="tab" id="tA" aria-selected="true">Add</button><button role="tab" id="tY" aria-selected="false">Layers</button></div>
+      <div class="tabs" role="tablist"><button role="tab" id="tP" aria-selected="false">Pages</button><button role="tab" id="tA" aria-selected="true">Add</button><button role="tab" id="tY" aria-selected="false">Layers</button><button type="button" id="tL" aria-pressed="false" title="Logic: make the page do things, no code">⚡ Logic</button></div>
       <div id="libv"><h2>Blocks</h2><div class="lib" id="lib"></div><h2>Your blocks</h2><div class="lib" id="mylib"></div></div>
       <div id="layv" hidden><div class="lay" id="lay"></div></div>
       <div id="pagev" class="sp" hidden></div>
@@ -996,7 +996,8 @@ $("#impGo").onclick = async (e) => {
 
 /* ---------- export ---------- */
 // keep the element markers your style changes point at; drop the rest so the code stays clean
-const exportHtml = (s = site) => { const used = new Set(Object.entries({ ...(s.styles || {}), ...(s.role !== "header" && headerOf(s.clientId) ? headerOf(s.clientId).styles || {} : {}) }).filter(([, v]) => Object.values(v).some((x) => x && Object.keys(x).length)).map(([k]) => isGroup(k) ? (/data-e="([^"]+)"/.exec(k) || [])[1] : k)); let h = pageDoc(s, false).replace(/ data-e="([^"]*)"/g, (m, id) => used.has(id) ? m : ""); if (/data-cb-chat=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-chat.js" defer><\/script>\n</body>`); if (/\sdata-cb(-anim|-on|-ix|-form)?=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-site.js" defer><\/script>\n</body>`); return h; };
+const exportHtml = (s = site) => { const used = new Set(Object.entries({ ...(s.styles || {}), ...(s.role !== "header" && headerOf(s.clientId) ? headerOf(s.clientId).styles || {} : {}) }).filter(([, v]) => Object.values(v).some((x) => x && Object.keys(x).length)).map(([k]) => isGroup(k) ? (/data-e="([^"]+)"/.exec(k) || [])[1] : k)); let h = pageDoc(s, false).replace(/ data-e="([^"]*)"/g, (m, id) => used.has(id) ? m : ""); if (/data-cb-chat=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-chat.js" defer><\/script>\n</body>`); const rec = (s.logic || []).filter((r) => !r.off && r.on && (r.steps || []).length); if (rec.length) h = h.replace("</body>", `<script type="application/json" id="cb-logic">${JSON.stringify({ client: norm(s.clientId), recipes: rec }).replace(/</g, "\\u003c")}<\/script>\n</body>`);
+  if (rec.length || /\sdata-cb(-anim|-on|-ix|-form)?=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-site.js" defer><\/script>\n</body>`); return h; };
 $("#exp").onclick = () => { if (!site) return; const h = exportHtml(); $("#expT").value = h; $("#dExp").showModal(); };
 $("#expCp").onclick = async () => { const ta = $("#expT"); try { await navigator.clipboard.writeText(ta.value); $("#expCp").textContent = "Copied"; } catch (x) { ta.select(); document.execCommand("copy"); $("#expCp").textContent = "Copied"; } setTimeout(() => $("#expCp").textContent = "Copy code", 1800); };
 $("#expDl").onclick = () => { const b = new Blob([$("#expT").value], { type: "text/html" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = (site.name || "page").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".html"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
@@ -1068,6 +1069,9 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
     const ov = document.createElement("div"); ov.className = "pv"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Preview");
     ov.innerHTML = `<div class="pv-bar"><b>Preview</b><span class="sp2"></span>${isProj ? `<select id="pvP" aria-label="Project">${pj.map((x) => `<option value="${H(x.id)}"${x.id === pid ? " selected" : ""}>${H(x.title || x.id)}</option>`).join("")}</select>` : ""}${["d", "t", "m"].map((k) => `<button data-pd="${k}" aria-pressed="${k === d0}">${({ d: "Desktop", t: "Tablet", m: "Phone" })[k]}</button>`).join("")}<button id="pvX">Close</button></div><div class="pv-st"><iframe title="Preview" sandbox="allow-scripts allow-popups"></iframe></div>`;
     document.body.append(ov); const fr = ov.querySelector("iframe");
+    if ((site.logic || []).some((r) => !r.off)) { const lg = document.createElement("div"); lg.className = "pv-log"; lg.setAttribute("aria-live", "polite"); lg.innerHTML = "<b>Logic</b>"; (fr.parentElement || ov).append(lg);
+      const onM = (e) => { if (e.source !== fr.contentWindow || !e.data || !e.data.cbLog) return; const r = document.createElement("div"); if (e.data.bad) r.className = "bad"; r.textContent = (e.data.bad ? "⚠ " : "") + e.data.cbLog; lg.append(r); while (lg.children.length > 40) lg.children[1].remove(); lg.scrollTop = 1e6; };
+      addEventListener("message", onM); new MutationObserver((m, o) => { if (!ov.isConnected) { removeEventListener("message", onM); o.disconnect(); } }).observe(document.body, { childList: true }); }
     const load = () => { const shim = pid ? `<script>(()=>{const Q=${JSON.stringify("?id=" + pid)};const O=URLSearchParams;window.URLSearchParams=class extends O{constructor(a){super(a===""||a==null?Q:a)}}})()<\/script>` : "";
       fr.style.width = W[d0]; fr.srcdoc = html.replace(/<head([^>]*)>/i, (m) => m + shim); };
     load(); ov.querySelectorAll("[data-pd]").forEach((b) => b.onclick = () => { d0 = b.dataset.pd; ov.querySelectorAll("[data-pd]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); fr.style.width = W[d0]; });
@@ -1520,5 +1524,7 @@ if (innerWidth > 900) { const back = () => { if (scrollY || scrollX) scrollTo(0,
 <script>(() => { const top = document.querySelector(".wb-top"), mb = document.getElementById("wbMore"); if (!top || !mb) return; const set = (on) => { top.classList.toggle("more", on); mb.setAttribute("aria-expanded", on); };
   mb.onclick = (e) => { e.stopPropagation(); set(!top.classList.contains("more")); }; document.addEventListener("click", (e) => { if (top.classList.contains("more") && !e.target.closest("#wbMore")) setTimeout(() => set(false), 0); }); })();</script>
 <script src="/js/cb-range.js"></script>
+<script src="/js/cb-logic-ui.js"></script>
+<script>document.getElementById("tL").onclick = () => window.cbLogic && cbLogic.toggle();</script>
 </body>
 </html>

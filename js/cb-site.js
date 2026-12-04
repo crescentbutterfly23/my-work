@@ -166,6 +166,68 @@
     } catch (e) { /* keep what was published */ } }); }
   (window.cbSiteHooks = window.cbSiteHooks || []).push(lists);
 
+
+  /* Logic recipes (no-code): <script type="application/json" id="cb-logic"> holds { client, recipes:[{ on:{type,…}, steps:[…] }] } written by the builder's Logic tab.
+     Nothing here runs code from the page: each step is one of the actions below, and values are text with {{tokens}}. */
+  const LOG = (m, bad) => { try { console[bad ? "warn" : "info"]("Logic: " + m); if (parent !== window) parent.postMessage({ cbLog: m, bad: !!bad }, "*"); } catch (e) {} };
+  const V = {}; try { Object.assign(V, JSON.parse(localStorage.getItem("cb-vars") || "{}")); } catch (e) {}
+  const get = (o, path) => path.split(".").reduce((a, k) => a == null ? a : Array.isArray(a) && /^\d+$/.test(k) ? a[+k] : a[k], o);
+  const scopeOf = (c) => ({ ...V, form: c.form || {}, url: Object.fromEntries(new URLSearchParams(location.search)), item: c.item, index: c.index, this: c.el ? { text: (c.el.textContent || "").trim(), value: c.el.value } : {}, now: { date: new Date().toLocaleDateString(), time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), year: new Date().getFullYear(), hour: new Date().getHours() } });
+  const raw = (v, c) => { const m = /^\s*\{\{\s*([\w.-]+)\s*\}\}\s*$/.exec(v || ""); return m ? get(scopeOf(c), m[1]) : fill(v, c); };
+  const fill = (v, c) => { const S = scopeOf(c); return String(v == null ? "" : v).replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (m, k) => { const x = get(S, k); return x == null ? "" : typeof x === "object" ? JSON.stringify(x) : String(x); }); };
+  const pick = (t) => { try { return t && /^#[\w-]+$/.test(t) ? document.querySelector(t) : null; } catch (e) { return null; } };
+  const num = (x) => parseFloat(String(x).replace(/[^\d.-]/g, ""));
+  const test = (q, c) => { const a = raw(q.a, c), b = fill(q.b, c), A = a == null ? "" : typeof a === "object" ? JSON.stringify(a) : String(a);
+    switch (q.op) { case "isnt": return A.toLowerCase() !== b.toLowerCase(); case "has": return A.toLowerCase().includes(b.toLowerCase()); case "gt": return num(A) > num(b); case "lt": return num(A) < num(b);
+      case "empty": return !A || A === "[]" || A === "{}"; case "full": return !!A && A !== "[]" && A !== "{}"; default: return A.toLowerCase() === b.toLowerCase(); } };
+  const fillTree = (node, c) => { const walk = (n) => { if (n.nodeType === 3) { if (n.nodeValue.includes("{{")) n.nodeValue = fill(n.nodeValue, c); return; } if (n.nodeType !== 1) return;
+      for (const a of ["src", "href", "alt", "title", "aria-label", "value"]) { const v = n.getAttribute(a); if (v && v.includes("{{")) n.setAttribute(a, fill(decodeURIComponent(v), c)); }
+      if (n.dataset && n.dataset.f && c.item) { const v = c.item[n.dataset.f]; if (v == null || v === "") n.hidden = true; else if (n.tagName === "IMG") n.src = v; else if (n.tagName === "A") n.href = v; else n.textContent = v; }
+      [...n.childNodes].forEach(walk); }; walk(node); };
+  let CLIENT = "";
+  async function steps(L, c) { for (const st of L || []) { if (c.stop) return; try { await step(st, c); } catch (e) { LOG((st.a || "step") + ": " + e.message, true); } } }
+  async function step(st, c) { const t = pick(st.t); const need = () => { if (!t) throw new Error("the part it points to isn’t on this page"); return t; };
+    switch (st.a) {
+      case "show": need().hidden = false; break; case "hide": need().hidden = true; break; case "toggle": need().hidden = !need().hidden; break;
+      case "text": need().textContent = fill(st.v, c); break;
+      case "attr": { const el = need(), v = fill(st.v, c); if (el.tagName === "IMG") el.src = v; else if (el.tagName === "A") el.href = v; else if ("value" in el) el.value = v; else el.setAttribute(st.k || "title", v); break; }
+      case "style": need().style.setProperty(st.k || "color", fill(st.v, c)); break;
+      case "class": { const el = need(), k = "cb-state-" + String(st.k || "on").replace(/[^\w-]/g, ""); st.mode === "off" ? el.classList.remove(k) : st.mode === "flip" ? el.classList.toggle(k) : el.classList.add(k); break; }
+      case "set": { const v = raw(st.v, c); V[st.k] = v; if (st.keep) { const K = JSON.parse(localStorage.getItem("cb-vars") || "{}"); K[st.k] = v; localStorage.setItem("cb-vars", JSON.stringify(K)); } LOG(`Remembered ${st.k} = ${String(typeof v === "object" ? JSON.stringify(v) : v).slice(0, 60)}`); break; }
+      case "add": { V[st.k] = (num(V[st.k]) || 0) + (num(fill(st.v, c)) || 0); if (st.keep) { const K = JSON.parse(localStorage.getItem("cb-vars") || "{}"); K[st.k] = V[st.k]; localStorage.setItem("cb-vars", JSON.stringify(K)); } LOG(`${st.k} is now ${V[st.k]}`); break; }
+      case "if": { const ok = (st.all === "any" ? (st.conds || []).some((q) => test(q, c)) : (st.conds || []).every((q) => test(q, c))); LOG(`Check: ${ok ? "yes" : "no"}`); await steps(ok ? st.then : st.else, c); break; }
+      case "each": { const box = need(), list = raw(st.v, c), arr = Array.isArray(list) ? list : list && typeof list === "object" ? Object.values(list) : [];
+        const tpl = box.__tpl || (box.__tpl = (box.querySelector("[data-cb-item]") || box.firstElementChild || document.createElement("div")).cloneNode(true));
+        box.innerHTML = ""; const max = +st.max || 50; arr.slice(0, max).forEach((item, i) => { const n = tpl.cloneNode(true); n.hidden = false; fillTree(n, { ...c, item, index: i + 1 }); box.append(n); });
+        LOG(`Showed ${Math.min(arr.length, max)} item${arr.length === 1 ? "" : "s"}`); if (window.cbSiteInit) window.cbSiteInit(box); break; }
+      case "call": { const vars = {}; for (const x of st.args || []) if (x.k) vars[x.k] = fill(x.v, c); LOG(`Asking ${st.name || "the connector"}…`);
+        const r = await fetch(ORIGIN + "/hook", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client: CLIENT, conn: st.conn, vars }) }); const j = await r.json().catch(() => ({}));
+        if (!r.ok) { V[st.k || "result"] = null; V[(st.k || "result") + "_ok"] = false; throw new Error(j.error || "the connector didn’t answer"); }
+        V[st.k || "result"] = j.data; V[(st.k || "result") + "_ok"] = !!j.ok; LOG(`${st.name || "Connector"} answered (${j.status})`, !j.ok); break; }
+      case "wait": await new Promise((r) => setTimeout(r, (parseFloat(st.v) || 1) * 1000)); break;
+      case "scroll": need().scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); break;
+      case "popup": { const d = need(); if (d.showModal && !d.open) d.showModal(); break; }
+      case "close": { const d = need(); if (d.close) d.close(); break; }
+      case "go": { const u = fill(st.v, c); if (u) st.nw ? open(u, "_blank", "noopener") : (location.href = u); break; }
+      case "copy": { const v = fill(st.v, c); await navigator.clipboard.writeText(v).catch(() => prompt("Copy this:", v)); break; }
+      case "toast": { const m = fill(st.v, c); let tw = document.getElementById("cb-toast"); if (!tw) { tw = document.createElement("div"); tw.id = "cb-toast"; tw.setAttribute("role", "status"); tw.style.cssText = "position:fixed;left:50%;bottom:24px;translate:-50% 0;z-index:9999;background:#14100f;color:#fff;padding:12px 18px;border-radius:999px;font:600 15px/1.3 system-ui;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:opacity .3s;max-width:90vw;text-align:center"; document.body.append(tw); }
+        tw.textContent = m; tw.style.opacity = "1"; clearTimeout(tw.__t); tw.__t = setTimeout(() => tw.style.opacity = "0", 3200); break; }
+      case "stop": c.stop = true; break;
+      default: LOG("Unknown step " + st.a, true); } }
+  function logic() { const el = document.getElementById("cb-logic"); if (!el || el.__cbr) return; el.__cbr = 1; let D; try { D = JSON.parse(el.textContent); } catch (e) { return LOG("couldn’t read the recipes", true); }
+    CLIENT = D.client || ""; (D.recipes || []).filter((r) => !r.off && r.on).forEach((r) => { const o = r.on, go = (ex) => { LOG(`▶ ${r.name || "Recipe"}`); steps(r.steps, { el: ex && ex.el, form: ex && ex.form }); }, t = pick(o.t);
+      if (o.type === "load") setTimeout(() => go(), (parseFloat(o.after) || 0) * 1000);
+      else if (o.type === "timer") setInterval(() => { if (!document.hidden) go(); }, Math.max(1, parseFloat(o.every) || 10) * 1000);
+      else if (o.type === "url") { if (new URLSearchParams(location.search).has(o.param || "")) go(); }
+      else if (!t) LOG(`“${r.name || "Recipe"}” points to a part that isn’t on this page`, true);
+      else if (o.type === "click") { if (!/^(A|BUTTON|INPUT|SUMMARY)$/.test(t.tagName)) { t.setAttribute("role", "button"); t.tabIndex = 0; t.style.cursor = "pointer"; t.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go({ el: t }); } }); } t.addEventListener("click", (e) => { if (t.tagName === "A" && (t.getAttribute("href") || "#").startsWith("#")) e.preventDefault(); go({ el: t }); }); }
+      else if (o.type === "hover") t.addEventListener("mouseenter", () => go({ el: t }));
+      else if (o.type === "change") t.addEventListener("change", () => go({ el: t }));
+      else if (o.type === "inview") { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.disconnect(); go({ el: t }); } }), { threshold: .3 }); io.observe(t); }
+      else if (o.type === "submit") { const f = t.tagName === "FORM" ? t : t.querySelector("form"); if (!f) return LOG(`“${r.name}” needs a form`, true);
+        f.addEventListener("submit", (e) => { if (!f.hasAttribute("data-cb-form")) e.preventDefault(); const form = {}; for (const x of f.elements) if (x.name && x.name !== "_gotcha" && !((x.type === "checkbox" || x.type === "radio") && !x.checked)) form[x.name] = x.value; go({ el: f, form }); }); } }); }
+  (window.cbSiteHooks = window.cbSiteHooks || []).push(logic);
+
   const KINDS = { menu, accordion, tabs, slider, lightbox, popup, countdown };
   function init(scope) { $$("[data-cb]", scope).forEach((el) => { if (el.__cb) return; const f = KINDS[el.dataset.cb]; if (f) { el.__cb = 1; try { f(el); } catch (e) { console.warn("cb-site", el.dataset.cb, e); } } });
     (window.cbSiteHooks || []).forEach((h) => { try { h(scope || document); } catch (e) {} }); }
