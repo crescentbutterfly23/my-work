@@ -2,7 +2,7 @@
    Auto clears the colour around the edges; tap any leftover area to clear it too; brush to erase or bring back by hand.
    cbRemoveBg(file | url) → Promise<File (PNG) | null>. Everything runs on this device. */
 (function () {
-  const css = `.cbr{position:fixed;inset:0;z-index:310;background:rgba(10,10,10,.82);display:grid;place-items:center;padding:14px;font:15px Inter,system-ui,sans-serif}
+  const css = `.cbr{position:fixed;inset:0;z-index:310;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;background:rgba(10,10,10,.82);display:grid;place-items:center;padding:14px;box-sizing:border-box;color:inherit}.cbr::backdrop{background:transparent}.cbr{font:15px Inter,system-ui,sans-serif}
 .cbr-b{background:var(--paper,#f3ebe3);color:var(--ink,#14110f);border:2px solid var(--ink,#14110f);box-shadow:6px 6px 0 var(--ink,#14110f);width:min(980px,100%);max-height:100%;overflow:auto;padding:16px;display:grid;gap:10px}
 .cbr-b h2{margin:0;font:400 22px 'Archivo Black',Inter,sans-serif;text-transform:uppercase}.cbr-b p{margin:0;font-size:14px;color:#555}
 .cbr-st{border:2px solid var(--ink,#14110f);background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/20px 20px;display:grid;place-items:center;max-height:62vh;overflow:hidden;touch-action:none}
@@ -18,13 +18,13 @@
       img.onerror = () => { alert('That picture couldn’t be opened.'); done(null); };
       img.onload = () => {
         const k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight)), W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
-        const ov = document.createElement('div'); ov.className = 'cbr'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Remove background');
+        const ov = document.createElement('dialog'); ov.className = 'cbr'; ov.setAttribute('aria-label', 'Remove background');
         ov.innerHTML = `<div class="cbr-b"><h2>Remove background</h2><p>Works best on plain backgrounds. Auto clears the colour around the edges; tap any area to clear it; use the brush to fix the rest.</p>
           <div class="cbr-st"><canvas></canvas></div>
           <div class="cbr-r"><button type="button" data-auto>Auto</button><button type="button" data-m="tap" aria-pressed="true">Tap to clear</button><button type="button" data-m="erase" aria-pressed="false">Erase brush</button><button type="button" data-m="keep" aria-pressed="false">Restore brush</button><button type="button" data-undo>Undo</button><button type="button" data-reset>Start over</button></div>
           <div class="cbr-r"><span>Tolerance</span><input type="range" min="4" max="120" value="14" data-tol aria-label="Tolerance"><span>Brush</span><input type="range" min="4" max="160" value="40" data-bs aria-label="Brush size"><span>Soft edge</span><input type="range" min="0" max="4" value="1" data-fe aria-label="Soft edge"></div>
           <div class="cbr-r" style="justify-content:flex-end"><button type="button" data-x>Cancel</button><button type="button" class="pri" data-ok>Use this</button></div></div>`;
-        document.body.append(ov);
+        document.body.append(ov); ov.showModal(); // a real modal, so it sits above other open windows (like the product editor)
         const cv = ov.querySelector('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true });
         g.drawImage(img, 0, 0, W, H); let orig; try { orig = g.getImageData(0, 0, W, H); } catch (e) { alert('That picture can’t be edited here.'); ov.remove(); done(null); return; }
         const A = new Uint8ClampedArray(W * H).fill(255), hist = [], tol = () => +ov.querySelector('[data-tol]').value;
@@ -59,7 +59,7 @@
         ov.querySelector('[data-reset]').onclick = () => { save(); A.fill(255); paint(); };
         ov.querySelector('[data-fe]').oninput = paint;
         const end = (v) => { if (typeof src !== 'string') URL.revokeObjectURL(url); ov.remove(); done(v); };
-        ov.querySelector('[data-x]').onclick = () => end(null);
+        ov.querySelector('[data-x]').onclick = () => end(null); ov.oncancel = (e) => { e.preventDefault(); end(null); };
         ov.querySelector('[data-ok]').onclick = () => { paint(); cv.toBlob((b) => end(b ? new File([b], (name || 'cutout').replace(/\.\w+$/, '') + '-cutout.png', { type: 'image/png' }) : null), 'image/png'); };
         auto();
       };
