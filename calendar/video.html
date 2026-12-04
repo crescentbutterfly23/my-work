@@ -171,7 +171,7 @@ function setup() { if (FILL && !document.documentElement.classList.contains("emb
   const cv = $("#cv");
   if (!P) { $("#props").innerHTML = `<h2 style="font-size:22px">Video</h2><p class="note">Cut clips, join them and add titles in ${esc((clients[cid] || {}).client || "the client")}’s brand. Start with <b>+ New video</b>.</p>`; $("#lane").innerHTML = ""; $("#ovl").innerHTML = ""; cv.width = 1080; cv.height = 1920; $("#phone").style.aspectRatio = "9/16"; draw(); return; }
   cv.width = P.w; cv.height = P.h; $("#phone").style.aspectRatio = P.w + "/" + P.h; $("#fmt").value = P.w + "x" + P.h;
-  P.clips.forEach((c) => { if (c.kind !== "blank") prep(c.url, c.kind); }); P.layers.filter((l) => l.type === "image").forEach((l) => prep(l.url, "image")); paintTL(); paintProps(); seek(Math.min(t, total())); }
+  P.clips.forEach((c) => { if (c.kind !== "blank") prep(c.url, c.kind); const bu = c.key && c.key.bg && c.key.bg.url; if (bu && !media[bu]) prep(bu, /\.(mp4|mov|webm|m4v)(\?|$)/i.test(bu) ? "video" : "image"); }); P.layers.filter((l) => l.type === "image").forEach((l) => prep(l.url, "image")); paintTL(); paintProps(); seek(Math.min(t, total())); }
 /* ready-made templates, built from the client's own colours and fonts */
 function brandSet() { const cs = cols(), hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), lum = (h) => { const v = hx(h).map((x) => x / 255); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }, sat = (h) => { const v = hx(h); return Math.max(...v) - Math.min(...v); };
   const S = [...cs].sort((a, b) => lum(a) - lum(b)), b = brand(), g = b.guide || {}, bg = S[S.length - 1] || "#f4ece4", ink = S[0] || "#14100f";
@@ -227,7 +227,7 @@ function draw() {
   else if (P && P.clips.length) { const a = at(t); if (a) { const el = frameFor(a.c, a.local); if (el) { const iw = el.videoWidth || el.naturalWidth, ih = el.videoHeight || el.naturalHeight;
     if (iw) { const k = a.c.kb === true ? "in" : a.c.kb || "", q = a.local / len(a.c), fit = a.c.fit === "contain" ? Math.min(W / iw, H / ih) : Math.max(W / iw, H / ih);
       const z = (k === "in" ? 1 + .1 * q : k === "out" ? 1.1 - .1 * q : k === "left" || k === "right" ? 1.12 : 1) * (a.c.zoom || 1), s = fit * z, ox = k === "left" ? (.5 - q) * (iw * s - W) * .9 : k === "right" ? (q - .5) * (iw * s - W) * .9 : 0;
-      g.filter = fxFilter(fxAt(a.c, a.local), P.grade, W); g.drawImage(a.c.key ? keyed(el, a.c, iw, ih) : el, W / 2 - iw * s / 2 + Math.max(-Math.abs(iw * s - W) / 2, Math.min(Math.abs(iw * s - W) / 2, ox)) + (a.c.px || 0) * W, H / 2 - ih * s / 2 + (a.c.py || 0) * H, iw * s, ih * s); g.filter = "none"; } }
+      if (a.c.key) keyBack(g, W, H, a.c); g.filter = fxFilter(fxAt(a.c, a.local), P.grade, W); g.drawImage(a.c.key ? keyed(el, a.c, iw, ih) : el, W / 2 - iw * s / 2 + Math.max(-Math.abs(iw * s - W) / 2, Math.min(Math.abs(iw * s - W) / 2, ox)) + (a.c.px || 0) * W, H / 2 - ih * s / 2 + (a.c.py || 0) * H, iw * s, ih * s); g.filter = "none"; } }
     if (a.c.slot && !a.c.mine && !REC) { g.font = `700 ${W * .024}px Inter`; const tx = "Replace: " + (a.c.slotLabel || "your clip"), tw = g.measureText(tx).width; g.fillStyle = "rgba(20,16,15,.72)"; g.beginPath(); g.roundRect(W / 2 - tw / 2 - W * .02, H * .035, tw + W * .04, W * .055, W * .027); g.fill(); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(tx, W / 2, H * .035 + W * .0275); g.textBaseline = "alphabetic"; } } }
   else if (P) { g.fillStyle = "#fff"; g.font = `600 ${W * .04}px Inter`; g.textAlign = "center"; g.fillText("Add clips to start", W / 2, H / 2); }
   if (P && P.clips.length) { const a = at(t); if (a) { postFx(g, W, H, fxAt(a.c, a.local)); transIn(g, W, H, a); } }
@@ -251,6 +251,9 @@ function fxAt(c, local) { const K = c && c.fxKeys; if (!K || !K.length) return c
   if (local <= S[0].t) return S[0].fx; if (local >= S[S.length - 1].t) return S[S.length - 1].fx; const i = S.findIndex((k) => k.t > local), A = S[i - 1], B = S[i], q = ez((local - A.t) / Math.max(.001, B.t - A.t)), o = {};
   for (const k of new Set([...Object.keys(A.fx || {}), ...Object.keys(B.fx || {})])) { const v = ((A.fx || {})[k] || 0) + (((B.fx || {})[k] || 0) - ((A.fx || {})[k] || 0)) * q; if (Math.abs(v) > .01) o[k] = v; } return o; }
 /* green screen: c.key = { color, tol (0–100), soft (0–100), spill } — pixels near the colour turn see-through so the clip below (or the background) shows */
+// what shows through the green screen: a colour, or a picture from the project (another clip, which can then be removed from the timeline)
+function keyBack(g, W, H, c) { const b = c.key.bg || {}; if (b.url) { const m = media[b.url]; const el = m && m.ready && m.el, iw = el && (el.videoWidth || el.naturalWidth), ih = el && (el.videoHeight || el.naturalHeight); if (iw) { const s2 = Math.max(W / iw, H / ih); g.drawImage(el, W / 2 - iw * s2 / 2, H / 2 - ih * s2 / 2, iw * s2, ih * s2); return; } }
+  g.fillStyle = b.color || "#000"; g.fillRect(0, 0, W, H); }
 function keyed(el, c, iw, ih) { const k = c.key, sc = Math.min(1, 720 / Math.max(iw, ih)), w = Math.max(1, Math.round(iw * sc)), h = Math.max(1, Math.round(ih * sc)); if (_keyC.width !== w || _keyC.height !== h) { _keyC.width = w; _keyC.height = h; }
   const x = _keyC.getContext("2d", { willReadFrequently: true }); x.clearRect(0, 0, w, h); x.drawImage(el, 0, 0, w, h); let im; try { im = x.getImageData(0, 0, w, h); } catch (e) { return el; }
   const hx = (k.color || "#00ff00").replace("#", ""), kr = parseInt(hx.slice(0, 2), 16), kg = parseInt(hx.slice(2, 4), 16), kb = parseInt(hx.slice(4, 6), 16), tol = (k.tol ?? 35) * 4.4, soft = Math.max(1, (k.soft ?? 15) * 4.4), d = im.data;
@@ -302,7 +305,9 @@ function keyHTML(c) { const k = c.key; return `<div style="margin-top:10px"><lab
     <div class="kv"><span>How much to remove</span><input type="range" min="0" max="100" data-gk="tol" value="${k.tol ?? 35}" style="max-width:140px"></div>
     <div class="kv"><span>Soft edges</span><input type="range" min="0" max="100" data-gk="soft" value="${k.soft ?? 15}" style="max-width:140px"></div>
     <label class="kv"><span>Remove green glow on edges</span><input type="checkbox" data-gk="spill"${k.spill !== false ? " checked" : ""} style="width:auto"></label>
-    <p class="note" style="margin:2px 0">Put this clip above a background: add a still or colour clip before it, or use it as the top clip with a background layer. Tip: pick the colour from the screen itself.</p>` : ""}</div>`; }
+    <div class="kv"><span>Behind the person</span><select data-gk="bgurl"><option value="">A colour</option>${[...new Set(P.clips.filter((q) => q !== c && q.url && (q.kind === "image" || q.kind === "video")).map((q) => q.url))].map((u) => { const q = P.clips.find((z) => z.url === u); return `<option value="${esc(u)}"${(k.bg || {}).url === u ? " selected" : ""}>${esc(q.name || (q.kind === "image" ? "Picture" : "Video"))}</option>`; }).join("")}</select></div>
+    ${(k.bg || {}).url ? "" : `<div class="kv"><span>Colour</span><input type="color" data-gk="bgcolor" value="${esc((k.bg || {}).color || "#000000")}"></div>`}
+    <p class="note" style="margin:2px 0">To use a picture or video as the background, add it to the timeline, pick it here, then you can delete it from the timeline (it stays as the background). Text and logo layers still go on top.</p>` : ""}</div>`; }
 function bindFxV(el, o) { el.querySelectorAll("[data-vfx]").forEach((i) => i.oninput = () => { const v = +i.value;
     if (o.fxKeys && o.fxKeys.length && P.clips.includes(o)) { const lt = Math.round(clipLocal(o) * 20) / 20; let k = o.fxKeys.find((q) => Math.abs(q.t - lt) < .06); if (!k) { k = { t: lt, fx: { ...(fxAt(o, lt) || {}) } }; o.fxKeys.push(k); } if (v) k.fx[i.dataset.vfx] = v; else delete k.fx[i.dataset.vfx]; mark(); draw(); return; }
     const f = { ...(o.fx || {}) }; if (v) f[i.dataset.vfx] = v; else delete f[i.dataset.vfx]; o.fx = Object.keys(f).length ? f : undefined; mark(); draw(); });
@@ -314,7 +319,8 @@ function bindFxV(el, o) { el.querySelectorAll("[data-vfx]").forEach((i) => i.oni
     mark(); draw(); paintProps(); });
   el.querySelectorAll("[data-gk]").forEach((i) => i[i.type === "checkbox" ? "onchange" : "oninput"] = () => { const f = i.dataset.gk;
     if (f === "on") { if (i.checked) o.key = { color: "#00ff00", tol: 35, soft: 15 }; else delete o.key; mark(); draw(); paintProps(); return; }
-    if (!o.key) return; o.key[f] = f === "color" ? i.value : f === "spill" ? i.checked : +i.value; mark(); draw(); });
+    if (!o.key) return; if (f === "bgurl" || f === "bgcolor") { o.key.bg = f === "bgurl" ? (i.value ? { url: i.value } : { color: "#000000" }) : { color: i.value }; mark(); draw(); if (f === "bgurl") paintProps(); return; }
+    o.key[f] = f === "color" ? i.value : f === "spill" ? i.checked : +i.value; mark(); draw(); });
   // sliders show the values at the playhead when the effects change over time
   if (o.fxKeys && o.fxKeys.length && P.clips.includes(o)) { const cur = fxAt(o, clipLocal(o)) || {}; el.querySelectorAll("[data-vfx]").forEach((i) => { i.value = cur[i.dataset.vfx] || 0; }); } }
 const ez = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 4); // the reels' cubic-bezier(.2,.8,.2,1)
