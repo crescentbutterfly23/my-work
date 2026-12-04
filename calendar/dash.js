@@ -52,7 +52,7 @@ async function render(){
       return out})(),
     {done:!!m.connected,t:'Connect Instagram & Facebook',s:'So approved posts go out on time without anyone needing your password.',btn:m.connected?'':`<a class="btn rose" href="settings.html${me.designer?'?client='+encodeURIComponent(cid):''}#accounts">Connect</a>`},
     {done:reviewedAny,t:'Review your first posts',s:'Approve them or leave a note — your designer gets it right away.',btn:reviewedAny?'':`<a class="btn" href="./#${encodeURIComponent(cid)}">Open calendar</a>`},
-    {done:!!c.autopost,t:'Automatic posting is on',s:c.autopost?'Approved posts publish themselves at their scheduled time.':'Your designer switches this on once your accounts are connected.'}
+    {done:!!c.autopost,t:c.autopost?'Automatic posting is on':'Automatic posting',s:c.autopost?'Approved posts publish themselves at their scheduled time.':'Your designer switches this on once your accounts are connected.'}
   ];
   const doneN=steps.filter(s=>s.done).length;
   const thumb=p=>{const x=(p.media||[])[0];return x&&x.kind!=='video'?`<img src="${esc(img(x.url))}" alt="" loading="lazy">`:'<div class="ph"></div>'};

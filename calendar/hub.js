@@ -20,7 +20,10 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     const gl = ((brand && brand.guide && brand.guide.logos) || []), light = gl.find(l => l.bg && lum(l.bg) > .6), first = gl[0];
     const logo = (light && light.url) || (first && first.url) || (brand && brand.logo) || (client && client.avatar) || '', tile = !light && first && first.bg ? first.bg : '';
     const name = (client && client.client) || (brand && brand.name) || '';
-    document.querySelectorAll('.mk').forEach(i => { if (logo) { i.src = logo; i.alt = name; i.hidden = false; if (tile) { i.style.background = tile; i.style.padding = '4px 8px'; i.style.borderRadius = '8px'; } } else i.hidden = true; });
+    // dark theme: use the version made for dark backgrounds, or keep the light one on its own light tile so it doesn't vanish
+    const hd = document.querySelector('header'), hb = hd ? getComputedStyle(hd).backgroundColor.match(/\d+(\.\d+)?/g) : null, darkHdr = hb && hb.length >= 3 && (0.2126 * hb[0] + 0.7152 * hb[1] + 0.0722 * hb[2]) / 255 < .4;
+    const darkL = darkHdr && gl.find(l => l.bg && lum(l.bg) < .4 && l.url), logo2 = darkL ? darkL.url : logo, tile2 = darkL ? '' : (darkHdr && light ? light.bg : tile);
+    document.querySelectorAll('.mk').forEach(i => { const logo = logo2, tile = tile2; if (logo) { i.src = logo; i.alt = name; i.hidden = false; if (tile) { i.style.background = tile; i.style.padding = '4px 8px'; i.style.borderRadius = '8px'; } } else i.hidden = true; });
     document.querySelectorAll('.hubname').forEach(e => e.textContent = name);
     if (logo) { let l = document.querySelector('link[rel=icon]'); if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.append(l); } l.href = logo; }
     if (name) document.title = document.title.replace(/ · .*$/, '') + ' · ' + name;
@@ -106,6 +109,8 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
       bar.style.background = '#14100f';
       const back = document.createElement('a'); back.href = '/desk/clients.html#' + encodeURIComponent(cid); back.textContent = '‹ Studio'; back.style.cssText = 'color:#fff;font-weight:600;margin-right:auto;text-decoration:none'; bar.append(back);
       bar.append('Designer view of this dashboard.');
+      // the page's own "previewing as the client" strip would contradict this bar
+      { const st = document.createElement('style'); st.textContent = '#pv{display:none!important}'; document.head.append(st); }
       const b = btn('View as the client'); b.style.color = '#14100f'; b.onclick = async () => { sessionStorage.removeItem('cb-designer-view'); const r = await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: cid }) }); if (r.ok) location.href = location.pathname + location.hash; }; bar.append(b);
       document.body.prepend(bar);
     }
