@@ -752,7 +752,7 @@ load().catch((x) => { $("#props").innerHTML = `<p class="note">${esc(x.message)}
     pj.onclick = () => { tg("vws-p", pj); if (h.classList.contains("vws-p")) tg("vws-r", rp, false); }; rp.onclick = () => { tg("vws-r", rp); if (h.classList.contains("vws-r")) tg("vws-p", pj, false); };
     /* opened without a client or project in the link: show Projects first, so nobody edits the wrong client's video by accident */
     { const q0 = new URLSearchParams(location.search); if (!FILL && !q0.get("client") && !q0.get("id") && !q0.get("preset") && !q0.get("new") && !q0.get("embed")) tg("vws-p", pj, true); }
-    app.querySelector(".side").addEventListener("click", (e) => { if (e.target.closest(".plist button,#presets,#newp")) setTimeout(() => tg("vws-p", pj, false), 50); });
+    app.querySelector(".side").addEventListener("click", (e) => { if (e.target.closest(".plist button,.plist [data-id],#presets,#newp")) setTimeout(() => tg("vws-p", pj, false), 50); }, true); // capture: the list re-renders on click
     app.querySelector(".stage").addEventListener("pointerdown", () => { tg("vws-p", pj, false); });
     const rail = document.createElement("div"); rail.className = "vrail"; rail.setAttribute("role", "toolbar"); rail.setAttribute("aria-orientation", "vertical"); rail.setAttribute("aria-label", "Add to the video");
     const tools = app.querySelector(".tl .tools");
