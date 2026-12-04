@@ -23,8 +23,8 @@
   <div class="top"><div><h1>Team</h1><p>Designers who can work in the Studio. Each designer sees either every client, or only the clients you assign them. Assigned designers can’t open anyone else’s posts, files, brand kits, messages or invoices.</p></div></div>
   <section class="box"><h2>Designers</h2><p class="note" id="who"></p><div id="list"><p class="note">Loading…</p></div>
     <div class="acts" id="addrow" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="add">+ Add a designer</button><button class="btn sm hot" id="save" hidden>Save team</button><span class="note" id="msg" aria-live="polite"></span></div></section>
-  <section class="box"><h2>Letting a new designer sign in</h2><p class="note">Adding them here gives them Studio access. They also need to be allowed through the sign-in screen once:</p>
-    <ol class="steps"><li>Open Cloudflare Zero Trust → Access → Applications → the Studio app.</li><li>In its policy, add their email to the allowed list (the same place your clients’ emails go).</li><li>Send them the Studio link: <b id="link"></b></li></ol>
+  <section class="box"><h2>Letting a new designer sign in</h2><p class="note">No Cloudflare step needed anymore:</p>
+    <ol class="steps"><li>Add their name and email above, choose which clients they can see, and click <b>Save team</b>.</li><li>Click <b>Send invite</b>. They get an email from your Gmail with their link and the 3 steps.</li><li>They type their email on the sign-in page and enter the 6-digit code they receive. That’s it.</li></ol>
     <p class="note" style="margin-top:10px">Only you, the studio owner, can add or remove designers and publish the public site.</p></section>
 </div>
 <script>
@@ -36,7 +36,7 @@ $("#link").textContent = location.origin + "/desk/";
 function paint() {
   const own = me.owner;
   $("#list").innerHTML = (own ? `<div class="mem"><input id="oname" placeholder="Your name" value="${esc(ownerName)}" aria-label="Your name">` : `<div class="mem"><span class="ro"><b>${esc(ownerName || "Studio owner")}</b></span>`) + `<span class="ro">${esc(me.owner ? me.email : "")}</span><span class="role">Owner</span></div>` +
-    members.map((m, i) => own ? `<div class="mem"><input data-i="${i}" data-f="name" placeholder="Name" value="${esc(m.name)}" aria-label="Name"><input data-i="${i}" data-f="email" type="email" placeholder="designer@email.com" value="${esc(m.email)}" aria-label="Email"><button class="btn sm" data-rm="${i}">Remove</button>
+    members.map((m, i) => own ? `<div class="mem"><input data-i="${i}" data-f="name" placeholder="Name" value="${esc(m.name)}" aria-label="Name"><input data-i="${i}" data-f="email" type="email" placeholder="designer@email.com" value="${esc(m.email)}" aria-label="Email"><span style="display:flex;gap:6px;align-items:center"><select data-lg="${i}" aria-label="Email language for ${esc(m.name || m.email)}" style="width:auto"><option value="en">English</option><option value="es"${m.lang === "es" ? " selected" : ""}>Español</option></select><button class="btn sm" data-inv="${i}"${m.saved ? "" : " disabled title=\"Save the team first\""}>Send invite</button><button class="btn sm" data-rm="${i}">Remove</button></span>
         <div style="grid-column:1/-1;display:grid;gap:6px;margin:2px 0 8px"><label class="ro" style="display:flex;gap:8px;align-items:center">Can see <select data-sc="${i}" aria-label="Which clients ${esc(m.name || m.email)} can see"><option value="">All clients</option><option value="1"${m.scoped ? " selected" : ""}>Only the clients I choose</option></select></label>
         ${m.scoped ? `<div style="display:flex;flex-wrap:wrap;gap:6px 14px">${CL.map(([id, n]) => `<label style="display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap"><input type="checkbox" style="width:auto" data-cc="${i}" value="${esc(id)}"${(m.clients || []).includes(id) ? " checked" : ""}> ${esc(n)}</label>`).join("")}</div>${(m.clients || []).length ? "" : `<p class="note" style="margin:0;color:#ba132f">Tick at least one client, or they’ll see nothing.</p>`}` : ""}</div></div>`
       : `<div class="mem"><span class="ro"><b>${esc(m.name || "—")}</b></span><span class="ro">${esc(m.email)}</span><span class="role">${m.scoped ? "Designer · " + (m.clients || []).length + " client" + ((m.clients || []).length === 1 ? "" : "s") : "Designer"}</span></div>`).join("") +
@@ -46,21 +46,25 @@ function paint() {
   document.querySelectorAll("[data-f]").forEach((x) => x.oninput = () => { members[+x.dataset.i][x.dataset.f] = x.value; $("#msg").textContent = "Not saved yet"; });
   document.querySelectorAll("[data-sc]").forEach((x) => x.onchange = () => { const m = members[+x.dataset.sc]; m.scoped = !!x.value; m.clients = m.clients || []; paint(); $("#msg").textContent = "Not saved yet"; });
   document.querySelectorAll("[data-cc]").forEach((x) => x.onchange = () => { const m = members[+x.dataset.cc]; m.clients = [...document.querySelectorAll(`[data-cc="${x.dataset.cc}"]:checked`)].map((c) => c.value); paint(); $("#msg").textContent = "Not saved yet"; });
+  document.querySelectorAll("[data-lg]").forEach((x) => x.onchange = () => { members[+x.dataset.lg].lang = x.value; $("#msg").textContent = "Not saved yet"; });
+  document.querySelectorAll("[data-inv]").forEach((x) => x.onclick = async () => { const m = members[+x.dataset.inv]; x.disabled = true; x.textContent = "Sending…";
+    const r = await fetch(API + "invite", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: m.email, lang: m.lang || "en" }) }); const j = await r.json().catch(() => ({}));
+    if (r.ok) x.textContent = "Invite sent ✓"; else { x.disabled = false; x.textContent = "Send invite"; $("#msg").textContent = j.error || "Couldn’t send"; } });
   document.querySelectorAll("[data-rm]").forEach((x) => x.onclick = () => { members.splice(+x.dataset.rm, 1); paint(); $("#msg").textContent = "Not saved yet"; });
 }
 $("#add").onclick = () => { members.push({ name: "", email: "", scoped: true, clients: [] }); paint(); document.querySelector(`[data-i="${members.length - 1}"][data-f=name]`).focus(); };
 $("#save").onclick = async () => {
-  const clean = members.map((m) => ({ name: m.name.trim(), email: m.email.trim().toLowerCase(), ...(m.scoped ? { scoped: true, clients: m.clients || [] } : {}) })).filter((m) => m.email);
+  const clean = members.map((m) => ({ name: m.name.trim(), email: m.email.trim().toLowerCase(), ...(m.lang === "es" ? { lang: "es" } : {}), ...(m.scoped ? { scoped: true, clients: m.clients || [] } : {}) })).filter((m) => m.email);
   if (clean.some((m) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.email))) { $("#msg").textContent = "Check the emails"; return; }
   $("#msg").textContent = "Saving…";
   const r = await fetch(API + "docs/settings/team", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ members: clean, ownerName: ownerName.trim(), updated: new Date().toISOString(), by: me.email }) });
   if (!r.ok) { $("#msg").textContent = (await r.json().catch(() => ({}))).error || "Couldn’t save"; return; }
-  members = clean; paint(); $("#msg").textContent = "Saved";
+  members = clean.map((m) => ({ ...m, saved: true })); paint(); $("#msg").textContent = "Saved";
 };
 (async () => {
   me = await (await fetch(API + "me")).json();
   const d = await (await fetch(API + "docs?since=0")).json(); const t = (d.docs.find((x) => x.path === "settings/team") || {}).data || {};
-  ownerName = t.ownerName || ""; members = (t.members || []).map((m) => ({ name: m.name || "", email: m.email || "", scoped: !!m.scoped, clients: m.clients || [] }));
+  ownerName = t.ownerName || ""; members = (t.members || []).map((m) => ({ name: m.name || "", email: m.email || "", scoped: !!m.scoped, clients: m.clients || [], lang: m.lang || "en", saved: true }));
   CL = d.docs.filter((x) => x.path.startsWith("clients/") && x.data).map((x) => [x.path.slice(8), x.data.client || x.path.slice(8)]).sort((a, b) => String(a[1]).localeCompare(b[1]));
   $("#who").textContent = me.owner ? "You’re the studio owner." : `Signed in as ${me.email}.`;
   paint();
