@@ -477,8 +477,21 @@ function wireCanvas() {
     grip.addEventListener("pointermove", mm); grip.addEventListener("pointerup", up); grip.addEventListener("pointercancel", up); });
   placeBar();
   d.addEventListener("dblclick", (e) => { const t = e.target.closest("[data-e]"); if (t && isText(t)) { select(t.dataset.e); startEdit(t); } });
-  d.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); } });
+  d.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); } else proKeys(e); });
 }
+/* Figma/Webflow-style shortcuts on the selection (canvas or panels, never while typing) */
+function proKeys(e) {
+  const a = e.target, typing = a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)), mod = e.metaKey || e.ctrlKey, k = e.key;
+  if (mod && k.toLowerCase() === "s") { e.preventDefault(); if (pendingSave) { clearTimeout(saveT); flushSave(); } else $("#st").textContent = "All changes saved"; return; }
+  if (typing || !site || !sel || document.querySelector("dialog[open]")) return;
+  const click = (id) => { const b = $(id); if (b) { e.preventDefault(); b.click(); } };
+  if ((k === "Delete" || k === "Backspace") && !mod) return click("#delE");
+  if (mod && k.toLowerCase() === "d") return click("#dupE");
+  if (k === "Enter" && e.shiftKey) return click("#up");
+  if (k === "Enter" && !mod) { const el = selEl(); if (el && isText(el)) { e.preventDefault(); startEdit(el); } return; }
+  if (e.altKey && (k === "ArrowUp" || k === "ArrowDown")) { const b = blockOf(sel), i = b ? site.blocks.indexOf(b) : -1, d = k === "ArrowUp" ? -1 : 1; if (i < 0 || i + d < 0 || i + d >= site.blocks.length) return; e.preventDefault(); snap(); site.blocks.splice(i, 1); site.blocks.splice(i + d, 0, b); paint(true); dirty("Move"); }
+}
+addEventListener("keydown", (e) => { if (!((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z")) proKeys(e); });
 const TEXTY = /^(H[1-6]|P|SPAN|A|LI|B|STRONG|EM|I|SMALL|LABEL|BUTTON|FIGCAPTION|BLOCKQUOTE|TD|TH|DT|DD)$/;
 let dataMade = new Set(); // your site: elements whose content your scripts fill in from data (project names, descriptions…)
 const fromData = (el) => !!el && trusted(site) && (dataMade.has(el.dataset.e) || !!el.closest("[data-cbdata]"));
