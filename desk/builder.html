@@ -1264,7 +1264,7 @@ window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get si
       $("#st").textContent = "Published"; cbAlert(`Published ${files.length} page${files.length > 1 ? "s" : ""}.${r.commit ? "" : ""}`);
     } catch (x) { $("#st").textContent = ""; cbAlert(x.message); }
   };
-  const showPub = async () => { const cid = curCid(); pubBtn.hidden = true; try { const c = await api("site/conn?cid=" + encodeURIComponent(norm(cid))); pubBtn.hidden = !c.repo; } catch (e) {} };
+  const showPub = async () => { const cid = curCid(); pubBtn.hidden = true; if (!norm(cid)) return; try { const c = await api("site/conn?cid=" + encodeURIComponent(norm(cid))); pubBtn.hidden = !c.repo; } catch (e) {} };
 
   /* ---------- open the whole site from GitHub at once ---------- */
   window.cbOpenAll = async (cid, files, base) => {
