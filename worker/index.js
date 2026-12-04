@@ -1293,6 +1293,53 @@ async function widgetFeed(req, env, url, worker) {
   return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...hdr } });
 }
 
+
+/* ---------- live catalog editing (like Figma): one Durable Object per catalog keeps the current version, sends each change to
+   everyone editing it, and saves to D1 a couple of seconds after the last change. The catalog is kept as small pieces
+   (doc settings, page order, each page, each element) so two people editing different things never overwrite each other. ---------- */
+export function catDenorm(m) { const g = (k) => m.get ? m.get(k) : m[k], keys = [...(m.keys ? m.keys() : Object.keys(m))];
+  const d = { ...(g('d') || {}) }; if (g('picks')) d.picks = g('picks'); if (g('rows')) d.rows = g('rows');
+  const pids = [...(g('po') || [])]; for (const k of keys) if (k.startsWith('p:') && !pids.includes(k.slice(2))) pids.push(k.slice(2));
+  d.pages = pids.filter((pid) => g('p:' + pid)).map((pid) => { const eo = [...(g('eo:' + pid) || [])], pre = 'e:' + pid + ':'; for (const k of keys) if (k.startsWith(pre) && !eo.includes(k.slice(pre.length))) eo.push(k.slice(pre.length));
+    return { ...g('p:' + pid), id: pid, els: eo.map((eid) => g(pre + eid)).filter(Boolean) }; });
+  return d; }
+export function catNorm(d) { const o = {}, { pages = [], picks, rows, ...rest } = d || {}; o.d = rest; o.picks = picks || []; o.rows = rows || []; o.po = pages.map((p) => p.id);
+  for (const p of pages) { const { els = [], ...pm } = p; o['p:' + p.id] = pm; o['eo:' + p.id] = els.map((e) => e.id); for (const e of els) o['e:' + p.id + ':' + e.id] = e; }
+  return o; }
+const PEER_COLORS = ['#e0457b', '#2f6bff', '#16a34a', '#f59e0b', '#8b5cf6', '#0891b2', '#dc2626', '#65a30d'];
+export class CatalogRoom {
+  constructor(state, env) { this.state = state; this.env = env; this.m = null; this.sql = state.storage.sql; this.sql.exec('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)'); }
+  async load(id) { if (this.m) return; this.id = id; this.m = new Map(); const rows = this.sql.exec('SELECT k, v FROM kv').toArray();
+    if (rows.length) { for (const r of rows) this.m.set(r.k, JSON.parse(r.v)); return; }
+    await init(this.env); const doc = await getDoc(this.env, 'catalog/' + id); if (!doc) return; const o = catNorm(doc.data);
+    for (const [k, v] of Object.entries(o)) { this.m.set(k, v); this.sql.exec('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, JSON.stringify(v)); }
+    this.sql.exec('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', '_id', JSON.stringify(id)); this.m.delete('_id'); }
+  peers(except) { return this.state.getWebSockets().filter((w) => w !== except).map((w) => w.deserializeAttachment()).filter(Boolean); }
+  send(ws, o) { try { ws.send(JSON.stringify(o)); } catch (e) {} }
+  bcast(o, except) { const t = JSON.stringify(o); for (const w of this.state.getWebSockets()) if (w !== except) try { w.send(t); } catch (e) {} }
+  async fetch(req) { const u = new URL(req.url), id = u.searchParams.get('id'); await this.load(id);
+    if (!this.m.size) return new Response('This catalog isn’t saved yet', { status: 404 });
+    const user = JSON.parse(req.headers.get('x-cb-user') || '{}'), used = this.peers().map((p) => p.color), me = { uid: crypto.randomUUID().slice(0, 8), email: user.email, name: user.name || user.email, color: PEER_COLORS.find((c) => !used.includes(c)) || PEER_COLORS[used.length % PEER_COLORS.length], doc: id };
+    const [c, s] = Object.values(new WebSocketPair()); this.state.acceptWebSocket(s); s.serializeAttachment(me);
+    this.send(s, { t: 'init', m: Object.fromEntries([...this.m].filter(([k]) => k !== '_id')), you: me, peers: this.peers(s) }); this.bcast({ t: 'join', p: me }, s);
+    return new Response(null, { status: 101, webSocket: c }); }
+  async webSocketMessage(ws, msg) { const a = ws.deserializeAttachment() || {}; if (!this.m) { const r = this.sql.exec("SELECT v FROM kv WHERE k='_id'").toArray(); await this.load(r.length ? JSON.parse(r[0].v) : a.doc); }
+    let d; try { d = JSON.parse(msg); } catch (e) { return; }
+    if (d.t === 'ops' && Array.isArray(d.ops)) { const ok = [];
+      for (const [k, v] of d.ops.slice(0, 2000)) { if (typeof k !== 'string' || k === '_id' || k.length > 120) continue; if (k === 'd' && v) v.clientId = (this.m.get('d') || {}).clientId; // nobody can move a catalog to another client
+        if (v === null) { this.m.delete(k); this.sql.exec('DELETE FROM kv WHERE k=?', k); } else { this.m.set(k, v); this.sql.exec('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, JSON.stringify(v)); } ok.push([k, v]); }
+      this.bcast({ t: 'ops', ops: ok, by: a.uid }, ws); this.dirty = true; if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 2500); return; }
+    if (d.t === 'cur') { this.bcast({ t: 'cur', by: a.uid, p: d.p, x: d.x, y: d.y, sel: Array.isArray(d.sel) ? d.sel.slice(0, 50) : [] }, ws); return; }
+    if (d.t === 'save') { await this.alarm(); return; } }
+  async webSocketClose(ws) { const a = ws.deserializeAttachment() || {}; this.bcast({ t: 'leave', by: a.uid }, ws); if (this.state.getWebSockets().length <= 1) await this.alarm(); }
+  async webSocketError(ws) { return this.webSocketClose(ws); }
+  async alarm() { if (!this.m) { const r = this.sql.exec("SELECT v FROM kv WHERE k='_id'").toArray(); if (!r.length) return; await this.load(JSON.parse(r[0].v)); }
+    const r = this.sql.exec("SELECT v FROM kv WHERE k='_id'").toArray(), id = r.length ? JSON.parse(r[0].v) : this.id; if (!id || !this.m.size) return;
+    await init(this.env); const cur = await getDoc(this.env, 'catalog/' + id); if (!cur) return; // deleted meanwhile: don't bring it back
+    const data = catDenorm(this.m); data.id = id; data.clientId = cur.data.clientId; data.updated = new Date().toISOString(); await putDoc(this.env, 'catalog/' + id, data);
+    this.bcast({ t: 'saved', at: data.updated }); }
+}
+
 const APP = {
   async fetch(req, env, ctx) {
     env.__ctx = ctx;
@@ -1352,6 +1399,13 @@ const APP = {
       return me.designer ? withBar(req, env, await env.ASSETS.fetch(req)) : env.ASSETS.fetch(req);
     }
     try {
+      { const lv = path.match(/^\/api\/live\/catalog\/([\w-]{1,40})$/); if (lv) { // join a catalog's live room
+        if (req.headers.get('upgrade') !== 'websocket') return err(426, 'Live editing needs a WebSocket');
+        if (!env.ROOMS) return err(501, 'Live editing isn’t switched on');
+        const doc = await getDoc(env, 'catalog/' + lv[1]); if (!doc) return err(404, 'Save the catalog first');
+        if (me.designer ? !inScope(me, doc.data.clientId) : !mine(me, doc.client_id)) return err(403, 'Not your catalog');
+        const r2 = new Request(url.origin + '/room?id=' + lv[1], { headers: { upgrade: 'websocket', 'x-cb-user': JSON.stringify({ email: me.email, name: me.name || (me.designer ? '' : me.email) }) } });
+        return env.ROOMS.get(env.ROOMS.idFromName('catalog:' + lv[1])).fetch(r2); } }
       if (me.scope && path.startsWith('/api/')) { // designers assigned to some clients: only the tools for those clients
         const OK = ['/api/me', '/api/docs', '/api/upload', '/api/captions', '/api/figma', '/api/push/key', '/api/push/sub', '/api/brand/pdf', '/api/strategy/pdf', '/api/drive/session', '/api/drive/original', '/api/storage', '/api/unread'];
         if (!OK.includes(path) && !path.startsWith('/api/docs/') && !path.startsWith('/api/site/')) return err(403, 'Only the studio owner can use this');

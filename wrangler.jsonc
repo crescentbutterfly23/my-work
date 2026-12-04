@@ -26,6 +26,9 @@
   // No ID needed: Cloudflare creates the database on the first deploy.
   // It holds the calendar data and uploads (no separate storage service).
   "d1_databases": [{ "binding": "DB", "database_name": "my-work" }],
+  // Live catalog editing: one small room per catalog (SQLite Durable Objects are included in the Workers Free plan).
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "CatalogRoom" }] },
+  "migrations": [{ "tag": "v1-catalog-rooms", "new_sqlite_classes": ["CatalogRoom"] }],
   // Checks every 5 minutes for approved calendar posts that are due (only when AUTO_POST is "on").
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {

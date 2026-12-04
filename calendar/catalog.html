@@ -80,7 +80,7 @@ dialog::backdrop{background:rgba(20,16,15,.45)}
   <select id="cat" aria-label="Catalog" style="width:auto"></select>
   <button class="b" id="newBtn">+ New catalog</button>
   <span class="grow"></span>
-  <span class="st" id="st" role="status"></span>
+  <span id="peers" style="display:inline-flex;padding-left:6px" aria-label="Also editing"></span><span class="st" id="st" role="status"></span>
   <button class="b sm" id="undo" title="Undo (⌘Z)" aria-label="Undo">↶</button><button class="b sm" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
   <select id="zoom" aria-label="Zoom" style="width:auto"><option value="fit">Fit</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select>
   <label class="row" style="font-size:13px;font-weight:600"><input type="checkbox" id="prev"> Preview</label>
@@ -198,13 +198,13 @@ function fitScale() { const z = $("#zoom").value, wr = $("#wrap"); if (z !== "fi
 function draw() { if (!C) return empty(); scale = fitScale(); const st = $("#stage"), pv = $("#prev").checked, W = pageW(), H = pageH();
   st.style.width = W * scale + "px"; st.style.height = H * scale + "px";
   st.innerHTML = `<div class="page" id="pageEl" style="width:${W}pt;height:${H}pt;transform:scale(${scale * 72 / 96});transform-origin:0 0">${pageHTML(P, !pv)}${pv ? "" : `<div class="guides"><div class="gtrim" style="left:${C.bleed}pt;top:${C.bleed}pt;width:${C.w}pt;height:${C.h}pt"></div><div class="gsafe" style="left:${C.bleed + C.margin}pt;top:${C.bleed + C.margin}pt;width:${C.w - 2 * C.margin}pt;height:${C.h - 2 * C.margin}pt"></div></div><div id="ov" style="position:absolute;left:${C.bleed}pt;top:${C.bleed}pt;width:${C.w}pt;height:${C.h}pt;pointer-events:none"></div>`}</div>`;
-  drawSel(); drawPages(); drawProps(); $("#undo").disabled = !hist.length; $("#redo").disabled = !fut.length; $("#saveBtn").textContent = dirty ? "Save •" : "Saved"; }
+  drawSel(); drawPages(); drawProps(); $("#undo").disabled = !hist.length; $("#redo").disabled = !fut.length; $("#saveBtn").textContent = dirty ? "Save •" : "Saved"; liveSync(); }
 function drawSel() { const ov = $("#ov"); if (!ov) return; const o = origin(); let h = "";
   if (card) { const g = findEl(card.gid), c = gridCells(g)[0]; h += `<div class="cardedit" style="left:${g.x + c.x}pt;top:${g.y + c.y}pt;width:${c.w}pt;height:${c.h}pt"></div><span class="badge" style="left:${g.x}pt;top:${g.y - 16}pt;background:#ff2f9a">Editing the product card · Esc to finish</span>`; }
   for (const e of selEls()) { const x = o.x + e.x, y = o.y + e.y;
     h += `<div class="selbox" style="left:${x}pt;top:${y}pt;width:${e.w}pt;height:${e.h}pt;${e.rot ? `transform:rotate(${e.rot}deg)` : ""}">${sel.length === 1 ? ["nw", "n", "ne", "e", "se", "s", "sw", "w"].map((k) => `<i data-h="${k}" style="${k.includes("n") ? "top:-6px;" : k.includes("s") ? "bottom:-6px;" : "top:calc(50% - 5px);"}${k.includes("w") ? "left:-6px;" : k.includes("e") ? "right:-6px;" : "left:calc(50% - 5px);"}cursor:${k}-resize"></i>`).join("") : ""}</div>`; }
   if (sel.length === 1) { const e = selEls()[0]; h += `<span class="badge" style="left:${o.x + e.x}pt;top:${o.y + e.y + e.h + 4}pt">${(e.w / IN).toFixed(2)} × ${(e.h / IN).toFixed(2)} in</span>`; }
-  ov.innerHTML = h; }
+  ov.innerHTML = h; drawPeers(); if (LIVE && WS && WS.readyState === 1 && C) WS.send(JSON.stringify({ t: "cur", p: C.pages[P] && C.pages[P].id, sel })); }
 function drawPages() { const m = slotMap(), W = 150, s = W / pageW();
   $("#pages").innerHTML = C.pages.map((pg, i) => { const g = pageGrids(pg).reduce((n, x) => n + gridCells(x).length, 0);
     return `<button class="pg" data-p="${i}" aria-current="${i === P}" aria-label="Page ${i + 1}"><div class="th" style="width:${W}px;height:${pageH() * s}px"><div style="width:${pageW()}pt;height:${pageH()}pt;transform:scale(${s * 72 / 96});transform-origin:0 0;position:absolute">${pageHTML(i, false)}</div></div><small><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i + 1}${pg.title ? " · " + esc(pg.title) : ""}</span><span>${g ? g + " product" + (g > 1 ? "s" : "") : ""}</span></small></button>`; }).join("")
@@ -492,13 +492,13 @@ async function printIt() { if (!C) return; const d0 = document.createElement("di
   say(""); fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 60000); }
 
 /* ---------- save / open ---------- */
-async function save() { if (!C) return; say("Saving…"); C.updated = new Date().toISOString(); try { await api("docs/catalog/" + C.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(C) }); cats[C.id] = clone(C); dirty = false; say("Saved ✓"); draw(); pickList(true); } catch (x) { say("Couldn’t save: " + x.message); } }
+async function save() { if (!C) return; if (LIVE && WS && WS.readyState === 1 && C.id === liveId) { liveSync(); setTimeout(() => WS && WS.send(JSON.stringify({ t: "save" })), 120); say("Live · saving…"); return; } say("Saving…"); C.updated = new Date().toISOString(); try { await api("docs/catalog/" + C.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(C) }); cats[C.id] = clone(C); dirty = false; say("Saved ✓"); if (!LIVE || liveId !== C.id) liveConnect(C.id); draw(); pickList(true); } catch (x) { say("Couldn’t save: " + x.message); } }
 function blankCat(name) { const s = SIZES[0]; return { id: uid("k"), clientId: cid, name, w: s[1], h: s[2], bleed: 9, margin: 36, unit: "in", marks: false, pages: Array.from({ length: 1 }, () => ({ id: uid("pg"), bg: "#ffffff", els: [] })), vars: [], picks: [], rows: [] }; }
 function pickList(keep) { const mine = Object.values(cats).filter((c) => c.clientId === cid).sort((a, b) => String(b.updated || "").localeCompare(a.updated || ""));
   $("#cat").innerHTML = `<option value="">${mine.length ? "Open a catalog…" : "No catalogs yet"}</option>` + mine.map((c) => `<option value="${esc(c.id)}"${C && C.id === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("");
   if (!keep && !C) { if (mine.length) openCat(mine[0].id); else draw(); } }
 function openCat(id, fresh) { const c = cats[id]; if (!c) return; C = clone(c); C.pages = C.pages && C.pages.length ? C.pages : [{ id: uid("pg"), els: [] }]; C.picks = C.picks || []; C.vars = C.vars || []; C.rows = C.rows || [];
-  P = 0; sel = []; card = null; hist = []; fut = []; dirty = !!fresh; fontsOf().forEach(useFont); history.replaceState(null, "", `?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(id)}`); pickList(true); draw(); }
+  P = 0; sel = []; card = null; hist = []; fut = []; dirty = !!fresh; fontsOf().forEach(useFont); history.replaceState(null, "", `?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(id)}`); pickList(true); if (fresh) liveClose(); else liveConnect(id); draw(); }
 function empty() { $("#stage").innerHTML = ""; $("#pages").innerHTML = ""; $("#props").innerHTML = "";
   $("#stage").innerHTML = `<div class="empty" style="position:fixed;inset:60px 0 0 0;pointer-events:none"><div style="pointer-events:auto"><h2 style="font:400 28px 'Archivo Black';text-transform:uppercase;margin:0">Make a print catalog</h2><p class="note" style="font-size:14px">1. Choose the size and how many pages. 2. Design the pages and drop in product spots. 3. Choose which products show, and in what order. 4. Make the PDF, for print or online. It stays editable here.</p><div class="row" style="justify-content:center"><button class="b hot" id="e1">Start a catalog</button><button class="b" id="e2">Start from SVG pages</button><button class="b" id="e3">Start from Figma</button></div></div></div>`;
   $("#e1").onclick = newCat; $("#e2").onclick = async () => { if (await newCat()) $("#svgIn").click(); }; $("#e3").onclick = async () => { if (await newCat()) figma(); }; }
@@ -510,7 +510,51 @@ $("#cat").onchange = async (e) => { if (dirty && !(await cbConfirm("Leave withou
 $("#undo").onclick = undo; $("#redo").onclick = redo; $("#saveBtn").onclick = save; $("#printBtn").onclick = printIt;
 $("#zoom").onchange = draw; $("#prev").onchange = () => { sel = []; card = null; draw(); };
 addEventListener("resize", () => { if (C && $("#zoom").value === "fit") draw(); });
-addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------- live editing (like Figma): everyone with this catalog open sees each change and each other's cursors ---------- */
+let WS = null, LM = {}, PEERS = {}, YOU = null, LIVE = false, dragging = false, liveQ = [], liveT = 0, liveTry = 0, liveId = "", curT = 0;
+const lnorm = (d) => { const o = {}, { pages = [], picks, rows, ...rest } = d || {}; o.d = rest; o.picks = picks || []; o.rows = rows || []; o.po = pages.map((p) => p.id);
+  for (const p of pages) { const { els = [], ...pm } = p; o["p:" + p.id] = pm; o["eo:" + p.id] = els.map((e) => e.id); for (const e of els) o["e:" + p.id + ":" + e.id] = e; } return o; };
+const ldenorm = (m) => { const keys = Object.keys(m), d = { ...(m.d || {}) }; d.picks = m.picks || []; d.rows = m.rows || [];
+  const pids = [...(m.po || [])]; for (const k of keys) if (k.startsWith("p:") && !pids.includes(k.slice(2))) pids.push(k.slice(2));
+  d.pages = pids.filter((pid) => m["p:" + pid]).map((pid) => { const pre = "e:" + pid + ":", eo = [...(m["eo:" + pid] || [])]; for (const k of keys) if (k.startsWith(pre) && !eo.includes(k.slice(pre.length))) eo.push(k.slice(pre.length));
+    return { ...m["p:" + pid], id: pid, els: eo.map((e) => m[pre + e]).filter(Boolean) }; }); return d; };
+const strMap = (o) => { const r = {}; for (const k in o) r[k] = JSON.stringify(o[k]); return r; };
+function liveDiff() { if (!C) return []; const cur = strMap(lnorm(C)), ops = [];
+  for (const k in cur) if (cur[k] !== LM[k]) { ops.push([k, JSON.parse(cur[k])]); LM[k] = cur[k]; }
+  for (const k in LM) if (!(k in cur)) { ops.push([k, null]); delete LM[k]; } return ops; }
+function liveSync() { if (!LIVE || !C || C.id !== liveId) return; clearTimeout(liveT); liveT = setTimeout(() => { if (!LIVE || dragging) return; const ops = liveDiff(); if (ops.length && WS && WS.readyState === 1) { WS.send(JSON.stringify({ t: "ops", ops })); say("Live · saving…"); } }, 60); }
+function liveApply(ops) { if (dragging) { liveQ.push(...ops); return; } const mine = liveDiff(); if (mine.length && WS && WS.readyState === 1) WS.send(JSON.stringify({ t: "ops", ops: mine }));
+  for (const [k, v] of ops) { if (v === null) delete LM[k]; else LM[k] = JSON.stringify(v); }
+  const m = {}; for (const k in LM) m[k] = JSON.parse(LM[k]); const pid = C.pages[P] && C.pages[P].id; C = { ...ldenorm(m), id: liveId };
+  if (!C.pages.length) C.pages = [{ id: uid("pg"), els: [] }]; const np = C.pages.findIndex((p) => p.id === pid); P = np >= 0 ? np : Math.min(P, C.pages.length - 1);
+  const ids = list().map((e) => e.id); sel = sel.filter((i) => ids.includes(i)); if (card && !ids.includes(card.gid)) card = null; cats[C.id] = clone(C); fontsOf().forEach(useFont); draw(); }
+function liveConnect(id) { liveClose(); liveId = id; LIVE = true; liveTry = 0; liveOpen(); }
+function liveClose() { LIVE = false; liveId = ""; PEERS = {}; if (WS) { WS.onclose = null; try { WS.close(); } catch (e) {} } WS = null; drawPeers(); }
+function liveOpen() { if (!LIVE) return; const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + API + "live/catalog/" + encodeURIComponent(liveId)); WS = ws;
+  ws.onmessage = (ev) => { let d; try { d = JSON.parse(ev.data); } catch (e) { return; } if (ws !== WS) return;
+    if (d.t === "init") { liveTry = 0; YOU = d.you; PEERS = {}; (d.peers || []).forEach((p) => PEERS[p.uid] = p);
+      const server = strMap(d.m), local = C && C.id === liveId && dirty ? strMap(lnorm(C)) : null; LM = server;
+      if (local) { const ops = []; for (const k in local) if (local[k] !== server[k]) { ops.push([k, JSON.parse(local[k])]); LM[k] = local[k]; } if (ops.length) ws.send(JSON.stringify({ t: "ops", ops })); } // keep what was typed while offline
+      liveApply([]); dirty = false; say("Live"); draw(); }
+    else if (d.t === "ops") liveApply(d.ops || []);
+    else if (d.t === "join") { PEERS[d.p.uid] = d.p; drawPeers(); }
+    else if (d.t === "leave") { delete PEERS[d.by]; drawPeers(); }
+    else if (d.t === "cur") { if (PEERS[d.by]) { Object.assign(PEERS[d.by], { p: d.p, x: d.x, y: d.y, sel: d.sel }); drawPeers(); } }
+    else if (d.t === "saved") { dirty = false; say("Live · saved ✓"); $("#saveBtn").textContent = "Saved"; } };
+  ws.onclose = () => { if (ws !== WS || !LIVE) return; PEERS = {}; drawPeers(); say("Reconnecting…"); setTimeout(liveOpen, Math.min(15000, 800 * 2 ** liveTry++)); }; }
+function liveCur(x, y) { if (!LIVE || !WS || WS.readyState !== 1 || !C) return; const now = Date.now(); if (now - curT < 50) return; curT = now; WS.send(JSON.stringify({ t: "cur", p: C.pages[P] && C.pages[P].id, x, y, sel })); }
+function drawPeers() { const bar = $("#peers"); if (bar) bar.innerHTML = Object.values(PEERS).map((p) => `<span title="${esc(p.name || p.email || "")}" style="width:26px;height:26px;border-radius:50%;background:${p.color};color:#fff;display:inline-grid;place-items:center;font:700 11px sans-serif;margin-left:-6px;border:2px solid #fff">${esc(String(p.name || p.email || "?").slice(0, 2).toUpperCase())}</span>`).join("");
+  const ov = $("#ov"); if (!ov || !C) return; let o = $("#ovp"); if (!o) { o = document.createElement("div"); o.id = "ovp"; o.style.cssText = "position:absolute;inset:0;pointer-events:none;overflow:visible"; ov.appendChild(o); }
+  const pid = C.pages[P] && C.pages[P].id; let h = "";
+  for (const p of Object.values(PEERS)) { if (p.p !== pid) continue;
+    for (const id of p.sel || []) { const e = list().find((x) => x.id === id); if (e) h += `<div style="position:absolute;left:${e.x}pt;top:${e.y}pt;width:${e.w || 0}pt;height:${e.h || 0}pt;outline:2px solid ${p.color};outline-offset:1px"></div>`; }
+    if (p.x != null) h += `<div style="position:absolute;left:${p.x}pt;top:${p.y}pt"><svg width="16" height="18" viewBox="0 0 16 18" style="display:block"><path d="M1 1l13 7-6 1.5L5 16z" fill="${p.color}" stroke="#fff" stroke-width="1.2"/></svg><span style="position:absolute;left:12px;top:14px;background:${p.color};color:#fff;font:600 11px sans-serif;padding:2px 6px;border-radius:6px;white-space:nowrap">${esc(String(p.name || p.email || "").split("@")[0])}</span></div>`; }
+  o.innerHTML = h; }
+addEventListener("pointerdown", (e) => { if (e.target.closest && e.target.closest("#stage")) dragging = true; }, true);
+addEventListener("pointerup", () => { if (!dragging) return; dragging = false; setTimeout(() => { if (liveQ.length) { const q = liveQ; liveQ = []; liveApply(q); } liveSync(); }, 0); });
+addEventListener("pointermove", (e) => { const ov = $("#ov"); if (!LIVE || !ov) return; const r = ov.getBoundingClientRect(); if (!r.width) return; liveCur(Math.round((e.clientX - r.left) / r.width * C.w), Math.round((e.clientY - r.top) / r.height * C.h)); });
+addEventListener("beforeunload", (e) => { if (dirty && !(LIVE && WS && WS.readyState === 1)) { e.preventDefault(); e.returnValue = ""; } });
 
 (async () => { try { say("Loading…"); ME = await api("me").catch(() => ({})); document.body.classList.toggle("cl", !ME.designer); if (!ME.designer) document.querySelector(".cbk").hidden = false; const { docs } = await api("docs?since=0");
   for (const d of docs) { if (!d.data) continue; const [col, id] = d.path.split("/"); if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "products") products[id] = { id, ...d.data }; if (col === "catalog") cats[id] = d.data; }
