@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Journal · Crescent Butterfly</title>
+  <meta name="description" content="The Crescent Butterfly journal: tools, lessons and behind the scenes from the studio. Some posts are for Butterfly Circle members." />
+  <link rel="icon" href="assets/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .jr{max-width:760px;margin:0 auto;padding:0 clamp(18px,4vw,40px);display:grid;gap:22px}
+    .jp{border:3px solid var(--ink);background:#fff;box-shadow:6px 6px 0 var(--ink);padding:22px 22px}
+    .jp h2{font-family:"Archivo Black",sans-serif;font-size:26px;line-height:1.1;margin:8px 0 6px}
+    .jp .meta{font:700 12px "Space Mono",monospace;text-transform:uppercase;opacity:.7}
+    .jp .tx{white-space:pre-wrap;line-height:1.6;margin:10px 0 0}
+    .jp img{max-width:100%;border:2.5px solid var(--ink);margin-top:12px}
+    .jp.lock{background:var(--blush)}
+    .jp.lock .tx{-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
+    .jp .tag{display:inline-block;border:2px solid var(--ink);padding:1px 7px;font:700 11px "Space Mono",monospace;text-transform:uppercase;background:#fff}
+    .btn{white-space:normal;max-width:100%;text-align:center}
+  </style>
+</head>
+<body>
+
+<header class="site">
+  <a class="lockup" href="index.html" aria-label="Crescent Butterfly home">
+    <img class="mark" src="assets/mark_embossed.png" alt="" />
+    <img class="word" src="assets/wordmark_embossed.png" alt="Crescent Butterfly, Graphic Design" />
+  </a>
+  <nav>
+    <a href="work.html">Work</a>
+    <a href="services.html">Services</a>
+    <a href="studio.html">Studio</a>
+    <a class="nav-cta" href="start.html">Start a project</a>
+  </nav>
+</header>
+
+<section class="page-hero">
+  <div class="inner">
+    <h1 class="reveal">The journal: <em>notes from the studio.</em></h1>
+    <p class="reveal" style="--d:.12s">Tools, lessons and behind the scenes. Some posts are open to everyone; the rest are part of the monthly drop for <a href="circle.html">Butterfly Circle</a> members.</p>
+  </div>
+</section>
+
+<section class="block"><div class="jr" id="feed"><p>Loading…</p></div></section>
+
+<footer class="site">
+  © <span id="yr"></span> Crescent Butterfly Graphic Design · Natalie Cruz Serrat ·
+  <a href="mailto:crescentbutterfly23@gmail.com">crescentbutterfly23@gmail.com</a>
+</footer>
+<script src="shared.js"></script>
+<script>
+(() => {
+  const BASE = /workers\.dev$|localhost|127\.0\.0\.1/.test(location.hostname) ? "" : "https://my-work.crescentbutterfly23.workers.dev";
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const day = (t) => new Date(t).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+  const el = document.getElementById("feed");
+  fetch(BASE + "/circle/pub/posts").then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((posts) => {
+    el.innerHTML = posts.map((p) => p.locked
+      ? `<article class="jp lock"><span class="tag">Members only</span> <span class="meta">${esc(p.tag || "")} · ${day(p.at)}</span><h2>${esc(p.title)}</h2><p class="tx">${esc(p.preview)}</p><p style="margin:14px 0 0"><a class="btn" href="circle.html#apply">Join the Circle to read it</a></p></article>`
+      : `<article class="jp"><span class="meta">${esc(p.tag || "")} · ${day(p.at)}</span><h2>${esc(p.title)}</h2>${p.image ? `<img src="${esc(BASE + p.image)}" alt="" loading="lazy" />` : ""}<p class="tx">${esc(p.body)}</p></article>`).join("")
+      || "<p>The first posts are on their way.</p>";
+  }).catch(() => { el.innerHTML = "<p>The journal couldn’t load right now. Please try again later.</p>"; });
+})();
+</script>
+</body>
+</html>

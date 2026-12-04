@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Butterfly Circle</title>
+<link rel="icon" href="/assets/favicon.ico" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/circle/circle.css" />
+<script src="/js/cb-dialog.js?v=2"></script>
+<style>
+header.top{background:var(--ink);color:#fff;border-bottom:3px solid var(--crimson)}
+header.top .in{max-width:860px;margin:0 auto;padding:12px clamp(14px,4vw,32px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header.top h1{font-size:22px;color:#fff;margin-right:auto}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs a{color:#f4ece2;text-decoration:none;font:700 12px "Space Mono",monospace;text-transform:uppercase;padding:8px 10px;border:2px solid transparent}
+nav.tabs a[aria-current]{background:var(--blush);color:var(--ink);border-color:var(--ink)}
+nav.tabs a .n{background:var(--crimson);color:#fff;border-radius:9px;padding:0 6px;margin-left:4px}
+.who{font-weight:700}.when{color:var(--ink-2);font-size:13px}
+.cm{border-top:1.5px solid var(--line);padding:8px 0 0;margin-top:8px;font-size:15px}
+.cmf{display:flex;gap:8px;margin-top:10px}.cmf input{flex:1}
+.month{font-size:26px;margin:26px 0 12px}
+.dm{display:grid;grid-template-columns:220px 1fr;gap:16px}@media(max-width:700px){.dm{grid-template-columns:1fr}}
+.thread{display:grid;gap:8px;max-height:55vh;overflow:auto;padding:4px}
+.bubble{max-width:80%;padding:8px 12px;border:2px solid var(--ink);background:#fff;white-space:pre-wrap}.bubble.me{justify-self:end;background:var(--blush)}
+.convo{display:block;width:100%;text-align:left;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.grid .card{margin:0;padding:10px}.grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border:2px solid var(--ink)}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <h1>Butterfly Circle</h1>
+  <nav class="tabs" id="tabs">
+    <a href="#board">Board</a><a href="#drops">Drops</a><a href="#referrals">Referrals</a><a href="#messages">Messages</a><a href="#me">Me</a>
+  </nav>
+</div></header>
+<main class="wrap" id="view"><p class="muted">Loading…</p></main>
+<script>
+(() => {
+  const V = document.getElementById("view");
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const when = (t) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const api = async (u, o = {}) => {
+    const r = await fetch("/circle/api" + u, { method: o.method || "GET", headers: o.body ? { "content-type": "application/json" } : {}, body: o.body ? JSON.stringify(o.body) : undefined });
+    if (r.status === 401) { location.replace("/circle/signin.html"); throw new Error("Signed out"); }
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Something went wrong"); return j;
+  };
+  const fail = (e) => cbAlert ? cbAlert(e.message) : alert(e.message);
+  const name = (a) => `<span class="who">${esc(a.name || "Member")}</span>${a.studio ? ` <span class="muted">· ${esc(a.studio)}</span>` : ""}${a.founding ? ' <span class="badge">Founding member</span>' : ""}${a.host ? ' <span class="badge dark">Host</span>' : ""}`;
+  const readPic = (file) => new Promise((ok, no) => { if (!file) return ok(null); // shrink to max 1600px JPEG so it fits the 1.4 MB limit
+    const img = new Image(); img.onload = () => { const s = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", 0.85)); URL.revokeObjectURL(img.src); };
+    img.onerror = () => no(new Error("That picture couldn’t be read")); img.src = URL.createObjectURL(file); });
+  let ME = null;
+
+  const commentsHtml = (p) => `${p.comments.map((c) => `<div class="cm">${name(c.author)} <span class="when">${when(c.at)}</span>${c.mine ? ` <button class="btn sm ghost" data-delc="${c.id}">Delete</button>` : ""}<div class="body">${esc(c.body)}</div></div>`).join("")}
+    <form class="cmf" data-post="${p.id}"><input name="body" placeholder="${p.kind === "critique" ? "Share your piece or give feedback…" : "Write a comment…"}" aria-label="Comment" /><button class="btn sm">Send</button></form>`;
+  const postHtml = (p) => `<article class="card${p.pinned ? " pin" : ""}">
+    ${p.pinned ? '<span class="badge dark">Pinned · this week’s critique</span> ' : ""}${p.kind === "intro" ? '<span class="badge">New member</span> ' : ""}${p.tag ? `<span class="badge">${esc(p.tag)}</span> ` : ""}
+    ${p.title ? `<h3 style="margin:8px 0 4px">${esc(p.title)}</h3>` : ""}
+    <div>${name(p.author)} <span class="when">${when(p.at)}</span>${p.mine ? ` <button class="btn sm ghost" data-delp="${p.id}">Delete</button>` : ""}</div>
+    ${p.image ? `<img class="pic" src="${esc(p.image)}" alt="" loading="lazy" />` : ""}
+    <div class="body">${esc(p.body)}</div>${commentsHtml(p)}</article>`;
+  function wireComments(reload) {
+    V.querySelectorAll("form.cmf").forEach((f) => f.onsubmit = async (e) => { e.preventDefault(); const b = f.body.value.trim(); if (!b) return; try { await api(`/posts/${f.dataset.post}/comments`, { method: "POST", body: { body: b } }); reload(); } catch (x) { fail(x); } });
+    V.querySelectorAll("[data-delc]").forEach((b) => b.onclick = async () => { if (await cbConfirm("Delete this comment?", { ok: "Delete", danger: true })) { await api("/comments/" + b.dataset.delc, { method: "DELETE" }).catch(fail); reload(); } });
+    V.querySelectorAll("[data-delp]").forEach((b) => b.onclick = async () => { if (await cbConfirm("Delete this post?", { ok: "Delete", danger: true })) { await api("/posts/" + b.dataset.delp, { method: "DELETE" }).catch(fail); reload(); } });
+  }
+
+  async function board() {
+    const [posts, work] = await Promise.all([api("/feed?kind=board"), api("/work")]);
+    const shareable = work.filter((w) => !w.nda);
+    V.innerHTML = `<form class="card" id="np"><h2 style="font-size:22px;margin-bottom:10px">Share with the Circle</h2>
+      <label>Post<textarea name="body" placeholder="A question, a win, something you’re working on…"></textarea></label>
+      <div class="row" style="margin-top:10px"><label style="flex:1">Picture (optional)<input type="file" name="pic" accept="image/*" /></label>
+      <label style="flex:1">Or share a piece of your work<select name="work"><option value="">—</option>${shareable.map((w) => `<option value="${w.id}">${esc(w.title || "Untitled")}</option>`).join("")}</select></label></div>
+      ${work.some((w) => w.nda) ? '<p class="muted">Pieces marked NDA aren’t listed: they can’t be shared to the feed.</p>' : ""}
+      <div class="row" style="margin-top:10px"><button class="btn">Post</button><span class="msg" id="npm"></span></div></form>
+      ${posts.map(postHtml).join("") || '<p class="muted">No posts yet. Say hi!</p>'}`;
+    const f = document.getElementById("np");
+    f.onsubmit = async (e) => { e.preventDefault(); const btn = f.querySelector("button"); btn.disabled = true;
+      try { const image = await readPic(f.pic.files[0]); await api("/posts", { method: "POST", body: { body: f.body.value.trim(), image, workId: f.work.value || undefined } }); board(); } catch (x) { fail(x); btn.disabled = false; } };
+    wireComments(board);
+  }
+
+  async function drops() {
+    const posts = await api("/feed?kind=drops"), by = {};
+    posts.forEach((p) => (by[p.month || "Earlier"] = by[p.month || "Earlier"] || []).push(p));
+    const label = (m) => /^\d{4}-\d{2}$/.test(m) ? new Date(m + "-15").toLocaleDateString(undefined, { month: "long", year: "numeric" }) + " drop" : m;
+    V.innerHTML = Object.keys(by).map((m) => `<h2 class="month">${esc(label(m))}</h2>${by[m].map(postHtml).join("")}`).join("") || '<p class="muted">The first drop is on its way.</p>';
+    wireComments(drops);
+  }
+
+  async function referrals() {
+    const jobs = await api("/jobs"), ppl = ME.poster ? await api("/people") : [];
+    V.innerHTML = `<p class="muted">Referral work shared with you. Raise your hand if you’d like it; whoever posted it picks who gets it.</p>
+      ${ME.poster ? `<form class="card" id="nj"><h2 style="font-size:22px;margin-bottom:10px">Post a referral</h2><label>Title<input name="title" required /></label><label style="margin-top:8px">Details<textarea name="body"></textarea></label><label style="margin-top:8px">Budget (optional)<input name="budget" /></label>
+        <fieldset style="border:0;padding:0;margin:10px 0"><legend style="font-weight:600">Who can see it</legend>${ppl.filter((p) => p.uid !== ME.uid && !p.host).map((p) => `<label style="display:flex;gap:8px;font-weight:500"><input type="checkbox" name="vis" value="${p.uid}" style="width:auto" />${esc(p.name)}</label>`).join("")}</fieldset><button class="btn">Post referral</button></form>` : ""}
+      ${jobs.map((j) => `<article class="card"><span class="badge${j.status === "open" ? "" : " dark"}">${esc(j.status)}</span>
+        <h3 style="margin:8px 0 4px">${esc(j.title)}</h3><div class="muted">Posted by ${esc(j.poster.name)} · ${when(j.at)}${j.budget ? " · " + esc(j.budget) : ""}</div><div class="body" style="margin:8px 0">${esc(j.body)}</div>
+        ${j.own ? `<p><b>Hands raised:</b></p>${(j.hands || []).map((h) => `<div class="row cm"><span style="flex:1">${esc(h.who ? h.who.name : "Member")}${h.note ? ": " + esc(h.note) : ""}</span>${j.status === "open" ? `<button class="btn sm" data-pick="${j.id}" data-uid="${h.uid}">Pick</button>` : ""}</div>`).join("") || '<p class="muted">No one yet.</p>'}`
+          : j.picked === "you" ? "<p><b>You got this one!</b> The poster will be in touch.</p>" : j.picked ? '<p class="muted">Someone else was picked for this one.</p>'
+          : j.status !== "open" ? "" : j.raised ? `<button class="btn ghost" data-down="${j.id}">Lower my hand</button>` : `<div class="row"><input placeholder="A short note (optional)" data-note="${j.id}" style="flex:1" /><button class="btn" data-hand="${j.id}">Raise my hand</button></div>`}
+      </article>`).join("") || '<p class="muted">Nothing for you right now. New referrals show up here.</p>'}`;
+    V.querySelectorAll("[data-hand]").forEach((b) => b.onclick = () => api(`/jobs/${b.dataset.hand}/hand`, { method: "POST", body: { note: (V.querySelector(`[data-note="${b.dataset.hand}"]`) || {}).value || "" } }).then(referrals, fail));
+    V.querySelectorAll("[data-down]").forEach((b) => b.onclick = () => api(`/jobs/${b.dataset.down}/hand`, { method: "POST", body: { down: true } }).then(referrals, fail));
+    V.querySelectorAll("[data-pick]").forEach((b) => b.onclick = async () => { if (await cbConfirm("Give this referral to them?", { ok: "Pick" })) api(`/jobs/${b.dataset.pick}/pick`, { method: "POST", body: { uid: b.dataset.uid } }).then(referrals, fail); });
+    const nj = document.getElementById("nj"); if (nj) nj.onsubmit = (e) => { e.preventDefault(); api("/jobs", { method: "POST", body: { title: nj.title.value, body: nj.body.value, budget: nj.budget.value, visible: [...nj.querySelectorAll("[name=vis]:checked")].map((x) => x.value) } }).then(referrals, fail); };
+  }
+
+  async function messages(withUid) {
+    const [convos, ppl] = await Promise.all([api("/dms"), api("/people")]);
+    const others = ppl.filter((p) => p.uid !== ME.uid);
+    V.innerHTML = `<div class="dm"><div><label>New message to<select id="to"><option value="">Choose…</option>${others.map((p) => `<option value="${p.uid}">${esc(p.name)}${p.host ? " (Natalie, host)" : ""}</option>`).join("")}</select></label>
+      <div style="margin-top:14px">${convos.map((c) => `<button class="btn ghost convo" data-with="${esc(c.with.uid)}">${esc(c.with.name)}${c.unread ? ` <span class="badge">${c.unread} new</span>` : ""}<br><span class="muted" style="text-transform:none;font-family:Inter">${esc(c.last.slice(0, 50))}</span></button>`).join("") || '<p class="muted">No messages yet. Messages are private between the two of you.</p>'}</div></div>
+      <div id="thread"></div></div>`;
+    const open = async (uid) => { const t = document.getElementById("thread"), who = others.find((p) => p.uid === uid); if (!who) return;
+      const msgs = await api("/dms/" + uid);
+      t.innerHTML = `<h3 style="font-size:20px;margin-bottom:10px">${esc(who.name)}</h3><div class="thread card">${msgs.map((m) => `<div class="bubble${m.mine ? " me" : ""}">${esc(m.body)}<div class="when">${when(m.at)}</div></div>`).join("") || '<p class="muted">Say hello.</p>'}</div>
+        <form class="cmf" id="sendf"><input name="body" aria-label="Message" placeholder="Write a message…" /><button class="btn">Send</button></form>`;
+      const th = t.querySelector(".thread"); th.scrollTop = th.scrollHeight;
+      document.getElementById("sendf").onsubmit = async (e) => { e.preventDefault(); const v = e.target.body.value.trim(); if (!v) return; try { await api("/dms/" + uid, { method: "POST", body: { body: v } }); open(uid); } catch (x) { fail(x); } }; };
+    document.getElementById("to").onchange = (e) => open(e.target.value);
+    V.querySelectorAll("[data-with]").forEach((b) => b.onclick = () => open(b.dataset.with));
+    if (withUid) open(withUid);
+  }
+
+  async function me() {
+    const [m, work] = await Promise.all([api("/me"), api("/work")]);
+    V.innerHTML = `<form class="card" id="prof"><h2 style="font-size:22px;margin-bottom:10px">Your profile ${m.founding ? '<span class="badge">Founding member</span>' : ""}</h2>
+      <label>Name<input name="name" value="${esc(m.name)}" /></label><label style="margin-top:8px">Studio or brand<input name="studio" value="${esc(m.studio)}" /></label>
+      <label style="margin-top:8px">Portfolio or Instagram<input name="link" value="${esc(m.link)}" /></label><label style="margin-top:8px">About you<textarea name="bio">${esc(m.bio)}</textarea></label>
+      <p class="muted">Signed in as ${esc(m.email)}. To change your email, message Natalie.</p><div class="row"><button class="btn">Save</button><button class="btn ghost" type="button" id="out">Sign out</button></div></form>
+      <form class="card" id="nw"><h2 style="font-size:22px;margin-bottom:10px">Your work</h2><p class="muted" style="margin-top:0">Keep pieces here to share on the Board. Anything marked <b>NDA</b> can never be shared to the feed.</p>
+      <label>Title<input name="title" /></label><label style="margin-top:8px">Picture<input type="file" name="pic" accept="image/*" /></label><label style="margin-top:8px">Note (optional)<textarea name="note"></textarea></label>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" name="nda" style="width:auto" /> Under NDA (private, can’t be shared)</label><button class="btn" style="margin-top:10px">Add piece</button></form>
+      <div class="grid">${work.map((w) => `<div class="card">${w.image ? `<img src="${esc(w.image)}" alt="" loading="lazy" />` : ""}<b>${esc(w.title || "Untitled")}</b> ${w.nda ? '<span class="badge dark">NDA</span>' : ""}
+        <div class="row" style="margin-top:6px"><button class="btn sm ghost" data-nda="${w.id}" data-v="${w.nda ? 0 : 1}" data-t="${esc(w.title)}" data-n="${esc(w.note)}">${w.nda ? "Remove NDA" : "Mark NDA"}</button><button class="btn sm ghost" data-delw="${w.id}">Delete</button></div></div>`).join("")}</div>`;
+    const pf = document.getElementById("prof");
+    pf.onsubmit = (e) => { e.preventDefault(); api("/me", { method: "PUT", body: { name: pf.name.value, studio: pf.studio.value, link: pf.link.value, bio: pf.bio.value } }).then(() => cbAlert("Saved"), fail); };
+    document.getElementById("out").onclick = () => api("/auth/out", { method: "POST", body: {} }).then(() => location.replace("/circle/signin.html"), fail);
+    const nw = document.getElementById("nw");
+    nw.onsubmit = async (e) => { e.preventDefault(); try { await api("/work", { method: "POST", body: { title: nw.title.value, note: nw.note.value, nda: nw.nda.checked, image: await readPic(nw.pic.files[0]) } }); me(); } catch (x) { fail(x); } };
+    V.querySelectorAll("[data-nda]").forEach((b) => b.onclick = async () => { const on = b.dataset.v === "1";
+      if (on && !(await cbConfirm("Mark this piece NDA? It will also be taken off the Board if you shared it.", { ok: "Mark NDA" }))) return;
+      api("/work/" + b.dataset.nda, { method: "PUT", body: { title: b.dataset.t, note: b.dataset.n, nda: on } }).then(me, fail); });
+    V.querySelectorAll("[data-delw]").forEach((b) => b.onclick = async () => { if (await cbConfirm("Delete this piece? Posts sharing it are removed too.", { ok: "Delete", danger: true })) api("/work/" + b.dataset.delw, { method: "DELETE" }).then(me, fail); });
+  }
+
+  const PAGES = { board, drops, referrals, messages, me };
+  async function route() {
+    const k = (location.hash.slice(1) || "board"); const fn = PAGES[k] || board;
+    document.querySelectorAll("#tabs a").forEach((a) => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (PAGES[k] ? k : "board")));
+    V.innerHTML = '<p class="muted">Loading…</p>';
+    try { await fn(); } catch (e) { if (e.message !== "Signed out") V.innerHTML = `<p class="msg err">${esc(e.message)}</p>`; }
+  }
+  api("/me").then((m) => { ME = m; window.addEventListener("hashchange", route); route();
+    api("/dms").then((c) => { const n = c.reduce((s, x) => s + x.unread, 0); if (n) document.querySelector('#tabs a[href="#messages"]').insertAdjacentHTML("beforeend", `<span class="n">${n}</span>`); }).catch(() => {}); }).catch(() => {});
+})();
+</script>
+</body>
+</html>

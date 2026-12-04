@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Sign in · Butterfly Circle</title>
+<link rel="icon" href="/assets/favicon.ico" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/circle/circle.css" />
+<style>.wrap{max-width:480px;padding-top:9vh}form{display:grid;gap:14px}h1{font-size:34px;margin-bottom:6px}</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Butterfly Circle</h1>
+  <p class="muted">Members sign in with their email. No password: we email you a link.</p>
+
+  <div class="card" id="linkBox" hidden><p id="linkMsg">Signing you in…</p></div>
+
+  <form class="card" id="ask">
+    <label>Your email<input name="email" type="email" autocomplete="email" required /></label>
+    <button class="btn" type="submit">Email me a sign-in link</button>
+    <p class="msg" id="askMsg" aria-live="polite"></p>
+  </form>
+
+  <form class="card" id="code" hidden>
+    <p style="margin:0">Check your email. Tap the link there, or, if you’re on another device, type the 6-digit code from the email here. It works for 15 minutes.</p>
+    <label>6-digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" /></label>
+    <button class="btn" type="submit">Sign in</button>
+    <button class="btn ghost" type="button" id="again">Use a different email</button>
+    <p class="msg" id="codeMsg" aria-live="polite"></p>
+  </form>
+
+  <details class="card" id="help">
+    <summary style="cursor:pointer;font-weight:700">Can’t get in?</summary>
+    <form id="helpF" style="margin-top:12px">
+      <p class="muted" style="margin:0">Changed your email, or the emails aren’t arriving? Send Natalie a note and she’ll sort it out.</p>
+      <label>Email you can be reached at<input name="email" type="email" autocomplete="email" /></label>
+      <label>What’s happening?<textarea name="message" required></textarea></label>
+      <button class="btn ghost" type="submit">Send to Natalie</button>
+      <p class="msg" id="helpMsg" aria-live="polite"></p>
+    </form>
+  </details>
+  <p class="muted">Not a member yet? <a href="/circle.html">Join the founding list</a>.</p>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const post = async (u, b) => { const r = await fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Something went wrong"); return j; };
+  const say = (el, t, bad) => { el.textContent = t; el.className = "msg" + (bad ? " err" : ""); };
+  let email = "";
+  // arriving from the email link: the token is in the #hash, so it never reaches a server log or an email scanner
+  const t = (location.hash.match(/t=([a-f0-9]{64})/) || [])[1];
+  if (t) { history.replaceState(null, "", location.pathname); $("linkBox").hidden = false; $("ask").hidden = true;
+    post("/circle/api/auth/verify", { t }).then(() => location.replace("/circle/")).catch((e) => { $("linkMsg").textContent = e.message; $("ask").hidden = false; }); }
+
+  $("ask").addEventListener("submit", async (e) => { e.preventDefault(); const f = e.target; email = f.email.value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say($("askMsg"), "Please type a valid email.", true);
+    const b = f.querySelector("button"); b.disabled = true; say($("askMsg"), "Sending…");
+    try { const j = await post("/circle/api/auth/start", { email });
+      if (!j.mail) { say($("askMsg"), "Sign-in emails aren’t switched on yet. Please use “Can’t get in?” below.", true); return; }
+      say($("askMsg"), ""); f.hidden = true; $("code").hidden = false; $("code").code.focus();
+    } catch (x) { say($("askMsg"), x.message, true); } finally { b.disabled = false; } });
+  $("again").onclick = () => { $("code").hidden = true; $("ask").hidden = false; };
+  $("code").addEventListener("submit", async (e) => { e.preventDefault(); const code = e.target.code.value.replace(/\D/g, "");
+    if (code.length !== 6) return say($("codeMsg"), "The code has 6 digits.", true);
+    try { await post("/circle/api/auth/verify", { email, code }); location.replace("/circle/"); } catch (x) { say($("codeMsg"), x.message, true); } });
+  $("helpF").addEventListener("submit", async (e) => { e.preventDefault(); const f = e.target;
+    try { await post("/circle/api/help", { email: f.email.value.trim(), message: f.message.value.trim() }); f.innerHTML = "<p><b>Sent.</b> Natalie will reply by email.</p>"; } catch (x) { say($("helpMsg"), x.message, true); } });
+})();
+</script>
+</body>
+</html>
