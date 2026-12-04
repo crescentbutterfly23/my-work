@@ -1032,8 +1032,7 @@ async function saveToTarget() {
       const g = T.carousel && T.carousel.group; if (g) { urls.length = 0; const pg = Object.values(tmpls).filter((x) => x.carousel && x.carousel.group === g).sort((a, b) => (a.carousel.slide || 0) - (b.carousel.slide || 0));
         for (let i = 0; i < pg.length; i++) { $("#st").textContent = `Saving page ${i + 1} of ${pg.length}…`; const q = pg[i].id === T.id ? T : pg[i], c2 = document.createElement("canvas"); cbRenderCustom(c2, { ...q, preview: 0 }, brand(), {}, {}, logoImg);
           const bl = await new Promise((r) => c2.toBlob(r, "image/jpeg", 0.92)), u2 = await api("upload?client=" + encodeURIComponent(cid) + "&kind=documents&name=" + encodeURIComponent((cur.name || "document") + " " + (i + 1) + ".jpg"), { method: "POST", headers: { "content-type": "image/jpeg" }, body: bl }); urls.push(u2.url); } }
-      const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#fff}img{display:block;width:100%;height:auto;break-after:page;page-break-after:always}@media print{@page{margin:0}}</style></head><body>${urls.map((u) => `<img src="${absOf(u)}" alt="${esc(cur.name || "")}">`).join("")}<script>addEventListener('message',e=>{if(e.data==='cb-print')print()})<\/script><script src="/js/cb-range.js"></script>
-</body></html>`;
+      const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#fff}img{display:block;width:100%;height:auto;break-after:page;page-break-after:always}@media print{@page{margin:0}}</style></head><body>${urls.map((u) => `<img src="${absOf(u)}" alt="${esc(cur.name || "")}">`).join("")}<script>addEventListener('message',e=>{if(e.data==='cb-print')print()})<\/script></body></html>`;
       if (how === "over") await put(tg.col + "/" + tg.id, { ...cur, html, design: firstId(), at: new Date().toISOString() });
       else { const nid = tg.id.split("--")[0] + "--" + new Date().toLocaleDateString("en-CA") + "-" + Date.now().toString(36).slice(-4); await put(tg.col + "/" + nid, { ...cur, html, design: firstId(), name: (cur.name || "Document") + " (copy)", shared: false, at: new Date().toISOString() }); }
     }
@@ -1261,5 +1260,6 @@ $("#pkgf").onchange = async (ev) => {
 load().catch((e) => { $("#ed").innerHTML = `<div class="pane empty">${esc(e.message)}</div>`; });
 </script>
 <script src="/js/cb-scrub.js"></script><script src="/js/cb-pdf.js"></script><script src="/js/cb-edtools.js"></script><script src="/js/cb-svgsplit.js"></script><script src="/js/cb-procreate.js"></script><script src="../js/cb-mobile.js"></script><script src="/js/cb-quickpost.js"></script>
+<script src="/js/cb-range.js"></script>
 </body>
 </html>
