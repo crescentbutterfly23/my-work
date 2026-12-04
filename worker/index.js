@@ -1344,10 +1344,20 @@ const APP = {
             const k = hex(crypto.getRandomValues(new Uint8Array(16))) + '.png'; await putMedia(env, k, 'image/png', buf); out.push({ name: n.name, url: '/calendar/m/' + k }); }
           return json({ frames: out });
         } catch (e) { return err(502, e.message); } }
+      // Captions: speech to text with Workers AI (Whisper). The browser sends 16 kHz mono WAV as base64 text, so this
+      // Worker only passes it on (almost no CPU, stays on the free plan). Free allowance: about 200 minutes of audio a day.
+      if (path === '/api/captions' && req.method === 'POST') {
+        if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
+        if (!env.AI) return err(501, 'Automatic captions are not switched on yet.');
+        const b64 = await req.text(); if (!b64 || b64.length > 14e6) return err(413, 'That video is too long to caption in one go (about 5 minutes is the limit). Split it and try again.');
+        try { const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: b64, task: 'transcribe', vad_filter: true });
+          const words = []; for (const sg of r.segments || []) for (const w of sg.words || []) words.push({ w: String(w.word).trim(), s: +w.start, e: +w.end });
+          return json({ text: r.text || '', lang: (r.transcription_info || {}).language || '', words, segments: (r.segments || []).map((sg) => ({ s: +sg.start, e: +sg.end, text: String(sg.text).trim() })) });
+        } catch (e) { return err(502, /neuron|limit|quota|429/i.test(e.message) ? 'Today’s free captioning allowance is used up. Try again tomorrow, or type the captions.' : 'Captioning failed: ' + e.message); } }
       if (path === '/api/upload' && req.method === 'POST') {
         if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
         const type = req.headers.get('content-type') || 'application/octet-stream';
-        const ext = ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'video/quicktime': '.mov', 'image/svg+xml': '.svg', 'application/pdf': '.pdf', 'image/heic': '.heic', 'application/zip': '.zip', 'text/plain': '.txt', 'text/csv': '.csv', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx', 'application/postscript': '.ai', 'font/woff2': '.woff2', 'font/woff': '.woff' })[type] || '';
+        const ext = ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'video/quicktime': '.mov', 'image/svg+xml': '.svg', 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/aac': '.aac', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/wave': '.wav', 'audio/ogg': '.ogg', 'audio/webm': '.webm', 'application/pdf': '.pdf', 'image/heic': '.heic', 'application/zip': '.zip', 'text/plain': '.txt', 'text/csv': '.csv', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx', 'application/postscript': '.ai', 'font/woff2': '.woff2', 'font/woff': '.woff' })[type] || '';
         const key = hex(crypto.getRandomValues(new Uint8Array(16))) + ext;
         const buf = await req.arrayBuffer();
         if (buf.byteLength > MAX_UPLOAD) return err(413, 'That file is over 50 MB. Export a smaller version and try again.');
