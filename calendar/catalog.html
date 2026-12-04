@@ -233,7 +233,7 @@ async function setPageCount(n) { n = Math.max(1, Math.min(500, Math.round(n) || 
   change("Page count set", () => { while (C.pages.length < n) C.pages.push({ id: uid("pg"), bg: "#ffffff", els: [] }); C.pages.length = n; P = Math.min(P, n - 1); sel = []; card = null; }); }
 
 /* ---------- properties panel ---------- */
-let TAB = "design", LIBOPEN = false;
+let TAB = "design", LIBOPEN = false; const CARET = {}; // where the cursor was in each text box, so variables go there (or at the end)
 const unit = () => C.unit || "in", toU = (pt) => +(pt / (unit() === "mm" ? MM : IN)).toFixed(unit() === "mm" ? 1 : 3), fromU = (v) => (+v || 0) * (unit() === "mm" ? MM : IN);
 const SV = (d) => `<svg viewBox="0 0 20 20">${d}</svg>`, SI = { l: SV("<path d='M3 5h14M3 9h9M3 13h14M3 17h9'/>"), c: SV("<path d='M3 5h14M6 9h8M3 13h14M6 17h8'/>"), r: SV("<path d='M3 5h14M8 9h9M3 13h14M8 17h9'/>"), j: SV("<path d='M3 5h14M3 9h14M3 13h14M3 17h14'/>"),
   t: SV("<path d='M4 3h12M10 17V7M6 10l4-4 4 4'/>"), m: SV("<path d='M3 10h14M10 2v5M7 5l3 3 3-3M10 18v-5M7 15l3-3 3 3'/>"), bt: SV("<path d='M4 17h12M10 3v10M6 10l4 4 4-4'/>"), lh: SV("<path d='M3 3h14M3 17h14M10 6v8M8 8l2-2 2 2M8 12l2 2 2-2'/>"),
@@ -308,7 +308,8 @@ function bindDesign() { const el = $("#pane"), S = selEls(), e = S[0];
   $$("[data-c]:not([data-sw])", el).forEach((f) => f.onchange = () => change("", () => S.forEach((x) => x[f.dataset.c] = f.checked)));
   $$("[data-n]", el).forEach((f) => f.onchange = () => change("", () => { const k = f.dataset.n, v = +f.value; S.forEach((x) => { if (["x", "y", "w", "h"].includes(k)) x[k] = Math.max(k === "w" || k === "h" ? 1 : -1e4, fromU(v)); else x[k] = k === "cols" || k === "rows" ? Math.max(1, Math.min(12, Math.round(v))) : v; }); }));
   $$("[data-src]", el).forEach((b) => b.onclick = () => change("", () => S.forEach((x) => x.src = b.dataset.src)));
-  $$("[data-tok]", el).forEach((b) => b.onclick = () => { const t = $("#" + b.dataset.tt); if (!t) return; const s = t.selectionStart ?? t.value.length, ins = "{{" + b.dataset.tok + "}}"; t.value = t.value.slice(0, s) + ins + t.value.slice(t.selectionEnd ?? s); change("", () => S.forEach((x) => x.text = t.value)); setTimeout(() => { const n = $("#txt"); if (n) { n.focus(); n.selectionStart = n.selectionEnd = s + ins.length; } }); });
+  $$("textarea,input", el).forEach((t) => { if (!t.id) return; const rec = () => { CARET[t.id + "|" + (sel[0] || "")] = { s: t.selectionStart, e: t.selectionEnd, v: t.value }; }; ["keyup", "mouseup", "select", "input"].forEach((ev) => t.addEventListener(ev, rec)); });
+  $$("[data-tok]", el).forEach((b) => b.onclick = () => { const t = $("#" + b.dataset.tt); if (!t) return; const k = b.dataset.tt + "|" + (sel[0] || ""), cr = CARET[k] && CARET[k].v === t.value ? CARET[k] : { s: t.value.length, e: t.value.length }, s = cr.s, ins = "{{" + b.dataset.tok + "}}"; t.value = t.value.slice(0, s) + ins + t.value.slice(cr.e); CARET[k] = { s: s + ins.length, e: s + ins.length, v: t.value }; change("", () => S.forEach((x) => x.text = t.value)); setTimeout(() => { const n = $("#txt"); if (n) { n.focus(); n.selectionStart = n.selectionEnd = s + ins.length; } }); });
   const lk = $("#lk"); if (lk) lk.onchange = () => change("Link set", () => { e.link = { "": "", url: "https://", page: "#page-1", prod: "{{link}}" }[lk.value]; });
   const lkv = $("#lkv"); if (lkv) lkv.onchange = () => change("Link set", () => e.link = lkv.value.trim());
   const lkp = $("#lkp"); if (lkp) lkp.onchange = () => change("Link set", () => e.link = "#page-" + lkp.value);
