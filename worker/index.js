@@ -1498,6 +1498,9 @@ const APP = {
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
       if (dm && req.method === 'PUT') return write(env, me, dm[1], await req.json(), req);
       if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); if (me.scope) { const old = await getDoc(env, dm[1]); if (dm[1].startsWith('settings/') || (old && !inScope(me, docClient(dm[1], old.data)))) return err(403, 'That client isn’t assigned to you'); } if (dm[1] === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team'); await delDoc(env, dm[1]); return json({ ok: true }); }
+      if (path === '/api/mailtest' && req.method === 'POST') { if (!me.owner) return err(403, 'Owner only'); // checks the Gmail sign-in sender, says exactly what Gmail answered
+        try { await gmailSend(env, me.email, 'Studio sign-in email test', 'Sign-in emails work.', '<p>Sign-in emails work.</p>'); return json({ ok: true, from: lc(env.GMAIL_USER || owners(env)[0] || ''), passLen: String(env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '').length }); }
+        catch (e) { return json({ ok: false, error: e.message, from: lc(env.GMAIL_USER || owners(env)[0] || ''), passLen: String(env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '').length }); } }
       if (path === '/api/storage' && req.method === 'GET') { // how full the free-plan database is (500 MB per database)
         if (!me.designer) return err(403, 'Designer only');
         const { results } = await env.DB.prepare("SELECT CASE WHEN type LIKE 'video/%' THEN 'videos' WHEN type LIKE 'image/%' THEN 'images' ELSE 'other' END k, COUNT(*) n, SUM(size) b FROM media WHERE part=0 GROUP BY k").all();
