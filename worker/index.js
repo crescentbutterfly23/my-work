@@ -1443,6 +1443,13 @@ const APP = {
       return err(404, 'Not found');
     } catch (e) { return err(500, String(e.message || e)); }
   },
-  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(autoReschedule(env).catch(e => console.log('reschedule failed', e.message))); ctx.waitUntil(stickerReminders(env).catch(e => console.log('sticker reminders failed', e.message))); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); ctx.waitUntil(igRefresh(env).catch(() => {})); ctx.waitUntil(commentDms(env).catch(e => console.log('comment DMs failed', e.message))); ctx.waitUntil(igSnapshots(env).catch(() => {})); ctx.waitUntil(mediaCleanup(env).catch(e => console.log('cleanup failed', e.message))); }
+  // Every 5 minutes. On the Free plan each run gets a small CPU budget, so only the time-critical jobs run every time;
+  // the rest take turns (each still runs every 15 minutes) so one run never does all 8 at once.
+  async scheduled(e, env, ctx) { env.__ctx = ctx; const log = n => x => console.log(n + ' failed', x && x.message);
+    ctx.waitUntil(autopost(env).catch(log('autopost'))); ctx.waitUntil(commentDms(env).catch(log('comment DMs')));
+    const turn = Math.floor((e && e.scheduledTime || Date.now()) / 300000) % 3;
+    if (turn === 0) { ctx.waitUntil(autoReschedule(env).catch(log('reschedule'))); ctx.waitUntil(stickerReminders(env).catch(log('sticker reminders'))); }
+    else if (turn === 1) { ctx.waitUntil(automations(env).catch(log('automations'))); ctx.waitUntil(igRefresh(env).catch(log('ig refresh'))); }
+    else { ctx.waitUntil(igSnapshots(env).catch(log('ig snapshots'))); ctx.waitUntil(mediaCleanup(env).catch(log('cleanup'))); } }
 };
 export default APP;
