@@ -226,3 +226,26 @@ cbI18n.add({
   'Nothing to undo': 'Nada que deshacer', 'Nothing to redo': 'Nada que rehacer', 'Undone': 'Deshecho', 'Redone': 'Rehecho', 'Nothing matches.': 'No hay coincidencias.', 'Change': 'Cambiar', 'Hide': 'Ocultar', 'Lock': 'Bloquear', 'Unlock': 'Desbloquear', 'Width': 'Ancho', 'Height': 'Alto',
   'This layer is locked. Unlock it with the lock next to its name.': 'Esta capa está bloqueada. Desbloquéala con el candado junto a su nombre.', 'Client comments': 'Comentarios del cliente'
 });
+
+/* found in the signed-in check */
+cbI18n.add({
+  'Connect your business Instagram (and Facebook Page, if you have one) so approved posts can go out on schedule and you can see how they perform.': 'Conecta el Instagram de tu negocio (y tu página de Facebook, si tienes) para que las publicaciones aprobadas salgan a tiempo y puedas ver cómo les va.',
+  'You sign in on Instagram’s or Facebook’s own page — your password never comes here, and your designer never sees it. Facebook gives this dashboard a key that can only do what you approve: post, read insights, and read and answer comments and messages, stored locked on the server. Disconnect here any time, or remove the app under Business Integrations in your Facebook settings.': 'Inicias sesión en la página de Instagram o Facebook: tu contraseña nunca llega aquí y tu diseñadora nunca la ve. Facebook le da a este panel una llave que solo puede hacer lo que apruebes: publicar, leer estadísticas y leer y responder comentarios y mensajes, guardada bajo llave en el servidor. Desconecta aquí cuando quieras o quita la app en Integraciones comerciales en los ajustes de Facebook.',
+  'Email it to me': 'Envíamelo por correo', 'You’ll need an Instagram account.': 'Necesitarás una cuenta de Instagram.', 'account.': 'cuenta.',
+  'Write it in your own words, e.g. No videos of my face. Never film inside the shop. No before/after photos of customers.': 'Escríbelo con tus palabras, p. ej. Sin videos de mi cara. Nunca grabar dentro de la tienda. Sin fotos de antes y después de clientes.',
+  'Anything you don’t want in your posts': 'Lo que no quieres en tus publicaciones', 'e.g. New product name: Noche Habanera. Launch date Dec 12. Price $48.': 'p. ej. Producto nuevo: Noche Habanera. Lanzamiento el 12 de dic. Precio $48.',
+  'Edit Instagram profile': 'Editar perfil de Instagram', 'posts': 'publicaciones', 'Its time passed and it wasn’t posted': 'Pasó su hora y no se publicó',
+  'No catalogs yet': 'Aún no hay catálogos', '+ New catalog': '+ Nuevo catálogo', '+ New request': '+ Nueva solicitud', '+ Add': '+ Añadir', '+ Add event': '+ Añadir evento', '+ New video': '+ Nuevo video',
+  'No messages yet. Ask a question or share an idea.': 'Aún no hay mensajes. Haz una pregunta o comparte una idea.', 'Double-click to reset': 'Doble clic para restablecer', 'Double-click to rename': 'Doble clic para cambiar el nombre', 'Open properties': 'Abrir propiedades',
+  'Back to Templates → Videos': 'Volver a Plantillas → Videos', 'Select and move (V)': 'Seleccionar y mover (V)', 'Razor: click a clip or layer to cut it there (C)': 'Cuchilla: haz clic en un clip o capa para cortarlo ahí (C)',
+  'Snap to the playhead, edges and markers (S)': 'Ajustar al cabezal, bordes y marcadores (S)', 'Add a marker at the playhead (M)': 'Añadir un marcador en el cabezal (M)', 'Cut the selected clip at the playhead': 'Cortar el clip elegido en el cabezal', 'Animations and transitions': 'Animaciones y transiciones',
+  'One look for the whole video.': 'Un estilo para todo el video.', 'Fine-tune the grade': 'Ajustar el color',
+  'Real reach, likes, comments and followers show here once this client connects Instagram or Facebook from their dashboard. Nothing is estimated or made up.': 'El alcance, me gusta, comentarios y seguidores reales aparecen aquí cuando conectes Instagram o Facebook desde tu panel. Nada es estimado ni inventado.'
+}, [
+  [/^⚠ (\d+) posts? missed (their|its) time$/, '⚠ $1 publicaciones no salieron a su hora'],
+  [/^Show all (\d+)$/, 'Ver las $1'], [/^All \((\d+)\)$/, 'Todo ($1)'],
+  [/^Move to (.+)$/, 'Mover a $1'],
+  [/^(.+) · in (\d+)d (\d+)h$/, '$1 · en $2 d $3 h'], [/^in (\d+)d (\d+)h$/, 'en $1 d $2 h'], [/^in (\d+)h (\d+)m$/, 'en $1 h $2 min'], [/^in (\d+)m$/, 'en $1 min'],
+  [/^New post on (.+)$/, 'Nueva publicación el $1'], [/^Edit Story · (.+)$/, 'Editar historia · $1'], [/^Edit (.+)$/, 'Editar $1'],
+  [/^Ready-made for (.+)$/, 'Listos para $1'], [/^Template for (.+)$/, 'Plantilla para $1']
+]);
