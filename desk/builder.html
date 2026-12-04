@@ -359,7 +359,8 @@ function pageDoc0(s, editing) {
     return `<!DOCTYPE html><html${s.raw.htmlAttrs || ""}><head>${editing && s.base ? `<base data-cb-base href="${esc(s.base)}">` : ""}${!editing && s.portfolio ? '<base href="/">' : ""}${shim}${editing && !live ? noScripts(s.raw.head) : s.raw.head}
 <style>${varsCss(v)}\n${css}\n${typeCss(v)}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed0}</head><body${s.raw.bodyAttrs || ""}>
 ${blocksHtml(s, editing)}
-${editing && !live ? "" : s.raw.tail || ""}</body></html>`;
+${editing && !live ? "" : s.raw.tail || ""}<script src="/js/cb-range.js"></script>
+</body></html>`;
   }
   const ed = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px;cursor:grab}.cb-grab{outline:3px dashed #2f6fed!important;opacity:.92}[contenteditable]{cursor:text;outline:2.5px solid #ba132f!important}a{pointer-events:auto}</style>` : "";
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(s.name || v.name)}</title>
