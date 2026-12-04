@@ -53,7 +53,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 #brush{position:absolute;inset:0;z-index:6;cursor:crosshair;touch-action:none}#brush svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.penbar select,.penbar input{font:inherit}.penbar{flex-wrap:wrap;max-width:calc(100% - 16px)}.bopt{flex-basis:100%;display:grid;gap:6px;padding:6px 2px 2px;border-top:1px solid var(--line);font-size:12px}.bopt label{display:grid;gap:2px}.bopt label span{display:flex;justify-content:space-between}.bopt input{width:100%}.penbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:7;display:flex;gap:6px;align-items:center;background:var(--paper,#fff);border:2px solid var(--ink);padding:5px 8px;font:600 13px Inter,system-ui,sans-serif}
 .actbar{position:sticky;bottom:0;z-index:20;background:var(--paper,#f3ebe3);border-top:2px solid var(--ink);padding:12px 0 max(12px,env(safe-area-inset-bottom));margin-bottom:-12px}
 .assets{display:grid;gap:8px;margin:6px 0}.agrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:190px;overflow:auto}.agrid button{aspect-ratio:1;border:2px solid var(--ink);background:#fff center/contain no-repeat;cursor:copy;padding:0}.agrid button:hover{outline:3px solid var(--crimson)}.agrid .note{grid-column:1/-1}#agrid:has(.cba-chips){display:block;max-height:none;overflow:visible}
-.bx .h{position:absolute;right:-8px;bottom:-8px;width:16px;height:16px;background:#fff;border:2px solid var(--crimson);cursor:nwse-resize}
+.bx .h{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;background:#fff;border:2px solid var(--crimson);box-sizing:border-box;display:none;touch-action:none;z-index:2}.bx.sel .h{display:block}.bx.msel .h{display:none}.h-nw{left:0;top:0;cursor:nwse-resize}.h-n{left:50%;top:0;cursor:ns-resize}.h-ne{left:100%;top:0;cursor:nesw-resize}.h-e{left:100%;top:50%;cursor:ew-resize}.h-se{left:100%;top:100%;cursor:nwse-resize}.h-s{left:50%;top:100%;cursor:ns-resize}.h-sw{left:0;top:100%;cursor:nesw-resize}.h-w{left:0;top:50%;cursor:ew-resize}@media(pointer:coarse){.bx .h{width:20px;height:20px;margin:-10px 0 0 -10px}}
 .sw{display:flex;gap:6px;flex-wrap:wrap}.sw button{width:28px;height:28px;border:2px solid var(--ink);cursor:pointer}
 .layers{display:grid;gap:6px}.layers button{text-align:left;background:var(--paper);border:2px solid var(--ink);padding:6px 8px;cursor:pointer;font-size:13px}.layers button[aria-current=true]{background:var(--blush)}
 .typo{border-top:2px solid var(--ink);padding:14px 0 0;display:grid;gap:10px}
@@ -409,7 +409,7 @@ const LYI = { image: '<svg class="lyi" viewBox="0 0 16 16"><rect x="2" y="3" wid
 const SHN = { rect: "Rectangle", ellipse: "Ellipse", polygon: "Polygon", star: "Star", line: "Line", path: "Pen shape" };
 function paintBoxes() {
   const st = $("#stage"); if (!st) return;
-  $("#bxs").innerHTML = T.boxes.map((b) => `<div class="bx${b.id === sel ? " sel" : ""}" data-b="${b.id}" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%"><span class="tag">${esc(b.type === "logo" ? "Logo" : b.label || b.type)}</span><span class="h" data-h></span></div>`).join("");
+  $("#bxs").innerHTML = T.boxes.map((b) => `<div class="bx${b.id === sel ? " sel" : ""}" data-b="${b.id}" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%"><span class="tag">${esc(b.type === "logo" ? "Logo" : b.label || b.type)}</span>${["nw", "n", "ne", "e", "se", "s", "sw", "w"].map((d) => `<span class="h h-${d}" data-h="${d}"></span>`).join("")}</div>`).join("");
   if ($("#layers")) $("#layers").innerHTML = T.boxes.map((b) => `<button data-l="${b.id}" aria-current="${b.id === sel}">${LYI[b.type] || ""}${esc(b.type === "logo" ? "Logo" : b.label || SHN[b.shape] || b.type)}</button>`).join("");
   $("#layers")?.querySelectorAll("[data-l]").forEach((x) => x.onclick = () => { sel = x.dataset.l; paintBoxes(); paintProps(); });
 }
@@ -418,8 +418,7 @@ document.addEventListener("pointerdown", (e) => {
   const el = e.target.closest(".bx"); if (!el) return; e.preventDefault();
   let b = T.boxes.find((q) => q.id === el.dataset.b); sel = b.id; const st = $("#stage").getBoundingClientRect(), resize = !!e.target.closest("[data-h]");
   if (b.lock && !resize) return;
-  // Option/Alt-drag: leave the original where it is and drag a copy (like Illustrator)
-  const copying = e.altKey && !resize && window.cbEd; if (copying) { cbEd.dup(0); b = T.boxes.find((q) => q.id === sel) || b; }
+  const copying = false; // Option-drag copies are handled in js/cb-edtools.js
   const sx = e.clientX, sy = e.clientY, o = { ...b }; let ddx = 0, ddy = 0; paintBoxes(); paintProps();
   const mv = (ev) => { let dx = (ev.clientX - sx) / st.width, dy = (ev.clientY - sy) / st.height; const cl = (v, a, z) => Math.min(z, Math.max(a, v));
     // Shift: keep the move straight (horizontal or vertical) / keep proportions when resizing

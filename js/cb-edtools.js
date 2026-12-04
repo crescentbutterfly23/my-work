@@ -186,7 +186,7 @@
     const b = T.boxes.find((q) => q.id === el.dataset.b); if (!b) return;
     if (shiftOn(e) && !e.target.closest("[data-h]")) { if (!MS.size && sel) MS.add(sel); MS.has(b.id) ? MS.delete(b.id) : MS.add(b.id); sel = b.id; paintBoxes(); paintProps(); return; }
     if (!MS.has(b.id)) MS.clear(); sel = b.id; paintBoxes(); paintProps();
-    const st = $q("#stage").getBoundingClientRect(), resize = !!e.target.closest("[data-h]") && !b.lock, sx = e.clientX, sy = e.clientY;
+    const st = $q("#stage").getBoundingClientRect(), resize = !!e.target.closest("[data-h]") && !b.lock, sx = e.clientX, sy = e.clientY; const HD = resize ? (e.target.closest("[data-h]").dataset.h || "se") : "", HX = /e/.test(HD) ? 1 : /w/.test(HD) ? -1 : 0, HY = /s/.test(HD) ? 1 : /n/.test(HD) ? -1 : 0;
     const I = resize ? [b.id] : ids(), L = T.boxes.filter((q) => I.includes(q.id) && !q.lock); if (!L.length) return;
     // Option/Alt-drag: leave the originals in place and drag copies (Illustrator, Figma)
     if (e.altKey && !resize) { const bi = L.indexOf(b), C = L.map((q) => { const c = JSON.parse(JSON.stringify(q)); c.id = nid(); delete c.lock; delete c.comp; for (const k of ["img", "sampleImg", "maskImg"]) if (q[k]) Object.defineProperty(c, k, { value: q[k], writable: true, enumerable: false, configurable: true }); T.boxes.splice(T.boxes.indexOf(q) + 1, 0, c); return c; });
@@ -200,9 +200,13 @@
     const near = (vals, cands, tol) => { let best = null; for (const [v] of vals) for (const c of cands) { const d = c - v; if (Math.abs(d) <= tol && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, c }; } return best; };
     const mv = (ev) => { if (!moving) { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < slop) return; moving = true; }
       let dx = (ev.clientX - sx) / st.width, dy = (ev.clientY - sy) / st.height; const cl = (v, a, z) => Math.min(z, Math.max(a, v)), free = ev.altKey || !snapOn, lines = [], keep = shiftOn(ev) || b.type === "logo" || b.type === "image";
-      if (resize) { let w = cl(o.w + dx, .02, 1 - o.x), h = cl(o.h + dy, .015, 1 - o.y); if (keep) { h = w / ratio; if (o.y + h > 1) { h = 1 - o.y; w = h * ratio; } }
-        if (!free) { const sxr = near([[o.x + w]], XS, tx), syb = near([[o.y + h]], YS, ty); if (sxr) { w += sxr.d; lines.push(["x", sxr.c]); if (keep) h = w / ratio; } if (syb && !keep) { h += syb.d; lines.push(["y", syb.c]); } }
-        b.w = w; b.h = h; }
+      if (resize) { const ctr = ev.altKey, k2 = ctr ? 2 : 1; let w = o.w + HX * dx * k2, h = o.h + HY * dy * k2;
+        if (!free && !ctr) { if (HX) { const ex = HX > 0 ? o.x + w : o.x + o.w - w, sn = near([[ex]], XS, tx); if (sn) { w += HX * sn.d; lines.push(["x", sn.c]); } } if (HY) { const ey = HY > 0 ? o.y + h : o.y + o.h - h, sn = near([[ey]], YS, ty); if (sn) { h += HY * sn.d; lines.push(["y", sn.c]); } } }
+        if (keep) { if (HX && HY) { if (Math.abs(w / o.w - 1) >= Math.abs(h / o.h - 1)) h = w / ratio; else w = h * ratio; } else if (HX) h = w / ratio; else w = h * ratio; }
+        w = Math.max(.02, w); h = Math.max(.015, h);
+        let x = ctr || (!HX && keep) ? o.x + (o.w - w) / 2 : HX < 0 ? o.x + o.w - w : o.x, y = ctr || (!HY && keep) ? o.y + (o.h - h) / 2 : HY < 0 ? o.y + o.h - h : o.y;
+        if (x < 0) { w += x; x = 0; } if (y < 0) { h += y; y = 0; } w = Math.min(w, 1 - x); h = Math.min(h, 1 - y); if (keep) { if (w / h > ratio) w = h * ratio; else h = w / ratio; }
+        b.x = x; b.y = y; b.w = w; b.h = h; }
       else { if (shiftOn(ev)) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; } dx = cl(dx, -U.x, 1 - U.w - U.x); dy = cl(dy, -U.y, 1 - U.h - U.y); let x = U.x + dx, y = U.y + dy;
         if (!free) { const s1 = near([[x], [x + U.w / 2], [x + U.w]].map((v, i) => [v[0], i]), XS, tx), s2 = near([[y], [y + U.h / 2], [y + U.h]].map((v, i) => [v[0], i]), YS, ty); if (s1) { dx += s1.d; lines.push(["x", s1.c]); } if (s2) { dy += s2.d; lines.push(["y", s2.c]); } }
         for (const q of L) { const oo = O.get(q.id); q.x = cl(oo.x + dx, 0, 1 - q.w); q.y = cl(oo.y + dy, 0, 1 - q.h); } }
@@ -347,6 +351,7 @@
 .rh{position:absolute;left:50%;top:-30px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;border:2px solid #ba132f;cursor:grab;touch-action:none}.rh::after{content:"";position:absolute;left:50%;top:14px;width:2px;height:14px;margin-left:-1px;background:#ba132f}
 .rz{position:absolute;width:22px;height:22px;cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 13a7 7 0 1 0 2-5' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M5 13a7 7 0 1 0 2-5' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M3 4v6h6z' fill='%23000' stroke='%23fff' stroke-width='1'/%3E%3C/svg%3E") 12 12, grab;touch-action:none;z-index:-1}.rz.tl{left:-24px;top:-24px}.rz.tr{right:-24px;top:-24px}.rz.bl{left:-24px;bottom:-24px}.rz.br{right:-24px;bottom:-24px}.rh{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 13a7 7 0 1 0 2-5' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M5 13a7 7 0 1 0 2-5' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M3 4v6h6z' fill='%23000' stroke='%23fff' stroke-width='1'/%3E%3C/svg%3E") 12 12, grab!important}
 html.cb-alt .bx:not(.lk){cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M3 2l11 11H8l-3 6z' fill='%23fff' stroke='%23000' stroke-width='1.2'/%3E%3Cpath d='M12 4l11 11h-6l-3 6z' fill='%23000' stroke='%23fff' stroke-width='1'/%3E%3C/svg%3E") 3 2, copy}html.cb-alt .bx [data-h]{cursor:nwse-resize}
+html.cb-space .stagewrap,html.cb-space .stagewrap *{cursor:grab!important}html.cb-panning .stagewrap,html.cb-panning .stagewrap *{cursor:grabbing!important}.bx.hov{outline:2px solid #2f7bff;outline-offset:1px}
 .bx.msel{outline:2px solid #ff3d8b;outline-offset:2px}
 .cbm{position:relative;display:inline-flex}.cbmb{position:relative}.cbmb em{position:absolute;right:2px;bottom:1px;font-size:8px;font-style:normal;opacity:.6}
 .cbpop{position:fixed;overflow-y:auto;background:#14100f;border:1px solid #f4ece233;border-radius:12px;padding:6px;display:grid;gap:2px;min-width:230px;box-shadow:0 12px 30px #0008;z-index:20}.cbpop[hidden]{display:none}.cbpop>b{font:700 11px Inter,sans-serif;color:#f4ece2aa;padding:4px 8px;text-transform:uppercase;letter-spacing:.06em}
@@ -394,8 +399,19 @@ html:not(.tws) .cbsb{position:sticky;bottom:8px;left:auto;transform:none;margin:
     b.querySelector('[data-k="undo"]').disabled = !H.length && snap() === last; b.querySelector('[data-k="redo"]').disabled = !R.length; const lk = b.querySelector('[data-k="lk"]'); lk.setAttribute("aria-pressed", String(!!(s && s.lock)));
     // boxes: show rotation and lock
     if (T) T.boxes.forEach((q) => { const el = $q(`.bx[data-b="${q.id}"]`); if (!el) return; el.classList.toggle("lk", !!q.lock); el.style.transform = q.rot ? `rotate(${q.rot}deg)` : "";
-      const want = q.id === sel && !q.lock && MS.size < 2; let rh = el.querySelector(".rh"); if (want && !rh) { rh = document.createElement("span"); rh.className = "rh"; rh.title = "Drag to rotate (⇧ for 15° steps)"; el.append(rh); ["tl", "tr", "bl", "br"].forEach((c) => { const z = document.createElement("span"); z.className = "rz " + c; z.setAttribute("aria-hidden", "true"); el.append(z); }); } else if (!want && rh) { rh.remove(); el.querySelectorAll(".rz").forEach((z) => z.remove()); } }); }
+      const want = q.id === sel && !q.lock && MS.size < 2; el.querySelectorAll("[data-h]").forEach((h) => { const a0 = { n: 0, ne: 45, e: 90, se: 135, s: 180, sw: 225, w: 270, nw: 315 }[h.dataset.h], a = (((a0 + (q.rot || 0)) % 180) + 180) % 180, c = ["ns", "nesw", "ew", "nwse"][Math.round(a / 45) % 4] + "-resize"; if (h.style.cursor !== c) h.style.cursor = c; });
+      let rh = el.querySelector(".rh"); if (want && !rh) { rh = document.createElement("span"); rh.className = "rh"; rh.title = "Drag to rotate (⇧ for 15° steps)"; el.append(rh); ["tl", "tr", "bl", "br"].forEach((c) => { const z = document.createElement("span"); z.className = "rz " + c; z.setAttribute("aria-hidden", "true"); el.append(z); }); } else if (!want && rh) { rh.remove(); el.querySelectorAll(".rz").forEach((z) => z.remove()); } }); }
   setInterval(() => { if (document.hidden) return; try { bar(); } catch (e) { console.warn("toolbar", e); } }, 250);
+  { let space = false; const H2 = document.documentElement, typing = (t) => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    addEventListener("keydown", (e) => { if (e.code !== "Space" || typing(e.target) || !$q(".stagewrap")) return; e.preventDefault(); if (!space) { space = true; H2.classList.add("cb-space"); } });
+    addEventListener("keyup", (e) => { if (e.code === "Space") { space = false; H2.classList.remove("cb-space"); } }); addEventListener("blur", () => { space = false; H2.classList.remove("cb-space", "cb-panning"); });
+    document.addEventListener("pointerdown", (e) => { const sw = space && e.target.closest && e.target.closest(".stagewrap"); if (!sw || e.target.closest(".cbsb,.cblay,.cbp")) return; e.preventDefault(); e.stopImmediatePropagation();
+      const x0 = e.clientX, y0 = e.clientY, l0 = sw.scrollLeft, t0 = sw.scrollTop; H2.classList.add("cb-panning");
+      const mv = (ev) => { sw.scrollLeft = l0 - (ev.clientX - x0); sw.scrollTop = t0 - (ev.clientY - y0); }, up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); H2.classList.remove("cb-panning"); };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up); }, true); }
+  // hovering a row in Layers outlines that layer on the artboard
+  document.addEventListener("pointerover", (e) => { const r = e.target.closest && e.target.closest(".cbr[data-id],.cbr[data-g]"); document.querySelectorAll(".bx.hov").forEach((x) => x.classList.remove("hov")); if (!r || !T) return;
+    const I = r.dataset.id ? [r.dataset.id] : T.boxes.filter((q) => q.group === r.dataset.g).map((q) => q.id); I.forEach((id) => { const el = $q(`.bx[data-b="${id}"]`); if (el) el.classList.add("hov"); }); });
   // cursor cues: show what a drag will do before it happens
   const altCue = (e) => document.documentElement.classList.toggle("cb-alt", !!e.altKey);
   addEventListener("keydown", altCue); addEventListener("keyup", altCue); addEventListener("pointermove", altCue, { passive: true }); addEventListener("blur", () => document.documentElement.classList.remove("cb-alt"));
