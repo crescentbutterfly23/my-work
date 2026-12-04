@@ -22,7 +22,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     const name = (client && client.client) || (brand && brand.name) || '';
     // dark theme: use the version made for dark backgrounds, or keep the light one on its own light tile so it doesn't vanish
     const hd = document.querySelector('header'), hb = hd ? getComputedStyle(hd).backgroundColor.match(/\d+(\.\d+)?/g) : null, darkHdr = hb && hb.length >= 3 && (0.2126 * hb[0] + 0.7152 * hb[1] + 0.0722 * hb[2]) / 255 < .4;
-    const darkL = darkHdr && gl.find(l => l.bg && lum(l.bg) < .4 && l.url), logo2 = darkL ? darkL.url : logo, tile2 = darkL ? '' : (darkHdr && light ? light.bg : tile);
+    const darkL = darkHdr && gl.find(l => l.bg && lum(l.bg) < .4 && l.url), logo2 = darkL ? darkL.url : logo, tile2 = darkL ? '' : (darkHdr ? ((light && light.bg) || tile || '#fff') : tile);
     document.querySelectorAll('.mk').forEach(i => { const logo = logo2, tile = tile2; if (logo) { i.src = logo; i.alt = name; i.hidden = false; if (tile) { i.style.background = tile; i.style.padding = '4px 8px'; i.style.borderRadius = '8px'; } } else i.hidden = true; });
     document.querySelectorAll('.hubname').forEach(e => e.textContent = name);
     if (logo) { let l = document.querySelector('link[rel=icon]'); if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.append(l); } l.href = logo; }
