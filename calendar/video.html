@@ -324,12 +324,13 @@ const LOOKS = { "": {}, warm: { sat: 15, hue: -8, bright: 4, contrast: 6 }, cool
 function fxFilter(fx, gr, W) { const f = { ...(gr || {}) }; if (fx) for (const k in fx) f[k] = (f[k] || 0) + fx[k]; const o = [];
   if (f.bright) o.push(`brightness(${1 + f.bright / 100})`); if (f.contrast) o.push(`contrast(${1 + f.contrast / 100})`); if (f.sat) o.push(`saturate(${1 + f.sat / 100})`); if (f.hue) o.push(`hue-rotate(${f.hue}deg)`);
   if (f.gray) o.push(`grayscale(${Math.min(100, f.gray)}%)`); if (f.sepia) o.push(`sepia(${Math.min(100, f.sepia)}%)`); if (f.invert) o.push(`invert(${Math.min(100, f.invert)}%)`); if (f.blur) o.push(`blur(${f.blur * (W || 1080) / 1080}px)`);
+  if (f.opac != null && f.opac < 100) o.push(`opacity(${Math.max(0, f.opac)}%)`); if (f.sharp > 0) o.push(`url(#cbSharp${Math.min(3, Math.ceil(f.sharp / 34))})`); if (f.poster > 0) o.push(`url(#cbPost${Math.min(3, Math.ceil(f.poster / 34))})`);
   return o.length ? o.join(" ") : "none"; }
 const _fxTmp = document.createElement("canvas"), _grain = document.createElement("canvas"), _keyC = document.createElement("canvas");
 /* effects that change over a clip (like After Effects): c.fxKeys = [{ t (s from the clip's start), fx: {…} }]; between keys every value slides smoothly */
 function fxAt(c, local) { const K = c && c.fxKeys; if (!K || !K.length) return c && c.fx; const S = [...K].sort((a, b) => a.t - b.t);
   if (local <= S[0].t) return S[0].fx; if (local >= S[S.length - 1].t) return S[S.length - 1].fx; const i = S.findIndex((k) => k.t > local), A = S[i - 1], B = S[i], q = ez((local - A.t) / Math.max(.001, B.t - A.t)), o = {};
-  for (const k of new Set([...Object.keys(A.fx || {}), ...Object.keys(B.fx || {})])) { const v = ((A.fx || {})[k] || 0) + (((B.fx || {})[k] || 0) - ((A.fx || {})[k] || 0)) * q; if (Math.abs(v) > .01) o[k] = v; } return o; }
+  for (const k of new Set([...Object.keys(A.fx || {}), ...Object.keys(B.fx || {})])) { if (typeof (B.fx || {})[k] === "string" || typeof (A.fx || {})[k] === "string") { o[k] = (B.fx || {})[k] ?? A.fx[k]; continue; } const v = ((A.fx || {})[k] || 0) + (((B.fx || {})[k] || 0) - ((A.fx || {})[k] || 0)) * q; if (Math.abs(v) > .01) o[k] = v; } return o; }
 /* green screen: c.key = { color, tol (0–100), soft (0–100), spill } — pixels near the colour turn see-through so the clip below (or the background) shows */
 // what shows through the green screen: a colour, or a picture from the project (another clip, which can then be removed from the timeline)
 function keyBack(g, W, H, c) { const b = c.key.bg || {}; if (b.url) { const m = media[b.url]; const el = m && m.ready && m.el, iw = el && (el.videoWidth || el.naturalWidth), ih = el && (el.videoHeight || el.naturalHeight); if (iw) { const s2 = Math.max(W / iw, H / ih); g.drawImage(el, W / 2 - iw * s2 / 2, H / 2 - ih * s2 / 2, iw * s2, ih * s2); return; } }
@@ -343,6 +344,14 @@ function keyed(el, c, iw, ih) { const k = c.key, sc = Math.min(1, 720 / Math.max
     if (k.spill !== false && d[i + 3]) { if (gd === 1 && g > Math.max(r, b)) d[i + 1] = Math.max(r, b); else if (gd === 2 && b > Math.max(r, g)) d[i + 2] = Math.max(r, g); } }
   x.putImageData(im, 0, 0); return _keyC; }
 function postFx(g, W, H, fx) { if (!fx) return;
+  // frame effects added with the Effects panel: flip, mirror, pixelate, temperature, tint, light leak
+  if (fx.flip || fx.mirror || fx.pixel) { _fxTmp.width = W; _fxTmp.height = H; const x = _fxTmp.getContext("2d"); x.drawImage(g.canvas, 0, 0);
+    if (fx.flip) { g.save(); g.clearRect(0, 0, W, H); g.translate(W, 0); g.scale(-1, 1); g.drawImage(_fxTmp, 0, 0); g.restore(); x.clearRect(0, 0, W, H); x.drawImage(g.canvas, 0, 0); }
+    if (fx.mirror) { g.save(); g.beginPath(); g.rect(W / 2, 0, W / 2, H); g.clip(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(_fxTmp, 0, 0); g.restore(); x.drawImage(g.canvas, 0, 0); }
+    if (fx.pixel) { const b = Math.max(2, fx.pixel / 100 * W / 18), sw = Math.max(1, Math.round(W / b)), sh = Math.max(1, Math.round(H / b)), c2 = document.createElement("canvas"); c2.width = sw; c2.height = sh; const y = c2.getContext("2d"); y.drawImage(_fxTmp, 0, 0, sw, sh); g.save(); g.imageSmoothingEnabled = false; g.drawImage(c2, 0, 0, W, H); g.restore(); } }
+  if (fx.temp) { g.save(); g.globalCompositeOperation = "soft-light"; g.globalAlpha = Math.min(1, Math.abs(fx.temp) / 100 * .7); g.fillStyle = fx.temp > 0 ? "#ff8a2a" : "#2a7bff"; g.fillRect(0, 0, W, H); g.restore(); }
+  if (fx.tint) { g.save(); g.globalCompositeOperation = "color"; g.globalAlpha = Math.min(1, fx.tint / 100); g.fillStyle = fx.tintColor || "#ba132f"; g.fillRect(0, 0, W, H); g.restore(); }
+  if (fx.leak) { g.save(); g.globalCompositeOperation = "screen"; g.globalAlpha = Math.min(1, fx.leak / 100); const lg = g.createRadialGradient(W * .1, H * .15, 0, W * .1, H * .15, Math.max(W, H) * .7); lg.addColorStop(0, "rgba(255,170,80,.95)"); lg.addColorStop(.45, "rgba(255,60,90,.45)"); lg.addColorStop(1, "rgba(255,60,90,0)"); g.fillStyle = lg; g.fillRect(0, 0, W, H); g.restore(); }
   if (fx.rgb) { _fxTmp.width = W; _fxTmp.height = H; const x = _fxTmp.getContext("2d"); x.drawImage(g.canvas, 0, 0); const d = fx.rgb * W / 1600;
     const ch = (col, off) => { const c2 = document.createElement("canvas"); c2.width = W; c2.height = H; const y = c2.getContext("2d"); y.drawImage(_fxTmp, 0, 0); y.globalCompositeOperation = "multiply"; y.fillStyle = col; y.fillRect(0, 0, W, H); y.globalCompositeOperation = "destination-in"; y.drawImage(_fxTmp, 0, 0); g.drawImage(c2, off, 0); };
     g.save(); g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "lighter"; ch("#ff0000", -d); ch("#00ff00", 0); ch("#0000ff", d); g.restore(); }
@@ -890,5 +899,8 @@ load().catch((x) => { $("#props").innerHTML = `<p class="note">${esc(x.message)}
 })();
 </script>
 <script src="/js/cb-dialog.js"></script><script src="/js/cb-range.js"></script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="cbSharp1"><feConvolveMatrix order="3" kernelMatrix="0 -.5 0 -.5 3 -.5 0 -.5 0" preserveAlpha="true"/></filter><filter id="cbSharp2"><feConvolveMatrix order="3" kernelMatrix="0 -1 0 -1 5 -1 0 -1 0" preserveAlpha="true"/></filter><filter id="cbSharp3"><feConvolveMatrix order="3" kernelMatrix="-1 -1 -1 -1 9 -1 -1 -1 -1" preserveAlpha="true"/></filter>
+<filter id="cbPost1"><feComponentTransfer><feFuncR type="discrete" tableValues="0 .2 .4 .6 .8 1"/><feFuncG type="discrete" tableValues="0 .2 .4 .6 .8 1"/><feFuncB type="discrete" tableValues="0 .2 .4 .6 .8 1"/></feComponentTransfer></filter><filter id="cbPost2"><feComponentTransfer><feFuncR type="discrete" tableValues="0 .33 .66 1"/><feFuncG type="discrete" tableValues="0 .33 .66 1"/><feFuncB type="discrete" tableValues="0 .33 .66 1"/></feComponentTransfer></filter><filter id="cbPost3"><feComponentTransfer><feFuncR type="discrete" tableValues="0 1"/><feFuncG type="discrete" tableValues="0 1"/><feFuncB type="discrete" tableValues="0 1"/></feComponentTransfer></filter></svg>
+<script src="/js/cb-vfx.js"></script>
 </body>
 </html>
