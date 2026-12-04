@@ -3,7 +3,7 @@
    cbRemoveBg(file | url) → Promise<File (PNG) | null>. Everything runs on this device. */
 (function () {
   const css = `.cbr{position:fixed;inset:0;z-index:310;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;background:rgba(10,10,10,.82);display:grid;place-items:center;padding:14px;box-sizing:border-box;color:inherit}.cbr::backdrop{background:transparent}.cbr{font:15px Inter,system-ui,sans-serif}
-.cbr-b{background:var(--paper,#f3ebe3);color:var(--ink,#14110f);border:2px solid var(--ink,#14110f);box-shadow:6px 6px 0 var(--ink,#14110f);width:min(980px,100%);max-height:100%;overflow:auto;padding:16px;display:grid;gap:10px}
+.cbr-b{--ink:#14110f;--paper:#f3ebe3;color-scheme:light;background:var(--paper,#f3ebe3);color:var(--ink,#14110f);border:2px solid var(--ink,#14110f);box-shadow:6px 6px 0 var(--ink,#14110f);width:min(980px,100%);max-height:100%;overflow:auto;padding:16px;display:grid;gap:10px}
 .cbr-b h2{margin:0;font:400 22px 'Archivo Black',Inter,sans-serif;text-transform:uppercase}.cbr-b p{margin:0;font-size:14px;color:#555}
 .cbr-st{border:2px solid var(--ink,#14110f);background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/20px 20px;display:grid;place-items:center;max-height:62vh;overflow:hidden;touch-action:none}
 .cbr-st canvas{max-width:100%;max-height:60vh;display:block;cursor:crosshair}
