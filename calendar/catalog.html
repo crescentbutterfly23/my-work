@@ -39,6 +39,7 @@ input[type=color]{width:38px;height:32px;padding:2px;border:1px solid var(--line
 h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin:6px 0 0;color:var(--ink-2)}
 .pg{display:block;width:100%;border:2px solid transparent;border-radius:8px;background:none;padding:4px;cursor:pointer;text-align:left;margin-bottom:6px}
 .pdfd{width:min(520px,calc(100vw - 32px));box-sizing:border-box;padding:24px;border:0;border-radius:18px}.pdfd::backdrop{background:#0006}.pdfo{display:grid;gap:10px}.pdfo button{display:grid;gap:4px;width:100%;box-sizing:border-box;text-align:left;white-space:normal;padding:14px 16px;height:auto;min-height:0;border-radius:12px;line-height:1.35}.pdfo button b{font-size:16px}.pdfo button small{font-weight:400;font-size:13.5px;opacity:.8}.pdfo button:hover,.pdfo button:focus-visible{border-color:var(--ink);background:#0000000a}
+.libup{display:flex;gap:8px;align-items:center;margin-bottom:8px}.libup .note{margin:0}#alib.drop{outline:2px dashed var(--ink);outline-offset:2px;border-radius:10px}
 .pg[aria-current=true]{border-color:var(--ink)}.pg.dragging{opacity:.4}.pg.dropB{box-shadow:0 -4px 0 -1px var(--crimson,#ba132f)}.pg.dropA{box-shadow:0 4px 0 -1px var(--crimson,#ba132f)}@media (max-width:900px){.pg.dropB{box-shadow:-4px 0 0 -1px var(--crimson,#ba132f)}.pg.dropA{box-shadow:4px 0 0 -1px var(--crimson,#ba132f)}}
 .pg .th{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);overflow:hidden;position:relative;pointer-events:none}
 .pg small{display:flex;justify-content:space-between;font-weight:600;font-size:12px;margin-top:3px}
@@ -302,8 +303,16 @@ function bindDesign() { const el = $("#pane"), S = selEls(), e = S[0];
         if (ph.noBg) files.push({ url: ph.noBg, name: nm + " (no bg)", cat: "Photos", type: "image/png" }); files.push({ url: ph.withBg || ph.url, name: nm, cat: "Photos", type: "image/jpeg" }); }));
       (C ? C.pages : []).forEach((pg) => (pg.els || []).forEach((e) => { if (e.type === "image" && e.src && !/\{\{/.test(e.src)) { files.push({ url: e.src, name: (pg.title || "Catalog") + " picture", cat: "Photos", type: "image/jpeg" }); if (e.srcOrig) files.push({ url: e.srcOrig, name: (pg.title || "Catalog") + " picture (original)", cat: "Photos", type: "image/jpeg" }); } }));
       const seen = new Set(); return files.filter((x) => x.url && !x.video && !seen.has(x.url) && seen.add(x.url)); };
-    if (!A().length) al.innerHTML = `<p class="note">This client’s asset library is empty. Add logos, graphics and photos in Asset library.</p>`;
-    else cbAssetPicker(al, { assets: A, U: photoUrl, onPick: (a) => pickAsset(a) }); }
+    const bar = document.createElement("div"); bar.className = "libup"; bar.innerHTML = `<label class="b sm">+ Upload to library<input type="file" accept="image/*,.svg" multiple hidden></label><span class="note">or drop files here</span>`;
+    const host = document.createElement("div"); al.innerHTML = ""; al.append(bar, host);
+    const addFiles = async (fs) => { fs = [...fs].filter((f) => /^image\//.test(f.type) || /\.svg$/i.test(f.name)); if (!fs.length) return; const b = brands[cid] = brands[cid] || {}; let n = 0;
+      for (const f of fs) { say(`Uploading ${++n} of ${fs.length}…`); try { const r = await api("upload?client=" + encodeURIComponent(cid) + "&kind=images&name=" + encodeURIComponent(f.name), { method: "POST", headers: { "content-type": f.type || "image/png" }, body: f }); b.files = (b.files || []).concat({ name: f.name.replace(/\.\w+$/, ""), url: r.url, type: f.type || "image/png" }); } catch (x) { say("Upload failed: " + x.message); return; } }
+      try { await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }); say(fs.length + " added to the library ✓"); } catch (x) { say("Couldn’t save the library: " + x.message); } drawProps(); };
+    bar.querySelector("input").onchange = (ev) => addFiles(ev.target.files);
+    al.ondragover = (ev) => { if ([...ev.dataTransfer.types].includes("Files")) { ev.preventDefault(); al.classList.add("drop"); } }; al.ondragleave = () => al.classList.remove("drop");
+    al.ondrop = (ev) => { if (!ev.dataTransfer.files.length) return; ev.preventDefault(); al.classList.remove("drop"); addFiles(ev.dataTransfer.files); };
+    if (!A().length) host.innerHTML = `<p class="note">This client’s asset library is empty. Upload logos, graphics and photos above.</p>`;
+    else cbAssetPicker(host, { assets: A, U: photoUrl, onPick: (a) => pickAsset(a) }); }
   const db = $("#doneCard"); if (db) db.onclick = () => { card = null; sel = []; draw(); };
   const ec = $("#editCard"); if (ec) ec.onclick = () => enterCard(e.id);
   const sv = $("#svgBtn"); if (sv) sv.onclick = () => $("#svgIn").click();
