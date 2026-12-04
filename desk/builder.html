@@ -1178,6 +1178,7 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   document.addEventListener("cb-site-open", paintDS);
 })();
 /* ===== client websites: Pages panel, shared header, product template, publish ===== */
+window.__wbHost = { get site() { return site; }, dirty, syncFromDom, cdoc, selEl, uid, api, esc, norm };
 window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get site() { return site; }, importRaw: (...a) => importRaw(...a), exportHtml: (s) => exportHtml(s), open: (id) => open(id) }; // for checks from the console
 /* Web builder — a client's whole website: Pages panel (displayed navigation / hidden pages),
    the shared Header page, the Product page template, and publishing every changed page to GitHub

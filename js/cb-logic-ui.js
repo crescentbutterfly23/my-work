@@ -1,8 +1,10 @@
 /* Web builder: Logic, step-by-step recipes (like Apple Shortcuts) that make a page do anything, connectors to other services included.
    No code: you pick a trigger, then add steps from menus; values are text with {{tokens}} picked from the { } menu.
    Saved on the page as site.logic; exported as <script type="application/json" id="cb-logic"> and played by js/cb-site.js.
-   Needs from builder.html: site, dirty, syncFromDom, cdoc, sel, selEl, uid, api, esc, norm, cbAsk, cbConfirm. */
+   Needs from builder.html: site (via window.__wbHost), dirty, syncFromDom, cdoc, sel, selEl, uid, api, esc, norm, cbAsk, cbConfirm. */
 (() => {
+  const H = () => window.__wbHost || {}, HS = () => H().site;
+  const dirty = (...a) => H().dirty(...a), syncFromDom = (...a) => H().syncFromDom(...a), cdoc = () => H().cdoc(), selEl = () => H().selEl(), uid = (p) => H().uid(p), api = (...a) => H().api(...a), esc = (x) => H().esc(x), norm = (c) => H().norm(c);
   const TRIG = [["click", "Something is clicked or tapped"], ["submit", "A form is sent"], ["load", "The page opens"], ["inview", "Something scrolls into view"], ["hover", "Something is hovered (computer)"], ["change", "A field is changed"], ["timer", "Every few seconds"], ["url", "The page address has a word in it"]];
   const ACTS = [["Page", [["show", "Show"], ["hide", "Hide"], ["toggle", "Show or hide (switch)"], ["text", "Change text"], ["attr", "Change a link, photo or field"], ["style", "Change the look"], ["scroll", "Scroll to"], ["popup", "Open a pop-up"], ["close", "Close a pop-up"]]],
     ["Remember", [["set", "Remember a value"], ["add", "Add to a number"]]], ["Decide", [["if", "If… then… otherwise"], ["each", "For each item in a list"], ["wait", "Wait"], ["stop", "Stop here"]]],
@@ -15,7 +17,7 @@
   const E = (tag, a = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(a)) { if (v == null || v === false) continue; if (k === "on") Object.entries(v).forEach(([e, f]) => n.addEventListener(e, f)); else if (k === "style") n.style.cssText = v; else if (k in n && k !== "list") n[k] = v; else n.setAttribute(k, v === true ? "" : v); } for (const c of kids.flat()) if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(c)); return n; };
   const opt = (A, v) => A.map(([a, b]) => E("option", { value: a, selected: a === v }, b));
   const save = (w) => { dirty(w || "Logic"); };
-  const cid = () => norm(site && site.clientId);
+  const cid = () => norm(HS() && HS().clientId);
 
   /* ---------- parts of the page a trigger or step can point at ---------- */
   function parts() { const d = cdoc(); if (!d) return []; const out = [], seen = new Set(), lab = (n) => (n.getAttribute("aria-label") || n.innerText || n.alt || n.placeholder || n.name || "").trim().replace(/\s+/g, " ").slice(0, 34);
@@ -35,7 +37,7 @@
   /* ---------- the { } menu: everything a value can use ---------- */
   const walkSample = (v, pre, out, depth = 0) => { if (depth > 4 || out.length > 120) return; if (Array.isArray(v)) { out.push([pre, "list of " + v.length]); if (v[0] && typeof v[0] === "object") walkSample(v[0], pre + ".0", out, depth + 1); return; }
     if (v && typeof v === "object") { for (const [k, x] of Object.entries(v)) { const p = pre ? pre + "." + k : k; if (x && typeof x === "object") walkSample(x, p, out, depth + 1); else out.push([p, String(x).slice(0, 30)]); } } };
-  function tokens(ctx) { const G = []; const all = (site.logic || []).flatMap((r) => flat(r.steps));
+  function tokens(ctx) { const G = []; const all = (HS().logic || []).flatMap((r) => flat(r.steps));
     const rem = []; for (const st of all) { if ((st.a === "set" || st.a === "add") && st.k) rem.push([st.k, "remembered"]); if (st.a === "call" && st.k) { rem.push([st.k + "_ok", "answered ok (true/false)"]); const c = L.conns[st.conn]; if (c && c.sample) walkSample(c.sample, st.k, rem); else rem.push([st.k, "the answer"]); } }
     if (ctx && ctx.item) G.push(["This item", ctx.item]); if (rem.length) G.push(["Remembered & answers", rem]);
     const d = cdoc(), F = []; if (d) d.querySelectorAll("form [name]").forEach((x) => { if (x.name !== "_gotcha" && !F.some((f) => f[0] === "form." + x.name)) F.push(["form." + x.name, ((x.labels && x.labels[0] && x.labels[0].innerText) || "").trim().slice(0, 24)]); });
@@ -90,12 +92,12 @@
       card.append(E("div", { className: "lg-br" }, E("b", {}, "Also, for each item"), stepList(st.steps = st.steps || [], { ...ctx, item: keys.map((k) => ["item." + k, ""]), index: 1 }))); }
     return card; }
   const slug = (s) => String(s || "result").toLowerCase().replace(/[^a-z0-9]+(.)?/g, (m, c) => c ? c.toUpperCase() : "").replace(/^[^a-z]+/, "") || "result";
-  function itemKeys(v) { const m = /\{\{\s*([\w-]+)((?:\.[\w-]+)*)\s*\}\}/.exec(v || ""); if (!m) return []; const st = (site.logic || []).flatMap((r) => flat(r.steps)).find((x) => x.a === "call" && x.k === m[1]); const c = st && L.conns[st.conn]; if (!c || !c.sample) return [];
+  function itemKeys(v) { const m = /\{\{\s*([\w-]+)((?:\.[\w-]+)*)\s*\}\}/.exec(v || ""); if (!m) return []; const st = (HS().logic || []).flatMap((r) => flat(r.steps)).find((x) => x.a === "call" && x.k === m[1]); const c = st && L.conns[st.conn]; if (!c || !c.sample) return [];
     let x = c.sample; for (const k of (m[2] || "").split(".").filter(Boolean)) x = x == null ? x : x[k]; const first = Array.isArray(x) ? x[0] : x && typeof x === "object" ? Object.values(x)[0] : null; const out = []; if (first && typeof first === "object") walkSample(first, "", out); return out.map((o) => o[0]).filter((k) => !/\.0(\.|$)/.test(k)).slice(0, 40); }
   const inputsOf = (c) => { if (!c) return []; const s = [c.url, ...(c.body || []).map((x) => x.v), ...(c.headers || []).filter((h) => !h.secret).map((h) => h.v)].join(" "); return [...new Set([...s.matchAll(/\{\{\s*([\w.-]+)\s*\}\}/g)].map((m) => m[1]))]; };
 
   /* ---------- recipes ---------- */
-  function recipeCard(r, i) { const R = site.logic, re = () => { save("Recipe"); paint(); };
+  function recipeCard(r, i) { const R = HS().logic, re = () => { save("Recipe"); paint(); };
     const c = E("section", { className: "lg-rec" + (r.off ? " off" : "") });
     c.append(E("div", { className: "lg-rh" }, E("input", { className: "lg-name", value: r.name || "", "aria-label": "Recipe name", placeholder: "Name this recipe", on: { change: (e) => { r.name = e.target.value; save(); } } }),
       E("label", { className: "lg-sw", title: r.off ? "Off" : "On" }, E("input", { type: "checkbox", checked: !r.off, "aria-label": "Recipe on", on: { change: (e) => { r.off = !e.target.checked; re(); } } }), E("span", {})),
@@ -113,7 +115,7 @@
     return c; }
 
   /* ---------- connectors ---------- */
-  async function loadConns() { if (!site) return; const id = cid(); if (L.cid === id) return; L.cid = id; L.conns = {}; try { L.conns = (await api("site/hooks?cid=" + encodeURIComponent(id))).conns || {}; } catch (e) { L.err = e.message; } paint(); }
+  async function loadConns() { if (!HS()) return; const id = cid(); if (L.cid === id) return; L.cid = id; L.conns = {}; try { L.conns = (await api("site/hooks?cid=" + encodeURIComponent(id))).conns || {}; } catch (e) { L.err = e.message; } paint(); }
   function newConn() { const id = "c" + Math.random().toString(36).slice(2, 8); L.edit = { id, c: { name: "New connector", method: "GET", url: "", headers: [], body: [], bodyAs: "json" }, fresh: true }; L.test = null; L.view = "conn"; paint(); }
   function trimSample(v, d = 0) { if (d > 6) return null; if (Array.isArray(v)) return v.slice(0, 3).map((x) => trimSample(x, d + 1)); if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).slice(0, 60).map(([k, x]) => [k, trimSample(x, d + 1)])); return typeof v === "string" ? v.slice(0, 120) : v; }
   function tree(v, path) { if (v && typeof v === "object") { const kids = Array.isArray(v) ? v.map((x, i) => [String(i), x]).slice(0, 3) : Object.entries(v); const d = E("details", { open: path.split(".").length < 3 }, E("summary", {}, E("code", {}, path.split(".").pop() || "answer"), E("small", {}, Array.isArray(v) ? ` list of ${v.length}` : "")));
@@ -143,12 +145,12 @@
   /* ---------- the sheet ---------- */
   let sheet = null;
   function paint() { if (!sheet || sheet.hidden) return; const body = sheet.querySelector(".lg-body"), y = body.scrollTop; body.innerHTML = "";
-    if (!site) { body.append(E("p", { className: "lg-note" }, "Open a page first.")); return; }
+    if (!HS()) { body.append(E("p", { className: "lg-note" }, "Open a page first.")); return; }
     if (L.view === "conn" && L.edit) { body.append(connView()); body.scrollTop = y; return; }
-    site.logic = site.logic || [];
+    HS().logic = HS().logic || [];
     body.append(E("p", { className: "lg-intro" }, "Recipes make this page do things: When something happens, Do these steps. No code. Try them with 👁 Preview, which shows each step as it runs."));
-    site.logic.forEach((r, i) => body.append(recipeCard(r, i)));
-    body.append(E("div", { className: "lg-acts" }, E("button", { type: "button", className: "wbtn hot", on: { click: () => { site.logic.push({ id: uid("r"), name: "Recipe " + (site.logic.length + 1), on: { type: "click" }, steps: [] }); save("Recipe"); paint(); } } }, "+ New recipe")));
+    HS().logic.forEach((r, i) => body.append(recipeCard(r, i)));
+    body.append(E("div", { className: "lg-acts" }, E("button", { type: "button", className: "wbtn hot", on: { click: () => { HS().logic.push({ id: uid("r"), name: "Recipe " + (HS().logic.length + 1), on: { type: "click" }, steps: [] }); save("Recipe"); paint(); } } }, "+ New recipe")));
     const C = Object.entries(L.conns); body.append(E("h3", {}, "Connectors"), E("p", { className: "lg-note" }, "A connector talks to another service (Google Sheets, Airtable, a booking tool, a weather or shop service…). Keys you mark secret stay on the Studio's server."),
       ...C.map(([id, c]) => E("button", { type: "button", className: "lg-cbtn", on: { click: () => { L.edit = { id, c: JSON.parse(JSON.stringify(c)) }; L.test = null; L.view = "conn"; paint(); } } }, E("b", {}, c.name), E("small", {}, (c.method || "GET") + " " + String(c.url || "").replace(/^https?:\/\//, "").slice(0, 46)))),
       E("button", { type: "button", className: "wbtn", on: { click: newConn } }, "+ New connector"), L.err ? E("p", { className: "lg-note" }, L.err) : "");
