@@ -185,11 +185,16 @@ async function whoami(req, env) {
     return { email, designer: true, owner: false, name: dz.name, clientId: null, scope: [...sc] }; }
   if (dz) return { email, designer: true, owner: dz.owner, name: dz.name, clientId: null };
   const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all();
-  for (const r of results) { const d = JSON.parse(r.data); if ((d.logins || []).map(lc).includes(email)) return withBrands({ email, designer: false, clientId: d.parent && results.some((x) => x.path === 'clients/' + d.parent) ? d.parent : r.path.split('/')[1] }); }
+  for (const r of results) { const d = JSON.parse(r.data); if ((d.logins || []).map(lc).includes(email)) return withBrands({ email, designer: false, ...teamOf(d, email), clientId: d.parent && results.some((x) => x.path === 'clients/' + d.parent) ? d.parent : r.path.split('/')[1] }); }
   return { email, designer: false, clientId: null };
 }
 
 /* ---------- permissions ---------- */
+/* client teams: each sign-in email can be the main person (sees everything) or a teammate who only opens some areas */
+const AREAS = { posts: ['posts', 'pnotes', 'insights', 'autos', 'sreview', 'vproj', 'dpins', 'htag', 'cplan', 'strategy', 'inbox', 'dmauto', 'tmpl'], brand: ['brand'], products: ['products'], events: ['events'], catalog: ['catalog'], documents: ['contracts', 'invoices', 'briefs', 'company'], messages: ['msgs', 'mread', 'chats', 'mtopics', 'mreact'] };
+const AREA_OF = Object.fromEntries(Object.entries(AREAS).flatMap(([a, cols]) => cols.map((c) => [c, a])));
+const teamOf = (d, email) => { const p = (d.people || {})[email]; return p && Array.isArray(p.areas) ? { areas: p.areas.filter((a) => AREAS[a]), name: p.name || '' } : { name: (p && p.name) || '' }; };
+const areaOk = (me, col) => me.designer || !Array.isArray(me.areas) || !AREA_OF[col] || me.areas.includes(AREA_OF[col]);
 const COLS = ['htag', 'dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'wlogic', 'webds', 'wver', 'sreview', 'pproj', 'dfiles', 'catalog']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const BRAND_COLS = new Set(['restrict', 'clients', 'brand', 'posts', 'pnotes', 'insights', 'tmpl', 'vproj', 'autos', 'sreview', 'products', 'events']); // what each brand keeps on its own; messages, invoices, documents stay with the company
 const mine = (me, cid) => !!cid && (cid === me.clientId || (me.brands || []).includes(cid));
@@ -198,7 +203,7 @@ const ID_COLS = new Set(['clients', 'cinfo', 'brand', 'company', 'insights', 're
 const docClient = (path, d) => { const [col, id] = String(path).split('/'); if (ID_COLS.has(col)) return id; d = d || {}; return String(d.clientId || d.cid || (col === 'strategy' ? id.split('--')[0] : '') || '') || null; };
 const inScope = (me, cid) => !me.scope || (!!cid && me.scope.includes(String(cid)));
 const scopedSees = (me, r) => { if (r.path === 'settings/brushes' || r.path === 'settings/team') return true; let d = null; try { d = JSON.parse(r.data); } catch (e) {} return inScope(me, docClient(r.path, d)); };
-const visible = (me, row) => (me.designer && me.scope) ? scopedSees(me, row) : me.designer || (me.clientId && (row.client_id === me.clientId || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles'); // dfiles = the studio's private files kept in a client's folder
+const visible = (me, row) => (me.designer && me.scope) ? scopedSees(me, row) : me.designer || (me.clientId && areaOk(me, row.col) && (row.client_id === me.clientId || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles'); // dfiles = the studio's private files kept in a client's folder
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 // Posts a client sees: from For review onward, plus posts they made themselves. Idea / Write / Design / Draft stay with the studio.
 const CLIENT_SEES = ['For review', 'Changes requested', 'Approved', 'Scheduled', 'Published'];
@@ -208,6 +213,7 @@ async function write(env, me, path, body, req) {
   const [col, id] = path.split('/');
   if (me.scope) { if (col === 'settings' || !inScope(me, docClient(path, body))) return err(403, 'That client isn’t assigned to you'); const old = await getDoc(env, path); if (old && !inScope(me, docClient(path, old.data))) return err(403, 'That client isn’t assigned to you'); }
   if (!COLS.includes(col) || !id || path.split('/').length !== 2) return err(400, 'Bad path');
+  if (!areaOk(me, col)) return err(403, 'Your account doesn’t include this part of the dashboard. Ask the main person on your team.');
   if (col === 'dfiles' && !me.designer) return err(403, 'Only the studio can keep files here');
   if (col === 'mtopics' && body && !body.no) { // every ticket gets a number (#0001…), kept when it's edited
     const cur0 = await getDoc(env, path); if (cur0 && cur0.data.no) body.no = cur0.data.no;
@@ -1585,6 +1591,24 @@ const APP = {
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
       if (dm && req.method === 'PUT') return write(env, me, dm[1], await req.json(), req);
       if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); if (me.scope) { const old = await getDoc(env, dm[1]); if (dm[1].startsWith('settings/') || (old && !inScope(me, docClient(dm[1], old.data)))) return err(403, 'That client isn’t assigned to you'); } if (dm[1] === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team'); await delDoc(env, dm[1]); return json({ ok: true }); }
+      if (path.startsWith('/api/team/') && req.method === 'POST') { // client teams: the client asks, the studio approves
+        const b = await req.json().catch(() => ({})), to = lc(b.email || ''), areas = Array.isArray(b.areas) ? b.areas.filter((a) => AREAS[a]) : null, nm = String(b.name || '').trim().slice(0, 80), act = path.slice(10);
+        const cid = me.designer ? String(b.cid || '') : me.clientId; if (!cid) return err(400, 'No client');
+        if (me.designer && !inScope(me, cid)) return err(403, 'That client isn’t assigned to you'); if (!me.designer && Array.isArray(me.areas)) return err(403, 'Only the main person on your team can ask for this');
+        const c = await getDoc(env, 'clients/' + cid); if (!c) return err(404, 'Client not found'); const d = { ...c.data, people: { ...(c.data.people || {}) }, teamReq: [...(c.data.teamReq || [])], logins: [...(c.data.logins || [])] };
+        const okMail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to);
+        if (act === 'request') { if (me.designer) return err(400, 'Add them directly'); if (!okMail) return err(400, 'Check the email address'); if (d.logins.map(lc).includes(to)) return err(400, 'This person is already on your team');
+          d.teamReq = d.teamReq.filter((r) => r.email !== to).concat({ email: to, name: nm, areas, by: me.email, at: new Date().toISOString() }); await putDoc(env, 'clients/' + cid, d);
+          notify(env, owners(env)); try { await gmailSend(env, owners(env)[0] || 'crescentbutterfly23@gmail.com', `${d.client || 'A client'} wants to add ${nm || to} to their team`, `${me.email} asked to add ${nm ? nm + ' (' + to + ')' : to} to ${d.client || cid}'s team.\n\nApprove or decline it on their profile in the Studio: ${url.origin}/desk/clients.html#${cid}`); } catch (e) {}
+          return json({ ok: true }); }
+        if (act === 'cancel') { d.teamReq = d.teamReq.filter((r) => r.email !== to); await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
+        if (!me.designer) return err(403, 'Only the studio can change the team');
+        if (act === 'approve' || act === 'set') { if (!okMail) return err(400, 'Check the email address'); const rq = d.teamReq.find((r) => r.email === to), A = act === 'approve' && rq ? rq.areas : areas, N = nm || (rq && rq.name) || (d.people[to] || {}).name || '';
+          d.people[to] = { name: N, ...(Array.isArray(A) ? { areas: A } : {}) }; const isNew = !d.logins.map(lc).includes(to); if (isNew) d.logins.push(to); d.teamReq = d.teamReq.filter((r) => r.email !== to); await putDoc(env, 'clients/' + cid, d);
+          let sent = false; if (isNew && b.invite !== false) { try { await sendInvite(env, url.origin, to, cid, null); sent = true; } catch (e) {} } return json({ ok: true, sent }); }
+        if (act === 'decline') { d.teamReq = d.teamReq.filter((r) => r.email !== to); await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
+        if (act === 'remove') { d.logins = d.logins.filter((x) => lc(x) !== to); delete d.people[to]; await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
+        return err(404, 'Unknown'); }
       if (path === '/api/invite' && req.method === 'POST') { if (!me.designer) return err(403, 'Designer only'); // email someone their sign-in link and the steps, from the studio's Gmail
         const b = await req.json().catch(() => ({})), to = lc(b.email), cid = String(b.cid || ''); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return err(400, 'Check the email address');
         let tm = null;

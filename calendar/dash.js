@@ -28,6 +28,21 @@ async function boot(){
   render();
 }
 
+const TAR=[["posts", "Posts & calendar"], ["brand", "Brand guide"], ["products", "Products"], ["events", "Events"], ["catalog", "Catalogs"], ["documents", "Documents & invoices"], ["messages", "Messages"]],tTxt=a=>Array.isArray(a)?(a.length?a.map(k=>(TAR.find(x=>x[0]===k)||[k,k])[1]).join(', '):'Nothing yet'):'Everything';
+function teamCard(c){const P=c.people||{},R=c.teamReq||[],L=c.logins||[],main=!me.designer&&!Array.isArray(me.areas);
+  return `<section class="card s12" id="team"><h2>Your team</h2><p class="sub">Everyone who can sign in to this dashboard. New people are added once your designer approves them.</p>
+  ${L.map(e=>{const p=P[e.toLowerCase()]||{};return `<div class="acct"><div class="t"><b>${esc(p.name||e)}</b>${e.toLowerCase()===String(me.email||'').toLowerCase()?' <span class="sub">(you)</span>':''}<br><span class="sub">${esc(e)} · ${esc(tTxt(p.areas))}</span></div></div>`}).join('')}
+  ${R.map(r=>`<div class="acct"><div class="t"><b>${esc(r.name||r.email)}</b> <span class="sub">· waiting for approval</span><br><span class="sub">${esc(r.email)} · ${esc(tTxt(r.areas))}</span></div>${main?`<button class="btn" data-tcx="${esc(r.email)}">Cancel</button>`:''}</div>`).join('')}
+  ${main||me.designer?`<details style="margin-top:12px"><summary class="btn" style="display:inline-block;cursor:pointer;list-style:none">+ Ask to add someone</summary><div style="display:grid;gap:10px;margin-top:12px;max-width:520px">
+    <label>Name<input id="tN" placeholder="Their name"></label><label>Email<input id="tE" type="email" placeholder="name@company.com"></label>
+    <fieldset style="border:0;padding:0;margin:0;display:grid;gap:6px"><legend style="font-weight:600;margin-bottom:6px">What they can open</legend><label><input type="radio" name="tM" value="all" checked> Everything, like you</label><label><input type="radio" name="tM" value="some"> Only these:</label>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 12px;padding-left:22px">${TAR.map(([k,n])=>`<label><input type="checkbox" data-tar="${k}"> ${n}</label>`).join('')}</div></fieldset>
+    <button class="btn rose" id="tGo"${me.designer?' disabled title="Clients send this. Add people from their profile in the Studio."':''}>Send request</button></div></details>`:''}</section>`}
+function wireTeam(c){const go=$('#tGo');if(go)go.onclick=async()=>{const some=document.querySelector('input[name="tM"]:checked').value==='some',areas=some?[...document.querySelectorAll('[data-tar]:checked')].map(x=>x.dataset.tar):null;
+    if(some&&!areas.length){toast('Tick at least one area.');return}go.disabled=true;
+    try{await api('/calendar/api/team/request',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:$('#tE').value.trim(),name:$('#tN').value.trim(),areas})});
+      c.teamReq=[...(c.teamReq||[]).filter(r=>r.email!==$('#tE').value.trim().toLowerCase()),{email:$('#tE').value.trim().toLowerCase(),name:$('#tN').value.trim(),areas}];toast('Sent. Your designer will approve it, then they get an email to sign in.');render()}catch(x){go.disabled=false;toast(x.message)}};
+  document.querySelectorAll('[data-tcx]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/calendar/api/team/cancel',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:b.dataset.tcx})});c.teamReq=(c.teamReq||[]).filter(r=>r.email!==b.dataset.tcx);render()}catch(x){b.disabled=false;toast(x.message)}})}
 const foldOpen=(k,def)=>{try{const v=localStorage.getItem('cb-fold-'+k);return v==null?def:v==='1'}catch(e){return def}};
 async function render(){
   const c=clients.find(x=>x.id===cid);
@@ -80,7 +95,7 @@ async function render(){
     </section>
     <section class="card s12" id="autos"><h2>Automations</h2><p class="sub" style="margin:-6px 0 12px;font-size:14px">Let the Studio take care of the routine. Everything it makes still comes to you and your designer as a draft first.</p>
       ${(()=>{const A=(window.__cbDocs||{})['autos/'+cid]||{};return [['eventPosts','Posts for my events','When you add an event, draft posts are made for it: an announcement, a reminder the day before and a story on the day. Written only from what you entered.'],['reminders','Remind me about posts to approve','A message when posts have waited two days for your OK.'],['monthly','Monthly report','On the 1st, a summary of last month: what was posted and what got done.']].map(([k,t,s])=>`<label class="auto"><input type="checkbox" data-auto="${k}"${A[k]?' checked':''}><span class="sw" aria-hidden="true"></span><span class="t"><b>${t}</b><small>${s}</small></span></label>`).join('')})()}<p class="sub" id="autoMsg" aria-live="polite" style="font-size:13px;margin:6px 0 0"></p></section>
-  </div>`;}
+  ${teamCard(c)}</div>`;wireTeam(c);}
   else if(VIEW==='files'){$('#main').innerHTML=top('Send files','Photos, videos and new wording for upcoming posts go straight to your designer.')+`<div class="grid">
     <section class="card s12" id="send"><h2>Send us files</h2>
       <p style="margin-top:0">Share anything for upcoming posts — videos and footage, new product photos, or new wording. It goes straight to your designer.</p>

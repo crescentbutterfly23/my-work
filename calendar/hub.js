@@ -135,6 +135,11 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
   const CHEV = '<svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const file = (a) => { const h = a.getAttribute('href') || ''; if (/logout/.test(h)) return 'logout'; const f = h.split('?')[0].split('#')[0].replace(/^.*\//, ''); return f === '' || f === '.' ? 'index' : f.replace('.html', ''); };
   const here = (location.pathname.replace(/^.*\//, '').replace('.html', '') || 'index');
+  const PAGE_AREA = { index: 'posts', make: 'posts', files: 'posts', insights: 'posts', video: 'posts', review: 'posts', 'post-it': 'posts', strategy: 'posts', brand: 'brand', products: 'products', events: 'events', catalog: 'catalog', documents: 'documents', messages: 'messages' };
+  let AR = null; fetch('/calendar/api/me').then((r) => r.ok ? r.json() : {}).then((m) => { if (m.designer || !Array.isArray(m.areas)) return; AR = m.areas; hideAreas();
+    const a = PAGE_AREA[here]; if (a && !AR.includes(a)) { const main = document.querySelector('main') || document.body; main.innerHTML = '<div style="max-width:560px;margin:60px auto;padding:0 20px;text-align:center;font:16px/1.5 Inter,system-ui,sans-serif"><h1 style="font-size:24px">This part isn’t on your account</h1><p>Ask the main person on your team if you need it.</p><p><a href="home.html">Go to the dashboard</a></p></div>'; } }).catch(() => {});
+  function hideAreas() { if (!AR) return; document.querySelectorAll('header nav a').forEach((a) => { const h = a.getAttribute('href') || '', f = h.split('?')[0].split('#')[0].replace(/^.*\//, '').replace('.html', '') || (h.includes('view=insights') ? 'insights' : 'index'); const k = h.includes('view=insights') ? 'insights' : f; if (PAGE_AREA[k] && !AR.includes(PAGE_AREA[k])) a.remove(); });
+    document.querySelectorAll('.cbn-dd').forEach((d) => { if (!d.querySelector('.cbn-m a,.cbn-m button')) d.remove(); }); document.querySelectorAll('.cbn-sub a').forEach((a) => { const f = (a.getAttribute('href') || '').split('?')[0].replace(/^.*\//, '').replace('.html', ''); if (PAGE_AREA[f] && !AR.includes(PAGE_AREA[f])) a.remove(); }); }
   function build() {
     const nav = document.querySelector('header nav'); if (!nav || nav.classList.contains('cbn')) return !!nav;
     const fb = nav.querySelector('.cbfb-n'); const A = {}; nav.querySelectorAll(':scope > a').forEach(a => { A[file(a)] = a; a.removeAttribute('aria-current'); });
@@ -157,6 +162,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     nav.append(dd('Business', ['products', 'events', 'catalog', 'documents']));
     nav.append(A.messages); if (here === 'messages') A.messages.setAttribute('aria-current', 'page');
     const more = dd('<span class="l">More</span><span class="s" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>', ['settings', 'logout'], true); if (fb) more.querySelector('.cbn-m').prepend(fb); nav.append(more);
+    hideAreas();
     document.addEventListener('click', e => nav.querySelectorAll('details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
     nav.addEventListener('keydown', e => { if (e.key === 'Escape') nav.querySelectorAll('details[open]').forEach(d => { d.open = false; d.querySelector('summary').focus(); }); });
     if (['products', 'events', 'documents'].includes(here)) { // the Business pages share one set of tabs

@@ -126,6 +126,7 @@ a.crow:hover{background:var(--paper)}.crow .tx{flex:1;min-width:0;display:grid;g
 .assets span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <script src="/js/cb-dialog.js?v=2"></script>
+<style>.tm-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid #0001}.tm-row.req{background:#fff6e0}.tm-row small{opacity:.7}.tm-b{display:flex;gap:6px;flex-wrap:wrap}.tm-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#0000000f}.tm-edit,.tm-form{grid-column:1/-1;display:grid;gap:8px}.tm-ar{display:grid;gap:6px;font-size:14px}.tm-ck{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 12px;padding-left:22px}.tm-add{padding:12px 18px;border-top:1px solid #0001}.tm-add>summary{list-style:none;display:inline-block;cursor:pointer}.tm-form{margin-top:10px}</style>
 </head>
 <body>
 <div class="wrap">
@@ -180,6 +181,24 @@ var inbox = {};
 const name = (id) => (clients[id] && clients[id].client) || "Untitled client";
 var brandDocs = {}, editing = false;
 /* Contact card: logo as the photo, quick actions, then everything about the client. */
+const TAREAS = [["posts", "Posts & calendar"], ["brand", "Brand guide"], ["products", "Products"], ["events", "Events"], ["catalog", "Catalogs"], ["documents", "Documents & invoices"], ["messages", "Messages"]];
+const areaTxt = (a) => Array.isArray(a) ? (a.length ? a.map((k) => (TAREAS.find((x) => x[0] === k) || [k, k])[1]).join(", ") : "Nothing yet") : "Everything";
+const areaPick = (pre, a) => `<div class="tm-ar"><label><input type="radio" name="${pre}-m" value="all"${Array.isArray(a) ? "" : " checked"}> Everything</label><label><input type="radio" name="${pre}-m" value="some"${Array.isArray(a) ? " checked" : ""}> Only these:</label><div class="tm-ck">${TAREAS.map(([k, n]) => `<label><input type="checkbox" data-ar="${k}"${Array.isArray(a) && a.includes(k) ? " checked" : ""}> ${n}</label>`).join("")}</div></div>`;
+const areaRead = (box, pre) => box.querySelector(`input[name="${pre}-m"]:checked`).value === "all" ? null : [...box.querySelectorAll("[data-ar]:checked")].map((x) => x.dataset.ar);
+async function teamCall(act, body) { return api("team/" + act, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: cur, ...body }) }); }
+function paintTeam() { const box = $("#teamBox"); if (!box) return; const c = clients[cur] || {}, P = c.people || {}, R = c.teamReq || [], L = c.logins || [];
+  box.innerHTML = `<div class="cgrp tm"><div class="kith"><b>Team</b><span class="note">who can sign in to ${esc(c.client || "this client")}’s dashboard</span></div>
+    ${R.map((r, i) => `<div class="tm-row req"><div><b>${esc(r.name || r.email)}</b> <span class="tm-tag">Asked to join</span><br><small>${esc(r.email)} · ${esc(areaTxt(r.areas))} · asked by ${esc(r.by)}</small></div><div class="tm-b"><button class="btn sm" data-rq-ok="${i}">Approve & invite</button><button class="btn sm" data-rq-no="${i}">Decline</button></div></div>`).join("")}
+    ${L.map((e, i) => { const p = P[e.toLowerCase()] || {}; return `<div class="tm-row"><div><b>${esc(p.name || e)}</b>${Array.isArray(p.areas) ? "" : ' <span class="tm-tag">Full access</span>'}<br><small>${esc(e)} · ${esc(areaTxt(p.areas))}</small></div><div class="tm-b"><button class="btn sm" data-tm-ed="${i}">Edit</button><button class="btn sm" data-tm-rm="${i}">Remove</button></div><div class="tm-edit" hidden></div></div>`; }).join("") || '<p class="note">No one can sign in yet.</p>'}
+    <details class="tm-add"><summary class="btn sm">+ Add someone</summary><div class="tm-form"><input id="tmN" placeholder="Name" aria-label="Name"><input id="tmE" type="email" placeholder="name@company.com" aria-label="Email">${areaPick("tmA", null)}<button class="btn" id="tmGo">Add and send invite</button></div></details></div>`;
+  const busy = async (b, fn) => { b.disabled = true; try { await fn(); await load(); renderDetail(); } catch (x) { b.disabled = false; (window.cbAlert || alert)(x.message); } };
+  box.querySelectorAll("[data-rq-ok]").forEach((b) => b.onclick = () => busy(b, () => teamCall("approve", { email: R[+b.dataset.rqOk].email })));
+  box.querySelectorAll("[data-rq-no]").forEach((b) => b.onclick = () => busy(b, () => teamCall("decline", { email: R[+b.dataset.rqNo].email })));
+  box.querySelectorAll("[data-tm-rm]").forEach((b) => b.onclick = async () => { const e = L[+b.dataset.tmRm]; if (!(await (window.cbConfirm ? cbConfirm(`Remove ${e}? They lose access straight away.`) : confirm(`Remove ${e}?`)))) return; busy(b, () => teamCall("remove", { email: e })); });
+  box.querySelectorAll("[data-tm-ed]").forEach((b) => b.onclick = () => { const i = +b.dataset.tmEd, e = L[i], p = P[e.toLowerCase()] || {}, ed = b.closest(".tm-row").querySelector(".tm-edit"); ed.hidden = !ed.hidden; if (ed.hidden) return;
+    ed.innerHTML = `<input data-n placeholder="Name" value="${esc(p.name || "")}" aria-label="Name">${areaPick("tmE" + i, p.areas)}<button class="btn sm" data-sv>Save</button>`;
+    ed.querySelector("[data-sv]").onclick = (ev) => busy(ev.target, () => teamCall("set", { email: e, name: ed.querySelector("[data-n]").value, areas: areaRead(ed, "tmE" + i) })); });
+  $("#tmGo").onclick = (ev) => { const f = box.querySelector(".tm-form"); busy(ev.target, () => teamCall("set", { email: $("#tmE").value.trim(), name: $("#tmN").value, areas: areaRead(f, "tmA") })); }; }
 const CI = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const CIC = { inv: CI('<path d="M3.5 6.5h17v11h-17z"/><path d="M3.5 7l8.5 6 8.5-6"/><path d="M17 3.5v4M15 5.5h4"/>'), msg: CI('<path d="M4 5.5h16v10H9.5L5.5 19v-3.5H4z"/>'), call: CI('<path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7L16 13l4 1.5v3A2 2 0 0 1 18 19.5 15.5 15.5 0 0 1 4.5 6 2 2 0 0 1 6.5 4z"/>'),
   wa: CI('<path d="M5 19l1.1-3.6A7.5 7.5 0 1 1 9 18.4z"/><path d="M9.5 9.2c.3 2 2.2 4.1 4.6 4.6l.9-1-1.5-.8-.6.6a4 4 0 0 1-2-2l.6-.6-.8-1.5z"/>'),
@@ -200,7 +219,7 @@ function contactView(c, i) {
       <h2>${esc(name(id))}</h2><p>${esc([i.industry, i.since && "Client since " + i.since].filter(Boolean).join(" · ") || (g.tagline || ""))}</p>
       <button class="btn sm" id="editBtn">Edit</button></div>
     <div class="acts">${(() => { const co = company[id] || {}, aph = ph || co.phone || "", awa = digits || (co.whatsapp || co.phone || "").replace(/[^\d]/g, ""), aem = em || co.email || ""; // the client's own contact first, then the business details from their hub
-      return act("msg", "Message", "messages.html#" + encodeURIComponent(id)) + act("call", "Call", aph && "tel:" + aph.replace(/[^\d+]/g, "")) + act("wa", "WhatsApp", awa && "https://wa.me/" + awa, 1) + act("mail", "Email", aem && "mailto:" + aem); })()}${act("web", "Website", web, 1)}<button type="button" class="act" id="invBtn" data-to="${esc((c.logins || [])[0] || em || (company[id] || {}).email || "")}" style="background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:0"><span>${CIC.inv}</span>Invite</button></div>
+      return act("msg", "Message", "messages.html#" + encodeURIComponent(id)) + act("call", "Call", aph && "tel:" + aph.replace(/[^\d+]/g, "")) + act("wa", "WhatsApp", awa && "https://wa.me/" + awa, 1) + act("mail", "Email", aem && "mailto:" + aem); })()}${act("web", "Website", web, 1)}<button type="button" class="act" id="invBtn" data-to="${esc((c.logins || [])[0] || em || (company[id] || {}).email || "")}" style="background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:0"><span>${CIC.inv}</span>Invite</button></div><div id="teamBox"></div>
     ${i.contact.name || ph || em || web ? `<div class="cgrp">${i.contact.name ? row("contact", i.contact.name) : ""}${ph ? row("phone · WhatsApp", ph, "tel:" + ph.replace(/[^\d+]/g, ""), "call") : ""}${em ? row("email", em, "mailto:" + em, "mail") : ""}${web ? row("website", web.replace(/^https?:\/\//, ""), web, "web", 1) : ""}</div>` : `<div class="cgrp"><div class="crow"><span class="tx"><b>No contact details yet</b><small>Tap Edit to add a phone, email and website.</small></span></div></div>`}
     ${(() => { const co = company[id]; if (!co || !(co.phone || co.email)) return `<div class="cgrp"><div class="crow"><span class="tx"><b>Business phone and email not given yet</b><small>They fill these in under Documents in their hub. Used on their website and materials.</small></span></div></div>`;
       return `<div class="cgrp"><div class="kith"><b>Business details</b><span class="note">from their hub</span></div>${co.phone ? row("business phone", co.phone, "tel:" + co.phone.replace(/[^\d+]/g, ""), "call") : ""}${co.email ? row("business email", co.email, "mailto:" + co.email, "mail") : ""}${co.whatsapp ? row("WhatsApp", co.whatsapp, "https://wa.me/" + co.whatsapp.replace(/[^\d]/g, ""), "go", 1) : ""}${co.address ? row("address", co.address) : ""}${co.hours ? row("hours", co.hours) : ""}</div>`; })()}
@@ -309,6 +328,7 @@ function renderDetail() {
 
   // ---- wiring
   const D = info[cur] = i;
+  paintTeam();
   const ib = $("#invBtn"); if (ib) ib.onclick = async () => { const em = await (window.cbAsk ? cbAsk("Email their sign-in invite to", { value: ib.dataset.to, placeholder: "name@company.com", ok: "Send invite" }) : prompt("Email their sign-in invite to", ib.dataset.to)); if (!em || !em.trim()) return;
     const lab = ib.lastChild; lab.textContent = "Sending…"; ib.disabled = true;
     try { await api("invite", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: em.trim(), cid: cur, add: true }) }); lab.textContent = "Sent ✓"; const c = clients[cur]; if (c && !(c.logins || []).includes(em.trim().toLowerCase())) c.logins = [...(c.logins || []), em.trim().toLowerCase()]; }
