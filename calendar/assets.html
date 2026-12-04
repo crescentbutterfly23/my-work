@@ -136,7 +136,7 @@ const dz = $("#drag"); dz.ondragover = (e) => { if (e.dataTransfer.types.include
 dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("on"); if (e.dataTransfer.files.length) upload([...e.dataTransfer.files], cat); };
 (async () => { try { const r = await fetch("../calendar/api/docs?since=0"); if (!r.ok) throw new Error("Sign in again.");
     const { docs } = await r.json(); for (const d of docs) { if (!d.data) continue; const [c, id] = d.path.split("/"); if (c === "clients") clients[id] = d.data; if (c === "brand") brands[id] = d.data; if (c === "products") products[id] = d.data; if (c === "inbox") inbox.push({ ...d.data, _id: id }); }
-    const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)); if (!clients[cid]) cid = ids[0] || "";
+    const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)); if (!clients[cid]) cid = ids.find((id) => !clients[id].parent || !clients[clients[id].parent]) || ids[0] || ""; // the main brand first, linked brands in the menu
     $("#cl").hidden = ids.length < 2; $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
     $("#cl").onchange = (e) => { cid = e.target.value; cat = "All"; history.replaceState(null, "", "?c=" + encodeURIComponent(cid)); paint(); }; paint();
   } catch (x) { $("#grid").innerHTML = `<p class="note">${esc(x.message)}</p>`; } })();
