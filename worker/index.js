@@ -129,6 +129,10 @@ async function authRoute(req, env, url) { await init(env);
     const hr = await env.DB.prepare("SELECT v, exp, n FROM auth WHERE k=?").bind('sent:' + email).first(), cnt = hr && hr.exp > now() ? hr.n : 0;
     if (cnt >= 5) return out({ error: 'Too many codes asked for. Wait an hour and try again.' }, 429);
     await env.DB.prepare("INSERT OR REPLACE INTO auth (k, v, exp, n) VALUES (?, '', ?, ?)").bind('sent:' + email, hr && hr.exp > now() ? hr.exp : now() + 36e5, cnt + 1).run();
+    { const dz = await designerOf(env, email); let who = dz ? 'designer' + (dz.name ? ' ' + dz.name : '') : '';
+      if (!dz) { const { results } = await env.DB.prepare("SELECT data FROM docs WHERE col='clients' AND deleted=0").all(); for (const r of results) { try { const d = JSON.parse(r.data); if ((d.logins || []).map(lc).includes(email)) { who = d.client || 'a client'; break; } } catch (e) {} } }
+      if (!owners(env).includes(email)) { // tell the studio owner someone asked for a code (never the code itself)
+        await env.DB.prepare("INSERT OR REPLACE INTO auth (k, v, exp, n) VALUES ('alert:signin', ?, ?, 0)").bind(JSON.stringify({ email, who, at: new Date().toISOString() }), now() + 10 * 6e4).run(); notify(env, owners(env)); } }
     if (!(await canSignIn(env, email))) return out({ ok: true }); // same answer either way, so nobody can test which emails have access
     const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0');
     await env.DB.prepare("INSERT OR REPLACE INTO auth (k, v, exp, n) VALUES (?, ?, ?, 0)").bind(K, await mac(env, 'otp|' + email + '|' + code), now() + 30 * 6e4).run();
@@ -1609,6 +1613,8 @@ const APP = {
         if (act === 'decline') { d.teamReq = d.teamReq.filter((r) => r.email !== to); await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
         if (act === 'remove') { d.logins = d.logins.filter((x) => lc(x) !== to); delete d.people[to]; await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
         return err(404, 'Unknown'); }
+      if (path === '/api/alerts') { if (!me.owner) return json({}); const a = await env.DB.prepare("SELECT v, exp FROM auth WHERE k='alert:signin'").first();
+        if (!a || a.exp < now()) return json({}); await env.DB.prepare("DELETE FROM auth WHERE k='alert:signin'").run(); return json({ signin: JSON.parse(a.v) }); }
       if (path === '/api/invite' && req.method === 'POST') { if (!me.designer) return err(403, 'Designer only'); // email someone their sign-in link and the steps, from the studio's Gmail
         const b = await req.json().catch(() => ({})), to = lc(b.email), cid = String(b.cid || ''); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return err(400, 'Check the email address');
         let tm = null;
