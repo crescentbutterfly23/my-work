@@ -80,6 +80,30 @@
       if (to <= Date.now()) { const end = root.querySelector("[data-cb-ended]"); if (end) { end.hidden = false; root.querySelector("[data-cb-left]")?.setAttribute("hidden", ""); } return; } setTimeout(tick, 1000); };
     root.setAttribute("role", "timer"); tick(); }
 
+
+  /* Scroll & entrance animations: data-cb-anim on any element (C). Plain CSS transitions, started when the element scrolls into view. */
+  const EASE = { out: "cubic-bezier(.33,1,.68,1)", inout: "cubic-bezier(.65,0,.35,1)", in: "cubic-bezier(.32,0,.67,0)", linear: "linear", overshoot: "cubic-bezier(.34,1.56,.64,1)", back: "cubic-bezier(.36,0,.66,-.56)",
+    spring: "linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 20%,1.067 23.4%,1.077 27.1%,1.05 32.6%,1.009 39.1%,.993 44.6%,1.001 59.7%,1)",
+    bounce: "linear(0,.004,.016,.035,.063,.098,.141 13.6%,.25,.391,.563,.765,1,.891 40.9%,.848,.813,.785,.766,.754,.75,.754,.766,.785,.813,.848,.891 68.2%,1 72.7%,.973,.953,.941,.938,.941,.953,.973,1,.988,.984,.988,1)" };
+  const FROM = { fade: "", "fade-up": "translateY(36px)", "fade-down": "translateY(-36px)", "slide-left": "translateX(56px)", "slide-right": "translateX(-56px)", zoom: "scale(.88)", "zoom-out": "scale(1.12)", blur: "", flip: "perspective(800px) rotateX(24deg)", rise: "translateY(80px) scale(.96)" };
+  const anim = document.createElement("style");
+  anim.textContent = `.cb-js .cb-a{transition-property:opacity,transform,filter;transition-duration:var(--cb-d,.7s);transition-timing-function:var(--cb-e,${EASE.out});transition-delay:var(--cb-dl,0s)}
+.cb-js .cb-a:not(.cb-on){opacity:0;transform:var(--cb-from)}.cb-js .cb-a.cb-blur:not(.cb-on){filter:blur(14px)}`;
+  document.head.append(anim);
+  function animate(scope) { const els = $$("[data-cb-anim]", scope); if (!els.length) return;
+    const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => { const t = e.target; if (e.isIntersecting) { t.classList.add("cb-on"); if (!t.__rep) io.unobserve(t); } else if (t.__rep && e.boundingClientRect.top > 0) t.classList.remove("cb-on"); }), { threshold: .15, rootMargin: "0px 0px -6% 0px" }) : null;
+    els.forEach((el) => { if (el.__cba) return; el.__cba = 1; const k = el.dataset.cbAnim;
+      if (k === "parallax") { if (reduce) return; const sp = parseFloat(el.dataset.cbSpeed) || .2; let q = 0; const go = () => { q = 0; const r = el.getBoundingClientRect(), c = r.top + r.height / 2 - innerHeight / 2; el.style.transform = `translate3d(0,${(-c * sp).toFixed(1)}px,0)`; };
+        addEventListener("scroll", () => { if (!q) q = requestAnimationFrame(go); }, { passive: true }); go(); return; }
+      if (reduce || !(k in FROM)) return;
+      const st = parseFloat(el.dataset.cbStagger), targets = st > 0 ? [...el.children] : [el], d0 = parseFloat(el.dataset.cbDelay) || 0;
+      targets.forEach((t, i) => { t.classList.add("cb-a"); if (k === "blur") t.classList.add("cb-blur"); t.style.setProperty("--cb-from", FROM[k] || "none");
+        t.style.setProperty("--cb-d", (parseFloat(el.dataset.cbDur) || .7) + "s"); t.style.setProperty("--cb-e", EASE[el.dataset.cbEase] || el.dataset.cbEase || EASE.out); t.style.setProperty("--cb-dl", (d0 + (st > 0 ? i * st : 0)).toFixed(2) + "s");
+        t.__rep = el.hasAttribute("data-cb-repeat");
+        if (el.dataset.cbWhen === "load" || !io) requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add("cb-on"))); else io.observe(t); }); }); }
+  (window.cbSiteHooks = window.cbSiteHooks || []).push(animate);
+  window.cbAnimFrom = FROM; window.cbAnimEase = EASE;
+
   const KINDS = { menu, accordion, tabs, slider, lightbox, popup, countdown };
   function init(scope) { $$("[data-cb]", scope).forEach((el) => { if (el.__cb) return; const f = KINDS[el.dataset.cb]; if (f) { el.__cb = 1; try { f(el); } catch (e) { console.warn("cb-site", el.dataset.cb, e); } } });
     (window.cbSiteHooks || []).forEach((h) => { try { h(scope || document); } catch (e) {} }); }
