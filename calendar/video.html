@@ -227,10 +227,10 @@ function draw() {
   else if (P && P.clips.length) { const a = at(t); if (a) { const el = frameFor(a.c, a.local); if (el) { const iw = el.videoWidth || el.naturalWidth, ih = el.videoHeight || el.naturalHeight;
     if (iw) { const k = a.c.kb === true ? "in" : a.c.kb || "", q = a.local / len(a.c), fit = a.c.fit === "contain" ? Math.min(W / iw, H / ih) : Math.max(W / iw, H / ih);
       const z = (k === "in" ? 1 + .1 * q : k === "out" ? 1.1 - .1 * q : k === "left" || k === "right" ? 1.12 : 1) * (a.c.zoom || 1), s = fit * z, ox = k === "left" ? (.5 - q) * (iw * s - W) * .9 : k === "right" ? (q - .5) * (iw * s - W) * .9 : 0;
-      g.filter = fxFilter(a.c.fx, P.grade, W); g.drawImage(el, W / 2 - iw * s / 2 + Math.max(-Math.abs(iw * s - W) / 2, Math.min(Math.abs(iw * s - W) / 2, ox)) + (a.c.px || 0) * W, H / 2 - ih * s / 2 + (a.c.py || 0) * H, iw * s, ih * s); g.filter = "none"; } }
+      g.filter = fxFilter(fxAt(a.c, a.local), P.grade, W); g.drawImage(a.c.key ? keyed(el, a.c, iw, ih) : el, W / 2 - iw * s / 2 + Math.max(-Math.abs(iw * s - W) / 2, Math.min(Math.abs(iw * s - W) / 2, ox)) + (a.c.px || 0) * W, H / 2 - ih * s / 2 + (a.c.py || 0) * H, iw * s, ih * s); g.filter = "none"; } }
     if (a.c.slot && !a.c.mine && !REC) { g.font = `700 ${W * .024}px Inter`; const tx = "Replace: " + (a.c.slotLabel || "your clip"), tw = g.measureText(tx).width; g.fillStyle = "rgba(20,16,15,.72)"; g.beginPath(); g.roundRect(W / 2 - tw / 2 - W * .02, H * .035, tw + W * .04, W * .055, W * .027); g.fill(); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(tx, W / 2, H * .035 + W * .0275); g.textBaseline = "alphabetic"; } } }
   else if (P) { g.fillStyle = "#fff"; g.font = `600 ${W * .04}px Inter`; g.textAlign = "center"; g.fillText("Add clips to start", W / 2, H / 2); }
-  if (P && P.clips.length) { const a = at(t); if (a) { postFx(g, W, H, a.c.fx); transIn(g, W, H, a); } }
+  if (P && P.clips.length) { const a = at(t); if (a) { postFx(g, W, H, fxAt(a.c, a.local)); transIn(g, W, H, a); } }
   if (P) for (const L of P.layers) { if (L.hidden || t < L.start || t > L.end) continue; drawLayer(g, L, W, H); }
   if (P && P.grade) postFx(g, W, H, P.grade);
   $("#tc").textContent = fmtT(t) + " / " + fmtT(total()); const ph = $("#ph"); if (ph) ph.style.left = (t * pxs) + "px";
@@ -245,7 +245,20 @@ function fxFilter(fx, gr, W) { const f = { ...(gr || {}) }; if (fx) for (const k
   if (f.bright) o.push(`brightness(${1 + f.bright / 100})`); if (f.contrast) o.push(`contrast(${1 + f.contrast / 100})`); if (f.sat) o.push(`saturate(${1 + f.sat / 100})`); if (f.hue) o.push(`hue-rotate(${f.hue}deg)`);
   if (f.gray) o.push(`grayscale(${Math.min(100, f.gray)}%)`); if (f.sepia) o.push(`sepia(${Math.min(100, f.sepia)}%)`); if (f.invert) o.push(`invert(${Math.min(100, f.invert)}%)`); if (f.blur) o.push(`blur(${f.blur * (W || 1080) / 1080}px)`);
   return o.length ? o.join(" ") : "none"; }
-const _fxTmp = document.createElement("canvas"), _grain = document.createElement("canvas");
+const _fxTmp = document.createElement("canvas"), _grain = document.createElement("canvas"), _keyC = document.createElement("canvas");
+/* effects that change over a clip (like After Effects): c.fxKeys = [{ t (s from the clip's start), fx: {…} }]; between keys every value slides smoothly */
+function fxAt(c, local) { const K = c && c.fxKeys; if (!K || !K.length) return c && c.fx; const S = [...K].sort((a, b) => a.t - b.t);
+  if (local <= S[0].t) return S[0].fx; if (local >= S[S.length - 1].t) return S[S.length - 1].fx; const i = S.findIndex((k) => k.t > local), A = S[i - 1], B = S[i], q = ez((local - A.t) / Math.max(.001, B.t - A.t)), o = {};
+  for (const k of new Set([...Object.keys(A.fx || {}), ...Object.keys(B.fx || {})])) { const v = ((A.fx || {})[k] || 0) + (((B.fx || {})[k] || 0) - ((A.fx || {})[k] || 0)) * q; if (Math.abs(v) > .01) o[k] = v; } return o; }
+/* green screen: c.key = { color, tol (0–100), soft (0–100), spill } — pixels near the colour turn see-through so the clip below (or the background) shows */
+function keyed(el, c, iw, ih) { const k = c.key, sc = Math.min(1, 720 / Math.max(iw, ih)), w = Math.max(1, Math.round(iw * sc)), h = Math.max(1, Math.round(ih * sc)); if (_keyC.width !== w || _keyC.height !== h) { _keyC.width = w; _keyC.height = h; }
+  const x = _keyC.getContext("2d", { willReadFrequently: true }); x.clearRect(0, 0, w, h); x.drawImage(el, 0, 0, w, h); let im; try { im = x.getImageData(0, 0, w, h); } catch (e) { return el; }
+  const hx = (k.color || "#00ff00").replace("#", ""), kr = parseInt(hx.slice(0, 2), 16), kg = parseInt(hx.slice(2, 4), 16), kb = parseInt(hx.slice(4, 6), 16), tol = (k.tol ?? 35) * 4.4, soft = Math.max(1, (k.soft ?? 15) * 4.4), d = im.data;
+  const gd = kg >= kr && kg >= kb ? 1 : kb >= kr ? 2 : 0; // which channel the screen is (green, blue or red), for spill clean-up
+  for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], dist = Math.sqrt((r - kr) ** 2 + (g - kg) ** 2 + (b - kb) ** 2);
+    if (dist < tol) d[i + 3] = 0; else if (dist < tol + soft) d[i + 3] = Math.round(255 * (dist - tol) / soft);
+    if (k.spill !== false && d[i + 3]) { if (gd === 1 && g > Math.max(r, b)) d[i + 1] = Math.max(r, b); else if (gd === 2 && b > Math.max(r, g)) d[i + 2] = Math.max(r, g); } }
+  x.putImageData(im, 0, 0); return _keyC; }
 function postFx(g, W, H, fx) { if (!fx) return;
   if (fx.rgb) { _fxTmp.width = W; _fxTmp.height = H; const x = _fxTmp.getContext("2d"); x.drawImage(g.canvas, 0, 0); const d = fx.rgb * W / 1600;
     const ch = (col, off) => { const c2 = document.createElement("canvas"); c2.width = W; c2.height = H; const y = c2.getContext("2d"); y.drawImage(_fxTmp, 0, 0); y.globalCompositeOperation = "multiply"; y.fillStyle = col; y.fillRect(0, 0, W, H); y.globalCompositeOperation = "destination-in"; y.drawImage(_fxTmp, 0, 0); g.drawImage(c2, off, 0); };
@@ -255,9 +268,14 @@ function postFx(g, W, H, fx) { if (!fx) return;
   if (fx.grain) { const n = 256; if (_grain.width !== n) { _grain.width = _grain.height = n; } const x = _grain.getContext("2d"), im = x.createImageData(n, n); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0);
     g.save(); g.globalAlpha = fx.grain / 100 * .22; g.globalCompositeOperation = "overlay"; g.fillStyle = g.createPattern(_grain, "repeat"); g.fillRect(0, 0, W, H); g.restore(); } }
 const TRANS = [["", "Cut"], ["fade", "Fade from black"], ["white", "Flash from white"], ["cross", "Cross dissolve"], ["slideL", "Slide in from right"], ["slideU", "Slide up"], ["zoom", "Zoom in"], ["whip", "Whip pan"], ["blur", "Blur in"], ["glitch", "Glitch"], ["spin", "Spin in"]];
+// the outgoing clip during a cross dissolve: play on past its out point when the file has more footage (otherwise it holds the last frame)
+let tailVid = null; function tailSeek(c, local) { const m = media[c.url]; if (!m || !m.ready) return; const tt = Math.min((m.el.duration || c.out) - .04, c.out + local * (c.speed || 1)); if (Math.abs(m.el.currentTime - tt) > .06) try { m.el.currentTime = tt; if (!playing) m.el.addEventListener("seeked", () => draw(), { once: true }); } catch (e) {} }
+function tailPlay(a) { const T = a && a.c.tin, i = a ? P.clips.indexOf(a.c) : -1, prev = i > 0 ? P.clips[i - 1] : null, on = T && T.type === "cross" && a.local < Math.max(.1, T.dur || .5) && prev && prev.kind === "video" && prev.url !== a.c.url;
+  const v = on && media[prev.url] && media[prev.url].el; if (v && tailVid !== v) { if (tailVid) tailVid.pause(); tailVid = v; v.muted = true; v.playbackRate = prev.speed || 1; tailSeek(prev, a.local); v.play().catch(() => {}); }
+  else if (!v && tailVid) { tailVid.pause(); tailVid = null; } }
 function transIn(g, W, H, a) { const T = a.c.tin; if (!T || !T.type) return; const d = Math.max(.1, T.dur || .5); if (a.local >= d) return; const p = a.local / d, e = ez(p);
   _fxTmp.width = W; _fxTmp.height = H; const x = _fxTmp.getContext("2d"); x.drawImage(g.canvas, 0, 0); const i = P.clips.indexOf(a.c), prev = i > 0 ? P.clips[i - 1] : null;
-  const bg = () => { g.fillStyle = "#000"; g.fillRect(0, 0, W, H); if (prev && prev.kind !== "blank") { const el = frameFor(prev, Math.max(0, len(prev) - .05)); if (el && (el.videoWidth || el.naturalWidth)) { const iw = el.videoWidth || el.naturalWidth, ih = el.videoHeight || el.naturalHeight, s = Math.max(W / iw, H / ih); g.drawImage(el, W / 2 - iw * s / 2, H / 2 - ih * s / 2, iw * s, ih * s); } } else if (prev && prev.kind === "blank") { g.fillStyle = prev.color || "#222"; g.fillRect(0, 0, W, H); } };
+  const bg = () => { g.fillStyle = "#000"; g.fillRect(0, 0, W, H); if (prev && prev.kind !== "blank") { if (prev.kind === "video" && !playing && prev.url !== a.c.url) tailSeek(prev, a.local); const el = frameFor(prev, Math.max(0, len(prev) - .05)); if (el && (el.videoWidth || el.naturalWidth)) { const iw = el.videoWidth || el.naturalWidth, ih = el.videoHeight || el.naturalHeight, s = Math.max(W / iw, H / ih); g.drawImage(el, W / 2 - iw * s / 2, H / 2 - ih * s / 2, iw * s, ih * s); } } else if (prev && prev.kind === "blank") { g.fillStyle = prev.color || "#222"; g.fillRect(0, 0, W, H); } };
   g.save(); const k = T.type;
   if (k === "fade") { g.fillStyle = `rgba(0,0,0,${1 - e})`; g.fillRect(0, 0, W, H); }
   else if (k === "white") { g.fillStyle = `rgba(255,255,255,${1 - e})`; g.fillRect(0, 0, W, H); }
@@ -273,9 +291,32 @@ function transIn(g, W, H, a) { const T = a.c.tin; if (!T || !T.type) return; con
 function fxHTMLv(o, kind) { const f = o.fx || {}, sl = (k, n, min, max) => `<div class="kv"><span>${n}</span><input type="range" min="${min}" max="${max}" step="1" data-vfx="${k}" value="${f[k] || 0}" aria-label="${n}" style="max-width:140px"></div>`;
   return `<details class="kfx"${o.fx ? " open" : ""}><summary><b>Effects</b></summary>${kind !== "layer" ? sl("bright", "Brightness", -60, 60) + sl("contrast", "Contrast", -60, 80) + sl("sat", "Saturation", -100, 100) + sl("hue", "Hue", -180, 180) + sl("gray", "Black & white", 0, 100) + sl("sepia", "Sepia", 0, 100) : ""}
     ${sl("blur", "Blur", 0, 30)}${kind === "layer" ? sl("glow", "Glow", 0, 100) + sl("shadow", "Shadow", 0, 100) : sl("vignette", "Vignette", 0, 100) + sl("grain", "Film grain", 0, 100) + sl("rgb", "RGB split", 0, 30)}
-    ${o.fx ? '<button type="button" class="btn sm" data-vfxclr>Reset effects</button>' : ""}</details>`; }
-function bindFxV(el, o) { el.querySelectorAll("[data-vfx]").forEach((i) => i.oninput = () => { const f = { ...(o.fx || {}) }, v = +i.value; if (v) f[i.dataset.vfx] = v; else delete f[i.dataset.vfx]; o.fx = Object.keys(f).length ? f : undefined; mark(); draw(); });
-  el.querySelectorAll("[data-vfxclr]").forEach((b) => b.onclick = () => { o.fx = undefined; mark(); draw(); paintProps(); }); }
+    ${o.fx || o.fxKeys ? '<button type="button" class="btn sm" data-vfxclr>Reset effects</button>' : ""}
+    ${kind === "clip" ? fxKeysHTML(o) + keyHTML(o) : ""}</details>`; }
+const clipLocal = (c) => Math.max(0, Math.min(len(c), t - startOf(P.clips.indexOf(c))));
+function fxKeysHTML(c) { const K = (c.fxKeys || []).slice().sort((a, b) => a.t - b.t), lt = clipLocal(c);
+  return `<div style="margin-top:8px"><b style="font-size:12px">Change over time</b><p class="note" style="margin:2px 0 6px">${K.length ? "Moving a slider sets the effect at the playhead (a keyframe is added there if there isn't one)." : "Add a keyframe, move the playhead, add another and change the sliders: the effects slide from one to the next."}</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-fxk="add">◆ Keyframe at ${fmtT(lt)}</button>${K.map((k) => `<span style="display:inline-flex;gap:2px"><button type="button" class="btn sm" data-fxk="go" data-kt="${k.t}">◆ ${fmtT(k.t)}</button><button type="button" class="btn sm del" data-fxk="del" data-kt="${k.t}" aria-label="Delete the keyframe at ${fmtT(k.t)}">×</button></span>`).join("")}</div></div>`; }
+function keyHTML(c) { const k = c.key; return `<div style="margin-top:10px"><label class="kv"><span>Green screen</span><input type="checkbox" data-gk="on"${k ? " checked" : ""} style="width:auto"></label>${k ? `
+    <div class="kv"><span>Screen colour</span><input type="color" data-gk="color" value="${esc(k.color || "#00ff00")}"></div>
+    <div class="kv"><span>How much to remove</span><input type="range" min="0" max="100" data-gk="tol" value="${k.tol ?? 35}" style="max-width:140px"></div>
+    <div class="kv"><span>Soft edges</span><input type="range" min="0" max="100" data-gk="soft" value="${k.soft ?? 15}" style="max-width:140px"></div>
+    <label class="kv"><span>Remove green glow on edges</span><input type="checkbox" data-gk="spill"${k.spill !== false ? " checked" : ""} style="width:auto"></label>
+    <p class="note" style="margin:2px 0">Put this clip above a background: add a still or colour clip before it, or use it as the top clip with a background layer. Tip: pick the colour from the screen itself.</p>` : ""}</div>`; }
+function bindFxV(el, o) { el.querySelectorAll("[data-vfx]").forEach((i) => i.oninput = () => { const v = +i.value;
+    if (o.fxKeys && o.fxKeys.length && P.clips.includes(o)) { const lt = Math.round(clipLocal(o) * 20) / 20; let k = o.fxKeys.find((q) => Math.abs(q.t - lt) < .06); if (!k) { k = { t: lt, fx: { ...(fxAt(o, lt) || {}) } }; o.fxKeys.push(k); } if (v) k.fx[i.dataset.vfx] = v; else delete k.fx[i.dataset.vfx]; mark(); draw(); return; }
+    const f = { ...(o.fx || {}) }; if (v) f[i.dataset.vfx] = v; else delete f[i.dataset.vfx]; o.fx = Object.keys(f).length ? f : undefined; mark(); draw(); });
+  el.querySelectorAll("[data-vfxclr]").forEach((b) => b.onclick = () => { o.fx = undefined; delete o.fxKeys; mark(); draw(); paintProps(); });
+  el.querySelectorAll("[data-fxk]").forEach((b) => b.onclick = () => { const a = b.dataset.fxk, kt = +b.dataset.kt;
+    if (a === "add") { const lt = Math.round(clipLocal(o) * 20) / 20; o.fxKeys = (o.fxKeys || []).filter((q) => Math.abs(q.t - lt) >= .06); o.fxKeys.push({ t: lt, fx: { ...(fxAt(o, lt) || {}) } }); }
+    if (a === "del") { o.fxKeys = (o.fxKeys || []).filter((q) => q.t !== kt); if (!o.fxKeys.length) delete o.fxKeys; }
+    if (a === "go") { seek(startOf(P.clips.indexOf(o)) + kt); }
+    mark(); draw(); paintProps(); });
+  el.querySelectorAll("[data-gk]").forEach((i) => i[i.type === "checkbox" ? "onchange" : "oninput"] = () => { const f = i.dataset.gk;
+    if (f === "on") { if (i.checked) o.key = { color: "#00ff00", tol: 35, soft: 15 }; else delete o.key; mark(); draw(); paintProps(); return; }
+    if (!o.key) return; o.key[f] = f === "color" ? i.value : f === "spill" ? i.checked : +i.value; mark(); draw(); });
+  // sliders show the values at the playhead when the effects change over time
+  if (o.fxKeys && o.fxKeys.length && P.clips.includes(o)) { const cur = fxAt(o, clipLocal(o)) || {}; el.querySelectorAll("[data-vfx]").forEach((i) => { i.value = cur[i.dataset.vfx] || 0; }); } }
 const ez = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 4); // the reels' cubic-bezier(.2,.8,.2,1)
 function anim(L) { const din = L.din || (L.anim === "wipe" || L.anim === "wipeU" ? .8 : L.anim === "stamp" ? .5 : L.anim === "track" ? 1 : .6), dout = L.dout || .35, pi = (t - L.start) / din, po = (L.end - t) / dout;
   let a = 1, dx = 0, dy = 0, s = 1, sx = 1, chars = 1, rot = 0, wipe = 1, wipeU = 1, words = null, skew = 0, ls = null;
@@ -365,7 +406,7 @@ function drawLayer(g, L, W, H) { let A = anim(L), r = layerRect(L, W, H); if (A.
 let raf = 0, last = 0, curVid = null;
 function seek(time) { t = Math.max(0, Math.min(total(), time)); if (P && P.clips.length) { const a = at(t); if (a.c.kind === "video") { const m = media[a.c.url]; if (m && m.ready) { try { m.el.currentTime = a.c.in + a.local * (a.c.speed || 1); } catch (e) {} } } } draw(); }
 function play() { if (!P || !P.clips.length) return; if (t >= total() - .05) t = 0; playing = true; $("#play").innerHTML = '<svg viewBox="0 0 16 16"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>'; $("#play").setAttribute("aria-label", "Pause"); last = performance.now(); curVid = null; tick(); }
-function stop() { playing = false; cancelAnimationFrame(raf); if (curVid) curVid.pause(); curVid = null; const b = $("#play"); if (b) { b.innerHTML = '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>'; b.setAttribute("aria-label", "Play"); } draw(); }
+function stop() { playing = false; cancelAnimationFrame(raf); if (curVid) curVid.pause(); curVid = null; if (tailVid) { tailVid.pause(); tailVid = null; } const b = $("#play"); if (b) { b.innerHTML = '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>'; b.setAttribute("aria-label", "Play"); } draw(); }
 function tick() { if (!playing) return; const a = at(t), now = performance.now();
   if (a.c.kind === "video") { const v = media[a.c.url] && media[a.c.url].el;
     if (v && curVid !== v) { if (curVid) curVid.pause(); curVid = v; v.volume = a.c.vol ?? 1; v.muted = !!a.c.mute; v.playbackRate = a.c.speed || 1; try { v.preservesPitch = !a.c.pitch; } catch (e) {} try { v.currentTime = a.c.in + a.local * (a.c.speed || 1); } catch (e) {} v.play().catch(() => {}); }
@@ -374,7 +415,7 @@ function tick() { if (!playing) return; const a = at(t), now = performance.now()
     if (v) { const lc = a.local, L2 = len(a.c), fi = +a.c.afIn || 0, fo = +a.c.afOut || 0; let k = 1; if (fi && lc < fi) k = Math.min(k, lc / fi); if (fo && L2 - lc < fo) k = Math.min(k, Math.max(0, (L2 - lc) / fo)); try { v.volume = Math.max(0, Math.min(1, (a.c.vol ?? 1) * k)); } catch (e) {} }
     if (v && v.currentTime >= a.c.out - .02) { v.pause(); curVid = null; t = a.s + len(a.c) + .001; } }
   else { if (curVid) { curVid.pause(); curVid = null; } t += (now - last) / 1000; }
-  last = now;
+  tailPlay(at(t)); last = now;
   if (t >= total()) { t = total(); draw(); if (onEnd) { const f = onEnd; onEnd = null; f(); } stop(); return; }
   draw(); raf = requestAnimationFrame(tick); }
 let onEnd = null;
