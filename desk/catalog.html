@@ -286,7 +286,7 @@ function addEl(t) { const W = card ? gridCells(findEl(card.gid))[0].w : C.w, H =
     image: { ...base, w: Math.min(200, W), h: Math.min(200, H), src: card ? "{{photo}}" : "", fit: card ? "contain" : "cover" },
     rect: { ...base, w: 120, h: 80, fill: bColors()[4] || bColors()[0] || "#f4ece2" }, ellipse: { ...base, w: 80, h: 80, fill: bColors()[1] || "#ba132f" },
     line: { ...base, w: 200, h: 8, sw: 1, stroke: "#14100f" },
-    grid: { ...base, w: C.w - 2 * m, h: C.h - 2 * m, cols: 2, rows: 2, gap: 18 } }[t];
+    grid: { ...base, w: C.w - 2 * m, h: C.h - 2 * m, cols: 2, rows: 2, gap: 18 }, spot: { ...base }, toc: { ...base } }[t];
   if (t === "toc") { e.type = "toc"; Object.assign(e, { w: C.w - 2 * m, h: C.h * .6, title: "Contents", size: 14, font: bFonts()[1] || bFonts()[0] || "Inter" }); }
   if (t === "spot") { const W2 = C.w - 2 * m, H2 = C.h - 2 * m; Object.assign(e, { type: "grid", w: W2, h: H2, cols: 1, rows: 1, gap: 0 }); const hf = bFonts()[0] || "Inter", bf = bFonts()[1] || hf;
     e.card = { w: W2, h: H2, els: [{ id: uid("e"), type: "image", x: 0, y: 0, w: W2, h: H2 * .62, src: "{{photo}}", fit: "contain" }, { id: uid("e"), type: "text", x: 0, y: H2 * .66, w: W2, h: 24, text: "{{category}}", size: 11, weight: 600, upper: true, ls: 120, color: bColors()[1] || "#ba132f", font: bf },
