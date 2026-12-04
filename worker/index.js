@@ -63,7 +63,7 @@ async function accessEmail(req, env) {
 const owners = (env) => String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean);
 async function teamDoc(env) { try { await init(env); const r = await env.DB.prepare("SELECT data FROM docs WHERE path='settings/team' AND deleted=0").first(); return r ? JSON.parse(r.data) : {}; } catch (e) { return {}; } }
 async function team(env) { try { const t = await teamDoc(env); return (t.members || []).filter(m => m && m.email && m.active !== false).map(m => ({ ...m, email: lc(m.email) })); } catch (e) { return []; } }
-async function designerOf(env, email) { if (!email) return null; if (owners(env).includes(email)) return { owner: true, name: (await teamDoc(env)).ownerName || '' }; const m = (await team(env)).find(x => x.email === email); return m ? { owner: false, name: m.name || '' } : null; }
+async function designerOf(env, email) { if (!email) return null; if (owners(env).includes(email)) return { owner: true, name: (await teamDoc(env)).ownerName || '' }; const m = (await team(env)).find(x => x.email === email); return m ? { owner: false, name: m.name || '', clients: m.scoped ? (m.clients || []).map(String) : null } : null; }
 /* ---------- TEST AS CLIENT (owner only, temporary — remove this block and its two uses to take it out) ----------
    A signed cookie, at most one hour, makes the owner act as one client on the client dashboard pages only
    (never on /desk/ Studio pages). Everything sent is still recorded with the owner's email. */
@@ -92,6 +92,9 @@ async function whoami(req, env) {
   const withBrands = async (m) => { const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all();
     m.brands = results.filter((r) => { try { return JSON.parse(r.data).parent === m.clientId; } catch (e) { return false; } }).map((r) => r.path.split('/')[1]); m.ids = [m.clientId, ...m.brands]; return m; };
   if (dz && dz.owner) { const t = await testAs(req, env); if (t) return withBrands({ email, designer: false, testing: true, clientId: t, by: email }); }
+  if (dz && dz.clients) { const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all(); const sc = new Set(dz.clients);
+    for (const r of results) { try { if (sc.has(JSON.parse(r.data).parent)) sc.add(r.path.split('/')[1]); } catch (e) {} } // a company's brands come with it
+    return { email, designer: true, owner: false, name: dz.name, clientId: null, scope: [...sc] }; }
   if (dz) return { email, designer: true, owner: dz.owner, name: dz.name, clientId: null };
   const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all();
   for (const r of results) { const d = JSON.parse(r.data); if ((d.logins || []).map(lc).includes(email)) return withBrands({ email, designer: false, clientId: d.parent && results.some((x) => x.path === 'clients/' + d.parent) ? d.parent : r.path.split('/')[1] }); }
@@ -102,7 +105,12 @@ async function whoami(req, env) {
 const COLS = ['htag', 'dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'wlogic', 'webds', 'wver', 'sreview', 'pproj', 'dfiles', 'catalog']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const BRAND_COLS = new Set(['restrict', 'clients', 'brand', 'posts', 'pnotes', 'insights', 'tmpl', 'vproj', 'autos', 'sreview', 'products', 'events']); // what each brand keeps on its own; messages, invoices, documents stay with the company
 const mine = (me, cid) => !!cid && (cid === me.clientId || (me.brands || []).includes(cid));
-const visible = (me, row) => me.designer || (me.clientId && (row.client_id === me.clientId || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles'); // dfiles = the studio's private files kept in a client's folder
+/* designers assigned to some clients only (Team page): which client a doc belongs to */
+const ID_COLS = new Set(['clients', 'cinfo', 'brand', 'company', 'insights', 'restrict', 'webconn', 'wlogic', 'webds']);
+const docClient = (path, d) => { const [col, id] = String(path).split('/'); if (ID_COLS.has(col)) return id; d = d || {}; return String(d.clientId || d.cid || (col === 'strategy' ? id.split('--')[0] : '') || '') || null; };
+const inScope = (me, cid) => !me.scope || (!!cid && me.scope.includes(String(cid)));
+const scopedSees = (me, r) => { if (r.path === 'settings/brushes' || r.path === 'settings/team') return true; let d = null; try { d = JSON.parse(r.data); } catch (e) {} return inScope(me, docClient(r.path, d)); };
+const visible = (me, row) => (me.designer && me.scope) ? scopedSees(me, row) : me.designer || (me.clientId && (row.client_id === me.clientId || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles'); // dfiles = the studio's private files kept in a client's folder
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 // Posts a client sees: from For review onward, plus posts they made themselves. Idea / Write / Design / Draft stay with the studio.
 const CLIENT_SEES = ['For review', 'Changes requested', 'Approved', 'Scheduled', 'Published'];
@@ -110,6 +118,7 @@ const clientSeesPost = (d) => !!d && (d.by === 'client' || CLIENT_SEES.includes(
 
 async function write(env, me, path, body, req) {
   const [col, id] = path.split('/');
+  if (me.scope) { if (col === 'settings' || !inScope(me, docClient(path, body))) return err(403, 'That client isn’t assigned to you'); const old = await getDoc(env, path); if (old && !inScope(me, docClient(path, old.data))) return err(403, 'That client isn’t assigned to you'); }
   if (!COLS.includes(col) || !id || path.split('/').length !== 2) return err(400, 'Bad path');
   if (col === 'dfiles' && !me.designer) return err(403, 'Only the studio can keep files here');
   if (col === 'mtopics' && body && !body.no) { // every ticket gets a number (#0001…), kept when it's edited
@@ -1236,6 +1245,14 @@ const APP = {
       return me.designer ? withBar(req, env, await env.ASSETS.fetch(req)) : env.ASSETS.fetch(req);
     }
     try {
+      if (me.scope && path.startsWith('/api/')) { // designers assigned to some clients: only the tools for those clients
+        const OK = ['/api/me', '/api/docs', '/api/upload', '/api/captions', '/api/figma', '/api/push/key', '/api/push/sub', '/api/brand/pdf', '/api/strategy/pdf', '/api/drive/session', '/api/drive/original', '/api/storage', '/api/unread'];
+        if (!OK.includes(path) && !path.startsWith('/api/docs/') && !path.startsWith('/api/site/')) return err(403, 'Only the studio owner can use this');
+        let b = {}; if (req.method !== 'GET' && /json/.test(req.headers.get('content-type') || '')) b = await req.clone().json().catch(() => ({}));
+        const ask = [url.searchParams.get('client'), url.searchParams.get('cid'), b.cid, b.client, b.clientId].filter((x) => x && typeof x === 'string');
+        if (ask.some((c) => !inScope(me, c))) return err(403, 'That client isn’t assigned to you');
+        if (path.startsWith('/api/site/') && !ask.length && req.method !== 'GET') return err(403, 'Which client?');
+        if (path === '/api/unread') return json({}); }
       if (path.startsWith('/m/') && req.method === 'GET') return serveMedia(env, path.slice(3));
       if (path.startsWith('/api/site/')) { // client websites in the web builder (designers only)
         if (!me.designer) return err(403, 'Designer only');
@@ -1406,7 +1423,7 @@ const APP = {
       }
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
       if (dm && req.method === 'PUT') return write(env, me, dm[1], await req.json(), req);
-      if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); if (dm[1] === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team'); await delDoc(env, dm[1]); return json({ ok: true }); }
+      if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); if (me.scope) { const old = await getDoc(env, dm[1]); if (dm[1].startsWith('settings/') || (old && !inScope(me, docClient(dm[1], old.data)))) return err(403, 'That client isn’t assigned to you'); } if (dm[1] === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team'); await delDoc(env, dm[1]); return json({ ok: true }); }
       if (path === '/api/storage' && req.method === 'GET') { // how full the free-plan database is (500 MB per database)
         if (!me.designer) return err(403, 'Designer only');
         const { results } = await env.DB.prepare("SELECT CASE WHEN type LIKE 'video/%' THEN 'videos' WHEN type LIKE 'image/%' THEN 'images' ELSE 'other' END k, COUNT(*) n, SUM(size) b FROM media WHERE part=0 GROUP BY k").all();

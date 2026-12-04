@@ -31,22 +31,26 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const API = "../calendar/api/";
-let me, members = [], ownerName = "";
+let me, members = [], ownerName = "", CL = [];
 $("#link").textContent = location.origin + "/desk/";
 function paint() {
   const own = me.owner;
   $("#list").innerHTML = (own ? `<div class="mem"><input id="oname" placeholder="Your name" value="${esc(ownerName)}" aria-label="Your name">` : `<div class="mem"><span class="ro"><b>${esc(ownerName || "Studio owner")}</b></span>`) + `<span class="ro">${esc(me.owner ? me.email : "")}</span><span class="role">Owner</span></div>` +
-    members.map((m, i) => own ? `<div class="mem"><input data-i="${i}" data-f="name" placeholder="Name" value="${esc(m.name)}" aria-label="Name"><input data-i="${i}" data-f="email" type="email" placeholder="designer@email.com" value="${esc(m.email)}" aria-label="Email"><button class="btn sm" data-rm="${i}">Remove</button></div>`
-      : `<div class="mem"><span class="ro"><b>${esc(m.name || "—")}</b></span><span class="ro">${esc(m.email)}</span><span class="role">Designer</span></div>`).join("") +
+    members.map((m, i) => own ? `<div class="mem"><input data-i="${i}" data-f="name" placeholder="Name" value="${esc(m.name)}" aria-label="Name"><input data-i="${i}" data-f="email" type="email" placeholder="designer@email.com" value="${esc(m.email)}" aria-label="Email"><button class="btn sm" data-rm="${i}">Remove</button>
+        <div style="grid-column:1/-1;display:grid;gap:6px;margin:2px 0 8px"><label class="ro" style="display:flex;gap:8px;align-items:center">Can see <select data-sc="${i}" aria-label="Which clients ${esc(m.name || m.email)} can see"><option value="">All clients</option><option value="1"${m.scoped ? " selected" : ""}>Only the clients I choose</option></select></label>
+        ${m.scoped ? `<div style="display:flex;flex-wrap:wrap;gap:6px 14px">${CL.map(([id, n]) => `<label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" data-cc="${i}" value="${esc(id)}"${(m.clients || []).includes(id) ? " checked" : ""}> ${esc(n)}</label>`).join("")}</div>${(m.clients || []).length ? "" : `<p class="note" style="margin:0;color:#ba132f">Tick at least one client, or they’ll see nothing.</p>`}` : ""}</div></div>`
+      : `<div class="mem"><span class="ro"><b>${esc(m.name || "—")}</b></span><span class="ro">${esc(m.email)}</span><span class="role">${m.scoped ? "Designer · " + (m.clients || []).length + " client" + ((m.clients || []).length === 1 ? "" : "s") : "Designer"}</span></div>`).join("") +
     (members.length ? "" : `<p class="note" style="margin-top:8px">No other designers yet.</p>`);
   $("#addrow").hidden = !own; $("#save").hidden = !own;
   const on = $("#oname"); if (on) on.oninput = () => { ownerName = on.value; $("#msg").textContent = "Not saved yet"; };
   document.querySelectorAll("[data-f]").forEach((x) => x.oninput = () => { members[+x.dataset.i][x.dataset.f] = x.value; $("#msg").textContent = "Not saved yet"; });
+  document.querySelectorAll("[data-sc]").forEach((x) => x.onchange = () => { const m = members[+x.dataset.sc]; m.scoped = !!x.value; m.clients = m.clients || []; paint(); $("#msg").textContent = "Not saved yet"; });
+  document.querySelectorAll("[data-cc]").forEach((x) => x.onchange = () => { const m = members[+x.dataset.cc]; m.clients = [...document.querySelectorAll(`[data-cc="${x.dataset.cc}"]:checked`)].map((c) => c.value); paint(); $("#msg").textContent = "Not saved yet"; });
   document.querySelectorAll("[data-rm]").forEach((x) => x.onclick = () => { members.splice(+x.dataset.rm, 1); paint(); $("#msg").textContent = "Not saved yet"; });
 }
-$("#add").onclick = () => { members.push({ name: "", email: "" }); paint(); document.querySelector(`[data-i="${members.length - 1}"][data-f=name]`).focus(); };
+$("#add").onclick = () => { members.push({ name: "", email: "", scoped: true, clients: [] }); paint(); document.querySelector(`[data-i="${members.length - 1}"][data-f=name]`).focus(); };
 $("#save").onclick = async () => {
-  const clean = members.map((m) => ({ name: m.name.trim(), email: m.email.trim().toLowerCase() })).filter((m) => m.email);
+  const clean = members.map((m) => ({ name: m.name.trim(), email: m.email.trim().toLowerCase(), ...(m.scoped ? { scoped: true, clients: m.clients || [] } : {}) })).filter((m) => m.email);
   if (clean.some((m) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.email))) { $("#msg").textContent = "Check the emails"; return; }
   $("#msg").textContent = "Saving…";
   const r = await fetch(API + "docs/settings/team", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ members: clean, ownerName: ownerName.trim(), updated: new Date().toISOString(), by: me.email }) });
@@ -56,7 +60,8 @@ $("#save").onclick = async () => {
 (async () => {
   me = await (await fetch(API + "me")).json();
   const d = await (await fetch(API + "docs?since=0")).json(); const t = (d.docs.find((x) => x.path === "settings/team") || {}).data || {};
-  ownerName = t.ownerName || ""; members = (t.members || []).map((m) => ({ name: m.name || "", email: m.email || "" }));
+  ownerName = t.ownerName || ""; members = (t.members || []).map((m) => ({ name: m.name || "", email: m.email || "", scoped: !!m.scoped, clients: m.clients || [] }));
+  CL = d.docs.filter((x) => x.path.startsWith("clients/") && x.data).map((x) => [x.path.slice(8), x.data.client || x.path.slice(8)]).sort((a, b) => String(a[1]).localeCompare(b[1]));
   $("#who").textContent = me.owner ? "You’re the studio owner." : `Signed in as ${me.email}.`;
   paint();
 })();
