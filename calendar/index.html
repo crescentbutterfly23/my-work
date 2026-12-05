@@ -1361,7 +1361,7 @@ async function setupDesktop(k){
  if(!db){flash('Couldn’t reach your calendar — sign in again and reload.');render();return}
  const t=setTimeout(()=>flash('Still loading your calendar…'),10000);
  let first=true;db.collection('posts').onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(t);$('#banner').hidden=true}allPosts=s.docs.map(x=>({...x.data(),id:x.id})).filter(p=>isDes||p.by==='client'||['For review','Changes requested','Approved','Scheduled','Published'].includes(p.status));scope();
-  if(first&&!s.metadata.fromCache){first=false;if(!isDes&&need().length&&view!=='insights')view='review'}render();loadNames()},e=>{clearTimeout(t);flash('Couldn’t load posts: '+(e&&e.message||e.code))});
+  if(first&&!s.metadata.fromCache){first=false;{const qp=new URLSearchParams(location.search).get('post'),hp=qp&&allPosts.find(x=>x.id===qp);if(hp&&isDes)setTimeout(()=>editor(hp),0)}if(!isDes&&need().length&&view!=='insights')view='review'}render();loadNames()},e=>{clearTimeout(t);flash('Couldn’t load posts: '+(e&&e.message||e.code))});
  db.collection('insights').onSnapshot(s=>{INS={};s.docs.forEach(x=>INS[x.id]=x.data());if(view==='insights')renderInsights()},()=>{});
  db.collection('pnotes').onSnapshot(s=>{allNotes=s.docs.map(x=>({...x.data(),id:x.id}));scope();render()},()=>{});
  db.collection('clients').onSnapshot(s=>{clients=s.docs.map(x=>({...x.data(),id:x.id})).sort((a,b)=>(a.client||'').localeCompare(b.client||''));

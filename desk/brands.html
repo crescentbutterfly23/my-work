@@ -40,7 +40,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
         <div class="bd"><h2>${esc(c.client)}</h2><p class="tag">${esc(g.tagline || ((b.colors || []).length ? "" : "No brand info yet"))}</p>
         <div class="sw">${(b.colors || []).map((k) => `<i style="background:${esc(k.hex)}" title="${esc(k.name)} ${esc(k.hex)}"></i>`).join("")}</div>
         <div class="row"><a class="btn sm hot" href="../calendar/brand.html?client=${encodeURIComponent(id)}" target="_blank" rel="noopener">${g.tagline ? "Open brand guide" : "Open brand page"}</a>
-        <a class="btn sm" href="clients.html#${encodeURIComponent(id)}">Edit brand</a><a class="btn sm" href="assets.html?c=${encodeURIComponent(id)}">Asset library</a><a class="btn sm" href="templates.html?client=${encodeURIComponent(id)}">Templates</a></div></div></article>`; }).join("") || '<p class="note">No clients yet.</p>';
+        <a class="btn sm" href="clients.html#${encodeURIComponent(id)}">Edit brand</a><a class="btn sm" href="assets.html?c=${encodeURIComponent(id)}">Asset library</a><a class="btn sm" href="templates.html?client=${encodeURIComponent(id)}">Workshop</a></div></div></article>`; }).join("") || '<p class="note">No clients yet.</p>';
   } catch (e) { $("#kits").innerHTML = `<p class="note">${esc(e.message)}</p>`; }
 })();
 </script>
