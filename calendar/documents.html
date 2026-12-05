@@ -59,9 +59,10 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--accent)
 </header>
 <div class="preview" id="pv" hidden>Previewing this client’s documents. Only the client can sign; business details you save here are saved for real.</div>
 <main>
-  <div class="mh"><h1 id="h1">Documents</h1><p class="sub" id="sub">Your business details, your social media strategy, our agreement and your invoices, all in one place.</p></div>
+  <div class="mh"><h1 id="h1">Documents</h1><p class="sub" id="sub">Your business details, your social media strategy, your catalogs, our agreement and your invoices, all in one place.</p></div>
   <section class="card" id="co"></section>
   <section class="card" id="st" hidden></section>
+  <section class="card" id="ct" hidden></section>
   <section class="card" id="ag"></section>
   <section class="card" id="iv"></section>
 </main>
@@ -96,6 +97,14 @@ function paintCompany() {
 }
 
 /* ---------- agreement: review and sign ---------- */
+function paintCatalogs() { // catalogs built in the Page Builder; the designer can hide one from here in its Setup
+  const el = $("#ct"), q = me && me.designer ? "client=" + encodeURIComponent(cid) + "&" : "";
+  const list = Object.entries(docs).filter(([p, v]) => p.startsWith("catalog/") && v && v.clientId === cid && !v.hideClient).map(([p, v]) => ({ id: p.slice(8), ...v })).sort((a, b) => String(b.updated || "").localeCompare(String(a.updated || "")));
+  if (!list.length) { el.hidden = true; return; } el.hidden = false;
+  el.innerHTML = `<h2>${tx("Catálogos", "Catalogs")}</h2><p class="note">${tx("Ábrelo para verlo, cambiar productos o hacer el PDF.", "Open one to look through it, change products or make the PDF.")}</p>
+    <table class="inv"><tbody>${list.map((v) => `<tr><td><b>${esc(v.name || tx("Catálogo", "Catalog"))}</b><br><span class="note">${(v.pages || []).length} ${tx("páginas", "pages")}${v.updated ? " · " + esc(fmtD(v.updated)) : ""}</span></td>
+    <td class="r"><a class="btn" href="catalog.html?${q}id=${encodeURIComponent(v.id)}">${tx("Abrir", "Open")}</a></td></tr>`).join("")}</tbody></table>`;
+}
 function paintStrategy() { // shared by the designer from the studio; each strategy is dated and opens as a PDF in a new page
   const el = $("#st"), sD = (v) => v.date || String(v.at || "").slice(0, 10);
   const list = Object.entries(docs).filter(([p, v]) => p.startsWith("strategy/") && v && v.shared && (v.clientId || p.slice(9).split("--")[0]) === cid && (v.url || v.html))
@@ -160,7 +169,7 @@ function printCard(el) { const t0 = document.title, nm = ((docs["clients/" + cid
 async function load() {
   const d = await (await fetch("api/docs?since=0")).json(); docs = {};
   for (const r of d.docs) if (r.data) docs[r.path] = r.data;
-  paintCompany(); paintStrategy(); paintAgreement(); paintInvoices(new URLSearchParams(location.search).get("invoice"));
+  paintCompany(); paintStrategy(); paintCatalogs(); paintAgreement(); paintInvoices(new URLSearchParams(location.search).get("invoice"));
 }
 (async () => {
   me = await (await fetch("api/me")).json();
