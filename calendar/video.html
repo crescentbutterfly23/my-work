@@ -97,6 +97,31 @@ html.vws .track{background:#14100f;border-color:#f4ece233}html.vws .ruler{color:
 @media(max-width:700px){.adrw{left:0;right:0;top:auto;width:auto;height:55vh;border-right:0;border-top:2px solid var(--ink);box-shadow:0 -12px 30px #0006}}
 @media(max-width:1000px){html.vws .app{grid-template-columns:64px minmax(0,1fr)}html.vws .props{position:fixed;z-index:60;right:0;top:56px;bottom:0;width:min(320px,calc(100vw - 64px));transform:translateX(105%);transition:transform .2s ease;box-shadow:-12px 0 40px rgba(0,0,0,.35)}html.vws.vws-r .props{transform:none}}
 @media(min-width:1001px){html.vws #vwsR{display:none}}
+
+/* phone: like the Template Builder. One slim top bar, the video in the middle, tools in one row under it, then the timeline */
+@media(max-width:600px){
+html.vws .app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto auto!important}
+html.vws .top{flex-wrap:nowrap!important;overflow-x:auto!important;gap:4px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px!important;scrollbar-width:none}
+html.vws .top::-webkit-scrollbar,html.vws .vrail::-webkit-scrollbar,html.vws .tl .tools::-webkit-scrollbar{display:none}
+html.vws .top h1,html.vws .top label.st{display:none}
+html.vws .top .btn{padding:0 10px;font-size:12px;height:36px;min-height:36px}
+html.vws .top select{max-width:96px;font-size:16px}
+html.vws .top .btn:not(#save):not(#exp):has(svg){font-size:0;width:38px;padding:0;justify-content:center}html.vws .top .btn svg{width:20px;height:20px}
+html.vws #exp{font-size:0!important}html.vws #exp::after{content:"Export";font-size:12px}
+html.vws .top #msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;font-size:12px;flex:0 1 auto}
+html.vws .vrail{grid-column:1!important;grid-row:3!important;flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important;padding:6px 8px!important;gap:4px!important;border-right:0!important;border-top:1px solid #f4ece21a;scrollbar-width:none}
+html.vws .vrail hr{display:none}
+html.vws .vrail .btn{width:44px!important;height:44px!important}
+html.vws .stage{grid-column:1!important;grid-row:2!important;padding:10px!important;min-height:0}
+html.vws .tl{grid-row:4!important;padding:8px 10px calc(10px + env(safe-area-inset-bottom))!important;gap:6px;max-height:40dvh;overflow:auto}
+html.vws .tl .tools{flex-wrap:nowrap!important;overflow-x:auto;gap:6px;scrollbar-width:none;padding-bottom:2px}
+html.vws .tl .tools>*{flex:none}
+html.vws .tl .tools .btn,html.vws .tl .tmode button{min-height:36px;padding:0 10px;font-size:12px}
+html.vws .tl .tools .sp{display:none}html.vws .tl .tools #zoom{width:90px!important}
+html.vws .side{left:0!important;width:min(320px,100vw)!important}
+html.vws .props{top:0!important;width:min(340px,100vw)!important}
+.adrw{max-height:60dvh}
+}
 </style>
 </head>
 <body>
@@ -881,7 +906,7 @@ load().catch((x) => { $("#props").innerHTML = `<p class="note">${esc(x.message)}
   const run = () => { if (document.body.classList.contains("fill") || document.documentElement.classList.contains("embed") || document.querySelector(".vrail")) return;
     const h = document.documentElement, app = document.querySelector(".app"), top = app.querySelector(".top"); h.classList.add("vws");
     const ic = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
-    const back = document.createElement("a"); back.className = "btn"; back.href = "/desk/templates.html?tab=videos" + (q.get("client") ? "&client=" + encodeURIComponent(q.get("client")) : ""); back.title = "Back to Templates → Videos"; back.innerHTML = ic('<path d="M15 5l-7 7 7 7"/>') + "Templates"; back.onclick = (e) => { if (history.length > 1 && document.referrer.startsWith(location.origin)) { e.preventDefault(); history.back(); } };
+    const back = document.createElement("a"); back.className = "btn"; back.href = "/desk/templates.html?tab=videos" + (q.get("client") ? "&client=" + encodeURIComponent(q.get("client")) : ""); back.title = "Back to Templates → Videos"; back.innerHTML = ic('<path d="M15 5l-7 7 7 7"/>') + "Workshop"; back.onclick = (e) => { if (history.length > 1 && document.referrer.startsWith(location.origin)) { e.preventDefault(); history.back(); } };
     const pj = document.createElement("button"); pj.type = "button"; pj.className = "btn"; pj.setAttribute("aria-pressed", "false"); pj.innerHTML = ic('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>') + "Projects";
     const rp = document.createElement("button"); rp.type = "button"; rp.id = "vwsR"; rp.className = "btn"; rp.setAttribute("aria-pressed", "false"); rp.innerHTML = ic('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M14 4v16"/>') + "Properties";
     top.prepend(back, pj); top.querySelector("#exp").before(rp);

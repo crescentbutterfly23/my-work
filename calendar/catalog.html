@@ -76,6 +76,48 @@ dialog::backdrop{background:rgba(20,16,15,.45)}
 .ctx{position:fixed;z-index:50;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px;display:grid;min-width:180px}
 .ctx button{border:0;background:none;text-align:left;padding:7px 10px;border-radius:6px;cursor:pointer}.ctx button:hover{background:#f2ece4}
 @media (max-width:900px){.main{grid-template-columns:1fr}.side{display:flex;gap:8px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);max-height:150px}.pg{width:90px;flex:none}.props{border-left:0;border-top:1px solid var(--line);max-height:45vh}body{overflow:auto}}
+#undo,#redo{display:inline-grid;place-items:center;width:34px;padding:0}
+.pbdock,.pbbar{display:none}
+a.b{color:inherit;text-decoration:none;display:inline-flex;align-items:center}
+/* phone: built like the Template Builder. Dark full-screen canvas, one top bar, tabs at the bottom, one panel at a time */
+html.pbm,html.pbm body{overflow:hidden;overscroll-behavior:none}
+html.pbm #cb-side,html.pbm #cb-tabs,html.pbm #cb-sheet,html.pbm #cb-scrim{display:none!important}
+html.pbm body{padding:0!important;height:100dvh;background:#1c1816}
+html.pbm .top{display:none}
+html.pbm .pbbar{display:grid;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:#14100f;color:#f4ece2;border-bottom:1px solid #ffffff14}
+.pbbar .r{display:flex;gap:6px;align-items:center;min-width:0}
+.pbbar .ib{all:unset;cursor:pointer;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;color:#f4ece2;flex:none}
+.pbbar .ib:active,.pbbar .ib[aria-pressed=true]{background:#2b2523}.pbbar .ib:disabled{opacity:.35}
+.pbbar .ib:focus-visible,.pbbar .tb:focus-visible,.pbtabs button:focus-visible{outline:2px solid #f9c4d6;outline-offset:1px}
+.pbbar select{background:#2b2523;color:#f4ece2;border:0;border-radius:10px;min-height:38px;font-weight:600;flex:1;min-width:0;width:auto;font-size:16px}
+.pbbar .tb{all:unset;cursor:pointer;height:38px;padding:0 14px;border-radius:10px;font:700 14px Inter,sans-serif;flex:none;display:grid;place-items:center}
+.pbbar .tb.sv{background:#2b2523}.pbbar .tb.pdf{background:#ba132f;color:#fff}
+.pbbar .st{flex:1;min-width:0;color:#f9c4d6;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+html.pbm .main{display:block;flex:1;min-height:0;position:relative}
+html.pbm .stagewrap{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#3a322f,#1c1816)}
+html.pbm .pbdock{display:flex;flex-direction:column;background:#14100f;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #ffffff14}
+.pbpanel{background:var(--panel);color:var(--ink);border-radius:16px 16px 0 0;max-height:46dvh;overflow:auto;overscroll-behavior:contain}
+.pbpanel[hidden]{display:none}
+html.pbm .pbpanel .props{display:block;border:0;max-height:none;overflow:visible;padding:0}
+html.pbm .pbpanel .props .tabs{display:none}
+.pbpanel .pane{padding:12px 14px 16px}
+html.pbm.pb-add .pane>:not(.addsec),html.pbm.pb-edit .pane>.addsec{display:none}
+html.pbm .addsec>h3:first-child{display:none}
+html.pbm .addsec .row{gap:8px}html.pbm .addsec .b{min-height:40px;padding:8px 14px;border-radius:999px;font-size:14px}
+html.pbm .pane .b.sm{min-height:36px;font-size:13.5px}
+html.pbm .pane select,html.pbm .pane input,html.pbm .pane textarea{font-size:16px}
+html.pbm .pbpanel .side{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;max-height:none;padding:12px 14px;align-items:flex-start;border:0;background:none}
+html.pbm .pbpanel .side .pg{width:auto;flex:none;margin:0;padding:2px}html.pbm .pbpanel .side .pg[aria-current=true]{border-color:var(--ink)}
+html.pbm .pbpanel .side .pg small{display:block;max-width:72px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+html.pbm .pbpanel .side>.row{flex-direction:column;flex:none;align-self:center;margin:0!important}
+.pseg{display:flex;gap:6px;padding:12px 14px 0}.pseg button{flex:1;min-height:36px;border:1px solid var(--line);background:#fff;border-radius:999px;font-weight:600;cursor:pointer}.pseg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pbtabs{display:grid;grid-template-columns:repeat(5,1fr)}
+.pbtabs button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;padding:8px 2px 10px;color:#b8aca4;font:600 11.5px Inter,sans-serif}
+.pbtabs button[aria-selected=true]{color:#fff}.pbtabs button[aria-selected=true] svg{color:#f9c4d6}
+.pbmore{position:fixed;inset:auto 0 0 0;z-index:400;background:var(--panel);border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:12px;box-shadow:0 -10px 40px #0006}
+.pbmore label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--ink-2)}.pbmore select{font-size:16px}
+.pbscrim{position:fixed;inset:0;z-index:399;background:#0007}
+html.pbm .pbpanel [hidden],.pbmore[hidden],.pbscrim[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -86,7 +128,7 @@ dialog::backdrop{background:rgba(20,16,15,.45)}
   <button class="b" id="newBtn">+ New catalog</button>
   <span class="grow"></span>
   <span id="peers" style="display:inline-flex;padding-left:6px" aria-label="Also editing"></span><span class="st" id="st" role="status"></span>
-  <button class="b sm" id="undo" title="Undo (⌘Z)" aria-label="Undo">↶</button><button class="b sm" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
+  <button class="b sm" id="undo" title="Undo (⌘Z)" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="b sm" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
   <select id="zoom" aria-label="Zoom" style="width:auto"><option value="fit">Fit</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select>
   <label class="row" style="font-size:13px;font-weight:600"><input type="checkbox" id="prev"> Preview</label>
   <button class="b" id="saveBtn">Save</button>
@@ -224,7 +266,7 @@ function drawSel() { const ov = $("#ov"); if (!ov) return; const o = origin(); l
     h += `<div class="selbox" style="left:${x}pt;top:${y}pt;width:${e.w}pt;height:${e.h}pt;${e.rot ? `transform:rotate(${e.rot}deg)` : ""}">${sel.length === 1 ? ["nw", "n", "ne", "e", "se", "s", "sw", "w"].map((k) => `<i data-h="${k}" style="${k.includes("n") ? "top:-6px;" : k.includes("s") ? "bottom:-6px;" : "top:calc(50% - 5px);"}${k.includes("w") ? "left:-6px;" : k.includes("e") ? "right:-6px;" : "left:calc(50% - 5px);"}cursor:${k}-resize"></i>`).join("") : ""}</div>`; }
   if (sel.length === 1) { const e = selEls()[0]; h += `<span class="badge" style="left:${o.x + e.x}pt;top:${o.y + e.y + e.h + 4}pt">${(e.w / IN).toFixed(2)} × ${(e.h / IN).toFixed(2)} in</span>`; }
   ov.innerHTML = h; drawPeers(); if (LIVE && WS && WS.readyState === 1 && C) WS.send(JSON.stringify({ t: "cur", p: C.pages[P] && C.pages[P].id, sel })); }
-function drawPages() { const m = slotMap(), W = 150, s = W / pageW();
+function drawPages() { const m = slotMap(), W = innerWidth <= 760 ? 70 : 150, s = W / pageW();
   $("#pages").innerHTML = C.pages.map((pg, i) => { const g = pageGrids(pg).reduce((n, x) => n + gridCells(x).length, 0);
     return `<button class="pg" draggable="true" data-p="${i}" aria-current="${i === P}" aria-label="Page ${i + 1}"><div class="th" data-noi18n style="width:${W}px;height:${pageH() * s}px"><div style="width:${pageW()}pt;height:${pageH()}pt;transform:scale(${s * 72 / 96});transform-origin:0 0;position:absolute">${pageHTML(i, false)}</div></div><small><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i + 1}${pg.title ? " · " + esc(pg.title) : ""}</span><span>${g ? g + " product" + (g > 1 ? "s" : "") : ""}</span></small></button>`; }).join("")
     + `<div class="row" style="margin-top:4px"><button class="b sm" id="addPg">+ Page</button><button class="b sm" id="dupPg">Duplicate</button></div>`;
@@ -265,8 +307,8 @@ function drawProps() { const p = $("#props");
   ({ design: paneDesign, show: paneShow, data: paneData, doc: paneDoc })[TAB](); }
 
 function paneDesign() { const el = $("#pane"), S = selEls(), e = S[0];
-  const add = `<h3>Add</h3><div class="row">${[["text", "Text"], ["image", "Photo"], ["rect", "Box"], ["ellipse", "Circle"], ["line", "Line"]].map(([k, n]) => `<button class="b sm" data-add="${k}">${n}</button>`).join("")}${card ? "" : `<button class="b sm hot" data-add="grid">Product spots</button><button class="b sm hot" data-add="spot">Spotlight</button><button class="b sm" data-add="toc">Contents</button>`}<button class="b sm" id="libBtn" aria-expanded="${!!LIBOPEN}">Asset library</button><button class="b sm" id="wlBtn" aria-expanded="${!!WLOPEN}">From Workshop</button></div><div id="alib"${LIBOPEN ? "" : " hidden"}></div><div id="wlib"${WLOPEN ? "" : " hidden"}></div>
-    ${card ? `<p class="note">You’re designing the product card. Use the field buttons on a text or photo to show each product’s name, price, photo… Every spot uses this design.</p><button class="b sm" id="doneCard">Done editing card</button>` : `<div class="row"><button class="b sm" id="svgBtn">Import SVG pages</button>${ME.designer ? `<button class="b sm" id="figBtn">Import from Figma</button>` : ""}</div>`}`;
+  const add = `<div class="addsec"><h3>Add</h3><div class="row">${[["text", "Text"], ["image", "Photo"], ["rect", "Box"], ["ellipse", "Circle"], ["line", "Line"]].map(([k, n]) => `<button class="b sm" data-add="${k}">${n}</button>`).join("")}${card ? "" : `<button class="b sm hot" data-add="grid">Product spots</button><button class="b sm hot" data-add="spot">Spotlight</button><button class="b sm" data-add="toc">Contents</button>`}<button class="b sm" id="libBtn" aria-expanded="${!!LIBOPEN}">Asset library</button><button class="b sm" id="wlBtn" aria-expanded="${!!WLOPEN}">From Workshop</button></div><div id="alib"${LIBOPEN ? "" : " hidden"}></div><div id="wlib"${WLOPEN ? "" : " hidden"}></div>
+    ${card ? `<p class="note">You’re designing the product card. Use the field buttons on a text or photo to show each product’s name, price, photo… Every spot uses this design.</p><button class="b sm" id="doneCard">Done editing card</button>` : `<div class="row"><button class="b sm" id="svgBtn">Import SVG pages</button>${ME.designer ? `<button class="b sm" id="figBtn">Import from Figma</button>` : ""}</div>`}</div>`;
   if (!e) { el.innerHTML = add + (card ? "" : `<h3>Page ${P + 1}</h3><label class="fl">Name in the contents<input id="ptitle" value="${esc(C.pages[P].title || "")}" placeholder="e.g. Cleaning, Hair care"></label><label class="fl">Background${colorRow("pbg", C.pages[P].bg || "#ffffff")}</label><p class="note">Red line: where the paper is cut. Blue dashes: keep words inside. Fill colour and photos past the red line, to the page edge, so nothing white shows after cutting.</p><p class="note">Tip: double-click a set of product spots to design its card.</p>`); bindDesign(); return; }
   const seg = (k, opts, cur) => `<div class="seg" role="group" aria-label="${k}">${opts.map(([v, ic, n]) => `<button type="button" data-seg="${k}" data-v="${v}" aria-pressed="${String(cur) === String(v)}" title="${n}" aria-label="${n}">${ic}</button>`).join("")}</div>`;
   const num = (k, lab, v, st = 1) => `<label class="fl">${lab}<input type="number" step="${st}" data-n="${k}" value="${v}"></label>`;
@@ -650,6 +692,46 @@ addEventListener("beforeunload", (e) => { if (dirty && !(LIVE && WS && WS.readyS
   $("#cl").onchange = async (e) => { if (dirty && !(await cbConfirm("Leave without saving?"))) { e.target.value = cid; return; } cid = e.target.value; C = null; dirty = false; history.replaceState(null, "", "?client=" + encodeURIComponent(cid)); boot(); };
   const boot = async () => { try { if (window.cbLoadBrandFonts) await cbLoadBrandFonts(brand()); } catch (e) {} if (q.get("id") && cats[q.get("id")] && cats[q.get("id")].clientId === cid) openCat(q.get("id")); else pickList(); };
   say(""); boot(); } catch (x) { say("Couldn’t load: " + x.message); } })();
+/* ---------- phone layout, modelled on the Template Builder: dark full-screen canvas, one top bar, tabs at the bottom ---------- */
+(() => { if (!matchMedia("(max-width:760px)").matches) return; const H = document.documentElement; H.classList.add("pbm", "pb-add");
+  const I = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = { back: I('<path d="M15 5l-7 7 7 7"/>'), undo: I('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'), redo: I('<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
+    eye: I('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'), more: I('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
+    add: I('<circle cx="12" cy="12" r="9.5"/><path d="M12 8v8M8 12h8"/>'), edit: I('<path d="M12 20h9"/><path d="M16.4 3.6a1 1 0 0 1 3 3L7.4 18.6a2 2 0 0 1-.9.5l-2.9.8.8-2.9a2 2 0 0 1 .5-.8z"/>'),
+    pages: I('<rect x="4" y="3" width="11" height="15" rx="1.5"/><path d="M9 21h9.5a1.5 1.5 0 0 0 1.5-1.5V8"/>'), show: I('<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/>'), set: I('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>') };
+  const bar = document.createElement("div"); bar.className = "pbbar";
+  bar.innerHTML = `<div class="r"><button type="button" class="ib" data-x="back" aria-label="Back">${IC.back}</button><span class="slot" style="display:contents"></span><button type="button" class="tb sv" data-x="save">Saved</button><button type="button" class="tb pdf" data-x="pdf">PDF</button></div>
+    <div class="r"><button type="button" class="ib" data-x="undo" aria-label="Undo">${IC.undo}</button><button type="button" class="ib" data-x="redo" aria-label="Redo">${IC.redo}</button><span class="slot2" style="display:contents"></span><button type="button" class="ib" data-x="prev" aria-pressed="false" aria-label="Preview">${IC.eye}</button><button type="button" class="ib" data-x="more" aria-label="More: client, new catalog, zoom">${IC.more}</button></div>`;
+  document.body.insertBefore(bar, $("#main")); bar.querySelector(".slot").replaceWith($("#cat")); const st = $("#st"); st.classList.add("st"); bar.querySelector(".slot2").replaceWith(st);
+  const sync = () => { const sb = $("#saveBtn"), sv = bar.querySelector("[data-x=save]"); sv.textContent = /•/.test(sb.textContent) ? "Save" : "Saved"; sv.style.background = /•/.test(sb.textContent) ? "#f4ece2" : ""; sv.style.color = /•/.test(sb.textContent) ? "#14100f" : "";
+    bar.querySelector("[data-x=undo]").disabled = $("#undo").disabled; bar.querySelector("[data-x=redo]").disabled = $("#redo").disabled; bar.querySelector("[data-x=prev]").setAttribute("aria-pressed", String($("#prev").checked)); };
+  new MutationObserver(sync).observe($(".top"), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["disabled"] }); sync();
+  /* more sheet: client, new catalog, zoom */
+  const scrim = document.createElement("div"); scrim.className = "pbscrim"; scrim.hidden = true; const more = document.createElement("div"); more.className = "pbmore"; more.hidden = true; more.setAttribute("role", "dialog"); more.setAttribute("aria-label", "More");
+  more.innerHTML = `<label>Client<span class="s1" style="display:contents"></span></label><label>Zoom<span class="s2" style="display:contents"></span></label><span class="s3" style="display:contents"></span><button type="button" class="b" data-x="close">Close</button>`;
+  const cl = $("#cl"), zm = $("#zoom"), nb = $("#newBtn"); more.querySelector(".s1").replaceWith(cl); cl.style.width = "100%"; more.querySelector(".s2").replaceWith(zm); zm.style.width = "100%"; more.querySelector(".s3").replaceWith(nb); document.body.append(scrim, more);
+  const sheet = (on) => { more.hidden = scrim.hidden = !on; }; scrim.onclick = () => sheet(false); more.querySelector("[data-x=close]").onclick = () => sheet(false); $("#newBtn").addEventListener("click", () => sheet(false)); $("#cl").addEventListener("change", () => sheet(false));
+  bar.onclick = (e) => { const b = e.target.closest("[data-x]"); if (!b) return; const x = b.dataset.x;
+    if (x === "back") { if (history.length > 1) history.back(); else location.href = "/desk/"; }
+    if (x === "save") $("#saveBtn").click(); if (x === "pdf") $("#printBtn").click(); if (x === "undo") $("#undo").click(); if (x === "redo") $("#redo").click(); if (x === "more") sheet(true);
+    if (x === "prev") { const p = $("#prev"); p.checked = !p.checked; p.dispatchEvent(new Event("change")); sync(); } };
+  /* dock: one panel at a time over five tabs */
+  const dock = document.createElement("div"); dock.className = "pbdock"; const panel = document.createElement("div"); panel.className = "pbpanel"; const seg = document.createElement("div"); seg.className = "pseg"; seg.innerHTML = `<button type="button" data-m="data">Data</button><button type="button" data-m="doc">Setup</button>`;
+  panel.append(seg, $("#props"), $("#pages")); const tabs = document.createElement("div"); tabs.className = "pbtabs"; tabs.setAttribute("role", "tablist");
+  const T = [["add", "Add"], ["edit", "Edit"], ["pages", "Pages"], ["show", "Products"], ["set", "Setup"]]; tabs.innerHTML = T.map(([k, n]) => `<button type="button" role="tab" data-t="${k}" aria-selected="false">${IC[k]}${n}</button>`).join("");
+  dock.append(panel, tabs); $("#main").after(dock);
+  let cur = "add", sub = "doc"; const refit = () => requestAnimationFrame(() => { if (C) draw(); });
+  const go = (k, keep) => { if (!keep && k === cur && !panel.hidden) { panel.hidden = true; tabs.querySelectorAll("[data-t]").forEach((b) => b.setAttribute("aria-selected", "false")); refit(); return; }
+    cur = k; panel.hidden = false; H.classList.toggle("pb-add", k === "add"); H.classList.toggle("pb-edit", k === "edit"); seg.hidden = k !== "set"; $("#pages").hidden = k !== "pages"; $("#props").hidden = k === "pages";
+    tabs.querySelectorAll("[data-t]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.t === k)));
+    if (k === "add" || k === "edit") TAB = "design"; if (k === "show") TAB = "show"; if (k === "set") { TAB = sub; seg.querySelectorAll("[data-m]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === sub))); }
+    if (C && k !== "pages") drawProps(); panel.scrollTop = 0; refit(); };
+  tabs.onclick = (e) => { const b = e.target.closest("[data-t]"); if (b) go(b.dataset.t); };
+  seg.onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) { sub = b.dataset.m; go("set", true); } };
+  /* pick something on the page, or add something: jump to Edit */
+  let last = ""; const watch = () => setTimeout(() => { const k = sel.join(); if (k && k !== last && (cur === "add" || panel.hidden)) go("edit", true); last = k; }, 30);
+  $("#wrap").addEventListener("pointerup", watch); panel.addEventListener("click", (e) => { if (e.target.closest("[data-add],[data-wt],[data-wa],.cba-g button,.agrid button")) watch(); if (e.target.closest(".pg")) refit(); });
+  addEventListener("resize", refit); go("add", true); })();
 window.__cat = { get C() { return C; }, draw, svgToEls, slotMap };
 }
 </script>
