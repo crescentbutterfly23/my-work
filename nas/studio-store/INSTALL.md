@@ -53,7 +53,7 @@ services:
 
 ## Part 3: Check it's running
 1. In the project, both containers, **cloudflared** and **studio-store**, should say **Running**.
-2. Click **studio-store → Logs**. You should see a line like `studio-store 1.0.0 on :8080, data in /data`.
+2. Click **studio-store → Logs**. You should see a line like `studio-store 1.1.0 on :8080, data in /data`.
    - If it says `SERVER_KEY is missing or shorter than 32 characters`, the key didn't paste. Edit the YAML again.
    - If it says it can't find `/app/server.mjs`, the file isn't in `docker/studio` (Part 1).
 3. In Cloudflare, the tunnel should still be **Healthy**.
