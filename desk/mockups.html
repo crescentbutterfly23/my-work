@@ -57,6 +57,7 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 .lyr .dz{font:700 9.5px "Space Mono",monospace;text-transform:uppercase;padding:2px 6px;border:1px solid #f9c4d6;color:#f9c4d6;border-radius:4px;white-space:nowrap}
 .lyr.sel .dz{border-color:#fff;color:#fff}
 .lyr .k{opacity:.75}
+.lyr .th{width:28px;height:28px;flex:none;border:1px solid #5a4e4f;border-radius:4px;background:#fff repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/8px 8px;object-fit:contain}
 .props{padding:4px 14px 16px;display:grid;gap:12px}
 .props label{display:grid;gap:4px;font-size:12.5px;color:#cbbdb2}
 .props select,.props input[type=range]{width:100%}
@@ -380,14 +381,14 @@ $("#eclose").onclick = closeEd;
 function redraw() { if (!E.psd) return; E.comp = render(E.psd, E.s); paintCv(); }
 function paintCv() { const c = E.comp, cv = $("#cv"); if (!c) return; if (cv.width !== c.width || cv.height !== c.height) { cv.width = c.width; cv.height = c.height; }
   const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(c, 0, 0); const q = selQuad(E.sel);
-  if (q) { const s = E.s, lw = Math.max(1.5, 2.5 / (E.zoom || 1)); g.save(); g.beginPath(); g.moveTo(q[0] * s, q[1] * s); for (let i = 2; i < 8; i += 2) g.lineTo(q[i] * s, q[i + 1] * s); g.closePath();
+  if (q) { const s = E.s, lw = Math.max(1.5, 2.5 / (E.zoom || 1)); g.save(); g.beginPath(); q.forEach((p, i) => i ? g.lineTo(p[0] * s, p[1] * s) : g.moveTo(p[0] * s, p[1] * s)); g.closePath();
     g.lineWidth = lw * 2.2; g.strokeStyle = "rgba(255,255,255,.9)"; g.stroke(); g.setLineDash([lw * 5, lw * 3]); g.lineWidth = lw; g.strokeStyle = "#ba132f"; g.stroke(); g.restore(); }
   place(); }
 function selQuad(l) { // where the chosen layer is: a smart object's corners, or the box around a layer or group
-  if (!l) return null; if (l.placedLayer && (l.placedLayer.transform || []).length === 8) return l.placedLayer.transform;
+  if (!l) return null; if (l.placedLayer) return soOutline(l);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const add = (x) => { if (x.canvas && !x.hidden) { x0 = Math.min(x0, x.left || 0); y0 = Math.min(y0, x.top || 0); x1 = Math.max(x1, (x.left || 0) + x.canvas.width); y1 = Math.max(y1, (x.top || 0) + x.canvas.height); } };
-  if (l.children) walk(l.children, add); else add(l); if (!isFinite(x0)) return null; return [x0, y0, x1, y0, x1, y1, x0, y1]; }
+  if (l.children) walk(l.children, add); else add(l); if (!isFinite(x0)) return null; return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; }
 function place() { const cv = $("#cv"); clearTimeout(E.zt); E.zt = setTimeout(() => { if (E.sel && E.comp && Math.abs((E.lastZ || 0) - E.zoom) > .01) { E.lastZ = E.zoom; paintCv(); } }, 150); cv.style.transform = `translate(${E.px}px,${E.py}px) scale(${E.zoom})`; }
 function fit() { const st = $("#stage").getBoundingClientRect(), cv = $("#cv"); E.zoom = Math.min((st.width - 40) / cv.width, (st.height - 40) / cv.height); E.px = (st.width - cv.width * E.zoom) / 2; E.py = (st.height - cv.height * E.zoom) / 2; place(); }
 function zoomBy(f, cx, cy) { const st = $("#stage").getBoundingClientRect(); cx ??= st.width / 2; cy ??= st.height / 2; E.px = cx - (cx - E.px) * f; E.py = cy - (cy - E.py) * f; E.zoom *= f; place(); }
@@ -417,7 +418,7 @@ function layers() { // top of the list = top layer, like Photoshop
     return `<div class="lyr${l === E.sel ? " sel" : ""}${l.hidden ? " hid" : ""}" data-id="${ids.get(l)}" style="padding-left:${8 + d * 16}px">
       <button class="eye" data-eye="${ids.get(l)}" aria-label="${l.hidden ? "Show" : "Hide"} ${esc(l.name)}">${l.hidden ? IC.off : IC.eye}</button>
       ${l.children ? `<button class="tw" data-tw="${ids.get(l)}" aria-label="${op ? "Close" : "Open"} group">${op ? IC.open2 : IC.down}</button>` : ""}
-      <span class="k" title="${KNAME[k]}">${IC[k]}</span><span class="n">${l.clipping ? "↳ " : ""}${esc(l.name || "Layer")}</span>${k === "smart" ? `<span class="dz">${l._place ? "Design in" : "Add design"}</span>` : ""}</div>` + (l.children && op ? [...l.children].reverse().map((c) => row(c, d + 1)).join("") : ""); };
+      ${l.canvas && !l.children ? `<img class="th" src="${thumbOfL(l)}" alt="" title="${KNAME[k]}">` : `<span class="k" title="${KNAME[k]}">${IC[k]}</span>`}<span class="n">${l.clipping ? "↳ " : ""}${esc(l.name || "Layer")}</span>${k === "smart" ? `<span class="dz">${l._place ? "Design in" : "Add design"}</span>` : ""}</div>` + (l.children && op ? [...l.children].reverse().map((c) => row(c, d + 1)).join("") : ""); };
   const ids = new Map(); let n = 0; walk(E.psd.children, (l) => ids.set(l, n++)); E.byId = [...ids.keys()];
   $("#layers").innerHTML = [...(E.psd.children || [])].reverse().map((l) => row(l, 0)).join("");
   $("#layers").onclick = (e) => { const eye = e.target.closest("[data-eye]"), tw = e.target.closest("[data-tw]"), r = e.target.closest(".lyr"); if (!r) return;
@@ -425,15 +426,19 @@ function layers() { // top of the list = top layer, like Photoshop
     if (eye) { l.hidden = !l.hidden; E.dirty = true; saveState(); redraw(); } else if (tw) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); } else { if (l.children) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); E.sel = l; } else E.sel = E.sel === l ? null : l; props(); paintCv(); if (matchMedia("(max-width:640px)").matches && E.sel) tab("props"); }
     layers(); };
 }
+function thumbOfL(l) { // a small picture of the layer, like Photoshop's layer thumbnails
+  if (l._th) return l._th; const c = l.canvas, k = 56 / Math.max(c.width, c.height, 1), t = canvasOf(56, 56), g = t.getContext("2d");
+  const w = c.width * k, h = c.height * k; g.drawImage(c, (56 - w) / 2, (56 - h) / 2, w, h); return l._th = t.toDataURL("image/png"); }
 function parentOf(l, list = E.psd.children) { for (const x of list || []) { if (x === l) return list; if (x.children) { const p = parentOf(l, x.children); if (p) return p; } } return null; }
 function props() {
   const l = E.sel; if (!l) { $("#props").innerHTML = `<p class="note" style="color:#cbbdb2">Choose a layer.</p>`; return; }
   const k = kind(l), bm = l.blendMode || (l.children ? "pass through" : "normal"), notDrawn = !NATIVE.has(bm);
   const flags = [notDrawn && `The “${bm}” blend mode is shown with the closest one the browser has, so it may look a little different.`,
     l.effects && `Layer effects (shadow, stroke, glow) aren’t drawn yet.`, k === "adj" && `Adjustment layers aren’t drawn yet.`,
-    k === "smart" && l._place && curved(l.placedLayer) && `This smart object is curved (warped) in Photoshop. The design is placed flat for now.`,
+    k === "smart" && presetWarp(l.placedLayer) && `This smart object uses a preset warp (${esc(l.placedLayer.warp.style)}). The design follows its corners and perspective, but not that curve yet.`,
+    k === "smart" && (() => { const c = soCheck(l); return c !== null && c < 85 ? `The shape here only matches ${c}% of where Photoshop placed this smart object, so the design may not line up. Please send this mockup to the studio to check.` : ""; })(),
     k === "text" && `Text editing comes in a later step. The text shows as it was saved.`].filter(Boolean);
-  $("#props").innerHTML = `<div><b style="color:#fff">${esc(l.name || "Layer")}</b><div class="note" style="color:#cbbdb2">${KNAME[k]}${l.canvas ? ` · ${l.canvas.width}×${l.canvas.height}px at ${l.left || 0}, ${l.top || 0}` : ""}</div></div>
+  $("#props").innerHTML = `<div><b style="color:#fff">${esc(l.name || "Layer")}</b><div class="note" style="color:#cbbdb2">${KNAME[k]}${l.canvas ? ` · ${l.canvas.width}×${l.canvas.height}px at ${l.left || 0}, ${l.top || 0}` : ""}${k === "smart" ? ` · design ${l.placedLayer.width || "?"}×${l.placedLayer.height || "?"}px${l.placedLayer.nonAffineTransform ? " · perspective" : ""}${l.placedLayer.warp && l.placedLayer.warp.style === "custom" && curved(l.placedLayer) ? " · warped" : ""}${soCheck(l) !== null ? ` · shape match ${soCheck(l)}%` : ""}` : ""}</div></div>
     ${l.canvas && !l.children && k !== "smart" ? `<label>Color<span class="row2" style="align-items:center"><input type="color" id="tint" value="${l._tint || curColor(l)}"> ${l._tint ? `<button class="btn sm" id="untint">Original color</button>` : `<span class="note" style="color:#cbbdb2">Recolors this layer, keeps its shape</span>`}</span></label>` : ""}
     <label>Opacity <span id="opv">${Math.round((l.opacity ?? 1) * 100)}%</span><input type="range" id="op" min="0" max="100" value="${Math.round((l.opacity ?? 1) * 100)}"></label>
     <label>Blend mode<select id="bm">${(l.children ? ["pass through", ...BLEND_LIST] : BLEND_LIST).map((b) => `<option${b === bm ? " selected" : ""}>${b}</option>`).join("")}</select></label>
@@ -535,15 +540,48 @@ async function putIn(l, url, fit) {
   const inner = canvasOf(iw, ih), g = inner.getContext("2d"), nw = img.naturalWidth || img.width || 1000, nh = img.naturalHeight || img.height || 1000;
   const k = fit === "cover" ? Math.max(iw / nw, ih / nh) : Math.min(iw / nw, ih / nh), dw = nw * k, dh = nh * k;
   g.drawImage(img, (iw - dw) / 2, (ih - dh) / 2, dw, dh);
-  const quad = q.length === 8 ? q : [l._orig.left || 0, l._orig.top || 0, (l._orig.left || 0) + iw, l._orig.top || 0, (l._orig.left || 0) + iw, (l._orig.top || 0) + ih, l._orig.left || 0, (l._orig.top || 0) + ih];
-  const xs = [quad[0], quad[2], quad[4], quad[6]], ys = [quad[1], quad[3], quad[5], quad[7]];
+  const f = soMap(l), edge = soOutline(l, 48), xs = edge.map((p) => p[0]), ys = edge.map((p) => p[1]);
   const L = Math.floor(Math.min(...xs)), T = Math.floor(Math.min(...ys)), W = Math.ceil(Math.max(...xs)) - L, H = Math.ceil(Math.max(...ys)) - T;
-  const out = canvasOf(Math.max(1, W), Math.max(1, H)); warp(out.getContext("2d"), inner, quad.map((v, i) => v - (i % 2 ? T : L)));
-  l.canvas = out; l.left = L; l.top = T; l._place = { url, fit };
+  const out = canvasOf(Math.max(1, W), Math.max(1, H)); warp(out.getContext("2d"), inner, { f: (u, v) => { const [x, y] = f(u, v); return [x - L, y - T]; }, edge: edge.map(([x, y]) => [x - L, y - T]) });
+  l.canvas = out; l.left = L; l.top = T; l._place = { url, fit }; delete l._th;
 }
+/* Photoshop keeps, for each smart object: its content size, its four corners in the mockup (Trnf, or nonAffineTransform
+   when it was distorted in perspective) and an optional warp mesh (Edit > Transform > Warp). soMap(l) gives a function that
+   takes a point of the design (u, v from 0 to 1) and returns where it sits in the mockup. */
+function homography(q) { // unit square -> the 4 corners (TL, TR, BR, BL), true perspective
+  const [x0, y0, x1, y1, x2, y2, x3, y3] = q, dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3, den = dx1 * dy2 - dx2 * dy1 || 1e-9;
+  const g = (sx * dy2 - dx2 * sy) / den, h = (dx1 * sy - sx * dy1) / den, a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, d = y1 - y0 + g * y1, e = y3 - y0 + h * y3;
+  return (u, v) => { const w = g * u + h * v + 1; return [(a * u + b * v + x0) / w, (d * u + e * v + y0) / w]; };
+}
+const bern = (t) => { const m = 1 - t; return [m * m * m, 3 * m * m * t, 3 * m * t * t, t * t * t]; };
+function meshFn(w, W, H) { // Photoshop's warp mesh: cubic Bezier patches, points in the smart object's own pixels
+  const env = w && w.customEnvelopeWarp, pts = env && env.meshPoints; if (!pts || !pts.length) return null;
+  const nu = w.uOrder || 4, nv = w.vOrder || 4; if (pts.length !== nu * nv || (nu - 1) % 3 || (nv - 1) % 3) return null;
+  const bd = w.bounds || {}, val = (o, d) => (o && typeof o === "object" ? o.value : o) ?? d, L = val(bd.left, 0), T = val(bd.top, 0), R = val(bd.right, W), B = val(bd.bottom, H), bw = (R - L) || 1, bh = (B - T) || 1;
+  const pu = (nu - 1) / 3, pv = (nv - 1) / 3;
+  return (u, v) => { const iu = Math.min(pu - 1, Math.floor(u * pu)), iv = Math.min(pv - 1, Math.floor(v * pv)), lu = u * pu - iu, lv = v * pv - iv, bu = bern(lu), bv = bern(lv); let x = 0, y = 0;
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const p = pts[(iv * 3 + j) * nu + iu * 3 + i], k = bu[i] * bv[j]; x += p.x * k; y += p.y * k; }
+    return [(x - L) / bw, (y - T) / bh]; };
+}
+function soMap(l) {
+  const pl = l.placedLayer || {}, q = (pl.nonAffineTransform && pl.nonAffineTransform.length === 8 ? pl.nonAffineTransform : pl.transform);
+  const W = pl.width || 1, H = pl.height || 1; let corners = q && q.length === 8 ? [...q] : null;
+  if (!corners) { const o = l._orig || l, x = o.left || 0, y = o.top || 0, cw = (o.canvas || {}).width || W, ch = (o.canvas || {}).height || H; corners = [x, y, x + cw, y, x + cw, y + ch, x, y + ch]; }
+  const hm = homography(corners), mesh = pl.warp && pl.warp.style === "custom" ? meshFn(pl.warp, W, H) : null;
+  return mesh ? (u, v) => { const [a, b] = mesh(u, v); return hm(a, b); } : hm;
+}
+function soOutline(l, n = 24) { const f = soMap(l), out = []; for (let i = 0; i <= n; i++) out.push(f(i / n, 0)); for (let i = 1; i <= n; i++) out.push(f(1, i / n)); for (let i = n - 1; i >= 0; i--) out.push(f(i / n, 1)); for (let i = n - 1; i > 0; i--) out.push(f(0, i / n)); return out; }
+function soCheck(l) { // compares our shape with the pixels Photoshop saved for the smart object
+  const o = l._orig || l, cv = o.canvas; if (!cv || !cv.width) return null; if (l._chk) return l._chk;
+  const k = Math.min(1, 256 / Math.max(cv.width, cv.height)), w = Math.max(1, Math.round(cv.width * k)), h = Math.max(1, Math.round(cv.height * k));
+  const a = canvasOf(w, h), ga = a.getContext("2d"); ga.drawImage(cv, 0, 0, w, h);
+  const b = canvasOf(w, h), gb = b.getContext("2d"); gb.scale(k, k); gb.translate(-(o.left || 0), -(o.top || 0)); gb.beginPath(); soOutline(l, 48).forEach((p, i) => i ? gb.lineTo(p[0], p[1]) : gb.moveTo(p[0], p[1])); gb.closePath(); gb.fillStyle = "#000"; gb.fill();
+  const A = ga.getImageData(0, 0, w, h).data, B = gb.getImageData(0, 0, w, h).data; let both = 0, either = 0;
+  for (let i = 3; i < A.length; i += 4) { const x = A[i] > 40, y = B[i] > 40; if (x || y) either++; if (x && y) both++; }
+  return l._chk = either ? Math.round(both / either * 100) : null; }
+function presetWarp(pl) { const w = pl && pl.warp; return !!(w && w.style && w.style !== "none" && w.style !== "custom" && w.value); }
 function warp(ctx, src, q) { // draws src into the 4 corners q (TL, TR, BR, BL) in small pieces, so perspective looks right
-  const N = 20, w = src.width, h = src.height;
-  const at = (u, v) => { const x = (1 - v) * ((1 - u) * q[0] + u * q[2]) + v * ((1 - u) * q[6] + u * q[4]), y = (1 - v) * ((1 - u) * q[1] + u * q[3]) + v * ((1 - u) * q[7] + u * q[5]); return [x, y]; };
+  const N = 32, w = src.width, h = src.height, at = q.f, edge = q.edge;
   const tri = (s0, s1, s2, d0, d1, d2) => {
     ctx.save(); ctx.beginPath(); const cx = (d0[0] + d1[0] + d2[0]) / 3, cy = (d0[1] + d1[1] + d2[1]) / 3, grow = (p) => { const dx = p[0] - cx, dy = p[1] - cy, d = Math.hypot(dx, dy) || 1; return [p[0] + dx / d * 1.2, p[1] + dy / d * 1.2]; }; // 1px larger so no seams show
     const [a, b, c] = [grow(d0), grow(d1), grow(d2)]; ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.closePath(); ctx.clip();
@@ -553,7 +591,7 @@ function warp(ctx, src, q) { // draws src into the 4 corners q (TL, TR, BR, BL) 
     const dx = (d0[0] * (s1[0] * s2[1] - s2[0] * s1[1]) + d1[0] * (s2[0] * s0[1] - s0[0] * s2[1]) + d2[0] * (s0[0] * s1[1] - s1[0] * s0[1])) / den;
     const dy = (d0[1] * (s1[0] * s2[1] - s2[0] * s1[1]) + d1[1] * (s2[0] * s0[1] - s0[0] * s2[1]) + d2[1] * (s0[0] * s1[1] - s1[0] * s0[1])) / den;
     ctx.setTransform(m11, m12, m21, m22, dx, dy); ctx.drawImage(src, 0, 0); ctx.restore(); };
-  ctx.save(); ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[2], q[3]); ctx.lineTo(q[4], q[5]); ctx.lineTo(q[6], q[7]); ctx.closePath(); ctx.clip(); // clean outer edge
+  ctx.save(); ctx.beginPath(); edge.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.clip(); // clean outer edge
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     const u0 = i / N, u1 = (i + 1) / N, v0 = j / N, v1 = (j + 1) / N, s = (u, v) => [u * w, v * h];
     tri(s(u0, v0), s(u1, v0), s(u1, v1), at(u0, v0), at(u1, v0), at(u1, v1)); tri(s(u0, v0), s(u1, v1), s(u0, v1), at(u0, v0), at(u1, v1), at(u0, v1)); }
@@ -563,9 +601,9 @@ const hex2 = (n) => Math.round(n).toString(16).padStart(2, "0");
 function curColor(l) { const f = l.vectorFill; if (f && f.type === "color" && f.color) { const c = f.color; if ("r" in c) return "#" + hex2(c.r) + hex2(c.g) + hex2(c.b); } return "#ffffff"; }
 function tint(l, color) { // paint the layer one color, keeping its shape and soft edges
   if (!l._tintFrom) l._tintFrom = l.canvas; const src = l._tintFrom, c = canvasOf(src.width, src.height), g = c.getContext("2d");
-  g.drawImage(src, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); l.canvas = c; l._tint = color; }
-function untint(l) { if (l._tintFrom) l.canvas = l._tintFrom; delete l._tint; delete l._tintFrom; }
-function unplace(l) { if (!l._orig) return; l.canvas = l._orig.canvas; l.left = l._orig.left; l.top = l._orig.top; delete l._place; }
+  g.drawImage(src, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); l.canvas = c; l._tint = color; delete l._th; }
+function untint(l) { delete l._th; if (l._tintFrom) l.canvas = l._tintFrom; delete l._tint; delete l._tintFrom; }
+function unplace(l) { if (!l._orig) return; delete l._th; l.canvas = l._orig.canvas; l.left = l._orig.left; l.top = l._orig.top; delete l._place; }
 
 /* ---------- saving: a small recipe of what changed, pointing at the master PSD ---------- */
 function keys(list, pre) { (list || []).forEach((l, i) => { l._k = pre + i; l._o = { h: !!l.hidden, o: l.opacity ?? 1, b: l.blendMode || "", x: l.left || 0, y: l.top || 0 }; if (l.children) keys(l.children, l._k + "."); }); }
