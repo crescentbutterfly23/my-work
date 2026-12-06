@@ -994,16 +994,25 @@ async function mockupsApi(req, env, url, email) {
   if (!parts.length && req.method === 'POST') { // start an upload
     const b = await req.json().catch(() => ({})), m = clean(b);
     if (!m.name) return err(400, 'Give the mockup a name'); if (!m.original) return err(400, 'Add the link to the original download page');
+    const nid = [...crypto.getRandomValues(new Uint8Array(8))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    if (b.linkOnly) { // a new mockup added to the library by its link; the PSD can be uploaded later
+      const d = { id: nid, ...m, size: 0, parts: 0, status: 'linked', by: email, at: new Date().toISOString() }; await putDoc(env, 'mockups/' + nid, d); return json(d); }
     const size = Number(b.size) || 0, count = Number(b.parts) || 0;
     if (!size || count < 1 || count > 200) return err(400, 'Missing file size');
     if (!(await live())) return err(503, 'The studio server is offline. Try again when it’s back.');
-    const nid = [...crypto.getRandomValues(new Uint8Array(8))].map((x) => x.toString(16).padStart(2, '0')).join('');
     const d = { id: nid, ...m, file: String(b.file || '').slice(0, 200), size, parts: count, status: 'uploading', by: email, at: new Date().toISOString() };
     await putDoc(env, 'mockups/' + nid, d); return json(d);
   }
   if (!okId) return err(404, 'Not found');
   const doc = await getDoc(env, 'mockups/' + id); if (!doc) return err(404, 'Mockup not found'); const d = doc.data;
 
+  if (parts[1] === 'start' && req.method === 'POST') { // upload the PSD for a mockup that's already in the library
+    const b = await req.json().catch(() => ({})), size = Number(b.size) || 0, count = Number(b.parts) || 0;
+    if (!size || count < 1 || count > 200) return err(400, 'Missing file size');
+    if (d.status === 'ready') return err(409, 'This mockup already has its PSD on the server');
+    if (!(await live())) return err(503, 'The studio server is offline. Try again when it’s back.');
+    const nd = { ...d, file: String(b.file || '').slice(0, 200), size, parts: count, status: 'uploading' }; await putDoc(env, 'mockups/' + id, nd); return json(nd);
+  }
   if (parts[1] === 'part' && req.method === 'PUT') { // one piece, passed straight on to the NAS
     const n = Number(parts[2]); if (!Number.isInteger(n) || n < 0 || n >= d.parts) return err(400, 'Bad piece');
     const sha = String(req.headers.get('x-sha256') || ''); if (!/^[a-f0-9]{64}$/.test(sha)) return err(400, 'Missing piece fingerprint');
@@ -1029,7 +1038,7 @@ async function mockupsApi(req, env, url, email) {
   }
   if (!parts[1] && req.method === 'DELETE') {
     const dz = await designerOf(env, email); if (!dz || (!dz.owner && d.by !== email)) return err(403, 'Only the person who uploaded it, or the studio owner, can delete it');
-    try { const r = await nas(env, `/mockups/${id}`, { method: 'DELETE' }); if (!r.ok && r.status !== 404) return err(503, 'The server couldn’t delete the file'); } catch (e) { return err(503, 'The studio server is offline. It can be deleted when it’s back.'); }
+    if (d.status !== 'linked') try { const r = await nas(env, `/mockups/${id}`, { method: 'DELETE' }); if (!r.ok && r.status !== 404) return err(503, 'The server couldn’t delete the file'); } catch (e) { return err(503, 'The studio server is offline. It can be deleted when it’s back.'); }
     await delDoc(env, 'mockups/' + id); return json({ ok: true });
   }
   return err(404, 'Not found');

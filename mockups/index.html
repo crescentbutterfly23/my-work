@@ -138,7 +138,7 @@ footer a{color:var(--coral)}
     <h1>Mockup Library</h1>
     <p>Free, commercially-usable mockups — filter by category, style, business type, setting or
        customization, then head to the source page to download the PSD.</p>
-    <p id="studioActs" hidden style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><a href="/desk/mockups.html?upload=1" class="upbtn">Upload a PSD not in the library</a><span id="srvState" class="srvst"></span></p>
+    <p id="studioActs" hidden style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><a href="/desk/mockups.html?add=1" class="upbtn">+ Add mockup</a><span id="srvState" class="srvst"></span></p>
     <div class="stats">
       <div class="stat"><b id="sTotal">0</b><span>Indexed</span></div>
       <div class="stat"><b id="sCats">0</b><span>Categories</span></div>
@@ -304,7 +304,7 @@ function current(){
     (!$("#fBiz").value||d.biz===$("#fBiz").value)&&
     (!$("#fSet").value||d.setting===$("#fSet").value)&&
     (!$("#fCust").value||d.cust===$("#fCust").value)&&
-    (!$("#fUp").value||($("#fUp").value==="in"?!!d.up:!d.up))&&
+    (!$("#fUp").value||($("#fUp").value==="in"?onSrv(d):!onSrv(d)))&&
     (!$("#fFin").value||($("#fFin").value==="__none"?!d.finish:d.finish===$("#fFin").value)));
   if(sortKey)r.sort((a,b)=>{const A=a[sortKey],B=b[sortKey];
     return (A>B?1:A<B?-1:0)*(sortAsc?1:-1)});
@@ -319,7 +319,7 @@ function render(){
   $("#count").textContent=`Showing ${r.length} of ${DATA.length}`;
   if(tableMode){
     $("#tbody").innerHTML=r.map(d=>`<tr>
-      <td><a href="${d.url}" target="_blank" rel="noopener">${d.title}</a>${d.up?` · ${editLink(d)}`:""}</td>
+      <td><a href="${d.url}" target="_blank" rel="noopener">${d.title}</a>${onSrv(d)?` · ${editLink(d)}`:""}</td>
       <td>${d.cat}</td><td>${d.sub}</td><td>${d.style}</td><td>${d.biz}</td>
       <td>${d.setting}</td><td>${d.cust}</td>
       <td>${d.finish||"—"}</td><td>${d.src}</td></tr>`).join("");
@@ -335,8 +335,8 @@ function render(){
         <div class="tags"><span class="tag">${d.style}</span><span class="tag">${d.biz}</span>
           <span class="tag">${d.setting}</span><span class="tag cust">${d.cust}</span>
           ${d.finish?`<span class="tag fin">${d.finish}</span>`:""}
-          <span class="tag src">${d.src}</span>${d.up?`<span class="tag srv">On studio server</span>`:""}</div>
-        <div class="foot"><a href="${d.url}" target="_blank" rel="noopener">${d.up?"Original":"Go to download"} →</a>${d.up?editLink(d):STUDIO?upLink(d):""}</div>
+          <span class="tag src">${d.src}</span>${onSrv(d)?`<span class="tag srv">On studio server</span>`:""}</div>
+        <div class="foot"><a href="${d.url}" target="_blank" rel="noopener">${onSrv(d)?"Original":"Go to download"} →</a>${onSrv(d)?editLink(d):STUDIO?upLink(d):""}</div>
       </div></div>`).join("");
   }
 }
@@ -352,23 +352,24 @@ render();
 
 /* Studio team only: mockups uploaded to the studio server show up here too, with an Edit button.
    One that came from a library entry (same original link) is marked on that entry; the rest are added. */
-function upLink(d){ const q=new URLSearchParams({upload:"1",name:d.title,original:d.url,category:d.cat,license:(SOURCES.find(x=>x.name===d.src)||{}).license||""});
+const onSrv=d=>!!(d.up&&d.up.status!=="linked");
+function upLink(d){ if(d.up) return `<a class="edit${SRV_OK?"":" dis"}" href="/desk/mockups.html?attach=${d.up.id}" title="Upload the PSD for this mockup">Upload PSD</a>`;
+  const q=new URLSearchParams({upload:"1",name:d.title,original:d.url,category:d.cat,license:(SOURCES.find(x=>x.name===d.src)||{}).license||""});
   return `<a class="edit${SRV_OK?"":" dis"}" href="/desk/mockups.html?${q}" title="Upload the PSD you downloaded for this mockup">Upload PSD</a>`; }
 function editLink(d){ return `<a class="edit${SRV_OK&&d.up.status==="ready"?"":" dis"}" href="/desk/mockups.html?open=${d.up.id}" title="${SRV_OK?"":"Studio server offline"}">Edit</a>`; }
 (async()=>{
   let j; try{ const r=await fetch("/desk/api/mockups",{credentials:"same-origin"}); if(!r.ok) return; j=await r.json(); }catch(e){ return; }
   SRV_OK=!!(j.server&&j.server.ok);
   $("#studioActs").hidden=false; $("#fUp").hidden=false; STUDIO=true;
-  const st=$("#srvState"); st.textContent=SRV_OK?"Server online":"Server offline"; st.classList.toggle("off",!SRV_OK);
-  if(!SRV_OK) $("#studioActs a").style.cssText="opacity:.45;pointer-events:none";
+  const st=$("#srvState"); st.textContent=SRV_OK?"Server online":"Server offline: you can still add mockups by link"; st.classList.toggle("off",!SRV_OK);
   for(const m of j.mockups||[]){
     const hit=DATA.find(d=>d.url===m.original);
     if(hit){ hit.up=m; continue; }
-    DATA.push({ i:DATA.length, title:m.name, url:m.original, key:"up-"+m.id, thumb:m.thumb||"", cat:m.category||"Uploaded", sub:"Uploaded", src:"Studio server",
+    DATA.push({ i:DATA.length, title:m.name, url:m.original, key:"up-"+m.id, thumb:m.thumb||"", cat:m.category||"Uploaded", sub:"Uploaded", src:"Added by the studio",
       style:tag(m.name,"style","Realistic / Photographic"), biz:tag(m.name,"biz","General / Versatile"), setting:tag(m.name,"setting","Studio / Isolated"),
       cust:tag(m.name,"cust","Basic — single smart object"), finish:"", up:m });
   }
-  if(!$("#fSrc").querySelector('option[value="Studio server"]')&&DATA.some(d=>d.src==="Studio server")) $("#fSrc").insertAdjacentHTML("beforeend","<option>Studio server</option>");
+  if(!$("#fSrc").querySelector('option[value="Added by the studio"]')&&DATA.some(d=>d.src==="Added by the studio")) $("#fSrc").insertAdjacentHTML("beforeend","<option>Added by the studio</option>");
   $("#fUp").onchange=render; render();
 })();
 </script>
