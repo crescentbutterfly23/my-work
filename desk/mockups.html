@@ -54,6 +54,8 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 .lyr.sel{background:#ba132f}.lyr .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lyr .eye,.lyr .tw{background:none;border:0;color:inherit;width:28px;height:28px;display:grid;place-items:center;cursor:pointer;flex:none}
 .lyr.hid .n{opacity:.45}
+.lyr .dz{font:700 9.5px "Space Mono",monospace;text-transform:uppercase;padding:2px 6px;border:1px solid #f9c4d6;color:#f9c4d6;border-radius:4px;white-space:nowrap}
+.lyr.sel .dz{border-color:#fff;color:#fff}
 .lyr .k{opacity:.75}
 .props{padding:4px 14px 16px;display:grid;gap:12px}
 .props label{display:grid;gap:4px;font-size:12.5px;color:#cbbdb2}
@@ -319,8 +321,10 @@ async function openMockup(m) {
   try { E.psd = await fetchPsd(m, (p) => $("#smsg").textContent = `Opening from the studio server… ${Math.round(p * 100)}%`); }
   catch (er) { $("#smsg").textContent = er.message + ". If the server is offline, use the Original link on the card."; return; }
   E.s = Math.min(1, PREVIEW_MAX / Math.max(E.psd.width, E.psd.height));
-  walk(E.psd.children, (l) => { if (l.children && l.opened !== false) E.open.add(l); });
+  walk(E.psd.children, (l) => { if (l.children && l.opened === true) E.open.add(l); });
   keys(E.psd.children, ""); E.dirty = false;
+  const openTo = (list, trail) => { for (const l of list || []) { if (l.placedLayer) trail.forEach((g) => E.open.add(g)); if (l.children) openTo(l.children, [...trail, l]); } }; openTo(E.psd.children, []);
+  { let first = null; walk(E.psd.children, (l) => { if (!first && l.placedLayer) first = l; }); if (first) E.sel = first; } // ready for a design right away
   if (E.job) await applyRecipe(E.job.recipe || {});
   $("#smsg").hidden = true; $("#cv").hidden = false; redraw(); fit(); layers(); finfo(); saveState();
 }
@@ -356,12 +360,12 @@ function layers() { // top of the list = top layer, like Photoshop
     return `<div class="lyr${l === E.sel ? " sel" : ""}${l.hidden ? " hid" : ""}" data-id="${ids.get(l)}" style="padding-left:${8 + d * 16}px">
       <button class="eye" data-eye="${ids.get(l)}" aria-label="${l.hidden ? "Show" : "Hide"} ${esc(l.name)}">${l.hidden ? IC.off : IC.eye}</button>
       ${l.children ? `<button class="tw" data-tw="${ids.get(l)}" aria-label="${op ? "Close" : "Open"} group">${op ? IC.open2 : IC.down}</button>` : ""}
-      <span class="k" title="${KNAME[k]}">${IC[k]}</span><span class="n">${l.clipping ? "↳ " : ""}${esc(l.name || "Layer")}</span></div>` + (l.children && op ? [...l.children].reverse().map((c) => row(c, d + 1)).join("") : ""); };
+      <span class="k" title="${KNAME[k]}">${IC[k]}</span><span class="n">${l.clipping ? "↳ " : ""}${esc(l.name || "Layer")}</span>${k === "smart" ? `<span class="dz">${l._place ? "Design in" : "Add design"}</span>` : ""}</div>` + (l.children && op ? [...l.children].reverse().map((c) => row(c, d + 1)).join("") : ""); };
   const ids = new Map(); let n = 0; walk(E.psd.children, (l) => ids.set(l, n++)); E.byId = [...ids.keys()];
   $("#layers").innerHTML = [...(E.psd.children || [])].reverse().map((l) => row(l, 0)).join("");
   $("#layers").onclick = (e) => { const eye = e.target.closest("[data-eye]"), tw = e.target.closest("[data-tw]"), r = e.target.closest(".lyr"); if (!r) return;
     const l = E.byId[+(eye || tw || r).dataset[eye ? "eye" : tw ? "tw" : "id"]];
-    if (eye) { l.hidden = !l.hidden; E.dirty = true; saveState(); redraw(); } else if (tw) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); } else { E.sel = E.sel === l ? null : l; props(); if (matchMedia("(max-width:640px)").matches && E.sel) tab("props"); }
+    if (eye) { l.hidden = !l.hidden; E.dirty = true; saveState(); redraw(); } else if (tw) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); } else { if (l.children) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); E.sel = l; } else E.sel = E.sel === l ? null : l; props(); if (matchMedia("(max-width:640px)").matches && E.sel) tab("props"); }
     layers(); };
 }
 function parentOf(l, list = E.psd.children) { for (const x of list || []) { if (x === l) return list; if (x.children) { const p = parentOf(l, x.children); if (p) return p; } } return null; }
@@ -406,11 +410,19 @@ function paintAssets() {
   const c = CLIENTS.find((x) => x.id === E.client), box = $("#assets");
   if (!c) { box.innerHTML = `<p class="note" style="color:#cbbdb2;grid-column:1/-1">Choose a brand at the top to see its logos and graphics.</p>`; return; }
   const list = (window.cbAssets ? cbAssets(c.brand || {}) : []).filter((a) => !a.video);
-  if (!list.length) { box.innerHTML = `<p class="note" style="color:#cbbdb2;grid-column:1/-1">${esc(c.name)} has no assets yet. Add them on the brand’s Assets page.</p>`; return; }
+  const upl = `<label class="btn sm" style="grid-column:1/-1;justify-content:center;box-shadow:2px 2px 0 #000;border-width:2px;cursor:pointer">Upload a design<input type="file" id="aup" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>`;
+  if (!list.length) { box.innerHTML = upl + `<p class="note" style="color:#cbbdb2;grid-column:1/-1">${esc(c.name)} has no assets yet. Upload a design, or add assets on the brand’s Assets page.</p>`; hookUp(); return; }
   const cats = [...new Set(list.map((a) => a.cat))];
-  box.innerHTML = cats.map((k) => `<div class="cat">${esc(k)}</div>` + list.filter((a) => a.cat === k).map((a) => `<button data-a="${esc(a.url)}" title="${esc(a.name || "")}" aria-label="Place ${esc(a.name || "asset")}" style="background-image:url('${esc(a.url)}')"></button>`).join("")).join("");
-  box.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => placeAsset(b.dataset.a));
+  box.innerHTML = upl + cats.map((k) => `<div class="cat">${esc(k)}</div>` + list.filter((a) => a.cat === k).map((a) => `<button data-a="${esc(a.url)}" title="${esc(a.name || "")}" aria-label="Place ${esc(a.name || "asset")}" style="background-image:url('${esc(a.url)}')"></button>`).join("")).join("");
+  box.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => placeAsset(b.dataset.a)); hookUp();
 }
+function hookUp() { const i = $("#aup"); if (!i) return; i.onchange = async () => { const f = i.files[0]; i.value = ""; if (!f || !E.client) return;
+  if (f.size > 20e6) return alert("Images up to 20 MB. Save a smaller PNG or JPEG of the design.");
+  $("#esave").textContent = "Uploading design…";
+  try { const type = f.type || (/\.svg$/i.test(f.name) ? "image/svg+xml" : "application/octet-stream");
+    const r = await fetch("/calendar/api/upload?client=" + encodeURIComponent(E.client) + "&nodrive=1", { method: "POST", headers: { "content-type": type }, body: f }); const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.url) throw new Error(j.error || "Upload failed"); await placeAsset(j.url); }
+  catch (e) { alert("Couldn’t upload: " + e.message); } saveState(); }; }
 function curved(pl) { // is the smart object really bent? A "custom" warp with an even grid is flat.
   const w = pl.warp; if (!w || !w.style || w.style === "none") return false;
   if (w.style !== "custom") return !!w.value;
