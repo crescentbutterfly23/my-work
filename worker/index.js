@@ -1004,6 +1004,32 @@ async function mockupsApi(req, env, url, email) {
     const d = { id: nid, ...m, file: String(b.file || '').slice(0, 200), size, parts: count, status: 'uploading', by: email, at: new Date().toISOString() };
     await putDoc(env, 'mockups/' + nid, d); return json(d);
   }
+  if (id === 'brands' && req.method === 'GET') { // clients and their brand assets, for placing into mockups
+    const dz = await designerOf(env, email), only = dz && dz.scoped && Array.isArray(dz.clients) ? new Set(dz.clients) : null;
+    const { results } = await env.DB.prepare("SELECT path, col, data FROM docs WHERE deleted=0 AND (col='clients' OR col='brand')").all();
+    const out = {}; for (const r of results) { const cid = r.path.split('/')[1]; if (only && !only.has(cid)) continue; let d; try { d = JSON.parse(r.data); } catch (e) { continue; }
+      out[cid] = out[cid] || { id: cid }; if (r.col === 'clients') out[cid].name = d.client || cid;
+      else out[cid].brand = { logo: d.logo || '', files: (d.files || []).map((f) => ({ url: f.url, name: f.name, type: f.type, cat: f.cat })), guide: { logos: ((d.guide || {}).logos || []).map((l) => ({ url: l.url, name: l.name })), photo: { samples: (((d.guide || {}).photo || {}).samples || []) } }, hidden: d.hidden || [] }; }
+    return json({ clients: Object.values(out).filter((c) => c.name).sort((a, b) => a.name.localeCompare(b.name)) });
+  }
+  if (id === 'jobs') { // saved mockup versions: a small recipe pointing at the master PSD, path mjobs/<id>
+    const jid = parts[1] || '';
+    if (!jid && req.method === 'GET') { const mk = url.searchParams.get('mockup');
+      const { results } = await env.DB.prepare("SELECT data FROM docs WHERE col='mjobs' AND deleted=0 ORDER BY updated DESC LIMIT 500").all();
+      return json({ jobs: results.map((r) => JSON.parse(r.data)).filter((j) => !mk || j.mockupId === mk) }); }
+    if (!jid && req.method === 'POST') { const b = await req.json().catch(() => ({}));
+      if (!/^[a-f0-9]{16}$/.test(b.mockupId || '')) return err(400, 'Which mockup?'); const mk = await getDoc(env, 'mockups/' + b.mockupId); if (!mk) return err(404, 'Mockup not found');
+      const recipe = JSON.stringify(b.recipe || {}); if (recipe.length > 60000) return err(413, 'Too many changes to save');
+      const nid = /^[a-f0-9]{16}$/.test(b.id || '') ? b.id : [...crypto.getRandomValues(new Uint8Array(8))].map((x) => x.toString(16).padStart(2, '0')).join('');
+      const old = await getDoc(env, 'mjobs/' + nid);
+      const j = { id: nid, mockupId: b.mockupId, mockupSha: mk.data.sha256 || '', clientId: String(b.clientId || '').slice(0, 80), name: String(b.name || mk.data.name).slice(0, 120), recipe: JSON.parse(recipe),
+        thumb: typeof b.thumb === 'string' && /^data:image\/jpeg;base64,/.test(b.thumb) && b.thumb.length < 300000 ? b.thumb : (old && old.data.thumb) || '', by: email, at: (old && old.data.at) || new Date().toISOString(), updated: new Date().toISOString(),
+        versions: ((old && old.data.versions) || []).concat(old ? [{ at: old.data.updated, by: old.data.by, recipe: old.data.recipe }] : []).slice(-10) };
+      await putDoc(env, 'mjobs/' + nid, j); return json(j); }
+    if (/^[a-f0-9]{16}$/.test(jid) && req.method === 'GET') { const j = await getDoc(env, 'mjobs/' + jid); return j ? json(j.data) : err(404, 'Not found'); }
+    if (/^[a-f0-9]{16}$/.test(jid) && req.method === 'DELETE') { await delDoc(env, 'mjobs/' + jid); return json({ ok: true }); }
+    return err(404, 'Not found');
+  }
   if (!okId) return err(404, 'Not found');
   const doc = await getDoc(env, 'mockups/' + id); if (!doc) return err(404, 'Mockup not found'); const d = doc.data;
 
