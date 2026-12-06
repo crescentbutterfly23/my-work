@@ -70,6 +70,12 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 .assets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 14px 14px}
 .assets button{aspect-ratio:1;border:1px solid #5a4e4f;border-radius:8px;background:#f4ece2 center/contain no-repeat;cursor:pointer;padding:0;position:relative}
 .assets button:hover,.assets button:focus-visible{outline:2px solid #ba132f}
+.assets .sec{grid-column:1/-1;border-top:1px solid #3a3132}
+.assets .sec summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:9px 0;font:700 10.5px "Space Mono",monospace;text-transform:uppercase;color:#e9dccb}
+.assets .sec summary::-webkit-details-marker{display:none}.assets .sec summary::after{content:"+";font-size:14px}.assets .sec[open] summary::after{content:"–"}
+.assets .sec summary span{margin-left:auto;margin-right:10px;color:#9a8f88}
+.assets .sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-bottom:10px}
+.assets .tl{position:absolute;left:0;right:0;bottom:0;background:rgba(20,16,15,.8);color:#f4ece2;font-size:10px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:0 0 7px 7px}
 .assets .cat{grid-column:1/-1;font:700 10.5px "Space Mono",monospace;text-transform:uppercase;color:#cbbdb2;margin-top:4px}
 
 /* phone: the studio's bottom tabs hide while the editor is open, so the panels aren't covered */
@@ -157,6 +163,7 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 
 <script src="/js/vendor/ag-psd.js"></script>
 <script src="/js/cb-assets.js"></script>
+<script src="/js/cb-brushes.js"></script><script src="/js/cb-grad.js"></script><script src="/calendar/templates.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -300,6 +307,8 @@ async function saveCheck(m, psd, page) { // preview image + compare our drawing 
 /* ---------- drawing the layers (Canvas 2D) ---------- */
 const BLEND = { "normal": "source-over", "pass through": "source-over", "darken": "darken", "multiply": "multiply", "color burn": "color-burn", "lighten": "lighten", "screen": "screen", "color dodge": "color-dodge", "linear dodge": "lighter",
   "overlay": "overlay", "soft light": "soft-light", "hard light": "hard-light", "difference": "difference", "exclusion": "exclusion", "hue": "hue", "saturation": "saturation", "color": "color", "luminosity": "luminosity" };
+Object.assign(BLEND, { "linear burn": "multiply", "darker color": "darken", "lighter color": "lighten", "vivid light": "overlay", "linear light": "overlay", "pin light": "overlay", "hard mix": "hard-light", "subtract": "difference", "divide": "screen", "dissolve": "source-over" });
+const NATIVE = new Set(["normal", "pass through", "darken", "multiply", "color burn", "lighten", "screen", "color dodge", "linear dodge", "overlay", "soft light", "hard light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"]);
 const BLEND_LIST = ["normal", "darken", "multiply", "color burn", "linear burn", "darker color", "lighten", "screen", "color dodge", "linear dodge", "lighter color", "overlay", "soft light", "hard light", "vivid light", "linear light", "pin light", "hard mix", "difference", "exclusion", "subtract", "divide", "hue", "saturation", "color", "luminosity"];
 const maskCache = new WeakMap();
 function maskAlpha(l) { // a layer mask turned into transparency, worked out once per layer
@@ -368,8 +377,18 @@ async function openMockup(m, pageId) {
 }
 function closeEd() { if (E.dirty && !confirm("Leave without saving your changes?")) return; E.dirty = false; location.href = "/mockups/"; }
 $("#eclose").onclick = closeEd;
-function redraw() { if (!E.psd) return; const c = render(E.psd, E.s), cv = $("#cv"); cv.width = c.width; cv.height = c.height; cv.getContext("2d").drawImage(c, 0, 0); place(); }
-function place() { const cv = $("#cv"); cv.style.transform = `translate(${E.px}px,${E.py}px) scale(${E.zoom})`; }
+function redraw() { if (!E.psd) return; E.comp = render(E.psd, E.s); paintCv(); }
+function paintCv() { const c = E.comp, cv = $("#cv"); if (!c) return; if (cv.width !== c.width || cv.height !== c.height) { cv.width = c.width; cv.height = c.height; }
+  const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(c, 0, 0); const q = selQuad(E.sel);
+  if (q) { const s = E.s, lw = Math.max(1.5, 2.5 / (E.zoom || 1)); g.save(); g.beginPath(); g.moveTo(q[0] * s, q[1] * s); for (let i = 2; i < 8; i += 2) g.lineTo(q[i] * s, q[i + 1] * s); g.closePath();
+    g.lineWidth = lw * 2.2; g.strokeStyle = "rgba(255,255,255,.9)"; g.stroke(); g.setLineDash([lw * 5, lw * 3]); g.lineWidth = lw; g.strokeStyle = "#ba132f"; g.stroke(); g.restore(); }
+  place(); }
+function selQuad(l) { // where the chosen layer is: a smart object's corners, or the box around a layer or group
+  if (!l) return null; if (l.placedLayer && (l.placedLayer.transform || []).length === 8) return l.placedLayer.transform;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = (x) => { if (x.canvas && !x.hidden) { x0 = Math.min(x0, x.left || 0); y0 = Math.min(y0, x.top || 0); x1 = Math.max(x1, (x.left || 0) + x.canvas.width); y1 = Math.max(y1, (x.top || 0) + x.canvas.height); } };
+  if (l.children) walk(l.children, add); else add(l); if (!isFinite(x0)) return null; return [x0, y0, x1, y0, x1, y1, x0, y1]; }
+function place() { const cv = $("#cv"); clearTimeout(E.zt); E.zt = setTimeout(() => { if (E.sel && E.comp && Math.abs((E.lastZ || 0) - E.zoom) > .01) { E.lastZ = E.zoom; paintCv(); } }, 150); cv.style.transform = `translate(${E.px}px,${E.py}px) scale(${E.zoom})`; }
 function fit() { const st = $("#stage").getBoundingClientRect(), cv = $("#cv"); E.zoom = Math.min((st.width - 40) / cv.width, (st.height - 40) / cv.height); E.px = (st.width - cv.width * E.zoom) / 2; E.py = (st.height - cv.height * E.zoom) / 2; place(); }
 function zoomBy(f, cx, cy) { const st = $("#stage").getBoundingClientRect(); cx ??= st.width / 2; cy ??= st.height / 2; E.px = cx - (cx - E.px) * f; E.py = cy - (cy - E.py) * f; E.zoom *= f; place(); }
 $("#zin").onclick = () => zoomBy(1.25); $("#zout").onclick = () => zoomBy(0.8); $("#zfit").onclick = fit;
@@ -403,14 +422,14 @@ function layers() { // top of the list = top layer, like Photoshop
   $("#layers").innerHTML = [...(E.psd.children || [])].reverse().map((l) => row(l, 0)).join("");
   $("#layers").onclick = (e) => { const eye = e.target.closest("[data-eye]"), tw = e.target.closest("[data-tw]"), r = e.target.closest(".lyr"); if (!r) return;
     const l = E.byId[+(eye || tw || r).dataset[eye ? "eye" : tw ? "tw" : "id"]];
-    if (eye) { l.hidden = !l.hidden; E.dirty = true; saveState(); redraw(); } else if (tw) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); } else { if (l.children) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); E.sel = l; } else E.sel = E.sel === l ? null : l; props(); if (matchMedia("(max-width:640px)").matches && E.sel) tab("props"); }
+    if (eye) { l.hidden = !l.hidden; E.dirty = true; saveState(); redraw(); } else if (tw) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); } else { if (l.children) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); E.sel = l; } else E.sel = E.sel === l ? null : l; props(); paintCv(); if (matchMedia("(max-width:640px)").matches && E.sel) tab("props"); }
     layers(); };
 }
 function parentOf(l, list = E.psd.children) { for (const x of list || []) { if (x === l) return list; if (x.children) { const p = parentOf(l, x.children); if (p) return p; } } return null; }
 function props() {
   const l = E.sel; if (!l) { $("#props").innerHTML = `<p class="note" style="color:#cbbdb2">Choose a layer.</p>`; return; }
-  const k = kind(l), bm = l.blendMode || (l.children ? "pass through" : "normal"), notDrawn = !(bm in BLEND);
-  const flags = [notDrawn && `The “${bm}” blend mode isn’t drawn yet, so this layer shows as Normal.`,
+  const k = kind(l), bm = l.blendMode || (l.children ? "pass through" : "normal"), notDrawn = !NATIVE.has(bm);
+  const flags = [notDrawn && `The “${bm}” blend mode is shown with the closest one the browser has, so it may look a little different.`,
     l.effects && `Layer effects (shadow, stroke, glow) aren’t drawn yet.`, k === "adj" && `Adjustment layers aren’t drawn yet.`,
     k === "smart" && l._place && curved(l.placedLayer) && `This smart object is curved (warped) in Photoshop. The design is placed flat for now.`,
     k === "text" && `Text editing comes in a later step. The text shows as it was saved.`].filter(Boolean);
@@ -448,16 +467,41 @@ async function loadBrands() {
   if (E.client) $("#ebrand").value = E.client; paintAssets();
 }
 $("#ebrand").onchange = (e) => { E.client = e.target.value; E.dirty = true; saveState(); paintAssets(); };
-function paintAssets() {
+const BR = {}; // brand in full + its Workshop templates, per client
+async function brandFull(cid) { if (!cid) return null; if (BR[cid]) return BR[cid];
+  const r = await fetch(API + "/brands/" + encodeURIComponent(cid)); if (!r.ok) return null; const d = await r.json();
+  try { if (window.cbLoadBrandFonts) await cbLoadBrandFonts(d.brand || {}, window.cbTemplateFonts ? cbTemplateFonts(d.tmpls || []) : undefined); } catch (e) {}
+  return BR[cid] = d; }
+const tImg = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+const TCV = {};
+async function tmplCanvas(cid, tid) { // a Workshop template drawn the same way the Workshop draws it
+  const key = cid + "/" + tid; if (TCV[key]) return TCV[key];
+  return TCV[key] = (async () => { const d = await brandFull(cid), t = d && (d.tmpls || []).find((x) => x.id === tid); if (!t || !window.cbRenderCustom) throw new Error("Template not found");
+    const c = JSON.parse(JSON.stringify({ ...t, bgImg: undefined })); await cbPrepTemplate(c, tImg); const lg = await tImg((d.brand || {}).logo || d.avatar), cv = document.createElement("canvas");
+    cbRenderCustom(cv, { ...c, preview: 0 }, { colors: [], fonts: [], ...(d.brand || {}) }, {}, {}, lg); return cv; })(); }
+const OPEN = new Set(["Templates"]); // which sections are open
+async function paintAssets() {
   const c = CLIENTS.find((x) => x.id === E.client), box = $("#assets");
+  if (c) { box.innerHTML = `<p class="note" style="color:#cbbdb2;grid-column:1/-1">Loading ${esc(c.name)}…</p>`; const full = await brandFull(c.id); if (E.client !== c.id) return; if (full) { c.brand = full.brand; c.tmpls = full.tmpls || []; } }
   if (!c) { box.innerHTML = `<p class="note" style="color:#cbbdb2;grid-column:1/-1">Choose a brand at the top to see its logos and graphics.</p>`; return; }
   const list = (window.cbAssets ? cbAssets(c.brand || {}) : []).filter((a) => !a.video);
+  const tm = (c.tmpls || []).filter((t) => !t.draft), dr = (c.tmpls || []).filter((t) => t.draft);
   const upl = `<label class="btn sm" style="grid-column:1/-1;justify-content:center;box-shadow:2px 2px 0 #000;border-width:2px;cursor:pointer">Upload a design<input type="file" id="aup" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>`;
-  if (!list.length) { box.innerHTML = upl + `<p class="note" style="color:#cbbdb2;grid-column:1/-1">${esc(c.name)} has no assets yet. Upload a design, or add assets on the brand’s Assets page.</p>`; hookUp(); return; }
+  if (!list.length && !tm.length && !dr.length) { box.innerHTML = upl + `<p class="note" style="color:#cbbdb2;grid-column:1/-1">${esc(c.name)} has no assets or templates yet. Upload a design, or add them on the brand’s Assets page or in the Workshop.</p>`; hookUp(); return; }
+  const sec = (title, n, inner) => `<details class="sec" data-sec="${esc(title)}"${OPEN.has(title) ? " open" : ""}><summary>${esc(title)} <span>${n}</span></summary><div class="sgrid">${inner}</div></details>`;
+  const tile = (t) => `<button data-t="${esc(t.id)}" title="${esc(t.name || "Template")}" aria-label="Place ${esc(t.name || "template")}"><span class="tl">${esc(t.name || "Untitled")}</span></button>`;
   const cats = [...new Set(list.map((a) => a.cat))];
-  box.innerHTML = upl + cats.map((k) => `<div class="cat">${esc(k)}</div>` + list.filter((a) => a.cat === k).map((a) => `<button data-a="${esc(a.url)}" title="${esc(a.name || "")}" aria-label="Place ${esc(a.name || "asset")}" style="background-image:url('${esc(a.url)}')"></button>`).join("")).join("");
-  box.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => placeAsset(b.dataset.a)); hookUp();
+  box.innerHTML = upl + (tm.length ? sec("Templates", tm.length, tm.map(tile).join("")) : "") + (dr.length ? sec("Drafts", dr.length, dr.map(tile).join("")) : "")
+    + cats.map((k) => { const its = list.filter((a) => a.cat === k); return sec(k, its.length, its.map((a) => `<button data-a="${esc(a.url)}" title="${esc(a.name || "")}" aria-label="Place ${esc(a.name || "asset")}" style="background-image:url('${esc(a.url)}')"></button>`).join("")); }).join("")
+    + `<p class="note" style="color:#cbbdb2;grid-column:1/-1;margin-top:6px">Catalog pages come in the next step.</p>`;
+  box.querySelectorAll("details.sec").forEach((d) => d.ontoggle = () => { d.open ? OPEN.add(d.dataset.sec) : OPEN.delete(d.dataset.sec); if (d.open) thumbs(d); });
+  box.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => placeAsset(b.dataset.a));
+  box.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => placeAsset({ tmpl: b.dataset.t, cid: c.id }));
+  box.querySelectorAll("details.sec[open]").forEach(thumbs); hookUp();
 }
+async function thumbs(d) { // small pictures of the templates, drawn when their section opens
+  for (const b of d.querySelectorAll("[data-t]:not(.ok)")) { b.classList.add("ok"); try { const cv = await tmplCanvas(E.client, b.dataset.t), k = Math.min(1, 240 / Math.max(cv.width, cv.height)), sm = canvasOf(Math.round(cv.width * k), Math.round(cv.height * k));
+    sm.getContext("2d").drawImage(cv, 0, 0, sm.width, sm.height); b.style.backgroundImage = `url('${sm.toDataURL("image/jpeg", .8)}')`; } catch (e) { b.title += " (couldn’t draw)"; } } }
 function hookUp() { const i = $("#aup"); if (!i) return; i.onchange = async () => { const f = i.files[0]; i.value = ""; if (!f || !E.client) return;
   if (f.size > 20e6) return alert("Images up to 20 MB. Save a smaller PNG or JPEG of the design.");
   $("#esave").textContent = "Uploading design…";
@@ -475,7 +519,8 @@ const smartOf = () => { const l = E.sel; if (l && l.placedLayer) return l; let f
 async function placeAsset(url) {
   if (!E.psd) return; const l = smartOf();
   if (!l) return alert("This mockup has no smart object to put a design in.");
-  try { await putIn(l, url, (l._place && l._place.fit) || "contain"); } catch (e) { return alert("Couldn’t load that asset"); }
+  $("#esave").textContent = "Placing…";
+  try { await putIn(l, url, (l._place && l._place.fit) || "contain"); } catch (e) { saveState(); return alert("Couldn’t load that design: " + (e && e.message || "it may have been deleted")); }
   E.sel = l; E.dirty = true; redraw(); layers(); props(); saveState();
   if (matchMedia("(max-width:640px)").matches) tab("props");
 }
@@ -484,10 +529,10 @@ function loadImage(url) { return imgCache[url] ||= new Promise((ok, no) => { con
 /* Put an image into a smart object: it keeps its proportions (contain) or fills it (cover), anything outside
    the smart object's own canvas is cropped, then it's drawn into the smart object's place in the mockup, perspective included. */
 async function putIn(l, url, fit) {
-  const img = await loadImage(url), pl = l.placedLayer, q = pl.transform || [];
+  const img = typeof url === "object" ? await tmplCanvas(url.cid, url.tmpl) : await loadImage(url), pl = l.placedLayer, q = pl.transform || [];
   if (!l._orig) l._orig = { canvas: l.canvas, left: l.left, top: l.top };
   const iw = Math.round(pl.width || Math.hypot(q[2] - q[0], q[3] - q[1]) || 1000), ih = Math.round(pl.height || Math.hypot(q[6] - q[0], q[7] - q[1]) || 1000);
-  const inner = canvasOf(iw, ih), g = inner.getContext("2d"), nw = img.naturalWidth || 1000, nh = img.naturalHeight || 1000;
+  const inner = canvasOf(iw, ih), g = inner.getContext("2d"), nw = img.naturalWidth || img.width || 1000, nh = img.naturalHeight || img.height || 1000;
   const k = fit === "cover" ? Math.max(iw / nw, ih / nh) : Math.min(iw / nw, ih / nh), dw = nw * k, dh = nh * k;
   g.drawImage(img, (iw - dw) / 2, (ih - dh) / 2, dw, dh);
   const quad = q.length === 8 ? q : [l._orig.left || 0, l._orig.top || 0, (l._orig.left || 0) + iw, l._orig.top || 0, (l._orig.left || 0) + iw, (l._orig.top || 0) + ih, l._orig.left || 0, (l._orig.top || 0) + ih];

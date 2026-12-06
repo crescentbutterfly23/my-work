@@ -1012,6 +1012,13 @@ async function mockupsApi(req, env, url, email) {
       else out[cid].brand = { logo: d.logo || '', files: (d.files || []).map((f) => ({ url: f.url, name: f.name, type: f.type, cat: f.cat })), guide: { logos: ((d.guide || {}).logos || []).map((l) => ({ url: l.url, name: l.name })), photo: { samples: (((d.guide || {}).photo || {}).samples || []) } }, hidden: d.hidden || [] }; }
     return json({ clients: Object.values(out).filter((c) => c.name).sort((a, b) => a.name.localeCompare(b.name)) });
   }
+  if (id === 'brands' && /^[\w-]{1,80}$/.test(parts[1] || '') && req.method === 'GET') { // one brand in full: its brand kit and its Workshop templates and drafts
+    const cid = parts[1], dz = await designerOf(env, email); if (dz && dz.scoped && Array.isArray(dz.clients) && !dz.clients.includes(cid)) return err(403, 'That client isn’t assigned to you');
+    const b = await getDoc(env, 'brand/' + cid), cl = await getDoc(env, 'clients/' + cid);
+    const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='tmpl' AND deleted=0 AND client_id=?").bind(cid).all();
+    const tmpls = []; for (const r of results) { try { const t = JSON.parse(r.data); tmpls.push({ ...t, id: t.id || r.path.split('/')[1] }); } catch (e) {} }
+    return json({ id: cid, name: cl ? cl.data.client : cid, avatar: cl ? cl.data.avatar || '' : '', brand: b ? b.data : {}, tmpls });
+  }
   if (id === 'jobs') { // saved mockup versions: a small recipe pointing at the master PSD, path mjobs/<id>
     const jid = parts[1] || '';
     if (!jid && req.method === 'GET') { const mk = url.searchParams.get('mockup');
