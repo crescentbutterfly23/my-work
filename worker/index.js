@@ -1053,6 +1053,12 @@ async function mockupsApi(req, env, url, email) {
       await putDoc(env, 'mjobs/' + nid, j); return json(j); }
     if (/^[a-f0-9]{16}$/.test(jid) && req.method === 'GET') { const j = await getDoc(env, 'mjobs/' + jid); return j ? json(j.data) : err(404, 'Not found'); }
     const dropMedia = async (u) => { const k = String(u || '').match(/^\/calendar\/m\/([\w.-]+)$/); if (!k) return; await env.DB.prepare('DELETE FROM media WHERE key=?').bind(k[1]).run(); await env.DB.prepare('DELETE FROM nas_media WHERE key=?').bind(k[1]).run(); };
+    if (/^[a-f0-9]{16}$/.test(jid) && parts[2] === 'lock' && req.method === 'POST') { // "being edited by": one designer at a time, refreshed every minute while open
+      const k = 'lock:' + jid, cur = await nasState(env, k), b = await req.json().catch(() => ({}));
+      if (b.release) { if (cur && cur.by === email) await env.DB.prepare('DELETE FROM nas_state WHERE k=?').bind(k).run(); return json({ ok: true }); }
+      if (cur && cur.by !== email && now() - cur.at < 150000 && !b.take) return json({ lockedBy: cur.by, name: cur.name || '', at: cur.at });
+      const dz = await designerOf(env, email); await setNasState(env, k, { by: email, name: (dz && dz.name) || '', at: now() }); return json({ ok: true });
+    }
     if (/^[a-f0-9]{16}$/.test(jid) && parts[2] === 'image' && req.method === 'POST') { // the finished picture in the client's Documents: replaced on every save, the old one deleted unless the client was sent it
       const j = await getDoc(env, 'mjobs/' + jid); if (!j) return err(404, 'Not found'); const b = await req.json().catch(() => ({}));
       if (!/^\/calendar\/m\/[\w.-]+$/.test(b.url || '')) return err(400, 'Bad picture');
@@ -1143,7 +1149,7 @@ async function mockupsApi(req, env, url, email) {
   }
   if (!parts[1] && req.method === 'POST') { // edit details, or save the preview and the upload check
     const b = await req.json().catch(() => ({})), m = clean({ ...d, ...b }); if (!m.name || (!m.original && !d.own)) return err(400, 'Name and original link are required');
-    const nd = { ...d, ...m }; if (typeof b.pageName === 'string') nd.pageName = b.pageName.slice(0, 120);
+    const nd = { ...d, ...m }; if (typeof b.pageName === 'string') nd.pageName = b.pageName.slice(0, 120); if (b.licenseFile === null) delete nd.licenseFile;
     if (typeof b.thumb === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(b.thumb) && b.thumb.length < 300000) nd.thumb = b.thumb;
     if (b.check && typeof b.check === 'object') nd.check = { result: ['match', 'differs', 'no-preview'].includes(b.check.result) ? b.check.result : 'no-preview', diff: Number(b.check.diff) || 0, at: new Date().toISOString() };
     if (b.info && typeof b.info === 'object') nd.info = { width: +b.info.width || 0, height: +b.info.height || 0, mode: String(b.info.mode || '').slice(0, 20), bits: +b.info.bits || 8, layers: +b.info.layers || 0, smart: +b.info.smart || 0 };

@@ -28,6 +28,7 @@
 
 /* ---------- upload dialog ---------- */
 dialog{border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:#fff;color:var(--maroon)}
+dialog{margin:auto}div.f{display:grid;gap:6px}
 dialog::backdrop{background:rgba(20,16,15,.45)}
 dialog form{padding:20px 22px;display:grid;gap:12px}
 dialog h2{font-size:24px}
@@ -36,12 +37,12 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 .bar{height:12px;border:2px solid var(--ink);background:#fff}.bar b{display:block;height:100%;width:0;background:var(--crimson);transition:width .2s}
 
 /* ---------- the editor ---------- */
-#ed{position:fixed;inset:0;left:var(--cb-side,0px);z-index:300;background:#201a1b;color:#f4ece2;display:grid;grid-template-rows:auto minmax(0,1fr);font-size:14px}
+#ed{position:fixed;inset:0;left:var(--cb-side,0px);z-index:300;background:#201a1b;color:#f4ece2;display:grid;grid-template-rows:auto auto minmax(0,1fr);font-size:14px}
 #ed[hidden]{display:none}
 .etop{display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));background:#14100f;border-bottom:1px solid #3a3132;min-width:0}
 .etop .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
 .etop .btn{box-shadow:2px 2px 0 #000;border-width:2px;padding:6px 10px;font-size:11px}
-.ebody{display:grid;grid-template-columns:280px minmax(0,1fr) 290px;min-height:0}
+.ebody{display:grid;grid-template-columns:280px minmax(0,1fr) 290px;min-height:0;grid-row:3}
 .side{background:#2a2223;overflow:auto;min-height:0;border-right:1px solid #3a3132}
 .side.r{border-right:0;border-left:1px solid #3a3132}
 .side h4{font:700 11px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.05em;color:#cbbdb2;padding:12px 14px 6px}
@@ -157,11 +158,13 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
     <label class="btn" id="eaddp" title="Add another PSD of this mockup as a page"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Page</span><input type="file" id="eaddf" multiple accept=".psd,.psb" hidden></label>
     <button class="btn only-tab" id="eprops"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Properties</button>
     <select id="ebrand" aria-label="Brand" style="max-width:220px;background:#14100f;color:#f4ece2;border:1px solid #5a4e4f;border-radius:8px;padding:7px 8px"><option value="">Choose a brand…</option></select>
+    <select id="ever" hidden aria-label="Saved versions" style="max-width:190px;background:#14100f;color:#f4ece2;border:1px solid #5a4e4f;border-radius:8px;padding:7px 8px"></select>
     <span class="note" id="esave" style="color:#cbbdb2;white-space:nowrap"></span>
     <button class="btn" id="esv"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h8V4M8 20v-6h8v6"/></svg><span class="lbl">Save</span></button>
     <button class="btn" id="eshare" disabled title="Send this mockup to the client in Messages"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></svg><span class="lbl">Share</span></button>
     <button class="btn" id="eexp"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Export</span></button>
   </div>
+  <div id="elock" hidden style="grid-row:2;background:#ba132f;color:#fff;padding:8px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px"><span></span><button class="btn sm" id="etake" style="box-shadow:2px 2px 0 #000">Edit anyway</button></div>
   <div class="ebody">
     <aside class="side l"><h4>Layers</h4><div id="layers"></div></aside>
     <div class="stage" id="stage"><div class="msg" id="smsg">Opening…</div><canvas id="cv" hidden></canvas>
@@ -189,6 +192,18 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
     <div class="sobanner" id="soback" hidden>Back from editing the original? <button class="btn sm hot" id="sorel2">Relink to update</button></div>
   </div>
 </div>
+
+<dialog id="ddlg"><form method="dialog" id="dfm" style="padding:20px 22px;display:grid;gap:12px">
+  <h2>Mockup details</h2>
+  <label class="f">Name<input id="dname" required maxlength="120"></label>
+  <label class="f" id="dorigL">Link to the original download page<input id="dorig" type="url" placeholder="https://"></label>
+  <label class="f">License<input id="dlic" maxlength="300"></label>
+  <label class="f">Category<input id="dcat" maxlength="80" list="dcats"><datalist id="dcats"><option>Apparel</option><option>Print &amp; Stationery</option><option>Packaging &amp; Product</option><option>Devices &amp; Screens</option><option>Signage &amp; Outdoor</option><option>Social Media</option><option>Other</option></datalist></label>
+  <div class="f"><b style="font-size:13px">License file</b><span id="dlf" class="note"></span><span class="acts"><label class="btn sm" style="cursor:pointer">Replace<input type="file" id="dlfnew" hidden accept=".pdf,.txt,.rtf,.doc,.docx,.md,.html,image/*"></label><button type="button" class="btn sm" id="dlfrm">Remove</button></span></div>
+  <div class="f"><b style="font-size:13px">Pages</b><div id="dpages" style="display:grid;gap:6px"></div></div>
+  <p class="note" id="dmsg" aria-live="polite"></p>
+  <div class="acts"><button class="btn hot" value="go">Save</button><button class="btn" value="cancel" formnovalidate>Close</button><span style="flex:1"></span><button type="button" class="btn del" id="ddel">Delete mockup</button></div>
+</form></dialog>
 
 <dialog id="shdlg"><form method="dialog" style="padding:20px 22px;display:grid;gap:12px">
   <h2>Share with the client</h2>
@@ -685,7 +700,7 @@ $("#esv").onclick = async () => {
   const t = render(E.psd, Math.min(1, 520 / Math.max(E.psd.width, E.psd.height))), th = canvasOf(t.width, t.height), g = th.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, th.width, th.height); g.drawImage(t, 0, 0);
   const r = await fetch(API + "/jobs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: E.job && E.job.id, mockupId: E.m.id, page: E.pageId !== E.m.id ? E.pageId : "", clientId: E.client, name, recipe: recipe(), thumb: th.toDataURL("image/jpeg", 0.8) }) });
   const j = await r.json().catch(() => ({})); if (!r.ok) { $("#esave").textContent = ""; return alert(j.error || "Couldn’t save"); }
-  E.job = j; E.dirty = false; saveState(); $("#ename").textContent = j.name; history.replaceState(null, "", "?job=" + j.id);
+  E.job = j; E.verIdx = null; E.dirty = false; saveState(); paintVersions(); lockJob(); $("#ename").textContent = j.name; history.replaceState(null, "", "?job=" + j.id);
   await toDocuments(j);
 };
 /* Every save also puts the finished mockup in the client's Documents on the designer side (not shared yet:
@@ -785,6 +800,44 @@ $("#shdlg").addEventListener("close", async () => { if ($("#shdlg").returnValue 
     $("#esave").textContent = `Sent to the client (version ${n})`;
   } catch (e) { $("#esave").textContent = "Couldn’t send: " + e.message; } });
 
+/* ---------- mockup details: edit what was filled in at upload, the license file and the pages ---------- */
+let DM = null;
+function openDetails(m) { DM = m; $("#dname").value = m.name || ""; $("#dorig").value = m.original || ""; $("#dlic").value = m.license || ""; $("#dcat").value = m.category || ""; $("#dorigL").hidden = !!m.own; $("#dmsg").textContent = "";
+  $("#dlf").innerHTML = m.licenseFile ? `<a href="${API}/${m.id}/license" target="_blank" rel="noopener">${esc(m.licenseFile.name || "License file")}</a>` : "None";
+  $("#dlfrm").hidden = !m.licenseFile; $("#dlfnew").closest("label").hidden = !SERVER.ok; paintDPages(); $("#ddlg").showModal(); }
+function paintDPages() { const m = DM, ps = [{ id: m.id, name: m.pageName || (m.file || "").replace(/\.(psd|psb)$/i, "") || "Page 1", first: true }, ...(m.pages || [])];
+  $("#dpages").innerHTML = m.status === "linked" ? `<span class="note">No PSD uploaded yet.</span>` : ps.map((p, i) => `<span class="acts" style="flex-wrap:nowrap"><input data-pn="${p.id}" value="${esc(p.name || "Page " + (i + 1))}" aria-label="Name of page ${i + 1}" style="flex:1;min-width:0;font:15px Inter,system-ui,sans-serif;padding:7px 9px;border:1.5px solid #d8cfc4;border-radius:10px">${p.first ? "" : `<button type="button" class="btn sm del" data-pd="${p.id}" aria-label="Delete page ${i + 1}">Delete</button>`}</span>`).join("");
+  $("#dpages").querySelectorAll("[data-pd]").forEach((b) => b.onclick = async () => { if (!confirm("Delete this page and its PSD from the studio server? Saved versions made on it stop opening.")) return;
+    b.disabled = true; const r = await fetch(`${API}/${DM.id}/pages/${b.dataset.pd}`, { method: "DELETE" }); if (!r.ok) { b.disabled = false; $("#dmsg").textContent = (await r.json().catch(() => ({}))).error || "Couldn’t delete"; return; }
+    DM.pages = DM.pages.filter((x) => x.id !== b.dataset.pd); paintDPages(); }); }
+$("#dlfnew").onchange = async () => { const f = $("#dlfnew").files[0]; $("#dlfnew").value = ""; if (!f) return; $("#dmsg").textContent = "Uploading the license file…";
+  const r = await fetch(`${API}/${DM.id}/license`, { method: "PUT", headers: { "content-type": f.type || "application/octet-stream", "x-name": encodeURIComponent(f.name) }, body: f }); const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $("#dmsg").textContent = j.error || "Couldn’t upload"; return; } openDetails(j); $("#dmsg").textContent = "License file saved"; };
+$("#dlfrm").onclick = async () => { if (!confirm("Remove the license file from this mockup?")) return; const r = await fetch(`${API}/${DM.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ licenseFile: null }) }); if (r.ok) openDetails(await r.json()); };
+$("#ddel").onclick = async () => { if (!confirm(`Delete “${DM.name}” and its PSD${(DM.pages || []).length ? "s" : ""} from the studio server? This can’t be undone.`)) return;
+  const r = await fetch(`${API}/${DM.id}`, { method: "DELETE" }); const j = await r.json().catch(() => ({})); if (!r.ok) { $("#dmsg").textContent = j.error || "Couldn’t delete"; return; } $("#ddlg").close(); closeEd(); };
+$("#ddlg").addEventListener("cancel", () => closeEd());
+$("#dfm").onsubmit = async (e) => { if (e.submitter && e.submitter.value === "cancel") { $("#ddlg").close(); return closeEd(); } e.preventDefault(); $("#dmsg").textContent = "Saving…";
+  const r = await fetch(`${API}/${DM.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: $("#dname").value.trim(), original: $("#dorig").value.trim(), license: $("#dlic").value.trim(), category: $("#dcat").value.trim(), pageName: ($("#dpages [data-pn='" + DM.id + "']") || {}).value }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) { $("#dmsg").textContent = j.error || "Couldn’t save"; return; }
+  for (const p of DM.pages || []) { const v = ($("#dpages [data-pn='" + p.id + "']") || {}).value; if (v != null && v !== p.name) await fetch(`${API}/${DM.id}?page=${p.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pageName: v }) }); }
+  $("#ddlg").close(); closeEd(); };
+
+/* ---------- saved versions: open an earlier one ---------- */
+function paintVersions() { const j = E.job, sel = $("#ever"); const vs = (j && j.versions) || [];
+  sel.hidden = !vs.length; if (!vs.length) return;
+  sel.innerHTML = `<option value="">Latest version</option>` + vs.map((v, i) => ({ v, i })).reverse().map(({ v, i }) => `<option value="${i}">Version ${i + 1} · ${esc(new Date(v.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}</option>`).join("");
+  sel.value = E.verIdx ?? ""; }
+$("#ever").onchange = (e) => { if (E.dirty && !confirm("Open another version without saving your changes?")) { e.target.value = E.verIdx ?? ""; return; } E.dirty = false;
+  const q = new URLSearchParams(location.search); if (e.target.value === "") q.delete("v"); else q.set("v", e.target.value); location.search = q.toString(); };
+
+/* ---------- being edited by: one designer at a time ---------- */
+document.addEventListener("click", (e) => { if (e.target.id === "etake") lockJob(true); });
+async function lockJob(take) { if (!E.job) return true; try { const r = await fetch(`${API}/jobs/${E.job.id}/lock`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(take ? { take: true } : {}) }); const j = await r.json();
+  if (j.lockedBy) { $("#elock").hidden = false; $("#elock").querySelector("span").textContent = `${j.name || j.lockedBy} is editing this mockup right now. Saving here could replace their changes.`; return false; } $("#elock").hidden = true; return true; } catch (e) { return true; } }
+setInterval(() => { if (E.job && !document.hidden && $("#elock").hidden) lockJob(); }, 60000);
+addEventListener("pagehide", () => { if (E.job) navigator.sendBeacon && navigator.sendBeacon(`${API}/jobs/${E.job.id}/lock`, new Blob([JSON.stringify({ release: true })], { type: "application/json" })); });
+
 /* ---------- export (full size) ---------- */
 $("#eexp").onclick = () => { if (E.psd) $("#xdlg").showModal(); };
 $("#xfmt").onchange = () => $("#xql").hidden = $("#xfmt").value !== "jpeg";
@@ -802,11 +855,13 @@ $("#xdlg").addEventListener("close", async () => {
   const q = new URLSearchParams(location.search);
   await load();
   loadBrands();
-  if (q.get("job")) { const r = await fetch(API + "/jobs/" + q.get("job")); const j = await r.json().catch(() => ({}));
+  if (q.get("job")) { const r = await fetch(API + "/jobs/" + q.get("job")); let j = await r.json().catch(() => ({}));
     const m = r.ok && MOCKS.find((x) => x.id === j.mockupId); if (!m || m.status !== "ready") { alert("That saved version’s mockup isn’t on the studio server."); return closeEd(); }
-    E.job = j; E.client = j.clientId || ""; E.docImage = j.docImage || ""; $("#ebrand").value = E.client; paintAssets(); await openMockup(m, j.page || m.id); $("#ename").textContent = j.name;
+    E.verIdx = q.get("v") != null && j.versions && j.versions[+q.get("v")] ? +q.get("v") : null; if (E.verIdx != null) j = { ...j, recipe: j.versions[E.verIdx].recipe };
+    E.job = j; E.client = j.clientId || ""; E.docImage = j.docImage || ""; $("#ebrand").value = E.client; paintAssets(); paintVersions(); lockJob(); await openMockup(m, j.page || m.id); $("#ename").textContent = j.name + (E.verIdx != null ? ` · version ${E.verIdx + 1} (Save makes it the latest)` : "");
     $("#eshare").disabled = !j.docImage; if (q.get("share") && j.docImage) $("#eshare").click(); return; }
   if (q.get("open")) { const m = MOCKS.find((x) => x.id === q.get("open")); if (m && m.status === "ready") return openMockup(m, q.get("page") || m.id); alert(m ? "This upload didn’t finish. Upload the PSD again from the Mockup Library." : "That mockup isn’t on the studio server."); return closeEd(); }
+  if (q.get("details")) { const m = MOCKS.find((x) => x.id === q.get("details")); if (!m) { alert("That mockup isn’t in the library."); return closeEd(); } openDetails(m); return; }
   if (q.get("add")) { // Add mockup: a new library entry, with or without its PSD
     MODE = "add"; $("#up").onclick(); $("#ftitle").textContent = "Add a mockup"; $("#fownL").hidden = false;
     $("#fown").onchange = () => { const o = $("#fown").checked; $("#forigL").hidden = o; $("#forig").required = !o; $("#fmakerL").hidden = !o; $("#flic").placeholder = o ? "Made by Crescent Butterfly: owned by the studio" : "e.g. Free for commercial use, credit required"; }; $("#fprevL").hidden = false; $("#fgo").textContent = "Add mockup";
