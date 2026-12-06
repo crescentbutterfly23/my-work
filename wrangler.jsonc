@@ -29,6 +29,9 @@
   // Live catalog editing: one small room per catalog (SQLite Durable Objects are included in the Workers Free plan).
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "CatalogRoom" }] },
   "migrations": [{ "tag": "v1-catalog-rooms", "new_sqlite_classes": ["CatalogRoom"] }],
+  // Private link to the studio's TerraMaster NAS through the Cloudflare Tunnel (Workers VPC).
+  // Service ID of the VPC Service "studio-store" (not a secret). Secret it uses: SERVER_KEY.
+  "vpc_services": [{ "binding": "SERVER", "service_id": "01a248ad-1e6f-7ad3-8218-1bb8470ce4e5" }],
   // Checks every 5 minutes for approved calendar posts that are due (only when AUTO_POST is "on").
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
