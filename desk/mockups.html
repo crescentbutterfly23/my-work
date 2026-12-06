@@ -470,7 +470,7 @@ $("#ebrand").onchange = (e) => { E.client = e.target.value; E.dirty = true; save
 const BR = {}; // brand in full + its Workshop templates, per client
 async function brandFull(cid) { if (!cid) return null; if (BR[cid]) return BR[cid];
   const r = await fetch(API + "/brands/" + encodeURIComponent(cid)); if (!r.ok) return null; const d = await r.json();
-  try { if (window.cbLoadBrandFonts) await cbLoadBrandFonts(d.brand || {}, window.cbTemplateFonts ? cbTemplateFonts(d.tmpls || []) : undefined); } catch (e) {}
+  try { if (window.cbLoadBrandFonts) await Promise.race([cbLoadBrandFonts(d.brand || {}, window.cbTemplateFonts ? cbTemplateFonts(d.tmpls || []) : undefined), new Promise((ok) => setTimeout(ok, 4000))]); } catch (e) {} // fonts never hold up the panel
   return BR[cid] = d; }
 const tImg = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 const TCV = {};
@@ -482,7 +482,7 @@ async function tmplCanvas(cid, tid) { // a Workshop template drawn the same way 
 const OPEN = new Set(["Templates"]); // which sections are open
 async function paintAssets() {
   const c = CLIENTS.find((x) => x.id === E.client), box = $("#assets");
-  if (c) { box.innerHTML = `<p class="note" style="color:#cbbdb2;grid-column:1/-1">Loading ${esc(c.name)}…</p>`; const full = await brandFull(c.id); if (E.client !== c.id) return; if (full) { c.brand = full.brand; c.tmpls = full.tmpls || []; } }
+  if (c) { box.innerHTML = `<p class="note" style="color:#cbbdb2;grid-column:1/-1">Loading ${esc(c.name)}…</p>`; const full = await brandFull(c.id); if (E.client !== c.id) return; if (full && full.brand) { c.brand = full.brand; c.tmpls = full.tmpls || []; } else if (!c.brand) { box.innerHTML = `<p class="note" style="color:#f9c4d6;grid-column:1/-1">Couldn’t load ${esc(c.name)}’s assets. Reload the page and try again.</p>`; return; } }
   if (!c) { box.innerHTML = `<p class="note" style="color:#cbbdb2;grid-column:1/-1">Choose a brand at the top to see its logos and graphics.</p>`; return; }
   const list = (window.cbAssets ? cbAssets(c.brand || {}) : []).filter((a) => !a.video);
   const tm = (c.tmpls || []).filter((t) => !t.draft), dr = (c.tmpls || []).filter((t) => t.draft);
