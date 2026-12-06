@@ -36,7 +36,7 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 .bar{height:12px;border:2px solid var(--ink);background:#fff}.bar b{display:block;height:100%;width:0;background:var(--crimson);transition:width .2s}
 
 /* ---------- the editor ---------- */
-#ed{position:fixed;inset:0;z-index:300;background:#201a1b;color:#f4ece2;display:grid;grid-template-rows:auto minmax(0,1fr);font-size:14px}
+#ed{position:fixed;inset:0;left:var(--cb-side,0px);z-index:300;background:#201a1b;color:#f4ece2;display:grid;grid-template-rows:auto minmax(0,1fr);font-size:14px}
 #ed[hidden]{display:none}
 .etop{display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));background:#14100f;border-bottom:1px solid #3a3132;min-width:0}
 .etop .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
@@ -66,6 +66,8 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 .info a{color:#f9c4d6}
 .only-tab,.only-ph{display:none!important}
 
+/* phone: the studio's bottom tabs hide while the editor is open, so the panels aren't covered */
+@media(max-width:899px){#ed{left:0}html.mk-editing #cb-tabs{display:none!important}}
 /* iPad: layers stay on the left, the right panel slides over */
 @media(max-width:1100px){
   .ebody{grid-template-columns:250px minmax(0,1fr)}
@@ -301,7 +303,7 @@ function render(psd, s) { const W = Math.max(1, Math.round(psd.width * s)), H = 
 /* ---------- the editor ---------- */
 const E = { m: null, psd: null, sel: null, s: 1, zoom: 1, px: 0, py: 0, open: new WeakSet() };
 async function openMockup(m) {
-  E.m = m; E.psd = null; E.sel = null; $("#ed").hidden = false; $("#ename").textContent = m.name; document.body.style.overflow = "hidden";
+  E.m = m; E.psd = null; E.sel = null; $("#ed").hidden = false; document.documentElement.classList.add("mk-editing"); $("#ename").textContent = m.name; document.body.style.overflow = "hidden";
   $("#cv").hidden = true; $("#smsg").hidden = false; $("#smsg").textContent = "Opening from the studio server…"; $("#layers").innerHTML = ""; $("#props").innerHTML = ""; finfo();
   if (TOUCH && m.size > 300e6 && !confirm(`This mockup is ${mb(m.size)}. Opening it on an iPad or phone may run out of memory. Open anyway?`)) return closeEd();
   try { E.psd = await fetchPsd(m, (p) => $("#smsg").textContent = `Opening from the studio server… ${Math.round(p * 100)}%`); }
