@@ -333,6 +333,11 @@ async function write(env, me, path, body, req) {
     const name = String(body.name || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80); if (!name) return err(400, 'Name the topic');
     return json({ updated: await putDoc(env, path, { clientId: me.clientId, name, by: 'client', at: new Date().toISOString(), status: 'open', assignee: owners(env)[0] || '', no: body.no }) });
   }
+  if (col === 'strategy') { // a client can remove a shared mockup from their own Documents; the studio's copy stays
+    const cur = await getDoc(env, path);
+    if (cur && cur.data.kind === 'mockup' && cur.data.shared && mine(me, cur.client_id) && body && typeof body.hiddenClient === 'boolean') return json({ updated: await putDoc(env, path, { ...cur.data, hiddenClient: body.hiddenClient }) });
+    return err(403, 'Only the studio can change documents');
+  }
   if (col === 'msgs') { // message board: a client can send in their own thread, never edit
     if (await getDoc(env, path)) return err(403, 'Already sent');
     const next = { clientId: me.clientId, from: 'client', by: me.email, at: new Date().toISOString(), channel: 'web', text: String(body.text || '').slice(0, 4000),
@@ -1031,12 +1036,28 @@ async function mockupsApi(req, env, url, email) {
       const old = await getDoc(env, 'mjobs/' + nid);
       const pgId = /^[a-f0-9]{16}$/.test(b.page || '') && b.page !== b.mockupId ? b.page : '', pgDoc = pgId ? (mk.data.pages || []).find((p) => p.id === pgId) : mk.data;
       if (!pgDoc) return err(404, 'Page not found');
-      const j = { id: nid, mockupId: b.mockupId, page: pgId, mockupSha: pgDoc.sha256 || '', clientId: String(b.clientId || '').slice(0, 80), name: String(b.name || mk.data.name).slice(0, 120), recipe: JSON.parse(recipe),
+      const j = { ...(old ? { docImage: old.data.docImage, sharedImages: old.data.sharedImages, shares: old.data.shares } : {}), id: nid, mockupId: b.mockupId, page: pgId, mockupSha: pgDoc.sha256 || '', clientId: String(b.clientId || '').slice(0, 80), name: String(b.name || mk.data.name).slice(0, 120), recipe: JSON.parse(recipe),
         thumb: typeof b.thumb === 'string' && /^data:image\/jpeg;base64,/.test(b.thumb) && b.thumb.length < 300000 ? b.thumb : (old && old.data.thumb) || '', by: email, at: (old && old.data.at) || new Date().toISOString(), updated: new Date().toISOString(),
         versions: ((old && old.data.versions) || []).concat(old ? [{ at: old.data.updated, by: old.data.by, recipe: old.data.recipe }] : []).slice(-10) };
       await putDoc(env, 'mjobs/' + nid, j); return json(j); }
     if (/^[a-f0-9]{16}$/.test(jid) && req.method === 'GET') { const j = await getDoc(env, 'mjobs/' + jid); return j ? json(j.data) : err(404, 'Not found'); }
-    if (/^[a-f0-9]{16}$/.test(jid) && req.method === 'DELETE') { await delDoc(env, 'mjobs/' + jid); return json({ ok: true }); }
+    const dropMedia = async (u) => { const k = String(u || '').match(/^\/calendar\/m\/([\w.-]+)$/); if (!k) return; await env.DB.prepare('DELETE FROM media WHERE key=?').bind(k[1]).run(); await env.DB.prepare('DELETE FROM nas_media WHERE key=?').bind(k[1]).run(); };
+    if (/^[a-f0-9]{16}$/.test(jid) && parts[2] === 'image' && req.method === 'POST') { // the finished picture in the client's Documents: replaced on every save, the old one deleted unless the client was sent it
+      const j = await getDoc(env, 'mjobs/' + jid); if (!j) return err(404, 'Not found'); const b = await req.json().catch(() => ({}));
+      if (!/^\/calendar\/m\/[\w.-]+$/.test(b.url || '')) return err(400, 'Bad picture');
+      const old = j.data.docImage, kept = j.data.sharedImages || [];
+      if (old && old !== b.url && !kept.includes(old)) await dropMedia(old);
+      await putDoc(env, 'mjobs/' + jid, { ...j.data, docImage: b.url }); return json({ ok: true, removed: old && old !== b.url && !kept.includes(old) ? 1 : 0 });
+    }
+    if (/^[a-f0-9]{16}$/.test(jid) && parts[2] === 'shared' && req.method === 'POST') { // remember which pictures the client has, so cleanup never deletes theirs
+      const j = await getDoc(env, 'mjobs/' + jid); if (!j) return err(404, 'Not found'); const b = await req.json().catch(() => ({}));
+      if (!/^\/calendar\/m\/[\w.-]+$/.test(b.url || '')) return err(400, 'Bad picture');
+      const shares = [...(j.data.shares || []), { v: (j.data.shares || []).length + 1, at: new Date().toISOString(), by: email, url: b.url, doc: String(b.doc || '').slice(0, 120), msg: String(b.msg || '').slice(0, 60) }];
+      const nd = { ...j.data, sharedImages: [...new Set([...(j.data.sharedImages || []), b.url])], shares }; await putDoc(env, 'mjobs/' + jid, nd); return json(nd);
+    }
+    if (/^[a-f0-9]{16}$/.test(jid) && !parts[2] && req.method === 'DELETE') { // a saved mockup deleted: its studio picture and studio document go; the client's copies stay
+      const j = await getDoc(env, 'mjobs/' + jid); if (j) { if (j.data.docImage && !(j.data.sharedImages || []).includes(j.data.docImage)) await dropMedia(j.data.docImage); await delDoc(env, 'strategy/' + j.data.clientId + '--mk' + jid); }
+      await delDoc(env, 'mjobs/' + jid); return json({ ok: true }); }
     return err(404, 'Not found');
   }
   if (!okId) return err(404, 'Not found');

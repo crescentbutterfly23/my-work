@@ -63,6 +63,7 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--accent)
   <section class="card" id="co"></section>
   <section class="card" id="st" hidden></section>
   <section class="card" id="ct" hidden></section>
+  <section class="card" id="mk" hidden></section>
   <section class="card" id="ag"></section>
   <section class="card" id="iv"></section>
 </main>
@@ -107,7 +108,7 @@ function paintCatalogs() { // catalogs built in the Page Builder; the designer c
 }
 function paintStrategy() { // shared by the designer from the studio; each strategy is dated and opens as a PDF in a new page
   const el = $("#st"), sD = (v) => v.date || String(v.at || "").slice(0, 10);
-  const list = Object.entries(docs).filter(([p, v]) => p.startsWith("strategy/") && v && v.shared && (v.clientId || p.slice(9).split("--")[0]) === cid && (v.url || v.html))
+  const list = Object.entries(docs).filter(([p, v]) => p.startsWith("strategy/") && v && v.shared && v.kind !== "mockup" && (v.clientId || p.slice(9).split("--")[0]) === cid && (v.url || v.html))
     .map(([p, v]) => ({ id: p.slice(9), ...v })).sort((a, b) => sD(b).localeCompare(sD(a)));
   if (!list.length) { el.hidden = true; return; } el.hidden = false;
   const link = (v) => v.url && /^\/|^https:/.test(v.url) ? v.url : v.html ? "strategy.html?id=" + encodeURIComponent(v.id) : "";
@@ -115,6 +116,20 @@ function paintStrategy() { // shared by the designer from the studio; each strat
     <p class="note">${tx("La más reciente arriba. Cada una se abre en una página nueva.", "Newest first. Each one opens in a new page.")}</p>
     <table class="inv"><tbody>${list.map((v, i) => `<tr><td><b>${esc(fmtD(sD(v)) || v.name || "")}</b>${i === 0 ? ` <span class="pill ok">${tx("Actual", "Current")}</span>` : ""}</td>
     <td class="r">${link(v) ? `<a class="btn" href="${esc(link(v))}" target="_blank" rel="noopener">${tx("Abrir PDF", "Open PDF")}</a>` : ""}</td></tr>`).join("")}</tbody></table>`;
+}
+function paintMockups() { // mockups the studio sent; each one is yours to keep or remove from this page
+  const el = $("#mk"), list = Object.entries(docs).filter(([p, v]) => p.startsWith("strategy/") && v && v.kind === "mockup" && v.shared && !v.hiddenClient && (v.clientId || p.slice(9).split("--")[0]) === cid && v.image)
+    .map(([p, v]) => ({ id: p.slice(9), ...v })).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+  if (!list.length) { el.hidden = true; return; } el.hidden = false;
+  const newest = {}; list.forEach((v) => { const k = v.mockupJob || v.id; if (!newest[k]) newest[k] = v.id; });
+  el.innerHTML = `<h2>${tx("Mockups", "Mockups")}</h2><p class="note">${tx("Cómo se verá tu diseño. Ábrelo para verlo grande o descargarlo.", "How your design will look. Open one to see it full size or download it.")}</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-top:10px">${list.map((v) => `<div style="border:1px solid var(--line,#ddd);border-radius:10px;overflow:hidden;background:#fff;display:flex;flex-direction:column">
+      <a href="${esc(v.image)}" target="_blank" rel="noopener" style="display:block;aspect-ratio:4/3;background:#f4ece2 url('${esc(v.image)}') center/cover no-repeat" aria-label="${esc(v.name || "Mockup")}"></a>
+      <div style="padding:8px 10px;display:grid;gap:4px"><b style="font-size:14px;overflow-wrap:anywhere">${esc(v.name || "Mockup")}</b>
+        <small style="color:#6b5f57">${esc(fmtD(String(v.at || "").slice(0, 10)))}${v.version > 1 ? " · " + tx("versión", "version") + " " + v.version : ""} ${newest[v.mockupJob || v.id] === v.id && v.version > 1 ? `<span class="pill ok">${tx("Nueva versión", "New version")}</span>` : ""}</small>
+        <span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn" href="${esc(v.image)}" download>${tx("Descargar", "Download")}</a><button type="button" class="btn" data-mkx="${esc(v.id)}">${tx("Quitar", "Remove")}</button></span></div></div>`).join("")}</div>`;
+  el.querySelectorAll("[data-mkx]").forEach((b) => b.onclick = async () => { if (!confirm(tx("¿Quitar este mockup de tus documentos?", "Remove this mockup from your documents?"))) return;
+    b.disabled = true; const id = b.dataset.mkx; try { await put("strategy/" + id, { hiddenClient: true }); docs["strategy/" + id] = { ...docs["strategy/" + id], hiddenClient: true }; paintMockups(); } catch (x) { b.disabled = false; alert(x.message); } });
 }
 function paintAgreement() {
   const k = docs["contracts/" + cid], el = $("#ag");
@@ -169,7 +184,7 @@ function printCard(el) { const t0 = document.title, nm = ((docs["clients/" + cid
 async function load() {
   const d = await (await fetch("api/docs?since=0")).json(); docs = {};
   for (const r of d.docs) if (r.data) docs[r.path] = r.data;
-  paintCompany(); paintStrategy(); paintCatalogs(); paintAgreement(); paintInvoices(new URLSearchParams(location.search).get("invoice"));
+  paintCompany(); paintStrategy(); paintMockups(); paintCatalogs(); paintAgreement(); paintInvoices(new URLSearchParams(location.search).get("invoice"));
 }
 (async () => {
   me = await (await fetch("api/me")).json();
