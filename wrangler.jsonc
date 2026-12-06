@@ -24,9 +24,9 @@
   // It holds the calendar data and uploads (no separate storage service).
   "d1_databases": [{ "binding": "DB", "database_name": "my-work" }],
   // Private link to the studio's TerraMaster NAS through the Cloudflare Tunnel (Workers VPC).
-  // Turned on once the VPC Service exists: uncomment and paste its Service ID (not a secret).
+  // Service ID of the VPC Service "studio-store" (not a secret).
   // Secret it uses: SERVER_KEY (same value as on the NAS).
-  // "vpc_services": [{ "binding": "SERVER", "service_id": "PASTE_SERVICE_ID" }],
+  "vpc_services": [{ "binding": "SERVER", "service_id": "01a248ad-1e6f-7ad3-8218-1bb8470ce4e5" }],
   // Checks every 5 minutes for approved calendar posts that are due (only when AUTO_POST is "on").
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
