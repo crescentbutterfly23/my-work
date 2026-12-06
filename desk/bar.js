@@ -96,6 +96,14 @@ html.cb-nav:not(.cb-wide) #cb-side .foot a,html.cb-nav:not(.cb-wide) #cb-side .f
 .cb-st .ring em{position:absolute;inset:0;display:grid;place-items:center;font:700 10px/1 Inter,system-ui,sans-serif;font-style:normal;color:#f4ece2}
 html.cb-nav:not(.cb-wide) #cb-side .cb-st{padding:8px 0}html.cb-nav:not(.cb-wide) #cb-side .cb-st .t,html.cb-nav:not(.cb-wide) #cb-side .cb-st .cb-sb{display:none}html.cb-nav:not(.cb-wide) #cb-side .cb-st .ring{display:block}
 #cb-sheet .cb-st{color:#5b5049;padding:12px 16px 4px}#cb-sheet .cb-st b{color:#14100f}#cb-sheet .cb-st .cb-sb{background:#efe6dc}
+/* TerraMaster: the studio's own server, up or down and space left */
+.cb-nas{display:grid;gap:6px;padding:2px 12px 12px;color:rgba(244,236,226,.78);font-size:12.5px;font-weight:500}.cb-nas[hidden]{display:none}
+.cb-nas .t{display:flex;justify-content:space-between;gap:8px}.cb-nas .t span{display:flex;align-items:center;gap:6px}.cb-nas b{font-weight:700;color:#f4ece2}
+.cb-nas .dot{width:8px;height:8px;border-radius:50%;background:#8a8079;flex:none}.cb-nas.live .dot{background:#6fcf97}.cb-nas.slow .dot{background:#f2b84b}.cb-nas.down .dot{background:#ff6b81}
+.cb-nas .cb-sb{position:relative;height:6px;border-radius:6px;background:rgba(244,236,226,.16);overflow:hidden}.cb-nas .cb-sb i{display:block;height:100%;width:0;border-radius:6px;background:#6fcf97}.cb-nas.down .cb-sb i{background:#8a8079}
+.cb-nas .s{font-size:11.5px;color:rgba(244,236,226,.6)}.cb-nas.down .s{color:#ff9aa8}
+html.cb-nav:not(.cb-wide) #cb-side .cb-nas{padding:4px 0 10px;justify-items:center}html.cb-nav:not(.cb-wide) #cb-side .cb-nas .cb-sb,html.cb-nav:not(.cb-wide) #cb-side .cb-nas .s,html.cb-nav:not(.cb-wide) #cb-side .cb-nas .t b,html.cb-nav:not(.cb-wide) #cb-side .cb-nas .t span{font-size:0;gap:0}html.cb-nav:not(.cb-wide) #cb-side .cb-nas .cb-sb,html.cb-nav:not(.cb-wide) #cb-side .cb-nas .s{display:none}html.cb-nav:not(.cb-wide) #cb-side .cb-nas .dot{width:10px;height:10px}
+#cb-sheet .cb-nas{color:#5b5049;padding:4px 16px 12px}#cb-sheet .cb-nas b{color:#14100f}#cb-sheet .cb-nas .cb-sb{background:#efe6dc}#cb-sheet .cb-nas .s{color:#8a7f77}
 #cb-tabs,#cb-sheet,#cb-scrim{display:none}
 html.cb-nav body{padding-left:72px!important;transition:padding-left .18s ease}html.cb-nav.cb-wide body{padding-left:220px!important}html.cb-nav{--cb-side:72px}html.cb-nav.cb-wide{--cb-side:220px}html.cb-wide #cb-side{width:220px}
 html.cb-nav:not(.cb-wide) #cb-side a>span,html.cb-nav:not(.cb-wide) #cb-side .home b{display:none}
@@ -133,7 +141,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
         const cur = g.items.find(([k]) => on[k](P));
         h += `<div class="grp cb-fly" data-g="${g.k}"><button type="button" class="cb-fb${cur ? " on" : ""}" aria-haspopup="menu" aria-expanded="false" data-tip="${g.n}" aria-label="${g.n}: ${g.items.map((x) => x[1]).join(", ")}">${IC[cur ? cur[0] : g.ic]}<span>${cur ? cur[1] : g.n}</span><i class="tri" aria-hidden="true"></i></button><div class="cb-fm" role="menu" aria-label="${g.n}" hidden><b>${g.n}</b>${g.items.map((x) => link(x)).join("")}</div></div>`; }
       flush(); return h; })()}
-    <div class="foot"><div class="cb-st" hidden title="Storage"><span class="ring" aria-hidden="true"><svg viewBox="0 0 38 38"><circle class="tr" cx="19" cy="19" r="15"/><circle class="fl" cx="19" cy="19" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/></svg><em></em></span><div class="t"><span>Storage</span><b class="v"></b></div><div class="cb-sb"><i></i></div></div><a href="/" target="_blank" rel="noopener" data-tip="Public site" aria-label="Public site">${IC.site}<span>Public site</span></a><a href="/signout" data-tip="Sign out" aria-label="Sign out">${IC.out}<span>Sign out</span></a>
+    <div class="foot"><div class="cb-st" hidden title="Storage"><span class="ring" aria-hidden="true"><svg viewBox="0 0 38 38"><circle class="tr" cx="19" cy="19" r="15"/><circle class="fl" cx="19" cy="19" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/></svg><em></em></span><div class="t"><span>Storage</span><b class="v"></b></div><div class="cb-sb"><i></i></div></div><div class="cb-nas" data-tip="TerraMaster" hidden><div class="t"><span><i class="dot"></i>TerraMaster</span><b class="v"></b></div><div class="cb-sb"><i></i></div><div class="s"></div></div><a href="/" target="_blank" rel="noopener" data-tip="Public site" aria-label="Public site">${IC.site}<span>Public site</span></a><a href="/signout" data-tip="Sign out" aria-label="Sign out">${IC.out}<span>Sign out</span></a>
     <button class="tog" type="button" aria-label="Show page names" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Collapse</span></button></div>`;
   const tabs = document.createElement("nav"); tabs.id = "cb-tabs"; tabs.setAttribute("aria-label", "Studio");
   const moreOn = MORE.some(([k]) => on[k](P));
@@ -142,7 +150,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const scrim = document.createElement("div"); scrim.id = "cb-scrim";
   const sheet = document.createElement("div"); sheet.id = "cb-sheet"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "More");
   sheet.innerHTML = `<div class="grab" aria-hidden="true"></div>${MORE.slice(0, 4).map((x) => link(x)).join("")}<hr>${MORE.slice(4).map((x) => link(x)).join("")}<hr>
-    <a href="/" target="_blank" rel="noopener">${IC.site}<span>Public site</span></a><a href="/signout">${IC.out}<span>Sign out</span></a><div class="cb-st" hidden><div class="t"><span>Storage</span><b class="v"></b></div><div class="cb-sb"><i></i></div></div>`;
+    <a href="/" target="_blank" rel="noopener">${IC.site}<span>Public site</span></a><a href="/signout">${IC.out}<span>Sign out</span></a><div class="cb-st" hidden><div class="t"><span>Storage</span><b class="v"></b></div><div class="cb-sb"><i></i></div></div><div class="cb-nas" hidden><div class="t"><span><i class="dot"></i>TerraMaster</span><b class="v"></b></div><div class="cb-sb"><i></i></div><div class="s"></div></div>`;
   const moreBtn = tabs.querySelector("button");
   const setSheet = (o) => { sheet.classList.toggle("open", o); scrim.classList.toggle("open", o); moreBtn.setAttribute("aria-expanded", String(o)); if (o) sheet.querySelector("a").focus(); };
   moreBtn.onclick = () => setSheet(!sheet.classList.contains("open"));
@@ -180,6 +188,18 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
       el.querySelector(".v").textContent = `${mb(s.used)} / ${mb(s.limit)}`;
       const fl = el.querySelector(".ring .fl"); if (fl) { fl.style.strokeDashoffset = (94.25 * (1 - Math.max(pct, 2) / 100)).toFixed(2); el.querySelector(".ring em").textContent = Math.round(pct) + "%"; }
       el.querySelector(".cb-sb i").style.width = Math.max(2, pct).toFixed(1) + "%"; const sb = el.querySelector(".cb-sb"); if (sb) sb.style.setProperty("--stop", stop + "%"); });
+  }).catch(() => {});
+  // TerraMaster: Live / Slow / Down from the app's 15-minute check, and how much space is left
+  fetch("/calendar/api/nas", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).then((n) => { if (!n || !n.setup || !n.health) return;
+    const h = n.health, age = Date.now() - (h.checked || 0), sz = (b) => b >= 1e12 ? (b / 1e12).toFixed(2) + " TB" : b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB";
+    const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
+    const state = !h.ok ? "down" : age > 2.5 * n.every ? "slow" : "live", label = { live: "Live", slow: "Not checked lately", down: "Down" }[state];
+    const used = h.totalBytes ? h.totalBytes - h.freeBytes : 0, pct = h.totalBytes ? used / h.totalBytes * 100 : 0;
+    const line = state === "down" ? `Down · last seen ${ago(h.lastOk)}` : state === "slow" ? `Last checked ${ago(h.checked)}` : n.mediaLeft ? `Live · copying, ${n.mediaLeft} upload${n.mediaLeft === 1 ? "" : "s"} to go` : `Live · checked ${ago(h.checked)}`;
+    const tip = `TerraMaster: ${label}` + (h.totalBytes ? ` · ${sz(h.freeBytes)} free of ${sz(h.totalBytes)}` : "") + ` · last check ${ago(h.checked)}` + (n.sync && n.sync.at ? ` · last copy ${ago(n.sync.at)}` : "");
+    document.querySelectorAll(".cb-nas").forEach((el) => { el.hidden = false; el.classList.add(state); el.title = tip; el.setAttribute("aria-label", tip); el.dataset.tip = "TerraMaster: " + label;
+      el.querySelector(".v").textContent = h.totalBytes ? `${sz(h.freeBytes)} free` : label; el.querySelector(".s").textContent = line;
+      el.querySelector(".cb-sb i").style.width = Math.max(2, pct).toFixed(1) + "%"; });
   }).catch(() => {});
   const put = () => {
     document.documentElement.classList.add("cb-nav"); document.documentElement.classList.toggle("cb-wide", wide); tog.setAttribute("aria-expanded", String(wide));
