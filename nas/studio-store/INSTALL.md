@@ -1,0 +1,65 @@
+# Install studio-store on the TerraMaster
+
+studio-store keeps a copy of the studio's data and uploads in the **studio** shared folder.
+It runs next to `cloudflared` in the same Container Manager project, so the tunnel can find it by name.
+It never opens a port on the NAS or your router.
+
+## Before you start
+- The `cloudflared` project in Container Manager is running and the tunnel shows **Healthy** in Cloudflare (Networking → Tunnels).
+- You have **SERVER_KEY** saved in your password manager (the same value you added to the Worker).
+
+## Part 1: Put the program file on the NAS
+1. On your Mac, find `server.mjs` in this folder (`my-work/nas/studio-store/server.mjs`).
+2. On the NAS, open **File Manager**.
+3. Open the **docker** shared folder, then the **studio** folder inside it.
+   If `studio` isn't there, click **New Folder** and name it `studio` (all lowercase).
+4. Drag `server.mjs` from Finder into that folder (or click **Upload** and pick it).
+5. Check that you now see `docker/studio/server.mjs`.
+
+## Part 2: Add studio-store to the cloudflared project
+1. Open **Container Manager → Projects** and click the **cloudflared** project.
+2. Click **Stop**, then **Edit** (the YAML box opens with your tunnel setup).
+3. Click at the very **end** of the last line (`restart: always`) and press **Return** to start a new line.
+4. Paste this block. It must line up with `cloudflared:` above it (2 spaces at the start of `studio-store:`):
+
+```yaml
+  studio-store:
+    image: node:22-alpine
+    container_name: studio-store
+    command: node /app/server.mjs
+    restart: always
+    environment:
+      SERVER_KEY: PASTE_SERVER_KEY_HERE
+    volumes:
+      - /Volume1/docker/studio:/app:ro
+      - /Volume1/studio:/data
+```
+
+5. Double-click `PASTE_SERVER_KEY_HERE` and paste your **SERVER_KEY** from the password manager over it.
+6. Check the whole box looks like this (your token and key in place of the dots):
+
+```yaml
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token eyJh…
+    restart: always
+  studio-store:
+    image: node:22-alpine
+    ...
+```
+
+7. Click **Verify YAML**. If it passes, click **Apply**, then **Start**.
+
+## Part 3: Check it's running
+1. In the project, both containers, **cloudflared** and **studio-store**, should say **Running**.
+2. Click **studio-store → Logs**. You should see a line like `studio-store 1.0.0 on :8080, data in /data`.
+   - If it says `SERVER_KEY is missing or shorter than 32 characters`, the key didn't paste. Edit the YAML again.
+   - If it says it can't find `/app/server.mjs`, the file isn't in `docker/studio` (Part 1).
+3. In Cloudflare, the tunnel should still be **Healthy**.
+
+Then do Part 1 of the Server 3 card (create the VPC Service) and comment the Service ID on it.
+
+## Never
+- Don't paste SERVER_KEY or the tunnel token into chat or Trello. Hide them in screenshots.
+- Don't add a `ports:` line. The tunnel reaches studio-store privately; a port would open it to your home network.
