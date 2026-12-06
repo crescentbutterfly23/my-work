@@ -1770,6 +1770,12 @@ const APP = {
         await putMedia(env, key, type, buf);
         // Client uploads and template-made graphics are also backed up to the studio's Google Drive.
         const forClient = me.designer ? url.searchParams.get('client') : (mine(me, url.searchParams.get('client')) ? url.searchParams.get('client') : me.clientId);
+        // Photos and videos added in the Page Builder, and anything the client uploads themselves, also go into that client's brand assets.
+        const kindQ = url.searchParams.get('kind') || '';
+        if (forClient && /^(image|video)\//.test(type) && kindQ !== 'font' && (kindQ === 'site' || !me.designer)) {
+          try { const bd = await getDoc(env, 'brand/' + forClient), b = bd ? bd.data : { colors: [], fonts: [] }, u = '/calendar/m/' + key;
+            if (!(b.files || []).some((f) => f.url === u)) { b.files = (b.files || []).concat({ name: decodeURIComponent(url.searchParams.get('name') || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 80) || (kindQ === 'site' ? 'Website photo' : 'From client'), url: u, type, cat: kindQ === 'site' ? 'Website' : 'From client', from: kindQ === 'site' ? 'builder' : 'client', at: new Date().toISOString() }); await putDoc(env, 'brand/' + forClient, b); }
+          } catch (e) { console.log('brand asset add failed', e.message); } }
         if (forClient && ctx && !url.searchParams.get('nodrive')) ctx.waitUntil(driveBackup(env, forClient, DRIVE_SUB(url.searchParams.get('kind')), decodeURIComponent(url.searchParams.get('name') || key), type, buf).catch(e => console.log('drive backup failed', e.message)));
         return json({ id: key, url: '/calendar/m/' + key, contentType: type });
       }
