@@ -68,6 +68,18 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 .info{font-size:12.5px;color:#cbbdb2;line-height:1.6;padding:0 14px 14px}
 .info a{color:#f9c4d6}
 .only-tab,.only-ph{display:none!important}
+#soed{position:fixed;inset:0;z-index:400;background:rgba(10,8,8,.6);display:grid;place-items:center;padding:24px}
+#soed[hidden]{display:none}
+.sobox{width:min(1100px,100%);height:min(780px,100%);background:#2a2223;color:#f4ece2;border:1px solid #5a4e4f;border-radius:12px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#soed.big{padding:8px}#soed.big .sobox{width:100%;height:100%}
+.sotop{display:flex;gap:8px;align-items:center;padding:10px 14px;background:#14100f;flex-wrap:wrap}
+.sotop .btn,.sobot .btn{box-shadow:2px 2px 0 #000;border-width:2px}
+.sostage{position:relative;overflow:hidden;background:#3b3334 repeating-conic-gradient(#433a3b 0 25%,#3b3334 0 50%) 0 0/24px 24px;touch-action:none;cursor:grab}
+.sostage canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:92%;max-height:92%;box-shadow:0 0 0 2px #fff,0 10px 40px rgba(0,0,0,.45)}
+.sobot{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#14100f}
+.sobot label{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#cbbdb2}
+.sobanner{position:absolute;left:50%;top:60px;transform:translateX(-50%);background:#14100f;border:1px solid #ba132f;padding:8px 12px;border-radius:8px;display:flex;gap:10px;align-items:center;font-size:13px}
+@media(max-width:640px){#soed{padding:0}.sobox{width:100%;height:100%;border-radius:0}.sotop b{width:100%}}
 .assets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 14px 14px}
 .assets button{aspect-ratio:1;border:1px solid #5a4e4f;border-radius:8px;background:#f4ece2 center/contain no-repeat;cursor:pointer;padding:0;position:relative}
 .assets button:hover,.assets button:focus-visible{outline:2px solid #ba132f}
@@ -151,6 +163,25 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
       <div class="zoom"><button id="zout" aria-label="Zoom out"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="zfit" aria-label="Fit to screen"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="zin" aria-label="Zoom in"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div></div>
     <aside class="side r"><div id="assetsBox"><h4>Brand assets</h4><div id="assets" class="assets"><p class="note" style="color:#cbbdb2;padding:0 14px">Choose a brand at the top to see its logos and graphics.</p></div></div><h4 id="propsH">Properties</h4><div class="props" id="props"><p class="note" style="color:#cbbdb2">Choose a layer.</p></div><h4 id="finfoH">File</h4><div class="info" id="finfo"></div></aside>
     <div class="phtabs only-ph"><button id="tl" aria-pressed="true">Layers</button><button id="tp" aria-pressed="false">Properties</button><button id="ta" aria-pressed="false">Assets</button></div>
+  </div>
+</div>
+
+<div id="soed" hidden>
+  <div class="sobox">
+    <div class="sotop"><b id="soname">Smart object</b><span class="note" id="sosize" style="color:#cbbdb2"></span>
+      <span style="flex:1"></span>
+      <button class="btn sm" id="sobig" title="Bigger or smaller window">Expand</button>
+      <button class="btn sm" id="soorig" title="Opens the design where it was made, in a new window">Edit original</button>
+      <button class="btn sm" id="sorel" title="Load the latest saved version of the design">Relink</button>
+      <button class="btn sm" id="socancel">Cancel</button><button class="btn sm hot" id="sodone">Done</button></div>
+    <div class="sostage" id="sostage"><canvas id="socv"></canvas><p class="note" id="soempty" hidden style="color:#e9dccb;position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px">No design in this smart object yet. Close this and pick one in Brand assets.</p></div>
+    <div class="sobot">
+      <label>Size <input type="range" id="sos" min="10" max="400" value="100"><span id="sosv">100%</span></label>
+      <label>Rotate <input type="range" id="sor" min="-180" max="180" value="0"><span id="sorv">0°</span></label>
+      <span class="row2"><button class="btn sm" id="sofit">Fit inside</button><button class="btn sm" id="sofill">Fill</button><button class="btn sm" id="soreset">Center</button></span>
+      <span class="note" style="color:#cbbdb2">Drag to move. Anything outside the white area is cropped.</span>
+    </div>
+    <div class="sobanner" id="soback" hidden>Back from editing the original? <button class="btn sm hot" id="sorel2">Relink to update</button></div>
   </div>
 </div>
 
@@ -421,6 +452,7 @@ function layers() { // top of the list = top layer, like Photoshop
       ${l.canvas && !l.children ? `<img class="th" src="${thumbOfL(l)}" alt="" title="${KNAME[k]}">` : `<span class="k" title="${KNAME[k]}">${IC[k]}</span>`}<span class="n">${l.clipping ? "↳ " : ""}${esc(l.name || "Layer")}</span>${k === "smart" ? `<span class="dz">${l._place ? "Design in" : "Add design"}</span>` : ""}</div>` + (l.children && op ? [...l.children].reverse().map((c) => row(c, d + 1)).join("") : ""); };
   const ids = new Map(); let n = 0; walk(E.psd.children, (l) => ids.set(l, n++)); E.byId = [...ids.keys()];
   $("#layers").innerHTML = [...(E.psd.children || [])].reverse().map((l) => row(l, 0)).join("");
+  $("#layers").ondblclick = (e) => { const r = e.target.closest(".lyr"); const l = r && E.byId[+r.dataset.id]; if (l && l.placedLayer) openSO(l); };
   $("#layers").onclick = (e) => { const eye = e.target.closest("[data-eye]"), tw = e.target.closest("[data-tw]"), r = e.target.closest(".lyr"); if (!r) return;
     const l = E.byId[+(eye || tw || r).dataset[eye ? "eye" : tw ? "tw" : "id"]];
     if (eye) { l.hidden = !l.hidden; E.dirty = true; saveState(); redraw(); } else if (tw) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); } else { if (l.children) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); E.sel = l; } else E.sel = E.sel === l ? null : l; props(); paintCv(); if (matchMedia("(max-width:640px)").matches && E.sel) tab("props"); }
@@ -442,11 +474,12 @@ function props() {
     ${l.canvas && !l.children && k !== "smart" ? `<label>Color<span class="row2" style="align-items:center"><input type="color" id="tint" value="${l._tint || curColor(l)}"> ${l._tint ? `<button class="btn sm" id="untint">Original color</button>` : `<span class="note" style="color:#cbbdb2">Recolors this layer, keeps its shape</span>`}</span></label>` : ""}
     <label>Opacity <span id="opv">${Math.round((l.opacity ?? 1) * 100)}%</span><input type="range" id="op" min="0" max="100" value="${Math.round((l.opacity ?? 1) * 100)}"></label>
     <label>Blend mode<select id="bm">${(l.children ? ["pass through", ...BLEND_LIST] : BLEND_LIST).map((b) => `<option${b === bm ? " selected" : ""}>${b}</option>`).join("")}</select></label>
-    ${k === "smart" ? `<div class="flag" style="border-color:#5a4e4f;color:#e9dccb">Choose an asset in Brand assets to put it in this smart object.</div>${l._place ? `<label>Fit<select id="sfit"><option value="contain"${l._place.fit !== "cover" ? " selected" : ""}>Keep whole design (fit inside)</option><option value="cover"${l._place.fit === "cover" ? " selected" : ""}>Fill the smart object (crop edges)</option></select></label><div class="row2"><button class="btn sm" id="sun">Remove design</button></div>` : ""}` : ""}
+    ${k === "smart" ? `<div class="flag" style="border-color:#5a4e4f;color:#e9dccb">Choose an asset in Brand assets to put it in this smart object.</div><div class="row2"><button class="btn sm" id="soopen">Edit smart object</button></div>${l._place ? `<label>Fit<select id="sfit"><option value="contain"${l._place.fit !== "cover" ? " selected" : ""}>Keep whole design (fit inside)</option><option value="cover"${l._place.fit === "cover" ? " selected" : ""}>Fill the smart object (crop edges)</option></select></label><div class="row2"><button class="btn sm" id="sun">Remove design</button></div>` : ""}` : ""}
     <div class="row2"><button class="btn sm" id="lup">Move up</button><button class="btn sm" id="ldn">Move down</button></div>
     ${l.canvas && !l.children && !l._place ? `<p class="note" style="color:#cbbdb2">Drag on the canvas to move this layer.</p>` : ""}
     ${flags.map((f) => `<div class="flag">${esc(f)}</div>`).join("")}`;
-  if ($("#sfit")) $("#sfit").onchange = async (e) => { await putIn(l, l._place.url, e.target.value); E.dirty = true; saveState(); redraw(); };
+  if ($("#sfit")) $("#sfit").onchange = async (e) => { await putIn(l, l._place.url, e.target.value, { x: 0, y: 0, s: 1, r: 0 }); E.dirty = true; saveState(); redraw(); };
+  if ($("#soopen")) $("#soopen").onclick = () => openSO(l);
   if ($("#sun")) $("#sun").onclick = () => { unplace(l); E.dirty = true; saveState(); redraw(); props(); };
   if ($("#tint")) $("#tint").oninput = (e) => { tint(l, e.target.value); E.dirty = true; saveState(); schedule(); };
   if ($("#tint")) $("#tint").onchange = () => props();
@@ -500,7 +533,7 @@ async function paintAssets() {
     + cats.map((k) => { const its = list.filter((a) => a.cat === k); return sec(k, its.length, its.map((a) => `<button data-a="${esc(a.url)}" title="${esc(a.name || "")}" aria-label="Place ${esc(a.name || "asset")}" style="background-image:url('${esc(a.url)}')"></button>`).join("")); }).join("")
     + `<p class="note" style="color:#cbbdb2;grid-column:1/-1;margin-top:6px">Catalog pages come in the next step.</p>`;
   box.querySelectorAll("details.sec").forEach((d) => d.ontoggle = () => { d.open ? OPEN.add(d.dataset.sec) : OPEN.delete(d.dataset.sec); if (d.open) thumbs(d); });
-  box.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => placeAsset(b.dataset.a));
+  box.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => placeAsset(b.dataset.a, b.title));
   box.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => placeAsset({ tmpl: b.dataset.t, cid: c.id }));
   box.querySelectorAll("details.sec[open]").forEach(thumbs); hookUp();
 }
@@ -521,29 +554,33 @@ function curved(pl) { // is the smart object really bent? A "custom" warp with a
   return pts.some((p, i) => Math.abs(p.x - (i % u) * W / (u - 1)) > 0.5 || Math.abs(p.y - Math.floor(i / u) * H / (v - 1)) > 0.5);
 }
 const smartOf = () => { const l = E.sel; if (l && l.placedLayer) return l; let f = null; walk(E.psd.children, (x) => { if (!f && x.placedLayer) f = x; }); return f; };
-async function placeAsset(url) {
+async function placeAsset(url, name) {
   if (!E.psd) return; const l = smartOf();
   if (!l) return alert("This mockup has no smart object to put a design in.");
   $("#esave").textContent = "Placing…";
-  try { await putIn(l, url, (l._place && l._place.fit) || "contain"); } catch (e) { saveState(); return alert("Couldn’t load that design: " + (e && e.message || "it may have been deleted")); }
+  try { await putIn(l, url, (l._place && l._place.fit) || "contain", name ? { name } : {}); } catch (e) { saveState(); return alert("Couldn’t load that design: " + (e && e.message || "it may have been deleted")); }
   E.sel = l; E.dirty = true; redraw(); layers(); props(); saveState();
   if (matchMedia("(max-width:640px)").matches) tab("props");
 }
 const imgCache = {};
-function loadImage(url) { return imgCache[url] ||= new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = url; }); }
+function loadImage(url) { const fresh = !(url in imgCache) && RELINKED.has(url); return imgCache[url] ||= new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = fresh ? url + (url.includes("?") ? "&" : "?") + "r=" + Date.now() : url; }); }
+const RELINKED = new Set();
 /* Put an image into a smart object: it keeps its proportions (contain) or fills it (cover), anything outside
    the smart object's own canvas is cropped, then it's drawn into the smart object's place in the mockup, perspective included. */
-async function putIn(l, url, fit) {
-  const img = typeof url === "object" ? await tmplCanvas(url.cid, url.tmpl) : await loadImage(url), pl = l.placedLayer, q = pl.transform || [];
-  if (!l._orig) l._orig = { canvas: l.canvas, left: l.left, top: l.top };
-  const iw = Math.round(pl.width || Math.hypot(q[2] - q[0], q[3] - q[1]) || 1000), ih = Math.round(pl.height || Math.hypot(q[6] - q[0], q[7] - q[1]) || 1000);
+function drawInner(img, iw, ih, pl) { // the smart object's own canvas, like Photoshop's .psb window
   const inner = canvasOf(iw, ih), g = inner.getContext("2d"), nw = img.naturalWidth || img.width || 1000, nh = img.naturalHeight || img.height || 1000;
-  const k = fit === "cover" ? Math.max(iw / nw, ih / nh) : Math.min(iw / nw, ih / nh), dw = nw * k, dh = nh * k;
-  g.drawImage(img, (iw - dw) / 2, (ih - dh) / 2, dw, dh);
+  const k = (pl.fit === "cover" ? Math.max(iw / nw, ih / nh) : Math.min(iw / nw, ih / nh)) * (pl.s || 1);
+  g.translate(iw / 2 + (pl.x || 0) * iw, ih / 2 + (pl.y || 0) * ih); g.rotate((pl.r || 0) * Math.PI / 180); g.drawImage(img, -nw * k / 2, -nh * k / 2, nw * k, nh * k); return inner; }
+const soSize = (l) => { const pl = l.placedLayer, q = pl.transform || []; return [Math.round(pl.width || Math.hypot(q[2] - q[0], q[3] - q[1]) || 1000), Math.round(pl.height || Math.hypot(q[6] - q[0], q[7] - q[1]) || 1000)]; };
+const srcOf = (url) => typeof url === "object" ? tmplCanvas(url.cid, url.tmpl) : loadImage(url);
+async function putIn(l, url, fit, adj) {
+  const img = await srcOf(url), pl = l.placedLayer, q = pl.transform || [];
+  if (!l._orig) l._orig = { canvas: l.canvas, left: l.left, top: l.top };
+  const [iw, ih] = soSize(l), place = { url, fit, ...(adj || {}) }; place.url = url; place.fit = fit; const inner = drawInner(img, iw, ih, place);
   const f = soMap(l), edge = soOutline(l, 48), xs = edge.map((p) => p[0]), ys = edge.map((p) => p[1]);
   const L = Math.floor(Math.min(...xs)), T = Math.floor(Math.min(...ys)), W = Math.ceil(Math.max(...xs)) - L, H = Math.ceil(Math.max(...ys)) - T;
   const out = canvasOf(Math.max(1, W), Math.max(1, H)); warp(out.getContext("2d"), inner, { f: (u, v) => { const [x, y] = f(u, v); return [x - L, y - T]; }, edge: edge.map(([x, y]) => [x - L, y - T]) });
-  l.canvas = out; l.left = L; l.top = T; l._place = { url, fit }; delete l._th;
+  l.canvas = out; l.left = L; l.top = T; l._place = place; delete l._th;
 }
 /* Photoshop keeps, for each smart object: its content size, its four corners in the mockup (Trnf, or nonAffineTransform
    when it was distorted in perspective) and an optional warp mesh (Edit > Transform > Warp). soMap(l) gives a function that
@@ -619,7 +656,7 @@ async function applyRecipe(r) {
   const all = {}; walk(E.psd.children, (l) => all[l._k] = l);
   for (const [pk, ord] of Object.entries(r.order || {})) { const par = pk === "root" ? E.psd.children : (all[pk] || {}).children; if (!par) continue; const by = Object.fromEntries(par.map((l) => [l._k, l])); const nl = ord.map((k) => by[k]).filter(Boolean); if (nl.length === par.length) par.splice(0, par.length, ...nl); }
   for (const [k, c] of Object.entries(r.layers || {})) { const l = all[k]; if (!l) continue; if ("h" in c) l.hidden = c.h; if ("o" in c) l.opacity = c.o; if ("b" in c) l.blendMode = c.b; if ("x" in c) { l.left = c.x; l.top = c.y; } if (c.t && l.canvas) tint(l, c.t); }
-  for (const [k, p] of Object.entries(r.placed || {})) { const l = all[k]; if (l && l.placedLayer) await putIn(l, p.url, p.fit).catch(() => {}); }
+  for (const [k, p] of Object.entries(r.placed || {})) { const l = all[k]; if (l && l.placedLayer) await putIn(l, p.url, p.fit, p).catch(() => {}); }
 }
 function saveState() { $("#esave").textContent = E.job ? (E.dirty ? "Not saved" : "Saved") : E.dirty ? "Not saved" : ""; }
 $("#esv").onclick = async () => {
@@ -632,6 +669,52 @@ $("#esv").onclick = async () => {
   E.job = j; E.dirty = false; saveState(); $("#ename").textContent = j.name; history.replaceState(null, "", "?job=" + j.id);
 };
 addEventListener("beforeunload", (e) => { if (E.dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------- smart object window: see and adjust the design inside, edit the original, relink ---------- */
+const SO = { l: null, p: null, img: null };
+async function openSO(l) {
+  SO.l = l; SO.p = l._place ? { x: 0, y: 0, s: 1, r: 0, ...l._place } : null; $("#soed").hidden = false; $("#soname").textContent = l.name || "Smart object";
+  const [iw, ih] = soSize(l); $("#sosize").textContent = `${iw}×${ih}px`; $("#soempty").hidden = !!SO.p; $("#socv").hidden = !SO.p;
+  ["#sos", "#sor", "#sofit", "#sofill", "#soreset", "#sorel", "#soorig"].forEach((x) => $(x).disabled = !SO.p); $("#soorig").hidden = !SO.p || !origURL(SO.p.url);
+  if (!SO.p) return; SO.img = await srcOf(SO.p.url).catch(() => null); if (!SO.img) { $("#soempty").textContent = "Couldn’t load this design. It may have been deleted."; $("#soempty").hidden = false; return; }
+  soSync(); soDraw(); }
+function soSync() { $("#sos").value = Math.round(SO.p.s * 100); $("#sosv").textContent = Math.round(SO.p.s * 100) + "%"; $("#sor").value = Math.round(SO.p.r); $("#sorv").textContent = Math.round(SO.p.r) + "°"; }
+function soDraw() { const [iw, ih] = soSize(SO.l), cv = $("#socv"), k = 1600 / Math.max(iw, ih); cv.width = Math.round(iw * k); cv.height = Math.round(ih * k);
+  const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(drawInner(SO.img, iw, ih, SO.p), 0, 0, cv.width, cv.height);
+  const r = $("#sostage").getBoundingClientRect(), f = Math.min(r.width * .9 / iw, r.height * .9 / ih); cv.style.width = Math.round(iw * f) + "px"; cv.style.height = Math.round(ih * f) + "px"; } // as big as the window allows
+addEventListener("resize", () => { if (SO.l && SO.p && SO.img) soDraw(); });
+$("#sos").oninput = (e) => { SO.p.s = e.target.value / 100; soSync(); soDraw(); };
+$("#sor").oninput = (e) => { SO.p.r = +e.target.value; soSync(); soDraw(); };
+$("#sofit").onclick = () => { Object.assign(SO.p, { fit: "contain", x: 0, y: 0, s: 1, r: 0 }); soSync(); soDraw(); };
+$("#sofill").onclick = () => { Object.assign(SO.p, { fit: "cover", x: 0, y: 0, s: 1, r: 0 }); soSync(); soDraw(); };
+$("#soreset").onclick = () => { Object.assign(SO.p, { x: 0, y: 0 }); soDraw(); };
+$("#sobig").onclick = () => { const b = $("#soed").classList.toggle("big"); $("#sobig").textContent = b ? "Smaller" : "Expand"; if (SO.img) soDraw(); };
+const soClose = () => { $("#soed").hidden = true; $("#soback").hidden = true; SO.l = null; };
+$("#socancel").onclick = soClose; $("#soed").onclick = (e) => { if (e.target.id === "soed") soClose(); };
+$("#sodone").onclick = async () => { const l = SO.l; if (l && SO.p) { await putIn(l, SO.p.url, SO.p.fit, SO.p); E.dirty = true; saveState(); redraw(); layers(); props(); } soClose(); };
+{ // drag the design inside the smart object; wheel or two fingers to resize
+  const st = $("#sostage"), pts = new Map(); let st0 = null;
+  st.addEventListener("pointerdown", (e) => { if (!SO.p) return; st.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const r = $("#socv").getBoundingClientRect();
+    st0 = { x: e.clientX, y: e.clientY, px: SO.p.x, py: SO.p.y, w: r.width, h: r.height, s: SO.p.s, d: pts.size === 2 ? (([a, b]) => Math.hypot(a.x - b.x, a.y - b.y))([...pts.values()]) : 0 }; });
+  st.addEventListener("pointermove", (e) => { if (!pts.has(e.pointerId) || !st0) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2 && st0.d) { const [a, b] = [...pts.values()]; SO.p.s = Math.max(.1, Math.min(4, st0.s * Math.hypot(a.x - b.x, a.y - b.y) / st0.d)); soSync(); }
+    else { SO.p.x = st0.px + (e.clientX - st0.x) / st0.w; SO.p.y = st0.py + (e.clientY - st0.y) / st0.h; } soDraw(); });
+  const up = (e) => { pts.delete(e.pointerId); if (!pts.size) st0 = null; }; st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
+  st.addEventListener("wheel", (e) => { if (!SO.p) return; e.preventDefault(); SO.p.s = Math.max(.1, Math.min(4, SO.p.s * Math.exp(-e.deltaY / 400))); soSync(); soDraw(); }, { passive: false });
+}
+function origURL(u) { // where the design was made
+  if (u && typeof u === "object") return `/desk/templates.html?client=${encodeURIComponent(u.cid)}&t=${encodeURIComponent(u.tmpl)}`;
+  if (!E.client) return ""; const c = CLIENTS.find((x) => x.id === E.client); const fromBrand = c && window.cbAssets && cbAssets(c.brand || {}).some((a) => a.url === u);
+  return fromBrand ? `/desk/assets.html?c=${encodeURIComponent(E.client)}` : ""; }
+$("#soorig").onclick = () => { const u = origURL(SO.p.url); if (!u) return; window.open(u, "_blank"); SO.waiting = true; };
+addEventListener("focus", () => { if (SO.waiting && SO.l) { SO.waiting = false; $("#soback").hidden = false; } });
+async function relink() { const u = SO.p.url; $("#soback").hidden = true; $("#sorel").textContent = "Relinking…";
+  if (typeof u === "object") { delete TCV[u.cid + "/" + u.tmpl]; delete BR[u.cid]; } else { delete imgCache[u]; RELINKED.add(u); if (E.client) delete BR[E.client]; }
+  if (typeof u !== "object" && E.client) { const d = await brandFull(E.client), list = window.cbAssets && d ? cbAssets(d.brand || {}) : [];
+    if (!list.some((a) => a.url === u) && SO.p.name) { const m = list.find((a) => a.name === SO.p.name); if (m) SO.p.url = m.url; } }
+  try { SO.img = await srcOf(SO.p.url); soDraw(); if (typeof u !== "object" || u.cid === E.client) paintAssets(); } catch (e) { alert("Couldn’t load the latest version: " + (e.message || "")); }
+  $("#sorel").textContent = "Relink"; }
+$("#sorel").onclick = relink; $("#sorel2").onclick = relink;
 
 /* ---------- export (full size) ---------- */
 $("#eexp").onclick = () => { if (E.psd) $("#xdlg").showModal(); };
