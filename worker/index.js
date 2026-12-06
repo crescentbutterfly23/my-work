@@ -335,7 +335,18 @@ async function write(env, me, path, body, req) {
   }
   if (col === 'strategy') { // a client can remove a shared mockup from their own Documents; the studio's copy stays
     const cur = await getDoc(env, path);
-    if (cur && cur.data.kind === 'mockup' && cur.data.shared && mine(me, cur.client_id) && body && typeof body.hiddenClient === 'boolean') return json({ updated: await putDoc(env, path, { ...cur.data, hiddenClient: body.hiddenClient }) });
+    if (cur && cur.data.kind === 'mockup' && cur.data.shared && mine(me, cur.client_id) && body && typeof body.hiddenClient === 'boolean') {
+      const updated = await putDoc(env, path, { ...cur.data, hiddenClient: body.hiddenClient });
+      if (body.hiddenClient && cur.data.image) { // the picture is deleted once nothing uses it: not the studio's current one, not another copy the client still has
+        const img = cur.data.image, j = cur.data.mockupJob ? await getDoc(env, 'mjobs/' + cur.data.mockupJob) : null;
+        const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='strategy' AND deleted=0 AND instr(data, ?) > 0").bind(img).all();
+        const used = (j && j.data.docImage === img) || results.some((r) => { if (r.path === path) return false; try { const d = JSON.parse(r.data); return d.image === img && !(d.kind === 'mockup' && d.shareOf && d.hiddenClient); } catch (e) { return true; } });
+        const k = String(img).match(/^\/calendar\/m\/([\w.-]+)$/);
+        if (!used && k) { await env.DB.prepare('DELETE FROM media WHERE key=?').bind(k[1]).run(); await env.DB.prepare('DELETE FROM nas_media WHERE key=?').bind(k[1]).run();
+          if (j) await putDoc(env, 'mjobs/' + cur.data.mockupJob, { ...j.data, sharedImages: (j.data.sharedImages || []).filter((u) => u !== img) }); }
+      }
+      return json({ updated });
+    }
     return err(403, 'Only the studio can change documents');
   }
   if (col === 'msgs') { // message board: a client can send in their own thread, never edit

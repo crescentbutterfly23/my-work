@@ -187,8 +187,12 @@ async function paintMockups() { const el = $("#ml"); el.innerHTML = `<p class="n
   el.innerHTML = `<p class="note" style="margin-bottom:12px">Mockups saved for ${esc(nm)} in the Mockup Builder. Each one is also in their Documents (not shared until you share it).</p>`
     + (jobs.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px">${jobs.map((j) => `<a href="/desk/mockups.html?job=${encodeURIComponent(j.id)}" style="display:block;text-decoration:none;color:inherit;background:#fff;border:3px solid var(--ink,#14100f);box-shadow:4px 4px 0 var(--ink,#14100f)">
         <div style="aspect-ratio:4/3;background:#e9dccb center/cover no-repeat;${j.thumb ? `background-image:url('${j.thumb}')` : ""}"></div>
-        <div style="padding:8px 10px"><b style="display:block;font-size:14px">${esc(j.name || "Mockup")}</b><small style="color:#6b5f57">${esc(new Date(j.updated || j.at).toLocaleDateString())}${(j.versions || []).length ? " · " + ((j.versions || []).length + 1) + " versions" : ""}</small></div></a>`).join("")}</div>`
-      : `<p class="note">No mockups yet. Open one from <a href="/mockups/">Mockups</a>, choose ${esc(nm)} as the brand and Save.</p>`); }
+        <div style="padding:8px 10px"><b style="display:block;font-size:14px">${esc(j.name || "Mockup")}</b><small style="color:#6b5f57">${esc(new Date(j.updated || j.at).toLocaleDateString())}${(j.versions || []).length ? " · " + ((j.versions || []).length + 1) + " versions" : ""}${(j.shares || []).length ? " · sent v" + j.shares.length : ""}</small>
+          <button type="button" class="btn sm del" data-mkdel="${esc(j.id)}" style="margin-top:6px;width:100%;justify-content:center">Delete</button></div></a>`).join("")}</div>`
+      : `<p class="note">No mockups yet. Open one from <a href="/mockups/">Mockups</a>, choose ${esc(nm)} as the brand and Save.</p>`);
+  el.querySelectorAll("[data-mkdel]").forEach((b) => b.onclick = async (e) => { e.preventDefault(); e.stopPropagation(); const j = jobs.find((x) => x.id === b.dataset.mkdel);
+    if (!(await cbConfirm(`Delete “${j.name || "this mockup"}”? Its saved versions and the studio’s picture go. Copies already sent to the client stay in their Documents.`, { ok: "Delete" }))) return;
+    b.disabled = true; b.textContent = "Deleting…"; const r = await fetch("/desk/api/mockups/jobs/" + encodeURIComponent(j.id), { method: "DELETE" }); if (!r.ok) { b.disabled = false; b.textContent = "Delete"; return; } paintMockups(); }); }
 /* Drafts: work that isn't finished or isn't the standard way yet. Posts without a date, template sketches, new assets.
    Each moves on with one action: schedule it, publish it as a template, or add it to the asset library. */
 function paintDrafts() { const el = $("#dl"), q = encodeURIComponent(cid), b = brand();
