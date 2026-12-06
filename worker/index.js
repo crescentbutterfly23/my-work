@@ -780,13 +780,23 @@ async function nasSync(env) {
     await setNasState(env, 'docs_cursor', results[results.length - 1].updated); out.docs = results.length;
   }
   // 3. uploads it doesn't have yet: up to 20 files / 60 MB per run (Workers have a memory and subrequest limit)
+  // studio-store 1.1+ sorts them into "<Client>/<Kind>" folders; the first time it sees one, send everything again so the old flat copies move.
+  const sorted = String(((await nasState(env, 'health')) || {}).version || '') >= '1.1.0';
+  if (sorted && (await nasState(env, 'layout')) !== 2) { await env.DB.prepare('DELETE FROM nas_media').run(); await setNasState(env, 'layout', 2); }
+  const KIND = { posts: 'Posts', brand: 'Brand', products: 'Products', events: 'Events', strategy: 'Strategy', contracts: 'Contracts', invoices: 'Invoices', tmpl: 'Templates', msgs: 'Messages', chats: 'Messages', catalog: 'Catalogs', clients: 'Profile', company: 'Profile', pubpages: 'Website', wver: 'Website', vproj: 'Videos', feedback: 'Feedback', inbox: 'Inbox' };
+  const names = {}; if (sorted) for (const c of (await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all()).results) { try { names[c.path.split('/')[1]] = JSON.parse(c.data).client; } catch (e) {} }
+  const clean = (s) => String(s || '').normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/^[ .]+|[ .]+$/g, '').replace(/\s+/g, ' ').slice(0, 60);
+  const dirOf = async (key) => { // which client and what kind of thing uses this upload
+    const r = await env.DB.prepare("SELECT col, client_id FROM docs WHERE deleted=0 AND instr(data, ?) > 0 ORDER BY (client_id IS NULL), updated DESC LIMIT 1").bind(key).first();
+    if (!r) return 'Unsorted'; const who = r.client_id ? clean(names[r.client_id]) || clean(r.client_id) || 'Client' : 'Studio';
+    return who + '/' + (KIND[r.col] || clean(r.col.charAt(0).toUpperCase() + r.col.slice(1)) || 'Other'); };
   const { results: todo } = await env.DB.prepare('SELECT m.key, m.type, m.size FROM media m LEFT JOIN nas_media n ON n.key = m.key WHERE m.part = 0 AND n.key IS NULL LIMIT 20').all();
   let bytes = 0;
   for (const m of todo) {
     if (bytes && bytes + (m.size || 0) > 60e6) break; bytes += m.size || 0;
     const { results: parts } = await env.DB.prepare('SELECT data FROM media WHERE key=? ORDER BY part').bind(m.key).all();
     const buf = new Uint8Array(m.size || 0); let o = 0; for (const p of parts) { const d = new Uint8Array(p.data); buf.set(d, o); o += d.length; }
-    const r = await nas(env, '/media/' + encodeURIComponent(m.key), { method: 'PUT', headers: { 'content-type': m.type || 'application/octet-stream' }, body: buf });
+    const r = await nas(env, '/media/' + encodeURIComponent(m.key) + (sorted ? '?dir=' + encodeURIComponent(await dirOf(m.key)) : ''), { method: 'PUT', headers: { 'content-type': m.type || 'application/octet-stream' }, body: buf });
     if (!r.ok) throw new Error('NAS media ' + r.status);
     await env.DB.prepare('INSERT OR REPLACE INTO nas_media (key, at) VALUES (?, ?)').bind(m.key, now()).run(); out.media++;
   }
