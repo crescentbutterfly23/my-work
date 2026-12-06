@@ -10,7 +10,7 @@ import { circleRoute, circleAdmin } from './circle.js';
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261206a'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261206b'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -779,8 +779,8 @@ async function nasSync(env) {
     if (!r.ok) throw new Error('NAS docs ' + r.status);
     await setNasState(env, 'docs_cursor', results[results.length - 1].updated); out.docs = results.length;
   }
-  // 3. uploads it doesn't have yet, a few per run (Workers have a memory and subrequest limit)
-  const { results: todo } = await env.DB.prepare('SELECT m.key, m.type, m.size FROM media m LEFT JOIN nas_media n ON n.key = m.key WHERE m.part = 0 AND n.key IS NULL LIMIT 5').all();
+  // 3. uploads it doesn't have yet: up to 20 files / 60 MB per run (Workers have a memory and subrequest limit)
+  const { results: todo } = await env.DB.prepare('SELECT m.key, m.type, m.size FROM media m LEFT JOIN nas_media n ON n.key = m.key WHERE m.part = 0 AND n.key IS NULL LIMIT 20').all();
   let bytes = 0;
   for (const m of todo) {
     if (bytes && bytes + (m.size || 0) > 60e6) break; bytes += m.size || 0;
