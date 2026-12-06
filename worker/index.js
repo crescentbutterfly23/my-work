@@ -10,7 +10,7 @@ import { circleRoute, circleAdmin } from './circle.js';
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261206b'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261206c'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
