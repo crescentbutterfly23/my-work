@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Mockup Builder · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="studio.css" />
+<style>
+/* ---------- the Uploaded library ---------- */
+.pill{display:inline-flex;align-items:center;gap:7px;font:700 11px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.04em;padding:5px 10px;border:2px solid var(--ink);background:#fff}
+.pill i{width:9px;height:9px;border-radius:50%;background:#9a9089}.pill.on i{background:#2f8a4e}.pill.off i{background:var(--crimson)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.card{background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);display:flex;flex-direction:column}
+.card .th{aspect-ratio:4/3;background:var(--paper-2) center/cover no-repeat;border-bottom:3px solid var(--ink);display:grid;place-items:center;color:var(--ink-2);font-size:13px}
+.card .bd{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{font-size:16px;line-height:1.25;color:var(--ink)}
+.card .meta{font-size:12.5px;color:var(--ink-2);overflow-wrap:anywhere}
+.card .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.tag{font:700 10.5px "Space Mono",monospace;text-transform:uppercase;padding:3px 7px;border:1.5px solid var(--ink);display:inline-block}
+.tag.warn{border-color:var(--crimson);color:var(--crimson)}.tag.ok{border-color:#2f8a4e;color:#2f8a4e}
+.empty{padding:40px 20px;text-align:center;border:3px dashed var(--line);color:var(--ink-2)}
+.btn[aria-disabled=true],.btn:disabled{opacity:.45;pointer-events:none}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- upload dialog ---------- */
+dialog{border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:#fff;color:var(--maroon)}
+dialog::backdrop{background:rgba(20,16,15,.45)}
+dialog form{padding:20px 22px;display:grid;gap:12px}
+dialog h2{font-size:24px}
+label.f{display:grid;gap:4px;font-size:13px;font-weight:600}
+label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-serif;padding:9px 10px;border:1.5px solid #d8cfc4;border-radius:10px;background:#fff;width:100%;min-width:0}
+.bar{height:12px;border:2px solid var(--ink);background:#fff}.bar b{display:block;height:100%;width:0;background:var(--crimson);transition:width .2s}
+
+/* ---------- the editor ---------- */
+#ed{position:fixed;inset:0;z-index:300;background:#201a1b;color:#f4ece2;display:grid;grid-template-rows:auto minmax(0,1fr);font-size:14px}
+#ed[hidden]{display:none}
+.etop{display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));background:#14100f;border-bottom:1px solid #3a3132;min-width:0}
+.etop .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.etop .btn{box-shadow:2px 2px 0 #000;border-width:2px;padding:6px 10px;font-size:11px}
+.ebody{display:grid;grid-template-columns:280px minmax(0,1fr) 290px;min-height:0}
+.side{background:#2a2223;overflow:auto;min-height:0;border-right:1px solid #3a3132}
+.side.r{border-right:0;border-left:1px solid #3a3132}
+.side h4{font:700 11px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.05em;color:#cbbdb2;padding:12px 14px 6px}
+.stage{position:relative;overflow:hidden;min-height:0;background:#3b3334 repeating-conic-gradient(#433a3b 0 25%,#3b3334 0 50%) 0 0/24px 24px;touch-action:none}
+.stage canvas{position:absolute;left:0;top:0;transform-origin:0 0;box-shadow:0 10px 40px rgba(0,0,0,.45);image-rendering:auto}
+.stage .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:#e9dccb}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:6px}
+.zoom button{width:36px;height:36px;border-radius:50%;border:0;background:#14100f;color:#f4ece2;display:grid;place-items:center;cursor:pointer}
+.lyr{display:flex;align-items:center;gap:6px;padding:6px 8px;border-top:1px solid #3a3132;cursor:pointer;user-select:none;min-height:40px}
+.lyr.sel{background:#ba132f}.lyr .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lyr .eye,.lyr .tw{background:none;border:0;color:inherit;width:28px;height:28px;display:grid;place-items:center;cursor:pointer;flex:none}
+.lyr.hid .n{opacity:.45}
+.lyr .k{opacity:.75}
+.props{padding:4px 14px 16px;display:grid;gap:12px}
+.props label{display:grid;gap:4px;font-size:12.5px;color:#cbbdb2}
+.props select,.props input[type=range]{width:100%}
+.props select{background:#14100f;color:#f4ece2;border:1px solid #5a4e4f;border-radius:8px;padding:8px}
+.props .row2{display:flex;gap:8px;flex-wrap:wrap}
+.props .btn{box-shadow:2px 2px 0 #000;border-width:2px;padding:6px 10px;font-size:11px}
+.flag{font-size:12px;color:#f9c4d6;border:1px solid #6b3a45;padding:8px 10px;border-radius:8px;line-height:1.4}
+.info{font-size:12.5px;color:#cbbdb2;line-height:1.6;padding:0 14px 14px}
+.info a{color:#f9c4d6}
+.only-tab,.only-ph{display:none!important}
+
+/* iPad: layers stay on the left, the right panel slides over */
+@media(max-width:1100px){
+  .ebody{grid-template-columns:250px minmax(0,1fr)}
+  .side.r{position:fixed;z-index:320;right:0;top:56px;bottom:0;width:min(320px,85vw);transform:translateX(105%);transition:transform .2s ease;box-shadow:-12px 0 40px rgba(0,0,0,.4)}
+  #ed.show-props .side.r{transform:none}
+  .only-tab{display:inline-flex!important}
+}
+/* Phone: canvas on top, panels in a bottom sheet with two tabs */
+@media(max-width:640px){
+  .ebody{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+  .side,.side.r{position:static;transform:none;width:auto;box-shadow:none;border:0;border-top:1px solid #3a3132;max-height:42dvh;padding-bottom:env(safe-area-inset-bottom)}
+  .side.l{grid-row:2}.side.r{grid-row:2;display:none}
+  #ed.tab-props .side.l{display:none}#ed.tab-props .side.r{display:block}
+  .only-tab{display:none!important}.only-ph{display:flex!important}
+  .phtabs{display:flex;gap:0;grid-column:1}.phtabs button{flex:1;background:#14100f;color:#cbbdb2;border:0;border-top:2px solid transparent;padding:11px;font:700 11px "Space Mono",monospace;text-transform:uppercase}
+  .phtabs button[aria-pressed=true]{color:#fff;border-top-color:#ba132f}
+  .etop .lbl{display:none}
+  .lyr{min-height:46px}
+  .grid{grid-template-columns:1fr 1fr;gap:12px}.card .bd{padding:10px}.card h3{font-size:14px}
+}
+@media(max-width:420px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Mockup Builder</h1><p>Mockup PSDs the team has uploaded. The files live only on the studio server, so nothing big stays online. Every mockup keeps the link to its original download page, in case the server can’t be reached.</p></div>
+    <div class="acts"><span class="pill" id="srv"><i></i><span>Checking server…</span></span>
+      <a class="btn" href="/mockups/"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 9h16"/></svg>Mockup Library</a>
+      <button class="btn hot" id="up"><svg class="ic" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>Upload PSD</button></div>
+  </div>
+  <div id="list" class="grid"><p class="note">Loading…</p></div>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="fm">
+  <h2>Upload a mockup</h2>
+  <label class="f">PSD file<input type="file" id="ffile" accept=".psd,.psb,image/vnd.adobe.photoshop" required></label>
+  <label class="f">Name<input id="fname" required maxlength="120"></label>
+  <label class="f">Link to the original download page<input id="forig" type="url" required placeholder="https://"></label>
+  <label class="f">License<input id="flic" maxlength="300" placeholder="e.g. Free for commercial use, credit required"></label>
+  <label class="f">Category<select id="fcat"><option value="">Choose…</option><option>Apparel</option><option>Print &amp; Stationery</option><option>Packaging &amp; Product</option><option>Devices &amp; Screens</option><option>Signage &amp; Outdoor</option><option>Social Media</option><option>Other</option></select></label>
+  <p class="note" id="fwarn" hidden></p>
+  <div id="prog" hidden><div class="bar"><b></b></div><p class="note" id="ptxt" style="margin-top:6px"></p></div>
+  <div class="acts"><button class="btn hot" id="fgo" value="go">Upload</button><button class="btn" value="cancel" id="fcancel" formnovalidate>Cancel</button></div>
+</form></dialog>
+
+<div id="ed" hidden>
+  <div class="etop">
+    <button class="btn" id="eclose" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span class="lbl">Back</span></button>
+    <span class="nm" id="ename"></span>
+    <button class="btn only-tab" id="eprops"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Properties</button>
+    <button class="btn" id="eexp"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Export</span></button>
+  </div>
+  <div class="ebody">
+    <aside class="side l"><h4>Layers</h4><div id="layers"></div></aside>
+    <div class="stage" id="stage"><div class="msg" id="smsg">Opening…</div><canvas id="cv" hidden></canvas>
+      <div class="zoom"><button id="zout" aria-label="Zoom out"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="zfit" aria-label="Fit to screen"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="zin" aria-label="Zoom in"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div></div>
+    <aside class="side r"><h4>Properties</h4><div class="props" id="props"><p class="note" style="color:#cbbdb2">Choose a layer.</p></div><h4>File</h4><div class="info" id="finfo"></div></aside>
+    <div class="phtabs only-ph"><button id="tl" aria-pressed="true">Layers</button><button id="tp" aria-pressed="false">Properties</button></div>
+  </div>
+</div>
+
+<dialog id="xdlg"><form method="dialog" style="padding:20px 22px;display:grid;gap:12px">
+  <h2>Export</h2>
+  <label class="f">Format<select id="xfmt"><option value="png">PNG (best quality)</option><option value="jpeg">JPEG (smaller file)</option></select></label>
+  <label class="f" id="xql" hidden>JPEG quality <input type="range" id="xq" min="50" max="100" value="90"></label>
+  <p class="note">Exports at the mockup’s full size. Sending exports to a client’s Documents comes in the next step of the build; for now it downloads to this device.</p>
+  <div class="acts"><button class="btn hot" id="xgo" value="go">Export</button><button class="btn" value="cancel">Cancel</button></div>
+</form></dialog>
+
+<script src="/js/vendor/ag-psd.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const API = "/desk/api/mockups";
+const PIECE = 48 * 1024 * 1024; // under the 100 MB a Cloudflare request can carry
+const TOUCH = matchMedia("(pointer:coarse)").matches;
+const PREVIEW_MAX = TOUCH ? 2048 : 4096; // lighter preview while editing; exports use full size
+const mb = (b) => (b / 1048576).toFixed(b > 1e8 ? 0 : 1) + " MB";
+const I = (d) => `<svg class="ic" viewBox="0 0 24 24">${d}</svg>`;
+const IC = { eye: I('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'), off: I('<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3 3.6M6.5 7.6C3.9 9.3 2 12 2 12s4 7 10 7c1.6 0 3-.4 4.3-1"/>'),
+  group: I('<path d="M3 7h7l2 2h9v10H3z"/>'), smart: I('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16"/>'), text: I('<path d="M5 6h14M12 6v13"/>'), adj: I('<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/>'), px: I('<rect x="4" y="4" width="16" height="16"/>'),
+  open: I('<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'), dl: I('<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>'), del: I('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'), down: I('<path d="M9 6l6 6-6 6"/>'), go: I('<path d="M5 12h14M13 6l6 6-6 6"/>'), open2: I('<path d="M6 9l6 6 6-6"/>') };
+
+let SERVER = { ok: false }, MOCKS = [];
+
+/* ---------- the Uploaded library ---------- */
+async function load() {
+  const r = await fetch(API); const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $("#list").innerHTML = `<div class="empty">${esc(j.error || "Couldn’t load the mockups")}</div>`; setSrv(false, true); return; }
+  SERVER = j.server || {}; MOCKS = j.mockups || []; setSrv(SERVER.ok); paint();
+}
+function setSrv(ok, unknown) {
+  const p = $("#srv"); p.className = "pill " + (unknown ? "" : ok ? "on" : "off");
+  p.querySelector("span").textContent = unknown ? "Server not connected" : ok ? "Server online" : "Server offline";
+  p.title = SERVER.lastOk ? "Last reached " + new Date(SERVER.lastOk).toLocaleString() : "";
+  $("#up").disabled = !ok;
+}
+function paint() {
+  if (!MOCKS.length) { $("#list").innerHTML = `<div class="empty" style="grid-column:1/-1">No uploaded mockups yet. Upload a PSD to keep it on the studio server for the whole team.</div>`; return; }
+  const off = !SERVER.ok;
+  $("#list").innerHTML = MOCKS.map((m) => {
+    const ready = m.status === "ready", ck = m.check ? (m.check.result === "match" ? `<span class="tag ok">Matches PSD preview</span>` : m.check.result === "differs" ? `<span class="tag warn" title="Some layers use features the builder doesn’t draw yet">Looks different from PSD</span>` : `<span class="tag">No preview to compare</span>`) : "";
+    return `<article class="card"><div class="th" ${m.thumb ? `style="background-image:url('${m.thumb}')"` : ""}>${m.thumb ? "" : "No preview"}</div><div class="bd">
+      <h3>${esc(m.name)}</h3>
+      <div class="meta">${esc(m.category || "Uncategorized")} · ${mb(m.size || 0)}${m.info ? ` · ${m.info.width}×${m.info.height} ${esc(m.info.mode || "")}` : ""}</div>
+      <div class="meta"><b>License:</b> ${esc(m.license || "Not filled in")}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${ready ? "" : `<span class="tag warn">Upload not finished</span>`}${off ? `<span class="tag warn">Server offline</span>` : ""}${ck}</div>
+      <div class="row">
+        <button class="btn sm hot" data-open="${m.id}" ${ready && !off ? "" : "disabled"}>${IC.go}Open</button>
+        <a class="btn sm" href="${esc(m.original)}" target="_blank" rel="noopener">${IC.open}Original</a>
+        <a class="btn sm" href="${API}/${m.id}/file" download="${esc((m.file || m.name).replace(/[^\p{L}\p{N} ._-]/gu, ""))}" ${ready && !off ? "" : 'aria-disabled="true" tabindex="-1"'}>${IC.dl}From server</a>
+        <button class="btn sm del" data-del="${m.id}" aria-label="Delete ${esc(m.name)}">${IC.del}</button>
+      </div></div></article>`; }).join("");
+  document.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => openMockup(MOCKS.find((m) => m.id === b.dataset.open)));
+  document.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
+    const m = MOCKS.find((x) => x.id === b.dataset.del); if (!confirm(`Delete “${m.name}” from the studio server? This can’t be undone. The original link is lost with it.`)) return;
+    const r = await fetch(API + "/" + m.id, { method: "DELETE" }); const j = await r.json().catch(() => ({})); if (!r.ok) return alert(j.error || "Couldn’t delete"); load(); });
+}
+
+/* ---------- upload: pieces straight to the server ---------- */
+$("#up").onclick = () => { $("#fm").reset(); $("#prog").hidden = true; $("#fwarn").hidden = true; $("#fgo").disabled = false; $("#dlg").showModal(); };
+$("#ffile").onchange = () => { const f = $("#ffile").files[0]; if (!f) return; if (!$("#fname").value) $("#fname").value = f.name.replace(/\.(psd|psb)$/i, "").replace(/[-_]+/g, " ");
+  const w = $("#fwarn"); w.hidden = !(TOUCH && f.size > 300e6); w.textContent = "This file is large. It will upload fine, but opening it on an iPad or phone may run out of memory. A laptop works best for big mockups."; };
+const sha = async (buf) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map((x) => x.toString(16).padStart(2, "0")).join("");
+let uploading = false;
+$("#fcancel").onclick = (e) => { if (uploading && !confirm("Stop this upload?")) e.preventDefault(); else uploading = false; };
+$("#fm").onsubmit = async (e) => {
+  if (e.submitter && e.submitter.value === "cancel") return;
+  e.preventDefault(); const f = $("#ffile").files[0]; if (!f) return;
+  if (!/\.(psd|psb)$/i.test(f.name)) return alert("Choose a .psd or .psb file");
+  const count = Math.max(1, Math.ceil(f.size / PIECE));
+  $("#fgo").disabled = true; $("#prog").hidden = false; const setP = (p, t) => { $("#prog b").style.width = Math.round(p * 100) + "%"; $("#ptxt").textContent = t; };
+  setP(0, "Starting…"); uploading = true;
+  let r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: $("#fname").value.trim(), original: $("#forig").value.trim(), license: $("#flic").value.trim(), category: $("#fcat").value, file: f.name, size: f.size, parts: count }) });
+  let m = await r.json().catch(() => ({})); if (!r.ok) { $("#fgo").disabled = false; uploading = false; return setP(0, m.error || "Couldn’t start the upload"); }
+  for (let i = 0; i < count; i++) {
+    if (!uploading) return;
+    const buf = await f.slice(i * PIECE, Math.min(f.size, (i + 1) * PIECE)).arrayBuffer(), h = await sha(buf);
+    let ok = false, msg = "";
+    for (let t = 0; t < 3 && !ok; t++) { // a damaged or dropped piece is sent again, up to 3 times
+      setP(i / count, `Sending piece ${i + 1} of ${count} (${mb(f.size)} total)${t ? " · retrying" : ""}`);
+      try { const pr = await fetch(`${API}/${m.id}/part/${i}`, { method: "PUT", headers: { "x-sha256": h }, body: buf }); ok = pr.ok; if (!ok) msg = (await pr.json().catch(() => ({}))).error || "HTTP " + pr.status; } catch (er) { msg = "Connection lost"; }
+    }
+    if (!ok) { uploading = false; $("#fgo").disabled = false; return setP(i / count, `Stopped at piece ${i + 1}: ${msg}. Try again.`); }
+  }
+  setP(1, "Server is putting the file together and checking it…");
+  r = await fetch(`${API}/${m.id}/done`, { method: "POST" }); const done = await r.json().catch(() => ({}));
+  uploading = false; if (!r.ok) { $("#fgo").disabled = false; return setP(1, done.error || "The server couldn’t finish the file"); }
+  setP(1, "Uploaded. Making the preview…");
+  try { const psd = await readFile(f); await saveCheck(done, psd); } catch (er) { console.warn(er); }
+  $("#dlg").close(); load();
+};
+
+/* ---------- reading a PSD ---------- */
+async function readFile(f) { return agPsd.readPsd(await f.arrayBuffer(), { skipThumbnail: true }); }
+async function fetchPsd(m, onp) {
+  const r = await fetch(`${API}/${m.id}/file`); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t open the file");
+  const total = +r.headers.get("content-length") || m.size || 0, rd = r.body.getReader(), buf = new Uint8Array(total); let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; buf.set(value, got); got += value.length; onp && onp(got / (total || 1)); }
+  return agPsd.readPsd(buf.buffer, { skipThumbnail: true });
+}
+const MODES = ["Bitmap", "Grayscale", "Indexed", "RGB", "CMYK", "", "", "Multichannel", "Duotone", "Lab"];
+function walk(list, fn) { for (const l of list || []) { fn(l); if (l.children) walk(l.children, fn); } }
+function infoOf(psd) { let layers = 0, smart = 0; walk(psd.children, (l) => { layers++; if (l.placedLayer) smart++; }); return { width: psd.width, height: psd.height, mode: MODES[psd.colorMode] || "", bits: psd.bitsPerChannel || 8, layers, smart }; }
+async function saveCheck(m, psd) { // preview image + compare our drawing to the preview saved inside the PSD
+  const s = Math.min(1, 520 / Math.max(psd.width, psd.height)), ours = render(psd, s);
+  let check = { result: "no-preview" };
+  if (psd.canvas) { const ref = document.createElement("canvas"); ref.width = ours.width; ref.height = ours.height; ref.getContext("2d").drawImage(psd.canvas, 0, 0, ours.width, ours.height);
+    const a = ours.getContext("2d").getImageData(0, 0, ours.width, ours.height).data, b = ref.getContext("2d").getImageData(0, 0, ours.width, ours.height).data; let d = 0;
+    for (let i = 0; i < a.length; i += 4) d += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
+    const diff = d / (a.length / 4 * 3); check = { result: diff < 6 ? "match" : "differs", diff: Math.round(diff * 10) / 10 }; }
+  const th = (psd.canvas && check.result !== "match") ? (() => { const c = document.createElement("canvas"); c.width = ours.width; c.height = ours.height; c.getContext("2d").drawImage(psd.canvas, 0, 0, c.width, c.height); return c; })() : ours;
+  await fetch(API + "/" + m.id, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ thumb: th.toDataURL("image/jpeg", 0.8), check, info: infoOf(psd) }) });
+}
+
+/* ---------- drawing the layers (Canvas 2D) ---------- */
+const BLEND = { "normal": "source-over", "pass through": "source-over", "darken": "darken", "multiply": "multiply", "color burn": "color-burn", "lighten": "lighten", "screen": "screen", "color dodge": "color-dodge", "linear dodge": "lighter",
+  "overlay": "overlay", "soft light": "soft-light", "hard light": "hard-light", "difference": "difference", "exclusion": "exclusion", "hue": "hue", "saturation": "saturation", "color": "color", "luminosity": "luminosity" };
+const BLEND_LIST = ["normal", "darken", "multiply", "color burn", "linear burn", "darker color", "lighten", "screen", "color dodge", "linear dodge", "lighter color", "overlay", "soft light", "hard light", "vivid light", "linear light", "pin light", "hard mix", "difference", "exclusion", "subtract", "divide", "hue", "saturation", "color", "luminosity"];
+const maskCache = new WeakMap();
+function maskAlpha(l) { // a layer mask turned into transparency, worked out once per layer
+  if (maskCache.has(l)) return maskCache.get(l);
+  const m = l.mask, c = document.createElement("canvas"); c.width = m.canvas.width; c.height = m.canvas.height; const x = c.getContext("2d"); x.drawImage(m.canvas, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height); for (let i = 0; i < d.data.length; i += 4) { d.data[i + 3] = d.data[i]; d.data[i] = d.data[i + 1] = d.data[i + 2] = 0; } x.putImageData(d, 0, 0);
+  maskCache.set(l, c); return c;
+}
+function canvasOf(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+function drawOne(ctx, l, s, W, H) { // one layer (or group) into a full-size buffer, with its mask; blend and opacity are applied by the caller
+  const buf = canvasOf(W, H), bx = buf.getContext("2d");
+  if (l.children) { drawList(bx, l.children, s, W, H); }
+  else if (l.canvas) bx.drawImage(l.canvas, (l.left || 0) * s, (l.top || 0) * s, l.canvas.width * s, l.canvas.height * s);
+  if (l.mask && l.mask.canvas && !l.mask.disabled) {
+    const mc = canvasOf(W, H), mx = mc.getContext("2d"); const dv = l.mask.defaultColor ?? 255;
+    if (dv) { mx.fillStyle = `rgba(0,0,0,${dv / 255})`; mx.fillRect(0, 0, W, H); }
+    const ml = (l.mask.left || 0) * s, mt = (l.mask.top || 0) * s, mw = l.mask.canvas.width * s, mh = l.mask.canvas.height * s;
+    mx.clearRect(ml, mt, mw, mh); mx.drawImage(maskAlpha(l), ml, mt, mw, mh);
+    bx.globalCompositeOperation = "destination-in"; bx.drawImage(mc, 0, 0); bx.globalCompositeOperation = "source-over";
+  }
+  return buf;
+}
+function drawList(ctx, list, s, W, H) { // children run bottom to top; layers marked "clipping" clip to the layer below them
+  for (let i = 0; i < list.length; i++) {
+    const l = list[i]; if (l.clipping) continue; // drawn with its base
+    const clips = []; for (let j = i + 1; j < list.length && list[j].clipping; j++) clips.push(list[j]);
+    if (l.hidden) continue;
+    if (l.children && (l.blendMode || "pass through") === "pass through" && !clips.length && !(l.mask && l.mask.canvas)) { // pass-through groups act like their layers sit right here
+      ctx.save(); ctx.globalAlpha *= (l.opacity ?? 1); drawList(ctx, l.children, s, W, H); ctx.restore(); continue; }
+    const buf = drawOne(ctx, l, s, W, H);
+    if (clips.length) { const bx = buf.getContext("2d"); for (const c of clips) { if (c.hidden) continue; bx.save(); bx.globalAlpha = (c.opacity ?? 1) * (c.fillOpacity ?? 1); bx.globalCompositeOperation = "source-atop"; bx.drawImage(drawOne(bx, c, s, W, H), 0, 0); bx.restore(); } }
+    ctx.save(); ctx.globalAlpha *= (l.opacity ?? 1) * (l.children ? 1 : (l.fillOpacity ?? 1)); ctx.globalCompositeOperation = BLEND[l.blendMode || "normal"] || "source-over"; ctx.drawImage(buf, 0, 0); ctx.restore();
+  }
+}
+function render(psd, s) { const W = Math.max(1, Math.round(psd.width * s)), H = Math.max(1, Math.round(psd.height * s)), c = canvasOf(W, H); drawList(c.getContext("2d"), psd.children || [], s, W, H); return c; }
+
+/* ---------- the editor ---------- */
+const E = { m: null, psd: null, sel: null, s: 1, zoom: 1, px: 0, py: 0, open: new WeakSet() };
+async function openMockup(m) {
+  E.m = m; E.psd = null; E.sel = null; $("#ed").hidden = false; $("#ename").textContent = m.name; document.body.style.overflow = "hidden";
+  $("#cv").hidden = true; $("#smsg").hidden = false; $("#smsg").textContent = "Opening from the studio server…"; $("#layers").innerHTML = ""; $("#props").innerHTML = ""; finfo();
+  if (TOUCH && m.size > 300e6 && !confirm(`This mockup is ${mb(m.size)}. Opening it on an iPad or phone may run out of memory. Open anyway?`)) return closeEd();
+  try { E.psd = await fetchPsd(m, (p) => $("#smsg").textContent = `Opening from the studio server… ${Math.round(p * 100)}%`); }
+  catch (er) { $("#smsg").textContent = er.message + ". If the server is offline, use the Original link on the card."; return; }
+  E.s = Math.min(1, PREVIEW_MAX / Math.max(E.psd.width, E.psd.height));
+  walk(E.psd.children, (l) => { if (l.children && l.opened !== false) E.open.add(l); });
+  $("#smsg").hidden = true; $("#cv").hidden = false; redraw(); fit(); layers(); finfo();
+}
+function closeEd() { $("#ed").hidden = true; document.body.style.overflow = ""; E.psd = null; }
+$("#eclose").onclick = closeEd;
+function redraw() { if (!E.psd) return; const c = render(E.psd, E.s), cv = $("#cv"); cv.width = c.width; cv.height = c.height; cv.getContext("2d").drawImage(c, 0, 0); place(); }
+function place() { const cv = $("#cv"); cv.style.transform = `translate(${E.px}px,${E.py}px) scale(${E.zoom})`; }
+function fit() { const st = $("#stage").getBoundingClientRect(), cv = $("#cv"); E.zoom = Math.min((st.width - 40) / cv.width, (st.height - 40) / cv.height); E.px = (st.width - cv.width * E.zoom) / 2; E.py = (st.height - cv.height * E.zoom) / 2; place(); }
+function zoomBy(f, cx, cy) { const st = $("#stage").getBoundingClientRect(); cx ??= st.width / 2; cy ??= st.height / 2; E.px = cx - (cx - E.px) * f; E.py = cy - (cy - E.py) * f; E.zoom *= f; place(); }
+$("#zin").onclick = () => zoomBy(1.25); $("#zout").onclick = () => zoomBy(0.8); $("#zfit").onclick = fit;
+addEventListener("resize", () => { if (E.psd) fit(); });
+$("#stage").addEventListener("wheel", (e) => { e.preventDefault(); const r = $("#stage").getBoundingClientRect(); if (e.ctrlKey || e.metaKey) zoomBy(Math.exp(-e.deltaY / 300), e.clientX - r.left, e.clientY - r.top); else { E.px -= e.deltaX; E.py -= e.deltaY; place(); } }, { passive: false });
+{ // drag: moves the chosen layer; with nothing chosen (or two fingers) it pans
+  const pts = new Map(); let mode = null, start = null;
+  const st = $("#stage");
+  st.addEventListener("pointerdown", (e) => { if (!E.psd || e.target.closest(".zoom")) return; st.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) { const l = E.sel; mode = l && !l.children && l.canvas && !l.locked ? "move" : "pan"; start = { x: e.clientX, y: e.clientY, px: E.px, py: E.py, left: l && l.left, top: l && l.top }; }
+    else { mode = "pinch"; const [a, b] = [...pts.values()]; start = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: E.zoom, px: E.px, py: E.py, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; } });
+  st.addEventListener("pointermove", (e) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (mode === "pan") { E.px = start.px + e.clientX - start.x; E.py = start.py + e.clientY - start.y; place(); }
+    else if (mode === "move") { const k = 1 / (E.zoom * E.s); E.sel.left = Math.round(start.left + (e.clientX - start.x) * k); E.sel.top = Math.round(start.top + (e.clientY - start.y) * k); schedule(); }
+    else if (mode === "pinch" && pts.size === 2) { const [a, b] = [...pts.values()], r = st.getBoundingClientRect(), f = Math.hypot(a.x - b.x, a.y - b.y) / start.d;
+      const cx = start.cx - r.left, cy = start.cy - r.top; E.zoom = start.zoom * f; E.px = cx - (cx - start.px) * f + ((a.x + b.x) / 2 - start.cx); E.py = cy - (cy - start.py) * f + ((a.y + b.y) / 2 - start.cy); place(); } });
+  const up = (e) => { pts.delete(e.pointerId); if (!pts.size) { if (mode === "move") props(); mode = null; } };
+  st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
+}
+let raf = 0; const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
+
+const kind = (l) => l.children ? "group" : l.placedLayer ? "smart" : l.text ? "text" : l.adjustment ? "adj" : "px";
+const KNAME = { group: "Group", smart: "Smart object", text: "Text", adj: "Adjustment", px: "Layer" };
+function layers() { // top of the list = top layer, like Photoshop
+  const row = (l, d) => { const k = kind(l), op = E.open.has(l);
+    return `<div class="lyr${l === E.sel ? " sel" : ""}${l.hidden ? " hid" : ""}" data-id="${ids.get(l)}" style="padding-left:${8 + d * 16}px">
+      <button class="eye" data-eye="${ids.get(l)}" aria-label="${l.hidden ? "Show" : "Hide"} ${esc(l.name)}">${l.hidden ? IC.off : IC.eye}</button>
+      ${l.children ? `<button class="tw" data-tw="${ids.get(l)}" aria-label="${op ? "Close" : "Open"} group">${op ? IC.open2 : IC.down}</button>` : ""}
+      <span class="k" title="${KNAME[k]}">${IC[k]}</span><span class="n">${l.clipping ? "↳ " : ""}${esc(l.name || "Layer")}</span></div>` + (l.children && op ? [...l.children].reverse().map((c) => row(c, d + 1)).join("") : ""); };
+  const ids = new Map(); let n = 0; walk(E.psd.children, (l) => ids.set(l, n++)); E.byId = [...ids.keys()];
+  $("#layers").innerHTML = [...(E.psd.children || [])].reverse().map((l) => row(l, 0)).join("");
+  $("#layers").onclick = (e) => { const eye = e.target.closest("[data-eye]"), tw = e.target.closest("[data-tw]"), r = e.target.closest(".lyr"); if (!r) return;
+    const l = E.byId[+(eye || tw || r).dataset[eye ? "eye" : tw ? "tw" : "id"]];
+    if (eye) { l.hidden = !l.hidden; redraw(); } else if (tw) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); } else { E.sel = E.sel === l ? null : l; props(); if (matchMedia("(max-width:640px)").matches && E.sel) tab("props"); }
+    layers(); };
+}
+function parentOf(l, list = E.psd.children) { for (const x of list || []) { if (x === l) return list; if (x.children) { const p = parentOf(l, x.children); if (p) return p; } } return null; }
+function props() {
+  const l = E.sel; if (!l) { $("#props").innerHTML = `<p class="note" style="color:#cbbdb2">Choose a layer.</p>`; return; }
+  const k = kind(l), bm = l.blendMode || (l.children ? "pass through" : "normal"), notDrawn = !(bm in BLEND);
+  const flags = [notDrawn && `The “${bm}” blend mode isn’t drawn yet, so this layer shows as Normal.`,
+    l.effects && `Layer effects (shadow, stroke, glow) aren’t drawn yet.`, k === "adj" && `Adjustment layers aren’t drawn yet.`,
+    k === "smart" && `Replacing this smart object with a Template Builder design comes in the next step of the build.`,
+    k === "text" && `Text editing comes in a later step. The text shows as it was saved.`].filter(Boolean);
+  $("#props").innerHTML = `<div><b style="color:#fff">${esc(l.name || "Layer")}</b><div class="note" style="color:#cbbdb2">${KNAME[k]}${l.canvas ? ` · ${l.canvas.width}×${l.canvas.height}px at ${l.left || 0}, ${l.top || 0}` : ""}</div></div>
+    <label>Opacity <span id="opv">${Math.round((l.opacity ?? 1) * 100)}%</span><input type="range" id="op" min="0" max="100" value="${Math.round((l.opacity ?? 1) * 100)}"></label>
+    <label>Blend mode<select id="bm">${(l.children ? ["pass through", ...BLEND_LIST] : BLEND_LIST).map((b) => `<option${b === bm ? " selected" : ""}>${b}</option>`).join("")}</select></label>
+    <div class="row2"><button class="btn sm" id="lup">Move up</button><button class="btn sm" id="ldn">Move down</button></div>
+    ${l.canvas && !l.children ? `<p class="note" style="color:#cbbdb2">Drag on the canvas to move this layer.</p>` : ""}
+    ${flags.map((f) => `<div class="flag">${esc(f)}</div>`).join("")}`;
+  $("#op").oninput = (e) => { l.opacity = e.target.value / 100; $("#opv").textContent = e.target.value + "%"; schedule(); };
+  $("#bm").onchange = (e) => { l.blendMode = e.target.value; redraw(); props(); };
+  const mv = (d) => { const p = parentOf(l), i = p.indexOf(l), j = i + d; if (j < 0 || j >= p.length) return; p.splice(i, 1); p.splice(j, 0, l); redraw(); layers(); };
+  $("#lup").onclick = () => mv(1); $("#ldn").onclick = () => mv(-1);
+}
+function finfo() { const m = E.m; if (!m) return; const i = E.psd ? infoOf(E.psd) : m.info;
+  $("#finfo").innerHTML = `${i ? `${i.width}×${i.height}px · ${esc(i.mode)} ${i.bits}-bit<br>${i.layers} layers · ${i.smart} smart object${i.smart === 1 ? "" : "s"}<br>` : ""}${mb(m.size || 0)}<br>
+    <b>License:</b> ${esc(m.license || "Not filled in")}<br><a href="${esc(m.original)}" target="_blank" rel="noopener">Original download page</a>${E.psd && E.s < 1 ? `<br>Showing a lighter preview (${Math.round(E.s * 100)}%). Exports use full size.` : ""}${i && i.mode === "CMYK" ? `<br>CMYK file: shown in RGB on screen.` : ""}`; }
+const tab = (t) => { $("#ed").classList.toggle("tab-props", t === "props"); $("#tl").setAttribute("aria-pressed", t !== "props"); $("#tp").setAttribute("aria-pressed", t === "props"); };
+$("#tl").onclick = () => tab("layers"); $("#tp").onclick = () => tab("props");
+$("#eprops").onclick = () => $("#ed").classList.toggle("show-props");
+
+/* ---------- export (full size) ---------- */
+$("#eexp").onclick = () => { if (E.psd) $("#xdlg").showModal(); };
+$("#xfmt").onchange = () => $("#xql").hidden = $("#xfmt").value !== "jpeg";
+$("#xdlg").addEventListener("close", async () => {
+  if ($("#xdlg").returnValue !== "go" || !E.psd) return;
+  const fmt = $("#xfmt").value, px = E.psd.width * E.psd.height;
+  if (TOUCH && px > 16.7e6) return alert("This mockup is too large to export at full size on this device (iPad and iPhone limit images to about 16 million pixels). Export it from a laptop.");
+  let c = render(E.psd, 1); if (fmt === "jpeg") { const x = canvasOf(c.width, c.height), g = x.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, x.width, x.height); g.drawImage(c, 0, 0); c = x; } // JPEG has no transparency: white behind
+  c.toBlob((b) => { if (!b) return alert("Couldn’t make the file"); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = (E.m.name || "mockup").replace(/[^\p{L}\p{N} ._-]/gu, "") + (fmt === "png" ? ".png" : ".jpg"); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); },
+    fmt === "png" ? "image/png" : "image/jpeg", fmt === "jpeg" ? $("#xq").value / 100 : undefined);
+});
+
+load();
+</script>
+</body>
+</html>
