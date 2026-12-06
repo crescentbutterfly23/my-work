@@ -43,7 +43,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     circle: (p) => p.startsWith("/desk/circle"),
     invoices: (p) => p.startsWith("/desk/invoices") || p.startsWith("/desk/agreement"),
     portfolio: (p) => /^\/(admin|project-edit)/.test(p),
-    type: (p) => p.includes("typography-tool"), mold: (p) => p.includes("mold-box-studio"), mockups: (p) => p.startsWith("/mockups"), video: (p) => p.startsWith("/desk/video") || p.startsWith("/calendar/video"),
+    type: (p) => p.includes("typography-tool"), mold: (p) => p.includes("mold-box-studio"), mockups: (p) => p.startsWith("/mockups") || p.startsWith("/desk/mockups"), video: (p) => p.startsWith("/desk/video") || p.startsWith("/calendar/video"),
   };
   // Grouped like the work: clients, social, portfolio, tools.
   // Grouped like the work; the longer groups fold into dropdowns (open by themselves on their own pages).
@@ -51,11 +51,11 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"]],
     { k: "social", n: "Social", ic: "calendar", items: [["calendar", "Content calendar", "/calendar/"], ["templates", "Workshop", "/desk/templates.html"], ["catalog", "Page Builder", "/calendar/catalog.html"]] },
     { k: "web", n: "Websites", ic: "web", items: [["portfolio", "Portfolio", "/admin.html"], ["web", "Web builder", "/desk/builder.html"]] },
-    { k: "tools", n: "Tools", ic: "tools", items: [["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"], ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"]] },
+    { k: "tools", n: "Tools", ic: "tools", items: [["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"], ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["mockups", "Mockup Builder", "/desk/mockups.html"]] },
   ];
   const TABS = [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["calendar", "Social", "/calendar/"], ["messages", "Messages", "/desk/messages.html"]];
   const MORE = [["portfolio", "Portfolio", "/admin.html"], ["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"], ["templates", "Workshop", "/desk/templates.html"], ["catalog", "Page Builder", "/calendar/catalog.html"], ["web", "Web builder", "/desk/builder.html"],
-    ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"]];
+    ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["mockups", "Mockup Builder", "/desk/mockups.html"], ["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"]];
   const socialOn = (p) => on.calendar(p) || on.templates(p) || on.video(p);
   const link = ([k, n, h], cls = "") => `<a class="${cls}" href="${h}" data-k="${k}" data-tip="${n}" aria-label="${n}"${on[k](P) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`;
 

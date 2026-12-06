@@ -14,13 +14,20 @@
 //   GET  /docs/<col>/<id>
 //   PUT  /media/<key>?dir=<Client>/<Kind>   body = the file, content-type header = its type
 //   GET  /media/<key>            HEAD works too
+//   Mockup Builder (1.2): the studio's mockup PSDs live only here, in /data/mockups/library/<id>.psd
+//   PUT  /mockups/<id>/part/<n>  one piece (up to 60 MB), header x-sha256 = the piece's fingerprint
+//   POST /mockups/<id>/done      { parts, size }: joins the pieces, answers the whole file's sha256
+//   GET  /mockups/<id>/file      the PSD (streamed)
+//   DELETE /mockups/<id>
 
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const ROOT = process.env.DATA_DIR || '/data';
 const KEY = process.env.SERVER_KEY || '';
 const PORT = +(process.env.PORT || 8080);
@@ -100,6 +107,33 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(200, { 'content-type': meta.type, 'content-length': String(meta.size), 'cache-control': 'no-store' });
         if (req.method === 'HEAD') return res.end();
         return res.end(await fs.readFile(path.join(ROOT, 'media', meta.dir, key)));
+      }
+    }
+    if (parts[0] === 'mockups' && /^[a-f0-9]{16}$/.test(parts[1] || '')) {
+      const id = parts[1], dir = path.join(ROOT, 'mockups'), pdir = path.join(dir, '.parts', id), file = path.join(dir, 'library', id + '.psd');
+      if (req.method === 'PUT' && parts[2] === 'part' && /^\d{1,3}$/.test(parts[3] || '') && parts.length === 4) {
+        const sha = String(req.headers['x-sha256'] || ''); if (!/^[a-f0-9]{64}$/.test(sha)) return send(res, 400, { error: 'Missing fingerprint' });
+        const buf = await readBody(req); if (crypto.createHash('sha256').update(buf).digest('hex') !== sha) return send(res, 422, { error: 'The piece arrived damaged. Sending it again.' });
+        await writeAtomic(path.join(pdir, parts[3]), buf); return send(res, 200, { ok: true, size: buf.length });
+      }
+      if (req.method === 'POST' && parts[2] === 'done' && parts.length === 3) {
+        const b = JSON.parse((await readBody(req)).toString('utf8')), n = +b.parts;
+        for (let i = 0; i < n; i++) if (!(await fs.stat(path.join(pdir, String(i))).catch(() => null))) return send(res, 409, { error: `Piece ${i + 1} of ${n} is missing` });
+        await fs.mkdir(path.dirname(file), { recursive: true });
+        const tmp = file + '.' + crypto.randomBytes(6).toString('hex') + '.tmp', hash = crypto.createHash('sha256'), out = createWriteStream(tmp);
+        for (let i = 0; i < n; i++) { const piece = await fs.readFile(path.join(pdir, String(i))); hash.update(piece); if (!out.write(piece)) await new Promise((r) => out.once('drain', r)); }
+        await new Promise((r, j) => out.end((e) => (e ? j(e) : r())));
+        const st = await fs.stat(tmp); if (b.size && st.size !== +b.size) { await fs.rm(tmp, { force: true }); return send(res, 422, { error: 'The joined file is the wrong size' }); }
+        await fs.rename(tmp, file); await fs.rm(pdir, { recursive: true, force: true }); lastWrite = new Date().toISOString();
+        return send(res, 200, { ok: true, size: st.size, sha256: hash.digest('hex') });
+      }
+      if (req.method === 'GET' && parts[2] === 'file' && parts.length === 3) {
+        const st = await fs.stat(file).catch(() => null); if (!st) return send(res, 404, { error: 'Not found' });
+        res.writeHead(200, { 'content-type': 'image/vnd.adobe.photoshop', 'content-length': String(st.size), 'cache-control': 'no-store' });
+        await pipeline(createReadStream(file), res).catch(() => {}); return; // a closed tab ends the stream, nothing more
+      }
+      if (req.method === 'DELETE' && parts.length === 2) {
+        await fs.rm(file, { force: true }); await fs.rm(pdir, { recursive: true, force: true }); return send(res, 200, { ok: true });
       }
     }
     send(res, 404, { error: 'Not found' });

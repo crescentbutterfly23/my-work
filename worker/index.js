@@ -10,7 +10,7 @@ import { circleRoute, circleAdmin } from './circle.js';
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261206c'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261206d'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -972,6 +972,69 @@ async function withBar(req, env, res, email) {
   return new Response(out.body, { status: out.status, headers: h });
 }
 
+/* ---------- Mockup Builder: the studio's uploaded mockup PSDs ----------
+   The PSD itself only lives on the NAS (studio-store 1.2+). Nothing big is kept in Cloudflare:
+   the browser sends it in pieces of up to 48 MB, each piece passes straight through this Worker
+   to the NAS, and the NAS joins them and checks every piece's fingerprint.
+   D1 keeps only the record (name, original link, license, small preview), path mockups/<id>. */
+async function mockupsApi(req, env, url, email) {
+  if (!env.SERVER || !env.SERVER_KEY) return err(503, 'The studio server isn’t connected yet');
+  const parts = url.pathname.split('/').filter(Boolean).slice(3); // after desk/api/mockups
+  const id = parts[0] || '', okId = /^[a-f0-9]{16}$/.test(id);
+  const health = async () => { const h = (await nasState(env, 'health')) || {}; return { ok: !!h.ok, checked: h.checked || null, lastOk: h.lastOk || null }; };
+  const pass = async (r) => new Response(r.body, { status: r.status, headers: { 'content-type': r.headers.get('content-type') || 'application/json', 'cache-control': 'no-store', ...(r.headers.get('content-length') ? { 'content-length': r.headers.get('content-length') } : {}) } });
+  const live = async () => { try { const r = await nas(env, '/health'); return r.ok; } catch (e) { return false; } };
+  const clean = (b) => ({ name: String(b.name || '').slice(0, 120), original: /^https?:\/\//.test(b.original || '') ? String(b.original).slice(0, 600) : '',
+    license: String(b.license || '').slice(0, 300), category: String(b.category || '').slice(0, 80), tags: Array.isArray(b.tags) ? b.tags.map(String).slice(0, 20) : [] });
+
+  if (!parts.length && req.method === 'GET') { // the Uploaded list
+    const { results } = await env.DB.prepare("SELECT data FROM docs WHERE col='mockups' AND deleted=0 ORDER BY updated DESC").all();
+    return json({ server: await health(), mockups: results.map((r) => JSON.parse(r.data)) });
+  }
+  if (!parts.length && req.method === 'POST') { // start an upload
+    const b = await req.json().catch(() => ({})), m = clean(b);
+    if (!m.name) return err(400, 'Give the mockup a name'); if (!m.original) return err(400, 'Add the link to the original download page');
+    const size = Number(b.size) || 0, count = Number(b.parts) || 0;
+    if (!size || count < 1 || count > 200) return err(400, 'Missing file size');
+    if (!(await live())) return err(503, 'The studio server is offline. Try again when it’s back.');
+    const nid = [...crypto.getRandomValues(new Uint8Array(8))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    const d = { id: nid, ...m, file: String(b.file || '').slice(0, 200), size, parts: count, status: 'uploading', by: email, at: new Date().toISOString() };
+    await putDoc(env, 'mockups/' + nid, d); return json(d);
+  }
+  if (!okId) return err(404, 'Not found');
+  const doc = await getDoc(env, 'mockups/' + id); if (!doc) return err(404, 'Mockup not found'); const d = doc.data;
+
+  if (parts[1] === 'part' && req.method === 'PUT') { // one piece, passed straight on to the NAS
+    const n = Number(parts[2]); if (!Number.isInteger(n) || n < 0 || n >= d.parts) return err(400, 'Bad piece');
+    const sha = String(req.headers.get('x-sha256') || ''); if (!/^[a-f0-9]{64}$/.test(sha)) return err(400, 'Missing piece fingerprint');
+    try { return pass(await nas(env, `/mockups/${id}/part/${n}`, { method: 'PUT', body: req.body, headers: { 'x-sha256': sha, 'content-type': 'application/octet-stream', ...(req.headers.get('content-length') ? { 'content-length': req.headers.get('content-length') } : {}) } })); }
+    catch (e) { return err(503, 'The studio server is offline'); }
+  }
+  if (parts[1] === 'done' && req.method === 'POST') { // join the pieces on the NAS
+    let r; try { r = await nas(env, `/mockups/${id}/done`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ parts: d.parts, size: d.size }) }); } catch (e) { return err(503, 'The studio server is offline'); }
+    const out = await r.json().catch(() => ({})); if (!r.ok) return err(r.status, out.error || 'The server couldn’t put the file together');
+    const nd = { ...d, status: 'ready', sha256: out.sha256, done: new Date().toISOString() }; await putDoc(env, 'mockups/' + id, nd); return json(nd);
+  }
+  if (parts[1] === 'file' && req.method === 'GET') { // open the PSD: streamed from the NAS, never stored here
+    try { const r = await nas(env, `/mockups/${id}/file`); if (!r.ok) return err(r.status === 404 ? 404 : 503, r.status === 404 ? 'The file isn’t on the server' : 'The studio server is offline'); return pass(r); }
+    catch (e) { return err(503, 'The studio server is offline'); }
+  }
+  if (!parts[1] && req.method === 'POST') { // edit details, or save the preview and the upload check
+    const b = await req.json().catch(() => ({})), m = clean({ ...d, ...b }); if (!m.name || !m.original) return err(400, 'Name and original link are required');
+    const nd = { ...d, ...m };
+    if (typeof b.thumb === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(b.thumb) && b.thumb.length < 300000) nd.thumb = b.thumb;
+    if (b.check && typeof b.check === 'object') nd.check = { result: ['match', 'differs', 'no-preview'].includes(b.check.result) ? b.check.result : 'no-preview', diff: Number(b.check.diff) || 0, at: new Date().toISOString() };
+    if (b.info && typeof b.info === 'object') nd.info = { width: +b.info.width || 0, height: +b.info.height || 0, mode: String(b.info.mode || '').slice(0, 20), bits: +b.info.bits || 8, layers: +b.info.layers || 0, smart: +b.info.smart || 0 };
+    await putDoc(env, 'mockups/' + id, nd); return json(nd);
+  }
+  if (!parts[1] && req.method === 'DELETE') {
+    const dz = await designerOf(env, email); if (!dz || (!dz.owner && d.by !== email)) return err(403, 'Only the person who uploaded it, or the studio owner, can delete it');
+    try { const r = await nas(env, `/mockups/${id}`, { method: 'DELETE' }); if (!r.ok && r.status !== 404) return err(503, 'The server couldn’t delete the file'); } catch (e) { return err(503, 'The studio server is offline. It can be deleted when it’s back.'); }
+    await delDoc(env, 'mockups/' + id); return json({ ok: true });
+  }
+  return err(404, 'Not found');
+}
+
 /* ---------- the studio desk (desk/, admin.html, project-edit.html) ---------- */
 const DESK_PAGES = ['/desk', '/admin', '/admin.html', '/project-edit', '/project-edit.html'];
 async function desk(req, env, url) {
@@ -993,6 +1056,7 @@ async function desk(req, env, url) {
     return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
   }
   if (url.pathname === '/desk/api/circle' || url.pathname.startsWith('/desk/api/circle/')) { await init(env); return circleAdmin(req, env, url, dz, CIRCLE_H); } // Butterfly Circle admin (owner only)
+  if (url.pathname === '/desk/api/mockups' || url.pathname.startsWith('/desk/api/mockups/')) { await init(env); return mockupsApi(req, env, url, email); }
   if (url.pathname.startsWith('/desk/api/')) return err(404, 'Not found');
   if (url.pathname === '/desk') return Response.redirect(url.origin + '/desk/', 301);
   return withBar(req, env, await env.ASSETS.fetch(req), email); // the studio dashboard (desk/), admin.html, project-edit.html

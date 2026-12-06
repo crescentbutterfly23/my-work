@@ -63,3 +63,11 @@ Then do Part 1 of the Server 3 card (create the VPC Service) and comment the Ser
 ## Never
 - Don't paste SERVER_KEY or the tunnel token into chat or Trello. Hide them in screenshots.
 - Don't add a `ports:` line. The tunnel reaches studio-store privately; a port would open it to your home network.
+
+## Updating to 1.2 (Mockup Builder)
+Version 1.2 adds the mockup PSD storage in the **studio** shared folder under `mockups/library/`.
+1. On your Mac, find the new `server.mjs` in this folder.
+2. On the NAS, open **File Manager → docker → studio** and drag it in, choosing **Overwrite**.
+3. Open **Container Manager → Containers**, click **studio-store**, then **Restart**.
+4. Check the logs say `studio-store 1.2.0`.
+Nothing else changes: same key, same tunnel, no new ports.
