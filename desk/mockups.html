@@ -677,7 +677,26 @@ $("#esv").onclick = async () => {
   const r = await fetch(API + "/jobs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: E.job && E.job.id, mockupId: E.m.id, page: E.pageId !== E.m.id ? E.pageId : "", clientId: E.client, name, recipe: recipe(), thumb: th.toDataURL("image/jpeg", 0.8) }) });
   const j = await r.json().catch(() => ({})); if (!r.ok) { $("#esave").textContent = ""; return alert(j.error || "Couldn’t save"); }
   E.job = j; E.dirty = false; saveState(); $("#ename").textContent = j.name; history.replaceState(null, "", "?job=" + j.id);
+  await toDocuments(j);
 };
+/* Every save also puts the finished mockup in the client's Documents on the designer side (not shared yet:
+   the designer shares it from Documents or Messages when ready). One document per saved mockup, updated on each save. */
+async function toDocuments(j) {
+  $("#esave").textContent = "Adding to their Documents…";
+  try {
+    const px = E.psd.width * E.psd.height, sc = TOUCH && px > 16.7e6 ? Math.sqrt(16e6 / px) : 1, full = render(E.psd, sc), c = canvasOf(full.width, full.height), g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(full, 0, 0);
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.92)), nm = (j.name || "Mockup").replace(/[^\p{L}\p{N} ._-]/gu, "").slice(0, 80) || "Mockup";
+    const up = await fetch("/calendar/api/upload?client=" + encodeURIComponent(j.clientId) + "&kind=documents&name=" + encodeURIComponent(nm + ".jpg"), { method: "POST", headers: { "content-type": "image/jpeg" }, body: blob });
+    const u = await up.json().catch(() => ({})); if (!up.ok || !u.url) throw new Error(u.error || "upload failed");
+    const abs = new URL(/^https?:|^\//.test(u.url) ? u.url : "/calendar/" + u.url, location.href).href;
+    const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#fff}img{display:block;width:100%;height:auto}@media print{@page{margin:0}}</style></head><body><img src="${abs}" alt="${esc(nm)}"><script>addEventListener('message',e=>{if(e.data==='cb-print')print()})<\/script></body></html>`;
+    const docId = j.clientId + "--mk" + j.id, old = await fetch("/calendar/api/docs/strategy/" + encodeURIComponent(docId)).then((r) => r.ok ? r.json() : null).catch(() => null), prev = old && (old.data || old);
+    const d = { ...(prev && prev.clientId ? prev : {}), clientId: j.clientId, name: j.name, kind: "mockup", html, image: u.url, mockupJob: j.id, shared: prev && prev.clientId ? !!prev.shared : false, at: new Date().toISOString(), by: "designer" };
+    const r = await fetch("/calendar/api/docs/strategy/" + encodeURIComponent(docId), { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); if (!r.ok) throw new Error("couldn’t save the document");
+    $("#esave").textContent = "Saved · in their Documents";
+  } catch (e) { $("#esave").textContent = "Saved (not added to Documents: " + e.message + ")"; }
+}
 addEventListener("beforeunload", (e) => { if (E.dirty) { e.preventDefault(); e.returnValue = ""; } });
 
 async function miniSO(l, cv) { // small live view of what's inside the smart object
