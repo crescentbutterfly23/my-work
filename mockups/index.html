@@ -130,6 +130,12 @@ footer a{color:var(--coral)}
 .foot .edit{margin-left:12px;font-weight:700;color:#ba132f}
 .foot .edit.dis{opacity:.45;pointer-events:none}
 </style>
+<style>
+.qrow{flex-wrap:nowrap}.qrow #q{flex:1;min-width:0}
+#fToggle{white-space:nowrap}#fCount:not(:empty){margin-left:.4rem;background:#ba132f;color:#fff;padding:0 .45rem;border-radius:999px}
+#filters{margin-top:.55rem}
+.controls.closed #filters{display:none}
+</style>
 </head>
 <body>
 
@@ -165,8 +171,11 @@ footer a{color:var(--coral)}
 </div>
 
 <div class="controls">
-  <div class="row">
+  <div class="row qrow">
     <input type="search" id="q" placeholder="Search… coffee, takeout, hoodie, billboard">
+    <button id="fToggle" class="ghost" aria-expanded="false" aria-controls="filters">Filters<span id="fCount"></span></button>
+  </div>
+  <div class="row" id="filters">
     <select id="fCat"><option value="">All categories</option></select>
     <select id="fSrc"><option value="">All sources</option></select>
     <select id="fStyle"><option value="">All styles</option></select>
@@ -352,7 +361,7 @@ render();
 
 /* Studio team only: mockups uploaded to the studio server show up here too, with an Edit button.
    One that came from a library entry (same original link) is marked on that entry; the rest are added. */
-const onSrv=d=>!!(d.up&&d.up.status!=="linked");
+function onSrv(d){ return !!(d.up&&d.up.status!=="linked"); }
 function upLink(d){ if(d.up) return `<a class="edit${SRV_OK?"":" dis"}" href="/desk/mockups.html?attach=${d.up.id}" title="Upload the PSD for this mockup">Upload PSD</a>`;
   const q=new URLSearchParams({upload:"1",name:d.title,original:d.url,category:d.cat,license:(SOURCES.find(x=>x.name===d.src)||{}).license||""});
   return `<a class="edit${SRV_OK?"":" dis"}" href="/desk/mockups.html?${q}" title="Upload the PSD you downloaded for this mockup">Upload PSD</a>`; }
@@ -371,6 +380,17 @@ function editLink(d){ return `<a class="edit${SRV_OK&&d.up.status==="ready"?"":"
   }
   for(const n of ["Added by the studio","Made by the studio"]) if(!$("#fSrc").querySelector(`option[value="${n}"]`)&&DATA.some(d=>d.src===n)) $("#fSrc").insertAdjacentHTML("beforeend",`<option>${n}</option>`);
   $("#fUp").onchange=render; render();
+})();
+
+/* Filters fold away so they don't cover the page: closed on phone and iPad, open on a laptop; the choice is remembered. */
+(()=>{
+  const c=document.querySelector(".controls"), t=$("#fToggle");
+  let open; try{ open=localStorage.getItem("mkFilters"); }catch(e){}
+  open = open===null||open===undefined ? matchMedia("(min-width:1001px)").matches : open==="1";
+  const set=(o)=>{ c.classList.toggle("closed",!o); t.setAttribute("aria-expanded",o); try{ localStorage.setItem("mkFilters",o?"1":"0"); }catch(e){} };
+  const count=()=>{ const n=FILTERS.filter(id=>id!=="q"&&$("#"+id)&&$("#"+id).value).length; $("#fCount").textContent=n||""; };
+  t.onclick=()=>set(c.classList.contains("closed")); set(open); count();
+  FILTERS.forEach(id=>$("#"+id)&&$("#"+id).addEventListener("change",count)); $("#reset").addEventListener("click",()=>setTimeout(count));
 })();
 </script>
 </body>
