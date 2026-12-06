@@ -10,7 +10,7 @@ import { circleRoute, circleAdmin } from './circle.js';
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261203c'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261206a'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -768,8 +768,9 @@ async function nasSync(env) {
   await init(env); const out = { docs: 0, media: 0 };
   try { // 1. is it up?
     const r = await nas(env, '/health'); const h = r.ok ? await r.json() : { ok: false, status: r.status };
-    await setNasState(env, 'health', { ...h, ok: !!h.ok, checked: now() }); if (!h.ok) return { down: true, status: r.status };
-  } catch (e) { await setNasState(env, 'health', { ok: false, error: e.message, checked: now() }); return { down: true }; }
+    const prev = (await nasState(env, 'health')) || {};
+    await setNasState(env, 'health', { ...h, ok: !!h.ok, checked: now(), lastOk: h.ok ? now() : prev.lastOk || null, freeBytes: h.freeBytes ?? prev.freeBytes, totalBytes: h.totalBytes ?? prev.totalBytes }); if (!h.ok) return { down: true, status: r.status };
+  } catch (e) { const prev = (await nasState(env, 'health')) || {}; await setNasState(env, 'health', { ok: false, error: e.message, checked: now(), lastOk: prev.lastOk || null, freeBytes: prev.freeBytes, totalBytes: prev.totalBytes }); return { down: true }; }
   // 2. documents changed since the bookmark (never the push-notification key)
   const since = (await nasState(env, 'docs_cursor')) || 0;
   const { results } = await env.DB.prepare("SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ? AND path != 'settings/_vapid' ORDER BY updated LIMIT 200").bind(since).all();
@@ -1687,6 +1688,10 @@ const APP = {
         if (act === 'decline') { d.teamReq = d.teamReq.filter((r) => r.email !== to); await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
         if (act === 'remove') { d.logins = d.logins.filter((x) => lc(x) !== to); delete d.people[to]; await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
         return err(404, 'Unknown'); }
+      if (path === '/api/nas' && req.method === 'GET') { // the studio's TerraMaster: up or down, space left, copy progress
+        if (!me.designer) return err(403, 'Designer only'); if (!env.SERVER) return json({ setup: false }); await init(env);
+        const [health, sync, left] = await Promise.all([nasState(env, 'health'), nasState(env, 'last_sync'), env.DB.prepare('SELECT COUNT(*) n FROM media m LEFT JOIN nas_media n ON n.key = m.key WHERE m.part = 0 AND n.key IS NULL').first()]);
+        return json({ setup: true, health, sync, mediaLeft: left ? left.n : 0, every: 15 * 60000 }); }
       if (path === '/api/pushtest' && me.owner) return json({ results: await pushTo(env, owners(env)) });
       if (path === '/api/alerts') { if (!me.owner) return json({}); const a = await env.DB.prepare("SELECT v, exp FROM auth WHERE k='alert:signin'").first();
         if (!a || a.exp < now()) return json({}); await env.DB.prepare("DELETE FROM auth WHERE k='alert:signin'").run(); return json({ signin: JSON.parse(a.v) }); }
