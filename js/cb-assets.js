@@ -2,7 +2,7 @@
    Files live on the brand doc as b.files = [{ name, url, type, cat }]. Logos and photos on the brand
    guide show up too (read only here; edit them on the brand page). SVGs can be recoloured. */
 (function () {
-  const CATS = ["Logos", "Icons", "Graphics", "Patterns", "Photos", "Mockups", "Videos", "Other"];
+  const CATS = ["Logos", "Icons", "Graphics", "Patterns", "Photos", "Mockups", "Videos", "Website", "From client", "Other"];
   const isVid = (f) => /^video\//.test(f.type || "") || /\.(mp4|mov|m4v|webm)$/i.test(f.name || f.url || "");
   const isImg = (f) => /^image\//.test(f.type || "") || /\.(png|jpe?g|webp|svg|gif|avif)$/i.test(f.name || f.url || "");
   const isSvg = (a) => /svg/i.test(a.type || "") || /\.svg(\?|$)/i.test(a.name || "") || /\.svg(\?|$)/i.test(a.url || "");
