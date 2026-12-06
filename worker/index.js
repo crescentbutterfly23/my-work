@@ -1004,7 +1004,7 @@ async function mockupsApi(req, env, url, email) {
     const d = { id: nid, ...m, file: String(b.file || '').slice(0, 200), size, parts: count, status: 'uploading', by: email, at: new Date().toISOString() };
     await putDoc(env, 'mockups/' + nid, d); return json(d);
   }
-  if (id === 'brands' && req.method === 'GET') { // clients and their brand assets, for placing into mockups
+  if (id === 'brands' && !parts[1] && req.method === 'GET') { // clients and their brand assets, for placing into mockups
     const dz = await designerOf(env, email), only = dz && dz.scoped && Array.isArray(dz.clients) ? new Set(dz.clients) : null;
     const { results } = await env.DB.prepare("SELECT path, col, data FROM docs WHERE deleted=0 AND (col='clients' OR col='brand')").all();
     const out = {}; for (const r of results) { const cid = r.path.split('/')[1]; if (only && !only.has(cid)) continue; let d; try { d = JSON.parse(r.data); } catch (e) { continue; }
