@@ -68,6 +68,9 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 .info{font-size:12.5px;color:#cbbdb2;line-height:1.6;padding:0 14px 14px}
 .info a{color:#f9c4d6}
 .only-tab,.only-ph{display:none!important}
+.somini{display:grid;gap:6px;padding:8px;background:#14100f;border:1px solid #5a4e4f;border-radius:10px;cursor:pointer;color:#cbbdb2;font-size:12px;text-align:left}
+.somini:hover,.somini:focus-visible{outline:2px solid #ba132f}
+.somini canvas{width:100%;height:auto;max-height:220px;object-fit:contain;background:repeating-conic-gradient(#433a3b 0 25%,#3b3334 0 50%) 0 0/16px 16px;border-radius:6px}
 #soed{position:fixed;inset:0;z-index:400;background:rgba(10,8,8,.6);display:grid;place-items:center;padding:24px}
 #soed[hidden]{display:none}
 .sobox{width:min(1100px,100%);height:min(780px,100%);background:#2a2223;color:#f4ece2;border:1px solid #5a4e4f;border-radius:12px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.5)}
@@ -474,12 +477,13 @@ function props() {
     ${l.canvas && !l.children && k !== "smart" ? `<label>Color<span class="row2" style="align-items:center"><input type="color" id="tint" value="${l._tint || curColor(l)}"> ${l._tint ? `<button class="btn sm" id="untint">Original color</button>` : `<span class="note" style="color:#cbbdb2">Recolors this layer, keeps its shape</span>`}</span></label>` : ""}
     <label>Opacity <span id="opv">${Math.round((l.opacity ?? 1) * 100)}%</span><input type="range" id="op" min="0" max="100" value="${Math.round((l.opacity ?? 1) * 100)}"></label>
     <label>Blend mode<select id="bm">${(l.children ? ["pass through", ...BLEND_LIST] : BLEND_LIST).map((b) => `<option${b === bm ? " selected" : ""}>${b}</option>`).join("")}</select></label>
-    ${k === "smart" ? `<div class="flag" style="border-color:#5a4e4f;color:#e9dccb">Choose an asset in Brand assets to put it in this smart object.</div><div class="row2"><button class="btn sm" id="soopen">Edit smart object</button></div>${l._place ? `<label>Fit<select id="sfit"><option value="contain"${l._place.fit !== "cover" ? " selected" : ""}>Keep whole design (fit inside)</option><option value="cover"${l._place.fit === "cover" ? " selected" : ""}>Fill the smart object (crop edges)</option></select></label><div class="row2"><button class="btn sm" id="sun">Remove design</button></div>` : ""}` : ""}
+    ${k === "smart" ? `<button class="somini" id="somini" title="Open the smart object" aria-label="Open the smart object"><canvas></canvas><span>${l._place ? "Inside this smart object · click to edit" : "Empty · choose an asset in Brand assets"}</span></button><div class="row2"><button class="btn sm" id="soopen">Edit smart object</button></div>${l._place ? `<label>Fit<select id="sfit"><option value="contain"${l._place.fit !== "cover" ? " selected" : ""}>Keep whole design (fit inside)</option><option value="cover"${l._place.fit === "cover" ? " selected" : ""}>Fill the smart object (crop edges)</option></select></label><div class="row2"><button class="btn sm" id="sun">Remove design</button></div>` : ""}` : ""}
     <div class="row2"><button class="btn sm" id="lup">Move up</button><button class="btn sm" id="ldn">Move down</button></div>
     ${l.canvas && !l.children && !l._place ? `<p class="note" style="color:#cbbdb2">Drag on the canvas to move this layer.</p>` : ""}
     ${flags.map((f) => `<div class="flag">${esc(f)}</div>`).join("")}`;
   if ($("#sfit")) $("#sfit").onchange = async (e) => { await putIn(l, l._place.url, e.target.value, { x: 0, y: 0, s: 1, r: 0 }); E.dirty = true; saveState(); redraw(); };
   if ($("#soopen")) $("#soopen").onclick = () => openSO(l);
+  if ($("#somini")) { $("#somini").onclick = () => openSO(l); miniSO(l, $("#somini canvas")); }
   if ($("#sun")) $("#sun").onclick = () => { unplace(l); E.dirty = true; saveState(); redraw(); props(); };
   if ($("#tint")) $("#tint").oninput = (e) => { tint(l, e.target.value); E.dirty = true; saveState(); schedule(); };
   if ($("#tint")) $("#tint").onchange = () => props();
@@ -670,6 +674,11 @@ $("#esv").onclick = async () => {
 };
 addEventListener("beforeunload", (e) => { if (E.dirty) { e.preventDefault(); e.returnValue = ""; } });
 
+async function miniSO(l, cv) { // small live view of what's inside the smart object
+  const [iw, ih] = soSize(l), k = 520 / Math.max(iw, ih); cv.width = Math.round(iw * k); cv.height = Math.round(ih * k);
+  const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+  if (!l._place) { g.fillStyle = "#e9dccb"; g.fillRect(0, 0, cv.width, cv.height); return; }
+  try { const img = await srcOf(l._place.url); if (E.sel !== l) return; g.drawImage(drawInner(img, iw, ih, l._place), 0, 0, cv.width, cv.height); } catch (e) {} }
 /* ---------- smart object window: see and adjust the design inside, edit the original, relink ---------- */
 const SO = { l: null, p: null, img: null };
 async function openSO(l) {
@@ -691,7 +700,7 @@ $("#soreset").onclick = () => { Object.assign(SO.p, { x: 0, y: 0 }); soDraw(); }
 $("#sobig").onclick = () => { const b = $("#soed").classList.toggle("big"); $("#sobig").textContent = b ? "Smaller" : "Expand"; if (SO.img) soDraw(); };
 const soClose = () => { $("#soed").hidden = true; $("#soback").hidden = true; SO.l = null; };
 $("#socancel").onclick = soClose; $("#soed").onclick = (e) => { if (e.target.id === "soed") soClose(); };
-$("#sodone").onclick = async () => { const l = SO.l; if (l && SO.p) { await putIn(l, SO.p.url, SO.p.fit, SO.p); E.dirty = true; saveState(); redraw(); layers(); props(); } soClose(); };
+$("#sodone").onclick = async () => { const l = SO.l; if (l && SO.p) { await putIn(l, SO.p.url, SO.p.fit, SO.p); E.dirty = true; saveState(); redraw(); layers(); } soClose(); props(); };
 { // drag the design inside the smart object; wheel or two fingers to resize
   const st = $("#sostage"), pts = new Map(); let st0 = null;
   st.addEventListener("pointerdown", (e) => { if (!SO.p) return; st.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const r = $("#socv").getBoundingClientRect();
