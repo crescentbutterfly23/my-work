@@ -90,7 +90,7 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="lib" hidden>
   <div class="top">
     <div><h1>Mockup Builder</h1><p>Mockup PSDs the team has uploaded. The files live only on the studio server, so nothing big stays online. Every mockup keeps the link to its original download page, in case the server can’t be reached.</p></div>
     <div class="acts"><span class="pill" id="srv"><i></i><span>Checking server…</span></span>
@@ -192,7 +192,7 @@ $("#ffile").onchange = () => { const f = $("#ffile").files[0]; if (!f) return; i
   const w = $("#fwarn"); w.hidden = !(TOUCH && f.size > 300e6); w.textContent = "This file is large. It will upload fine, but opening it on an iPad or phone may run out of memory. A laptop works best for big mockups."; };
 const sha = async (buf) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map((x) => x.toString(16).padStart(2, "0")).join("");
 let uploading = false;
-$("#fcancel").onclick = (e) => { if (uploading && !confirm("Stop this upload?")) e.preventDefault(); else uploading = false; };
+$("#fcancel").onclick = (e) => { if (uploading && !confirm("Stop this upload?")) { e.preventDefault(); return; } uploading = false; location.href = "/mockups/"; };
 $("#fm").onsubmit = async (e) => {
   if (e.submitter && e.submitter.value === "cancel") return;
   e.preventDefault(); const f = $("#ffile").files[0]; if (!f) return;
@@ -217,7 +217,7 @@ $("#fm").onsubmit = async (e) => {
   uploading = false; if (!r.ok) { $("#fgo").disabled = false; return setP(1, done.error || "The server couldn’t finish the file"); }
   setP(1, "Uploaded. Making the preview…");
   try { const psd = await readFile(f); await saveCheck(done, psd); } catch (er) { console.warn(er); }
-  $("#dlg").close(); load();
+  $("#dlg").close(); MOCKS.push(done); openMockup(done);
 };
 
 /* ---------- reading a PSD ---------- */
@@ -293,7 +293,7 @@ async function openMockup(m) {
   walk(E.psd.children, (l) => { if (l.children && l.opened !== false) E.open.add(l); });
   $("#smsg").hidden = true; $("#cv").hidden = false; redraw(); fit(); layers(); finfo();
 }
-function closeEd() { $("#ed").hidden = true; document.body.style.overflow = ""; E.psd = null; }
+function closeEd() { location.href = "/mockups/"; }
 $("#eclose").onclick = closeEd;
 function redraw() { if (!E.psd) return; const c = render(E.psd, E.s), cv = $("#cv"); cv.width = c.width; cv.height = c.height; cv.getContext("2d").drawImage(c, 0, 0); place(); }
 function place() { const cv = $("#cv"); cv.style.transform = `translate(${E.px}px,${E.py}px) scale(${E.zoom})`; }
@@ -371,7 +371,21 @@ $("#xdlg").addEventListener("close", async () => {
     fmt === "png" ? "image/png" : "image/jpeg", fmt === "jpeg" ? $("#xq").value / 100 : undefined);
 });
 
-load();
+/* Opened from the Mockup Library: ?open=<id> edits an uploaded mockup, ?upload=1 (with the library entry's details) uploads its PSD. */
+(async () => {
+  const q = new URLSearchParams(location.search);
+  await load();
+  if (q.get("open")) { const m = MOCKS.find((x) => x.id === q.get("open")); if (m && m.status === "ready") return openMockup(m); alert(m ? "This upload didn’t finish. Upload the PSD again from the Mockup Library." : "That mockup isn’t on the studio server."); return closeEd(); }
+  if (q.get("upload")) {
+    if (!SERVER.ok) { alert("The studio server is offline, so PSDs can’t be uploaded right now."); return closeEd(); }
+    $("#up").onclick(); $("#fname").value = q.get("name") || ""; $("#forig").value = q.get("original") || ""; $("#flic").value = q.get("license") || "";
+    const c = q.get("category"); if (c) { if (![...$("#fcat").options].some((o) => o.value === c)) $("#fcat").insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`); $("#fcat").value = c; }
+    if (q.get("original")) { $("#forig").readOnly = true; $("#forig").title = "Linked to its Mockup Library entry"; }
+    $("#dlg").addEventListener("cancel", () => closeEd());
+    return;
+  }
+  closeEd(); // nothing to do here on its own: the Mockup Library lists everything
+})();
 </script>
 </body>
 </html>

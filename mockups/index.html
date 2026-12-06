@@ -122,6 +122,14 @@ footer ul{padding-left:1.1rem;line-height:1.7}
 footer a{color:var(--coral)}
 @media(max-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.8rem}}
 </style>
+<style>
+.upbtn{display:inline-block;font:700 12.5px 'Space Mono',monospace;text-transform:uppercase;letter-spacing:.04em;text-decoration:none;padding:10px 14px;background:#ba132f;color:#fff;border:3px solid #14100f;box-shadow:4px 4px 0 #14100f}
+.srvst{font:700 11px 'Space Mono',monospace;text-transform:uppercase;letter-spacing:.04em;padding:5px 10px;border:2px solid currentColor;background:#fff;color:#14100f}
+.srvst.off{color:#ba132f}
+.tag.srv{background:#14100f;color:#fff;border-color:#14100f}
+.foot .edit{margin-left:12px;font-weight:700;color:#ba132f}
+.foot .edit.dis{opacity:.45;pointer-events:none}
+</style>
 </head>
 <body>
 
@@ -130,7 +138,7 @@ footer a{color:var(--coral)}
     <h1>Mockup Library</h1>
     <p>Free, commercially-usable mockups — filter by category, style, business type, setting or
        customization, then head to the source page to download the PSD.</p>
-    <p style="margin-top:14px"><a href="/desk/mockups.html" style="display:inline-block;font:700 12.5px 'Space Mono',monospace;text-transform:uppercase;letter-spacing:.04em;text-decoration:none;padding:10px 14px;background:#fff;color:#14100f;border:3px solid #14100f;box-shadow:4px 4px 0 #14100f">Uploaded mockups &rarr;</a></p>
+    <p id="studioActs" hidden style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><a href="/desk/mockups.html?upload=1" class="upbtn">Upload a PSD not in the library</a><span id="srvState" class="srvst"></span></p>
     <div class="stats">
       <div class="stat"><b id="sTotal">0</b><span>Indexed</span></div>
       <div class="stat"><b id="sCats">0</b><span>Categories</span></div>
@@ -166,6 +174,7 @@ footer a{color:var(--coral)}
     <select id="fSet"><option value="">All settings</option></select>
     <select id="fCust"><option value="">All customization</option></select>
     <select id="fFin"><option value="">All finishes</option><option value="__none">Not specified</option></select>
+    <select id="fUp" hidden><option value="">All mockups</option><option value="in">In the web app</option><option value="out">Not uploaded yet</option></select>
     <button id="reset" class="ghost">Reset</button>
     <button id="view">Table</button>
   </div>
@@ -263,6 +272,7 @@ const PRINT=new Set(["Branding & Stationery","Print & Publishing","Packaging & P
 const finishOf=(m)=>FINISHES[m[1]]||(PRINT.has(m[2])?tag(m[0],"finish","")||"":"");
 const slug=p=>(p.startsWith("/free/")?"mt-":"mm-")+p.replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-+|-+$/g,"").toLowerCase();
 
+let SRV_OK=false, STUDIO=false;
 const DATA=MOCKUPS.map((m,i)=>({
   i, title:m[0], url:SOURCES[m[4]].host+m[1], key:m[1],
   thumb:m[5]||"thumbs/"+slug(m[1])+".jpg",
@@ -282,7 +292,7 @@ fill($("#fBiz"),DATA.map(d=>d.biz)); fill($("#fSet"),DATA.map(d=>d.setting));
 fill($("#fCust"),DATA.map(d=>d.cust));
 fill($("#fFin"),DATA.map(d=>d.finish).filter(Boolean));
 
-const FILTERS=["q","fCat","fSrc","fStyle","fBiz","fSet","fCust","fFin"];
+const FILTERS=["q","fCat","fSrc","fStyle","fBiz","fSet","fCust","fFin","fUp"];
 let tableMode=false,sortKey=null,sortAsc=true;
 function current(){
   const q=$("#q").value.trim().toLowerCase();
@@ -294,6 +304,7 @@ function current(){
     (!$("#fBiz").value||d.biz===$("#fBiz").value)&&
     (!$("#fSet").value||d.setting===$("#fSet").value)&&
     (!$("#fCust").value||d.cust===$("#fCust").value)&&
+    (!$("#fUp").value||($("#fUp").value==="in"?!!d.up:!d.up))&&
     (!$("#fFin").value||($("#fFin").value==="__none"?!d.finish:d.finish===$("#fFin").value)));
   if(sortKey)r.sort((a,b)=>{const A=a[sortKey],B=b[sortKey];
     return (A>B?1:A<B?-1:0)*(sortAsc?1:-1)});
@@ -308,7 +319,7 @@ function render(){
   $("#count").textContent=`Showing ${r.length} of ${DATA.length}`;
   if(tableMode){
     $("#tbody").innerHTML=r.map(d=>`<tr>
-      <td><a href="${d.url}" target="_blank" rel="noopener">${d.title}</a></td>
+      <td><a href="${d.url}" target="_blank" rel="noopener">${d.title}</a>${d.up?` · ${editLink(d)}`:""}</td>
       <td>${d.cat}</td><td>${d.sub}</td><td>${d.style}</td><td>${d.biz}</td>
       <td>${d.setting}</td><td>${d.cust}</td>
       <td>${d.finish||"—"}</td><td>${d.src}</td></tr>`).join("");
@@ -324,8 +335,8 @@ function render(){
         <div class="tags"><span class="tag">${d.style}</span><span class="tag">${d.biz}</span>
           <span class="tag">${d.setting}</span><span class="tag cust">${d.cust}</span>
           ${d.finish?`<span class="tag fin">${d.finish}</span>`:""}
-          <span class="tag src">${d.src}</span></div>
-        <div class="foot"><a href="${d.url}" target="_blank" rel="noopener">Go to download →</a></div>
+          <span class="tag src">${d.src}</span>${d.up?`<span class="tag srv">On studio server</span>`:""}</div>
+        <div class="foot"><a href="${d.url}" target="_blank" rel="noopener">${d.up?"Original":"Go to download"} →</a>${d.up?editLink(d):STUDIO?upLink(d):""}</div>
       </div></div>`).join("");
   }
 }
@@ -338,6 +349,28 @@ document.querySelectorAll("th[data-s]").forEach(th=>th.onclick=()=>{
 $("#srcList").innerHTML=SOURCES.map(s=>`<li><a href="${s.host}" target="_blank" rel="noopener">${s.name}</a> — ${s.license} ${s.note}</li>`).join("");
 $("#stamp").textContent=`${DATA.length} mockups indexed · compiled 25 July 2026 · tags auto-derived from titles`;
 render();
+
+/* Studio team only: mockups uploaded to the studio server show up here too, with an Edit button.
+   One that came from a library entry (same original link) is marked on that entry; the rest are added. */
+function upLink(d){ const q=new URLSearchParams({upload:"1",name:d.title,original:d.url,category:d.cat,license:(SOURCES.find(x=>x.name===d.src)||{}).license||""});
+  return `<a class="edit${SRV_OK?"":" dis"}" href="/desk/mockups.html?${q}" title="Upload the PSD you downloaded for this mockup">Upload PSD</a>`; }
+function editLink(d){ return `<a class="edit${SRV_OK&&d.up.status==="ready"?"":" dis"}" href="/desk/mockups.html?open=${d.up.id}" title="${SRV_OK?"":"Studio server offline"}">Edit</a>`; }
+(async()=>{
+  let j; try{ const r=await fetch("/desk/api/mockups",{credentials:"same-origin"}); if(!r.ok) return; j=await r.json(); }catch(e){ return; }
+  SRV_OK=!!(j.server&&j.server.ok);
+  $("#studioActs").hidden=false; $("#fUp").hidden=false; STUDIO=true;
+  const st=$("#srvState"); st.textContent=SRV_OK?"Server online":"Server offline"; st.classList.toggle("off",!SRV_OK);
+  if(!SRV_OK) $("#studioActs a").style.cssText="opacity:.45;pointer-events:none";
+  for(const m of j.mockups||[]){
+    const hit=DATA.find(d=>d.url===m.original);
+    if(hit){ hit.up=m; continue; }
+    DATA.push({ i:DATA.length, title:m.name, url:m.original, key:"up-"+m.id, thumb:m.thumb||"", cat:m.category||"Uploaded", sub:"Uploaded", src:"Studio server",
+      style:tag(m.name,"style","Realistic / Photographic"), biz:tag(m.name,"biz","General / Versatile"), setting:tag(m.name,"setting","Studio / Isolated"),
+      cust:tag(m.name,"cust","Basic — single smart object"), finish:"", up:m });
+  }
+  if(!$("#fSrc").querySelector('option[value="Studio server"]')&&DATA.some(d=>d.src==="Studio server")) $("#fSrc").insertAdjacentHTML("beforeend","<option>Studio server</option>");
+  $("#fUp").onchange=render; render();
+})();
 </script>
 </body>
 </html>
