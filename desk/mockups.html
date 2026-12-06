@@ -159,6 +159,7 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
     <select id="ebrand" aria-label="Brand" style="max-width:220px;background:#14100f;color:#f4ece2;border:1px solid #5a4e4f;border-radius:8px;padding:7px 8px"><option value="">Choose a brand…</option></select>
     <span class="note" id="esave" style="color:#cbbdb2;white-space:nowrap"></span>
     <button class="btn" id="esv"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h8V4M8 20v-6h8v6"/></svg><span class="lbl">Save</span></button>
+    <button class="btn" id="eshare" disabled title="Send this mockup to the client in Messages"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></svg><span class="lbl">Share</span></button>
     <button class="btn" id="eexp"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Export</span></button>
   </div>
   <div class="ebody">
@@ -188,6 +189,14 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
     <div class="sobanner" id="soback" hidden>Back from editing the original? <button class="btn sm hot" id="sorel2">Relink to update</button></div>
   </div>
 </div>
+
+<dialog id="shdlg"><form method="dialog" style="padding:20px 22px;display:grid;gap:12px">
+  <h2>Share with the client</h2>
+  <p class="note" id="shwho"></p>
+  <label class="f">Message<textarea id="shtxt" rows="4" maxlength="1500"></textarea></label>
+  <p class="note">They get the picture in Messages and in their Documents, where they can download it or remove it. The editable mockup stays with the studio.</p>
+  <div class="acts"><button class="btn hot" value="go">Send</button><button class="btn" value="cancel">Cancel</button></div>
+</form></dialog>
 
 <dialog id="xdlg"><form method="dialog" style="padding:20px 22px;display:grid;gap:12px">
   <h2>Export</h2>
@@ -668,7 +677,7 @@ async function applyRecipe(r) {
   for (const [k, c] of Object.entries(r.layers || {})) { const l = all[k]; if (!l) continue; if ("h" in c) l.hidden = c.h; if ("o" in c) l.opacity = c.o; if ("b" in c) l.blendMode = c.b; if ("x" in c) { l.left = c.x; l.top = c.y; } if (c.t && l.canvas) tint(l, c.t); }
   for (const [k, p] of Object.entries(r.placed || {})) { const l = all[k]; if (l && l.placedLayer) await putIn(l, p.url, p.fit, p).catch(() => {}); }
 }
-function saveState() { $("#esave").textContent = E.job ? (E.dirty ? "Not saved" : "Saved") : E.dirty ? "Not saved" : ""; }
+function saveState() { if ($("#eshare")) $("#eshare").disabled = !E.job || E.dirty || !E.docImage; $("#esave").textContent = E.job ? (E.dirty ? "Not saved" : "Saved") : E.dirty ? "Not saved" : ""; }
 $("#esv").onclick = async () => {
   if (!E.psd) return; if (!E.client) { alert("Choose the brand this mockup is for first."); $("#ebrand").focus(); return; }
   const name = E.job ? E.job.name : prompt("Name this version", `${E.m.name} for ${(CLIENTS.find((c) => c.id === E.client) || {}).name || "client"}`); if (!name) return;
@@ -687,14 +696,16 @@ async function toDocuments(j) {
     const px = E.psd.width * E.psd.height, sc = TOUCH && px > 16.7e6 ? Math.sqrt(16e6 / px) : 1, full = render(E.psd, sc), c = canvasOf(full.width, full.height), g = c.getContext("2d");
     g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(full, 0, 0);
     const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.92)), nm = (j.name || "Mockup").replace(/[^\p{L}\p{N} ._-]/gu, "").slice(0, 80) || "Mockup";
-    const up = await fetch("/calendar/api/upload?client=" + encodeURIComponent(j.clientId) + "&kind=documents&name=" + encodeURIComponent(nm + ".jpg"), { method: "POST", headers: { "content-type": "image/jpeg" }, body: blob });
+    const up = await fetch("/calendar/api/upload?client=" + encodeURIComponent(j.clientId) + "&kind=documents&nodrive=1&name=" + encodeURIComponent(nm + ".jpg"), { method: "POST", headers: { "content-type": "image/jpeg" }, body: blob });
     const u = await up.json().catch(() => ({})); if (!up.ok || !u.url) throw new Error(u.error || "upload failed");
+    await fetch(`${API}/jobs/${j.id}/image`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: u.url }) }); // the previous picture is deleted unless the client was sent it
+    E.docImage = u.url; E.docName = nm;
     const abs = new URL(/^https?:|^\//.test(u.url) ? u.url : "/calendar/" + u.url, location.href).href;
     const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#fff}img{display:block;width:100%;height:auto}@media print{@page{margin:0}}</style></head><body><img src="${abs}" alt="${esc(nm)}"><script>addEventListener('message',e=>{if(e.data==='cb-print')print()})<\/script></body></html>`;
     const docId = j.clientId + "--mk" + j.id, old = await fetch("/calendar/api/docs/strategy/" + encodeURIComponent(docId)).then((r) => r.ok ? r.json() : null).catch(() => null), prev = old && (old.data || old);
-    const d = { ...(prev && prev.clientId ? prev : {}), clientId: j.clientId, name: j.name, kind: "mockup", html, image: u.url, mockupJob: j.id, shared: prev && prev.clientId ? !!prev.shared : false, at: new Date().toISOString(), by: "designer" };
+    const d = { ...(prev && prev.clientId ? prev : {}), clientId: j.clientId, name: j.name, kind: "mockup", html, image: u.url, mockupJob: j.id, shared: false, at: new Date().toISOString(), by: "designer" };
     const r = await fetch("/calendar/api/docs/strategy/" + encodeURIComponent(docId), { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); if (!r.ok) throw new Error("couldn’t save the document");
-    $("#esave").textContent = "Saved · in their Documents";
+    $("#esave").textContent = "Saved · in their Documents"; $("#eshare").disabled = false;
   } catch (e) { $("#esave").textContent = "Saved (not added to Documents: " + e.message + ")"; }
 }
 addEventListener("beforeunload", (e) => { if (E.dirty) { e.preventDefault(); e.returnValue = ""; } });
@@ -750,6 +761,30 @@ async function relink() { const u = SO.p.url; $("#soback").hidden = true; $("#so
   $("#sorel").textContent = "Relink"; }
 $("#sorel").onclick = relink; $("#sorel2").onclick = relink;
 
+/* ---------- share: the client gets their own copy of the picture, in Messages and Documents ---------- */
+$("#eshare").onclick = () => { if (!E.job || E.dirty) return alert("Save first, so the client gets the latest version.");
+  const c = CLIENTS.find((x) => x.id === E.job.clientId), n = (E.job.shares || []).length + 1;
+  $("#shwho").textContent = `To ${c ? c.name : "the client"}${n > 1 ? ` · this will be version ${n}` : ""}`;
+  $("#shtxt").value = n > 1 ? `Here’s the updated mockup for ${E.job.name} (version ${n}). Let me know what you think!` : `Here’s the mockup for ${E.job.name}. This is how it will look. Let me know what you think!`;
+  $("#shdlg").showModal(); };
+$("#shdlg").addEventListener("close", async () => { if ($("#shdlg").returnValue !== "go") return; const j = E.job; if (!j) return;
+  $("#esave").textContent = "Sending…";
+  try {
+    if (!E.docImage) { const jr = await fetch(`${API}/jobs/${j.id}`); const jj = await jr.json().catch(() => ({})); E.docImage = jj.docImage; }
+    if (!E.docImage) throw new Error("save the mockup first");
+    const n = (j.shares || []).length + 1, docId = `${j.clientId}--mkshare${j.id}v${n}`, nm = j.name || "Mockup";
+    const abs = new URL(E.docImage, location.href).href, html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#fff}img{display:block;width:100%;height:auto}</style></head><body><img src="${abs}" alt="${esc(nm)}"></body></html>`;
+    const put = async (p, d) => { const r = await fetch("/calendar/api/docs/" + p, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); if (!r.ok) throw new Error("couldn’t save " + p.split("/")[0]); };
+    await put("strategy/" + encodeURIComponent(docId), { clientId: j.clientId, name: nm, kind: "mockup", html, image: E.docImage, mockupJob: j.id, shareOf: j.id, version: n, shared: true, at: new Date().toISOString(), by: "designer" });
+    const mid = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await put("msgs/" + mid, { clientId: j.clientId, from: "designer", text: $("#shtxt").value.trim() || "Here’s your mockup.", at: new Date().toISOString(), channel: "web", form: "mockup", mockupDoc: docId, files: [{ name: nm + ".jpg", url: E.docImage, type: "image/jpeg" }] });
+    const r = await fetch(`${API}/jobs/${j.id}/shared`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: E.docImage, doc: docId, msg: mid }) }); if (r.ok) E.job = await r.json();
+    // the studio's own document shows what was last sent
+    const sd = await fetch("/calendar/api/docs/strategy/" + encodeURIComponent(j.clientId + "--mk" + j.id)).then((x) => x.ok ? x.json() : null).catch(() => null), sdd = sd && (sd.data || sd);
+    if (sdd && sdd.clientId) await put("strategy/" + encodeURIComponent(j.clientId + "--mk" + j.id), { ...sdd, sharedV: n });
+    $("#esave").textContent = `Sent to the client (version ${n})`;
+  } catch (e) { $("#esave").textContent = "Couldn’t send: " + e.message; } });
+
 /* ---------- export (full size) ---------- */
 $("#eexp").onclick = () => { if (E.psd) $("#xdlg").showModal(); };
 $("#xfmt").onchange = () => $("#xql").hidden = $("#xfmt").value !== "jpeg";
@@ -769,7 +804,8 @@ $("#xdlg").addEventListener("close", async () => {
   loadBrands();
   if (q.get("job")) { const r = await fetch(API + "/jobs/" + q.get("job")); const j = await r.json().catch(() => ({}));
     const m = r.ok && MOCKS.find((x) => x.id === j.mockupId); if (!m || m.status !== "ready") { alert("That saved version’s mockup isn’t on the studio server."); return closeEd(); }
-    E.job = j; E.client = j.clientId || ""; $("#ebrand").value = E.client; paintAssets(); await openMockup(m, j.page || m.id); $("#ename").textContent = j.name; return; }
+    E.job = j; E.client = j.clientId || ""; E.docImage = j.docImage || ""; $("#ebrand").value = E.client; paintAssets(); await openMockup(m, j.page || m.id); $("#ename").textContent = j.name;
+    $("#eshare").disabled = !j.docImage; if (q.get("share") && j.docImage) $("#eshare").click(); return; }
   if (q.get("open")) { const m = MOCKS.find((x) => x.id === q.get("open")); if (m && m.status === "ready") return openMockup(m, q.get("page") || m.id); alert(m ? "This upload didn’t finish. Upload the PSD again from the Mockup Library." : "That mockup isn’t on the studio server."); return closeEd(); }
   if (q.get("add")) { // Add mockup: a new library entry, with or without its PSD
     MODE = "add"; $("#up").onclick(); $("#ftitle").textContent = "Add a mockup"; $("#fownL").hidden = false;
