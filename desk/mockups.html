@@ -470,7 +470,7 @@ $("#ebrand").onchange = (e) => { E.client = e.target.value; E.dirty = true; save
 const BR = {}; // brand in full + its Workshop templates, per client
 async function brandFull(cid) { if (!cid) return null; if (BR[cid]) return BR[cid];
   const r = await fetch(API + "/brands/" + encodeURIComponent(cid)); if (!r.ok) return null; const d = await r.json();
-  try { if (window.cbLoadBrandFonts) await cbLoadBrandFonts(d.brand || {}, window.cbTemplateFonts ? cbTemplateFonts(d.tmpls || []) : undefined); } catch (e) {}
+  try { if (window.cbLoadBrandFonts) await Promise.race([cbLoadBrandFonts(d.brand || {}, window.cbTemplateFonts ? cbTemplateFonts(d.tmpls || []) : undefined), new Promise((ok) => setTimeout(ok, 4000))]); } catch (e) {} // fonts never hold up the panel
   return BR[cid] = d; }
 const tImg = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 const TCV = {};
