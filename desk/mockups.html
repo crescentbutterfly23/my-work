@@ -65,6 +65,10 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 .info{font-size:12.5px;color:#cbbdb2;line-height:1.6;padding:0 14px 14px}
 .info a{color:#f9c4d6}
 .only-tab,.only-ph{display:none!important}
+.assets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 14px 14px}
+.assets button{aspect-ratio:1;border:1px solid #5a4e4f;border-radius:8px;background:#f4ece2 center/contain no-repeat;cursor:pointer;padding:0;position:relative}
+.assets button:hover,.assets button:focus-visible{outline:2px solid #ba132f}
+.assets .cat{grid-column:1/-1;font:700 10.5px "Space Mono",monospace;text-transform:uppercase;color:#cbbdb2;margin-top:4px}
 
 /* phone: the studio's bottom tabs hide while the editor is open, so the panels aren't covered */
 @media(max-width:899px){#ed{left:0}html.mk-editing #cb-tabs{display:none!important}}
@@ -80,7 +84,9 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
   .ebody{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
   .side,.side.r{position:static;transform:none;width:auto;box-shadow:none;border:0;border-top:1px solid #3a3132;max-height:42dvh;padding-bottom:env(safe-area-inset-bottom)}
   .side.l{grid-row:2}.side.r{grid-row:2;display:none}
-  #ed.tab-props .side.l{display:none}#ed.tab-props .side.r{display:block}
+  #ed.tab-props .side.l,#ed.tab-assets .side.l{display:none}#ed.tab-props .side.r,#ed.tab-assets .side.r{display:block}
+  #ed.tab-props #assetsBox{display:none}#ed.tab-assets #props,#ed.tab-assets #propsH,#ed.tab-assets #finfo,#ed.tab-assets #finfoH{display:none}
+  .etop #ebrand{max-width:120px}
   .only-tab{display:none!important}.only-ph{display:flex!important}
   .phtabs{display:flex;gap:0;grid-column:1}.phtabs button{flex:1;background:#14100f;color:#cbbdb2;border:0;border-top:2px solid transparent;padding:11px;font:700 11px "Space Mono",monospace;text-transform:uppercase}
   .phtabs button[aria-pressed=true]{color:#fff;border-top-color:#ba132f}
@@ -122,14 +128,17 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
     <button class="btn" id="eclose" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span class="lbl">Back</span></button>
     <span class="nm" id="ename"></span>
     <button class="btn only-tab" id="eprops"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Properties</button>
+    <select id="ebrand" aria-label="Brand" style="max-width:220px;background:#14100f;color:#f4ece2;border:1px solid #5a4e4f;border-radius:8px;padding:7px 8px"><option value="">Choose a brand…</option></select>
+    <span class="note" id="esave" style="color:#cbbdb2;white-space:nowrap"></span>
+    <button class="btn" id="esv"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h8V4M8 20v-6h8v6"/></svg><span class="lbl">Save</span></button>
     <button class="btn" id="eexp"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Export</span></button>
   </div>
   <div class="ebody">
     <aside class="side l"><h4>Layers</h4><div id="layers"></div></aside>
     <div class="stage" id="stage"><div class="msg" id="smsg">Opening…</div><canvas id="cv" hidden></canvas>
       <div class="zoom"><button id="zout" aria-label="Zoom out"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="zfit" aria-label="Fit to screen"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="zin" aria-label="Zoom in"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div></div>
-    <aside class="side r"><h4>Properties</h4><div class="props" id="props"><p class="note" style="color:#cbbdb2">Choose a layer.</p></div><h4>File</h4><div class="info" id="finfo"></div></aside>
-    <div class="phtabs only-ph"><button id="tl" aria-pressed="true">Layers</button><button id="tp" aria-pressed="false">Properties</button></div>
+    <aside class="side r"><div id="assetsBox"><h4>Brand assets</h4><div id="assets" class="assets"><p class="note" style="color:#cbbdb2;padding:0 14px">Choose a brand at the top to see its logos and graphics.</p></div></div><h4 id="propsH">Properties</h4><div class="props" id="props"><p class="note" style="color:#cbbdb2">Choose a layer.</p></div><h4 id="finfoH">File</h4><div class="info" id="finfo"></div></aside>
+    <div class="phtabs only-ph"><button id="tl" aria-pressed="true">Layers</button><button id="tp" aria-pressed="false">Properties</button><button id="ta" aria-pressed="false">Assets</button></div>
   </div>
 </div>
 
@@ -142,6 +151,7 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 </form></dialog>
 
 <script src="/js/vendor/ag-psd.js"></script>
+<script src="/js/cb-assets.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -301,7 +311,7 @@ function drawList(ctx, list, s, W, H) { // children run bottom to top; layers ma
 function render(psd, s) { const W = Math.max(1, Math.round(psd.width * s)), H = Math.max(1, Math.round(psd.height * s)), c = canvasOf(W, H); drawList(c.getContext("2d"), psd.children || [], s, W, H); return c; }
 
 /* ---------- the editor ---------- */
-const E = { m: null, psd: null, sel: null, s: 1, zoom: 1, px: 0, py: 0, open: new WeakSet() };
+const E = { m: null, psd: null, sel: null, s: 1, zoom: 1, px: 0, py: 0, open: new WeakSet(), job: null, client: "", dirty: false };
 async function openMockup(m) {
   E.m = m; E.psd = null; E.sel = null; $("#ed").hidden = false; document.documentElement.classList.add("mk-editing"); $("#ename").textContent = m.name; document.body.style.overflow = "hidden";
   $("#cv").hidden = true; $("#smsg").hidden = false; $("#smsg").textContent = "Opening from the studio server…"; $("#layers").innerHTML = ""; $("#props").innerHTML = ""; finfo();
@@ -310,9 +320,11 @@ async function openMockup(m) {
   catch (er) { $("#smsg").textContent = er.message + ". If the server is offline, use the Original link on the card."; return; }
   E.s = Math.min(1, PREVIEW_MAX / Math.max(E.psd.width, E.psd.height));
   walk(E.psd.children, (l) => { if (l.children && l.opened !== false) E.open.add(l); });
-  $("#smsg").hidden = true; $("#cv").hidden = false; redraw(); fit(); layers(); finfo();
+  keys(E.psd.children, ""); E.dirty = false;
+  if (E.job) await applyRecipe(E.job.recipe || {});
+  $("#smsg").hidden = true; $("#cv").hidden = false; redraw(); fit(); layers(); finfo(); saveState();
 }
-function closeEd() { location.href = "/mockups/"; }
+function closeEd() { if (E.dirty && !confirm("Leave without saving your changes?")) return; E.dirty = false; location.href = "/mockups/"; }
 $("#eclose").onclick = closeEd;
 function redraw() { if (!E.psd) return; const c = render(E.psd, E.s), cv = $("#cv"); cv.width = c.width; cv.height = c.height; cv.getContext("2d").drawImage(c, 0, 0); place(); }
 function place() { const cv = $("#cv"); cv.style.transform = `translate(${E.px}px,${E.py}px) scale(${E.zoom})`; }
@@ -325,14 +337,14 @@ $("#stage").addEventListener("wheel", (e) => { e.preventDefault(); const r = $("
   const pts = new Map(); let mode = null, start = null;
   const st = $("#stage");
   st.addEventListener("pointerdown", (e) => { if (!E.psd || e.target.closest(".zoom")) return; st.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pts.size === 1) { const l = E.sel; mode = l && !l.children && l.canvas && !l.locked ? "move" : "pan"; start = { x: e.clientX, y: e.clientY, px: E.px, py: E.py, left: l && l.left, top: l && l.top }; }
+    if (pts.size === 1) { const l = E.sel; mode = l && !l.children && l.canvas && !l.locked && !l._place ? "move" : "pan"; start = { x: e.clientX, y: e.clientY, px: E.px, py: E.py, left: l && l.left, top: l && l.top }; }
     else { mode = "pinch"; const [a, b] = [...pts.values()]; start = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: E.zoom, px: E.px, py: E.py, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; } });
   st.addEventListener("pointermove", (e) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (mode === "pan") { E.px = start.px + e.clientX - start.x; E.py = start.py + e.clientY - start.y; place(); }
     else if (mode === "move") { const k = 1 / (E.zoom * E.s); E.sel.left = Math.round(start.left + (e.clientX - start.x) * k); E.sel.top = Math.round(start.top + (e.clientY - start.y) * k); schedule(); }
     else if (mode === "pinch" && pts.size === 2) { const [a, b] = [...pts.values()], r = st.getBoundingClientRect(), f = Math.hypot(a.x - b.x, a.y - b.y) / start.d;
       const cx = start.cx - r.left, cy = start.cy - r.top; E.zoom = start.zoom * f; E.px = cx - (cx - start.px) * f + ((a.x + b.x) / 2 - start.cx); E.py = cy - (cy - start.py) * f + ((a.y + b.y) / 2 - start.cy); place(); } });
-  const up = (e) => { pts.delete(e.pointerId); if (!pts.size) { if (mode === "move") props(); mode = null; } };
+  const up = (e) => { pts.delete(e.pointerId); if (!pts.size) { if (mode === "move") { E.dirty = true; saveState(); props(); } mode = null; } };
   st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
 }
 let raf = 0; const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
@@ -349,7 +361,7 @@ function layers() { // top of the list = top layer, like Photoshop
   $("#layers").innerHTML = [...(E.psd.children || [])].reverse().map((l) => row(l, 0)).join("");
   $("#layers").onclick = (e) => { const eye = e.target.closest("[data-eye]"), tw = e.target.closest("[data-tw]"), r = e.target.closest(".lyr"); if (!r) return;
     const l = E.byId[+(eye || tw || r).dataset[eye ? "eye" : tw ? "tw" : "id"]];
-    if (eye) { l.hidden = !l.hidden; redraw(); } else if (tw) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); } else { E.sel = E.sel === l ? null : l; props(); if (matchMedia("(max-width:640px)").matches && E.sel) tab("props"); }
+    if (eye) { l.hidden = !l.hidden; E.dirty = true; saveState(); redraw(); } else if (tw) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); } else { E.sel = E.sel === l ? null : l; props(); if (matchMedia("(max-width:640px)").matches && E.sel) tab("props"); }
     layers(); };
 }
 function parentOf(l, list = E.psd.children) { for (const x of list || []) { if (x === l) return list; if (x.children) { const p = parentOf(l, x.children); if (p) return p; } } return null; }
@@ -358,25 +370,125 @@ function props() {
   const k = kind(l), bm = l.blendMode || (l.children ? "pass through" : "normal"), notDrawn = !(bm in BLEND);
   const flags = [notDrawn && `The “${bm}” blend mode isn’t drawn yet, so this layer shows as Normal.`,
     l.effects && `Layer effects (shadow, stroke, glow) aren’t drawn yet.`, k === "adj" && `Adjustment layers aren’t drawn yet.`,
-    k === "smart" && `Replacing this smart object with a Template Builder design comes in the next step of the build.`,
+    k === "smart" && l._place && curved(l.placedLayer) && `This smart object is curved (warped) in Photoshop. The design is placed flat for now.`,
     k === "text" && `Text editing comes in a later step. The text shows as it was saved.`].filter(Boolean);
   $("#props").innerHTML = `<div><b style="color:#fff">${esc(l.name || "Layer")}</b><div class="note" style="color:#cbbdb2">${KNAME[k]}${l.canvas ? ` · ${l.canvas.width}×${l.canvas.height}px at ${l.left || 0}, ${l.top || 0}` : ""}</div></div>
     <label>Opacity <span id="opv">${Math.round((l.opacity ?? 1) * 100)}%</span><input type="range" id="op" min="0" max="100" value="${Math.round((l.opacity ?? 1) * 100)}"></label>
     <label>Blend mode<select id="bm">${(l.children ? ["pass through", ...BLEND_LIST] : BLEND_LIST).map((b) => `<option${b === bm ? " selected" : ""}>${b}</option>`).join("")}</select></label>
+    ${k === "smart" ? `<div class="flag" style="border-color:#5a4e4f;color:#e9dccb">Choose an asset in Brand assets to put it in this smart object.</div>${l._place ? `<label>Fit<select id="sfit"><option value="contain"${l._place.fit !== "cover" ? " selected" : ""}>Keep whole design (fit inside)</option><option value="cover"${l._place.fit === "cover" ? " selected" : ""}>Fill the smart object (crop edges)</option></select></label><div class="row2"><button class="btn sm" id="sun">Remove design</button></div>` : ""}` : ""}
     <div class="row2"><button class="btn sm" id="lup">Move up</button><button class="btn sm" id="ldn">Move down</button></div>
-    ${l.canvas && !l.children ? `<p class="note" style="color:#cbbdb2">Drag on the canvas to move this layer.</p>` : ""}
+    ${l.canvas && !l.children && !l._place ? `<p class="note" style="color:#cbbdb2">Drag on the canvas to move this layer.</p>` : ""}
     ${flags.map((f) => `<div class="flag">${esc(f)}</div>`).join("")}`;
-  $("#op").oninput = (e) => { l.opacity = e.target.value / 100; $("#opv").textContent = e.target.value + "%"; schedule(); };
-  $("#bm").onchange = (e) => { l.blendMode = e.target.value; redraw(); props(); };
-  const mv = (d) => { const p = parentOf(l), i = p.indexOf(l), j = i + d; if (j < 0 || j >= p.length) return; p.splice(i, 1); p.splice(j, 0, l); redraw(); layers(); };
+  if ($("#sfit")) $("#sfit").onchange = async (e) => { await putIn(l, l._place.url, e.target.value); E.dirty = true; saveState(); redraw(); };
+  if ($("#sun")) $("#sun").onclick = () => { unplace(l); E.dirty = true; saveState(); redraw(); props(); };
+  $("#op").oninput = (e) => { l.opacity = e.target.value / 100; E.dirty = true; saveState(); $("#opv").textContent = e.target.value + "%"; schedule(); };
+  $("#bm").onchange = (e) => { l.blendMode = e.target.value; E.dirty = true; saveState(); redraw(); props(); };
+  const mv = (d) => { const p = parentOf(l), i = p.indexOf(l), j = i + d; if (j < 0 || j >= p.length) return; p.splice(i, 1); p.splice(j, 0, l); E.dirty = true; saveState(); redraw(); layers(); };
   $("#lup").onclick = () => mv(1); $("#ldn").onclick = () => mv(-1);
 }
 function finfo() { const m = E.m; if (!m) return; const i = E.psd ? infoOf(E.psd) : m.info;
   $("#finfo").innerHTML = `${i ? `${i.width}×${i.height}px · ${esc(i.mode)} ${i.bits}-bit<br>${i.layers} layers · ${i.smart} smart object${i.smart === 1 ? "" : "s"}<br>` : ""}${mb(m.size || 0)}<br>
     <b>License:</b> ${esc(m.license || "Not filled in")}<br><a href="${esc(m.original)}" target="_blank" rel="noopener">Original download page</a>${E.psd && E.s < 1 ? `<br>Showing a lighter preview (${Math.round(E.s * 100)}%). Exports use full size.` : ""}${i && i.mode === "CMYK" ? `<br>CMYK file: shown in RGB on screen.` : ""}`; }
-const tab = (t) => { $("#ed").classList.toggle("tab-props", t === "props"); $("#tl").setAttribute("aria-pressed", t !== "props"); $("#tp").setAttribute("aria-pressed", t === "props"); };
+const tab = (t) => { const e = $("#ed"); e.classList.toggle("tab-props", t === "props"); e.classList.toggle("tab-assets", t === "assets"); $("#tl").setAttribute("aria-pressed", t === "layers"); $("#tp").setAttribute("aria-pressed", t === "props"); $("#ta").setAttribute("aria-pressed", t === "assets"); };
+$("#ta").onclick = () => tab("assets");
 $("#tl").onclick = () => tab("layers"); $("#tp").onclick = () => tab("props");
 $("#eprops").onclick = () => $("#ed").classList.toggle("show-props");
+
+/* ---------- brand + brand assets ---------- */
+let CLIENTS = [];
+async function loadBrands() {
+  try { const r = await fetch(API + "/brands"); if (!r.ok) return; CLIENTS = (await r.json()).clients || []; } catch (e) { return; }
+  $("#ebrand").innerHTML = `<option value="">Choose a brand…</option>` + CLIENTS.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+  if (E.client) $("#ebrand").value = E.client; paintAssets();
+}
+$("#ebrand").onchange = (e) => { E.client = e.target.value; E.dirty = true; saveState(); paintAssets(); };
+function paintAssets() {
+  const c = CLIENTS.find((x) => x.id === E.client), box = $("#assets");
+  if (!c) { box.innerHTML = `<p class="note" style="color:#cbbdb2;grid-column:1/-1">Choose a brand at the top to see its logos and graphics.</p>`; return; }
+  const list = (window.cbAssets ? cbAssets(c.brand || {}) : []).filter((a) => !a.video);
+  if (!list.length) { box.innerHTML = `<p class="note" style="color:#cbbdb2;grid-column:1/-1">${esc(c.name)} has no assets yet. Add them on the brand’s Assets page.</p>`; return; }
+  const cats = [...new Set(list.map((a) => a.cat))];
+  box.innerHTML = cats.map((k) => `<div class="cat">${esc(k)}</div>` + list.filter((a) => a.cat === k).map((a) => `<button data-a="${esc(a.url)}" title="${esc(a.name || "")}" aria-label="Place ${esc(a.name || "asset")}" style="background-image:url('${esc(a.url)}')"></button>`).join("")).join("");
+  box.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => placeAsset(b.dataset.a));
+}
+function curved(pl) { // is the smart object really bent? A "custom" warp with an even grid is flat.
+  const w = pl.warp; if (!w || !w.style || w.style === "none") return false;
+  if (w.style !== "custom") return !!w.value;
+  const pts = (w.customEnvelopeWarp || {}).meshPoints || [], u = w.uOrder || 4, v = w.vOrder || 4, W = pl.width || 1, H = pl.height || 1;
+  return pts.some((p, i) => Math.abs(p.x - (i % u) * W / (u - 1)) > 0.5 || Math.abs(p.y - Math.floor(i / u) * H / (v - 1)) > 0.5);
+}
+const smartOf = () => { const l = E.sel; if (l && l.placedLayer) return l; let f = null; walk(E.psd.children, (x) => { if (!f && x.placedLayer) f = x; }); return f; };
+async function placeAsset(url) {
+  if (!E.psd) return; const l = smartOf();
+  if (!l) return alert("This mockup has no smart object to put a design in.");
+  try { await putIn(l, url, (l._place && l._place.fit) || "contain"); } catch (e) { return alert("Couldn’t load that asset"); }
+  E.sel = l; E.dirty = true; redraw(); layers(); props(); saveState();
+  if (matchMedia("(max-width:640px)").matches) tab("props");
+}
+const imgCache = {};
+function loadImage(url) { return imgCache[url] ||= new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = url; }); }
+/* Put an image into a smart object: it keeps its proportions (contain) or fills it (cover), anything outside
+   the smart object's own canvas is cropped, then it's drawn into the smart object's place in the mockup, perspective included. */
+async function putIn(l, url, fit) {
+  const img = await loadImage(url), pl = l.placedLayer, q = pl.transform || [];
+  if (!l._orig) l._orig = { canvas: l.canvas, left: l.left, top: l.top };
+  const iw = Math.round(pl.width || Math.hypot(q[2] - q[0], q[3] - q[1]) || 1000), ih = Math.round(pl.height || Math.hypot(q[6] - q[0], q[7] - q[1]) || 1000);
+  const inner = canvasOf(iw, ih), g = inner.getContext("2d"), nw = img.naturalWidth || 1000, nh = img.naturalHeight || 1000;
+  const k = fit === "cover" ? Math.max(iw / nw, ih / nh) : Math.min(iw / nw, ih / nh), dw = nw * k, dh = nh * k;
+  g.drawImage(img, (iw - dw) / 2, (ih - dh) / 2, dw, dh);
+  const quad = q.length === 8 ? q : [l._orig.left || 0, l._orig.top || 0, (l._orig.left || 0) + iw, l._orig.top || 0, (l._orig.left || 0) + iw, (l._orig.top || 0) + ih, l._orig.left || 0, (l._orig.top || 0) + ih];
+  const xs = [quad[0], quad[2], quad[4], quad[6]], ys = [quad[1], quad[3], quad[5], quad[7]];
+  const L = Math.floor(Math.min(...xs)), T = Math.floor(Math.min(...ys)), W = Math.ceil(Math.max(...xs)) - L, H = Math.ceil(Math.max(...ys)) - T;
+  const out = canvasOf(Math.max(1, W), Math.max(1, H)); warp(out.getContext("2d"), inner, quad.map((v, i) => v - (i % 2 ? T : L)));
+  l.canvas = out; l.left = L; l.top = T; l._place = { url, fit };
+}
+function warp(ctx, src, q) { // draws src into the 4 corners q (TL, TR, BR, BL) in small pieces, so perspective looks right
+  const N = 20, w = src.width, h = src.height;
+  const at = (u, v) => { const x = (1 - v) * ((1 - u) * q[0] + u * q[2]) + v * ((1 - u) * q[6] + u * q[4]), y = (1 - v) * ((1 - u) * q[1] + u * q[3]) + v * ((1 - u) * q[7] + u * q[5]); return [x, y]; };
+  const tri = (s0, s1, s2, d0, d1, d2) => {
+    ctx.save(); ctx.beginPath(); const cx = (d0[0] + d1[0] + d2[0]) / 3, cy = (d0[1] + d1[1] + d2[1]) / 3, grow = (p) => { const dx = p[0] - cx, dy = p[1] - cy, d = Math.hypot(dx, dy) || 1; return [p[0] + dx / d * 1.2, p[1] + dy / d * 1.2]; }; // 1px larger so no seams show
+    const [a, b, c] = [grow(d0), grow(d1), grow(d2)]; ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.closePath(); ctx.clip();
+    const den = s0[0] * (s1[1] - s2[1]) + s1[0] * (s2[1] - s0[1]) + s2[0] * (s0[1] - s1[1]); if (!den) { ctx.restore(); return; }
+    const m11 = (d0[0] * (s1[1] - s2[1]) + d1[0] * (s2[1] - s0[1]) + d2[0] * (s0[1] - s1[1])) / den, m12 = (d0[1] * (s1[1] - s2[1]) + d1[1] * (s2[1] - s0[1]) + d2[1] * (s0[1] - s1[1])) / den;
+    const m21 = (d0[0] * (s2[0] - s1[0]) + d1[0] * (s0[0] - s2[0]) + d2[0] * (s1[0] - s0[0])) / den, m22 = (d0[1] * (s2[0] - s1[0]) + d1[1] * (s0[0] - s2[0]) + d2[1] * (s1[0] - s0[0])) / den;
+    const dx = (d0[0] * (s1[0] * s2[1] - s2[0] * s1[1]) + d1[0] * (s2[0] * s0[1] - s0[0] * s2[1]) + d2[0] * (s0[0] * s1[1] - s1[0] * s0[1])) / den;
+    const dy = (d0[1] * (s1[0] * s2[1] - s2[0] * s1[1]) + d1[1] * (s2[0] * s0[1] - s0[0] * s2[1]) + d2[1] * (s0[0] * s1[1] - s1[0] * s0[1])) / den;
+    ctx.setTransform(m11, m12, m21, m22, dx, dy); ctx.drawImage(src, 0, 0); ctx.restore(); };
+  ctx.save(); ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[2], q[3]); ctx.lineTo(q[4], q[5]); ctx.lineTo(q[6], q[7]); ctx.closePath(); ctx.clip(); // clean outer edge
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const u0 = i / N, u1 = (i + 1) / N, v0 = j / N, v1 = (j + 1) / N, s = (u, v) => [u * w, v * h];
+    tri(s(u0, v0), s(u1, v0), s(u1, v1), at(u0, v0), at(u1, v0), at(u1, v1)); tri(s(u0, v0), s(u1, v1), s(u0, v1), at(u0, v0), at(u1, v1), at(u0, v1)); }
+  ctx.restore();
+}
+function unplace(l) { if (!l._orig) return; l.canvas = l._orig.canvas; l.left = l._orig.left; l.top = l._orig.top; delete l._place; }
+
+/* ---------- saving: a small recipe of what changed, pointing at the master PSD ---------- */
+function keys(list, pre) { (list || []).forEach((l, i) => { l._k = pre + i; l._o = { h: !!l.hidden, o: l.opacity ?? 1, b: l.blendMode || "", x: l.left || 0, y: l.top || 0 }; if (l.children) keys(l.children, l._k + "."); }); }
+function recipe() {
+  const r = { layers: {}, placed: {}, order: {} };
+  const visit = (list, pk) => { const ord = list.map((l) => l._k); if (ord.some((k, i) => k !== (pk ? pk + "." : "") + i)) r.order[pk || "root"] = ord;
+    for (const l of list) { const o = l._o, c = {}; if (!!l.hidden !== o.h) c.h = !!l.hidden; if ((l.opacity ?? 1) !== o.o) c.o = l.opacity; if ((l.blendMode || "") !== o.b) c.b = l.blendMode;
+      if (!l._place && ((l.left || 0) !== o.x || (l.top || 0) !== o.y)) { c.x = l.left; c.y = l.top; } if (Object.keys(c).length) r.layers[l._k] = c;
+      if (l._place) r.placed[l._k] = l._place; if (l.children) visit(l.children, l._k); } };
+  visit(E.psd.children, ""); return r;
+}
+async function applyRecipe(r) {
+  const all = {}; walk(E.psd.children, (l) => all[l._k] = l);
+  for (const [pk, ord] of Object.entries(r.order || {})) { const par = pk === "root" ? E.psd.children : (all[pk] || {}).children; if (!par) continue; const by = Object.fromEntries(par.map((l) => [l._k, l])); const nl = ord.map((k) => by[k]).filter(Boolean); if (nl.length === par.length) par.splice(0, par.length, ...nl); }
+  for (const [k, c] of Object.entries(r.layers || {})) { const l = all[k]; if (!l) continue; if ("h" in c) l.hidden = c.h; if ("o" in c) l.opacity = c.o; if ("b" in c) l.blendMode = c.b; if ("x" in c) { l.left = c.x; l.top = c.y; } }
+  for (const [k, p] of Object.entries(r.placed || {})) { const l = all[k]; if (l && l.placedLayer) await putIn(l, p.url, p.fit).catch(() => {}); }
+}
+function saveState() { $("#esave").textContent = E.job ? (E.dirty ? "Not saved" : "Saved") : E.dirty ? "Not saved" : ""; }
+$("#esv").onclick = async () => {
+  if (!E.psd) return; if (!E.client) { alert("Choose the brand this mockup is for first."); $("#ebrand").focus(); return; }
+  const name = E.job ? E.job.name : prompt("Name this version", `${E.m.name} for ${(CLIENTS.find((c) => c.id === E.client) || {}).name || "client"}`); if (!name) return;
+  $("#esave").textContent = "Saving…";
+  const t = render(E.psd, Math.min(1, 520 / Math.max(E.psd.width, E.psd.height))), th = canvasOf(t.width, t.height), g = th.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, th.width, th.height); g.drawImage(t, 0, 0);
+  const r = await fetch(API + "/jobs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: E.job && E.job.id, mockupId: E.m.id, clientId: E.client, name, recipe: recipe(), thumb: th.toDataURL("image/jpeg", 0.8) }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) { $("#esave").textContent = ""; return alert(j.error || "Couldn’t save"); }
+  E.job = j; E.dirty = false; saveState(); $("#ename").textContent = j.name; history.replaceState(null, "", "?job=" + j.id);
+};
+addEventListener("beforeunload", (e) => { if (E.dirty) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- export (full size) ---------- */
 $("#eexp").onclick = () => { if (E.psd) $("#xdlg").showModal(); };
@@ -394,6 +506,10 @@ $("#xdlg").addEventListener("close", async () => {
 (async () => {
   const q = new URLSearchParams(location.search);
   await load();
+  loadBrands();
+  if (q.get("job")) { const r = await fetch(API + "/jobs/" + q.get("job")); const j = await r.json().catch(() => ({}));
+    const m = r.ok && MOCKS.find((x) => x.id === j.mockupId); if (!m || m.status !== "ready") { alert("That saved version’s mockup isn’t on the studio server."); return closeEd(); }
+    E.job = j; E.client = j.clientId || ""; $("#ebrand").value = E.client; paintAssets(); await openMockup(m); $("#ename").textContent = j.name; return; }
   if (q.get("open")) { const m = MOCKS.find((x) => x.id === q.get("open")); if (m && m.status === "ready") return openMockup(m); alert(m ? "This upload didn’t finish. Upload the PSD again from the Mockup Library." : "That mockup isn’t on the studio server."); return closeEd(); }
   if (q.get("add")) { // Add mockup: a new library entry, with or without its PSD
     MODE = "add"; $("#up").onclick(); $("#ftitle").textContent = "Add a mockup"; $("#fownL").hidden = false;
