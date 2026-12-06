@@ -22,7 +22,10 @@ async function init(env) {
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS docs_col ON docs (col, client_id)`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS media (key TEXT NOT NULL, part INTEGER NOT NULL, type TEXT, size INTEGER, data BLOB NOT NULL, PRIMARY KEY (key, part))`),
     // Social account connections. secret = encrypted access keys, never sent to any browser.
-    env.DB.prepare(`CREATE TABLE IF NOT EXISTS connections (client_id TEXT NOT NULL, platform TEXT NOT NULL, info TEXT NOT NULL, secret TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (client_id, platform))`)
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS connections (client_id TEXT NOT NULL, platform TEXT NOT NULL, info TEXT NOT NULL, secret TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (client_id, platform))`),
+    // Copy on the studio's own server (TerraMaster NAS): which uploads it already has, and the sync bookmark.
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS nas_media (key TEXT PRIMARY KEY, at INTEGER NOT NULL)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS nas_state (k TEXT PRIMARY KEY, v TEXT NOT NULL)`)
   ]);
   ready = true;
 }
@@ -617,6 +620,42 @@ async function mediaCleanup(env, force) {
       p.media = (p.media || []).filter(x => x !== v); p.archivedMedia = [...(p.archivedMedia || []), { name: v.name || k, kind: 'video', size: row.size, at: new Date().toISOString(), where: 'Google Drive · Published videos' }]; }
     if (vids.some(v => !p.media.includes(v))) await putDoc(env, path, p); }
   if (out.moved) console.log('cleanup: moved', out.moved, 'videos,', Math.round(out.bytes / 1e6), 'MB');
+  return out;
+}
+/* ---------- copy on the studio's server (TerraMaster NAS) ----------
+   D1 stays the main copy. Every 5 minutes the cron sends the NAS whatever changed since last time,
+   through the private tunnel link (Workers VPC binding SERVER). If the NAS is off, nothing breaks:
+   the bookmark doesn't move and it catches up next time. Needs the SERVER binding and SERVER_KEY secret. */
+const nasState = async (env, k) => { const r = await env.DB.prepare('SELECT v FROM nas_state WHERE k=?').bind(k).first(); return r ? JSON.parse(r.v) : null; };
+const setNasState = (env, k, v) => env.DB.prepare('INSERT INTO nas_state (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, JSON.stringify(v)).run();
+const nas = (env, path, init = {}) => env.SERVER.fetch('http://studio-store' + path, { ...init, headers: { ...(init.headers || {}), 'x-server-key': env.SERVER_KEY } });
+async function nasSync(env) {
+  if (!env.SERVER || !env.SERVER_KEY) return { skipped: 'not set up' };
+  await init(env); const out = { docs: 0, media: 0 };
+  try { // 1. is it up?
+    const r = await nas(env, '/health'); const h = r.ok ? await r.json() : { ok: false, status: r.status };
+    await setNasState(env, 'health', { ...h, ok: !!h.ok, checked: now() }); if (!h.ok) return { down: true, status: r.status };
+  } catch (e) { await setNasState(env, 'health', { ok: false, error: e.message, checked: now() }); return { down: true }; }
+  // 2. documents changed since the bookmark (never the push-notification key)
+  const since = (await nasState(env, 'docs_cursor')) || 0;
+  const { results } = await env.DB.prepare("SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ? AND path != 'settings/_vapid' ORDER BY updated LIMIT 200").bind(since).all();
+  if (results.length) {
+    const r = await nas(env, '/docs/batch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ docs: results.map(d => ({ ...d, data: d.deleted ? null : JSON.parse(d.data) })) }) });
+    if (!r.ok) throw new Error('NAS docs ' + r.status);
+    await setNasState(env, 'docs_cursor', results[results.length - 1].updated); out.docs = results.length;
+  }
+  // 3. uploads it doesn't have yet, a few per run (Workers have a memory and subrequest limit)
+  const { results: todo } = await env.DB.prepare('SELECT m.key, m.type, m.size FROM media m LEFT JOIN nas_media n ON n.key = m.key WHERE m.part = 0 AND n.key IS NULL LIMIT 5').all();
+  let bytes = 0;
+  for (const m of todo) {
+    if (bytes && bytes + (m.size || 0) > 60e6) break; bytes += m.size || 0;
+    const { results: parts } = await env.DB.prepare('SELECT data FROM media WHERE key=? ORDER BY part').bind(m.key).all();
+    const buf = new Uint8Array(m.size || 0); let o = 0; for (const p of parts) { const d = new Uint8Array(p.data); buf.set(d, o); o += d.length; }
+    const r = await nas(env, '/media/' + encodeURIComponent(m.key), { method: 'PUT', headers: { 'content-type': m.type || 'application/octet-stream' }, body: buf });
+    if (!r.ok) throw new Error('NAS media ' + r.status);
+    await env.DB.prepare('INSERT OR REPLACE INTO nas_media (key, at) VALUES (?, ?)').bind(m.key, now()).run(); out.media++;
+  }
+  await setNasState(env, 'last_sync', { at: now(), ...out });
   return out;
 }
 async function igSnapshots(env) { // once a day, refresh the saved Instagram numbers for every connected client
@@ -1438,6 +1477,6 @@ const APP = {
       return err(404, 'Not found');
     } catch (e) { return err(500, String(e.message || e)); }
   },
-  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(autoReschedule(env).catch(e => console.log('reschedule failed', e.message))); ctx.waitUntil(stickerReminders(env).catch(e => console.log('sticker reminders failed', e.message))); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); ctx.waitUntil(igRefresh(env).catch(() => {})); ctx.waitUntil(commentDms(env).catch(e => console.log('comment DMs failed', e.message))); ctx.waitUntil(igSnapshots(env).catch(() => {})); ctx.waitUntil(mediaCleanup(env).catch(e => console.log('cleanup failed', e.message))); }
+  async scheduled(_e, env, ctx) { env.__ctx = ctx; ctx.waitUntil(autopost(env)); ctx.waitUntil(autoReschedule(env).catch(e => console.log('reschedule failed', e.message))); ctx.waitUntil(stickerReminders(env).catch(e => console.log('sticker reminders failed', e.message))); ctx.waitUntil(automations(env).catch(e => console.log('automations failed', e.message))); ctx.waitUntil(igRefresh(env).catch(() => {})); ctx.waitUntil(commentDms(env).catch(e => console.log('comment DMs failed', e.message))); ctx.waitUntil(igSnapshots(env).catch(() => {})); ctx.waitUntil(mediaCleanup(env).catch(e => console.log('cleanup failed', e.message))); ctx.waitUntil(nasSync(env).catch(e => console.log('NAS sync failed', e.message))); }
 };
 export default APP;

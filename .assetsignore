@@ -1,5 +1,6 @@
 # Not part of the public site
 worker/
+nas/
 node_modules/
 .git/
 .github/

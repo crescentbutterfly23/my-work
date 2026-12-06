@@ -23,6 +23,10 @@
   // No ID needed: Cloudflare creates the database on the first deploy.
   // It holds the calendar data and uploads (no separate storage service).
   "d1_databases": [{ "binding": "DB", "database_name": "my-work" }],
+  // Private link to the studio's TerraMaster NAS through the Cloudflare Tunnel (Workers VPC).
+  // Turned on once the VPC Service exists: uncomment and paste its Service ID (not a secret).
+  // Secret it uses: SERVER_KEY (same value as on the NAS).
+  // "vpc_services": [{ "binding": "SERVER", "service_id": "PASTE_SERVICE_ID" }],
   // Checks every 5 minutes for approved calendar posts that are due (only when AUTO_POST is "on").
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
@@ -41,5 +45,5 @@
     "GOOGLE_CLIENT_ID": ""
   }
   // Secrets — add in the Cloudflare dashboard, never in this public repo:
-  //   MEDIA_SECRET, GITHUB_TOKEN, META_APP_SECRET, GOOGLE_CLIENT_SECRET, BUFFER_TOKEN (optional)
+  //   MEDIA_SECRET, GITHUB_TOKEN, META_APP_SECRET, GOOGLE_CLIENT_SECRET, BUFFER_TOKEN (optional), SERVER_KEY
 }
