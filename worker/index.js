@@ -993,7 +993,8 @@ async function mockupsApi(req, env, url, email) {
   }
   if (!parts.length && req.method === 'POST') { // start an upload
     const b = await req.json().catch(() => ({})), m = clean(b);
-    if (!m.name) return err(400, 'Give the mockup a name'); if (!m.original) return err(400, 'Add the link to the original download page');
+    if (b.own) { m.own = true; m.maker = String(b.maker || '').slice(0, 80); if (!m.license) m.license = 'Made by Crescent Butterfly: owned by the studio'; } // made by the studio's own designers: no outside download page
+    if (!m.name) return err(400, 'Give the mockup a name'); if (!m.original && !m.own) return err(400, 'Add the link to the original download page');
     const nid = [...crypto.getRandomValues(new Uint8Array(8))].map((x) => x.toString(16).padStart(2, '0')).join('');
     if (b.linkOnly) { // a new mockup added to the library by its link; the PSD can be uploaded later
       const d = { id: nid, ...m, size: 0, parts: 0, status: 'linked', by: email, at: new Date().toISOString() }; await putDoc(env, 'mockups/' + nid, d); return json(d); }
@@ -1029,7 +1030,7 @@ async function mockupsApi(req, env, url, email) {
     catch (e) { return err(503, 'The studio server is offline'); }
   }
   if (!parts[1] && req.method === 'POST') { // edit details, or save the preview and the upload check
-    const b = await req.json().catch(() => ({})), m = clean({ ...d, ...b }); if (!m.name || !m.original) return err(400, 'Name and original link are required');
+    const b = await req.json().catch(() => ({})), m = clean({ ...d, ...b }); if (!m.name || (!m.original && !d.own)) return err(400, 'Name and original link are required');
     const nd = { ...d, ...m };
     if (typeof b.thumb === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(b.thumb) && b.thumb.length < 300000) nd.thumb = b.thumb;
     if (b.check && typeof b.check === 'object') nd.check = { result: ['match', 'differs', 'no-preview'].includes(b.check.result) ? b.check.result : 'no-preview', diff: Number(b.check.diff) || 0, at: new Date().toISOString() };

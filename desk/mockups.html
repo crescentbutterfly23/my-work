@@ -105,7 +105,9 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
   <label class="f"><span id="ffileL">PSD file</span><input type="file" id="ffile" accept=".psd,.psb,image/vnd.adobe.photoshop"></label>
   <label class="f" id="fprevL" hidden>Preview image (optional, used until the PSD is uploaded)<input type="file" id="fprev" accept="image/*"></label>
   <label class="f">Name<input id="fname" required maxlength="120"></label>
-  <label class="f">Link to the original download page<input id="forig" type="url" required placeholder="https://"></label>
+  <label id="fownL" hidden style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600"><input type="checkbox" id="fown" style="width:auto"> I created this (made by our designers)</label>
+  <label class="f" id="fmakerL" hidden>Made by<input id="fmaker" maxlength="80" placeholder="Designer’s name"></label>
+  <label class="f" id="forigL">Link to the original download page<input id="forig" type="url" required placeholder="https://"></label>
   <label class="f">License<input id="flic" maxlength="300" placeholder="e.g. Free for commercial use, credit required"></label>
   <label class="f">Category<select id="fcat"><option value="">Choose…</option><option>Apparel</option><option>Print &amp; Stationery</option><option>Packaging &amp; Product</option><option>Devices &amp; Screens</option><option>Signage &amp; Outdoor</option><option>Social Media</option><option>Other</option></select></label>
   <p class="note" id="fwarn" hidden></p>
@@ -200,7 +202,8 @@ $("#fcancel").onclick = (e) => { if (uploading && !confirm("Stop this upload?"))
 $("#fm").onsubmit = async (e) => {
   if (e.submitter && e.submitter.value === "cancel") return;
   e.preventDefault(); const f = $("#ffile").files[0];
-  const details = { name: $("#fname").value.trim(), original: $("#forig").value.trim(), license: $("#flic").value.trim(), category: $("#fcat").value };
+  const own = MODE === "add" && $("#fown").checked;
+  const details = { name: $("#fname").value.trim(), original: own ? "" : $("#forig").value.trim(), license: $("#flic").value.trim(), category: $("#fcat").value, ...(own ? { own: true, maker: $("#fmaker").value.trim() } : {}) };
   $("#prog").hidden = false; const setP = (p, t) => { $("#prog b").style.width = Math.round(p * 100) + "%"; $("#ptxt").textContent = t; };
   if (!f) { // Add mockup without its PSD yet: saved to the library by its link
     if (MODE !== "add") return alert("Choose the PSD file");
@@ -391,7 +394,8 @@ $("#xdlg").addEventListener("close", async () => {
   await load();
   if (q.get("open")) { const m = MOCKS.find((x) => x.id === q.get("open")); if (m && m.status === "ready") return openMockup(m); alert(m ? "This upload didn’t finish. Upload the PSD again from the Mockup Library." : "That mockup isn’t on the studio server."); return closeEd(); }
   if (q.get("add")) { // Add mockup: a new library entry, with or without its PSD
-    MODE = "add"; $("#up").onclick(); $("#ftitle").textContent = "Add a mockup"; $("#fprevL").hidden = false; $("#fgo").textContent = "Add mockup";
+    MODE = "add"; $("#up").onclick(); $("#ftitle").textContent = "Add a mockup"; $("#fownL").hidden = false;
+    $("#fown").onchange = () => { const o = $("#fown").checked; $("#forigL").hidden = o; $("#forig").required = !o; $("#fmakerL").hidden = !o; $("#flic").placeholder = o ? "Made by Crescent Butterfly: owned by the studio" : "e.g. Free for commercial use, credit required"; }; $("#fprevL").hidden = false; $("#fgo").textContent = "Add mockup";
     $("#ffileL").textContent = SERVER.ok ? "PSD file (optional, you can upload it later)" : "PSD file: the studio server is offline, so add it by link now and upload the PSD later";
     $("#ffile").disabled = !SERVER.ok; $("#dlg").addEventListener("cancel", () => closeEd()); return;
   }

@@ -336,7 +336,7 @@ function render(){
           <span class="tag">${d.setting}</span><span class="tag cust">${d.cust}</span>
           ${d.finish?`<span class="tag fin">${d.finish}</span>`:""}
           <span class="tag src">${d.src}</span>${onSrv(d)?`<span class="tag srv">On studio server</span>`:""}</div>
-        <div class="foot"><a href="${d.url}" target="_blank" rel="noopener">${onSrv(d)?"Original":"Go to download"} →</a>${onSrv(d)?editLink(d):STUDIO?upLink(d):""}</div>
+        <div class="foot">${d.own?`<span>Made by ${(d.up.maker||"the studio").replace(/[<>&"]/g,"")}</span>`:`<a href="${d.url}" target="_blank" rel="noopener">${onSrv(d)?"Original":"Go to download"} →</a>`}${onSrv(d)?editLink(d):STUDIO?upLink(d):""}</div>
       </div></div>`).join("");
   }
 }
@@ -365,11 +365,11 @@ function editLink(d){ return `<a class="edit${SRV_OK&&d.up.status==="ready"?"":"
   for(const m of j.mockups||[]){
     const hit=DATA.find(d=>d.url===m.original);
     if(hit){ hit.up=m; continue; }
-    DATA.push({ i:DATA.length, title:m.name, url:m.original, key:"up-"+m.id, thumb:m.thumb||"", cat:m.category||"Uploaded", sub:"Uploaded", src:"Added by the studio",
+    DATA.push({ i:DATA.length, title:m.name, url:m.original||"", own:!!m.own, key:"up-"+m.id, thumb:m.thumb||"", cat:m.category||"Uploaded", sub:m.own?"Studio original":"Uploaded", src:m.own?"Made by the studio":"Added by the studio",
       style:tag(m.name,"style","Realistic / Photographic"), biz:tag(m.name,"biz","General / Versatile"), setting:tag(m.name,"setting","Studio / Isolated"),
       cust:tag(m.name,"cust","Basic — single smart object"), finish:"", up:m });
   }
-  if(!$("#fSrc").querySelector('option[value="Added by the studio"]')&&DATA.some(d=>d.src==="Added by the studio")) $("#fSrc").insertAdjacentHTML("beforeend","<option>Added by the studio</option>");
+  for(const n of ["Added by the studio","Made by the studio"]) if(!$("#fSrc").querySelector(`option[value="${n}"]`)&&DATA.some(d=>d.src===n)) $("#fSrc").insertAdjacentHTML("beforeend",`<option>${n}</option>`);
   $("#fUp").onchange=render; render();
 })();
 </script>
