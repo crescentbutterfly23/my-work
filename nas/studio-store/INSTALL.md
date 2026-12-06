@@ -64,6 +64,9 @@ Then do Part 1 of the Server 3 card (create the VPC Service) and comment the Ser
 - Don't paste SERVER_KEY or the tunnel token into chat or Trello. Hide them in screenshots.
 - Don't add a `ports:` line. The tunnel reaches studio-store privately; a port would open it to your home network.
 
+## Updating to 1.3 (Mockup Builder license files)
+Same steps as 1.2 below; the logs should then say `studio-store 1.3.0`.
+
 ## Updating to 1.2 (Mockup Builder)
 Version 1.2 adds the mockup PSD storage in the **studio** shared folder under `mockups/library/`.
 1. On your Mac, find the new `server.mjs` in this folder.

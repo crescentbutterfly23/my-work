@@ -1051,6 +1051,18 @@ async function mockupsApi(req, env, url, email) {
     const out = await r.json().catch(() => ({})); if (!r.ok) return err(r.status, out.error || 'The server couldn’t put the file together');
     const nd = { ...d, status: 'ready', sha256: out.sha256, done: new Date().toISOString() }; await putDoc(env, 'mockups/' + id, nd); return json(nd);
   }
+  if (parts[1] === 'license' && req.method === 'PUT') { // optional license file, kept on the NAS next to the PSD
+    const n = Number(req.headers.get('content-length') || 0); if (n > 60e6) return err(413, 'License files up to 60 MB');
+    let r; try { r = await nas(env, `/mockups/${id}/license`, { method: 'PUT', body: req.body, headers: { 'content-type': req.headers.get('content-type') || 'application/octet-stream', 'x-name': req.headers.get('x-name') || 'license', ...(n ? { 'content-length': String(n) } : {}) } }); }
+    catch (e) { return err(503, 'The studio server is offline'); }
+    if (!r.ok) return err(r.status === 404 ? 503 : r.status, r.status === 404 ? 'Update studio-store on the NAS to 1.3' : 'The server couldn’t save the license');
+    let name = 'license'; try { name = decodeURIComponent(req.headers.get('x-name') || 'license'); } catch (e) {}
+    const nd = { ...d, licenseFile: { name: name.slice(0, 200), type: (req.headers.get('content-type') || '').slice(0, 100), at: new Date().toISOString() } }; await putDoc(env, 'mockups/' + id, nd); return json(nd);
+  }
+  if (parts[1] === 'license' && req.method === 'GET') {
+    try { const r = await nas(env, `/mockups/${id}/license`); if (!r.ok) return err(r.status === 404 ? 404 : 503, r.status === 404 ? 'No license file' : 'The studio server is offline'); return pass(r); }
+    catch (e) { return err(503, 'The studio server is offline'); }
+  }
   if (parts[1] === 'file' && req.method === 'GET') { // open the PSD: streamed from the NAS, never stored here
     try { const r = await nas(env, `/mockups/${id}/file`); if (!r.ok) return err(r.status === 404 ? 404 : 503, r.status === 404 ? 'The file isn’t on the server' : 'The studio server is offline'); return pass(r); }
     catch (e) { return err(503, 'The studio server is offline'); }
@@ -1065,7 +1077,7 @@ async function mockupsApi(req, env, url, email) {
   }
   if (!parts[1] && req.method === 'DELETE') {
     const dz = await designerOf(env, email); if (!dz || (!dz.owner && d.by !== email)) return err(403, 'Only the person who uploaded it, or the studio owner, can delete it');
-    if (d.status !== 'linked') try { const r = await nas(env, `/mockups/${id}`, { method: 'DELETE' }); if (!r.ok && r.status !== 404) return err(503, 'The server couldn’t delete the file'); } catch (e) { return err(503, 'The studio server is offline. It can be deleted when it’s back.'); }
+    if (d.status !== 'linked' || d.licenseFile) try { const r = await nas(env, `/mockups/${id}`, { method: 'DELETE' }); if (!r.ok && r.status !== 404) return err(503, 'The server couldn’t delete the file'); } catch (e) { return err(503, 'The studio server is offline. It can be deleted when it’s back.'); }
     await delDoc(env, 'mockups/' + id); return json({ ok: true });
   }
   return err(404, 'Not found');

@@ -345,7 +345,7 @@ function render(){
           <span class="tag">${d.setting}</span><span class="tag cust">${d.cust}</span>
           ${d.finish?`<span class="tag fin">${d.finish}</span>`:""}
           <span class="tag src">${d.src}</span>${onSrv(d)?`<span class="tag srv">On studio server</span>`:""}</div>
-        <div class="foot">${d.own?`<span>Made by ${(d.up.maker||"the studio").replace(/[<>&"]/g,"")}</span>`:`<a href="${d.url}" target="_blank" rel="noopener">${onSrv(d)?"Original":"Go to download"} →</a>`}${onSrv(d)?editLink(d):STUDIO?upLink(d):""}</div>
+        <div class="foot">${d.own?`<span>Made by ${(d.up.maker||"the studio").replace(/[<>&"]/g,"")}</span>`:`<a href="${d.url}" target="_blank" rel="noopener">${onSrv(d)?"Original":"Go to download"} →</a>`}${onSrv(d)?editLink(d):STUDIO?upLink(d):""}${d.up&&d.up.licenseFile?`<a class="edit" href="/desk/api/mockups/${d.up.id}/license" target="_blank" rel="noopener">License</a>`:""}</div>
       </div></div>`).join("");
   }
 }

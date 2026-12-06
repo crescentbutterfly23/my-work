@@ -19,6 +19,7 @@
 //   POST /mockups/<id>/done      { parts, size }: joins the pieces, answers the whole file's sha256
 //   GET  /mockups/<id>/file      the PSD (streamed)
 //   DELETE /mockups/<id>
+//   PUT/GET /mockups/<id>/license  the mockup's license file (PDF, text or image, up to 60 MB), saved next to the PSD (1.3)
 
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -27,7 +28,7 @@ import crypto from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const ROOT = process.env.DATA_DIR || '/data';
 const KEY = process.env.SERVER_KEY || '';
 const PORT = +(process.env.PORT || 8080);
@@ -132,7 +133,19 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(200, { 'content-type': 'image/vnd.adobe.photoshop', 'content-length': String(st.size), 'cache-control': 'no-store' });
         await pipeline(createReadStream(file), res).catch(() => {}); return; // a closed tab ends the stream, nothing more
       }
+      const lic = path.join(dir, 'library', id + '.license'), licMeta = lic + '.json';
+      if (req.method === 'PUT' && parts[2] === 'license' && parts.length === 3) {
+        const buf = await readBody(req); await writeAtomic(lic, buf);
+        await writeAtomic(licMeta, JSON.stringify({ type: String(req.headers['content-type'] || 'application/octet-stream').slice(0, 100), name: decodeURIComponent(String(req.headers['x-name'] || 'license')).slice(0, 200), size: buf.length }));
+        return send(res, 200, { ok: true, size: buf.length });
+      }
+      if (req.method === 'GET' && parts[2] === 'license' && parts.length === 3) {
+        const meta = await fs.readFile(licMeta, 'utf8').then(JSON.parse).catch(() => null); if (!meta) return send(res, 404, { error: 'Not found' });
+        res.writeHead(200, { 'content-type': meta.type, 'content-length': String(meta.size), 'cache-control': 'no-store' });
+        await pipeline(createReadStream(lic), res).catch(() => {}); return;
+      }
       if (req.method === 'DELETE' && parts.length === 2) {
+        await fs.rm(lic, { force: true }); await fs.rm(licMeta, { force: true });
         await fs.rm(file, { force: true }); await fs.rm(pdir, { recursive: true, force: true }); return send(res, 200, { ok: true });
       }
     }
