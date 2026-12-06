@@ -1012,6 +1012,13 @@ async function mockupsApi(req, env, url, email) {
       else out[cid].brand = { logo: d.logo || '', files: (d.files || []).map((f) => ({ url: f.url, name: f.name, type: f.type, cat: f.cat })), guide: { logos: ((d.guide || {}).logos || []).map((l) => ({ url: l.url, name: l.name })), photo: { samples: (((d.guide || {}).photo || {}).samples || []) } }, hidden: d.hidden || [] }; }
     return json({ clients: Object.values(out).filter((c) => c.name).sort((a, b) => a.name.localeCompare(b.name)) });
   }
+  if (id === 'brands' && /^[\w-]{1,80}$/.test(parts[1] || '') && req.method === 'GET') { // one brand in full: its brand kit and its Workshop templates and drafts
+    const cid = parts[1], dz = await designerOf(env, email); if (dz && dz.scoped && Array.isArray(dz.clients) && !dz.clients.includes(cid)) return err(403, 'That client isn’t assigned to you');
+    const b = await getDoc(env, 'brand/' + cid), cl = await getDoc(env, 'clients/' + cid);
+    const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='tmpl' AND deleted=0 AND client_id=?").bind(cid).all();
+    const tmpls = []; for (const r of results) { try { const t = JSON.parse(r.data); tmpls.push({ ...t, id: t.id || r.path.split('/')[1] }); } catch (e) {} }
+    return json({ id: cid, name: cl ? cl.data.client : cid, avatar: cl ? cl.data.avatar || '' : '', brand: b ? b.data : {}, tmpls });
+  }
   if (id === 'jobs') { // saved mockup versions: a small recipe pointing at the master PSD, path mjobs/<id>
     const jid = parts[1] || '';
     if (!jid && req.method === 'GET') { const mk = url.searchParams.get('mockup');
@@ -1022,7 +1029,9 @@ async function mockupsApi(req, env, url, email) {
       const recipe = JSON.stringify(b.recipe || {}); if (recipe.length > 60000) return err(413, 'Too many changes to save');
       const nid = /^[a-f0-9]{16}$/.test(b.id || '') ? b.id : [...crypto.getRandomValues(new Uint8Array(8))].map((x) => x.toString(16).padStart(2, '0')).join('');
       const old = await getDoc(env, 'mjobs/' + nid);
-      const j = { id: nid, mockupId: b.mockupId, mockupSha: mk.data.sha256 || '', clientId: String(b.clientId || '').slice(0, 80), name: String(b.name || mk.data.name).slice(0, 120), recipe: JSON.parse(recipe),
+      const pgId = /^[a-f0-9]{16}$/.test(b.page || '') && b.page !== b.mockupId ? b.page : '', pgDoc = pgId ? (mk.data.pages || []).find((p) => p.id === pgId) : mk.data;
+      if (!pgDoc) return err(404, 'Page not found');
+      const j = { id: nid, mockupId: b.mockupId, page: pgId, mockupSha: pgDoc.sha256 || '', clientId: String(b.clientId || '').slice(0, 80), name: String(b.name || mk.data.name).slice(0, 120), recipe: JSON.parse(recipe),
         thumb: typeof b.thumb === 'string' && /^data:image\/jpeg;base64,/.test(b.thumb) && b.thumb.length < 300000 ? b.thumb : (old && old.data.thumb) || '', by: email, at: (old && old.data.at) || new Date().toISOString(), updated: new Date().toISOString(),
         versions: ((old && old.data.versions) || []).concat(old ? [{ at: old.data.updated, by: old.data.by, recipe: old.data.recipe }] : []).slice(-10) };
       await putDoc(env, 'mjobs/' + nid, j); return json(j); }
@@ -1033,6 +1042,39 @@ async function mockupsApi(req, env, url, email) {
   if (!okId) return err(404, 'Not found');
   const doc = await getDoc(env, 'mockups/' + id); if (!doc) return err(404, 'Mockup not found'); const d = doc.data;
 
+  /* Pages: a mockup can hold several PSDs. Page 1 is the record itself (stored on the NAS under the mockup's id);
+     each extra page is in d.pages with its own NAS id. ?page=<id> picks one for part / done / file / details. */
+  const hex = () => [...crypto.getRandomValues(new Uint8Array(8))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  const pid = url.searchParams.get('page') || '', pg = !pid || pid === id ? d : (d.pages || []).find((p) => p.id === pid);
+  if (!pg) return err(404, 'Page not found');
+  const savePg = async (np) => { const nd = pg === d ? { ...d, ...np } : { ...d, pages: (d.pages || []).map((p) => (p.id === pid ? { ...p, ...np } : p)) }; await putDoc(env, 'mockups/' + id, nd); return nd; };
+  if (parts[1] === 'pages' && !parts[2] && req.method === 'POST') { // add another PSD to this mockup
+    const b = await req.json().catch(() => ({})), size = Number(b.size) || 0, count = Number(b.parts) || 0;
+    if (!size || count < 1 || count > 200) return err(400, 'Missing file size'); if ((d.pages || []).length >= 30) return err(400, 'Up to 31 pages per mockup');
+    if (!(await live())) return err(503, 'The studio server is offline. Try again when it’s back.');
+    const p = { id: hex(), file: String(b.file || '').slice(0, 200), name: String(b.name || b.file || '').replace(/\.(psd|psb)$/i, '').slice(0, 120), size, parts: count, status: 'uploading', at: new Date().toISOString() };
+    await putDoc(env, 'mockups/' + id, { ...d, pages: [...(d.pages || []), p] }); return json(p);
+  }
+  if (parts[1] === 'pages' && /^[a-f0-9]{16}$/.test(parts[2] || '') && req.method === 'DELETE') {
+    const p = (d.pages || []).find((x) => x.id === parts[2]); if (!p) return err(404, 'Page not found');
+    try { await nas(env, `/mockups/${p.id}`, { method: 'DELETE' }); } catch (e) { return err(503, 'The studio server is offline'); }
+    await putDoc(env, 'mockups/' + id, { ...d, pages: d.pages.filter((x) => x.id !== p.id) }); return json({ ok: true });
+  }
+  if (pg !== d) { // part / done / file / details for an extra page
+    if (parts[1] === 'part' && req.method === 'PUT') { const n = Number(parts[2]); if (!Number.isInteger(n) || n < 0 || n >= pg.parts) return err(400, 'Bad piece');
+      const sha = String(req.headers.get('x-sha256') || ''); if (!/^[a-f0-9]{64}$/.test(sha)) return err(400, 'Missing piece fingerprint');
+      try { return pass(await nas(env, `/mockups/${pg.id}/part/${n}`, { method: 'PUT', body: req.body, headers: { 'x-sha256': sha, 'content-type': 'application/octet-stream', ...(req.headers.get('content-length') ? { 'content-length': req.headers.get('content-length') } : {}) } })); } catch (e) { return err(503, 'The studio server is offline'); } }
+    if (parts[1] === 'done' && req.method === 'POST') { let r; try { r = await nas(env, `/mockups/${pg.id}/done`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ parts: pg.parts, size: pg.size }) }); } catch (e) { return err(503, 'The studio server is offline'); }
+      const out = await r.json().catch(() => ({})); if (!r.ok) return err(r.status, out.error || 'The server couldn’t put the file together'); return json(await savePg({ status: 'ready', sha256: out.sha256 })); }
+    if (parts[1] === 'file' && req.method === 'GET') { try { const r = await nas(env, `/mockups/${pg.id}/file`); if (!r.ok) return err(r.status === 404 ? 404 : 503, r.status === 404 ? 'The file isn’t on the server' : 'The studio server is offline'); return pass(r); } catch (e) { return err(503, 'The studio server is offline'); } }
+    if (!parts[1] && req.method === 'POST') { const b = await req.json().catch(() => ({})), np = {};
+      if (typeof b.pageName === 'string') np.name = b.pageName.slice(0, 120);
+      if (typeof b.thumb === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(b.thumb) && b.thumb.length < 300000) np.thumb = b.thumb;
+      if (b.check && typeof b.check === 'object') np.check = { result: ['match', 'differs', 'no-preview'].includes(b.check.result) ? b.check.result : 'no-preview', diff: Number(b.check.diff) || 0, at: new Date().toISOString() };
+      if (b.info && typeof b.info === 'object') np.info = { width: +b.info.width || 0, height: +b.info.height || 0, mode: String(b.info.mode || '').slice(0, 20), bits: +b.info.bits || 8, layers: +b.info.layers || 0, smart: +b.info.smart || 0 };
+      return json(await savePg(np)); }
+    return err(404, 'Not found');
+  }
   if (parts[1] === 'start' && req.method === 'POST') { // upload the PSD for a mockup that's already in the library
     const b = await req.json().catch(() => ({})), size = Number(b.size) || 0, count = Number(b.parts) || 0;
     if (!size || count < 1 || count > 200) return err(400, 'Missing file size');
@@ -1069,7 +1111,7 @@ async function mockupsApi(req, env, url, email) {
   }
   if (!parts[1] && req.method === 'POST') { // edit details, or save the preview and the upload check
     const b = await req.json().catch(() => ({})), m = clean({ ...d, ...b }); if (!m.name || (!m.original && !d.own)) return err(400, 'Name and original link are required');
-    const nd = { ...d, ...m };
+    const nd = { ...d, ...m }; if (typeof b.pageName === 'string') nd.pageName = b.pageName.slice(0, 120);
     if (typeof b.thumb === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(b.thumb) && b.thumb.length < 300000) nd.thumb = b.thumb;
     if (b.check && typeof b.check === 'object') nd.check = { result: ['match', 'differs', 'no-preview'].includes(b.check.result) ? b.check.result : 'no-preview', diff: Number(b.check.diff) || 0, at: new Date().toISOString() };
     if (b.info && typeof b.info === 'object') nd.info = { width: +b.info.width || 0, height: +b.info.height || 0, mode: String(b.info.mode || '').slice(0, 20), bits: +b.info.bits || 8, layers: +b.info.layers || 0, smart: +b.info.smart || 0 };
@@ -1077,6 +1119,7 @@ async function mockupsApi(req, env, url, email) {
   }
   if (!parts[1] && req.method === 'DELETE') {
     const dz = await designerOf(env, email); if (!dz || (!dz.owner && d.by !== email)) return err(403, 'Only the person who uploaded it, or the studio owner, can delete it');
+    for (const p of d.pages || []) { try { await nas(env, `/mockups/${p.id}`, { method: 'DELETE' }); } catch (e) { return err(503, 'The studio server is offline. It can be deleted when it’s back.'); } }
     if (d.status !== 'linked' || d.licenseFile) try { const r = await nas(env, `/mockups/${id}`, { method: 'DELETE' }); if (!r.ok && r.status !== 404) return err(503, 'The server couldn’t delete the file'); } catch (e) { return err(503, 'The studio server is offline. It can be deleted when it’s back.'); }
     await delDoc(env, 'mockups/' + id); return json({ ok: true });
   }

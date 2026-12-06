@@ -70,6 +70,12 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 .assets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 14px 14px}
 .assets button{aspect-ratio:1;border:1px solid #5a4e4f;border-radius:8px;background:#f4ece2 center/contain no-repeat;cursor:pointer;padding:0;position:relative}
 .assets button:hover,.assets button:focus-visible{outline:2px solid #ba132f}
+.assets .sec{grid-column:1/-1;border-top:1px solid #3a3132}
+.assets .sec summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:9px 0;font:700 10.5px "Space Mono",monospace;text-transform:uppercase;color:#e9dccb}
+.assets .sec summary::-webkit-details-marker{display:none}.assets .sec summary::after{content:"+";font-size:14px}.assets .sec[open] summary::after{content:"–"}
+.assets .sec summary span{margin-left:auto;margin-right:10px;color:#9a8f88}
+.assets .sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-bottom:10px}
+.assets .tl{position:absolute;left:0;right:0;bottom:0;background:rgba(20,16,15,.8);color:#f4ece2;font-size:10px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:0 0 7px 7px}
 .assets .cat{grid-column:1/-1;font:700 10.5px "Space Mono",monospace;text-transform:uppercase;color:#cbbdb2;margin-top:4px}
 
 /* phone: the studio's bottom tabs hide while the editor is open, so the panels aren't covered */
@@ -92,7 +98,7 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
   .only-tab{display:none!important}.only-ph{display:flex!important}
   .phtabs{display:flex;gap:0;grid-column:1}.phtabs button{flex:1;background:#14100f;color:#cbbdb2;border:0;border-top:2px solid transparent;padding:11px;font:700 11px "Space Mono",monospace;text-transform:uppercase}
   .phtabs button[aria-pressed=true]{color:#fff;border-top-color:#ba132f}
-  .etop .lbl{display:none}
+  .etop .lbl{display:none}#epage{max-width:110px}
   .lyr{min-height:46px}
   .grid{grid-template-columns:1fr 1fr;gap:12px}.card .bd{padding:10px}.card h3{font-size:14px}
 }
@@ -112,7 +118,7 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 
 <dialog id="dlg"><form method="dialog" id="fm">
   <h2 id="ftitle">Upload a mockup</h2>
-  <label class="f"><span id="ffileL">PSD file</span><input type="file" id="ffile" accept=".psd,.psb,image/vnd.adobe.photoshop"></label>
+  <label class="f"><span id="ffileL">PSD file</span><input type="file" id="ffile" multiple accept=".psd,.psb,image/vnd.adobe.photoshop"><span class="note" style="font-weight:400">If the mockup comes with several PSDs, choose them all: each one becomes a page of this mockup.</span></label>
   <label class="f" id="fprevL" hidden>Preview image (optional, used until the PSD is uploaded)<input type="file" id="fprev" accept="image/*"></label>
   <label class="f">Name<input id="fname" required maxlength="120"></label>
   <label id="fownL" hidden style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600"><input type="checkbox" id="fown" style="width:auto"> I created this (made by our designers)</label>
@@ -130,6 +136,8 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
   <div class="etop">
     <button class="btn" id="eclose" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span class="lbl">Back</span></button>
     <span class="nm" id="ename"></span>
+    <select id="epage" aria-label="Page" hidden style="max-width:200px;background:#14100f;color:#f4ece2;border:1px solid #5a4e4f;border-radius:8px;padding:7px 8px"></select>
+    <label class="btn" id="eaddp" title="Add another PSD of this mockup as a page"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Page</span><input type="file" id="eaddf" multiple accept=".psd,.psb" hidden></label>
     <button class="btn only-tab" id="eprops"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Properties</button>
     <select id="ebrand" aria-label="Brand" style="max-width:220px;background:#14100f;color:#f4ece2;border:1px solid #5a4e4f;border-radius:8px;padding:7px 8px"><option value="">Choose a brand…</option></select>
     <span class="note" id="esave" style="color:#cbbdb2;white-space:nowrap"></span>
@@ -155,6 +163,7 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 
 <script src="/js/vendor/ag-psd.js"></script>
 <script src="/js/cb-assets.js"></script>
+<script src="/js/cb-brushes.js"></script><script src="/js/cb-grad.js"></script><script src="/calendar/templates.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -221,7 +230,7 @@ async function thumbOf(file) { // a small preview from an image the designer pic
 $("#fcancel").onclick = (e) => { if (uploading && !confirm("Stop this upload?")) { e.preventDefault(); return; } uploading = false; location.href = "/mockups/"; };
 $("#fm").onsubmit = async (e) => {
   if (e.submitter && e.submitter.value === "cancel") return;
-  e.preventDefault(); const f = $("#ffile").files[0];
+  e.preventDefault(); const files = [...$("#ffile").files], f = files[0];
   const own = MODE === "add" && $("#fown").checked;
   const details = { name: $("#fname").value.trim(), original: own ? "" : $("#forig").value.trim(), license: $("#flic").value.trim(), category: $("#fcat").value, ...(own ? { own: true, maker: $("#fmaker").value.trim() } : {}) };
   $("#prog").hidden = false; const setP = (p, t) => { $("#prog b").style.width = Math.round(p * 100) + "%"; $("#ptxt").textContent = t; };
@@ -239,28 +248,44 @@ $("#fm").onsubmit = async (e) => {
   let r = ATTACH ? await fetch(`${API}/${ATTACH}/start`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ file: f.name, size: f.size, parts: count }) })
     : await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...details, file: f.name, size: f.size, parts: count }) });
   let m = await r.json().catch(() => ({})); if (!r.ok) { $("#fgo").disabled = false; uploading = false; return setP(0, m.error || "Couldn’t start the upload"); }
+  const many = files.length > 1, lbl = (n) => many ? `Page ${n} of ${files.length}: ` : "";
+  let done = await sendFile(m.id, "", f, count, setP, lbl(1)); if (!done) { uploading = false; $("#fgo").disabled = false; return; }
+  try { await saveCheck(done, await readFile(f)); } catch (er) { console.warn(er); }
+  for (let n = 1; n < files.length; n++) { // the other PSDs become pages 2, 3…
+    const g = files[n], c2 = Math.max(1, Math.ceil(g.size / PIECE));
+    if (!/\.(psd|psb)$/i.test(g.name)) continue;
+    const pr = await fetch(`${API}/${m.id}/pages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ file: g.name, size: g.size, parts: c2 }) }); const pg = await pr.json().catch(() => ({}));
+    if (!pr.ok) { setP(1, lbl(n + 1) + (pg.error || "couldn’t start")); continue; }
+    const ok = await sendFile(m.id, pg.id, g, c2, setP, lbl(n + 1)); if (ok) { try { await saveCheck(m, await readFile(g), pg.id); } catch (er) {} }
+  }
+  uploading = false;
+  { const r2 = await fetch(API); const j2 = await r2.json().catch(() => ({})); MOCKS = j2.mockups || MOCKS; done = MOCKS.find((x) => x.id === m.id) || done; }
+  setP(1, "Uploaded."); await sendLicense(done.id);
+  $("#dlg").close(); openMockup(done);
+};
+
+async function sendFile(id, page, f, count, setP, lbl) { // pieces of one PSD, each checked, then joined on the server
+  const q = page ? "?page=" + page : "";
   for (let i = 0; i < count; i++) {
-    if (!uploading) return;
+    if (!uploading) return null;
     const buf = await f.slice(i * PIECE, Math.min(f.size, (i + 1) * PIECE)).arrayBuffer(), h = await sha(buf);
     let ok = false, msg = "";
     for (let t = 0; t < 3 && !ok; t++) { // a damaged or dropped piece is sent again, up to 3 times
-      setP(i / count, `Sending piece ${i + 1} of ${count} (${mb(f.size)} total)${t ? " · retrying" : ""}`);
-      try { const pr = await fetch(`${API}/${m.id}/part/${i}`, { method: "PUT", headers: { "x-sha256": h }, body: buf }); ok = pr.ok; if (!ok) msg = (await pr.json().catch(() => ({}))).error || "HTTP " + pr.status; } catch (er) { msg = "Connection lost"; }
+      setP(i / count, `${lbl}Sending piece ${i + 1} of ${count} (${mb(f.size)})${t ? " · retrying" : ""}`);
+      try { const pr = await fetch(`${API}/${id}/part/${i}${q}`, { method: "PUT", headers: { "x-sha256": h }, body: buf }); ok = pr.ok; if (!ok) msg = (await pr.json().catch(() => ({}))).error || "HTTP " + pr.status; } catch (er) { msg = "Connection lost"; }
     }
-    if (!ok) { uploading = false; $("#fgo").disabled = false; return setP(i / count, `Stopped at piece ${i + 1}: ${msg}. Try again.`); }
+    if (!ok) { setP(i / count, `${lbl}Stopped at piece ${i + 1}: ${msg}. Try again.`); return null; }
   }
-  setP(1, "Server is putting the file together and checking it…");
-  r = await fetch(`${API}/${m.id}/done`, { method: "POST" }); const done = await r.json().catch(() => ({}));
-  uploading = false; if (!r.ok) { $("#fgo").disabled = false; return setP(1, done.error || "The server couldn’t finish the file"); }
-  setP(1, "Uploaded. Making the preview…"); await sendLicense(done.id);
-  try { const psd = await readFile(f); await saveCheck(done, psd); } catch (er) { console.warn(er); }
-  $("#dlg").close(); MOCKS.push(done); openMockup(done);
-};
+  setP(1, lbl + "Server is putting the file together and checking it…");
+  const r = await fetch(`${API}/${id}/done${q}`, { method: "POST" }), done = await r.json().catch(() => ({}));
+  if (!r.ok) { setP(1, lbl + (done.error || "The server couldn’t finish the file")); return null; }
+  return done;
+}
 
 /* ---------- reading a PSD ---------- */
 async function readFile(f) { return agPsd.readPsd(await f.arrayBuffer(), { skipThumbnail: true }); }
-async function fetchPsd(m, onp) {
-  const r = await fetch(`${API}/${m.id}/file`); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t open the file");
+async function fetchPsd(m, onp, page) {
+  const r = await fetch(`${API}/${m.id}/file${page && page !== m.id ? "?page=" + page : ""}`); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t open the file");
   const total = +r.headers.get("content-length") || m.size || 0, rd = r.body.getReader(), buf = new Uint8Array(total); let got = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; buf.set(value, got); got += value.length; onp && onp(got / (total || 1)); }
   return agPsd.readPsd(buf.buffer, { skipThumbnail: true });
@@ -268,7 +293,7 @@ async function fetchPsd(m, onp) {
 const MODES = ["Bitmap", "Grayscale", "Indexed", "RGB", "CMYK", "", "", "Multichannel", "Duotone", "Lab"];
 function walk(list, fn) { for (const l of list || []) { fn(l); if (l.children) walk(l.children, fn); } }
 function infoOf(psd) { let layers = 0, smart = 0; walk(psd.children, (l) => { layers++; if (l.placedLayer) smart++; }); return { width: psd.width, height: psd.height, mode: MODES[psd.colorMode] || "", bits: psd.bitsPerChannel || 8, layers, smart }; }
-async function saveCheck(m, psd) { // preview image + compare our drawing to the preview saved inside the PSD
+async function saveCheck(m, psd, page) { // preview image + compare our drawing to the preview saved inside the PSD
   const s = Math.min(1, 520 / Math.max(psd.width, psd.height)), ours = render(psd, s);
   let check = { result: "no-preview" };
   if (psd.canvas) { const ref = document.createElement("canvas"); ref.width = ours.width; ref.height = ours.height; ref.getContext("2d").drawImage(psd.canvas, 0, 0, ours.width, ours.height);
@@ -276,12 +301,14 @@ async function saveCheck(m, psd) { // preview image + compare our drawing to the
     for (let i = 0; i < a.length; i += 4) d += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
     const diff = d / (a.length / 4 * 3); check = { result: diff < 6 ? "match" : "differs", diff: Math.round(diff * 10) / 10 }; }
   const th = (psd.canvas && check.result !== "match") ? (() => { const c = document.createElement("canvas"); c.width = ours.width; c.height = ours.height; c.getContext("2d").drawImage(psd.canvas, 0, 0, c.width, c.height); return c; })() : ours;
-  await fetch(API + "/" + m.id, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ thumb: th.toDataURL("image/jpeg", 0.8), check, info: infoOf(psd) }) });
+  await fetch(API + "/" + m.id + (page ? "?page=" + page : ""), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ thumb: th.toDataURL("image/jpeg", 0.8), check, info: infoOf(psd) }) });
 }
 
 /* ---------- drawing the layers (Canvas 2D) ---------- */
 const BLEND = { "normal": "source-over", "pass through": "source-over", "darken": "darken", "multiply": "multiply", "color burn": "color-burn", "lighten": "lighten", "screen": "screen", "color dodge": "color-dodge", "linear dodge": "lighter",
   "overlay": "overlay", "soft light": "soft-light", "hard light": "hard-light", "difference": "difference", "exclusion": "exclusion", "hue": "hue", "saturation": "saturation", "color": "color", "luminosity": "luminosity" };
+Object.assign(BLEND, { "linear burn": "multiply", "darker color": "darken", "lighter color": "lighten", "vivid light": "overlay", "linear light": "overlay", "pin light": "overlay", "hard mix": "hard-light", "subtract": "difference", "divide": "screen", "dissolve": "source-over" });
+const NATIVE = new Set(["normal", "pass through", "darken", "multiply", "color burn", "lighten", "screen", "color dodge", "linear dodge", "overlay", "soft light", "hard light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"]);
 const BLEND_LIST = ["normal", "darken", "multiply", "color burn", "linear burn", "darker color", "lighten", "screen", "color dodge", "linear dodge", "lighter color", "overlay", "soft light", "hard light", "vivid light", "linear light", "pin light", "hard mix", "difference", "exclusion", "subtract", "divide", "hue", "saturation", "color", "luminosity"];
 const maskCache = new WeakMap();
 function maskAlpha(l) { // a layer mask turned into transparency, worked out once per layer
@@ -320,11 +347,25 @@ function render(psd, s) { const W = Math.max(1, Math.round(psd.width * s)), H = 
 
 /* ---------- the editor ---------- */
 const E = { m: null, psd: null, sel: null, s: 1, zoom: 1, px: 0, py: 0, open: new WeakSet(), job: null, client: "", dirty: false };
-async function openMockup(m) {
+const pagesOf = (m) => [{ id: m.id, name: m.pageName || (m.file || "").replace(/\.(psd|psb)$/i, "") || "Page 1", status: m.status, size: m.size, info: m.info }, ...(m.pages || []).filter((p) => p.status === "ready")];
+function paintPages() { const m = E.m, ps = pagesOf(m), sel = $("#epage");
+  sel.hidden = ps.length < 2; sel.innerHTML = ps.map((p, i) => `<option value="${p.id}"${p.id === E.pageId ? " selected" : ""}>${i + 1}. ${esc(p.name || "Page " + (i + 1))}</option>`).join(""); }
+$("#epage").onchange = async (e) => { const to = e.target.value; if (E.dirty && !confirm("Switch page without saving your changes?")) { e.target.value = E.pageId; return; } E.dirty = false; E.job = null; history.replaceState(null, "", "?open=" + E.m.id + (to !== E.m.id ? "&page=" + to : "")); await openMockup(E.m, to); };
+$("#eaddf").onchange = async () => { const fs = [...$("#eaddf").files].filter((f) => /\.(psd|psb)$/i.test(f.name)); $("#eaddf").value = ""; if (!fs.length || !E.m) return;
+  uploading = true; const say = (p, t) => $("#esave").textContent = t + (p < 1 ? ` ${Math.round(p * 100)}%` : ""); let last = null;
+  for (const g of fs) { const c2 = Math.max(1, Math.ceil(g.size / PIECE));
+    const pr = await fetch(`${API}/${E.m.id}/pages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ file: g.name, size: g.size, parts: c2 }) }); const pg = await pr.json().catch(() => ({}));
+    if (!pr.ok) { alert(pg.error || "Couldn’t add the page"); break; }
+    if (await sendFile(E.m.id, pg.id, g, c2, say, g.name + ": ")) { last = pg.id; try { await saveCheck(E.m, await readFile(g), pg.id); } catch (er) {} } }
+  uploading = false; const r2 = await fetch(API); const j2 = await r2.json().catch(() => ({})); MOCKS = j2.mockups || MOCKS; E.m = MOCKS.find((x) => x.id === E.m.id) || E.m; paintPages(); saveState();
+  if (last) $("#esave").textContent = "Page added"; };
+async function openMockup(m, pageId) {
+  E.pageId = pageId || m.id; const pg = pagesOf(m).find((p) => p.id === E.pageId) || pagesOf(m)[0]; E.pageId = pg.id;
   E.m = m; E.psd = null; E.sel = null; $("#ed").hidden = false; document.documentElement.classList.add("mk-editing"); $("#ename").textContent = m.name; document.body.style.overflow = "hidden";
   $("#cv").hidden = true; $("#smsg").hidden = false; $("#smsg").textContent = "Opening from the studio server…"; $("#layers").innerHTML = ""; $("#props").innerHTML = ""; finfo();
-  if (TOUCH && m.size > 300e6 && !confirm(`This mockup is ${mb(m.size)}. Opening it on an iPad or phone may run out of memory. Open anyway?`)) return closeEd();
-  try { E.psd = await fetchPsd(m, (p) => $("#smsg").textContent = `Opening from the studio server… ${Math.round(p * 100)}%`); }
+  if (TOUCH && pg.size > 300e6 && !confirm(`This page is ${mb(pg.size)}. Opening it on an iPad or phone may run out of memory. Open anyway?`)) return closeEd();
+  paintPages();
+  try { E.psd = await fetchPsd(m, (p) => $("#smsg").textContent = `Opening from the studio server… ${Math.round(p * 100)}%`, E.pageId); }
   catch (er) { $("#smsg").textContent = er.message + ". If the server is offline, use the Original link on the card."; return; }
   E.s = Math.min(1, PREVIEW_MAX / Math.max(E.psd.width, E.psd.height));
   walk(E.psd.children, (l) => { if (l.children && l.opened === true) E.open.add(l); });
@@ -336,8 +377,18 @@ async function openMockup(m) {
 }
 function closeEd() { if (E.dirty && !confirm("Leave without saving your changes?")) return; E.dirty = false; location.href = "/mockups/"; }
 $("#eclose").onclick = closeEd;
-function redraw() { if (!E.psd) return; const c = render(E.psd, E.s), cv = $("#cv"); cv.width = c.width; cv.height = c.height; cv.getContext("2d").drawImage(c, 0, 0); place(); }
-function place() { const cv = $("#cv"); cv.style.transform = `translate(${E.px}px,${E.py}px) scale(${E.zoom})`; }
+function redraw() { if (!E.psd) return; E.comp = render(E.psd, E.s); paintCv(); }
+function paintCv() { const c = E.comp, cv = $("#cv"); if (!c) return; if (cv.width !== c.width || cv.height !== c.height) { cv.width = c.width; cv.height = c.height; }
+  const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(c, 0, 0); const q = selQuad(E.sel);
+  if (q) { const s = E.s, lw = Math.max(1.5, 2.5 / (E.zoom || 1)); g.save(); g.beginPath(); g.moveTo(q[0] * s, q[1] * s); for (let i = 2; i < 8; i += 2) g.lineTo(q[i] * s, q[i + 1] * s); g.closePath();
+    g.lineWidth = lw * 2.2; g.strokeStyle = "rgba(255,255,255,.9)"; g.stroke(); g.setLineDash([lw * 5, lw * 3]); g.lineWidth = lw; g.strokeStyle = "#ba132f"; g.stroke(); g.restore(); }
+  place(); }
+function selQuad(l) { // where the chosen layer is: a smart object's corners, or the box around a layer or group
+  if (!l) return null; if (l.placedLayer && (l.placedLayer.transform || []).length === 8) return l.placedLayer.transform;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = (x) => { if (x.canvas && !x.hidden) { x0 = Math.min(x0, x.left || 0); y0 = Math.min(y0, x.top || 0); x1 = Math.max(x1, (x.left || 0) + x.canvas.width); y1 = Math.max(y1, (x.top || 0) + x.canvas.height); } };
+  if (l.children) walk(l.children, add); else add(l); if (!isFinite(x0)) return null; return [x0, y0, x1, y0, x1, y1, x0, y1]; }
+function place() { const cv = $("#cv"); clearTimeout(E.zt); E.zt = setTimeout(() => { if (E.sel && E.comp && Math.abs((E.lastZ || 0) - E.zoom) > .01) { E.lastZ = E.zoom; paintCv(); } }, 150); cv.style.transform = `translate(${E.px}px,${E.py}px) scale(${E.zoom})`; }
 function fit() { const st = $("#stage").getBoundingClientRect(), cv = $("#cv"); E.zoom = Math.min((st.width - 40) / cv.width, (st.height - 40) / cv.height); E.px = (st.width - cv.width * E.zoom) / 2; E.py = (st.height - cv.height * E.zoom) / 2; place(); }
 function zoomBy(f, cx, cy) { const st = $("#stage").getBoundingClientRect(); cx ??= st.width / 2; cy ??= st.height / 2; E.px = cx - (cx - E.px) * f; E.py = cy - (cy - E.py) * f; E.zoom *= f; place(); }
 $("#zin").onclick = () => zoomBy(1.25); $("#zout").onclick = () => zoomBy(0.8); $("#zfit").onclick = fit;
@@ -371,18 +422,19 @@ function layers() { // top of the list = top layer, like Photoshop
   $("#layers").innerHTML = [...(E.psd.children || [])].reverse().map((l) => row(l, 0)).join("");
   $("#layers").onclick = (e) => { const eye = e.target.closest("[data-eye]"), tw = e.target.closest("[data-tw]"), r = e.target.closest(".lyr"); if (!r) return;
     const l = E.byId[+(eye || tw || r).dataset[eye ? "eye" : tw ? "tw" : "id"]];
-    if (eye) { l.hidden = !l.hidden; E.dirty = true; saveState(); redraw(); } else if (tw) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); } else { if (l.children) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); E.sel = l; } else E.sel = E.sel === l ? null : l; props(); if (matchMedia("(max-width:640px)").matches && E.sel) tab("props"); }
+    if (eye) { l.hidden = !l.hidden; E.dirty = true; saveState(); redraw(); } else if (tw) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); } else { if (l.children) { E.open.has(l) ? E.open.delete(l) : E.open.add(l); E.sel = l; } else E.sel = E.sel === l ? null : l; props(); paintCv(); if (matchMedia("(max-width:640px)").matches && E.sel) tab("props"); }
     layers(); };
 }
 function parentOf(l, list = E.psd.children) { for (const x of list || []) { if (x === l) return list; if (x.children) { const p = parentOf(l, x.children); if (p) return p; } } return null; }
 function props() {
   const l = E.sel; if (!l) { $("#props").innerHTML = `<p class="note" style="color:#cbbdb2">Choose a layer.</p>`; return; }
-  const k = kind(l), bm = l.blendMode || (l.children ? "pass through" : "normal"), notDrawn = !(bm in BLEND);
-  const flags = [notDrawn && `The “${bm}” blend mode isn’t drawn yet, so this layer shows as Normal.`,
+  const k = kind(l), bm = l.blendMode || (l.children ? "pass through" : "normal"), notDrawn = !NATIVE.has(bm);
+  const flags = [notDrawn && `The “${bm}” blend mode is shown with the closest one the browser has, so it may look a little different.`,
     l.effects && `Layer effects (shadow, stroke, glow) aren’t drawn yet.`, k === "adj" && `Adjustment layers aren’t drawn yet.`,
     k === "smart" && l._place && curved(l.placedLayer) && `This smart object is curved (warped) in Photoshop. The design is placed flat for now.`,
     k === "text" && `Text editing comes in a later step. The text shows as it was saved.`].filter(Boolean);
   $("#props").innerHTML = `<div><b style="color:#fff">${esc(l.name || "Layer")}</b><div class="note" style="color:#cbbdb2">${KNAME[k]}${l.canvas ? ` · ${l.canvas.width}×${l.canvas.height}px at ${l.left || 0}, ${l.top || 0}` : ""}</div></div>
+    ${l.canvas && !l.children && k !== "smart" ? `<label>Color<span class="row2" style="align-items:center"><input type="color" id="tint" value="${l._tint || curColor(l)}"> ${l._tint ? `<button class="btn sm" id="untint">Original color</button>` : `<span class="note" style="color:#cbbdb2">Recolors this layer, keeps its shape</span>`}</span></label>` : ""}
     <label>Opacity <span id="opv">${Math.round((l.opacity ?? 1) * 100)}%</span><input type="range" id="op" min="0" max="100" value="${Math.round((l.opacity ?? 1) * 100)}"></label>
     <label>Blend mode<select id="bm">${(l.children ? ["pass through", ...BLEND_LIST] : BLEND_LIST).map((b) => `<option${b === bm ? " selected" : ""}>${b}</option>`).join("")}</select></label>
     ${k === "smart" ? `<div class="flag" style="border-color:#5a4e4f;color:#e9dccb">Choose an asset in Brand assets to put it in this smart object.</div>${l._place ? `<label>Fit<select id="sfit"><option value="contain"${l._place.fit !== "cover" ? " selected" : ""}>Keep whole design (fit inside)</option><option value="cover"${l._place.fit === "cover" ? " selected" : ""}>Fill the smart object (crop edges)</option></select></label><div class="row2"><button class="btn sm" id="sun">Remove design</button></div>` : ""}` : ""}
@@ -391,6 +443,9 @@ function props() {
     ${flags.map((f) => `<div class="flag">${esc(f)}</div>`).join("")}`;
   if ($("#sfit")) $("#sfit").onchange = async (e) => { await putIn(l, l._place.url, e.target.value); E.dirty = true; saveState(); redraw(); };
   if ($("#sun")) $("#sun").onclick = () => { unplace(l); E.dirty = true; saveState(); redraw(); props(); };
+  if ($("#tint")) $("#tint").oninput = (e) => { tint(l, e.target.value); E.dirty = true; saveState(); schedule(); };
+  if ($("#tint")) $("#tint").onchange = () => props();
+  if ($("#untint")) $("#untint").onclick = () => { untint(l); E.dirty = true; saveState(); redraw(); props(); };
   $("#op").oninput = (e) => { l.opacity = e.target.value / 100; E.dirty = true; saveState(); $("#opv").textContent = e.target.value + "%"; schedule(); };
   $("#bm").onchange = (e) => { l.blendMode = e.target.value; E.dirty = true; saveState(); redraw(); props(); };
   const mv = (d) => { const p = parentOf(l), i = p.indexOf(l), j = i + d; if (j < 0 || j >= p.length) return; p.splice(i, 1); p.splice(j, 0, l); E.dirty = true; saveState(); redraw(); layers(); };
@@ -412,16 +467,41 @@ async function loadBrands() {
   if (E.client) $("#ebrand").value = E.client; paintAssets();
 }
 $("#ebrand").onchange = (e) => { E.client = e.target.value; E.dirty = true; saveState(); paintAssets(); };
-function paintAssets() {
+const BR = {}; // brand in full + its Workshop templates, per client
+async function brandFull(cid) { if (!cid) return null; if (BR[cid]) return BR[cid];
+  const r = await fetch(API + "/brands/" + encodeURIComponent(cid)); if (!r.ok) return null; const d = await r.json();
+  try { if (window.cbLoadBrandFonts) await cbLoadBrandFonts(d.brand || {}, window.cbTemplateFonts ? cbTemplateFonts(d.tmpls || []) : undefined); } catch (e) {}
+  return BR[cid] = d; }
+const tImg = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+const TCV = {};
+async function tmplCanvas(cid, tid) { // a Workshop template drawn the same way the Workshop draws it
+  const key = cid + "/" + tid; if (TCV[key]) return TCV[key];
+  return TCV[key] = (async () => { const d = await brandFull(cid), t = d && (d.tmpls || []).find((x) => x.id === tid); if (!t || !window.cbRenderCustom) throw new Error("Template not found");
+    const c = JSON.parse(JSON.stringify({ ...t, bgImg: undefined })); await cbPrepTemplate(c, tImg); const lg = await tImg((d.brand || {}).logo || d.avatar), cv = document.createElement("canvas");
+    cbRenderCustom(cv, { ...c, preview: 0 }, { colors: [], fonts: [], ...(d.brand || {}) }, {}, {}, lg); return cv; })(); }
+const OPEN = new Set(["Templates"]); // which sections are open
+async function paintAssets() {
   const c = CLIENTS.find((x) => x.id === E.client), box = $("#assets");
+  if (c) { box.innerHTML = `<p class="note" style="color:#cbbdb2;grid-column:1/-1">Loading ${esc(c.name)}…</p>`; const full = await brandFull(c.id); if (E.client !== c.id) return; if (full) { c.brand = full.brand; c.tmpls = full.tmpls || []; } }
   if (!c) { box.innerHTML = `<p class="note" style="color:#cbbdb2;grid-column:1/-1">Choose a brand at the top to see its logos and graphics.</p>`; return; }
   const list = (window.cbAssets ? cbAssets(c.brand || {}) : []).filter((a) => !a.video);
+  const tm = (c.tmpls || []).filter((t) => !t.draft), dr = (c.tmpls || []).filter((t) => t.draft);
   const upl = `<label class="btn sm" style="grid-column:1/-1;justify-content:center;box-shadow:2px 2px 0 #000;border-width:2px;cursor:pointer">Upload a design<input type="file" id="aup" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>`;
-  if (!list.length) { box.innerHTML = upl + `<p class="note" style="color:#cbbdb2;grid-column:1/-1">${esc(c.name)} has no assets yet. Upload a design, or add assets on the brand’s Assets page.</p>`; hookUp(); return; }
+  if (!list.length && !tm.length && !dr.length) { box.innerHTML = upl + `<p class="note" style="color:#cbbdb2;grid-column:1/-1">${esc(c.name)} has no assets or templates yet. Upload a design, or add them on the brand’s Assets page or in the Workshop.</p>`; hookUp(); return; }
+  const sec = (title, n, inner) => `<details class="sec" data-sec="${esc(title)}"${OPEN.has(title) ? " open" : ""}><summary>${esc(title)} <span>${n}</span></summary><div class="sgrid">${inner}</div></details>`;
+  const tile = (t) => `<button data-t="${esc(t.id)}" title="${esc(t.name || "Template")}" aria-label="Place ${esc(t.name || "template")}"><span class="tl">${esc(t.name || "Untitled")}</span></button>`;
   const cats = [...new Set(list.map((a) => a.cat))];
-  box.innerHTML = upl + cats.map((k) => `<div class="cat">${esc(k)}</div>` + list.filter((a) => a.cat === k).map((a) => `<button data-a="${esc(a.url)}" title="${esc(a.name || "")}" aria-label="Place ${esc(a.name || "asset")}" style="background-image:url('${esc(a.url)}')"></button>`).join("")).join("");
-  box.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => placeAsset(b.dataset.a)); hookUp();
+  box.innerHTML = upl + (tm.length ? sec("Templates", tm.length, tm.map(tile).join("")) : "") + (dr.length ? sec("Drafts", dr.length, dr.map(tile).join("")) : "")
+    + cats.map((k) => { const its = list.filter((a) => a.cat === k); return sec(k, its.length, its.map((a) => `<button data-a="${esc(a.url)}" title="${esc(a.name || "")}" aria-label="Place ${esc(a.name || "asset")}" style="background-image:url('${esc(a.url)}')"></button>`).join("")); }).join("")
+    + `<p class="note" style="color:#cbbdb2;grid-column:1/-1;margin-top:6px">Catalog pages come in the next step.</p>`;
+  box.querySelectorAll("details.sec").forEach((d) => d.ontoggle = () => { d.open ? OPEN.add(d.dataset.sec) : OPEN.delete(d.dataset.sec); if (d.open) thumbs(d); });
+  box.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => placeAsset(b.dataset.a));
+  box.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => placeAsset({ tmpl: b.dataset.t, cid: c.id }));
+  box.querySelectorAll("details.sec[open]").forEach(thumbs); hookUp();
 }
+async function thumbs(d) { // small pictures of the templates, drawn when their section opens
+  for (const b of d.querySelectorAll("[data-t]:not(.ok)")) { b.classList.add("ok"); try { const cv = await tmplCanvas(E.client, b.dataset.t), k = Math.min(1, 240 / Math.max(cv.width, cv.height)), sm = canvasOf(Math.round(cv.width * k), Math.round(cv.height * k));
+    sm.getContext("2d").drawImage(cv, 0, 0, sm.width, sm.height); b.style.backgroundImage = `url('${sm.toDataURL("image/jpeg", .8)}')`; } catch (e) { b.title += " (couldn’t draw)"; } } }
 function hookUp() { const i = $("#aup"); if (!i) return; i.onchange = async () => { const f = i.files[0]; i.value = ""; if (!f || !E.client) return;
   if (f.size > 20e6) return alert("Images up to 20 MB. Save a smaller PNG or JPEG of the design.");
   $("#esave").textContent = "Uploading design…";
@@ -439,7 +519,8 @@ const smartOf = () => { const l = E.sel; if (l && l.placedLayer) return l; let f
 async function placeAsset(url) {
   if (!E.psd) return; const l = smartOf();
   if (!l) return alert("This mockup has no smart object to put a design in.");
-  try { await putIn(l, url, (l._place && l._place.fit) || "contain"); } catch (e) { return alert("Couldn’t load that asset"); }
+  $("#esave").textContent = "Placing…";
+  try { await putIn(l, url, (l._place && l._place.fit) || "contain"); } catch (e) { saveState(); return alert("Couldn’t load that design: " + (e && e.message || "it may have been deleted")); }
   E.sel = l; E.dirty = true; redraw(); layers(); props(); saveState();
   if (matchMedia("(max-width:640px)").matches) tab("props");
 }
@@ -448,10 +529,10 @@ function loadImage(url) { return imgCache[url] ||= new Promise((ok, no) => { con
 /* Put an image into a smart object: it keeps its proportions (contain) or fills it (cover), anything outside
    the smart object's own canvas is cropped, then it's drawn into the smart object's place in the mockup, perspective included. */
 async function putIn(l, url, fit) {
-  const img = await loadImage(url), pl = l.placedLayer, q = pl.transform || [];
+  const img = typeof url === "object" ? await tmplCanvas(url.cid, url.tmpl) : await loadImage(url), pl = l.placedLayer, q = pl.transform || [];
   if (!l._orig) l._orig = { canvas: l.canvas, left: l.left, top: l.top };
   const iw = Math.round(pl.width || Math.hypot(q[2] - q[0], q[3] - q[1]) || 1000), ih = Math.round(pl.height || Math.hypot(q[6] - q[0], q[7] - q[1]) || 1000);
-  const inner = canvasOf(iw, ih), g = inner.getContext("2d"), nw = img.naturalWidth || 1000, nh = img.naturalHeight || 1000;
+  const inner = canvasOf(iw, ih), g = inner.getContext("2d"), nw = img.naturalWidth || img.width || 1000, nh = img.naturalHeight || img.height || 1000;
   const k = fit === "cover" ? Math.max(iw / nw, ih / nh) : Math.min(iw / nw, ih / nh), dw = nw * k, dh = nh * k;
   g.drawImage(img, (iw - dw) / 2, (ih - dh) / 2, dw, dh);
   const quad = q.length === 8 ? q : [l._orig.left || 0, l._orig.top || 0, (l._orig.left || 0) + iw, l._orig.top || 0, (l._orig.left || 0) + iw, (l._orig.top || 0) + ih, l._orig.left || 0, (l._orig.top || 0) + ih];
@@ -478,6 +559,12 @@ function warp(ctx, src, q) { // draws src into the 4 corners q (TL, TR, BR, BL) 
     tri(s(u0, v0), s(u1, v0), s(u1, v1), at(u0, v0), at(u1, v0), at(u1, v1)); tri(s(u0, v0), s(u1, v1), s(u0, v1), at(u0, v0), at(u1, v1), at(u0, v1)); }
   ctx.restore();
 }
+const hex2 = (n) => Math.round(n).toString(16).padStart(2, "0");
+function curColor(l) { const f = l.vectorFill; if (f && f.type === "color" && f.color) { const c = f.color; if ("r" in c) return "#" + hex2(c.r) + hex2(c.g) + hex2(c.b); } return "#ffffff"; }
+function tint(l, color) { // paint the layer one color, keeping its shape and soft edges
+  if (!l._tintFrom) l._tintFrom = l.canvas; const src = l._tintFrom, c = canvasOf(src.width, src.height), g = c.getContext("2d");
+  g.drawImage(src, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); l.canvas = c; l._tint = color; }
+function untint(l) { if (l._tintFrom) l.canvas = l._tintFrom; delete l._tint; delete l._tintFrom; }
 function unplace(l) { if (!l._orig) return; l.canvas = l._orig.canvas; l.left = l._orig.left; l.top = l._orig.top; delete l._place; }
 
 /* ---------- saving: a small recipe of what changed, pointing at the master PSD ---------- */
@@ -485,7 +572,7 @@ function keys(list, pre) { (list || []).forEach((l, i) => { l._k = pre + i; l._o
 function recipe() {
   const r = { layers: {}, placed: {}, order: {} };
   const visit = (list, pk) => { const ord = list.map((l) => l._k); if (ord.some((k, i) => k !== (pk ? pk + "." : "") + i)) r.order[pk || "root"] = ord;
-    for (const l of list) { const o = l._o, c = {}; if (!!l.hidden !== o.h) c.h = !!l.hidden; if ((l.opacity ?? 1) !== o.o) c.o = l.opacity; if ((l.blendMode || "") !== o.b) c.b = l.blendMode;
+    for (const l of list) { const o = l._o, c = {}; if (!!l.hidden !== o.h) c.h = !!l.hidden; if ((l.opacity ?? 1) !== o.o) c.o = l.opacity; if ((l.blendMode || "") !== o.b) c.b = l.blendMode; if (l._tint) c.t = l._tint;
       if (!l._place && ((l.left || 0) !== o.x || (l.top || 0) !== o.y)) { c.x = l.left; c.y = l.top; } if (Object.keys(c).length) r.layers[l._k] = c;
       if (l._place) r.placed[l._k] = l._place; if (l.children) visit(l.children, l._k); } };
   visit(E.psd.children, ""); return r;
@@ -493,7 +580,7 @@ function recipe() {
 async function applyRecipe(r) {
   const all = {}; walk(E.psd.children, (l) => all[l._k] = l);
   for (const [pk, ord] of Object.entries(r.order || {})) { const par = pk === "root" ? E.psd.children : (all[pk] || {}).children; if (!par) continue; const by = Object.fromEntries(par.map((l) => [l._k, l])); const nl = ord.map((k) => by[k]).filter(Boolean); if (nl.length === par.length) par.splice(0, par.length, ...nl); }
-  for (const [k, c] of Object.entries(r.layers || {})) { const l = all[k]; if (!l) continue; if ("h" in c) l.hidden = c.h; if ("o" in c) l.opacity = c.o; if ("b" in c) l.blendMode = c.b; if ("x" in c) { l.left = c.x; l.top = c.y; } }
+  for (const [k, c] of Object.entries(r.layers || {})) { const l = all[k]; if (!l) continue; if ("h" in c) l.hidden = c.h; if ("o" in c) l.opacity = c.o; if ("b" in c) l.blendMode = c.b; if ("x" in c) { l.left = c.x; l.top = c.y; } if (c.t && l.canvas) tint(l, c.t); }
   for (const [k, p] of Object.entries(r.placed || {})) { const l = all[k]; if (l && l.placedLayer) await putIn(l, p.url, p.fit).catch(() => {}); }
 }
 function saveState() { $("#esave").textContent = E.job ? (E.dirty ? "Not saved" : "Saved") : E.dirty ? "Not saved" : ""; }
@@ -502,7 +589,7 @@ $("#esv").onclick = async () => {
   const name = E.job ? E.job.name : prompt("Name this version", `${E.m.name} for ${(CLIENTS.find((c) => c.id === E.client) || {}).name || "client"}`); if (!name) return;
   $("#esave").textContent = "Saving…";
   const t = render(E.psd, Math.min(1, 520 / Math.max(E.psd.width, E.psd.height))), th = canvasOf(t.width, t.height), g = th.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, th.width, th.height); g.drawImage(t, 0, 0);
-  const r = await fetch(API + "/jobs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: E.job && E.job.id, mockupId: E.m.id, clientId: E.client, name, recipe: recipe(), thumb: th.toDataURL("image/jpeg", 0.8) }) });
+  const r = await fetch(API + "/jobs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: E.job && E.job.id, mockupId: E.m.id, page: E.pageId !== E.m.id ? E.pageId : "", clientId: E.client, name, recipe: recipe(), thumb: th.toDataURL("image/jpeg", 0.8) }) });
   const j = await r.json().catch(() => ({})); if (!r.ok) { $("#esave").textContent = ""; return alert(j.error || "Couldn’t save"); }
   E.job = j; E.dirty = false; saveState(); $("#ename").textContent = j.name; history.replaceState(null, "", "?job=" + j.id);
 };
@@ -527,8 +614,8 @@ $("#xdlg").addEventListener("close", async () => {
   loadBrands();
   if (q.get("job")) { const r = await fetch(API + "/jobs/" + q.get("job")); const j = await r.json().catch(() => ({}));
     const m = r.ok && MOCKS.find((x) => x.id === j.mockupId); if (!m || m.status !== "ready") { alert("That saved version’s mockup isn’t on the studio server."); return closeEd(); }
-    E.job = j; E.client = j.clientId || ""; $("#ebrand").value = E.client; paintAssets(); await openMockup(m); $("#ename").textContent = j.name; return; }
-  if (q.get("open")) { const m = MOCKS.find((x) => x.id === q.get("open")); if (m && m.status === "ready") return openMockup(m); alert(m ? "This upload didn’t finish. Upload the PSD again from the Mockup Library." : "That mockup isn’t on the studio server."); return closeEd(); }
+    E.job = j; E.client = j.clientId || ""; $("#ebrand").value = E.client; paintAssets(); await openMockup(m, j.page || m.id); $("#ename").textContent = j.name; return; }
+  if (q.get("open")) { const m = MOCKS.find((x) => x.id === q.get("open")); if (m && m.status === "ready") return openMockup(m, q.get("page") || m.id); alert(m ? "This upload didn’t finish. Upload the PSD again from the Mockup Library." : "That mockup isn’t on the studio server."); return closeEd(); }
   if (q.get("add")) { // Add mockup: a new library entry, with or without its PSD
     MODE = "add"; $("#up").onclick(); $("#ftitle").textContent = "Add a mockup"; $("#fownL").hidden = false;
     $("#fown").onchange = () => { const o = $("#fown").checked; $("#forigL").hidden = o; $("#forig").required = !o; $("#fmakerL").hidden = !o; $("#flic").placeholder = o ? "Made by Crescent Butterfly: owned by the studio" : "e.g. Free for commercial use, credit required"; }; $("#fprevL").hidden = false; $("#fgo").textContent = "Add mockup";
