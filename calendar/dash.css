@@ -86,3 +86,15 @@ details.fold .fb{margin-top:16px}details.fold .fb.grid{gap:16px}
 .lgopt{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600;font-size:14.5px}
 .lgopt:has(input:checked){border-color:var(--accent);background:var(--rose2)}
 .lgopt input{accent-color:var(--accent);margin:0}
+.grow h2,.gmove h2{margin-top:0}
+.gnums{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:4px 0 14px}
+.gnums b{display:block;font:650 30px/1.1 Inter,system-ui,sans-serif;letter-spacing:-.02em}
+.gnums span{color:var(--mute);font-size:13.5px;display:block}
+.gnums small{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}.gnums small.up{color:var(--ok)}
+.gbars{width:100%;max-width:420px;height:auto;display:block}
+.gbars rect{fill:var(--rose2)}.gbars rect.now{fill:var(--accent)}.gbars text{font:11px Inter,system-ui,sans-serif;fill:var(--mute)}
+.gmove{display:flex;flex-direction:column;gap:6px}.gmove>b{font-size:18px}.gmove .btn{margin-top:auto;align-self:flex-start}
+.gbiz{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.gbiz a{display:block;padding:12px 14px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:inherit}
+.gbiz a:hover,.gbiz a:focus-visible{background:var(--rose2)}.gbiz b{display:block;font:650 22px/1.2 Inter,system-ui,sans-serif}.gbiz span{color:var(--mute);font-size:13.5px}
+@media(max-width:700px){.gnums,.gbiz{grid-template-columns:repeat(2,1fr)}}

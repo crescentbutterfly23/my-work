@@ -83,6 +83,30 @@ function wirePrivacy(c){const L=$('#actList');if(!L)return;
   const g=$('#erGo');if(g)g.onclick=()=>er('request','Sent. The studio will confirm with you before anything is removed.')(g);
   const k=$('#erX');if(k)k.onclick=()=>er('cancel','Done. Your data stays as it is.')(k)}
 /* Business overview: one place for the business pages (each card opens the page that already exists) */
+function growthBand(c,m,mine,posted,review,upcoming,Q){
+  const D=window.__cbDocs||{},due=p=>new Date(p.dueAt||p.date),now=new Date(),mk=(y,mo)=>new Date(y,mo,1);
+  const months=[...Array(6)].map((_,i)=>{const s=mk(now.getFullYear(),now.getMonth()-5+i),e=mk(s.getFullYear(),s.getMonth()+1);return{l:s.toLocaleString(undefined,{month:'short'}),n:posted.filter(p=>due(p)>=s&&due(p)<e).length}});
+  const thisM=months[5].n,lastM=months[4].n,max=Math.max(1,...months.map(x=>x.n));
+  const delta=thisM-lastM,dTxt=lastM||thisM?(delta>0?`Up ${delta} from last month`:delta<0?`${-delta} fewer than last month`:'Same as last month'):'Your first posts will show here';
+  let streak=0;{const wk=d=>Math.floor((d-new Date(1970,0,5))/6048e5),set=new Set(posted.map(p=>wk(due(p))));let w=wk(now);if(!set.has(w))w--;while(set.has(w)){streak++;w--}}
+  const nextWeek=upcoming.filter(p=>due(p)-now<7*864e5).length;
+  const hasF=Object.keys(D).some(k=>k.startsWith('hfiles/'+c.id+'--')&&(D[k].items||[]).length);
+  const move=review.length?['Review your posts',`${review.length} post${review.length>1?'s are':' is'} ready. Your OK keeps the plan on schedule.`,'./#'+encodeURIComponent(c.id)]
+    :!m.connected?['Connect Instagram','So approved posts go out on time and you can see what’s working.','settings.html'+Q]
+    :!nextWeek?['Plan the week ahead','Nothing goes out in the next 7 days. Posting every week is what grows an account.','make.html'+Q]
+    :c.hub&&!hasF?['Put your files in one place','Add your price lists, photos and contracts to Files so your team finds them fast.','drive.html'+Q]
+    :['Send fresh photos','New photos and short videos keep your posts feeling current.','files.html'+Q];
+  const fol=m.ig&&m.ig.followers!=null?Number(m.ig.followers).toLocaleString():null;
+  const bars=`<svg class="gbars" viewBox="0 0 240 72" role="img" aria-label="Posts per month: ${months.map(x=>x.l+' '+x.n).join(', ')}">${months.map((x,i)=>{const h=Math.max(3,x.n/max*52);return `<rect x="${i*40+8}" y="${56-h}" width="24" height="${h}" rx="5" class="${i===5?'now':''}"/><text x="${i*40+20}" y="70" text-anchor="middle">${esc(x.l)}</text>`}).join('')}</svg>`;
+  const biz=c.hub?(()=>{const n=p=>Object.keys(D).filter(k=>k.startsWith(p+'/')&&(D[k].clientId===c.id||k.startsWith(p+'/'+c.id))).length,ev=Object.values(D).filter(x=>x&&x.clientId===c.id&&x.start&&new Date(x.start)>now).length;
+    return `<section class="card s12 gbiz" aria-label="Your business"><a href="drive.html${Q}"><b>${Object.keys(D).filter(k=>k.startsWith('hfiles/'+c.id+'--')).length||6}</b><span>Folders in Files</span></a><a href="sheets.html${Q}"><b>+</b><span>New spreadsheet</span></a><a href="products.html${Q}"><b>${n('products')}</b><span>Products</span></a><a href="events.html${Q}"><b>${ev}</b><span>Upcoming events</span></a></section>`})():'';
+  return `<section class="card s8 grow" aria-labelledby="gh"><h2 id="gh">Your growth</h2><div class="gnums">
+      <div><b id="fol">${fol??thisM}</b><span>${fol!=null?'Instagram followers':'Posts this month'}</span></div>
+      <div><b>${thisM}</b><span>Posts this month</span><small class="${delta>0?'up':''}">${esc(dTxt)}</small></div>
+      <div><b>${streak}</b><span>${streak===1?'Week':'Weeks'} in a row posting</span></div>
+      <div><b id="eng">${m.connected&&m.ig?'…':'—'}</b><span>Avg. likes + comments</span></div></div>${bars}</section>
+    <section class="card s4 gmove" aria-labelledby="gm"><h2 id="gm">Your next best move</h2><b>${esc(move[0])}</b><p class="sub">${esc(move[1])}</p><a class="btn rose" href="${esc(move[2])}">${esc(move[0])}</a></section>${biz}`;
+}
 function businessGrid(c,m){const D=window.__cbDocs||{},Q=me.designer?'?client='+encodeURIComponent(cid):'',has=a=>me.designer||!Array.isArray(me.areas)||me.areas.includes(a),owner=me.designer||!Array.isArray(me.areas);
   const of=col=>Object.entries(D).filter(([k,v])=>k.startsWith(col+'/')&&v&&(v.clientId===cid||k===col+'/'+cid)).map(([k,v])=>v);
   const prods=of('products').filter(p=>p.status!=='archived'),cats=of('catalog'),evs=of('events'),up=evs.filter(e=>(e.date||e.start||'')>=new Date().toISOString().slice(0,10));
@@ -179,11 +203,12 @@ async function render(){
     ${todayCard(mine,review,due,item)}
     ${doneN<steps.length?`<details class="card s12 fold" data-fold="gs"${foldOpen("gs",true)?" open":""}><summary><h2 id="gs">Getting started <span class="cnt">${doneN} of ${steps.length} done</span></h2>${CHEV}</summary><div class="fb"><div class="bar" role="progressbar" aria-valuenow="${doneN}" aria-valuemin="0" aria-valuemax="${steps.length}" aria-label="Setup progress"><i style="width:${doneN/steps.length*100}%"></i></div>
       <ol class="steps">${steps.map((s,i)=>`<li class="${s.done?'done':''}"><span class="n" aria-hidden="true">${s.done?'✓':i+1}</span><div class="t"><b>${esc(s.t)}${s.done?'<span class="visually-hidden"> (done)</span>':''}</b><small>${esc(s.s)}</small></div>${s.btn||''}</li>`).join('')}</ol>${doneN?`<button type="button" class="showdone" aria-expanded="false">Show finished steps (${doneN})</button>`:''}</div></details>`:''}
+    ${growthBand(c,m,mine,posted,review,upcoming,Q)}
     <section class="grp s12" aria-labelledby="yp"><h2 id="yp">Your posts</h2><div class="grid">
     <div class="card tile s3"><b>${review.length}</b><span>To review</span></div>
     <div class="card tile s3"><b>${changes.length}</b><span>Changes in progress</span></div>
     <div class="card tile s3"><b>${upcoming.length}</b><span>Scheduled</span></div>
-    <div class="card tile s3"><b id="fol">${m.ig&&m.ig.followers!=null?Number(m.ig.followers).toLocaleString():postedMonth.length}</b><span>${m.ig&&m.ig.followers!=null?'Instagram followers':'Posted this month'}</span></div>
+    <div class="card tile s3"><b>${postedMonth.length}</b><span>Posted this month</span></div>
     <section class="card s6"><h3>Needs your OK</h3><div class="list">${review.slice(0,4).map(p=>item(p,'<span class="pill">Review</span>')).join('')+(review.length>4?`<a class="more" href="./#${encodeURIComponent(cid)}">See all ${review.length} in the calendar</a>`:'')||'<p class="empty">Nothing waiting on you.</p>'}</div></section>
     <section class="card s6"><h3>Coming up</h3><p class="sub" style="margin:-6px 0 12px;font-size:14px">Approved and on the way. Save the graphics any time if you’d rather post them yourself.</p><div class="list">${upcoming.slice(0,3).map(p=>`<div class="pw">${item(p,`<span class="pill ok">${esc(left(due(p)))}</span>`)}${cbSaveButtons(p)}</div>`).join('')||'<p class="empty">Nothing scheduled yet.</p>'}</div></section>
     </div></section>
@@ -205,6 +230,7 @@ async function render(){
   const pg=$('#pg');if(pg)pg.onchange=async e=>{await api('api/connections/'+encodeURIComponent(cid)+'/meta',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({pageId:e.target.value})});toast('Saved.');render()};
   if(m.connected&&m.ig&&$('#insb'))api('api/stats/'+encodeURIComponent(cid)).then(r=>{const s=r.stats;if(!s){$('#insb').innerHTML='<p class="empty">No Instagram data yet.</p>';return}
     if(s.account&&s.account.followers_count!=null)$('#fol').textContent=Number(s.account.followers_count).toLocaleString();
+    {const e=$('#eng'),md=(s.media||[]).slice(0,12);if(e)e.textContent=md.length?Math.round(md.reduce((a,x)=>a+(x.like_count||0)+(x.comments_count||0),0)/md.length).toLocaleString():'—'}
     $('#insb').innerHTML=`<div class="ig">${s.media.map(x=>`<a href="${esc(x.permalink)}" target="_blank" rel="noopener" aria-label="${esc((x.caption||'Instagram post').slice(0,60))} — ${x.like_count||0} likes, ${x.comments_count||0} comments"><img src="${esc(x.thumbnail_url||x.media_url)}" alt="" loading="lazy"><span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg> ${x.like_count||0} &nbsp;<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M5 5h14v10H9l-4 4z"/></svg> ${x.comments_count||0}</span></a>`).join('')||'<p class="empty">No posts yet.</p>'}</div>`}).catch(e=>{$('#insb').innerHTML=`<p class="empty">Couldn’t load insights: ${esc(e.message)}</p>`});
 }
 cbSaveWire(id=>posts.find(x=>x.id===id));
