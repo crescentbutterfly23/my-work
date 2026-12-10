@@ -14,7 +14,7 @@
 #cb-mascot{position:absolute;left:0;top:0;width:${W}px;height:${H}px;z-index:2147482000;pointer-events:none;transform-origin:50% 100%;transition:none;will-change:transform}
 #cb-mascot svg{width:100%;height:100%;overflow:visible;display:block}
 #cb-mascot .seg{transition:none}
-#cb-mascot-bubble{position:absolute;left:0;top:0;z-index:2147482000;pointer-events:none;width:70px;height:68px;opacity:0;transform:scale(.4);transform-origin:8% 100%;transition:opacity .25s,transform .3s cubic-bezier(.3,1.6,.5,1)}
+#cb-mascot-bubble{position:absolute;left:0;top:0;border:0;border-radius:0;background:none;display:block;font-size:0;z-index:2147482000;pointer-events:none;width:70px;height:68px;opacity:0;transform:scale(.4);transform-origin:8% 100%;transition:opacity .25s,transform .3s cubic-bezier(.3,1.6,.5,1)}
 #cb-mascot-bubble.flip{transform-origin:92% 100%}
 #cb-mascot-bubble.on{opacity:1;transform:scale(1)}
 #cb-mascot-bubble svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -173,8 +173,10 @@
           if (Math.random() < 0.45) dir = -dir;          // look over the edge, turn back
           else { on = null; vy = 0; g = 0; x += dir * W * 0.5; } // step off and fall
         }
-        if (on && t > nextPause && !bubbleBlocks()) {
-          const [m, ms] = POSES[pi++ % POSES.length];
+        const [m, ms] = POSES[pi % POSES.length];
+        // only the cloud and the Zzz float above; skip those near buttons/links
+        if (on && t > nextPause && !((m === "think" || m === "sleep") && bubbleBlocks())) {
+          pi++;
           mode = m; modeFrom = t; modeTo = pauseUntil = t + ms; nextPause = t + ms + 8000 + Math.random() * 10000;
           g = 0; el.classList.add("still");
           if (m === "think") { emo.textContent = EMOTES[ei++ % EMOTES.length]; bub.classList.add("on"); }
