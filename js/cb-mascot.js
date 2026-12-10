@@ -37,7 +37,7 @@
 
   const CLOUD = `<svg viewBox="0 0 70 68" aria-hidden="true"><path d="M10 20 C6 8 20 2 28 9 C30 0 44 0 46 8 C54 2 64 10 60 20 C68 24 66 38 57 39 C58 47 44 49 36 44 C30 50 14 48 13 40 C2 40 2 22 10 20z" fill="#fff"/><g fill="none" stroke="#14100f" stroke-width="2.6" stroke-linecap="round"><path d="M10 21 C6 8 20 2 29 10"/><path d="M26 8 C30 -1 44 -1 46 9"/><path d="M43 8 C54 1 65 10 60 21"/><path d="M59 19 C69 24 67 39 56 40"/><path d="M58 37 C59 48 44 50 35 44"/><path d="M38 44 C30 51 13 49 13 39"/><path d="M15 41 C1 40 2 21 12 20"/></g><circle cx="14" cy="55" r="5" fill="#fff" stroke="#14100f" stroke-width="2.4"/><circle cx="6" cy="64" r="3" fill="#fff" stroke="#14100f" stroke-width="2.2"/></svg>`;
   const EMOTES = ["❤️", "✨", "☕", "💡", "🎨", "🦋", "🌸", "📅", "😊", "🍃"];
-  let el, bub, emo, zz, eyes, lid, munchLeaf, curlLeaf, raf = 0, run = false;
+  let el, bub, emo, zz, spine, eyes, lid, munchLeaf, curlLeaf, raf = 0, run = false;
   let last = 0, pauseUntil = 0, nextPause = 0, ei = 0;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -62,7 +62,7 @@
   let bezKey = "", bezTab = null;
   function bezPts(x0, L, f, hgt) {
     // bell-shaped hump: head and tail lie flat on the card, the middle rises
-    const pts = [], FL = 0.2;
+    const pts = [], FL = 0.12;
     for (let j = 0; j <= 60; j++) {
       const t = j / 60, v = (t - FL) / (1 - 2 * FL);
       const bell = v <= 0 || v >= 1 ? 0 : Math.sin(Math.PI * v) ** 2;
@@ -90,6 +90,7 @@
     const n = segs.length - 1;
     // k: how far into the pose (eases in over 450ms, out over the last 450ms)
     const k = mode === "walk" ? 0 : e(Math.max(0, Math.min(1, (t - modeFrom) / 450, (modeTo - t) / 450)));
+    const spinePts = [];
     segs.forEach((sg, i) => {
       const u = (rest[i] - 14) / L0;
       let px, py, a;
@@ -117,14 +118,17 @@
         if (i === n && mode === "munch") { a = k * 7 * Math.sin(t / 110); py = -k * 2; }
       }
       sg.setAttribute("transform", `translate(${(px - rest[i]).toFixed(2)} ${py.toFixed(2)}) rotate(${a.toFixed(1)} ${rest[i]} 50)`);
+      if (i < n) spinePts.push(`${px.toFixed(1)} ${(py + 44).toFixed(1)}`);
     });
+    // a body core behind the segments fills any gaps where the body bends
+    spine.setAttribute("d", "M" + spinePts.join(" L"));
     // props: closed eyes, munch leaf (gets bitten smaller), curl leaf
     const sleeping = mode === "sleep" && k > 0.3;
     eyes.forEach((q) => (q.style.display = sleeping ? "none" : ""));
     lid.style.display = sleeping ? "" : "none";
     const left = mode === "munch" ? 1 - Math.min(0.6, Math.floor(((t - modeFrom) / (modeTo - modeFrom)) * 4) * 0.2) : 0;
     munchLeaf.style.display = mode === "munch" ? "" : "none";
-    munchLeaf.setAttribute("transform", `translate(${rest[n] + 20} 52) scale(${(k * left).toFixed(2)}) rotate(-25)`);
+    munchLeaf.setAttribute("transform", `translate(${rest[n] + 20} 52) scale(${(1.7 * k * left).toFixed(2)}) rotate(-25)`);
     curlLeaf.style.display = mode === "curl" ? "" : "none";
     curlLeaf.style.opacity = k;
   }
@@ -135,7 +139,7 @@
     plats = [...document.querySelectorAll(SEL)].map((e) => e.getBoundingClientRect())
       .filter((r) => r.width >= W * 1.6 && r.height > 20)
       .map((r) => ({ l: r.left + sx, r: r.right + sx, t: r.top + sy }));
-    if (on) on = plats.find((p) => Math.abs(p.t - on.t) < 2 && p.l <= x && x <= p.r) || null;
+    if (on && !on.floor) on = plats.find((p) => Math.abs(p.t - on.t) < 2 && p.l <= x && x <= p.r) || null;
   }
   function spawn() {
     // drop in above a card that's on screen
@@ -146,11 +150,20 @@
     dir = Math.random() < 0.5 ? 1 : -1;
     return true;
   }
+  // The floor: the bottom of the screen (above the phone tab bar). If he
+  // falls past every card he lands here and keeps walking; it moves with scroll.
+  function floor() {
+    const mobile = innerWidth < 900;
+    return { l: scrollX + (mobile ? 0 : 72), r: scrollX + document.documentElement.clientWidth, t: scrollY + innerHeight - (mobile ? 78 : 6), floor: true };
+  }
   function land(prevY) {
     // highest card top crossed this frame, under the caterpillar's middle
     let best = null;
     for (const p of plats) if (p.l + 6 <= x && x <= p.r - 6 && p.t >= prevY - 0.5 && p.t <= y && (!best || p.t < best.t)) best = p;
-    return best;
+    if (best) return best;
+    const f = floor();
+    if (y >= f.t) { x = Math.min(Math.max(x, f.l + W), f.r - W); y = f.t; return f; }
+    return null;
   }
   function place() {
     el.style.transform = `translate(${x - W / 2}px,${y - H + 3}px) scaleX(${dir})`;
@@ -190,6 +203,7 @@
       if (p) { on = p; y = p.t; vy = 0; g = 0; }
       else if (y > document.documentElement.scrollHeight + 50) { if (!spawn()) return; }
     } else {
+      if (on.floor) on = floor();
       y = on.t;
       g += dt / STRIDE_MS;
       if (g >= 1) {
@@ -197,7 +211,7 @@
         g -= 1; x += dir * S * K;
         const edge = dir > 0 ? x > on.r - W * 0.35 : x < on.l + W * 0.35;
         if (edge) {
-          if (Math.random() < 0.45) dir = -dir;          // look over the edge, turn back
+          if (on.floor || Math.random() < 0.45) dir = -dir;          // look over the edge, turn back
           else { on = null; vy = 0; g = 0; x += dir * W * 0.5; } // step off and fall
         }
         let [m, ms] = POSES[pi % POSES.length];
@@ -238,6 +252,8 @@
     curlLeaf = mk("g", { transform: "translate(0 52) scale(7.2 1.5)" });
     curlLeaf.append(mk("path", { d: leafD, fill: "#5f9a35" }), mk("path", { d: "M2 0 H27", stroke: "#d6e85c", "stroke-width": 0.6 }));
     sv.insertBefore(curlLeaf, sv.firstChild);
+    spine = mk("path", { fill: "none", stroke: "#8fb94b", "stroke-width": 20, "stroke-linecap": "round", "stroke-linejoin": "round" });
+    sv.insertBefore(spine, segs[0]);
     rest = segs.map((_, i) => (i < segs.length - 1 ? 14 + i * 12 : 14 + (segs.length - 1) * 12 + 2));
     document.body.append(el, bub, zz);
     measure(-1e9);
