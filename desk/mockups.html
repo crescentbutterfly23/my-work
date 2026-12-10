@@ -269,9 +269,11 @@ function paint() {
         <button class="btn sm hot" data-open="${m.id}" ${ready && !off ? "" : "disabled"}>${IC.go}Open</button>
         <a class="btn sm" href="${esc(m.original)}" target="_blank" rel="noopener">${IC.open}Original</a>
         <a class="btn sm" href="${API}/${m.id}/file" download="${esc((m.file || m.name).replace(/[^\p{L}\p{N} ._-]/gu, ""))}" ${ready && !off ? "" : 'aria-disabled="true" tabindex="-1"'}>${IC.dl}From server</a>
+        ${m.own && ready ? `<button class="btn sm" data-drop="${m.id}" title="Offer this PSD to Butterfly Circle members in a monthly Drop">Add to Drop</button>` : ""}
         <button class="btn sm del" data-del="${m.id}" aria-label="Delete ${esc(m.name)}">${IC.del}</button>
       </div></div></article>`; }).join("");
   document.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => openMockup(MOCKS.find((m) => m.id === b.dataset.open)));
+  document.querySelectorAll("[data-drop]").forEach((b) => b.onclick = () => addToDrop(MOCKS.find((m) => m.id === b.dataset.drop), b));
   document.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
     const m = MOCKS.find((x) => x.id === b.dataset.del); if (!confirm(`Delete “${m.name}” from the studio server? This can’t be undone. The original link is lost with it.`)) return;
     const r = await fetch(API + "/" + m.id, { method: "DELETE" }); const j = await r.json().catch(() => ({})); if (!r.ok) return alert(j.error || "Couldn’t delete"); load(); });
@@ -283,6 +285,16 @@ $("#ffile").onchange = () => { const f = $("#ffile").files[0]; if (!f) return; i
   const w = $("#fwarn"); w.hidden = !(TOUCH && f.size > 300e6); w.textContent = "This file is large. It will upload fine, but opening it on an iPad or phone may run out of memory. A laptop works best for big mockups."; };
 const sha = async (buf) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map((x) => x.toString(16).padStart(2, "0")).join("");
 let uploading = false, MODE = "upload", ATTACH = null;
+/* a studio-made mockup goes into a Butterfly Circle Drop as a members-only draft post; members download the PSD from the studio server */
+async function addToDrop(m, btn) { const d = new Date(), def = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  const mo = prompt(`Which month’s Drop should “${m.name}” go in? (YYYY-MM)`, def); if (mo === null) return; if (!/^\d{4}-\d{2}$/.test(mo.trim())) return alert("Use the form YYYY-MM, for example " + def);
+  btn.disabled = true; btn.textContent = "Adding…";
+  try { let image; if (m.thumb) { const bl = await (await fetch(m.thumb)).blob(); if (bl.size < 1.3e6) image = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(bl); }); }
+    const r = await fetch("/desk/api/circle/drops", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: m.name, tag: "template", month: mo.trim(), membersOnly: true, mockupId: m.id, image,
+      body: `A mockup made by the studio for members. Download the PSD below.${m.info ? `\n\n${m.info.width}×${m.info.height}px PSD.` : ""}` }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Couldn’t add it");
+    btn.textContent = "Added to Drop"; alert("Added to the " + mo.trim() + " Drop as a members-only post. You can edit its words in Butterfly Circle."); }
+  catch (e) { btn.disabled = false; btn.textContent = "Add to Drop"; alert(e.message); } }
 async function sendLicense(id) { // the optional license file goes to the studio server next to the PSD
   const f = $("#flicf").files[0]; if (!f) return; if (f.size > 60e6) return alert("License files up to 60 MB.");
   try { const r = await fetch(`${API}/${id}/license`, { method: "PUT", headers: { "content-type": f.type || "application/octet-stream", "x-name": encodeURIComponent(f.name) }, body: f });

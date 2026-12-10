@@ -96,7 +96,7 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{text-align:left
       if (k === "status" && v === "removed" && !(await ask("Remove this member? They’re signed out and can’t sign in. Their posts stay.", { ok: "Remove", danger: true }))) return;
       api("/member", { method: "PUT", body: { uid: b.dataset.set, [k]: k === "status" ? v : v === "1" } }).then(load, fail); });
 
-    $("dropList").innerHTML = D.drops.map((d) => `<div class="req"><span class="badge">${esc(d.tag || "note")}</span> <span class="badge${d.membersOnly ? " dark" : ""}">${d.membersOnly ? "Members only" : "Public"}</span> <b>${esc(d.title)}</b> <span class="muted">· ${esc(d.month)} drop</span>
+    $("dropList").innerHTML = D.drops.map((d) => `<div class="req"><span class="badge">${esc(d.tag || "note")}</span> <span class="badge${d.membersOnly ? " dark" : ""}">${d.membersOnly ? "Members only" : "Public"}</span> <b>${esc(d.title)}</b> <span class="muted">· ${esc(d.month)} drop</span>${d.mockupId ? ` <span class="badge">Mockup PSD · ${d.downloads} member${d.downloads === 1 ? "" : "s"} downloaded</span>` : ""}
       <div class="row" style="margin-top:6px"><button class="btn sm ghost" data-ed="${d.id}">Edit</button><button class="btn sm ghost" data-dd="${d.id}">Delete</button></div></div>`).join("") || '<p class="muted">No posts yet.</p>';
     document.querySelectorAll("[data-ed]").forEach((b) => b.onclick = () => { const d = D.drops.find((x) => x.id === b.dataset.ed), f = $("dropF");
       f.id.value = d.id; f.title.value = d.title; f.tag.value = d.tag || "note"; f.month.value = d.month || ""; f.body.value = d.body || ""; f.mo.checked = d.membersOnly; f.scrollIntoView({ behavior: "smooth" }); });
