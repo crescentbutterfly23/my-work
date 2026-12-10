@@ -42,8 +42,8 @@ const get = (p) => (D.find((x) => x.path === p) || {}).data;
 const name = () => (clients[cid] || {}).client || "the client";
 const today = new Date().toISOString().slice(0, 10);
 const fmtD = (s, lang) => s ? new Date(s + "T12:00").toLocaleDateString(lang === "es" ? "es" : "en", { day: "numeric", month: "long", year: "numeric" }) : "";
-const fieldsOf = (x) => ({ client: name(), start: fmtD(x.start, x.lang), setupFee: x.setupFee || "____", monthlyFee: x.monthlyFee || "____", dueDay: x.dueDay, benefits: x.benefits || (x.lang === "es" ? "los beneficios descritos en el plan elegido" : "the benefits described in the chosen plan"), law: tpl.law, hubFee: x.hubFee || "____" });
-const tplText = (x) => tpl[x.lang] + (x.hub ? "\n\n" + ((tpl.hub || CB_CONTRACT_DEFAULT.hub)[x.lang] || "") : "");
+const fieldsOf = (x) => ({ client: name(), start: fmtD(x.start, x.lang), setupFee: x.setupFee || "____", monthlyFee: x.monthlyFee || "____", dueDay: x.dueDay, benefits: x.benefits || (x.lang === "es" ? "los beneficios descritos en el plan elegido" : "the benefits described in the chosen plan"), law: tpl.law, hubFee: x.hubFee || "____", toolsRate: x.toolsRate ? (x.lang === "es" ? "Tarifa de referencia: " : "Reference rate: ") + x.toolsRate + "." : "" });
+const tplText = (x) => tpl[x.lang] + (x.hub ? "\n\n" + ((tpl.hub || CB_CONTRACT_DEFAULT.hub)[x.lang] || "") : "") + (x.tools ? "\n\n" + ((tpl.tools || CB_CONTRACT_DEFAULT.tools)[x.lang] || "") : "");
 async function load() {
   try { ME = await api("me"); } catch (e) {}
   D = (await api("docs?since=0")).docs.filter((x) => x.data);
@@ -81,9 +81,11 @@ function paint() {
       <label>Payment day of the month<input type="number" min="1" max="28" data-f="dueDay" value="${esc(f.dueDay)}"></label>
       <label>What the monthly plan includes besides social media<textarea rows="3" data-f="benefits" placeholder="e.g. 2 extra designs a month, priority replies">${esc(f.benefits)}</textarea></label>
       <label style="display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-f="hub" style="width:auto"${f.hub ? " checked" : ""}> Add the Business Hub add-on (the client's own workspace: files, and later chat, sales, financials, boards)</label>
-      <label id="hubFeeL"${f.hub ? "" : ' style="display:none"'}>Business Hub price per month<input data-f="hubFee" placeholder="e.g. $40" value="${esc(f.hubFee || "")}"></label></div>
+      <label id="hubFeeL"${f.hub ? "" : ' style="display:none"'}>Business Hub price per month<input data-f="hubFee" placeholder="e.g. $40" value="${esc(f.hubFee || "")}"></label>
+      <label style="display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-f="tools" style="width:auto"${f.tools ? " checked" : ""}> Add the Custom tools add-on (tools built for their business, quoted per tool)</label>
+      <label id="toolsRateL"${f.tools ? "" : ' style="display:none"'}>Reference rate (optional)<input data-f="toolsRate" placeholder="e.g. $60 an hour, or from $300 a tool" value="${esc(f.toolsRate || "")}"></label></div>
       <div class="acts"><button class="btn sm" data-save>Save draft</button><button class="btn sm hot" data-next>Next: review</button><span class="note" id="msg" aria-live="polite"></span></div>`;
-    B.querySelectorAll("[data-f]").forEach((i) => i.oninput = i.onchange = () => { f[i.dataset.f] = i.type === "checkbox" ? i.checked : i.value.trim ? i.value.trim() : i.value; if (i.dataset.f === "hub") $("#hubFeeL").style.display = i.checked ? "" : "none"; preview(); });
+    B.querySelectorAll("[data-f]").forEach((i) => i.oninput = i.onchange = () => { f[i.dataset.f] = i.type === "checkbox" ? i.checked : i.value.trim ? i.value.trim() : i.value; if (i.dataset.f === "hub") $("#hubFeeL").style.display = i.checked ? "" : "none"; if (i.dataset.f === "tools") $("#toolsRateL").style.display = i.checked ? "" : "none"; preview(); });
     B.querySelector("[data-save]").onclick = async () => { k = { ...(k || {}), clientId: cid, status: "draft", fields: f }; await put("contracts/" + cid, k); $("#msg").textContent = "Draft saved"; };
     B.querySelector("[data-next]").onclick = () => { if (!f.start || !f.setupFee || !f.monthlyFee) { $("#msg").textContent = "Add the start date, setup payment and monthly plan first."; return; } step = 2; paint(); };
   } else if (step === 2) {

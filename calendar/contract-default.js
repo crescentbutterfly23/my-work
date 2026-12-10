@@ -117,7 +117,7 @@ El estudio hace todo lo posible por ayudar al cliente a crecer, pero no puede ga
 /* Optional Business Hub add-on: added after the main text only when the studio ticks it for this client.
    Plain wording; a lawyer review is still on Natalie's list. */
 window.CB_CONTRACT_DEFAULT.hub = {
-  en: `## 10. Business Hub add-on
+  en: `## Add-on: Business Hub
 
 The client has chosen the **Business Hub** add-on for **{{hubFee}}** per month, billed with the monthly plan. It adds the client's own business workspace in the Studio: files, and the other hub tools as they become available (team chat, sales, financials, boards).
 
@@ -126,7 +126,7 @@ The client has chosen the **Business Hub** add-on for **{{hubFee}}** per month, 
 - **Where it is kept.** Hub files are kept on the studio's own server, not with outside storage companies. The client can see an activity log of what was opened or changed.
 - **Leaving.** The client can export everything at any time. When the add-on or this agreement ends, the client has 30 days to export; after that, or sooner if the client asks, the studio deletes the hub data, except what the law requires it to keep (such as invoices).
 - Either side may end the add-on with 30 days' written notice without ending the rest of this agreement.`,
-  es: `## 10. Complemento Business Hub
+  es: `## Complemento: Business Hub
 
 El cliente ha elegido el complemento **Business Hub** por **{{hubFee}}** al mes, que se cobra junto con el plan mensual. Añade el espacio de trabajo propio del negocio del cliente en el Studio: archivos, y las demás herramientas del hub a medida que estén disponibles (chat del equipo, ventas, finanzas, tableros).
 
@@ -135,6 +135,27 @@ El cliente ha elegido el complemento **Business Hub** por **{{hubFee}}** al mes,
 - **Dónde se guarda.** Los archivos del hub se guardan en el servidor propio del estudio, no en empresas de almacenamiento externas. El cliente puede ver un registro de lo que se abrió o cambió.
 - **Al terminar.** El cliente puede exportar todo en cualquier momento. Cuando el complemento o este acuerdo terminen, el cliente tiene 30 días para exportar; después, o antes si el cliente lo pide, el estudio borra los datos del hub, salvo lo que la ley obligue a conservar (como las facturas).
 - Cualquiera de las partes puede terminar el complemento con 30 días de aviso por escrito sin terminar el resto de este acuerdo.`
+};
+/* Optional Custom tools add-on: tools the studio builds for the client's business (a booking form, an order tracker, a pricing calculator…). */
+window.CB_CONTRACT_DEFAULT.tools = {
+  en: `## Add-on: Custom tools
+
+The client has chosen the **Custom tools** add-on. The studio builds tools for the client's business needs, for example a booking form, an order tracker or a pricing calculator.
+
+- **Scope.** What each tool does is agreed in writing before work starts (a message in the Studio counts).
+- **Price.** Each tool is priced per tool or by the hour, as quoted and accepted before work starts. {{toolsRate}}
+- **The client's data.** Data the client or their customers put into a tool belongs to the client. The studio does not use it for anything except running the tool, and the client can export it.
+- **Code.** The studio may reuse the general code and know-how behind a tool for other work, but never the client's data, branding or private information.
+- **Changes and upkeep.** Maintenance, fixes caused by outside changes, and new features are quoted separately.`,
+  es: `## Complemento: Herramientas a medida
+
+El cliente ha elegido el complemento **Herramientas a medida**. El estudio crea herramientas para las necesidades de su negocio, por ejemplo un formulario de reservas, un control de pedidos o una calculadora de precios.
+
+- **Alcance.** Lo que hace cada herramienta se acuerda por escrito antes de empezar (un mensaje en el Studio es válido).
+- **Precio.** Cada herramienta se cobra por herramienta o por hora, según la cotización aceptada antes de empezar. {{toolsRate}}
+- **Los datos del cliente.** Los datos que el cliente o sus clientes pongan en una herramienta son del cliente. El estudio no los usa para nada más que hacer funcionar la herramienta, y el cliente puede exportarlos.
+- **Código.** El estudio puede reutilizar el código general y la experiencia detrás de una herramienta en otros trabajos, pero nunca los datos, la marca ni la información privada del cliente.
+- **Cambios y mantenimiento.** El mantenimiento, los arreglos por cambios externos y las funciones nuevas se cotizan aparte.`
 };
 /* Render the simple markup safely (everything escaped first). */
 window.cbContractHtml = function (text, fields) {

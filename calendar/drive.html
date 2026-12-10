@@ -129,6 +129,7 @@ function studioItems(fid) {
   if (fid === "mockups") E.filter(([p, v]) => p.startsWith("strategy/") && mineD(p, v) && v.kind === "mockup" && v.shared && !v.hiddenClient && v.image).forEach(([p, v]) => out.push({ id: p, name: v.name || "Mockup", url: v.image, type: "image/jpeg", at: v.at }));
   if (fid === "catalogs") E.filter(([p, v]) => p.startsWith("catalog/") && v && v.clientId === cid && !v.hideClient).forEach(([p, v]) => out.push({ id: p, name: v.name || tx("Catálogo", "Catalog"), link: "catalog.html?" + q + "id=" + encodeURIComponent(p.slice(8)), type: "catalog", at: v.updated }));
   if (fid === "brand") { const b = docs["brand/" + cid]; if (b) { out.push({ id: "guide", name: tx("Guía de marca", "Brand guide"), link: "brand.html" + (me.designer ? "?client=" + encodeURIComponent(cid) : ""), type: "page", at: b.updated }); (b.files || []).slice(0, 200).forEach((f, i) => out.push({ id: "bf" + i, name: f.name || "File", url: f.url, type: f.type || "", at: f.at })); } }
+  if (fid === "tools") (((docs["clients/" + cid] || {}).toolList) || []).forEach((t, i) => t && t.url && out.push({ id: "tl" + i, name: t.name || tx("Herramienta", "Tool"), link: t.url, type: "page", at: t.at }));
   return out.map((x) => ({ ...x, studio: true }));
 }
 function itemsIn(fid) {
@@ -146,7 +147,7 @@ function paint() {
   const own = Object.values(folders).reduce((a, f) => a + (f.items || []).length, 0), bytes = Object.values(folders).reduce((a, f) => a + (f.items || []).reduce((x, i) => x + (+i.size || 0), 0), 0);
   $("#stats").innerHTML = `<div><b>${Object.values(folders).filter((f) => canArea(f.area)).length}</b>${tx("carpetas", "folders")}</div><div><b>${own}</b>${tx("archivos", "files")}</div><div><b>${size(bytes) || "0 MB"}</b>${tx("guardado", "stored")}</div>`;
   $("#quota").textContent = cur && folders[cur] ? tx("Quién la abre: ", "Who opens it: ") + (AREA_NAME[folders[cur].area] || AREA_NAME.files) : tx("Tus archivos se guardan en el servidor del estudio, en tu carpeta.", "Your files are kept on the studio’s server, in your own folder.");
-  const canWrite = !Q && cur && folders[cur] && canArea(folders[cur].area);
+  const canWrite = !Q && cur && folders[cur] && !folders[cur].virtual && canArea(folders[cur].area);
   $("#up").disabled = $("#ns").disabled = !canWrite; $("#nf").disabled = !!Q || (cur && !canWrite);
   const el = $("#items"); el.className = view === "grid" ? "grid" : "list";
   el.innerHTML = list.length ? list.map((x) => { const k = kindOf(x), thumb = k === "image" && x.url ? `<img src="${esc(x.url)}" alt="" loading="lazy">` : svg(k);
@@ -154,7 +155,7 @@ function paint() {
       <div class="ic">${thumb}</div><b title="${esc(x.name)}">${esc(x.name)}</b>
       <small class="hm">${x.where ? esc(x.where) + " · " : ""}${x.folder ? (x.area === "owner" ? tx("Privada", "Private") : tx("Carpeta", "Folder")) : esc([fmtD(String(x.at || "").slice(0, 10)), size(x.size), x.tag].filter(Boolean).join(" · "))}</small>
       ${x.studio ? `<span class="lk">${tx("Del estudio", "From the studio")}</span>` : x.area === "owner" ? `<span class="lk">${tx("Privada", "Private")}</span>` : ""}</div>`; }).join("")
-    : `<p class="empty">${Q ? tx("Nada coincide.", "Nothing matches.") : cur ? tx("Esta carpeta está vacía. Arrastra archivos aquí para subirlos.", "This folder is empty. Drag files here to upload them.") : tx("Aún no hay carpetas.", "No folders yet.")}</p>`;
+    : `<p class="empty">${Q ? tx("Nada coincide.", "Nothing matches.") : cur === "tools" ? tx("Aquí aparecerán las herramientas que el estudio cree para tu negocio.", "The tools the studio builds for your business will show up here.") : cur ? tx("Esta carpeta está vacía. Arrastra archivos aquí para subirlos.", "This folder is empty. Drag files here to upload them.") : tx("Aún no hay carpetas.", "No folders yet.")}</p>`;
   $("#selN").textContent = picked.size ? picked.size + tx(" seleccionados", " selected") : "";
   $("#vg").setAttribute("aria-pressed", view === "grid"); $("#vl").setAttribute("aria-pressed", view === "list");
 }
@@ -204,11 +205,11 @@ async function rename(el) {
   try { await saveFolder({ ...f, items: f.items.map((i) => i.id === it.id ? { ...i, name: n.slice(0, 200) } : i) }); paint(); } catch (x) { toast(x.message); }
 }
 async function move(ids, from, to) {
-  if (from === to) return; const A = folders[from], B = folders[to]; if (!A || !B || !canArea(B.area)) { toast(tx("No puedes mover archivos a esa carpeta.", "You can’t move files into that folder.")); return; }
+  if (from === to) return; const A = folders[from], B = folders[to]; if (!A || !B || B.virtual || !canArea(B.area)) { toast(tx("No puedes mover archivos a esa carpeta.", "You can’t move files into that folder.")); return; }
   const mv = (A.items || []).filter((i) => ids.includes(i.id)); if (!mv.length) return;
   try { await saveFolder({ ...B, items: [...(B.items || []), ...mv] }); await saveFolder({ ...A, items: A.items.filter((i) => !ids.includes(i.id)) }); picked.clear(); toast(tx("Movido a ", "Moved to ") + B.name); paint(); } catch (x) { toast(x.message); }
 }
-async function moveFolder(id, to) { const f = folders[id]; if (!f || f.starter || id === to || pathOf(to).some((p) => p.id === id)) return; const B = folders[to]; if (B && !canArea(B.area)) return;
+async function moveFolder(id, to) { const f = folders[id]; if (!f || f.starter || id === to || pathOf(to).some((p) => p.id === id)) return; const B = folders[to]; if (B && (B.virtual || !canArea(B.area))) return;
   try { await saveFolder({ ...f, parent: to || "", area: B ? B.area : f.area }); paint(); } catch (x) { toast(x.message); } }
 async function del(el) {
   if (el.dataset.folder) { const f = folders[el.dataset.id]; if (!(await confirmA(tx("¿Borrar la carpeta “", "Delete the folder “") + f.name + "”?"))) return;
@@ -270,6 +271,7 @@ function wire() {
   if (!hub) { $("#gate").innerHTML = `<div style="max-width:560px;margin:50px auto;text-align:center"><h2>${tx("Archivos es parte del Business Hub", "Files is part of the Business Hub")}</h2><p class="note">${tx("Un espacio de trabajo para tu negocio: archivos, hojas de cálculo y pronto chat de equipo, ventas y finanzas. Pregúntale a tu diseñadora.", "A workspace for your business: files, spreadsheets, and soon team chat, sales and financials. Ask your designer about it.")}</p><p><a class="btn" href="documents.html${me.designer ? "?client=" + encodeURIComponent(cid) : ""}">${tx("Ir a Documentos", "Go to Documents")}</a></p></div>`; return; }
   for (const [p, v] of Object.entries(docs)) if (p.startsWith("hfiles/" + cid + "--")) folders[p.split("--").slice(1).join("--")] = { id: p.split("--").slice(1).join("--"), ...v };
   if (owner()) { for (const [id, name, area] of STARTER) if (!folders[id]) { try { await saveFolder({ id, name, parent: "", area, items: [], starter: id }); } catch (x) { folders[id] = { id, name, parent: "", area, items: [], starter: id }; } } } // first visit: the starter folders
+  if ((docs["clients/" + cid] || {}).tools) folders.tools = { id: "tools", name: tx("Tus herramientas", "Your tools"), parent: "", area: "files", items: [], starter: "tools", virtual: true }; // Custom tools add-on: listed from the client record, nothing saved here
   $("#fx").hidden = false; wire();
   const h = decodeURIComponent(location.hash.slice(1)); cur = folders[h] ? h : ""; paint();
 })().catch((x) => { $("#gate").innerHTML = `<p class="empty">${esc(x.message)}</p>`; });
