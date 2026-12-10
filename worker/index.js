@@ -193,7 +193,18 @@ function whoami(req, env) {
   if (!WHO.has(req)) { const p = whoami1(req, env); WHO.set(req, p); p.catch(() => WHO.delete(req)); }
   return WHO.get(req);
 }
+/* Studio key: lets Claude (scripts/studio.mjs) upload files and save draft posts, insights and plans
+   straight into the Studio, so client content never goes through the public GitHub repo.
+   Set it once with: wrangler secret put STUDIO_API_KEY. No key set = this door stays shut. */
+const API_COLS = new Set(['posts', 'pnotes', 'insights', 'strategy', 'cplan', 'htag', 'vproj']);
+async function apiKeyOk(req, env) {
+  const k = req.headers.get('x-studio-key') || '', want = env.STUDIO_API_KEY || '';
+  if (!k || want.length < 32) return false;
+  const h = async (s) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+  const [a, b] = await Promise.all([h(k), h(want)]); let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0;
+}
 async function whoami1(req, env) {
+  if (await apiKeyOk(req, env)) return { email: owners(env)[0] || 'studio', designer: true, owner: true, name: 'Claude (Studio key)', clientId: null, api: true };
   const email = await accessEmail(req, env); if (!email) return null;
   const dz = await designerOf(env, email);
   let rows = null; // the clients table, read once
@@ -1680,6 +1691,11 @@ const APP = {
     await init(env);
     const me = await whoami(req, env);
     if (!me) { if (req.method === 'GET' && !path.startsWith('/api/') && !path.startsWith('/m/')) { const to = path === '/signin' ? (url.searchParams.get('to') || '') : url.pathname + url.search; return Response.redirect(url.origin + '/signin' + (to ? '?to=' + encodeURIComponent(to) : ''), 302); } return new Response('Sign in to use the calendar.', { status: 401 }); }
+    if (me.api) { // the Studio key only reads data, uploads files and saves the content collections; never deletes, never settings
+      const dm0 = path.match(/^\/api\/docs\/(\w+)\/[\w.-]+$/);
+      const ok = (path === '/api/me' && req.method === 'GET') || (path === '/api/docs' && req.method === 'GET') || (path === '/api/upload' && req.method === 'POST') || (path.startsWith('/m/') && req.method === 'GET') || (dm0 && req.method === 'PUT' && API_COLS.has(dm0[1]));
+      if (!ok) return new Response(JSON.stringify({ error: 'The Studio key can’t do this' }), { status: 403, headers: { 'content-type': 'application/json' } });
+    }
     if (path === '/signin') { // after signing in through the calendar, go back where you were headed
       const to = url.searchParams.get('to') || (me.designer ? '/calendar/' : '/calendar/home.html'); // clients land on their dashboard
       return Response.redirect(url.origin + (/^\/(?!\/)/.test(to) ? to : '/calendar/'), 302);

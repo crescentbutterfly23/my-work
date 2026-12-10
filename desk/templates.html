@@ -783,7 +783,7 @@ const listStyleHTML = () => { const L = brand().listStyle || {}, cs = (brand().c
   <div class="kv"><span>Timeline line</span><span class="hexin"><input type="checkbox" data-ls="line-on"${L.line ? " checked" : ""} style="width:auto" aria-label="Join markers with a line"><input type="color" data-ls="lineColor" value="${esc((L.line || {}).color || "#14110f")}" aria-label="Line colour"></span></div>
   ${L.line ? `<div class="kv"><span>Line width</span><input type="number" data-ls="lineW" min="1" max="40" value="${L.line.width || 4}" style="max-width:80px" aria-label="Line width"></div>` : ""}</details>`; };
 async function saveListStyle(L) { const b0 = brands[cid] = brands[cid] || { colors: [], fonts: [] }; b0.listStyle = L; render();
-  clearTimeout(saveListStyle.t); saveListStyle.t = setTimeout(async () => { try { const { docs } = await api("docs?since=0"), cur = ((docs.find((d) => d.path === "brand/" + cid) || {}).data) || b0; await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...cur, listStyle: L }) }); $("#st").textContent = "Brand list look saved ✓"; } catch (x) { $("#st").textContent = "Couldn’t save the list look: " + x.message; } }, 500); }
+  clearTimeout(saveListStyle.t); saveListStyle.t = setTimeout(async () => { try { const { docs } = await api("docs?since=0&col=brand"), cur = ((docs.find((d) => d.path === "brand/" + cid) || {}).data) || b0; await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...cur, listStyle: L }) }); $("#st").textContent = "Brand list look saved ✓"; } catch (x) { $("#st").textContent = "Couldn’t save the list look: " + x.message; } }, 500); }
 function bindListStyle(P) { const L = { ...(brand().listStyle || {}) };
   P.querySelectorAll("[data-ls]").forEach((el) => { const k = el.dataset.ls; el[el.type === "checkbox" || el.tagName === "SELECT" ? "onchange" : "oninput"] = () => {
     if (k === "marker") L.marker = el.value; else if (k === "color") L.color = el.value; else if (k === "stroke-on") { if (el.checked) L.stroke = L.stroke || "#14110f"; else delete L.stroke; }
@@ -1007,7 +1007,7 @@ async function postNotes() {
   const tg = T.target; if (!tg || tg.col !== "posts") return;
   pn = document.createElement("aside"); pn.id = "pnotes"; pn.innerHTML = '<div class="pnh"><b>Post notes</b><button type="button" class="btn sm" aria-label="Close">×</button></div><div class="pnb">Loading…</div>'; document.body.append(pn);
   pn.querySelector(".pnh button").onclick = () => pn.remove();
-  try { const { docs } = await api("docs?since=0"), p = ((docs.find((d) => d.path === "posts/" + tg.id) || {}).data) || null; if (!p) throw new Error("Post not found");
+  try { const { docs } = await api("docs?since=0&col=posts"), p = ((docs.find((d) => d.path === "posts/" + tg.id) || {}).data) || null; if (!p) throw new Error("Post not found");
     const P = p.plan || {}, sec = (h, b) => b ? `<h4>${h}</h4>${b}` : "", para = (t) => t ? `<p style="white-space:pre-wrap">${esc(t)}</p>` : "";
     pn.querySelector(".pnb").innerHTML = `<p class="pnt"><b>${esc(p.title || "Untitled")}</b><br><span>${esc((p.date || "").replace("T", " · "))}${(p.platforms || []).length ? " · " + esc(p.platforms.join(", ")) : ""}</span></p>`
       + sec("Text for the graphics", (P.slides || []).length ? `<ol>${P.slides.map((x) => `<li style="white-space:pre-wrap">${esc(x)}</li>`).join("")}</ol>` : "")
@@ -1062,14 +1062,14 @@ async function saveToTarget() {
     const cv = document.createElement("canvas"); cbRenderCustom(cv, { ...T, preview: 0 }, brand(), {}, {}, logoImg);
     if (tg.col === "brand") { // a brand asset: an editable SVG (and the design stays here for later edits)
       const svg = designSVG(T), up2 = await api("upload?client=" + encodeURIComponent(cid) + "&name=" + encodeURIComponent((T.name || "asset") + ".svg"), { method: "POST", headers: { "content-type": "image/svg+xml" }, body: new Blob([svg], { type: "image/svg+xml" }) });
-      const { docs } = await api("docs?since=0"), b = ((docs.find((d) => d.path === "brand/" + cid) || {}).data) || { colors: [], fonts: [] };
+      const { docs } = await api("docs?since=0&col=brand"), b = ((docs.find((d) => d.path === "brand/" + cid) || {}).data) || { colors: [], fonts: [] };
       const f = { name: T.name || "Asset", url: up2.url, type: "image/svg+xml", cat: tg.cat || "Graphics", design: T.id }, files = [...(b.files || [])], at = files.findIndex((x) => x.design === T.id);
       if (how === "over" && at >= 0) files[at] = { ...files[at], ...f }; else files.push(how === "copy" && at >= 0 ? { ...f, name: f.name + " (copy)" } : f);
       await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...b, files }) });
       $("#st").textContent = "Saved to the asset library ✓"; return; }
     const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.92));
     const up = await api("upload?client=" + encodeURIComponent(cid) + "&kind=" + (tg.col === "posts" ? "posts" : "documents") + "&name=" + encodeURIComponent((T.name || "design") + ".jpg"), { method: "POST", headers: { "content-type": "image/jpeg" }, body: blob });
-    const { docs } = await api("docs?since=0"), cur = (docs.find((d) => d.path === tg.col + "/" + tg.id) || {}).data;
+    const { docs } = await api("docs?since=0&col=" + tg.col), cur = (docs.find((d) => d.path === tg.col + "/" + tg.id) || {}).data;
     if (!cur) throw new Error("The original is gone");
     const put = (path, d) => api("docs/" + path, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) });
     if (tg.col === "posts") {
@@ -1146,7 +1146,7 @@ async function sendShoot(tg) {
 // Brand component library: reusable pieces saved on the client's brand, insertable in any of their designs.
 // Editing a library piece and saving updates the library and every design of that client that uses it.
 const libComps = () => brand().components || [];
-async function saveBrandField(k, v) { const b0 = brands[cid] = brands[cid] || { colors: [], fonts: [] }; b0[k] = v; const { docs } = await api("docs?since=0"), cur = ((docs.find((d) => d.path === "brand/" + cid) || {}).data) || b0; await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...cur, [k]: v }) }); }
+async function saveBrandField(k, v) { const b0 = brands[cid] = brands[cid] || { colors: [], fonts: [] }; b0[k] = v; const { docs } = await api("docs?since=0&col=brand"), cur = ((docs.find((d) => d.path === "brand/" + cid) || {}).data) || b0; await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...cur, [k]: v }) }); }
 const compSnap = (id, name) => { const B = T.boxes.filter((q) => q.comp === id), x0 = Math.min(...B.map((q) => q.x)), y0 = Math.min(...B.map((q) => q.y)), x1 = Math.max(...B.map((q) => q.x + q.w)), y1 = Math.max(...B.map((q) => q.y + q.h)), W = T.w || 1080, H = T.h || 1350;
   return { id, name, w: (x1 - x0) * W, h: (y1 - y0) * H, at: new Date().toISOString(), boxes: B.map((q) => { const c = clone(q); delete c.group; return { ...c, id: q.cref || q.id, x: (q.x - x0) * W, y: (q.y - y0) * H, w: q.w * W, h: q.h * H }; }) }; };
 // per-copy overrides: text layers marked "own text" keep their words when the piece updates

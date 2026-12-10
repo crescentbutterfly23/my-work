@@ -84,3 +84,13 @@ if (!document.querySelector('script[src*="cb-missing"]')) { const s = document.c
   // the Spanish words live in their own file, fetched only when needed
   if (lang === 'es') document.write('<script src="/js/cb-i18n-es.js?v=3"><\/script>');
 })();
+
+/* "View as client" belongs to the tab that turned it on. The setting is shared by the whole browser for an hour,
+   so any other tab (or a Studio page opened later) that finds it on switches back to the designer view. */
+(function () {
+  if (!/^\/calendar\//.test(location.pathname)) return;
+  fetch('/calendar/api/me', { credentials: 'same-origin' }).then((r) => r.ok ? r.json() : null).then((me) => {
+    if (!me || !me.testing || sessionStorage.getItem('cb-testas-tab') === me.clientId) return;
+    fetch('/calendar/api/test-as', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: '{}' }).then(() => location.reload());
+  }).catch(() => {});
+})();

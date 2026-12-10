@@ -32,7 +32,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const API = "../calendar/api/";
 let me, members = [], ownerName = "", CL = [];
-$("#link").textContent = location.origin + "/desk/";
+{ const l = $("#link"); if (l) l.textContent = location.origin + "/desk/"; } // the link box was removed with the Cloudflare step; a missing box must not stop the page
 function paint() {
   const own = me.owner;
   $("#list").innerHTML = (own ? `<div class="mem"><input id="oname" placeholder="Your name" value="${esc(ownerName)}" aria-label="Your name">` : `<div class="mem"><span class="ro"><b>${esc(ownerName || "Studio owner")}</b></span>`) + `<span class="ro">${esc(me.owner ? me.email : "")}</span><span class="role">Owner</span></div>` +
@@ -63,7 +63,7 @@ $("#save").onclick = async () => {
 };
 (async () => {
   me = await (await fetch(API + "me")).json();
-  const d = await (await fetch(API + "docs?since=0")).json(); const t = (d.docs.find((x) => x.path === "settings/team") || {}).data || {};
+  const d = await (await fetch(API + "docs?since=0&col=settings,clients")).json(); const t = (d.docs.find((x) => x.path === "settings/team") || {}).data || {};
   ownerName = t.ownerName || ""; members = (t.members || []).map((m) => ({ name: m.name || "", email: m.email || "", scoped: !!m.scoped, clients: m.clients || [], lang: m.lang || "en", saved: true }));
   CL = d.docs.filter((x) => x.path.startsWith("clients/") && x.data).map((x) => [x.path.slice(8), x.data.client || x.path.slice(8)]).sort((a, b) => String(a[1]).localeCompare(b[1]));
   $("#who").textContent = me.owner ? "You’re the studio owner." : `Signed in as ${me.email}.`;
