@@ -120,14 +120,14 @@
         if (data.link && !/^https:\/\//.test(data.link)) data.link = 'https://' + data.link.replace(/^\w+:\/\//, '');
         const pid = id || 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         msg.textContent = 'Saving…';
-        try { await api('docs/products/' + pid, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }); items[pid] = data; close(); paint(); }
+        try { await api('docs/products/' + pid, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }); items[pid] = data; close(); paint(); if (o.onSaved) o.onSaved(pid, data); }
         catch (x) { msg.textContent = 'Couldn’t save: ' + x.message; }
       };
       d.querySelector('[data-save]').onclick = () => save({});
       const ar = d.querySelector('[data-arch]'); if (ar) ar.onclick = () => save({ status: cur.status === 'archived' ? 'active' : 'archived' });
     }
 
-    load().catch((x) => { el.innerHTML = `<div class="pr-empty">Couldn’t load products: ${esc(x.message)}</div>`; });
-    return { reload: load };
+    if (!o.noList) load().catch((x) => { el.innerHTML = `<div class="pr-empty">Couldn’t load products: ${esc(x.message)}</div>`; });
+    return { reload: load, edit };
   };
 })();

@@ -118,6 +118,7 @@ html.pbm .pbpanel .side>.row{flex-direction:column;flex:none;align-self:center;m
 .pbmore label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--ink-2)}.pbmore select{font-size:16px}
 .pbscrim{position:fixed;inset:0;z-index:399;background:#0007}
 html.pbm .pbpanel [hidden],.pbmore[hidden],.pbscrim[hidden]{display:none!important}
+.rich{width:100%;box-sizing:border-box;padding:10px;font:15px/1.4 Inter,sans-serif;border:2px solid var(--ink,#111);border-radius:8px;background:#fff;color:#111;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}.rich:focus{box-shadow:0 0 0 3px #f9c4d6}.inl .rich{box-shadow:0 10px 30px #0003}.inlbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:#14100f;padding:5px;border-radius:10px;box-shadow:0 8px 24px #0004}.inlbar button{all:unset;cursor:pointer;min-width:28px;height:28px;display:grid;place-items:center;color:#f4ece2;border-radius:6px;font:600 13px Inter,sans-serif;padding:0 6px;box-sizing:border-box}.inlbar button:hover,.inlbar button:focus-visible{background:#2b2523}.inlbar .sw{width:22px;min-width:22px;height:22px;padding:0;border-radius:50%;border:1.5px solid #fff6}.inlbar .dn{margin-left:auto;background:#ba132f}
 </style>
 </head>
 <body>
@@ -169,7 +170,7 @@ const brand = () => brands[cid] || { colors: [], fonts: [] };
 const bColors = () => (brand().colors || []).map((c) => typeof c === "string" ? c : c && (c.hex || c.value)).filter(Boolean), bFonts = () => (brand().fonts || []).map((f) => typeof f === "string" ? f : f && (f.name || f.family)).filter(Boolean);
 const photoUrl = (u) => { u = typeof u === "string" ? u : (u && u.url) || ""; return /^media\//.test(u) ? "/calendar/" + u : u; };
 const prodList = () => {
-  const L = Object.entries(products).filter(([, p]) => p.clientId === cid && !p.archived).map(([id, p]) => ({ key: "p:" + id, ...p, photo: photoUrl((p.photos || [])[0]), photo2: photoUrl((p.photos || [])[1]), from: "Products" }));
+  const L = Object.entries(products).filter(([, p]) => p.clientId === cid && !p.archived && p.status !== "archived").map(([id, p]) => ({ key: "p:" + id, ...p, photo: photoUrl((p.photos || [])[0]), photo2: photoUrl((p.photos || [])[1]), from: "Products" }));
   for (const r of (C && C.rows) || []) L.push({ ...r, key: "r:" + r.id, from: "Spreadsheet" });
   return L; };
 const byKey = (k) => prodList().find((p) => p.key === k);
@@ -348,10 +349,15 @@ function bindDesign() { const el = $("#pane"), S = selEls(), e = S[0];
   $$("[data-ti]", el).forEach((f) => f.onchange = () => change("", () => e.items[+f.dataset.ti].t = f.value));
   $$("[data-tn]", el).forEach((f) => f.onchange = () => change("", () => e.items[+f.dataset.tn].n = Math.max(1, Math.min(C.pages.length, Math.round(+f.value) || 1))));
   $$("[data-tx]", el).forEach((b) => b.onclick = () => change("", () => e.items.splice(+b.dataset.tx, 1)));
-  const rt = $("#rtb"); if (rt) rt.onclick = (ev) => { const b = ev.target.closest("[data-rt]"); if (!b) return; const t = $("#txt"), a = t.selectionStart, z = t.selectionEnd; if (a === z) { say("Select some words in the box first, then pick a style."); t.focus(); return; }
+  const tx0 = $("#txt"); let RB = null; if (tx0 && S.length === 1) { RB = richBox(toRich(tx0.value), 90); RB.id = "txtRich"; RB.setAttribute("aria-label", "Words"); tx0.hidden = true; tx0.after(RB);
+    RB.oninput = () => { tx0.value = fromRich(RB); tx0.dispatchEvent(new Event("input", { bubbles: true })); }; }
+  const rt = $("#rtb"); if (rt) rt.addEventListener("mousedown", (ev) => { if (RB && ev.target.closest("button")) ev.preventDefault(); });
+  if (rt) rt.onclick = (ev) => { const b = ev.target.closest("[data-rt]"); if (!b) return;
+    if (RB) { let o = b.dataset.rt; if (o === "c") o = "c=" + ($("#rtc").value || "#ba132f"); if (o === "s") o = "s=" + (+$("#rts").value || 18); if (o === "f") o = "f=" + ($("#rtf").value || "Inter").replace(/[^\w\s-]/g, ""); if (richStyle(RB, o)) { const v = fromRich(RB); change("Styled", () => S.forEach((x) => x.text = v)); } return; }
+    const t = $("#txt"), a = t.selectionStart, z = t.selectionEnd; if (a === z) { say("Select some words in the box first, then pick a style."); t.focus(); return; }
     let o = b.dataset.rt, c = o.replace(/=.*/, ""); if (o === "c") o = "c=" + ($("#rtc").value || "#ba132f"); if (o === "s") o = "s=" + (+$("#rts").value || 18); if (o === "f") o = "f=" + ($("#rtf").value || "Inter").replace(/[^\w\s-]/g, "");
     const v = t.value.slice(0, a) + `[${o}]` + t.value.slice(a, z) + `[/${c}]` + t.value.slice(z); if (o.startsWith("f=")) useFont(o.slice(2)); change("Styled", () => S.forEach((x) => x.text = v)); };
-  const rc = $("#rtclr"); if (rc) rc.onclick = () => { const t = $("#txt"); change("Styles removed", () => S.forEach((x) => x.text = t.value.replace(/\[\/?(b|i|u|c|s|f)(=[^\]]*)?\]/g, ""))); };
+  const rc = $("#rtclr"); if (rc) rc.onmousedown = (ev) => { if (RB) ev.preventDefault(); }; if (rc) rc.onclick = () => { if (RB && !getSelection().isCollapsed && RB.contains(getSelection().anchorNode)) { richStyle(RB, "clr"); const v = fromRich(RB); change("Styles removed", () => S.forEach((x) => x.text = v)); return; } const t = $("#txt"); change("Styles removed", () => S.forEach((x) => x.text = t.value.replace(/\[\/?(b|i|u|c|s|f)(=[^\]]*)?\]/g, ""))); };
   const pt = $("#ptitle"); if (pt) pt.onchange = () => change("", () => C.pages[P].title = pt.value.trim());
   const lb = $("#libBtn"); if (lb) lb.onclick = () => { LIBOPEN = !LIBOPEN; drawProps(); };
   const al = $("#alib"); if (al && LIBOPEN && window.cbAssetPicker) { const A = () => { // the brand library, plus its linked brands, every product photo and the pictures already in this catalog
@@ -472,7 +478,49 @@ $("#wrap").addEventListener("pointerdown", (ev) => { if (!C || $("#prev").checke
   const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); if (moved) { hist.push(before); fut = []; dirty = true; draw(); say("Moved · not saved"); } };
   addEventListener("pointermove", mv); addEventListener("pointerup", up); });
 $("#wrap").addEventListener("dblclick", (ev) => { const n = ev.target.closest("[data-id]"); if (!n || card) return; const e = list().find((x) => x.id === n.dataset.id);
-  if (e && e.type === "grid") enterCard(e.id); else if (e && e.type === "text") setTimeout(() => { const t = $("#txt"); if (t) { t.focus(); t.select(); } }); });
+  if (e && e.type === "grid") enterCard(e.id); else if (e && e.type === "text") inlineText(e, n); });
+/* Styled words, shown as they look: the saved text keeps [b] [i] [u] [c=] [s=] [f=] marks, but nobody types or sees them.
+   toRich turns the marks into real bold/italic/colour for an editable box; fromRich turns the box back into marks. */
+const toRich = (t) => esc(t || "").replace(/\n/g, "<br>").replace(/\[b\]/g, "<b>").replace(/\[\/b\]/g, "</b>").replace(/\[i\]/g, "<i>").replace(/\[\/i\]/g, "</i>").replace(/\[u\]/g, "<u>").replace(/\[\/u\]/g, "</u>")
+  .replace(/\[c=(#[0-9a-fA-F]{3,8})\]/g, '<span style="color:$1">').replace(/\[s=([\d.]+)\]/g, '<span data-s="$1" style="font-size:$1pt">').replace(/\[f=([\w\s-]+)\]/g, '<span style="font-family:\'$1\'">').replace(/\[\/(c|s|f)\]/g, "</span>");
+function fromRich(root) { const hex = (c) => { const m = String(c).match(/\d+/g); return m && m.length >= 3 ? "#" + m.slice(0, 3).map((x) => (+x).toString(16).padStart(2, "0")).join("") : c; };
+  const walk = (n) => { if (n.nodeType === 3) return n.nodeValue.replace(/ /g, " "); if (n.nodeType !== 1) return ""; const tg = n.tagName; if (tg === "BR") return "\n";
+    let o = "", c = "", inner = [...n.childNodes].map(walk).join(""); if (!inner) return "";
+    const st = n.style || {}, wr = (a, b) => { o += a; c = b + c; };
+    if (tg === "B" || tg === "STRONG" || (+st.fontWeight >= 600 || st.fontWeight === "bold")) wr("[b]", "[/b]");
+    if (tg === "I" || tg === "EM" || st.fontStyle === "italic") wr("[i]", "[/i]");
+    if (tg === "U" || /underline/.test(st.textDecoration || st.textDecorationLine || "")) wr("[u]", "[/u]");
+    const col = (tg === "FONT" && n.getAttribute("color")) || st.color; if (col) wr("[c=" + hex(col) + "]", "[/c]");
+    if (n.dataset && n.dataset.s) wr("[s=" + n.dataset.s + "]", "[/s]");
+    const ff = st.fontFamily && st.fontFamily.replace(/['"]/g, "").split(",")[0].trim(); if (ff) wr("[f=" + ff + "]", "[/f]");
+    const blk = (tg === "DIV" || tg === "P") && n !== root && n.previousSibling ? "\n" : "";
+    return blk + o + inner + c; };
+  return [...root.childNodes].map(walk).join("").replace(/\[(\w)(=[^\]]*)?\]\[\/\1\]/g, ""); }
+function richBox(html, minH) { const d = document.createElement("div"); d.className = "rich"; d.contentEditable = "true"; d.setAttribute("role", "textbox"); d.setAttribute("aria-multiline", "true"); d.innerHTML = html; if (minH) d.style.minHeight = minH + "px";
+  d.addEventListener("paste", (ev) => { ev.preventDefault(); document.execCommand("insertText", false, (ev.clipboardData || window.clipboardData).getData("text/plain")); }); return d; }
+/* style the selected words in a rich box: B / I / U / colour / size / font, or clear */
+function richStyle(box, o) { box.focus(); const sel = getSelection(); if (!sel.rangeCount || sel.isCollapsed || !box.contains(sel.anchorNode)) { say("Select some words first, then pick a style."); return false; }
+  document.execCommand("styleWithCSS", false, false);
+  if (o === "b") document.execCommand("bold"); else if (o === "i") document.execCommand("italic"); else if (o === "u") document.execCommand("underline");
+  else if (o === "clr") document.execCommand("removeFormat");
+  else if (o.startsWith("c=")) document.execCommand("foreColor", false, o.slice(2));
+  else { const r = sel.getRangeAt(0), sp = document.createElement("span"); if (o.startsWith("s=")) { sp.dataset.s = o.slice(2); sp.style.fontSize = o.slice(2) + "pt"; } else if (o.startsWith("f=")) { sp.style.fontFamily = "'" + o.slice(2) + "'"; useFont(o.slice(2)); } sp.append(r.extractContents()); r.insertNode(sp); }
+  return true; }
+/* Edit and style words right on the page: a box over the text with B / I / U / brand colours */
+function inlineText(e, node) { $$(".inl").forEach((x) => x.remove()); const r = node.getBoundingClientRect(), box = document.createElement("div"); box.className = "inl";
+  box.style.cssText = `position:fixed;z-index:400;left:${Math.max(8, Math.min(r.left, innerWidth - 300))}px;top:${Math.max(8, r.top - 46)}px;width:${Math.max(280, Math.min(r.width, innerWidth - 16))}px;display:grid;gap:6px`;
+  const cols = bColors().filter((c) => /^#[0-9a-f]{6}$/i.test(c || "")).slice(0, 8);
+  box.innerHTML = `<div class="inlbar" role="toolbar" aria-label="Style selected words"><button type="button" data-rt="b" title="Bold"><b>B</b></button><button type="button" data-rt="i" title="Italic"><i>I</i></button><button type="button" data-rt="u" title="Underline"><u>U</u></button>${cols.map((c) => `<button type="button" data-rt="c=${esc(c)}" title="Colour ${esc(c)}" aria-label="Colour ${esc(c)}" class="sw" style="background:${esc(c)}"></button>`).join("")}<button type="button" data-rt="clr" title="Remove styles from the selected words">Clear</button><button type="button" data-done class="dn">Done</button></div>`;
+  const t = richBox(toRich(e.text), Math.max(60, Math.min(260, r.height))); box.append(t); document.body.append(box); t.focus(); getSelection().selectAllChildren(t);
+  const put = (msg) => { const v = fromRich(t); if (v !== (e.text || "")) change(msg || "", () => { e.text = v; }); };
+  box.addEventListener("mousedown", (ev) => { if (ev.target.closest("button")) ev.preventDefault(); }); // keep the selection in the box
+  box.onclick = (ev) => { const b = ev.target.closest("button"); if (!b) return; if (b.hasAttribute("data-done")) { close(); return; } if (richStyle(t, b.dataset.rt)) put("Styled"); };
+  t.oninput = () => { clearTimeout(t.tm); t.tm = setTimeout(() => put(), 300); };
+  const out = (ev) => { if (!box.contains(ev.target)) close(); };
+  const close = () => { clearTimeout(t.tm); put(); box.remove(); removeEventListener("pointerdown", out, true); };
+  setTimeout(() => addEventListener("pointerdown", out, true));
+  t.onkeydown = (ev) => { if (ev.key === "Escape") { ev.preventDefault(); close(); } }; }
+
 $("#wrap").addEventListener("contextmenu", (ev) => { const n = ev.target.closest("[data-id]"); if (!n || !list().some((e) => e.id === n.dataset.id)) return; ev.preventDefault(); if (!sel.includes(n.dataset.id)) sel = [n.dataset.id]; draw();
   menu(ev, [["Duplicate", dupSel], ["Bring to front", () => change("", () => { const L = list(); selEls().forEach((x) => { L.splice(L.indexOf(x), 1); L.push(x); }); })], ["Send to back", () => change("", () => { const L = list(); selEls().forEach((x) => { L.splice(L.indexOf(x), 1); L.unshift(x); }); })], ["Delete", delSel]]); });
 function menu(ev, items) { $$(".ctx").forEach((m) => m.remove()); const m = document.createElement("div"); m.className = "ctx"; m.style.left = ev.clientX + "px"; m.style.top = ev.clientY + "px";
@@ -491,6 +539,14 @@ addEventListener("keydown", (ev) => { if (!C) return; const tag = (document.acti
 
 /* ---------- Showcase: choose products and their order ---------- */
 let SQ = "", SCAT = "";
+/* New product without leaving the builder: the Products page's own form; saved to the client's products and added to this catalog */
+async function newProduct() { if (!cid || !C) return;
+  if (!window.cbProducts) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "/calendar/products.js?v=" + Date.now().toString(36).slice(0, 4); s.onload = ok; s.onerror = no; document.head.append(s); }).catch(() => null);
+  if (!window.cbProducts) { say("Couldn’t open the product form"); return; }
+  if (!document.getElementById("cbprcss")) { const st = document.createElement("style"); st.id = "cbprcss"; st.textContent = window.cbProductsCSS || ""; document.head.append(st); }
+  const host = document.createElement("div"); host.hidden = true; document.body.append(host);
+  cbProducts({ el: host, api: API, clientId: cid, side: ME.designer ? "designer" : "client", assetBase: "/calendar/", noList: true,
+    onSaved: (pid, data) => { products[pid] = data; host.remove(); if (data.status !== "archived") change("Product added", () => C.picks.push("p:" + pid)); paneShow(); } }).edit(null); }
 function paneShow() { const el = $("#pane"), m = slotMap(), all = prodList(), picked = C.picks.map((k) => byKey(k)).filter(Boolean);
   C.picks = C.picks.filter((k) => byKey(k)); const catsL = [...new Set(all.map((p) => p.category).filter(Boolean))].sort();
   const avail = all.filter((p) => (!SCAT || p.category === SCAT) && (!SQ || (p.name + " " + (p.sku || "") + " " + (p.category || "")).toLowerCase().includes(SQ.toLowerCase())));
@@ -503,11 +559,12 @@ function paneShow() { const el = $("#pane"), m = slotMap(), all = prodList(), pi
     <h3>In the catalog, in order</h3><p class="note">Drag to reorder. Spot 1 is the first spot on the first page with products.</p>
     <div class="plist" id="pk">${picked.map((p, i) => `<div class="pi" draggable="true" data-i="${i}"><span class="n">${i + 1}</span>${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span class="ph"></span>`}<span><b>${esc(p.name)}</b><small>${i < m.total ? "Page " + spotPage(i) : "No spot left"}${p.price ? " · " + esc(p.price) : ""}</small></span><span><button class="x" data-up="${i}" aria-label="Move ${esc(p.name)} up">↑</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(p.name)}">✕</button></span></div>`).join("") || `<p class="note">Nothing chosen yet.</p>`}</div>
     ${picked.length ? `<button class="b sm" id="clrPk">Clear all</button>` : ""}
-    <h3>Add products</h3><div class="r2"><input id="sq" placeholder="Search" value="${esc(SQ)}" aria-label="Search products"><select id="scat" aria-label="Category"><option value="">All categories</option>${catsL.map((c) => `<option${c === SCAT ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
+    <h3 style="display:flex;align-items:center;justify-content:space-between;gap:8px">Add products<button class="b sm" id="newProd" type="button">+ New product</button></h3><div class="r2"><input id="sq" placeholder="Search" value="${esc(SQ)}" aria-label="Search products"><select id="scat" aria-label="Category"><option value="">All categories</option>${catsL.map((c) => `<option${c === SCAT ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
     ${fresh.length ? `<button class="b sm" id="addAll">Add all ${fresh.length} not in yet</button>` : ""}
     <div class="plist">${avail.map((p) => `<div class="pi"><span></span>${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span class="ph"></span>`}<span><b>${esc(p.name)}</b><small>${esc([p.category, p.price, p.from === "Spreadsheet" ? "spreadsheet" : "", times(p.key) ? "in catalog ×" + times(p.key) : ""].filter(Boolean).join(" · "))}</small></span><button class="b sm" data-add="${esc(p.key)}">${times(p.key) ? "Add again" : "Add"}</button></div>`).join("") || `<p class="note">${all.length ? "No products match." : "No products yet. Add them on the client’s Products page, or bring in a spreadsheet in the Data tab."}</p>`}</div>`;
   $("#sq").oninput = (e) => { SQ = e.target.value; const s = e.target.selectionStart; paneShow(); const q = $("#sq"); q.focus(); q.selectionStart = q.selectionEnd = s; };
   $("#scat").onchange = (e) => { SCAT = e.target.value; paneShow(); };
+  $("#newProd").onclick = newProduct;
   $$("[data-add]", el).forEach((b) => b.onclick = () => safe("Product added", (t) => t.push(b.dataset.add)));
   const aa = $("#addAll"); if (aa) aa.onclick = () => change("Products added", () => C.picks.push(...fresh.map((p) => p.key)));
   const cl = $("#clrPk"); if (cl) cl.onclick = async () => { if (await cbConfirm("Take every product out of the catalog?")) change("Cleared", () => C.picks = []); };
