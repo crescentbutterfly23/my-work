@@ -91,8 +91,8 @@ details.fold .fb{margin-top:16px}details.fold .fb.grid{gap:16px}
 .gnums b{display:block;font:650 30px/1.1 Inter,system-ui,sans-serif;letter-spacing:-.02em}
 .gnums span{color:var(--mute);font-size:13.5px;display:block}
 .gnums small{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}.gnums small.up{color:var(--ok)}
-.gbars{width:100%;max-width:420px;height:auto;display:block}
-.gbars rect{fill:var(--rose2)}.gbars rect.now{fill:var(--accent)}.gbars text{font:11px Inter,system-ui,sans-serif;fill:var(--mute)}
+.gbars{width:100%;max-width:340px;height:auto;display:block}
+.gbars rect{fill:var(--line)}.gbars text.v{fill:var(--ink);font-weight:600}.gbars rect.now{fill:var(--accent)}.gbars text{font:11px Inter,system-ui,sans-serif;fill:var(--mute)}
 .gmove{display:flex;flex-direction:column;gap:6px}.gmove>b{font-size:18px}.gmove .btn{margin-top:auto;align-self:flex-start}
 .gbiz{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .gbiz a{display:block;padding:12px 14px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:inherit}

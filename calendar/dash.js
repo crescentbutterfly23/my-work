@@ -97,7 +97,7 @@ function growthBand(c,m,mine,posted,review,upcoming,Q){
     :c.hub&&!hasF?['Put your files in one place','Add your price lists, photos and contracts to Files so your team finds them fast.','drive.html'+Q]
     :['Send fresh photos','New photos and short videos keep your posts feeling current.','files.html'+Q];
   const fol=m.ig&&m.ig.followers!=null?Number(m.ig.followers).toLocaleString():null;
-  const bars=`<svg class="gbars" viewBox="0 0 240 72" role="img" aria-label="Posts per month: ${months.map(x=>x.l+' '+x.n).join(', ')}">${months.map((x,i)=>{const h=Math.max(3,x.n/max*52);return `<rect x="${i*40+8}" y="${56-h}" width="24" height="${h}" rx="5" class="${i===5?'now':''}"/><text x="${i*40+20}" y="70" text-anchor="middle">${esc(x.l)}</text>`}).join('')}</svg>`;
+  const bars=`<svg class="gbars" viewBox="0 0 240 72" role="img" aria-label="Posts per month: ${months.map(x=>x.l+' '+x.n).join(', ')}">${months.map((x,i)=>{const h=Math.max(3,x.n/max*40);return `<rect x="${i*40+8}" y="${56-h}" width="24" height="${h}" rx="5" class="${i===5?'now':''}"/>${x.n?`<text class="v" x="${i*40+20}" y="${52-h}" text-anchor="middle">${x.n}</text>`:''}<text x="${i*40+20}" y="70" text-anchor="middle">${esc(x.l)}</text>`}).join('')}</svg>`;
   const biz=c.hub?(()=>{const n=p=>Object.keys(D).filter(k=>k.startsWith(p+'/')&&(D[k].clientId===c.id||k.startsWith(p+'/'+c.id))).length,ev=Object.values(D).filter(x=>x&&x.clientId===c.id&&x.start&&new Date(x.start)>now).length;
     return `<section class="card s12 gbiz" aria-label="Your business"><a href="drive.html${Q}"><b>${Object.keys(D).filter(k=>k.startsWith('hfiles/'+c.id+'--')).length||6}</b><span>Folders in Files</span></a><a href="sheets.html${Q}"><b>+</b><span>New spreadsheet</span></a><a href="products.html${Q}"><b>${n('products')}</b><span>Products</span></a><a href="events.html${Q}"><b>${ev}</b><span>Upcoming events</span></a></section>`})():'';
   return `<section class="card s8 grow" aria-labelledby="gh"><h2 id="gh">Your growth</h2><div class="gnums">
@@ -205,10 +205,9 @@ async function render(){
       <ol class="steps">${steps.map((s,i)=>`<li class="${s.done?'done':''}"><span class="n" aria-hidden="true">${s.done?'✓':i+1}</span><div class="t"><b>${esc(s.t)}${s.done?'<span class="visually-hidden"> (done)</span>':''}</b><small>${esc(s.s)}</small></div>${s.btn||''}</li>`).join('')}</ol>${doneN?`<button type="button" class="showdone" aria-expanded="false">Show finished steps (${doneN})</button>`:''}</div></details>`:''}
     ${growthBand(c,m,mine,posted,review,upcoming,Q)}
     <section class="grp s12" aria-labelledby="yp"><h2 id="yp">Your posts</h2><div class="grid">
-    <div class="card tile s3"><b>${review.length}</b><span>To review</span></div>
-    <div class="card tile s3"><b>${changes.length}</b><span>Changes in progress</span></div>
-    <div class="card tile s3"><b>${upcoming.length}</b><span>Scheduled</span></div>
-    <div class="card tile s3"><b>${postedMonth.length}</b><span>Posted this month</span></div>
+    <div class="card tile s4"><b>${review.length}</b><span>To review</span></div>
+    <div class="card tile s4"><b>${changes.length}</b><span>Changes in progress</span></div>
+    <div class="card tile s4"><b>${upcoming.length}</b><span>Scheduled</span></div>
     <section class="card s6"><h3>Needs your OK</h3><div class="list">${review.slice(0,4).map(p=>item(p,'<span class="pill">Review</span>')).join('')+(review.length>4?`<a class="more" href="./#${encodeURIComponent(cid)}">See all ${review.length} in the calendar</a>`:'')||'<p class="empty">Nothing waiting on you.</p>'}</div></section>
     <section class="card s6"><h3>Coming up</h3><p class="sub" style="margin:-6px 0 12px;font-size:14px">Approved and on the way. Save the graphics any time if you’d rather post them yourself.</p><div class="list">${upcoming.slice(0,3).map(p=>`<div class="pw">${item(p,`<span class="pill ok">${esc(left(due(p)))}</span>`)}${cbSaveButtons(p)}</div>`).join('')||'<p class="empty">Nothing scheduled yet.</p>'}</div></section>
     </div></section>
