@@ -57,6 +57,35 @@
   const POSES = [["think", 3400], ["think", 3400], ["rear", 3000], ["munch", 3800], ["sleep", 6500], ["curl", 4500]];
   let mode = "walk", modeFrom = 0, modeTo = 0, pi = Math.floor(Math.random() * POSES.length);
   const RAD = Math.PI / 180;
+  // Walking body = cubic Bézier from tail to head, control points up and
+  // outward (an Ω loop at full squeeze). Height is solved so the curve keeps
+  // the body's length; segments sit at equal arc length along it.
+  let bezKey = "", bezTab = null;
+  function bezPts(x0, L, f, hgt) {
+    const x3 = x0 + L, o = 0.45 * hgt * f, pts = [];
+    for (let j = 0; j <= 40; j++) {
+      const t = j / 40, m = 1 - t;
+      const X = m * m * m * x0 + 3 * m * m * t * (x0 - o) + 3 * m * t * t * (x3 + o) + t * t * t * x3;
+      const Y = -(3 * m * m * t + 3 * m * t * t) * hgt;
+      pts.push([X, Y]);
+    }
+    return pts;
+  }
+  const lenOf = (pts) => pts.reduce((s, q, j) => (j ? s + Math.hypot(q[0] - pts[j - 1][0], q[1] - pts[j - 1][1]) : 0), 0);
+  function bez(x0, L, f, u) {
+    const key = x0.toFixed(2) + "," + L.toFixed(2);
+    if (key !== bezKey) {
+      let lo = 0, hi = L0;
+      for (let it = 0; it < 18; it++) { const m = (lo + hi) / 2; lenOf(bezPts(x0, L, f, m)) < L0 ? (lo = m) : (hi = m); }
+      const pts = bezPts(x0, L, f, lo), cum = [0];
+      for (let j = 1; j < pts.length; j++) cum.push(cum[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]));
+      bezTab = { pts, cum }; bezKey = key;
+    }
+    const { pts, cum } = bezTab, want = u * cum[cum.length - 1];
+    let j = 1; while (j < cum.length - 1 && cum[j] < want) j++;
+    const q0 = pts[j - 1], q1 = pts[j], r = (want - cum[j - 1]) / (cum[j] - cum[j - 1] || 1);
+    return { px: q0[0] + (q1[0] - q0[0]) * r, py: q0[1] + (q1[1] - q0[1]) * r, a: Math.atan2(q1[1] - q0[1], q1[0] - q0[0]) / RAD };
+  }
   function pose(t) {
     const e = (v) => v * v * (3 - 2 * v); // smoothstep
     const n = segs.length - 1;
@@ -67,11 +96,8 @@
       let px, py, a;
       if (mode === "walk") {
         const c = S * (g < 0.5 ? e(g * 2) : e(2 - 2 * g)), L = L0 - c;
-        const tail = 14 + (g < 0.5 ? c : S), h = 0.6 * Math.sqrt(L0 * L0 - L * L);
-        // tall loop: the middle bulges out past the feet, like an Ω
-        const b = 0.14 * (c / S), tw = 2 * Math.PI * u;
-        px = tail + L * (u - b * Math.sin(tw)); py = -h * Math.sin(Math.PI * u);
-        a = Math.atan2(-h * Math.PI * Math.cos(Math.PI * u), L * (1 - b * 2 * Math.PI * Math.cos(tw))) / RAD;
+        const tail = 14 + (g < 0.5 ? c : S);
+        ({ px, py, a } = bez(tail, L, c / S, u));
         if (i === n) a *= 0.3; // keep the head fairly upright
       } else if (mode === "rear") {
         // back half flat; front half bends up to standing, with a little sway
