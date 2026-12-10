@@ -2046,8 +2046,10 @@ const APP = {
         return r; }
       if (dm && req.method === 'DELETE' && !me.designer && dm[1].startsWith('hfiles/')) { const old = await getDoc(env, dm[1]); // Business Hub: a client removes one of their own folders once it's empty
         if (!me.hub || !dm[1].startsWith('hfiles/' + me.clientId + '--')) return err(403, 'Not yours'); if (!old) return json({ ok: true });
-        if (!folderOk(me, old.data) || old.data.starter) return err(403, old.data.starter ? 'The starter folders stay' : 'Only the main person on your team can remove this folder');
-        if ((old.data.items || []).length) return err(409, 'Move or delete the files in it first'); await delDoc(env, dm[1]); if (!me.testing) await logAct(env, me.clientId, me.email, 'removed', 'a folder', 0); return json({ ok: true }); }
+        if (!folderOk(me, old.data)) return err(403, 'Only the main person on your team can remove this folder');
+        if ((old.data.items || []).length) return err(409, 'Move or delete the files in it first');
+        if (old.data.starter) await putDoc(env, dm[1], { ...old.data, removed: true, updated: new Date().toISOString(), by: me.email }); // a starter folder is only a template: removing it leaves a marker so it isn't made again
+        else await delDoc(env, dm[1]); if (!me.testing) await logAct(env, me.clientId, me.email, 'removed', 'a folder', 0); return json({ ok: true }); }
       if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); const old = await getDoc(env, dm[1]); if (me.scope) { if (dm[1].startsWith('settings/') || (old && !inScope(me, docClient(dm[1], old.data)))) return err(403, 'That client isn’t assigned to you'); } if (dm[1] === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team'); await delDoc(env, dm[1]);
         if (old && ACT_COL[dm[1].split('/')[0]]) await logAct(env, docClient(dm[1], old.data), 'studio', 'removed', ACT_COL[dm[1].split('/')[0]], 0); return json({ ok: true }); }
       /* ---------- client hub: activity log, export my data, delete my data ---------- */
