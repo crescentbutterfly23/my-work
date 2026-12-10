@@ -50,6 +50,14 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--accent)
 .err{color:#b3261e;font-size:14px}
 @media(max-width:600px){header{padding:10px 14px;gap:8px}header nav a{padding:6px 9px;font-size:13px}.card{padding:16px}.inv .hm{display:none}}
 @media print{header,.preview,.mh,.noprint,.card:not(.printing){display:none!important}.card.printing{border:0;padding:0;margin:0}.doc{max-height:none;overflow:visible;border:0;background:none;padding:0}body{background:#fff;color:#000}}
+.fvbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 12px;flex-wrap:wrap}
+.crumb{display:flex;align-items:center;gap:6px;font-weight:600;flex-wrap:wrap}.crumb a{text-decoration:none;color:var(--mute)}.crumb a:hover{color:var(--ink)}.crumb i{color:var(--mute);font-style:normal}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fi{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px 12px;border-radius:14px;text-decoration:none;color:inherit;text-align:center;border:1px solid transparent;background:none;font:inherit;cursor:pointer}
+.fi:hover,.fi:focus-visible{background:var(--rose2);border-color:var(--line)}
+.fi svg{width:56px;height:56px}.fi .fo{color:light-dark(#c9a24a,#d8b25c)}.fi .fd{color:var(--mute)}
+.fi b{font-size:14px;font-weight:600;overflow-wrap:anywhere}.fi small{color:var(--mute);font-size:12.5px}
+.fempty{border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -59,8 +67,9 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--accent)
 </header>
 <div class="preview" id="pv" hidden>Previewing this client’s documents. Only the client can sign; business details you save here are saved for real.</div>
 <main>
-  <div class="mh"><h1 id="h1">Documents</h1><p class="sub" id="sub">Your social media strategy, your catalogs, our agreement and your invoices, all in one place.</p></div>
+  <div class="mh"><h1 id="h1">Documents</h1><p class="sub" id="sub">Your agreement, invoices, catalogs and strategy, in folders.</p></div>
   <section class="card" id="co"></section>
+  <section id="fv" aria-live="polite"></section>
   <section class="card" id="st" hidden></section>
   <section class="card" id="ct" hidden></section>
   <section class="card" id="mk" hidden></section>
@@ -171,6 +180,41 @@ function paintInvoices(openId) {
 }
 function printCard(el) { const t0 = document.title, nm = ((docs["clients/" + cid] || {}).client || ""); document.title = (el.id === "ag" ? tx("Acuerdo de servicios", "Service agreement") : tx("Factura", "Invoice")) + (nm ? " - " + nm : ""); el.classList.add("printing"); const done = () => { el.classList.remove("printing"); document.title = t0; removeEventListener("afterprint", done); }; addEventListener("afterprint", done); print(); }
 
+
+/* ---------- folder viewer: folders first, then the files in each, then one file at a time ---------- */
+const FOLD = '<svg class="fo" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 6.5A2 2 0 0 1 4.5 4.5h4.6l2 2.2h8.4a2 2 0 0 1 2 2v9.8a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z" opacity=".85"/><path d="M2.5 9h19v9.5a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z"/></svg>';
+const FILE = '<svg class="fd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.8h8.2L19 7.6v13.6H6z" fill="var(--bg)"/><path d="M14 2.8v5h5"/><path d="M8.6 12h7.8M8.6 15h7.8M8.6 18h5"/></svg>';
+function folders() {
+  const owner = !(me && !me.designer && Array.isArray(me.areas)), q = me && me.designer ? "client=" + encodeURIComponent(cid) + "&" : "", sD = (v) => v.date || String(v.at || "").slice(0, 10);
+  const of = (pre, f) => Object.entries(docs).filter(([p, v]) => p.startsWith(pre) && v && f(p, v)).map(([p, v]) => ({ id: p.slice(pre.length), ...v }));
+  const F = [];
+  if (owner) { const k = docs["contracts/" + cid]; F.push({ id: "agreement", name: tx("Acuerdo", "Agreement"), items: k && (k.status === "sent" || k.status === "signed") ? [{ id: "ag", name: tx("Acuerdo de servicios", "Service agreement"), meta: k.status === "signed" ? tx("Firmado", "Signed") : tx("Pendiente de firma", "Waiting for your signature") }] : [] });
+    F.push({ id: "invoices", name: tx("Facturas", "Invoices"), items: of("invoices/", (p, v) => v.clientId === cid && v.status && v.status !== "draft").sort((a, b) => String(b.issued).localeCompare(String(a.issued))).map((v) => ({ id: v.id, name: tx("Factura", "Invoice") + " " + (v.number || ""), meta: (fmtD(v.issued) || "") + (v.status === "paid" ? " · " + tx("Pagada", "Paid") : v.status === "void" ? "" : " · " + tx("Por pagar", "Due")) })) }); }
+  F.push({ id: "strategy", name: tx("Estrategia", "Strategy"), items: of("strategy/", (p, v) => v.shared && v.kind !== "mockup" && (v.clientId || p.slice(9).split("--")[0]) === cid && (v.url || v.html)).sort((a, b) => sD(b).localeCompare(sD(a))).map((v) => ({ id: v.id, name: tx("Estrategia", "Strategy") + " " + (fmtD(sD(v)) || v.name || ""), href: v.url && /^\/|^https:/.test(v.url) ? v.url : "strategy.html?id=" + encodeURIComponent(v.id), ext: 1 })) });
+  F.push({ id: "mockups", name: "Mockups", items: of("strategy/", (p, v) => v.kind === "mockup" && v.shared && !v.hiddenClient && (v.clientId || p.slice(9).split("--")[0]) === cid && v.image).map((v) => ({ id: v.id })), section: "mk" });
+  F.push({ id: "catalogs", name: tx("Catálogos", "Catalogs"), items: of("catalog/", (p, v) => v.clientId === cid && !v.hideClient).sort((a, b) => String(b.updated || "").localeCompare(String(a.updated || ""))).map((v) => ({ id: v.id, name: v.name || tx("Catálogo", "Catalog"), meta: (v.pages || []).length + " " + tx("páginas", "pages"), href: "catalog.html?" + q + "id=" + encodeURIComponent(v.id) })) });
+  return F;
+}
+function route() {
+  const h = new URLSearchParams(location.hash.slice(1)), F = folders(), f = F.find((x) => x.id === h.get("f")), o = h.get("o");
+  ["st", "ct", "mk", "ag", "iv"].forEach((id) => { $("#" + id).hidden = true; });
+  const cr = (parts) => `<nav class="crumb" aria-label="${tx("Ubicación", "Location")}">${parts.map(([t, hh], i) => i < parts.length - 1 ? `<a href="${hh}">${esc(t)}</a><i aria-hidden="true">›</i>` : `<span aria-current="page">${esc(t)}</span>`).join("")}</nav>`;
+  const hub = !!(docs["clients/" + cid] || {}).hub, qq = me && me.designer ? "?client=" + encodeURIComponent(cid) : "";
+  const add = hub ? `<a class="btn pri" href="drive.html${qq}">+ ${tx("Añadir documento", "Add a document")}</a>` : "";
+  const root = [tx("Documentos", "Documents"), "#"];
+  if (!f) { $("#fv").innerHTML = `<div class="fvbar">${cr([root])}${add}</div><div class="fgrid">${F.map((x) => `<a class="fi" href="#f=${x.id}">${FOLD}<b>${esc(x.name)}</b><small>${x.items.length} ${x.items.length === 1 ? tx("elemento", "item") : tx("elementos", "items")}</small></a>`).join("")}</div>`; return; }
+  if (!o) {
+    const bar = `<div class="fvbar">${cr([root, [f.name, "#f=" + f.id]])}${f.id === "catalogs" ? `<a class="btn pri" href="catalogs.html${qq}">+ ${tx("Nuevo catálogo", "New catalog")}</a>` : add}</div>`;
+    if (f.section) { $("#fv").innerHTML = bar; const s = $("#" + f.section); s.hidden = !f.items.length; if (!f.items.length) $("#fv").innerHTML += `<div class="fempty">${tx("Esta carpeta está vacía.", "This folder is empty.")}</div>`; return; }
+    $("#fv").innerHTML = bar + (f.items.length ? `<div class="fgrid">${f.items.map((x) => `<a class="fi" href="${esc(x.href || "#f=" + f.id + "&o=" + encodeURIComponent(x.id))}"${x.ext ? ' target="_blank" rel="noopener"' : ""}>${FILE}<b>${esc(x.name)}</b>${x.meta ? `<small>${esc(x.meta)}</small>` : ""}</a>`).join("")}</div>` : `<div class="fempty">${tx("Esta carpeta está vacía.", "This folder is empty.")}</div>`);
+    return; }
+  const it = f.items.find((x) => x.id === o);
+  $("#fv").innerHTML = `<div class="fvbar">${cr([root, [f.name, "#f=" + f.id], [it ? it.name : "", ""]])}</div>`;
+  if (f.id === "agreement") { $("#ag").hidden = false; }
+  if (f.id === "invoices") { paintInvoices(o); $("#iv").hidden = false; const b = $("#ivb"); if (b) b.onclick = () => { location.hash = "f=invoices"; }; }
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
 async function load() {
   const d = await (await fetch("api/docs?since=0&col=clients,brand,company,contracts,invoices,strategy,catalog")).json(); docs = {};
   for (const r of d.docs) if (r.data) docs[r.path] = r.data;
@@ -188,7 +232,8 @@ async function load() {
   if (me.designer) $("#pv").hidden = false;
   await load();
   cbApplyHub(docs["brand/" + cid], docs["clients/" + cid]);
-  if (location.hash) { const t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }
+  { const inv = new URLSearchParams(location.search).get("invoice"), hh = location.hash; if (inv) history.replaceState(null, "", location.pathname + location.search.replace(/[?&]invoice=[^&]*/, "").replace(/^&/, "?") + "#f=invoices&o=" + encodeURIComponent(inv)); else if (hh === "#iv") history.replaceState(null, "", "#f=invoices"); else if (hh === "#ag") history.replaceState(null, "", "#f=agreement&o=ag"); else if (hh === "#ct") history.replaceState(null, "", "#f=catalogs"); else if (hh === "#st") history.replaceState(null, "", "#f=strategy"); }
+  route();
 })();
 </script>
 </body>

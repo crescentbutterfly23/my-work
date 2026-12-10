@@ -106,7 +106,7 @@ function growthBand(c,m,mine,posted,review,upcoming,Q){
   const t=(n,l,h)=>`<a href="${esc(h)}"><b>${n}</b><span>${esc(l)}</span></a>`;
   const top=`<section class="card s8 gbizc" aria-labelledby="gb"><h2 id="gb">Your business</h2><div class="gbiz">
       ${t(prods.length,prods.length===1?'Product or service':'Products and services','products.html'+Q)}${t(evs.length,'Upcoming events','events.html'+Q)}
-      ${c.hub?t(Object.keys(D).filter(k=>k.startsWith('hfiles/'+c.id+'--')).length||6,'Folders in Files','drive.html'+Q)+t('+','New spreadsheet','sheets.html'+Q):t(of('catalog').length,'Catalogs','catalog.html'+Q)+t('','Brand guide','brand.html'+Q)}
+      ${c.hub?t(Object.keys(D).filter(k=>k.startsWith('hfiles/'+c.id+'--')).length||6,'Folders in Files','drive.html'+Q)+t('+','New spreadsheet','sheets.html'+Q):t(of('catalog').length,'Catalogs','catalogs.html'+Q)+t('','Brand guide','brand.html'+Q)}
 </div></section>
     <section class="card s4 gmove" aria-labelledby="gm"><h2 id="gm">Your next best move</h2><b>${esc(move[0])}</b><p class="sub">${esc(move[1])}</p><a class="btn rose" href="${esc(move[2])}">${esc(move[0])}</a></section>`;
   const mkt=`<details class="card s12 fold grow" data-fold="mk"${foldOpen('mk',true)?' open':''}><summary><h2 id="gh">Marketing results</h2><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fb"><div class="gnums">
@@ -125,7 +125,7 @@ function businessGrid(c,m){const D=window.__cbDocs||{},Q=me.designer?'?client='+
   const n=(x,one,many)=>x===1?'1 '+one:x+' '+many;
   return `<div class="grid">
   ${has('products')?card('Products & services',esc(n(prods.length,'item','items'))+' listed.','products.html'+Q,'Open products'):''}
-  ${has('catalog')?card('Catalogs',esc(n(cats.length,'catalog','catalogs'))+'.','catalog.html'+Q,'Open catalogs'):''}
+  ${has('catalog')?card('Catalogs',esc(n(cats.length,'catalog','catalogs'))+'.','catalogs.html'+Q,'Open catalogs'):''}
   ${has('events')?card('Events',esc(n(up.length,'event','events'))+' coming up.','events.html'+Q,'Open events'):''}
   ${card('Website',site?esc(String(site).replace(/^https?:\/\//,'')):'Ask your designer about your website in Messages.',site?(/^https?:/.test(site)?site:'https://'+site):(has('messages')?'messages.html'+Q:''),site?'Visit your website':'Ask in Messages')}
   ${has('brand')?card('Brand kit',`${(br.colors||[]).length?esc(n(br.colors.length,'colour','colours'))+', ':''}logos, fonts and files you can download.`,'brand.html'+Q,'Open brand guide'):''}

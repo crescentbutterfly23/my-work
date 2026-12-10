@@ -48,6 +48,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     if (window.__cbfb) return; window.__cbfb = 1;
     let me; try { me = await (await fetch(API + 'me')).json(); } catch (e) { return; }
     if (!me || me.designer || !me.clientId) return;
+    if (A.catalog) A.catalog.href = (A.catalog.getAttribute('href') || '').replace(/(^|\/)catalog\.html/, '$1catalogs.html');
     const s = document.createElement('style'); s.textContent = css; document.head.append(s);
     const b = document.createElement('button'); b.className = 'cbfb-b'; b.type = 'button';
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v3M12 13.5v.01"/></svg>' + esc(L.btn);
@@ -134,7 +135,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
 .cbn-m .cbfb-n{display:flex!important;gap:8px;align-items:center}`;
   const CHEV = '<svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const file = (a) => { const h = a.getAttribute('href') || ''; if (/logout/.test(h)) return 'logout'; const f = h.split('?')[0].split('#')[0].replace(/^.*\//, ''); return f === '' || f === '.' ? 'index' : f.replace('.html', ''); };
-  const here = (location.pathname.replace(/^.*\//, '').replace('.html', '') || 'index');
+  const here = (location.pathname.replace(/^.*\//, '').replace('.html', '') || 'index').replace(/^catalogs$/, 'catalog');
   const PAGE_AREA = { drive: 'files', sheets: 'files', index: 'posts', make: 'posts', files: 'posts', insights: 'posts', video: 'posts', review: 'posts', 'post-it': 'posts', strategy: 'posts', brand: 'brand', assets: 'brand', products: 'products', events: 'events', catalog: 'catalog', documents: 'documents', messages: 'messages' };
   let AR = null, HUB = null; window.cbMeP = window.cbMeP || fetch('/calendar/api/me').then((r) => r.ok ? r.json() : {}).catch(() => ({}));
   const hubOf = async (m) => { if (!m.designer) return !!m.hub; const c = new URLSearchParams(location.search).get('client'); if (!c) return false; try { const d = await (await fetch('/calendar/api/docs?since=0&col=clients')).json(); const r = (d.docs || []).find((x) => x.path === 'clients/' + c); return !!(r && r.data && r.data.hub); } catch (e) { return false; } };
