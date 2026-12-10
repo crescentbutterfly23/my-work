@@ -368,6 +368,65 @@ async function saveCheck(m, psd, page) { // preview image + compare our drawing 
 const BLEND = { "normal": "source-over", "pass through": "source-over", "darken": "darken", "multiply": "multiply", "color burn": "color-burn", "lighten": "lighten", "screen": "screen", "color dodge": "color-dodge", "linear dodge": "lighter",
   "overlay": "overlay", "soft light": "soft-light", "hard light": "hard-light", "difference": "difference", "exclusion": "exclusion", "hue": "hue", "saturation": "saturation", "color": "color", "luminosity": "luminosity" };
 Object.assign(BLEND, { "linear burn": "multiply", "darker color": "darken", "lighter color": "lighten", "vivid light": "overlay", "linear light": "overlay", "pin light": "overlay", "hard mix": "hard-light", "subtract": "difference", "divide": "screen", "dissolve": "source-over" });
+/* Blend modes the browser can't draw, worked out pixel by pixel (b = what's below, s = the layer, 0..1) */
+const SOFT = { "linear burn": (b, s) => Math.max(0, b + s - 1), "subtract": (b, s) => Math.max(0, b - s), "divide": (b, s) => s <= 0 ? 1 : Math.min(1, b / s),
+  "vivid light": (b, s) => s <= .5 ? (s <= 0 ? 0 : Math.max(0, 1 - (1 - b) / (2 * s))) : (s >= 1 ? 1 : Math.min(1, b / (2 * (1 - s)))),
+  "linear light": (b, s) => Math.min(1, Math.max(0, b + 2 * s - 1)), "pin light": (b, s) => s <= .5 ? Math.min(b, 2 * s) : Math.max(b, 2 * s - 1), "hard mix": (b, s) => b + s >= 1 ? 1 : 0 };
+function softBlend(ctx, buf, mode, alpha) { // draws buf onto ctx with a blend mode Canvas doesn't have
+  const W = ctx.canvas.width, H = ctx.canvas.height, D = ctx.getImageData(0, 0, W, H), S = buf.getContext("2d").getImageData(0, 0, W, H), d = D.data, sp = S.data, f = SOFT[mode];
+  for (let i = 0; i < d.length; i += 4) { let as = sp[i + 3] / 255 * alpha; if (!as) continue; if (mode === "dissolve") { if (Math.random() >= as) continue; as = 1; }
+    const ab = d[i + 3] / 255, ao = as + ab * (1 - as); let B;
+    if (mode === "darker color" || mode === "lighter color") { const sl = sp[i] * .3 + sp[i + 1] * .59 + sp[i + 2] * .11, bl = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11, useS = mode === "darker color" ? sl < bl : sl > bl; B = [0, 1, 2].map((k) => (useS ? sp : d)[i + k] / 255); }
+    else B = f ? [0, 1, 2].map((k) => f(d[i + k] / 255, sp[i + k] / 255)) : [0, 1, 2].map((k) => sp[i + k] / 255);
+    for (let k = 0; k < 3; k++) { const cs = sp[i + k] / 255, cb = d[i + k] / 255; d[i + k] = Math.round((as * (1 - ab) * cs + as * ab * B[k] + (1 - as) * ab * cb) / ao * 255); }
+    d[i + 3] = Math.round(ao * 255); }
+  ctx.putImageData(D, 0, 0);
+}
+/* Adjustment layers: levels, curves, brightness/contrast, hue/saturation, applied to everything below them */
+function curveLUT(pts) { const P = (pts || []).map((p) => [p.input, p.output]).sort((a, b) => a[0] - b[0]); if (P.length < 2) return null; const L = new Uint8ClampedArray(256);
+  for (let x = 0; x < 256; x++) { let j = 1; while (j < P.length - 1 && P[j][0] < x) j++; const [x0, y0] = P[j - 1], [x1, y1] = P[j]; L[x] = x <= x0 ? y0 : x >= x1 ? y1 : y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return L; }
+function levelsLUT(v) { if (!v) return null; const si = v.shadowInput ?? 0, hi = v.highlightInput ?? 255, so = v.shadowOutput ?? 0, ho = v.highlightOutput ?? 255, g = v.midtoneInput ?? 1, L = new Uint8ClampedArray(256);
+  for (let x = 0; x < 256; x++) { const q = Math.min(1, Math.max(0, (x - si) / Math.max(1, hi - si))); L[x] = so + (ho - so) * Math.pow(q, 1 / (g || 1)); } return L; }
+function adjustPixels(a, d) {
+  const t = a.type; let all = null, ch = [null, null, null];
+  if (t === "levels") { all = levelsLUT(a.rgb); ch = [levelsLUT(a.red), levelsLUT(a.green), levelsLUT(a.blue)]; }
+  else if (t === "curves") { all = curveLUT(a.rgb); ch = [curveLUT(a.red), curveLUT(a.green), curveLUT(a.blue)]; }
+  else if (t === "brightness/contrast") { const br = a.brightness || 0, ct = (a.contrast || 0) / 100, k = ct > 0 ? 1 / Math.max(.01, 1 - ct) : 1 + ct; all = new Uint8ClampedArray(256); for (let x = 0; x < 256; x++) all[x] = (x + br - 128) * k + 128; }
+  if (all || ch.some(Boolean)) { for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) { let v = d[i + k]; if (ch[k]) v = ch[k][v]; if (all) v = all[v]; d[i + k] = v; } return true; }
+  if (t === "hue/saturation" && a.master) { const h = (a.master.hue || 0) / 360, sa = (a.master.saturation || 0) / 100, li = (a.master.lightness || 0) / 100;
+    for (let i = 0; i < d.length; i += 4) { const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b); let H = 0, S = 0, L = (mx + mn) / 2;
+      if (mx !== mn) { const e = mx - mn; S = L > .5 ? e / (2 - mx - mn) : e / (mx + mn); H = mx === r ? (g - b) / e + (g < b ? 6 : 0) : mx === g ? (b - r) / e + 2 : (r - g) / e + 4; H /= 6; }
+      H = (H + h + 1) % 1; S = Math.min(1, Math.max(0, sa > 0 ? S + (1 - S) * sa : S * (1 + sa))); L = li > 0 ? L + (1 - L) * li : L * (1 + li);
+      const q = L < .5 ? L * (1 + S) : L + S - L * S, p = 2 * L - q, hu = (tt) => { tt = (tt + 1) % 1; return tt < 1 / 6 ? p + (q - p) * 6 * tt : tt < .5 ? q : tt < 2 / 3 ? p + (q - p) * (2 / 3 - tt) * 6 : p; };
+      d[i] = hu(H + 1 / 3) * 255; d[i + 1] = hu(H) * 255; d[i + 2] = hu(H - 1 / 3) * 255; } return true; }
+  return false;
+}
+function drawAdjustment(ctx, l, s, W, H) {
+  const src = ctx.canvas, c = canvasOf(W, H), x = c.getContext("2d"); x.drawImage(src, 0, 0); const D = x.getImageData(0, 0, W, H); if (!adjustPixels(l.adjustment, D.data)) return; x.putImageData(D, 0, 0);
+  // the layer's mask decides where it applies
+  if (l.mask && l.mask.canvas && !l.mask.disabled) { const mc = canvasOf(W, H), mx = mc.getContext("2d"), dv = l.mask.defaultColor ?? 255; if (dv) { mx.fillStyle = `rgba(0,0,0,${dv / 255})`; mx.fillRect(0, 0, W, H); }
+    const ml = (l.mask.left || 0) * s, mt = (l.mask.top || 0) * s, mw = l.mask.canvas.width * s, mh = l.mask.canvas.height * s; mx.clearRect(ml, mt, mw, mh); mx.drawImage(maskAlpha(l), ml, mt, mw, mh);
+    x.globalCompositeOperation = "destination-in"; x.drawImage(mc, 0, 0); }
+  ctx.save(); ctx.globalAlpha *= (l.opacity ?? 1); ctx.drawImage(c, 0, 0); ctx.restore();
+}
+/* Layer effects: drop shadow (under), color overlay (on the pixels), stroke (outside, centre or inside) */
+const rgbOf = (c, o = 1) => c ? `rgba(${Math.round(c.r ?? 0)},${Math.round(c.g ?? 0)},${Math.round(c.b ?? 0)},${o})` : `rgba(0,0,0,${o})`;
+const on = (list) => (list || []).filter((e) => e && e.enabled !== false);
+function withEffects(ctx, l, buf, s, W, H, draw) {
+  const fx = l.effects; if (!fx || fx.disabled) return draw(buf);
+  for (const o of on(fx.solidFill)) { const x = buf.getContext("2d"); x.save(); x.globalCompositeOperation = "source-atop"; x.fillStyle = rgbOf(o.color, o.opacity ?? 1); x.fillRect(0, 0, W, H); x.restore(); }
+  for (const d of on(fx.dropShadow)) { const an = (d.useGlobalLight !== false && E.psd && E.psd.globalAngle != null ? E.psd.globalAngle : d.angle ?? 120) * Math.PI / 180, dist = ((d.distance && d.distance.value) || 0) * s, sz = ((d.size && d.size.value) || 0) * s;
+    const sh = canvasOf(W, H), x = sh.getContext("2d"); x.drawImage(buf, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = rgbOf(d.color, 1); x.fillRect(0, 0, W, H);
+    ctx.save(); ctx.globalAlpha *= (d.opacity ?? .75) * (l.opacity ?? 1); ctx.globalCompositeOperation = BLEND[d.blendMode || "multiply"] || "multiply"; if (sz) ctx.filter = `blur(${sz / 2}px)`; ctx.drawImage(sh, -Math.cos(an) * dist, Math.sin(an) * dist); ctx.restore(); }
+  for (const st of on(fx.stroke)) { const w = Math.max(1, ((st.size && st.size.value) || 3) * s), pos = st.position || "outside", ring = canvasOf(W, H), x = ring.getContext("2d"), n = Math.max(12, Math.ceil(w * 2));
+    const solid = canvasOf(W, H), sx = solid.getContext("2d"); sx.drawImage(buf, 0, 0); sx.globalCompositeOperation = "source-in"; sx.fillStyle = rgbOf(st.color, 1); sx.fillRect(0, 0, W, H);
+    const R = pos === "center" ? w / 2 : w; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; x.drawImage(solid, Math.cos(a) * R, Math.sin(a) * R); } x.drawImage(solid, 0, 0);
+    if (pos === "inside") { const inv = canvasOf(W, H), ix = inv.getContext("2d"); ix.fillStyle = "#000"; ix.fillRect(0, 0, W, H); ix.globalCompositeOperation = "destination-out"; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; ix.drawImage(buf, Math.cos(a) * w, Math.sin(a) * w); }
+      const inner = canvasOf(W, H), nx = inner.getContext("2d"); nx.drawImage(solid, 0, 0); nx.globalCompositeOperation = "destination-in"; nx.drawImage(inv, 0, 0); draw(buf); ctx.save(); ctx.globalAlpha *= (st.opacity ?? 1) * (l.opacity ?? 1); ctx.drawImage(inner, 0, 0); ctx.restore(); return; }
+    if (pos === "outside") { x.globalCompositeOperation = "destination-out"; x.drawImage(buf, 0, 0); }
+    ctx.save(); ctx.globalAlpha *= (st.opacity ?? 1) * (l.opacity ?? 1); ctx.drawImage(ring, 0, 0); ctx.restore(); }
+  draw(buf);
+}
 const NATIVE = new Set(["normal", "pass through", "darken", "multiply", "color burn", "lighten", "screen", "color dodge", "linear dodge", "overlay", "soft light", "hard light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"]);
 const BLEND_LIST = ["normal", "darken", "multiply", "color burn", "linear burn", "darker color", "lighten", "screen", "color dodge", "linear dodge", "lighter color", "overlay", "soft light", "hard light", "vivid light", "linear light", "pin light", "hard mix", "difference", "exclusion", "subtract", "divide", "hue", "saturation", "color", "luminosity"];
 const maskCache = new WeakMap();
@@ -396,11 +455,14 @@ function drawList(ctx, list, s, W, H) { // children run bottom to top; layers ma
     const l = list[i]; if (l.clipping) continue; // drawn with its base
     const clips = []; for (let j = i + 1; j < list.length && list[j].clipping; j++) clips.push(list[j]);
     if (l.hidden) continue;
+    if (l.adjustment) { drawAdjustment(ctx, l, s, W, H); continue; }
     if (l.children && (l.blendMode || "pass through") === "pass through" && !clips.length && !(l.mask && l.mask.canvas)) { // pass-through groups act like their layers sit right here
       ctx.save(); ctx.globalAlpha *= (l.opacity ?? 1); drawList(ctx, l.children, s, W, H); ctx.restore(); continue; }
     const buf = drawOne(ctx, l, s, W, H);
     if (clips.length) { const bx = buf.getContext("2d"); for (const c of clips) { if (c.hidden) continue; bx.save(); bx.globalAlpha = (c.opacity ?? 1) * (c.fillOpacity ?? 1); bx.globalCompositeOperation = "source-atop"; bx.drawImage(drawOne(bx, c, s, W, H), 0, 0); bx.restore(); } }
-    ctx.save(); ctx.globalAlpha *= (l.opacity ?? 1) * (l.children ? 1 : (l.fillOpacity ?? 1)); ctx.globalCompositeOperation = BLEND[l.blendMode || "normal"] || "source-over"; ctx.drawImage(buf, 0, 0); ctx.restore();
+    const bm = l.blendMode || "normal", al = (l.opacity ?? 1) * (l.children ? 1 : (l.fillOpacity ?? 1));
+    withEffects(ctx, l, buf, s, W, H, (b) => { if (!NATIVE.has(bm) && bm !== "pass through") { softBlend(ctx, b, bm, ctx.globalAlpha * al); return; }
+      ctx.save(); ctx.globalAlpha *= al; ctx.globalCompositeOperation = BLEND[bm] || "source-over"; ctx.drawImage(b, 0, 0); ctx.restore(); });
   }
 }
 function render(psd, s) { const W = Math.max(1, Math.round(psd.width * s)), H = Math.max(1, Math.round(psd.height * s)), c = canvasOf(W, H); drawList(c.getContext("2d"), psd.children || [], s, W, H); return c; }
@@ -493,8 +555,9 @@ function parentOf(l, list = E.psd.children) { for (const x of list || []) { if (
 function props() {
   const l = E.sel; if (!l) { $("#props").innerHTML = `<p class="note" style="color:#cbbdb2">Choose a layer.</p>`; return; }
   const k = kind(l), bm = l.blendMode || (l.children ? "pass through" : "normal"), notDrawn = !NATIVE.has(bm);
-  const flags = [notDrawn && `The “${bm}” blend mode is shown with the closest one the browser has, so it may look a little different.`,
-    l.effects && `Layer effects (shadow, stroke, glow) aren’t drawn yet.`, k === "adj" && `Adjustment layers aren’t drawn yet.`,
+  const fxOther = l.effects && Object.keys(l.effects).filter((x) => !["disabled", "scale", "dropShadow", "stroke", "solidFill"].includes(x) && (Array.isArray(l.effects[x]) ? l.effects[x].length : l.effects[x]));
+  const flags = [notDrawn && bm === "dissolve" && `“Dissolve” is drawn with a random grain, so it changes slightly each time.`,
+    fxOther && fxOther.length && `Drop shadow, stroke and color overlay are drawn; ${fxOther.join(", ")} aren’t yet.`, k === "adj" && !["levels", "curves", "brightness/contrast", "hue/saturation"].includes(l.adjustment.type) && `This adjustment (${esc(l.adjustment.type)}) isn’t drawn yet. Levels, curves, brightness/contrast and hue/saturation are.`,
     k === "smart" && presetWarp(l.placedLayer) && `This smart object uses a preset warp (${esc(l.placedLayer.warp.style)}). The design follows its corners and perspective, but not that curve yet.`,
     k === "smart" && (() => { const c = soCheck(l); return c !== null && c < 85 ? `The shape here only matches ${c}% of where Photoshop placed this smart object, so the design may not line up. Please send this mockup to the studio to check.` : ""; })(),
     k === "text" && `Text editing comes in a later step. The text shows as it was saved.`].filter(Boolean);
