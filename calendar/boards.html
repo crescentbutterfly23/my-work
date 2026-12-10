@@ -46,7 +46,7 @@ table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
 th,td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;text-align:left;vertical-align:middle}
 th:last-child,td:last-child{border-right:0}tr:last-child td{border-bottom:0}
 th{font-weight:600;font-size:12.5px;color:var(--mute);background:var(--panel);white-space:nowrap}
-th button{all:unset;cursor:pointer;display:block;padding:8px 10px;width:100%;box-sizing:border-box}th button:hover{color:var(--ink)}
+th>span{display:block;padding:8px 10px}th button{all:unset;cursor:pointer;display:block;padding:8px 10px;width:100%;box-sizing:border-box}th button:hover{color:var(--ink)}
 td input,td select{all:unset;box-sizing:border-box;width:100%;padding:8px 10px;min-height:36px;font:14px Inter,system-ui,sans-serif;color:inherit}
 td input:focus,td select:focus{background:var(--rose2)}
 td select{cursor:pointer}td input[type=number]{text-align:right}
@@ -159,7 +159,7 @@ function cellHtml(c, r) {
   return `<td><input ${a} type="${c.type === "date" ? "date" : c.type === "number" ? "number" : "text"}" value="${esc(v)}"${c.type === "number" ? ' step="any"' : ""}></td>`;
 }
 function table(b) {
-  const head = `<tr><th>${tx("Elemento", "Item")}</th>${b.columns.map((c) => `<th><button data-col="${esc(c.id)}" title="${esc(TYPE_NAME[c.type])}">${esc(c.name)}</button></th>`).join("")}<th></th></tr>`;
+  const head = `<tr><th><span>${tx("Elemento", "Item")}</span></th>${b.columns.map((c) => `<th><button data-col="${esc(c.id)}" title="${esc(TYPE_NAME[c.type])}">${esc(c.name)}</button></th>`).join("")}<th></th></tr>`;
   $("#body").innerHTML = b.groups.map((g) => { const rs = b.rows.filter((r) => r.group === g.id);
     return `<section class="grp"><div class="gh"><span style="width:12px;height:12px;border-radius:4px;background:${esc(g.color)}"></span><input data-g="${esc(g.id)}" value="${esc(g.name)}" aria-label="${tx("Nombre del grupo", "Group name")}" maxlength="60" style="color:${esc(g.color)}"><span class="n">${rs.length}</span><button class="ib" data-gdel="${esc(g.id)}" aria-label="${tx("Borrar grupo", "Delete group")}">${svg("x")}</button></div>
       <div class="tw" style="border-left-color:${esc(g.color)}"><table><thead>${head}</thead><tbody>${rs.map((r) => `<tr><td class="nm"><input data-r="${esc(r.id)}" data-c="" value="${esc(r.name)}" aria-label="${tx("Elemento", "Item")}" maxlength="200"></td>${b.columns.map((c) => cellHtml(c, r)).join("")}<td class="x"><button class="ib" data-rdel="${esc(r.id)}" aria-label="${tx("Borrar fila", "Delete row")}">${svg("x")}</button></td></tr>`).join("")}
@@ -221,12 +221,12 @@ function autos() {
     <div class="row">${tx("Entonces", "Then")} <select name="act">${opts([["email", tx("enviar un correo a", "email")], ["message", tx("publicar en Mensajes", "post to Messages")]], "email")}</select><select name="to">${opts([["owner", tx("la persona principal", "the main person")], ["row", tx("la persona de la fila", "the row’s person")], ...team.map((p) => [p.email, p.name || p.email])], "owner")}</select></div>
     <div class="acts"><button class="btn" value="">${tx("Cerrar", "Close")}</button><button class="btn pri" value="add">${tx("Añadir regla", "Add rule")}</button></div></form>`;
   const f = d.querySelector("form");
-  const sub = () => { const w = f.w.value, c = f.querySelector("[name=col]"), cv = c ? c.value : "";
-    $("#wsub").innerHTML = w === "status" ? `<select name="col">${opts(stc.map((c) => [c.id, c.name]), cv)}</select> → <select name="val">${opts(((stc.find((c) => c.id === cv) || stc[0] || {}).labels || []).map((l) => [l.id, l.name]))}</select>`
+  const sub = () => { const w = f.w.value, c = f.querySelector("[name=col]"), cv = c ? c.value : "", vv = f.querySelector("[name=val]") ? f.val.value : "";
+    $("#wsub").innerHTML = w === "status" ? `<select name="col">${opts(stc.map((c) => [c.id, c.name]), cv)}</select> → <select name="val">${opts(((stc.find((c) => c.id === cv) || stc[0] || {}).labels || []).map((l) => [l.id, l.name]), vv)}</select>`
       : w === "weekly" ? `${tx("Según", "Using")} <select name="col">${opts(dates.map((c) => [c.id, c.name]))}</select>`
       : `<select name="col">${opts(dates.map((c) => [c.id, c.name]))}</select>${w === "overdue" && sc ? ` ${tx("salvo si", "unless")} ${esc(sc.name)} = <select name="done">${opts((sc.labels || []).map((l) => [l.id, l.name]), (sc.labels || []).slice(-1)[0] && sc.labels.find((l) => /paid|pagad|done|hech/i.test(l.id + l.name)) ? sc.labels.find((l) => /paid|pagad|done|hech/i.test(l.id + l.name)).id : "")}</select>` : ""}`;
-    f.to.disabled = f.act.value === "message"; };
-  sub(); f.w.onchange = sub; f.act.onchange = sub; $("#wsub").onchange = (e) => { if (e.target.name === "col" && f.w.value === "status") sub(); };
+    }; const tog = () => { f.to.disabled = f.act.value === "message"; };
+  sub(); tog(); f.w.onchange = sub; f.act.onchange = tog; $("#wsub").onchange = (e) => { if (e.target.name === "col" && f.w.value === "status") sub(); };
   f.onclick = (e) => { const x = e.target.closest("[data-ax]"); if (x) { b.autos = b.autos.filter((a) => a.id !== x.dataset.ax); save(cur, true); autos(); } };
   f.onchange = (e) => { const o = e.target.dataset.on; if (o) { const a = b.autos.find((x) => x.id === o); a.on = e.target.checked; save(cur, true); e.target.closest(".rule").classList.toggle("off", !a.on); } };
   d.onclose = () => { if (d.returnValue === "add") { const col = f.col ? f.col.value : "";
