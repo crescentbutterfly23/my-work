@@ -130,7 +130,7 @@ html.pbm .pbpanel [hidden],.pbmore[hidden],.pbscrim[hidden]{display:none!importa
   <span class="grow"></span>
   <span id="peers" style="display:inline-flex;padding-left:6px" aria-label="Also editing"></span><span class="st" id="st" role="status"></span>
   <button class="b sm" id="undo" title="Undo (⌘Z)" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="b sm" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
-  <select id="zoom" aria-label="Zoom" style="width:auto"><option value="fit">Fit</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select>
+  <select id="zoom" aria-label="Zoom" style="width:auto"><option value="fit">Fit</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option><option value="4">400%</option></select>
   <label class="row" style="font-size:13px;font-weight:600"><input type="checkbox" id="prev"> Preview</label>
   <button class="b" id="shareBtn" hidden title="Copy a link that opens this catalog for the client to edit">Client link</button>
   <button class="b" id="saveBtn">Save</button>
@@ -792,6 +792,21 @@ $("#shareBtn").onclick = shareLink;
 $("#undo").onclick = undo; $("#redo").onclick = redo; $("#saveBtn").onclick = save; $("#printBtn").onclick = printIt;
 $("#zoom").onchange = draw; $("#prev").onchange = () => { sel = []; card = null; draw(); };
 addEventListener("resize", () => { if (C && $("#zoom").value === "fit") draw(); });
+/* zoom into the page: pinch on a trackpad, Ctrl/⌘ + scroll wheel, or ⌘ + / − / 0. It zooms toward the pointer, like Figma or Photoshop */
+const curZ = () => scale * 72 / 96;
+function zoomTo(z, cx, cy) { const wr = $("#wrap"), st = $("#stage"); if (!C || !st) return; const w = wr.getBoundingClientRect(), r = st.getBoundingClientRect(), old = scale;
+  if (cx == null) { cx = w.left + w.width / 2; cy = w.top + w.height / 2; }
+  const px = (cx - r.left) / old, py = (cy - r.top) / old; z = Math.max(.1, Math.min(8, z));
+  const zs = $("#zoom"); let o = zs.querySelector("option[data-custom]"); if (!o) { o = document.createElement("option"); o.dataset.custom = "1"; zs.append(o); }
+  const pre = [...zs.options].find((x) => !x.dataset.custom && x.value !== "fit" && Math.abs(+x.value - z) < .005);
+  if (pre) { o.hidden = true; zs.value = pre.value; } else { o.hidden = false; o.value = String(z); o.textContent = Math.round(z * 100) + "%"; zs.value = o.value; }
+  draw(); const r2 = $("#stage").getBoundingClientRect(); wr.scrollLeft += r2.left + px * scale - cx; wr.scrollTop += r2.top + py * scale - cy; }
+let zq = null; const zoomBy = (f, cx, cy) => { zq = { z: (zq ? zq.z : curZ()) * f, cx, cy }; if (zq.raf) return; zq.raf = requestAnimationFrame(() => { const q = zq; zq = null; zoomTo(q.z, q.cx, q.cy); }); };
+$("#wrap").addEventListener("wheel", (e) => { if (!(e.ctrlKey || e.metaKey) || !C) return; e.preventDefault(); zoomBy(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .01)), e.clientX, e.clientY); }, { passive: false });
+let gz = 1; $("#wrap").addEventListener("gesturestart", (e) => { e.preventDefault(); gz = 1; }); // Safari's trackpad pinch
+$("#wrap").addEventListener("gesturechange", (e) => { e.preventDefault(); if (!C) return; zoomBy(e.scale / gz, e.clientX, e.clientY); gz = e.scale; });
+addEventListener("keydown", (e) => { if (!(e.metaKey || e.ctrlKey) || e.altKey || !C || (e.target.closest && e.target.closest("input,textarea,select,[contenteditable]:not([contenteditable=false])"))) return;
+  if (e.key === "=" || e.key === "+") { e.preventDefault(); zoomTo(curZ() * 1.25); } else if (e.key === "-") { e.preventDefault(); zoomTo(curZ() / 1.25); } else if (e.key === "0") { e.preventDefault(); $("#zoom").value = "fit"; draw(); } });
 
 /* ---------- live editing (like Figma): everyone with this catalog open sees each change and each other's cursors ---------- */
 let WS = null, LM = {}, PEERS = {}, YOU = null, LIVE = false, dragging = false, liveQ = [], liveT = 0, liveTry = 0, liveId = "", curT = 0;
