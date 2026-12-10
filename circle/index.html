@@ -61,7 +61,8 @@ nav.tabs a .n{background:var(--crimson);color:#fff;border-radius:9px;padding:0 6
     ${p.title ? `<h3 style="margin:8px 0 4px">${esc(p.title)}</h3>` : ""}
     <div>${name(p.author)} <span class="when">${when(p.at)}</span>${p.mine ? ` <button class="btn sm ghost" data-delp="${p.id}">Delete</button>` : ""}</div>
     ${p.image ? `<img class="pic" src="${esc(p.image)}" alt="" loading="lazy" />` : ""}
-    <div class="body">${esc(p.body)}</div>${commentsHtml(p)}</article>`;
+    <div class="body">${esc(p.body)}</div>
+    ${p.file ? `<div class="card" style="margin:10px 0;padding:12px"><a class="btn" href="${esc(p.file.url)}" download>Download the PSD</a> <span class="muted">Comes from the studio server, so it may be unavailable for a while if it’s offline.</span><p class="muted" style="margin:8px 0 0"><b>License:</b> ${esc(p.file.license)}</p></div>` : ""}${commentsHtml(p)}</article>`;
   function wireComments(reload) {
     V.querySelectorAll("form.cmf").forEach((f) => f.onsubmit = async (e) => { e.preventDefault(); const b = f.body.value.trim(); if (!b) return; try { await api(`/posts/${f.dataset.post}/comments`, { method: "POST", body: { body: b } }); reload(); } catch (x) { fail(x); } });
     V.querySelectorAll("[data-delc]").forEach((b) => b.onclick = async () => { if (await cbConfirm("Delete this comment?", { ok: "Delete", danger: true })) { await api("/comments/" + b.dataset.delc, { method: "DELETE" }).catch(fail); reload(); } });

@@ -45,11 +45,15 @@ export async function circleInit(env) {
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS circle_dms (id TEXT PRIMARY KEY, pair TEXT NOT NULL, sender TEXT NOT NULL, body TEXT NOT NULL, at INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0)`),
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS circle_dms_pair ON circle_dms (pair, at)`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS circle_help (id TEXT PRIMARY KEY, email TEXT, body TEXT, at INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0)`),
-    env.DB.prepare(`CREATE TABLE IF NOT EXISTS circle_media (id TEXT PRIMARY KEY, uid TEXT NOT NULL, type TEXT NOT NULL, data BLOB NOT NULL, at INTEGER NOT NULL)`)
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS circle_media (id TEXT PRIMARY KEY, uid TEXT NOT NULL, type TEXT NOT NULL, data BLOB NOT NULL, at INTEGER NOT NULL)`),
+    // one row per member per drop file: how many members downloaded each studio-made mockup
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS circle_dl (post_id TEXT NOT NULL, uid TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1, at INTEGER NOT NULL, PRIMARY KEY (post_id, uid))`)
   ]);
+  try { await env.DB.prepare('ALTER TABLE circle_posts ADD COLUMN mockup_id TEXT').run(); } catch (e) {} // a drop can carry a studio-made mockup PSD (already there after the first run)
   ready = true;
 }
-const STUDIO = '_studio'; // author id for posts Natalie makes from the Studio side
+const STUDIO = '_studio';
+export const DROP_LICENSE = 'For use in your own and your clients\u2019 projects while you\u2019re a Circle member. Don\u2019t resell, share or redistribute the file.'; // author id for posts Natalie makes from the Studio side
 
 /* ---------- email: the studio's Gmail (the same sender as the sign-in codes; index.js hands it over with useMailer).
    Without GMAIL_APP_PASSWORD nothing is sent and callers say so. ---------- */
@@ -224,9 +228,20 @@ async function api(req, env, url, path, H) {
       : await env.DB.prepare("SELECT * FROM circle_posts WHERE kind IN ('board','critique','intro') ORDER BY pinned DESC, at DESC LIMIT 100").all();
     const names = await namesFor(env), cm = await comments(env, results.map((r) => r.id));
     return json(results.map((r) => ({ id: r.id, kind: r.kind, title: r.title, body: r.body, tag: r.tag, month: r.month, pinned: !!r.pinned, membersOnly: !!r.members_only, at: r.at, mine: r.author === uid,
+      file: r.mockup_id ? { url: '/circle/api/drops/' + r.id + '/file', license: DROP_LICENSE } : null,
       image: r.image ? '/circle/m/' + r.image : null, author: names.get(r.author) || { name: 'Former member' },
       comments: (cm[r.id] || []).map((c) => ({ id: c.id, body: c.body, at: c.at, mine: c.author === uid, author: names.get(c.author) || { name: 'Former member' } })) })));
   }
+  { const df = path.match(/^\/drops\/([\w-]+)\/file$/); if (df && M === 'GET') { // a studio-made mockup on a drop: members only, streamed from the studio server
+    const d = await env.DB.prepare("SELECT id, mockup_id FROM circle_posts WHERE id=? AND kind='drop'").bind(df[1]).first(); if (!d || !d.mockup_id) return err(404, 'This drop has no file');
+    const m = await H.getDoc(env, 'mockups/' + d.mockup_id); if (!m || !m.data.own) return err(404, 'This file is no longer offered');
+    let r; try { r = await H.nas(env, `/mockups/${d.mockup_id}/file`); } catch (e) { r = null; }
+    if (!r || !r.ok) return err(r && r.status === 404 ? 404 : 503, r && r.status === 404 ? 'The file isn\u2019t on the studio server any more' : 'The studio server is offline right now. Please try again later.');
+    await env.DB.prepare('INSERT INTO circle_dl (post_id, uid, n, at) VALUES (?, ?, 1, ?) ON CONFLICT (post_id, uid) DO UPDATE SET n=n+1, at=excluded.at').bind(d.id, uid, now()).run();
+    const name = String(m.data.file || m.data.name || 'mockup').replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 120) || 'mockup';
+    const h = new Headers({ 'content-type': r.headers.get('content-type') || 'application/octet-stream', 'cache-control': 'private, no-store', 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(/\.psd$/i.test(name) ? name : name + '.psd')}` });
+    if (r.headers.get('content-length')) h.set('content-length', r.headers.get('content-length'));
+    return new Response(r.body, { status: 200, headers: h }); } }
   if (path === '/posts' && M === 'POST') { const b = await body(req) || {};
     let workId = null, image = null, title = txt(b.title, 160), text = txt(b.body, 5000);
     if (b.workId) { // share a piece of your own work: never one marked NDA
@@ -336,12 +351,12 @@ export async function circleAdmin(req, env, url, dz, H) {
       const reqs = beta.map((r) => ({ id: r.path.split('/')[1], ...JSON.parse(r.data) })).filter((d) => d.program === 'circle').map(({ ip, ...d }) => d).sort((a, b) => String(b.at).localeCompare(String(a.at)));
       const { results: mem } = await env.DB.prepare('SELECT * FROM circle_members ORDER BY joined DESC').all();
       const { results: help } = await env.DB.prepare('SELECT * FROM circle_help ORDER BY at DESC LIMIT 100').all();
-      const { results: drops } = await env.DB.prepare("SELECT id, title, body, tag, image, members_only, month, at FROM circle_posts WHERE kind='drop' ORDER BY at DESC").all();
+      const { results: drops } = await env.DB.prepare("SELECT p.id, p.title, p.body, p.tag, p.image, p.members_only, p.month, p.at, p.mockup_id, (SELECT count(*) FROM circle_dl d WHERE d.post_id=p.id) AS dls FROM circle_posts p WHERE p.kind='drop' ORDER BY p.at DESC").all();
       const { results: jobs } = await env.DB.prepare("SELECT * FROM circle_jobs WHERE poster=? AND status!='deleted' ORDER BY at DESC").bind(STUDIO).all();
       const { results: hands } = await env.DB.prepare('SELECT * FROM circle_hands').all();
       const { results: cl } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all();
       const { results: dms } = await env.DB.prepare('SELECT pair, sender, body, at, seen FROM circle_dms WHERE pair LIKE ? OR pair LIKE ? ORDER BY at DESC LIMIT 300').bind(STUDIO + '|%', '%|' + STUDIO).all();
-      return json({ mail: mailReady(env), requests: reqs, members: mem, help, drops: drops.map((d) => ({ ...d, membersOnly: !!d.members_only, image: d.image ? '/desk/api/circle/m/' + d.image : null })),
+      return json({ mail: mailReady(env), requests: reqs, members: mem, help, drops: drops.map((d) => ({ ...d, mockupId: d.mockup_id || null, downloads: d.dls || 0, membersOnly: !!d.members_only, image: d.image ? '/desk/api/circle/m/' + d.image : null })),
         jobs: jobs.map((j) => ({ ...j, visible: JSON.parse(j.visible), hands: hands.filter((h) => h.job_id === j.id) })),
         projects: cl.map((r) => { const d = JSON.parse(r.data); return { id: r.path.split('/')[1], name: d.client || r.path.split('/')[1], nda: !!d.nda }; }).sort((a, b) => a.name.localeCompare(b.name)),
         dms });
@@ -374,13 +389,15 @@ export async function circleAdmin(req, env, url, dz, H) {
       const image = b.image && String(b.image).startsWith('data:') ? await savePic(env, STUDIO, b) : undefined;
       const tag = TAGS.includes(b.tag) ? b.tag : 'note', mo = /^\d{4}-\d{2}$/.test(b.month) ? b.month : month();
       if (!txt(b.title, 160)) return err(400, 'Give the post a title');
+      let mk = b.mockupId === undefined ? undefined : null; if (b.mockupId) { const md = await H.getDoc(env, 'mockups/' + String(b.mockupId)); if (!md || !md.data.own) return err(400, 'Only mockups the studio made can go in a Drop'); mk = String(b.mockupId); }
       if (b.id) { const cur = await env.DB.prepare("SELECT image FROM circle_posts WHERE id=? AND kind='drop'").bind(String(b.id)).first(); if (!cur) return err(404, 'Not found');
-        await env.DB.prepare('UPDATE circle_posts SET title=?, body=?, tag=?, month=?, members_only=?, image=? WHERE id=?').bind(txt(b.title, 160), txt(b.body, 20000), tag, mo, b.membersOnly ? 1 : 0, image === undefined ? (b.removeImage ? null : cur.image) : image, String(b.id)).run(); return json({ ok: true, id: b.id }); }
+        await env.DB.prepare('UPDATE circle_posts SET title=?, body=?, tag=?, month=?, members_only=?, image=?, mockup_id=COALESCE(?, mockup_id) WHERE id=?').bind(txt(b.title, 160), txt(b.body, 20000), tag, mo, b.membersOnly || mk ? 1 : 0, image === undefined ? (b.removeImage ? null : cur.image) : image, mk === undefined ? null : mk, String(b.id)).run();
+        if (mk === null) await env.DB.prepare('UPDATE circle_posts SET mockup_id=NULL WHERE id=?').bind(String(b.id)).run(); return json({ ok: true, id: b.id }); }
       const id = 'dr' + now().toString(36) + rand(3);
-      await env.DB.prepare("INSERT INTO circle_posts (id, kind, author, title, body, tag, image, members_only, month, at) VALUES (?, 'drop', ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, STUDIO, txt(b.title, 160), txt(b.body, 20000), tag, image || null, b.membersOnly ? 1 : 0, mo, now()).run();
+      await env.DB.prepare("INSERT INTO circle_posts (id, kind, author, title, body, tag, image, members_only, month, at, mockup_id) VALUES (?, 'drop', ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, STUDIO, txt(b.title, 160), txt(b.body, 20000), tag, image || null, b.membersOnly || mk ? 1 : 0, mo, now(), mk || null).run();
       return json({ ok: true, id });
     }
-    { const dd = path.match(/^\/drops\/([\w-]+)$/); if (dd && M === 'DELETE') { await env.DB.batch([env.DB.prepare("DELETE FROM circle_posts WHERE id=? AND kind='drop'").bind(dd[1]), env.DB.prepare('DELETE FROM circle_comments WHERE post_id=?').bind(dd[1])]); return json({ ok: true }); } }
+    { const dd = path.match(/^\/drops\/([\w-]+)$/); if (dd && M === 'DELETE') { await env.DB.batch([env.DB.prepare("DELETE FROM circle_posts WHERE id=? AND kind='drop'").bind(dd[1]), env.DB.prepare('DELETE FROM circle_comments WHERE post_id=?').bind(dd[1]), env.DB.prepare('DELETE FROM circle_dl WHERE post_id=?').bind(dd[1])]); return json({ ok: true }); } }
     if (path === '/share' && M === 'POST') { // share studio work to the Board; refused for projects marked NDA
       if (b.clientId) { const c = await H.getDoc(env, 'clients/' + String(b.clientId)); if (!c) return err(404, 'No such project'); if (c.data.nda) return err(403, 'This project is marked NDA, so it can’t be shared to the feed'); }
       const image = b.image ? await savePic(env, STUDIO, b) : null; if (!txt(b.body, 5000) && !image) return err(400, 'Write something or add a picture');

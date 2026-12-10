@@ -1319,7 +1319,7 @@ const dbSize = async (env) => { const p = await env.DB.prepare('SELECT 1').run()
 /* ---------- project briefs from the public site (replaces Formspree) ----------
    Saved in the Studio, shown on Today. Spam guards: a hidden field bots fill in, size limits,
    and at most one brief a minute (and 10 a day) from the same connection. */
-const CIRCLE_H = { getDoc, putDoc, notifyOwners: (env) => notify(env, owners(env)) };
+const CIRCLE_H = { getDoc, putDoc, nas, notifyOwners: (env) => notify(env, owners(env)) };
 const BRIEF_ORIGINS = ['https://my-work.crescentbutterfly23.workers.dev', 'https://crescentbutterfly23.github.io'];
 async function brief(req, env) {
   const origin = req.headers.get('origin') || '', cors = { 'access-control-allow-origin': BRIEF_ORIGINS.includes(origin) ? origin : BRIEF_ORIGINS[0], 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' };
