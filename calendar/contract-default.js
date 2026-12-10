@@ -114,6 +114,28 @@ El estudio hace todo lo posible por ayudar al cliente a crecer, pero no puede ga
 - Este acuerdo se rige por las leyes de {{law}}.
 - Ambas partes aceptan que firmar electrónicamente en el Studio es tan válido como una firma a mano.`
 };
+/* Optional Business Hub add-on: added after the main text only when the studio ticks it for this client.
+   Plain wording; a lawyer review is still on Natalie's list. */
+window.CB_CONTRACT_DEFAULT.hub = {
+  en: `## 10. Business Hub add-on
+
+The client has chosen the **Business Hub** add-on for **{{hubFee}}** per month, billed with the monthly plan. It adds the client's own business workspace in the Studio: files, and the other hub tools as they become available (team chat, sales, financials, boards).
+
+- **The client's data belongs to the client.** Files and records the client or their team put in the hub are theirs. The studio only sees what the client's main person shares with it, and uses it only to provide the service.
+- **Who sees what.** The client's main person decides which team members open which areas. Contracts, invoices, billing and settings stay with the main person.
+- **Where it is kept.** Hub files are kept on the studio's own server, not with outside storage companies. The client can see an activity log of what was opened or changed.
+- **Leaving.** The client can export everything at any time. When the add-on or this agreement ends, the client has 30 days to export; after that, or sooner if the client asks, the studio deletes the hub data, except what the law requires it to keep (such as invoices).
+- Either side may end the add-on with 30 days' written notice without ending the rest of this agreement.`,
+  es: `## 10. Complemento Business Hub
+
+El cliente ha elegido el complemento **Business Hub** por **{{hubFee}}** al mes, que se cobra junto con el plan mensual. Añade el espacio de trabajo propio del negocio del cliente en el Studio: archivos, y las demás herramientas del hub a medida que estén disponibles (chat del equipo, ventas, finanzas, tableros).
+
+- **Los datos del cliente son del cliente.** Los archivos y registros que el cliente o su equipo pongan en el hub son suyos. El estudio solo ve lo que la persona principal del cliente comparte con él, y solo lo usa para prestar el servicio.
+- **Quién ve qué.** La persona principal del cliente decide qué áreas abre cada miembro de su equipo. Los contratos, las facturas, los pagos y la configuración quedan con la persona principal.
+- **Dónde se guarda.** Los archivos del hub se guardan en el servidor propio del estudio, no en empresas de almacenamiento externas. El cliente puede ver un registro de lo que se abrió o cambió.
+- **Al terminar.** El cliente puede exportar todo en cualquier momento. Cuando el complemento o este acuerdo terminen, el cliente tiene 30 días para exportar; después, o antes si el cliente lo pide, el estudio borra los datos del hub, salvo lo que la ley obligue a conservar (como las facturas).
+- Cualquiera de las partes puede terminar el complemento con 30 días de aviso por escrito sin terminar el resto de este acuerdo.`
+};
 /* Render the simple markup safely (everything escaped first). */
 window.cbContractHtml = function (text, fields) {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

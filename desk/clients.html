@@ -317,6 +317,7 @@ function renderDetail() {
     <p class="note" style="margin-top:0">${esc(name(cur))}’s own templates are made in the <a href="templates.html?client=${encodeURIComponent(cur)}">Workshop</a>. The basic layouts below are off unless you switch them on.</p>
     <div class="tpls">${TPL_LIST.map((t) => `<label class="tp"><input type="checkbox" data-tpl="${t.id}"${(i.templates || []).includes(t.id) ? " checked" : ""} /> <span><b>${esc(t.name)}</b><span class="note">${esc(t.desc)}</span></span></label>`).join("")}</div>
     <label class="tp" style="margin-top:12px"><input type="checkbox" id="f-self"${c.selfPost === false ? "" : " checked"} /> <span><b>Their posts go out without my review</b><span class="note">Off: everything they make comes to you as “For review” first.</span></span></label>
+    <label class="tp" style="margin-top:12px"><input type="checkbox" id="f-hub"${c.hub ? " checked" : ""} /> <span><b>Business Hub add-on</b><span class="note">On: their side gets the business workspace (Files and spreadsheets now; chat, sales, financials and boards as they are built). Turn it on once the add-on is in their signed agreement.</span></span></label>
     <div class="links" style="margin-top:12px"><a class="btn sm" href="templates.html?client=${encodeURIComponent(cur)}">Edit their templates</a><a class="btn sm" href="../calendar/make.html?client=${encodeURIComponent(cur)}" target="_blank" rel="noopener">See it as the client</a></div>
     <div class="drive" id="drive"></div>
   </div>
@@ -559,7 +560,7 @@ function grab() {
   D.industry = $("#f-ind").value.trim(); D.since = $("#f-since").value; D.website = $("#f-web").value.trim(); D.notes = $("#f-notes").value;
   D.contact = { name: $("#f-cn").value.trim(), email: $("#f-ce").value.trim(), phone: $("#f-cp").value.trim() };
   D.templates = [...document.querySelectorAll("[data-tpl]:checked")].map((x) => x.dataset.tpl);
-  clients[cur].selfPost = $("#f-self").checked;
+  clients[cur].selfPost = $("#f-self").checked; clients[cur].hub = $("#f-hub").checked;
 }
 // What a client may read about their own brand (cinfo itself stays private to you).
 const brandOf = (id) => { const i = info[id] || {}, l = (i.files || []).find((f) => f.logo) || (i.files || []).find((f) => /^image\//.test(f.type || ""));

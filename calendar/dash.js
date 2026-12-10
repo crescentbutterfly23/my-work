@@ -14,7 +14,7 @@ let me,clients=[],posts=[],inbox=[],brands={},cid;
 
 async function boot(){
   try{me=await api('api/me')}catch(e){$('#main').innerHTML=`<p class="empty">${esc(e.message)} — <a href="signin?to=/calendar/home.html">sign in</a>.</p>`;return}
-  const d=await api('api/docs?since=0&col=clients,posts,inbox,brand,company,contracts,autos,restrict,mtopics,invoices,products,events,catalog,strategy');
+  const d=await api('api/docs?since=0&col=clients,posts,inbox,brand,company,contracts,autos,restrict,mtopics,invoices,products,events,catalog,strategy,hfiles');
   for(const r of d.docs){if(!r.data)continue;const [col]=r.path.split('/');if(col==='clients')clients.push({...r.data,id:r.path.split('/')[1]});else if(col==='posts')posts.push(r.data);else if(col==='inbox')inbox.push(r.data);else if(col==='brand')brands[r.path.split('/')[1]]=r.data;else (window.__cbDocs=window.__cbDocs||{})[r.path]=r.data}
   clients.sort((a,b)=>String(a.client).localeCompare(b.client));
   cid=me.designer?(ME_Q.get('client')||(clients[0]||{}).id):me.clientId;
@@ -28,7 +28,17 @@ async function boot(){
   render();
 }
 
-const TAR=[["posts", "Posts & calendar"], ["brand", "Brand guide"], ["products", "Products"], ["events", "Events"], ["catalog", "Catalogs"], ["documents", "Documents"], ["messages", "Messages"]],tTxt=a=>Array.isArray(a)?(a.length?a.map(k=>(TAR.find(x=>x[0]===k)||[k,k])[1]).join(', '):'Nothing yet'):'Everything';
+const TAR=[["posts", "Posts & calendar"], ["brand", "Brand guide"], ["products", "Products"], ["events", "Events"], ["catalog", "Catalogs"], ["documents", "Documents"], ["messages", "Messages"], ["files", "Files (Business Hub)"]],tTxt=a=>Array.isArray(a)?(a.length?a.map(k=>(TAR.find(x=>x[0]===k)||[k,k])[1]).join(', '):'Nothing yet'):'Everything';
+/* Business info: the business's own phone, email, WhatsApp, address and hours (saved as company/<client>, same fields as before; moved here from Documents) */
+function bizCard(){if(!me.designer&&Array.isArray(me.areas)&&!me.areas.includes('documents'))return '';const co=(window.__cbDocs||{})['company/'+cid]||{},need=!co.phone||!co.email,v=k=>esc(co[k]||'');
+  return `<section class="card s12" id="biz"><h2>Business info ${need?'<span class="pill">Needed</span>':''}</h2><p class="sub" style="margin:-6px 0 12px;font-size:14px">Used on your website, posts and materials. Phone and email are required.</p>
+    <form id="bizF" class="bizf"><label>Business phone *<input name="phone" type="tel" autocomplete="tel" required value="${v('phone')}"></label><label>Business email *<input name="email" type="email" autocomplete="email" required value="${v('email')}"></label>
+    <label>WhatsApp<input name="whatsapp" type="tel" placeholder="If it's a different number" value="${v('whatsapp')}"></label><label>Address<input name="address" autocomplete="street-address" value="${v('address')}"></label>
+    <label>Hours<input name="hours" placeholder="e.g. Mon–Fri 9–6" value="${v('hours')}"></label>
+    <div class="row" style="grid-column:1/-1"><button class="btn rose">Save business info</button><span class="sub" id="bizSt" role="status"></span></div></form>
+    <style>.bizf{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.bizf label{display:grid;gap:4px;font-weight:600;font-size:14px}.bizf input{font:16px Inter,system-ui,sans-serif;padding:10px 11px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;min-width:0}</style></section>`}
+function wireBiz(){const f=$('#bizF');if(!f)return;f.onsubmit=async e=>{e.preventDefault();const st=$('#bizSt'),d={clientId:cid};for(const k of ['phone','email','whatsapp','address','hours'])d[k]=f[k].value.trim();
+  st.textContent='Saving…';try{await api('api/docs/company/'+cid,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d)});(window.__cbDocs=window.__cbDocs||{})['company/'+cid]=d;st.textContent='Saved.'}catch(x){st.textContent=x.message}}}
 function teamCard(c){const P=c.people||{},R=c.teamReq||[],L=c.logins||[],main=!me.designer&&!Array.isArray(me.areas);
   return `<section class="card s12" id="team"><h2>Your team</h2><p class="sub">Everyone who can sign in to this dashboard. New people are added once your designer approves them.</p>
   ${L.map(e=>{const p=P[e.toLowerCase()]||{};return `<div class="acct"><div class="t"><b>${esc(p.name||e)}</b>${e.toLowerCase()===String(me.email||'').toLowerCase()?' <span class="sub">(you)</span>':''}<br><span class="sub">${p.name?esc(e)+' · ':''}${esc(tTxt(p.areas))}</span></div></div>`}).join('')}
@@ -86,6 +96,7 @@ function businessGrid(c,m){const D=window.__cbDocs||{},Q=me.designer?'?client='+
   ${has('events')?card('Events',esc(n(up.length,'event','events'))+' coming up.','events.html'+Q,'Open events'):''}
   ${card('Website',site?esc(String(site).replace(/^https?:\/\//,'')):'Ask your designer about your website in Messages.',site?(/^https?:/.test(site)?site:'https://'+site):(has('messages')?'messages.html'+Q:''),site?'Visit your website':'Ask in Messages')}
   ${has('brand')?card('Brand kit',`${(br.colors||[]).length?esc(n(br.colors.length,'colour','colours'))+', ':''}logos, fonts and files you can download.`,'brand.html'+Q,'Open brand guide'):''}
+  ${c.hub&&has('files')?card('Files',`${Object.keys(D).filter(k=>k.startsWith('hfiles/'+cid+'--')).length||6} folders: contracts, invoices, strategy, catalogs, brand and mockups, plus your own. Spreadsheets open right here.`,'drive.html'+Q,'Open Files'):''}
   ${has('documents')?card('Documents',[strat?n(strat,'strategy','strategies'):'',owner&&k?(k.status==='signed'?'agreement signed':'agreement to sign'):'',owner?n(inv,'invoice','invoices')+' open':''].filter(Boolean).map(esc).join(' · ')||'Your business details, strategy and catalogs.','documents.html'+Q,'Open documents'):''}
   ${has('posts')?card('Insights',m.ig&&m.ig.followers!=null?esc(Number(m.ig.followers).toLocaleString())+' Instagram followers. Your numbers and goals for each post.':'Your social numbers and goals. Connect Instagram to see them.','./?view=insights'+(me.designer?'&client='+encodeURIComponent(cid)+'#'+encodeURIComponent(cid):''),'Open insights'):''}
   </div>`}
@@ -108,7 +119,7 @@ async function render(){
   const steps=[
     {done:true,t:'Sign in',s:'You’re in. This dashboard is private to you and your designer.'},
     ...(()=>{const D=window.__cbDocs||{},co=D['company/'+cid]||{},k=D['contracts/'+cid],dq=me.designer?'?client='+encodeURIComponent(cid):'',out=[];
-      out.push({done:!!(co.phone&&co.email),t:'Add your business phone and email',s:'We use them on your website, posts and materials.',btn:co.phone&&co.email?'':`<a class="btn rose" href="documents.html${dq}#co">Add them</a>`});
+      out.push({done:!!(co.phone&&co.email),t:'Add your business phone and email',s:'We use them on your website, posts and materials.',btn:co.phone&&co.email?'':`<a class="btn rose" href="settings.html${dq}#biz">Add them</a>`});
       if(k&&(k.status==='sent'||k.status==='signed'))out.push({done:k.status==='signed',t:'Sign your service agreement',s:k.status==='signed'?'Signed — you can find it any time in Documents.':'Read it in Documents and sign when you’re ready.',btn:k.status==='signed'?'':`<a class="btn rose" href="documents.html${dq}#ag">Review and sign</a>`});
       return out})(),
     {done:!!m.connected,t:'Connect Instagram & Facebook',s:'So approved posts go out on time without anyone needing your password.',btn:m.connected?'':`<a class="btn rose" href="settings.html${me.designer?'?client='+encodeURIComponent(cid):''}#accounts">Connect</a>`},
@@ -135,6 +146,7 @@ async function render(){
       <div class="lock"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
       <div>You sign in on Instagram’s or Facebook’s own page — your password never comes here, and your designer never sees it. Facebook gives this dashboard a key that can only do what you approve: post, read insights, and read and answer comments and messages, stored locked on the server. Disconnect here any time, or remove the app under Business Integrations in your Facebook settings. <a href="/privacy.html">Privacy policy</a></div></div>
     </section>
+    ${bizCard()}
     <section class="card s12" id="limits"><h2>Content limits</h2><p class="sub" style="margin:-6px 0 12px;font-size:14px">Anything you don’t want in your posts. Your content plans follow these. Optional, change them any time.</p>
       ${(()=>{const R=(window.__cbDocs||{})['restrict/'+cid]||{},M=Object.fromEntries([['noFilm','I don’t want to film videos'],['noFace','Don’t show my face'],['noVoice','Don’t use my voice'],['noPersonal','Keep my personal life out'],['noKids','No children in photos or videos'],['noPolitics','No politics'],['noReligion','No religion'],['noCountries','Don’t mention countries or their hardships'],['cuba','Keep Cuban social media rules and laws in mind'],['noPrices','Don’t show prices'],['noCompetitors','Don’t mention competitors'],['noTrends','No trend sounds or dances']]),old=(R.items||[]).map(k=>M[k]).filter(Boolean),txt=[R.notes||'',...old.filter(t=>!(R.notes||'').includes(t))].filter(Boolean).join('\n');return `<textarea id="limNote" rows="5" aria-label="Anything you don’t want in your posts" placeholder="Write it in your own words, e.g. No videos of my face. Never film inside the shop. No before/after photos of customers.">${esc(txt)}</textarea>
       <div class="row" style="margin-top:10px"><button class="btn rose" id="limSave">Save limits</button><span class="sub" id="limSt"></span></div>`})()}
@@ -144,7 +156,7 @@ async function render(){
     <section class="card s12" id="lang"><h2>Language</h2><p class="sub" style="margin:-6px 0 12px;font-size:14px">The language your dashboard tools show in. Your posts and messages stay as written.</p>
       <div class="row" role="radiogroup" aria-label="Language" data-noi18n>${[['en','English'],['es','Español']].map(([v,t])=>`<label class="lgopt"><input type="radio" name="lg" value="${v}"${(window.cbI18n?cbI18n.lang:'en')===v?' checked':''}> ${t}</label>`).join('')}<span class="sub" id="lgSt"></span></div>
       ${me.designer||me.testing?'<p class="sub" style="font-size:13px;margin-top:8px">Studio preview: this only changes what you see on this browser. The client picks their own.</p>':''}</section>
-  ${teamCard(c)}${privacyCards(c)}</div>`;wireTeam(c);wirePrivacy(c);
+  ${teamCard(c)}${privacyCards(c)}</div>`;wireTeam(c);wirePrivacy(c);wireBiz();
     if(!me.designer&&Array.isArray(me.areas))for(const id of ['accounts','autos']){const e=document.getElementById(id);if(e)e.innerHTML=`<h2>${id==='accounts'?'Your accounts':'Automations'}</h2><p class="sub">Only the main person on your team can change ${id==='accounts'?'connected accounts':'automations'}.</p>`}
     document.querySelectorAll('input[name=lg]').forEach(r=>r.onchange=async()=>{const st=$('#lgSt');st.textContent=r.value==='es'?'Guardando…':'Saving…';try{await cbI18n.set(r.value,me)}catch(x){st.textContent=x.message}});}
   else if(VIEW==='business'){$('#main').innerHTML=top('Business','Your products, catalogs, events, website, brand kit, documents and numbers, all in one place.')+businessGrid(c,m);}

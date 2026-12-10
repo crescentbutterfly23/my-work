@@ -218,26 +218,31 @@ async function whoami1(req, env) {
   // a company can own several brands: brand clients point at it with "parent"; the company login reaches all of them
   const withBrands = async (m) => { const results = await clientRows();
     m.brands = results.filter((r) => { try { return JSON.parse(r.data).parent === m.clientId; } catch (e) { return false; } }).map((r) => r.path.split('/')[1]); m.ids = [m.clientId, ...m.brands]; return m; };
-  if (dz && dz.owner) { const t = await testAs(req, env); if (t) return withBrands({ email, designer: false, testing: true, clientId: t, by: email }); }
+  if (dz && dz.owner) { const t = await testAs(req, env); if (t) { const tr = (await clientRows()).find((x) => x.path === 'clients/' + t); let hub = false; try { hub = !!(tr && JSON.parse(tr.data).hub); } catch (e) {} return withBrands({ email, designer: false, testing: true, clientId: t, by: email, hub }); } }
   if (dz && dz.clients) { const results = await clientRows(); const sc = new Set(dz.clients);
     for (const r of results) { try { if (sc.has(JSON.parse(r.data).parent)) sc.add(r.path.split('/')[1]); } catch (e) {} } // a company's brands come with it
     return { email, designer: true, owner: false, name: dz.name, clientId: null, scope: [...sc] }; }
   if (dz) return { email, designer: true, owner: dz.owner, name: dz.name, clientId: null };
   const results = await clientRows();
-  for (const r of results) { let d; try { d = JSON.parse(r.data); } catch (e) { continue; } /* one damaged client row shouldn't lock every client out */ if ((d.logins || []).map(lc).includes(email)) return withBrands({ email, designer: false, ...teamOf(d, email), clientId: d.parent && results.some((x) => x.path === 'clients/' + d.parent) ? d.parent : r.path.split('/')[1] }); }
+  for (const r of results) { let d; try { d = JSON.parse(r.data); } catch (e) { continue; } /* one damaged client row shouldn't lock every client out */ if ((d.logins || []).map(lc).includes(email)) { const pr = d.parent && results.find((x) => x.path === 'clients/' + d.parent); let hub = !!d.hub; if (pr) { try { hub = !!JSON.parse(pr.data).hub; } catch (e) {} }
+    return withBrands({ email, designer: false, ...teamOf(d, email), clientId: pr ? d.parent : r.path.split('/')[1], hub }); } }
   return { email, designer: false, clientId: null };
 }
 
 /* ---------- permissions ---------- */
 /* client teams: each sign-in email can be the main person (sees everything) or a teammate who only opens some areas */
-const AREAS = { posts: ['posts', 'pnotes', 'insights', 'autos', 'sreview', 'vproj', 'dpins', 'htag', 'cplan', 'strategy', 'inbox', 'dmauto', 'tmpl'], brand: ['brand'], products: ['products'], events: ['events'], catalog: ['catalog'], documents: ['contracts', 'invoices', 'briefs', 'company'], messages: ['msgs', 'mread', 'chats', 'mtopics', 'mreact'] };
+const AREAS = { posts: ['posts', 'pnotes', 'insights', 'autos', 'sreview', 'vproj', 'dpins', 'htag', 'cplan', 'strategy', 'inbox', 'dmauto', 'tmpl'], brand: ['brand'], products: ['products'], events: ['events'], catalog: ['catalog'], files: ['hfiles'], documents: ['contracts', 'invoices', 'briefs', 'company'], messages: ['msgs', 'mread', 'chats', 'mtopics', 'mreact'] };
 const AREA_OF = Object.fromEntries(Object.entries(AREAS).flatMap(([a, cols]) => cols.map((c) => [c, a])));
 const teamOf = (d, email) => { const p = (d.people || {})[email], lang = p && (p.lang === 'es' || p.lang === 'en') ? { lang: p.lang } : {}; return p && Array.isArray(p.areas) ? { areas: p.areas.filter((a) => AREAS[a]), name: p.name || '', ...lang } : { name: (p && p.name) || '', ...lang }; };
 const OWNER_COLS = new Set(['contracts', 'invoices']); // billing and contracts stay with the client's main person, whatever areas a teammate has
 const areaOk = (me, col) => me.designer || !Array.isArray(me.areas) || (!OWNER_COLS.has(col) && (!AREA_OF[col] || me.areas.includes(AREA_OF[col])));
 const isMain = (me) => !me.designer && !!me.clientId && !Array.isArray(me.areas); // the client's main person (owner of the account)
+/* Business Hub files (add-on): one doc per folder, hfiles/<client>--<folder>. Each folder belongs to an area: 'owner' (Contracts, Invoices: main person only),
+   'files' (their own folders) or another area such as brand or catalog. A teammate opens a folder only if they have its area. */
+const HUB_AREAS = new Set(['owner', 'files', ...Object.keys(AREAS)]);
+const folderOk = (me, d) => me.designer || !Array.isArray(me.areas) || (!!d && d.area !== 'owner' && me.areas.includes(HUB_AREAS.has(d.area) ? d.area : 'files'));
 /* activity log: one row per thing someone did; repeats of the same thing by the same person within a while are folded into one */
-const ACT_COL = { posts: 'a post', pnotes: 'a post note', brand: 'the brand guide', products: 'a product', events: 'an event', catalog: 'a catalog', contracts: 'the service agreement', invoices: 'an invoice', company: 'business details', restrict: 'content limits', autos: 'automations', msgs: 'messages', mtopics: 'a request', inbox: 'files sent', strategy: 'the strategy', clients: 'the account', insights: 'insights', tmpl: 'a template', sreview: 'a review', vproj: 'a video' };
+const ACT_COL = { posts: 'a post', pnotes: 'a post note', brand: 'the brand guide', products: 'a product', events: 'an event', catalog: 'a catalog', contracts: 'the service agreement', invoices: 'an invoice', company: 'business details', restrict: 'content limits', autos: 'automations', msgs: 'messages', mtopics: 'a request', inbox: 'files sent', strategy: 'the strategy', clients: 'the account', insights: 'insights', tmpl: 'a template', sreview: 'a review', vproj: 'a video', hfiles: 'files' };
 async function logAct(env, cid, who, act, what, gapMin = 15) {
   if (!cid || !who) return; try { await init(env); const t = now(), w = String(what || '').slice(0, 120);
     const last = await env.DB.prepare('SELECT at FROM activity WHERE client_id=? AND who=? AND act=? AND what=? ORDER BY at DESC LIMIT 1').bind(cid, who, act, w).first();
@@ -245,7 +250,7 @@ async function logAct(env, cid, who, act, what, gapMin = 15) {
     await env.DB.prepare('INSERT INTO activity (client_id, at, who, act, what) VALUES (?,?,?,?,?)').bind(cid, t, who, act, w).run();
     if (Math.random() < 0.02) await env.DB.prepare('DELETE FROM activity WHERE at < ?').bind(t - 400 * 864e5).run(); // keep about a year
   } catch (e) { console.log('activity log failed', e.message); } }
-const COLS = ['htag', 'dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'wlogic', 'webds', 'wver', 'sreview', 'pproj', 'dfiles', 'catalog']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['htag', 'dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'wlogic', 'webds', 'wver', 'sreview', 'pproj', 'dfiles', 'catalog', 'hfiles']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const BRAND_COLS = new Set(['restrict', 'clients', 'brand', 'posts', 'pnotes', 'insights', 'tmpl', 'vproj', 'autos', 'sreview', 'products', 'events']); // what each brand keeps on its own; messages, invoices, documents stay with the company
 const mine = (me, cid) => !!cid && (cid === me.clientId || (me.brands || []).includes(cid));
 /* designers assigned to some clients only (Team page): which client a doc belongs to */
@@ -253,7 +258,7 @@ const ID_COLS = new Set(['clients', 'cinfo', 'brand', 'company', 'insights', 're
 const docClient = (path, d) => { const [col, id] = String(path).split('/'); if (ID_COLS.has(col)) return id; d = d || {}; return String(d.clientId || d.cid || (col === 'strategy' ? id.split('--')[0] : '') || '') || null; };
 const inScope = (me, cid) => !me.scope || (!!cid && me.scope.includes(String(cid)));
 const scopedSees = (me, r) => { if (r.path === 'settings/brushes' || r.path === 'settings/team') return true; let d = null; try { d = JSON.parse(r.data); } catch (e) {} return inScope(me, docClient(r.path, d)); };
-const visible = (me, row) => (me.designer && me.scope) ? scopedSees(me, row) : me.designer || (me.clientId && areaOk(me, row.col) && (row.client_id === me.clientId || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles'); // dfiles = the studio's private files kept in a client's folder
+const visible = (me, row) => (me.designer && me.scope) ? scopedSees(me, row) : me.designer || (me.clientId && areaOk(me, row.col) && (row.client_id === me.clientId || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles' && (row.col !== 'hfiles' || (() => { try { return folderOk(me, typeof row.data === 'string' ? JSON.parse(row.data) : row.data); } catch (e) { return false; } })())); // dfiles = the studio's private files kept in a client's folder
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 // Posts a client sees: from For review onward, plus posts they made themselves. Idea / Write / Design / Draft stay with the studio.
 const CLIENT_SEES = ['For review', 'Changes requested', 'Approved', 'Scheduled', 'Published'];
@@ -327,6 +332,17 @@ async function write(env, me, path, body, req) {
     if (!mine(me, id)) return err(403, 'Not yours');
     const items = (Array.isArray(body.items) ? body.items : []).map((x) => String(x).slice(0, 40)).slice(0, 30);
     return json({ updated: await putDoc(env, path, { clientId: id, items, notes: String(body.notes || '').slice(0, 2000), updated: new Date().toISOString(), by: 'client' }) });
+  }
+  if (col === 'hfiles') { // Business Hub files: only clients with the add-on, only their own folders, only folders their role opens
+    if (!me.hub) return err(403, 'Files are part of the Business Hub add-on. Ask your designer about it.');
+    if (!id.startsWith(me.clientId + '--')) return err(403, 'Not yours');
+    const cur = await getDoc(env, path); if (cur && !folderOk(me, cur.data)) return err(403, 'Only the main person on your team can change this folder');
+    const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+    const area = HUB_AREAS.has(body.area) ? body.area : 'files';
+    if (!folderOk(me, { area }) || (cur && cur.data.area !== area && !isMain(me))) return err(403, 'Only the main person on your team can change who opens a folder');
+    const items = (Array.isArray(body.items) ? body.items : []).slice(0, 3000).map((x) => ({ id: s(x.id, 40).replace(/[^\w-]/g, ''), name: s(x.name, 200) || 'Untitled', url: /^\/calendar\/(m\/[\w.-]+|[\w-]+\.html(\?[\w=&%.-]*)?(#[\w-]*)?)$/.test(String(x.url || '')) ? String(x.url) : '', type: s(x.type, 100), size: Math.max(0, +x.size || 0), at: s(x.at, 40), by: s(x.by, 160) })).filter((x) => x.id && x.url);
+    const d = { clientId: me.clientId, name: s(body.name, 80) || 'Folder', parent: s(body.parent, 60).replace(/[^\w-]/g, ''), area, items, ...(cur && cur.data.starter ? { starter: cur.data.starter } : body.starter && !cur ? { starter: s(body.starter, 20) } : {}), updated: new Date().toISOString(), by: me.email };
+    return json({ updated: await putDoc(env, path, d) });
   }
   if (col === 'company') { // the client's own business contact details, used on their website and materials
     if (id !== me.clientId) return err(403, 'Not yours');
@@ -2028,6 +2044,10 @@ const APP = {
       if (dm && req.method === 'PUT') { const body = await req.json(), r = await write(env, me, dm[1], body, req), col = dm[1].split('/')[0];
         if (r.ok && ACT_COL[col] && !me.testing) { const cid = me.designer ? docClient(dm[1], body) : (mine(me, docClient(dm[1], body)) ? docClient(dm[1], body) : me.clientId); const p = logAct(env, cid, me.designer ? 'studio' : me.email, 'changed', ACT_COL[col]); if (ctx) ctx.waitUntil(p); else await p; }
         return r; }
+      if (dm && req.method === 'DELETE' && !me.designer && dm[1].startsWith('hfiles/')) { const old = await getDoc(env, dm[1]); // Business Hub: a client removes one of their own folders once it's empty
+        if (!me.hub || !dm[1].startsWith('hfiles/' + me.clientId + '--')) return err(403, 'Not yours'); if (!old) return json({ ok: true });
+        if (!folderOk(me, old.data) || old.data.starter) return err(403, old.data.starter ? 'The starter folders stay' : 'Only the main person on your team can remove this folder');
+        if ((old.data.items || []).length) return err(409, 'Move or delete the files in it first'); await delDoc(env, dm[1]); if (!me.testing) await logAct(env, me.clientId, me.email, 'removed', 'a folder', 0); return json({ ok: true }); }
       if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); const old = await getDoc(env, dm[1]); if (me.scope) { if (dm[1].startsWith('settings/') || (old && !inScope(me, docClient(dm[1], old.data)))) return err(403, 'That client isn’t assigned to you'); } if (dm[1] === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team'); await delDoc(env, dm[1]);
         if (old && ACT_COL[dm[1].split('/')[0]]) await logAct(env, docClient(dm[1], old.data), 'studio', 'removed', ACT_COL[dm[1].split('/')[0]], 0); return json({ ok: true }); }
       /* ---------- client hub: activity log, export my data, delete my data ---------- */
@@ -2183,11 +2203,14 @@ const APP = {
         const key = hex(crypto.getRandomValues(new Uint8Array(16))) + ext;
         const buf = await req.arrayBuffer();
         if (buf.byteLength > MAX_UPLOAD) return err(413, 'That file is over 50 MB. Export a smaller version and try again.');
-        if (!me.designer && buf.byteLength > 25 * 1024 * 1024) return err(413, 'That file is over 25 MB. Try a smaller photo or video.');
+        const hubF = url.searchParams.get('kind') === 'files'; // Business Hub files: always on the studio server under the client's folder, never Drive or brand assets
+        if (hubF && !me.designer && !me.hub) return err(403, 'Files are part of the Business Hub add-on.');
+        if (!me.designer && !hubF && buf.byteLength > 25 * 1024 * 1024) return err(413, 'That file is over 25 MB. Try a smaller photo or video.');
         const forC = me.designer ? url.searchParams.get('client') : (mine(me, url.searchParams.get('client')) ? url.searchParams.get('client') : me.clientId);
         let onServer = false;
-        if (buf.byteLength >= BIG_FILE) { let who = 'Studio'; if (forC) { const c = await getDoc(env, 'clients/' + forC); who = String((c && c.data.client) || forC).normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/^[ .]+|[ .]+$/g, '').replace(/\s+/g, ' ').slice(0, 60) || 'Client'; }
-          onServer = await putOnServer(env, key, type, buf, who + '/' + DRIVE_SUB(url.searchParams.get('kind'))); }
+        if (buf.byteLength >= BIG_FILE || hubF) { let who = 'Studio'; if (forC) { const c = await getDoc(env, 'clients/' + forC); who = String((c && c.data.client) || forC).normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/^[ .]+|[ .]+$/g, '').replace(/\s+/g, ' ').slice(0, 60) || 'Client'; }
+          const sub = hubF ? ['Files', ...String(url.searchParams.get('folder') || '').normalize('NFC').split('/').map((x) => x.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/^[ .]+|[ .]+$/g, '').slice(0, 60)).filter(Boolean).slice(0, 8)].join('/') : DRIVE_SUB(url.searchParams.get('kind'));
+          onServer = await putOnServer(env, key, type, buf, who + '/' + sub); }
         const used = onServer ? 0 : await dbSize(env);
         if (!onServer && used + buf.byteLength * 1.05 > UPLOAD_STOP) return err(507, me.designer ? `Storage is nearly full (${Math.round(used / 1e6)} of ${DB_LIMIT / 1e6} MB). Uploads are paused at ${UPLOAD_STOP / 1e6} MB so posts and messages can still save. Free up space by deleting media from posts that are already published.` : 'Storage is full right now. Your designer has been told; please send the file in Messages later or share a link.');
         if (!onServer) await putMedia(env, key, type, buf);
@@ -2195,11 +2218,11 @@ const APP = {
         const forClient = me.designer ? url.searchParams.get('client') : (mine(me, url.searchParams.get('client')) ? url.searchParams.get('client') : me.clientId);
         // Photos and videos added in the Page Builder, and anything the client uploads themselves, also go into that client's brand assets.
         const kindQ = url.searchParams.get('kind') || '';
-        if (forClient && /^(image|video)\//.test(type) && kindQ !== 'font' && (kindQ === 'site' || !me.designer)) {
+        if (forClient && !hubF && /^(image|video)\//.test(type) && kindQ !== 'font' && (kindQ === 'site' || !me.designer)) {
           try { const bd = await getDoc(env, 'brand/' + forClient), b = bd ? bd.data : { colors: [], fonts: [] }, u = '/calendar/m/' + key;
             if (!(b.files || []).some((f) => f.url === u)) { b.files = (b.files || []).concat({ name: decodeURIComponent(url.searchParams.get('name') || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 80) || (kindQ === 'site' ? 'Website photo' : 'From client'), url: u, type, cat: kindQ === 'site' ? 'Website' : 'From client', from: kindQ === 'site' ? 'builder' : 'client', at: new Date().toISOString() }); await putDoc(env, 'brand/' + forClient, b); }
           } catch (e) { console.log('brand asset add failed', e.message); } }
-        if (forClient && ctx && !url.searchParams.get('nodrive')) ctx.waitUntil(driveBackup(env, forClient, DRIVE_SUB(url.searchParams.get('kind')), decodeURIComponent(url.searchParams.get('name') || key), type, buf).catch(e => console.log('drive backup failed', e.message)));
+        if (forClient && ctx && !hubF && !url.searchParams.get('nodrive')) ctx.waitUntil(driveBackup(env, forClient, DRIVE_SUB(url.searchParams.get('kind')), decodeURIComponent(url.searchParams.get('name') || key), type, buf).catch(e => console.log('drive backup failed', e.message)));
         return json({ id: key, url: '/calendar/m/' + key, contentType: type, onServer });
       }
       { const pm = path.match(/^\/api\/posts\/([\w-]+)\/posted$/); if (pm && req.method === 'POST') { // a Story with a sticker, posted by hand in Instagram

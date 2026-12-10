@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="/js/cb-i18n.js?v=1"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spreadsheets</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* the hub's look (same neutrals as every client page, one accent from the client's brand); the grid keeps Tabla's layout */
+:root{color-scheme:light dark;--bg0:light-dark(#ffffff,#141414);--bg:light-dark(#f6f6f5,#141414);--panel:light-dark(#ffffff,#1c1c1c);--line:light-dark(#e6e6e4,#2e2e2e);--line-strong:light-dark(#cfcfcc,#3a3a3a);
+--fg:light-dark(#161616,#f2f2f2);--ink:var(--fg);--muted:light-dark(#6b6b6b,#a3a3a3);--mute:var(--muted);--accent:#1a1a1a;--rose:var(--accent);--rose2:light-dark(#efefef,#262626);--accent-soft:var(--rose2);
+--sel:color-mix(in srgb,var(--accent) 13%,transparent);--head:light-dark(#f3f3f2,#1f1f1f);--head-active:color-mix(in srgb,var(--accent) 16%,var(--head));--danger:#b3261e;--ok:#1c6b3a;
+--sans:Inter,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 var(--sans);display:flex;flex-direction:column;overflow:hidden}
+a{color:inherit}
+header{display:flex;align-items:center;gap:14px;padding:12px clamp(16px,3vw,32px);border-bottom:1px solid var(--line);background:var(--bg0);flex:none}
+header .mk{height:32px;width:auto;max-width:140px;object-fit:contain}.hubname{font-weight:700;font-size:16px}header .mk:not([hidden])+.hubname{display:none}
+header nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}header nav a{font-weight:600;font-size:14px;padding:7px 12px;border-radius:999px;text-decoration:none}
+.preview{background:var(--fg);color:var(--bg0);padding:6px clamp(16px,3vw,32px);font-size:13.5px;flex:none}
+.app{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px clamp(12px,2vw,24px) 12px;gap:8px}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line-strong);border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,.grid-wrap:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.warn{color:var(--danger);border-color:var(--danger)}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 260px}
+.brand a.back{font-weight:600;text-decoration:none;color:var(--muted);font-size:13.5px}
+.brand h1{font:700 18px/1.2 var(--sans);letter-spacing:-.01em;margin:0}
+.file{font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;cursor:text;border-radius:6px;padding:2px 6px}.file:hover{background:var(--rose2)}
+.file .dirty{color:var(--accent);font-weight:600}
+.actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.actions select{padding:5px 8px;border:1px solid var(--line-strong);border-radius:8px;background:var(--panel);max-width:220px}
+.tools{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.group{display:flex;align-items:center;gap:4px}
+.group .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-right:2px}
+.group button{padding:3px 8px;font-size:12.5px}
+.fbar{display:flex;gap:6px;align-items:stretch}
+.addr{width:80px;flex:none;font-family:var(--mono);font-size:12px;text-align:center;background:var(--panel);border:1px solid var(--line-strong);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.fx{flex:1;min-width:0;display:flex;align-items:center;background:var(--panel);border:1px solid var(--line-strong);border-radius:8px}
+.fx span{font-family:var(--mono);font-style:italic;color:var(--muted);padding:0 8px;border-right:1px solid var(--line)}
+.fx input{flex:1;min-width:0;border:0;background:transparent;padding:6px 8px;font-family:var(--mono);font-size:12.5px;outline:none}
+#openLink{flex:none}
+.grid-wrap{flex:1;min-height:0;overflow:auto;position:relative;background:var(--panel);border:1px solid var(--line-strong);border-radius:12px;outline:none}
+table.grid{border-collapse:separate;border-spacing:0;table-layout:fixed;font-variant-numeric:tabular-nums}
+.grid th,.grid td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);height:25px;padding:0 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;box-sizing:border-box}
+.grid thead th{position:sticky;top:0;z-index:3;background:var(--head);font-weight:500;font-size:11.5px;color:var(--muted);text-align:center;user-select:none}
+.grid th.rh{position:sticky;left:0;z-index:2;background:var(--head);font-weight:500;font-size:11.5px;color:var(--muted);text-align:center;user-select:none;width:46px}
+.grid thead th.corner{left:0;z-index:4;width:46px}
+.grid th.on{background:var(--head-active);color:var(--fg)}
+.grid td{cursor:cell;position:relative;vertical-align:middle}
+.grid td.num{text-align:right}.grid td.bool{text-align:center}.grid td.wrap{white-space:normal;word-break:break-word}.grid td.err{color:var(--danger)}
+.grid td.insel{box-shadow:inset 0 0 0 999px var(--sel)}
+.grid td.active{outline:2px solid var(--accent);outline-offset:-2px;z-index:1}
+.grid .fz-edge-r{border-right:2px solid var(--line-strong)!important}.grid .fz-edge-b{border-bottom:2px solid var(--line-strong)!important}.grid .fz-edge-t{border-top:2px solid var(--line-strong)!important}
+.grid td a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent)}
+.grid td .cb{cursor:pointer;font-size:1.15em;line-height:1}
+.grid td.dd::after{content:"\25BE";position:absolute;right:3px;top:50%;transform:translateY(-50%);font-size:9px;color:var(--muted);opacity:.7}
+#editor{position:absolute;z-index:6;border:2px solid var(--accent);padding:0 5px;font-family:var(--mono);font-size:12.5px;background:var(--panel);color:var(--fg);box-sizing:border-box;outline:none}
+#ddMenu{position:absolute;z-index:7;background:var(--panel);border:1px solid var(--line-strong);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:4px;min-width:120px;max-height:240px;overflow:auto}
+#ddMenu button{display:block;width:100%;text-align:left;border:0;border-radius:4px;padding:5px 8px}
+#ddMenu button:hover,#ddMenu button.cur{background:var(--accent-soft)}
+.bottom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tabs{display:flex;gap:2px;overflow-x:auto;min-width:0;flex:1 1 260px}
+.tab{border-radius:0 0 8px 8px;border-top:0;padding:4px 12px;color:var(--muted);background:var(--head);border-color:var(--line)}
+.tab.on{background:var(--panel);color:var(--fg);font-weight:600;border-color:var(--line-strong);box-shadow:inset 0 2px 0 var(--accent)}
+.tab input{width:120px;border:0;background:transparent;padding:0;outline:none;font-weight:600}
+.status{font-size:12px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}.status b{color:var(--fg);font-weight:600}
+.ctx{position:fixed;z-index:25;background:var(--panel);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.22);padding:4px;min-width:210px;max-height:calc(100% - 16px);overflow:auto}
+.ctx button{display:flex;justify-content:space-between;gap:18px;width:100%;text-align:left;border:0;border-radius:6px;padding:5px 10px;background:transparent;font-size:13px}
+.ctx button:hover:not(:disabled),.ctx button:focus-visible{background:var(--accent-soft);outline:none}
+.ctx button kbd{font-family:var(--mono);font-size:11px;color:var(--muted)}.ctx hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.drop{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 85%,transparent);border:3px dashed var(--accent);font-size:18px;font-weight:600;color:var(--accent)}
+.toast{position:fixed;z-index:30;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg0);padding:8px 14px;border-radius:10px;font-size:13px;max-width:min(520px,90vw)}
+.notice{background:var(--accent-soft);border:1px solid var(--line-strong);border-radius:8px;padding:6px 10px;font-size:12.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.notice button{padding:2px 8px;font-size:12px}.notice.bad{border-color:var(--danger);color:var(--danger);background:var(--panel)}
+.pdfp label{display:inline-flex;align-items:center;gap:5px}.pdfp select{padding:2px 4px;border:1px solid var(--line-strong);border-radius:4px;background:var(--panel)}
+.gate{max-width:560px;margin:60px auto;text-align:center;padding:0 20px}
+@media(max-width:640px){.group .lbl{display:none}.tools{gap:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <img class="mk" alt="" hidden><b class="hubname"></b>
+  <nav aria-label="Main">
+    <a href="home.html" id="navHome">Dashboard</a><a href="make.html">Make a post</a><a href="./">Content calendar</a><a href="brand.html">Brand guide</a>
+    <a href="products.html">Products</a><a href="events.html">Events</a><a href="catalog.html">Catalogs</a><a href="documents.html">Documents</a>
+    <a href="messages.html">Messages</a><a href="/signout">Sign out</a>
+  </nav>
+</header>
+<div class="preview" id="pv" hidden>Previewing this client’s spreadsheets. Saving here saves to their Files for real.</div>
+<div class="gate" id="gate" hidden></div>
+<div class="app" id="app">
+  <div class="top">
+    <div class="brand"><a class="back" id="back" href="drive.html">‹ Files</a><h1>Spreadsheet</h1><div class="file" id="fileName" title="Click to rename" tabindex="0" role="button">Loading…</div></div>
+    <div class="actions">
+      <label class="visually-hidden" for="folderSel">Folder</label><select id="folderSel" aria-label="Save in folder"></select>
+      <button id="btnSave" class="primary" title="Save to your Files (Ctrl+S)">Save to Files</button>
+      <button id="btnNew">New</button>
+      <button id="btnOpen" title="Import an .xlsx or .csv file">Import .xlsx / .csv</button>
+      <button id="btnXlsx" title="Download the whole workbook">Download .xlsx</button>
+      <button id="btnCsv" title="Download the current sheet as CSV">Download .csv</button>
+      <button id="btnPdf" title="Download as a PDF">PDF</button>
+      <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,.csv,.tsv,.txt" hidden>
+    </div>
+  </div>
+  <div class="notice" id="loadNotice" hidden><span id="loadNoticeText"></span><button id="loadNoticeClose">Dismiss</button></div>
+  <div class="tools">
+    <div class="group"><span class="lbl">Undo</span><button id="btnUndo" title="Undo (Ctrl+Z)">Undo</button><button id="btnRedo" title="Redo (Ctrl+Y)">Redo</button></div>
+    <div class="group"><span class="lbl">Rows</span><button id="rowAbove">+ Above</button><button id="rowBelow">+ Below</button><button id="rowDel">Delete</button></div>
+    <div class="group"><span class="lbl">Columns</span><button id="colLeft">+ Left</button><button id="colRight">+ Right</button><button id="colDel">Delete</button></div>
+    <div class="group"><span class="lbl">Cells</span><button id="btnCheck" title="Turn selected cells into checkboxes">Checkbox</button><button id="btnList" title="Add a dropdown list to selected cells">Dropdown</button><button id="btnMerge" title="Join the selected cells into one, centered">Merge</button><button id="btnUnmerge" title="Split merged cells back apart">Unmerge</button><button id="btnBold" title="Bold (Ctrl+B)"><b>B</b></button><button id="btnClear">Clear</button></div>
+    <div class="group"><span class="lbl">Freeze</span><button id="frzRows" title="Pin every row from the top down to the selected cell, like a header">Header to here</button><button id="frzFoot" title="Pin the selected row(s) to the bottom while scrolling, like a totals row">Footer rows</button><button id="frzCols" title="Pin every column up to the selected cell">Columns to here</button><button id="frzOff">Unfreeze</button></div>
+  </div>
+  <div class="fbar">
+    <div class="addr" id="addr">A1</div>
+    <label class="fx"><span>fx</span><input id="fxInput" spellcheck="false" autocomplete="off" aria-label="Cell contents or formula"></label>
+    <button id="openLink" hidden>Open link</button>
+  </div>
+  <div class="notice" id="listPanel" hidden>
+    <label for="listInput">Dropdown options, separated by commas:</label>
+    <input id="listInput" style="flex:1;min-width:160px;padding:3px 6px;border:1px solid var(--line-strong);border-radius:4px;background:var(--panel)" placeholder="Pending, Ordered, Received">
+    <button id="listApply" class="primary">Apply</button><button id="listRemove">Remove dropdown</button><button id="listCancel">Cancel</button>
+  </div>
+  <div class="notice pdfp" id="pdfPanel" hidden>
+    <strong>PDF</strong>
+    <label>Paper <select id="pdfPaper"><option value="letter">Letter</option><option value="a4">A4</option><option value="legal">Legal</option></select></label>
+    <label>Layout <select id="pdfOrient"><option value="auto">Fit automatically</option><option value="p">Portrait</option><option value="l">Landscape</option></select></label>
+    <label>Sheets <select id="pdfSheets"><option value="one">This sheet</option><option value="all">All sheets</option></select></label>
+    <label><input type="checkbox" id="pdfSkip" checked> Skip empty rows</label>
+    <label><input type="checkbox" id="pdfRepeat" checked> Repeat header on every page</label>
+    <button id="pdfGo" class="primary">Download PDF</button><button id="pdfCancel">Cancel</button>
+  </div>
+  <div class="grid-wrap" id="gridWrap" tabindex="0" aria-label="Spreadsheet grid">
+    <table class="grid" id="grid"></table>
+    <input id="editor" hidden spellcheck="false" autocomplete="off">
+    <div id="ddMenu" hidden></div>
+  </div>
+  <div class="bottom">
+    <div class="tabs" id="tabs"></div>
+    <button id="addSheet" title="Add sheet">+ Sheet</button>
+    <button id="delSheet" title="Delete current sheet">Delete sheet</button>
+    <div class="status" id="status"></div>
+  </div>
+</div>
+<div class="ctx" id="ctx" role="menu" hidden></div>
+<div class="drop" id="drop" hidden>Drop an .xlsx or .csv file to open it</div>
+<div class="toast" id="toast" hidden role="status"></div>
+<style>.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}</style>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="/js/tabla.js?v=1"></script>
+<script src="hub.js"></script>
+<script>
+/* Spreadsheets in the Business Hub: a sheet is an .xlsx file in the client's Files (on the studio server).
+   ?folder=<id> picks where it saves; &item=<id> opens one that's already there. */
+(() => {
+  const $ = (s) => document.querySelector(s), T = window.__tabla, qs = new URLSearchParams(location.search);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const api = async (p, o) => { const r = await fetch("api/" + p, o); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Error " + r.status); return j; };
+  let me, cid, folders = {}, fid = qs.get("folder") || "", itemId = qs.get("item") || "";
+  const canArea = (a) => me.designer || !Array.isArray(me.areas) || (a !== "owner" && me.areas.includes(a || "files"));
+  const pathOf = (id) => { const out = []; let f = folders[id], n = 0; while (f && n++ < 20) { out.unshift(f); f = folders[f.parent]; } return out; };
+  const cq = () => me.designer ? "client=" + encodeURIComponent(cid) + "&" : "";
+  async function saveToFiles() {
+    if (!T) return; const f = folders[fid]; if (!f) { T.toast("Pick a folder to save in."); $("#folderSel").focus(); return; }
+    const b = $("#btnSave"); b.disabled = true; b.textContent = "Saving…";
+    try {
+      const name = (T.name || "Untitled").replace(/\.(xlsx|csv)$/i, "") + ".xlsx", blob = await T.toXlsxBlob();
+      const r = await api("upload?kind=files&nodrive=1&" + cq() + "folder=" + encodeURIComponent(pathOf(fid).map((x) => x.name).join("/")) + "&name=" + encodeURIComponent(name), { method: "POST", headers: { "content-type": blob.type }, body: blob });
+      const now = new Date().toISOString(), items = (f.items || []).slice(), i = items.findIndex((x) => x.id === itemId);
+      const it = { id: itemId && i >= 0 ? itemId : Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name, url: r.url, type: blob.type, size: blob.size, at: now, by: me.email || "" };
+      if (i >= 0) items[i] = it; else items.push(it);
+      const { id, ...d } = f; await api("docs/hfiles/" + cid + "--" + fid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...d, items }) });
+      folders[fid] = { ...f, items }; itemId = it.id; history.replaceState(null, "", "?" + cq() + "folder=" + encodeURIComponent(fid) + "&item=" + encodeURIComponent(itemId));
+      T.markClean(); T.toast("Saved to " + f.name);
+    } catch (x) { T.toast("Couldn't save: " + x.message, 5000); }
+    b.disabled = false; b.textContent = "Save to Files";
+  }
+  window.cbSheetSave = saveToFiles;
+  (async () => {
+    me = await api("me"); cid = me.designer ? qs.get("client") : me.clientId;
+    if (me.designer) $("#pv").hidden = false;
+    const d = await api("docs?since=0&col=clients,brand,hfiles"), docs = {}; for (const r of d.docs) if (r.data) docs[r.path] = r.data;
+    cbApplyHub(docs["brand/" + cid], docs["clients/" + cid]);
+    const hub = me.designer ? !!(docs["clients/" + cid] || {}).hub : !!me.hub;
+    if (!hub) { $("#app").hidden = true; $("#gate").hidden = false; $("#gate").innerHTML = `<h2>Spreadsheets are part of the Business Hub</h2><p style="color:var(--muted)">Ask your designer about the Business Hub add-on.</p>`; return; }
+    for (const [p, v] of Object.entries(docs)) if (p.startsWith("hfiles/" + cid + "--")) { const id = p.split("--").slice(1).join("--"); folders[id] = { id, ...v }; }
+    const opts = Object.values(folders).filter((f) => canArea(f.area)).map((f) => ({ id: f.id, n: pathOf(f.id).map((x) => x.name).join(" / ") })).sort((a, b) => a.n.localeCompare(b.n));
+    if (!folders[fid]) fid = (opts.find((o) => !folders[o.id].area || folders[o.id].area === "files") || opts.find((o) => o.id === "strategy") || opts[0] || {}).id || "";
+    $("#folderSel").innerHTML = opts.length ? opts.map((o) => `<option value="${esc(o.id)}"${o.id === fid ? " selected" : ""}>Save in: ${esc(o.n)}</option>`).join("") : `<option value="">Open Files once to make your folders</option>`;
+    $("#folderSel").onchange = (e) => { fid = e.target.value; itemId = ""; };
+    $("#back").href = "drive.html" + (me.designer ? "?client=" + encodeURIComponent(cid) : "") + (fid ? "#" + encodeURIComponent(fid) : "");
+    $("#btnSave").onclick = saveToFiles;
+    $("#btnNew").onclick = () => { if (T.isDirty() && !confirm("Discard the changes you haven't saved?")) return; itemId = ""; T.newBook("Untitled"); };
+    $("#fileName").onclick = $("#fileName").onkeydown = (e) => { if (e.type === "keydown" && e.key !== "Enter") return; const n = prompt("Spreadsheet name", T.name); if (n && n.trim()) { T.setName(n.trim().slice(0, 120)); T.markDirty(); } };
+    const it = fid && itemId ? (folders[fid].items || []).find((x) => x.id === itemId) : null;
+    if (it) { const r = await fetch(it.url); if (!r.ok) throw new Error(r.status === 503 ? "The studio server is offline right now. Try again when it's back." : "Couldn't open " + it.name); const blob = await r.blob(); await T.openFile(new File([blob], it.name, { type: blob.type }), { force: true }); }
+    else itemId = "";
+  })().catch((x) => { if (T) T.toast(x.message, 6000); });
+})();
+</script>
+</body>
+</html>
