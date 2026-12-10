@@ -90,20 +90,20 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     const isDash = /\/calendar\/home\.html$/.test(location.pathname);
     const want = (me.testing && cid && cid !== me.clientId) || (!me.testing && isDash && me.designer && me.owner && cid && sessionStorage.getItem('cb-designer-view') !== '1');
     const tries = +(sessionStorage.getItem('cb-testas-try') || 0); // never loop if the browser refuses the test cookie
-    if (want && tries < 2) { sessionStorage.setItem('cb-testas-try', tries + 1);
+    if (want && tries < 2) { sessionStorage.setItem('cb-testas-try', tries + 1); sessionStorage.setItem('cb-testas-tab', cid); // only this tab is in client view (js/cb-i18n.js)
       const r = await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: cid }) }).catch(() => null);
       if (r && r.ok) { location.replace(location.pathname + location.search + location.hash); return; } }
     sessionStorage.removeItem('cb-testas-try');
     if (me.testing) {
       bar.style.background = '#ba132f';
       const back = document.createElement('a'); back.href = '/desk/clients.html#' + encodeURIComponent(me.clientId); back.textContent = '‹ Studio'; back.style.cssText = 'color:#fff;font-weight:600;margin-right:auto;text-decoration:none';
-      back.onclick = async (e) => { e.preventDefault(); await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.href = back.href; }; bar.append(back);
+      back.onclick = async (e) => { e.preventDefault(); sessionStorage.removeItem('cb-testas-tab'); await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.href = back.href; }; bar.append(back);
       bar.append('Viewing as the client: exactly what they see. Anything you send or save is done as them (recorded with your email).');
       // switch to another client without leaving
       const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Client'); sel.style.cssText = 'font:600 13px Inter,system-ui,sans-serif;padding:5px 8px;border-radius:999px;border:0;color:#14100f';
       fetch('/calendar/api/test-as').then((r) => r.ok ? r.json() : null).then((d) => { if (!d || !d.clients) return; sel.innerHTML = d.clients.map((c) => `<option value="${String(c.id).replace(/"/g, '')}"${c.id === me.clientId ? ' selected' : ''}>${String(c.name).replace(/[<&]/g, '')}</option>`).join(''); }).catch(() => {});
-      sel.onchange = async () => { await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: sel.value }) }); location.href = location.pathname + '?client=' + encodeURIComponent(sel.value) + location.hash; }; bar.append(sel);
-      const b = btn('Designer view'); b.title = 'See this dashboard with your designer tools instead'; b.onclick = async () => { sessionStorage.setItem('cb-designer-view', '1'); await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.href = location.pathname + '?client=' + encodeURIComponent(me.clientId) + location.hash; }; bar.append(b);
+      sel.onchange = async () => { sessionStorage.setItem('cb-testas-tab', sel.value); await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: sel.value }) }); location.href = location.pathname + '?client=' + encodeURIComponent(sel.value) + location.hash; }; bar.append(sel);
+      const b = btn('Designer view'); b.title = 'See this dashboard with your designer tools instead'; b.onclick = async () => { sessionStorage.setItem('cb-designer-view', '1'); sessionStorage.removeItem('cb-testas-tab'); await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.href = location.pathname + '?client=' + encodeURIComponent(me.clientId) + location.hash; }; bar.append(b);
       document.body.prepend(bar);
     } else if (me.designer && me.owner && cid) {
       bar.style.background = '#14100f';
@@ -111,7 +111,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
       bar.append('Designer view of this dashboard.');
       // the page's own "previewing as the client" strip would contradict this bar
       { const st = document.createElement('style'); st.textContent = '#pv{display:none!important}'; document.head.append(st); }
-      const b = btn('View as the client'); b.style.color = '#14100f'; b.onclick = async () => { sessionStorage.removeItem('cb-designer-view'); const r = await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: cid }) }); if (r.ok) location.href = location.pathname + location.hash; }; bar.append(b);
+      const b = btn('View as the client'); b.style.color = '#14100f'; b.onclick = async () => { sessionStorage.removeItem('cb-designer-view'); sessionStorage.setItem('cb-testas-tab', cid); const r = await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: cid }) }); if (r.ok) location.href = location.pathname + location.hash; }; bar.append(b);
       document.body.prepend(bar);
     }
   };
