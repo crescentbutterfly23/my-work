@@ -33,14 +33,15 @@ async function init(env) {
   ready = true;
 }
 const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? String(d.clientId || id.split('--')[0]) || null : null) : col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' || col === 'restrict' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' || col === 'sreview' || col === 'dpins' || col === 'catalog' ? String(d.clientId || '') : null;
-async function getDoc(env, path) { const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
+async function getDoc(env, path) { const s = await serverRead(env, path); if (s !== undefined) return s; const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
+  await serverWrite(env, { path, col, client_id: clientOf(col, id, data), data, updated: t, deleted: 0 }); // Server B: the studio server first, when this collection is switched on
   await env.DB.prepare('INSERT INTO docs (path,col,client_id,data,updated,deleted) VALUES (?,?,?,?,?,0) ON CONFLICT(path) DO UPDATE SET col=excluded.col, client_id=excluded.client_id, data=excluded.data, updated=excluded.updated, deleted=0')
     .bind(path, col, clientOf(col, id, data), JSON.stringify(data), t).run();
   return t;
 }
-async function delDoc(env, path) { await env.DB.prepare("UPDATE docs SET deleted=1, data='{}', updated=? WHERE path=?").bind(now(), path).run(); }
+async function delDoc(env, path) { const t0 = now(); await serverWrite(env, { path, col: path.split('/')[0], client_id: null, data: null, updated: t0, deleted: 1 }); await env.DB.prepare("UPDATE docs SET deleted=1, data='{}', updated=? WHERE path=?").bind(t0, path).run(); }
 
 /* ---------- who is asking (Cloudflare Access) ---------- */
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), c => c.charCodeAt(0));
@@ -817,6 +818,37 @@ async function mediaCleanup(env, force) {
 const nasState = async (env, k) => { const r = await env.DB.prepare('SELECT v FROM nas_state WHERE k=?').bind(k).first(); return r ? JSON.parse(r.v) : null; };
 const setNasState = (env, k, v) => env.DB.prepare('INSERT INTO nas_state (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, JSON.stringify(v)).run();
 const nas = (env, path, init = {}) => env.SERVER.fetch('http://studio-store' + path, { ...init, headers: { ...(init.headers || {}), 'x-server-key': env.SERVER_KEY } });
+/* ---------- Server B: chosen collections live on the studio server first, D1 keeps the backup copy ----------
+   Off by default: settings/server = { cols: ['posts', ...] }, set by the owner from the TerraMaster line in the Studio.
+   Writes go to the server first (3 s limit), then always to D1. If the server doesn't answer, D1 has the change and the
+   15-minute copy above sends it later (the docs bookmark is the queue); until that catches up ("behind"), reads for those
+   collections stay on D1 so nobody sees an older copy. Reads come from the server while it's caught up, else from D1. */
+let srvCfg = null, srvCfgAt = 0;
+async function serverCols(env) {
+  if (!env.SERVER || !env.SERVER_KEY) return null;
+  if (!srvCfg || Date.now() - srvCfgAt > 30000) {
+    const [r, behind, health] = await Promise.all([env.DB.prepare("SELECT data FROM docs WHERE path='settings/server' AND deleted=0").first(), nasState(env, 'serverb_behind'), nasState(env, 'health')]);
+    const c = r ? JSON.parse(r.data) : {};
+    srvCfg = { cols: new Set(Array.isArray(c.cols) ? c.cols.filter((x) => COLS.includes(x) && !SERVER_NEVER.includes(x)) : []), behind: !!behind, lists: String((health || {}).version || '') >= '1.4.0' }; srvCfgAt = Date.now();
+  }
+  return srvCfg.cols.size ? srvCfg : null;
+}
+const SERVER_NEVER = ['settings', 'pushsubs', 'webconn']; // keys and sign-in links stay on Cloudflare only
+const srvFetch = (env, path, init = {}, ms = 3000) => nas(env, path, { ...init, signal: AbortSignal.timeout(ms) });
+async function serverWrite(env, doc) {
+  const s = await serverCols(env); if (!s || !s.cols.has(doc.col)) return null;
+  try { const r = await srvFetch(env, '/docs/batch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ docs: [doc] }) }); if (!r.ok) throw new Error('server ' + r.status); return true; }
+  catch (e) { console.log('server write failed, kept in D1 for the next copy:', doc.path, e.message); if (!s.behind) { s.behind = true; await setNasState(env, 'serverb_behind', now()).catch(() => {}); } return false; }
+}
+async function serverRead(env, path) { // undefined = ask D1
+  const s = await serverCols(env); if (!s || s.behind || !s.cols.has(path.split('/')[0])) return undefined;
+  try { const r = await srvFetch(env, '/docs/' + path, {}, 2000); if (!r.ok) return undefined; const d = await r.json(); return d.deleted ? null : { data: d.data, client_id: d.client_id }; } catch (e) { return undefined; }
+}
+async function serverList(env, cols, since) { // the docs list for /api/docs, or null = ask D1
+  const s = cols.length ? await serverCols(env) : null; if (!s || s.behind || !s.lists || !cols.every((c) => s.cols.has(c))) return null;
+  try { const lists = await Promise.all(cols.map((c) => srvFetch(env, '/docs/' + c + '?since=' + since, {}, 4000).then((r) => { if (!r.ok) throw new Error('server ' + r.status); return r.json(); })));
+    return lists.flatMap((l) => l.docs || []).filter((d) => since || !d.deleted); } catch (e) { console.log('server list failed, reading D1:', e.message); return null; }
+}
 async function nasSync(env) {
   if (!env.SERVER || !env.SERVER_KEY) return { skipped: 'not set up' };
   await init(env); const out = { docs: 0, media: 0 };
@@ -826,13 +858,14 @@ async function nasSync(env) {
     await setNasState(env, 'health', { ...h, ok: !!h.ok, checked: now(), lastOk: h.ok ? now() : prev.lastOk || null, freeBytes: h.freeBytes ?? prev.freeBytes, totalBytes: h.totalBytes ?? prev.totalBytes }); if (!h.ok) return { down: true, status: r.status };
   } catch (e) { const prev = (await nasState(env, 'health')) || {}; await setNasState(env, 'health', { ok: false, error: e.message, checked: now(), lastOk: prev.lastOk || null, freeBytes: prev.freeBytes, totalBytes: prev.totalBytes }); return { down: true }; }
   // 2. documents changed since the bookmark (never the push-notification key)
-  const since = (await nasState(env, 'docs_cursor')) || 0;
+  const since = (await nasState(env, 'docs_cursor')) || 0, began = now();
   const { results } = await env.DB.prepare("SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ? AND path != 'settings/_vapid' ORDER BY updated LIMIT 200").bind(since).all();
   if (results.length) {
     const r = await nas(env, '/docs/batch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ docs: results.map(d => ({ ...d, data: d.deleted ? null : JSON.parse(d.data) })) }) });
     if (!r.ok) throw new Error('NAS docs ' + r.status);
     await setNasState(env, 'docs_cursor', results[results.length - 1].updated); out.docs = results.length;
   }
+  if (results.length < 200) await env.DB.prepare("DELETE FROM nas_state WHERE k='serverb_behind' AND CAST(v AS INTEGER) < ?").bind(began).run(); // caught up: Server B reads come from the server again
   // 3. uploads it doesn't have yet: up to 20 files / 60 MB per run (Workers have a memory and subrequest limit)
   // studio-store 1.1+ sorts them into "<Client>/<Kind>" folders; the first time it sees one, send everything again so the old flat copies move.
   const sorted = String(((await nasState(env, 'health')) || {}).version || '') >= '1.1.0';
@@ -1911,8 +1944,8 @@ const APP = {
         const since = Number(url.searchParams.get('since') || 0);
         // col=a,b only sends those collections (pages that need a few, not the whole database); a first load skips removed docs, which only matter to a page that already has them
         const cols = String(url.searchParams.get('col') || '').split(',').filter((c) => COLS.includes(c));
-        const { results } = await env.DB.prepare('SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ?' + (since ? '' : ' AND deleted = 0') + (cols.length ? ' AND col IN (' + cols.map(() => '?').join(',') + ')' : '')).bind(since, ...cols).all();
-        return json({ now: now(), docs: results.filter(r => visible(me, r) && r.path !== 'settings/_vapid' && r.col !== 'pushsubs' && r.col !== 'webconn' && r.col !== 'wlogic' && r.col !== 'wver').map(r => { let d = r.deleted ? null : JSON.parse(r.data); if (d && !me.designer && r.col === 'posts' && !clientSeesPost(d)) d = null; // sent as removed, so it also disappears if moved back to Draft
+        const results = (await serverList(env, cols, since)) || (await env.DB.prepare('SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ?' + (since ? '' : ' AND deleted = 0') + (cols.length ? ' AND col IN (' + cols.map(() => '?').join(',') + ')' : '')).bind(since, ...cols).all()).results; /* Server B: from the studio server when these collections are switched on and it's up */
+        return json({ now: now(), docs: results.filter(r => visible(me, r) && r.path !== 'settings/_vapid' && r.col !== 'pushsubs' && r.col !== 'webconn' && r.col !== 'wlogic' && r.col !== 'wver').map(r => { let d = r.deleted ? null : typeof r.data === 'string' ? JSON.parse(r.data) : r.data; if (d && !me.designer && r.col === 'posts' && !clientSeesPost(d)) d = null; // sent as removed, so it also disappears if moved back to Draft
         if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
       }
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
@@ -1939,7 +1972,12 @@ const APP = {
       if (path === '/api/nas' && req.method === 'GET') { // the studio's TerraMaster: up or down, space left, copy progress
         if (!me.designer) return err(403, 'Designer only'); if (!env.SERVER) return json({ setup: false }); await init(env);
         const [health, sync, left] = await Promise.all([nasState(env, 'health'), nasState(env, 'last_sync'), env.DB.prepare('SELECT COUNT(*) n FROM media m LEFT JOIN nas_media n ON n.key = m.key WHERE m.part = 0 AND n.key IS NULL').first()]);
-        return json({ setup: true, health, sync, mediaLeft: left ? left.n : 0, every: 15 * 60000 }); }
+        const sv = await env.DB.prepare("SELECT data FROM docs WHERE path='settings/server' AND deleted=0").first(), behind = await nasState(env, 'serverb_behind');
+        return json({ setup: true, health, sync, mediaLeft: left ? left.n : 0, every: 15 * 60000, serverCols: sv ? JSON.parse(sv.data).cols || [] : [], behind: !!behind, canPick: COLS.filter((c) => !SERVER_NEVER.includes(c)), owner: !!me.owner }); }
+      if (path === '/api/nas/cols' && req.method === 'POST') { // Server B: which collections are saved on the studio server first (owner only, off by default)
+        if (!me.owner) return err(403, 'Only the studio owner can change this'); const b = await req.json().catch(() => ({}));
+        const cols = (Array.isArray(b.cols) ? b.cols : []).filter((c) => COLS.includes(c) && !SERVER_NEVER.includes(c));
+        await putDoc(env, 'settings/server', { cols }); srvCfg = null; return json({ ok: true, cols }); }
       if (path === '/api/pushtest' && me.owner) return json({ results: await pushTo(env, owners(env)) });
       if (path === '/api/alerts') { if (!me.owner) return json({}); const a = await env.DB.prepare("SELECT v, exp FROM auth WHERE k='alert:signin'").first();
         if (!a || a.exp < now()) return json({}); await env.DB.prepare("DELETE FROM auth WHERE k='alert:signin'").run(); return json({ signin: JSON.parse(a.v) }); }

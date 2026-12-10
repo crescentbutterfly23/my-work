@@ -11,6 +11,7 @@
 // Endpoints:
 //   GET  /health                 disk free, last write, version
 //   POST /docs/batch             { docs: [{ path, col, client_id, data, updated, deleted }] }
+//   GET  /docs/<col>?since=<ms>    every document in one collection changed since then (1.4)
 //   GET  /docs/<col>/<id>
 //   PUT  /media/<key>?dir=<Client>/<Kind>   body = the file, content-type header = its type
 //   GET  /media/<key>            HEAD works too
@@ -28,7 +29,7 @@ import crypto from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const ROOT = process.env.DATA_DIR || '/data';
 const KEY = process.env.SERVER_KEY || '';
 const PORT = +(process.env.PORT || 8080);
@@ -82,6 +83,16 @@ const server = http.createServer(async (req, res) => {
       const body = JSON.parse((await readBody(req)).toString('utf8'));
       if (!Array.isArray(body.docs)) return send(res, 400, { error: 'docs must be a list' });
       return send(res, 200, await putDocs(body.docs));
+    }
+    if (req.method === 'GET' && parts[0] === 'docs' && parts.length === 2) { // one collection, changed since ?since= (Server B reads, 1.4)
+      const col = safe(parts[1]); if (!col) return send(res, 400, { error: 'Bad path' });
+      const since = +(url.searchParams.get('since') || 0), dir = path.join(ROOT, 'docs', col);
+      const names = (await fs.readdir(dir).catch(() => [])).filter((n) => n.endsWith('.json'));
+      const docs = [];
+      for (let i = 0; i < names.length; i += 64) { // a few at a time: fast on the NAS disks without opening thousands of files at once
+        for (const d of await Promise.all(names.slice(i, i + 64).map((n) => fs.readFile(path.join(dir, n), 'utf8').then(JSON.parse).catch(() => null)))) if (d && d.updated > since) docs.push(d);
+      }
+      return send(res, 200, { docs });
     }
     if (req.method === 'GET' && parts[0] === 'docs' && parts.length === 3) {
       const [, col, id] = parts; if (!safe(col) || !safe(id)) return send(res, 400, { error: 'Bad path' });
