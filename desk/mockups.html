@@ -511,7 +511,7 @@ function histPush() { if (!E.psd || H.busy || !H.past.length) return; const s = 
   H.at = now; if (H.past.length > 100) H.past.splice(1, 1); H.fut = []; undoBtns(); }
 async function restore(s) { H.busy = true; undoBtns(); $("#esave").textContent = "Undoing…";
   try { const idx = (l) => +String(l._k).split(".").pop(), sortKids = (L) => L.sort((a, b) => idx(a) - idx(b));
-    walk(E.psd.children, (l) => { if (l._place) unplace(l); if (l._tint) untint(l); unxf(l); const o = l._o; if (!o) return; l.hidden = o.h; l.opacity = o.o; if (o.b) l.blendMode = o.b; else delete l.blendMode; l.left = o.x; l.top = o.y; if (l.children) sortKids(l.children); });
+    walk(E.psd.children, (l) => { if (l._place) unplace(l); if (l._tint) untint(l); unxf(l); untext(l); const o = l._o; if (!o) return; l.hidden = o.h; l.opacity = o.o; if (o.b) l.blendMode = o.b; else delete l.blendMode; l.left = o.x; l.top = o.y; if (l.children) sortKids(l.children); });
     sortKids(E.psd.children); await applyRecipe(JSON.parse(s)); }
   finally { H.busy = false; H.at = 0; E.dirty = true; redraw(); layers(); props(); saveState(); undoBtns(); } }
 async function undo() { if (H.busy || H.past.length < 2) return; H.fut.push(H.past.pop()); await restore(H.past[H.past.length - 1]); }
@@ -593,15 +593,18 @@ function props() {
     fxOther && fxOther.length && `Drop shadow, stroke and color overlay are drawn; ${fxOther.join(", ")} aren’t yet.`, k === "adj" && !["levels", "curves", "brightness/contrast", "hue/saturation"].includes(l.adjustment.type) && `This adjustment (${esc(l.adjustment.type)}) isn’t drawn yet. Levels, curves, brightness/contrast and hue/saturation are.`,
     k === "smart" && presetWarp(l.placedLayer) && `This smart object uses a preset warp (${esc(l.placedLayer.warp.style)}). The design follows its corners and perspective, but not that curve yet.`,
     k === "smart" && (() => { const c = soCheck(l); return c !== null && c < 85 ? `The shape here only matches ${c}% of where Photoshop placed this smart object, so the design may not line up. Please send this mockup to the studio to check.` : ""; })(),
-    k === "text" && `Text editing comes in a later step. The text shows as it was saved.`].filter(Boolean);
+    k === "text" && l._txt != null && `Drawn in ${txStyle(l).fam}${document.fonts && !document.fonts.check(`16px "${txStyle(l).fam}"`) ? " (not installed here, so a similar font is used)" : ""}.`].filter(Boolean);
   $("#props").innerHTML = `<div><b style="color:#fff">${esc(l.name || "Layer")}</b><div class="note" style="color:#cbbdb2">${KNAME[k]}${l.canvas ? ` · ${l.canvas.width}×${l.canvas.height}px at ${l.left || 0}, ${l.top || 0}` : ""}${k === "smart" ? ` · design ${l.placedLayer.width || "?"}×${l.placedLayer.height || "?"}px${l.placedLayer.nonAffineTransform ? " · perspective" : ""}${l.placedLayer.warp && l.placedLayer.warp.style === "custom" && curved(l.placedLayer) ? " · warped" : ""}${soCheck(l) !== null ? ` · shape match ${soCheck(l)}%` : ""}` : ""}</div></div>
     ${l.canvas && !l.children && k !== "smart" ? `<label>Color${brandSw()}<span class="row2" style="align-items:center"><input type="color" id="tint" value="${l._tint || curColor(l)}"> ${l._tint ? `<button class="btn sm" id="untint">Original color</button>` : `<span class="note" style="color:#cbbdb2">Recolors this layer, keeps its shape and texture</span>`}</span></label>` : ""}
+    ${k === "text" ? `<label>Text<textarea id="txt" rows="3">${esc(l._txt ?? (l.text.text || ""))}</textarea></label>${l._txt != null ? `<button class="btn sm" id="untxt">Original text</button>` : ""}` : ""}
     <label>Opacity <span id="opv">${Math.round((l.opacity ?? 1) * 100)}%</span><input type="range" id="op" min="0" max="100" value="${Math.round((l.opacity ?? 1) * 100)}"></label>
     <label>Blend mode<select id="bm">${(l.children ? ["pass through", ...BLEND_LIST] : BLEND_LIST).map((b) => `<option${b === bm ? " selected" : ""}>${b}</option>`).join("")}</select></label>
     ${k === "smart" ? `<button class="somini" id="somini" title="Open the smart object" aria-label="Open the smart object"><canvas></canvas><span>${l._place ? "Inside this smart object · click to edit" : "Empty · choose an asset in Brand assets"}</span></button><div class="row2"><button class="btn sm" id="soopen">Edit smart object</button></div>${l._place ? `<label>Fit<select id="sfit"><option value="contain"${l._place.fit !== "cover" ? " selected" : ""}>Keep whole design (fit inside)</option><option value="cover"${l._place.fit === "cover" ? " selected" : ""}>Fill the smart object (crop edges)</option></select></label><div class="row2"><button class="btn sm" id="sun">Remove design</button></div>` : ""}` : ""}
     <div class="row2"><button class="btn sm" id="lup">Move up</button><button class="btn sm" id="ldn">Move down</button></div>
     ${l.canvas && !l.children && !l._place ? `<p class="note" style="color:#cbbdb2">Drag on the canvas to move this layer.</p>` : ""}
     ${flags.map((f) => `<div class="flag">${esc(f)}</div>`).join("")}`;
+  if ($("#txt")) $("#txt").oninput = (e) => { setText(l, e.target.value); E.dirty = true; saveState(); schedule(); };
+  if ($("#untxt")) $("#untxt").onclick = () => { const t = l._tint, xf = l._xf; untext(l); if (t) tint(l, t); if (xf) setXf(l, xf.s, xf.r); E.dirty = true; saveState(); redraw(); props(); };
   if ($("#sfit")) $("#sfit").onchange = async (e) => { await putIn(l, l._place.url, e.target.value, { x: 0, y: 0, s: 1, r: 0 }); E.dirty = true; saveState(); redraw(); };
   if ($("#soopen")) $("#soopen").onclick = () => openSO(l);
   if ($("#somini")) { $("#somini").onclick = () => openSO(l); miniSO(l, $("#somini canvas")); }
@@ -785,6 +788,21 @@ function setXf(l, sc, rot) { const base = l._base || (l._base = l._tintFrom || l
   l.left = Math.round(cx - W / 2); l.top = Math.round(cy - Hh / 2); l._xf = { s: +sc.toFixed(4), r: +rot.toFixed(2) }; delete l._th;
   if (sc === 1 && rot === 0) { delete l._xf; if (l._tint) { l._tintFrom = base; tint(l, l._tint); } else l.canvas = base; return; }
   if (l._tint) { l._tintFrom = X; tint(l, l._tint); } else l.canvas = X; }
+/* text layers: retype the words; drawn with the layer's font, size, colour and alignment (the browser's version of the font if it is installed, else a close fallback) */
+function txStyle(l) { const t = l.text || {}, st = t.style || {}, ps = (t.paragraphStyle || {}), tr = t.transform || [1, 0, 0, 1], k = Math.hypot(tr[0], tr[1]) || 1;
+  const fn = (st.font && st.font.name) || "Helvetica", w = /black|heavy/i.test(fn) ? 900 : /extrabold/i.test(fn) ? 800 : /semibold|demi/i.test(fn) ? 600 : /bold/i.test(fn) ? 700 : /medium/i.test(fn) ? 500 : /light/i.test(fn) ? 300 : 400;
+  const fam = fn.split("-")[0].replace(/([a-z])([A-Z])/g, "$1 $2"), c = st.fillColor || { r: 0, g: 0, b: 0 }, hx = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+  return { size: (st.fontSize || 24) * k, w, it: /italic|oblique/i.test(fn), fam, color: "#" + hx(c.r) + hx(c.g) + hx(c.b), lead: st.leading ? st.leading * k : 0, align: ps.justification || "left", track: (st.tracking || 0) / 1000 }; }
+function setText(l, str) { if (!l.text) return; if (!l._txOrig) l._txOrig = { canvas: l._base || l._tintFrom || l.canvas, left: l.left || 0, top: l.top || 0 };
+  const o = l._txOrig, S = txStyle(l), font = `${S.it ? "italic " : ""}${S.w} ${S.size}px "${S.fam}", "${S.fam.split(" ")[0]}", system-ui, sans-serif`, lines = String(str).split(/\r\n|\r|\n/);
+  const m = canvasOf(1, 1).getContext("2d"); m.font = font; if ("letterSpacing" in m) m.letterSpacing = S.track * S.size + "px";
+  const lh = S.lead || S.size * 1.2, ws = lines.map((x) => m.measureText(x).width), W = Math.max(o.canvas.width, Math.ceil(Math.max(1, ...ws)) + 4), Hh = Math.ceil(lh * lines.length + S.size * .3);
+  const X = canvasOf(W, Hh), g = X.getContext("2d"); g.font = font; if ("letterSpacing" in g) g.letterSpacing = S.track * S.size + "px"; g.fillStyle = S.color; g.textBaseline = "alphabetic";
+  lines.forEach((x, i) => { const a = S.align, dx = a === "center" ? (W - ws[i]) / 2 : a === "right" ? W - ws[i] - 2 : 2; g.fillText(x, dx, S.size * .95 + i * lh); });
+  const xf = l._xf; delete l._xf; delete l._base; delete l._tintFrom; delete l._th; l.canvas = X; l._txt = String(str);
+  l.left = S.align === "center" ? Math.round(o.left + (o.canvas.width - W) / 2) : S.align === "right" ? o.left + o.canvas.width - W : o.left; l.top = o.top;
+  if (l._tint) tint(l, l._tint); if (xf) setXf(l, xf.s, xf.r); }
+function untext(l) { if (!l._txOrig) return; const o = l._txOrig; l.canvas = o.canvas; l.left = o.left; l.top = o.top; delete l._txOrig; delete l._txt; delete l._base; delete l._tintFrom; delete l._th; }
 function unxf(l) { if (!l._xf && !l._base) return; const base = l._base; if (base) { if (l._tint) { l._tintFrom = base; tint(l, l._tint); } else l.canvas = base; } delete l._xf; delete l._base; delete l._th; }
 function unplace(l) { if (!l._orig) return; delete l._th; l.canvas = l._orig.canvas; l.left = l._orig.left; l.top = l._orig.top; delete l._place; }
 
@@ -793,7 +811,7 @@ function keys(list, pre) { (list || []).forEach((l, i) => { l._k = pre + i; l._o
 function recipe() {
   const r = { layers: {}, placed: {}, order: {} };
   const visit = (list, pk) => { const ord = list.map((l) => l._k); if (ord.some((k, i) => k !== (pk ? pk + "." : "") + i)) r.order[pk || "root"] = ord;
-    for (const l of list) { const o = l._o, c = {}; if (!!l.hidden !== o.h) c.h = !!l.hidden; if ((l.opacity ?? 1) !== o.o) c.o = l.opacity; if ((l.blendMode || "") !== o.b) c.b = l.blendMode; if (l._tint) c.t = l._tint; if (l._xf) { c.sc = l._xf.s; c.r = l._xf.r; }
+    for (const l of list) { const o = l._o, c = {}; if (!!l.hidden !== o.h) c.h = !!l.hidden; if ((l.opacity ?? 1) !== o.o) c.o = l.opacity; if ((l.blendMode || "") !== o.b) c.b = l.blendMode; if (l._tint) c.t = l._tint; if (l._xf) { c.sc = l._xf.s; c.r = l._xf.r; } if (l._txt != null) c.tx = l._txt;
       if (!l._place && ((l.left || 0) !== o.x || (l.top || 0) !== o.y)) { c.x = l.left; c.y = l.top; } if (Object.keys(c).length) r.layers[l._k] = c;
       if (l._place) r.placed[l._k] = l._place; if (l.children) visit(l.children, l._k); } };
   visit(E.psd.children, ""); return r;
@@ -801,7 +819,7 @@ function recipe() {
 async function applyRecipe(r) {
   const all = {}; walk(E.psd.children, (l) => all[l._k] = l);
   for (const [pk, ord] of Object.entries(r.order || {})) { const par = pk === "root" ? E.psd.children : (all[pk] || {}).children; if (!par) continue; const by = Object.fromEntries(par.map((l) => [l._k, l])); const nl = ord.map((k) => by[k]).filter(Boolean); if (nl.length === par.length) par.splice(0, par.length, ...nl); }
-  for (const [k, c] of Object.entries(r.layers || {})) { const l = all[k]; if (!l) continue; if ("h" in c) l.hidden = c.h; if ("o" in c) l.opacity = c.o; if ("b" in c) l.blendMode = c.b; if (c.t && l.canvas) tint(l, c.t); if (("sc" in c || "r" in c) && l.canvas) setXf(l, c.sc ?? 1, c.r ?? 0); if ("x" in c) { l.left = c.x; l.top = c.y; } }
+  for (const [k, c] of Object.entries(r.layers || {})) { const l = all[k]; if (!l) continue; if ("h" in c) l.hidden = c.h; if ("o" in c) l.opacity = c.o; if ("b" in c) l.blendMode = c.b; if (c.tx != null && l.text) setText(l, c.tx); if (c.t && l.canvas) tint(l, c.t); if (("sc" in c || "r" in c) && l.canvas) setXf(l, c.sc ?? 1, c.r ?? 0); if ("x" in c) { l.left = c.x; l.top = c.y; } }
   for (const [k, p] of Object.entries(r.placed || {})) { const l = all[k]; if (l && l.placedLayer) await putIn(l, p.url, p.fit, p).catch(() => {}); }
 }
 function saveState() { if (E.dirty) histPush(); if ($("#eshare")) $("#eshare").disabled = !E.job || E.dirty || !E.docImage; $("#esave").textContent = E.job ? (E.dirty ? "Not saved" : "Saved") : E.dirty ? "Not saved" : ""; }
