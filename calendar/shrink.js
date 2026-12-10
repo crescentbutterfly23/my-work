@@ -13,7 +13,8 @@
     for (let i = 3; i < d.length; i += step) if (d[i] < 250) return true; return false;
   }
   window.cbShrink = async function (file) {
-    if (!file || !/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type || '') || file.size < MIN_BYTES) return { file, shrunk: false };
+    const heic = !!file && (/^image\/hei[cf]$/i.test(file.type || '') || /\.hei[cf]$/i.test(file.name || '')); // most browsers can't show HEIC: always turn it into a JPEG
+    if (!file || (!heic && (!/^image\/(jpeg|png|webp)$/i.test(file.type || '') || file.size < MIN_BYTES))) return { file, shrunk: false };
     try {
       const img = await decode(file), w0 = img.width || img.naturalWidth, h0 = img.height || img.naturalHeight;
       const k = Math.min(1, MAX / Math.max(w0, h0)), w = Math.round(w0 * k), h = Math.round(h0 * k);
@@ -21,7 +22,7 @@
       ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, 0, 0, w, h);
       const png = /png/i.test(file.type) && hasAlpha(ctx, w, h);
       const blob = await new Promise((r) => c.toBlob(r, png ? 'image/png' : 'image/jpeg', png ? undefined : 0.9));
-      if (!blob || blob.size >= file.size) return { file, shrunk: false };
+      if (!blob || (!heic && blob.size >= file.size)) return { file, shrunk: false };
       const name = String(file.name || 'photo').replace(/\.(png|jpe?g|webp|heic|heif)$/i, '') + (png ? '.png' : '.jpg');
       return { file: new File([blob], name, { type: blob.type }), shrunk: true, original: file };
     } catch (e) { return { file, shrunk: false }; }

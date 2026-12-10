@@ -14,8 +14,8 @@ let me,clients=[],posts=[],inbox=[],brands={},cid;
 
 async function boot(){
   try{me=await api('api/me')}catch(e){$('#main').innerHTML=`<p class="empty">${esc(e.message)} — <a href="signin?to=/calendar/home.html">sign in</a>.</p>`;return}
-  const d=await api('api/docs?since=0');
-  for(const r of d.docs){if(!r.data)continue;const [col]=r.path.split('/');if(col==='clients')clients.push({...r.data,id:r.path.split('/')[1]});if(col==='posts')posts.push(r.data);if(col==='inbox')inbox.push(r.data);if(col==='brand')brands[r.path.split('/')[1]]=r.data;if(col==='company'||col==='contracts'||col==='autos')(window.__cbDocs=window.__cbDocs||{})[r.path]=r.data}
+  const d=await api('api/docs?since=0&col=clients,posts,inbox,brand,company,contracts,autos,restrict');
+  for(const r of d.docs){if(!r.data)continue;const [col]=r.path.split('/');if(col==='clients')clients.push({...r.data,id:r.path.split('/')[1]});if(col==='posts')posts.push(r.data);if(col==='inbox')inbox.push(r.data);if(col==='brand')brands[r.path.split('/')[1]]=r.data;if(col==='company'||col==='contracts'||col==='autos'||col==='restrict')(window.__cbDocs=window.__cbDocs||{})[r.path]=r.data}
   clients.sort((a,b)=>String(a.client).localeCompare(b.client));
   cid=me.designer?(ME_Q.get('client')||(clients[0]||{}).id):me.clientId;
   if(me.designer&&!clients.some(x=>x.id===cid)){const q=String(cid||'').toLowerCase(),f=clients.find(x=>String(x.client||'').toLowerCase()===q||String(x.id).toLowerCase()===q)||clients[0];cid=f&&f.id;const u=new URL(location);if(cid)u.searchParams.set('client',cid);history.replaceState(0,'',u)}
