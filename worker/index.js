@@ -692,6 +692,17 @@ async function postInstagram(env, origin, t, p) {
   const B = t.base || GRAPH, tok = t.token, cap = p.caption || '', one = media.length === 1, story = p.fmt === 'story';
   const item = (m, extra) => m.kind === 'video' ? { media_type: story ? 'STORIES' : one && !extra ? 'REELS' : 'VIDEO', video_url: m.url } : { image_url: m.url, ...(story ? { media_type: 'STORIES' } : {}) };
   let id;
+  // trial reels (p.trial): each video goes out on its own as a Reel shown only to non-followers first
+  if (p.trial && !story && media.every((m) => m.kind === 'video')) {
+    const grad = p.trial.graduation === 'SS_PERFORMANCE' ? 'SS_PERFORMANCE' : 'MANUAL', ids = [];
+    for (const m of media.slice(0, 10)) {
+      const c = await graph('/' + t.igId + '/media', { media_type: 'REELS', video_url: m.url, caption: cap, trial_params: { graduation_strategy: grad }, access_token: tok }, 'POST', B);
+      await igReady(c.id, tok, B);
+      let r; for (let i = 0; ; i++) { try { r = await graph('/' + t.igId + '/media_publish', { creation_id: c.id, access_token: tok }, 'POST', B); break; } catch (e) { if (i < 4 && /not ready|9007|2207027/i.test(String(e.message || e))) { await sleep(3000); continue; } throw e; } }
+      ids.push(String(r.id));
+    }
+    return ids.join(',');
+  }
   if (one || story) {
     const c = await graph('/' + t.igId + '/media', { ...item(media[0]), ...(story ? {} : { caption: cap }), ...(media[0].kind === 'video' && !story ? { share_to_feed: true } : {}), ...(media[0].kind === 'video' && !story && p.audio && p.audio.id && B === GRAPH ? { audio_configuration: { audio_id: String(p.audio.id), audio_volume: Math.min(100, Math.max(1, Math.round(p.audio.audioVol || 80))), video_volume: Math.min(100, Math.max(1, Math.round(p.audio.videoVol || 40))) } } : {}), access_token: tok }, 'POST', B);
     await igReady(c.id, tok, B); id = c.id;
@@ -961,7 +972,7 @@ async function autopost(env) {
       try { // straight to Instagram / Facebook when this client has connected them
         const direct = await postDirect(env, env.PUBLIC_ORIGIN, p.clientId, k, p);
         if (direct) { p.published[k] = { at: new Date().toISOString(), mode: 'direct', id: direct }; ok++;
-          if (k === 'instagram' && p.dmauto && p.dmauto.on) { try { await putDoc(env, 'dmauto/' + direct, { ...p.dmauto, clientId: p.clientId, mediaId: String(direct), postId: r.path.split('/')[1] }); } catch (e) {} } // comment-to-DM set up before it went live
+          if (k === 'instagram' && p.dmauto && p.dmauto.on) { for (const mid of String(direct).split(',')) { try { await putDoc(env, 'dmauto/' + mid, { ...p.dmauto, clientId: p.clientId, mediaId: mid, postId: r.path.split('/')[1] }); } catch (e) {} } } // a trial-reels post publishes one Reel per version // comment-to-DM set up before it went live
           continue; }
       } catch (e) { p.autoErrors[k] = { at: new Date().toISOString(), msg: String(e.message || e).slice(0, 300) }; bad++; continue; }
       const ch = map[k]; if (!ch) { p.autoErrors[k] = { at: t.toISOString(), msg: 'Connect this account (Accounts) or pick a Buffer channel for it' }; bad++; continue; }
