@@ -48,7 +48,6 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     if (window.__cbfb) return; window.__cbfb = 1;
     let me; try { me = await (await fetch(API + 'me')).json(); } catch (e) { return; }
     if (!me || me.designer || !me.clientId) return;
-    if (A.catalog) A.catalog.href = (A.catalog.getAttribute('href') || '').replace(/(^|\/)catalog\.html/, '$1catalogs.html');
     const s = document.createElement('style'); s.textContent = css; document.head.append(s);
     const b = document.createElement('button'); b.className = 'cbfb-b'; b.type = 'button';
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v3M12 13.5v.01"/></svg>' + esc(L.btn);
@@ -153,6 +152,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     { const c = new URLSearchParams(location.search).get('client'); A.insights = document.createElement('a'); A.insights.href = './?view=insights' + (c ? '&client=' + encodeURIComponent(c) + '#' + encodeURIComponent(c) : ''); }
     if (here === 'index' && new URLSearchParams(location.search).get('view') === 'insights') A.index && (A.index.dataset.notcur = '1');
     for (const [k, t] of [['business', 'Overview'], ['files', 'Send files'], ['settings', 'Settings'], ['video', 'Make a video'], ['catalog', 'Catalogs'], ['drive', 'Files'], ['sheets', 'Spreadsheets']]) if (!A[k]) { const a = document.createElement('a'); a.href = k + '.html' + cq(); a.textContent = t; A[k] = a; }
+    if (A.catalog) A.catalog.href = (A.catalog.getAttribute('href') || '').replace(/(^|\/)catalog\.html/, '$1catalogs.html');
     const s = document.createElement('style'); s.textContent = css; document.head.append(s);
     const dd = (label, keys, right) => { const d = document.createElement('details'); d.className = 'cbn-dd' + (right ? ' r' : '') + (keys.includes(here) ? ' cur' : '');
       d.innerHTML = `<summary${right ? ' aria-label="More"' : ''}><span class="cbn-sl">${label}${CHEV}</span></summary><div class="cbn-m" role="menu"></div>`; const m = d.querySelector('.cbn-m');
