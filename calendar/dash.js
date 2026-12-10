@@ -21,7 +21,7 @@ async function boot(){
   if(me.designer&&!clients.some(x=>x.id===cid)){const q=String(cid||'').toLowerCase(),f=clients.find(x=>String(x.client||'').toLowerCase()===q||String(x.id).toLowerCase()===q)||clients[0];cid=f&&f.id;const u=new URL(location);if(cid)u.searchParams.set('client',cid);history.replaceState(0,'',u)}
   if(me.designer){$('#pv').hidden=false;$('#pvSel').innerHTML=clients.map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc(c.client)}</option>`).join('');
     $('#pvSel').onchange=e=>{const u=new URL(location);u.searchParams.set('client',e.target.value);u.searchParams.delete('accounts');location=u}}
-  $('#navCal').href='./#'+encodeURIComponent(cid||'');const qq=me.designer?'?client='+encodeURIComponent(cid):'';$('#navMake').href='make.html'+qq;$('#navBrand').href='brand.html'+qq;$('#navProd').href='products.html'+qq;$('#navEv').href='events.html'+qq;if($('#navCat'))$('#navCat').href='catalog.html'+qq;$('#navDoc').href='documents.html'+qq;$('#navMsg').href='messages.html'+qq;
+  {const qq=me.designer?'?client='+encodeURIComponent(cid):'',H=(id,h)=>{const e=$(id);if(e)e.href=h};/* links a teammate can't open are already removed from the menu */H('#navCal','./#'+encodeURIComponent(cid||''));H('#navMake','make.html'+qq);H('#navBrand','brand.html'+qq);H('#navProd','products.html'+qq);H('#navEv','events.html'+qq);H('#navCat','catalog.html'+qq);H('#navDoc','documents.html'+qq);H('#navMsg','messages.html'+qq)}
   const msg=ME_Q.get('accounts');
   if(msg){const m={connected:'Connected! Your posts can now go straight to Instagram and Facebook.',cancelled:'No changes — the connection was cancelled.','no-pages':'Facebook didn’t share any Pages. Try again and tick your business Page (and its Instagram account) when Facebook asks.'}[msg]||('Something went wrong: '+msg.replace(/^error:/,''));toast(m);
     const u=new URL(location);u.searchParams.delete('accounts');history.replaceState(0,'',u)}
@@ -47,7 +47,7 @@ function wireTeam(c){const go=$('#tGo');if(go)go.onclick=async()=>{const some=do
 function todayCard(mine,review,due,item){const D=window.__cbDocs||{},Q=me.designer?'?client='+encodeURIComponent(cid):'',t0=new Date();t0.setHours(0,0,0,0);const t1=new Date(t0);t1.setDate(t1.getDate()+1);
   const today=mine.filter(p=>['Approved','Scheduled','Published'].includes(p.status)&&new Date(due(p))>=t0&&new Date(due(p))<t1).sort((a,b)=>new Date(due(a))-new Date(due(b)));
   const of=c=>Object.entries(D).filter(([k,v])=>k.startsWith(c+'/')&&v&&v.clientId===cid).map(([k,v])=>({...v,id:k.split('/')[1]}));
-  const tickets=of('mtopics').filter(t=>!t.archived&&!t.archivedClient).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
+  const tickets=of('mtopics').filter(t=>!t.archived&&!t.archivedClient&&t.status!=='done'&&t.status!=='closed').sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
   const owner=me.designer||!Array.isArray(me.areas),inv=owner?of('invoices').filter(v=>v.status==='sent').sort((a,b)=>String(a.due||'').localeCompare(String(b.due||''))):[];
   const money=(n,c)=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c||'USD'}).format(n||0)}catch(e){return (c||'')+' '+(+n||0).toFixed(2)}},tot=v=>{const sub=(v.items||[]).reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0);return sub+sub*(+v.tax||0)/100};
   const late=v=>v.due&&v.due<new Date().toISOString().slice(0,10);
@@ -76,7 +76,7 @@ function wirePrivacy(c){const L=$('#actList');if(!L)return;
 function businessGrid(c,m){const D=window.__cbDocs||{},Q=me.designer?'?client='+encodeURIComponent(cid):'',has=a=>me.designer||!Array.isArray(me.areas)||me.areas.includes(a),owner=me.designer||!Array.isArray(me.areas);
   const of=col=>Object.entries(D).filter(([k,v])=>k.startsWith(col+'/')&&v&&(v.clientId===cid||k===col+'/'+cid)).map(([k,v])=>v);
   const prods=of('products').filter(p=>p.status!=='archived'),cats=of('catalog'),evs=of('events'),up=evs.filter(e=>(e.date||e.start||'')>=new Date().toISOString().slice(0,10));
-  const strat=Object.keys(D).filter(k=>k.startsWith('strategy/'+cid)).length,k=D['contracts/'+cid],inv=of('invoices').filter(v=>v.status==='sent').length,br=brands[cid]||{};
+  const strat=Object.entries(D).filter(([k,v])=>k.startsWith('strategy/'+cid)&&v&&v.shared).length,k=D['contracts/'+cid],inv=of('invoices').filter(v=>v.status==='sent').length,br=brands[cid]||{};
   const site=c.website||c.site||(D['company/'+cid]||{}).website||'';
   const card=(t,s,h,link)=>`<section class="card s6"><h3>${esc(t)}</h3><p class="sub" style="font-size:14px;margin:-4px 0 12px">${s}</p>${h?`<a class="btn" href="${esc(h)}"${/^https?:/.test(h)?' target="_blank" rel="noopener"':''}>${esc(link)}</a>`:''}</section>`;
   const n=(x,one,many)=>x===1?'1 '+one:x+' '+many;
