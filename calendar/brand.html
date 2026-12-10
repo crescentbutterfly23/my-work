@@ -129,7 +129,7 @@ async function makeDeck(b,nm){
     const html=await inlineImgs(cbDeck(b,nm,kitVars(g),t));
     const r=await fetch('api/brand/pdf',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({html,name:nm})});
     if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'The PDF maker is busy');
-    const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=nm+' — '+t.guide+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60e3);
+    const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=nm+' — '+t.guide+'.pdf';if(window.cbLogAct)cbLogAct('downloaded','the brand guide PDF');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60e3);
   }catch(e){ // fallback: the same presentation, printed
     toast(e.message+'. Opening it to print instead: choose “Save as PDF”.');
     const w=open('','_blank');if(w){w.document.write(await inlineImgs(cbDeck(b,nm,kitVars(g),t)));w.document.close();setTimeout(()=>w.print(),1500)}

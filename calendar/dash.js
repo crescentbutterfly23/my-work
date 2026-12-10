@@ -14,8 +14,8 @@ let me,clients=[],posts=[],inbox=[],brands={},cid;
 
 async function boot(){
   try{me=await api('api/me')}catch(e){$('#main').innerHTML=`<p class="empty">${esc(e.message)} — <a href="signin?to=/calendar/home.html">sign in</a>.</p>`;return}
-  const d=await api('api/docs?since=0&col=clients,posts,inbox,brand,company,contracts,autos,restrict');
-  for(const r of d.docs){if(!r.data)continue;const [col]=r.path.split('/');if(col==='clients')clients.push({...r.data,id:r.path.split('/')[1]});if(col==='posts')posts.push(r.data);if(col==='inbox')inbox.push(r.data);if(col==='brand')brands[r.path.split('/')[1]]=r.data;if(col==='company'||col==='contracts'||col==='autos'||col==='restrict')(window.__cbDocs=window.__cbDocs||{})[r.path]=r.data}
+  const d=await api('api/docs?since=0&col=clients,posts,inbox,brand,company,contracts,autos,restrict,mtopics,invoices,products,events,catalog,strategy');
+  for(const r of d.docs){if(!r.data)continue;const [col]=r.path.split('/');if(col==='clients')clients.push({...r.data,id:r.path.split('/')[1]});else if(col==='posts')posts.push(r.data);else if(col==='inbox')inbox.push(r.data);else if(col==='brand')brands[r.path.split('/')[1]]=r.data;else (window.__cbDocs=window.__cbDocs||{})[r.path]=r.data}
   clients.sort((a,b)=>String(a.client).localeCompare(b.client));
   cid=me.designer?(ME_Q.get('client')||(clients[0]||{}).id):me.clientId;
   if(me.designer&&!clients.some(x=>x.id===cid)){const q=String(cid||'').toLowerCase(),f=clients.find(x=>String(x.client||'').toLowerCase()===q||String(x.id).toLowerCase()===q)||clients[0];cid=f&&f.id;const u=new URL(location);if(cid)u.searchParams.set('client',cid);history.replaceState(0,'',u)}
@@ -28,14 +28,14 @@ async function boot(){
   render();
 }
 
-const TAR=[["posts", "Posts & calendar"], ["brand", "Brand guide"], ["products", "Products"], ["events", "Events"], ["catalog", "Catalogs"], ["documents", "Documents & invoices"], ["messages", "Messages"]],tTxt=a=>Array.isArray(a)?(a.length?a.map(k=>(TAR.find(x=>x[0]===k)||[k,k])[1]).join(', '):'Nothing yet'):'Everything';
+const TAR=[["posts", "Posts & calendar"], ["brand", "Brand guide"], ["products", "Products"], ["events", "Events"], ["catalog", "Catalogs"], ["documents", "Documents"], ["messages", "Messages"]],tTxt=a=>Array.isArray(a)?(a.length?a.map(k=>(TAR.find(x=>x[0]===k)||[k,k])[1]).join(', '):'Nothing yet'):'Everything';
 function teamCard(c){const P=c.people||{},R=c.teamReq||[],L=c.logins||[],main=!me.designer&&!Array.isArray(me.areas);
   return `<section class="card s12" id="team"><h2>Your team</h2><p class="sub">Everyone who can sign in to this dashboard. New people are added once your designer approves them.</p>
   ${L.map(e=>{const p=P[e.toLowerCase()]||{};return `<div class="acct"><div class="t"><b>${esc(p.name||e)}</b>${e.toLowerCase()===String(me.email||'').toLowerCase()?' <span class="sub">(you)</span>':''}<br><span class="sub">${p.name?esc(e)+' · ':''}${esc(tTxt(p.areas))}</span></div></div>`}).join('')}
   ${R.map(r=>`<div class="acct"><div class="t"><b>${esc(r.name||r.email)}</b> <span class="sub">· waiting for approval</span><br><span class="sub">${esc(r.email)} · ${esc(tTxt(r.areas))}</span></div>${main?`<button class="btn" data-tcx="${esc(r.email)}">Cancel</button>`:''}</div>`).join('')}
   ${main||me.designer?`<details style="margin-top:12px"><summary class="btn" style="display:inline-block;cursor:pointer;list-style:none">+ Ask to add someone</summary><div style="display:grid;gap:10px;margin-top:12px;max-width:520px">
     <label>Name<input id="tN" placeholder="Their name"></label><label>Email<input id="tE" type="email" placeholder="name@company.com"></label>
-    <fieldset style="border:0;padding:0;margin:0;display:grid;gap:6px"><legend style="font-weight:600;margin-bottom:6px">What they can open</legend><label><input type="radio" name="tM" value="all" checked> Everything, like you</label><label><input type="radio" name="tM" value="some"> Only these:</label>
+    <fieldset style="border:0;padding:0;margin:0;display:grid;gap:6px"><legend style="font-weight:600;margin-bottom:6px">What they can open</legend><p class="sub" style="margin:0 0 6px;font-size:14px">Billing, the service agreement, connected accounts and these settings stay with you.</p><label><input type="radio" name="tM" value="all" checked> Everything, like you</label><label><input type="radio" name="tM" value="some"> Only these:</label>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 12px;padding-left:22px">${TAR.map(([k,n])=>`<label><input type="checkbox" data-tar="${k}"> ${n}</label>`).join('')}</div></fieldset>
     <button class="btn rose" id="tGo"${me.designer?' disabled title="Clients send this. Add people from their profile in the Studio."':''}>Send request</button></div></details>`:''}</section>`}
 function wireTeam(c){const go=$('#tGo');if(go)go.onclick=async()=>{const some=document.querySelector('input[name="tM"]:checked').value==='some',areas=some?[...document.querySelectorAll('[data-tar]:checked')].map(x=>x.dataset.tar):null;
@@ -43,11 +43,57 @@ function wireTeam(c){const go=$('#tGo');if(go)go.onclick=async()=>{const some=do
     try{await api('/calendar/api/team/request',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:$('#tE').value.trim(),name:$('#tN').value.trim(),areas})});
       c.teamReq=[...(c.teamReq||[]).filter(r=>r.email!==$('#tE').value.trim().toLowerCase()),{email:$('#tE').value.trim().toLowerCase(),name:$('#tN').value.trim(),areas}];toast('Sent. Your designer will approve it, then they get an email to sign in.');render()}catch(x){go.disabled=false;toast(x.message)}};
   document.querySelectorAll('[data-tcx]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/calendar/api/team/cancel',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:b.dataset.tcx})});c.teamReq=(c.teamReq||[]).filter(r=>r.email!==b.dataset.tcx);render()}catch(x){b.disabled=false;toast(x.message)}})}
+/* Home, "Today": posts going out today, approvals waiting, open requests, invoices due (invoices: the main person only) */
+function todayCard(mine,review,due,item){const D=window.__cbDocs||{},Q=me.designer?'?client='+encodeURIComponent(cid):'',t0=new Date();t0.setHours(0,0,0,0);const t1=new Date(t0);t1.setDate(t1.getDate()+1);
+  const today=mine.filter(p=>['Approved','Scheduled','Published'].includes(p.status)&&new Date(due(p))>=t0&&new Date(due(p))<t1).sort((a,b)=>new Date(due(a))-new Date(due(b)));
+  const of=c=>Object.entries(D).filter(([k,v])=>k.startsWith(c+'/')&&v&&v.clientId===cid).map(([k,v])=>({...v,id:k.split('/')[1]}));
+  const tickets=of('mtopics').filter(t=>!t.archived&&!t.archivedClient).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
+  const owner=me.designer||!Array.isArray(me.areas),inv=owner?of('invoices').filter(v=>v.status==='sent').sort((a,b)=>String(a.due||'').localeCompare(String(b.due||''))):[];
+  const money=(n,c)=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c||'USD'}).format(n||0)}catch(e){return (c||'')+' '+(+n||0).toFixed(2)}},tot=v=>{const sub=(v.items||[]).reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0);return sub+sub*(+v.tax||0)/100};
+  const late=v=>v.due&&v.due<new Date().toISOString().slice(0,10);
+  const tile=(n,t,h)=>`<a class="card tile s3" href="${esc(h)}" style="text-decoration:none;color:inherit"><b>${n}</b><span>${esc(t)}</span></a>`;
+  return `<section class="grp s12" aria-labelledby="td"><h2 id="td">Today</h2><div class="grid">
+    ${tile(today.length,'Going out today','./#'+encodeURIComponent(cid))}${tile(review.length,'Waiting for your OK','./#'+encodeURIComponent(cid))}${tile(tickets.length,'Open requests','messages.html'+Q)}${owner?tile(inv.length,inv.some(late)?'Invoices due (one is late)':'Invoices due','documents.html'+Q+'#iv'):''}
+    <section class="card s6"><h3>Today’s posts</h3><div class="list">${today.map(p=>item(p,`<span class="pill ok">${esc(new Date(due(p)).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}))}</span>`)).join('')||'<p class="empty">Nothing goes out today.</p>'}</div></section>
+    <section class="card s6"><h3>Open requests${owner?' and invoices':''}</h3><div class="list">${(tickets.slice(0,4).map(t=>`<a class="post" href="messages.html${Q}#${encodeURIComponent(t.id.replace(cid+'-',''))}" style="padding:10px 14px"><div class="t"><b>${t.no?'#'+String(t.no).padStart(4,'0')+' ':''}${esc(t.name||'Request')}</b><small>${esc(t.status||'Open')}</small></div></a>`).join('')+inv.slice(0,3).map(v=>`<a class="post" href="documents.html${Q}${Q?'&':'?'}invoice=${encodeURIComponent(v.id)}#iv" style="padding:10px 14px"><div class="t"><b>Invoice ${esc(v.number||'')}</b><small>${esc(money(tot(v),v.currency))} · due ${esc(v.due||'')}</small></div><span class="pill${late(v)?'':' ok'}">${late(v)?'Late':'Due'}</span></a>`).join(''))||'<p class="empty">No open requests'+(owner?' or invoices':'')+'.</p>'}</div></section>
+  </div></section>`}
+/* Settings, main person only: the activity log, export my data, delete my data */
+const ACTN={viewed:'opened',downloaded:'downloaded',changed:'changed',removed:'removed',asked:'asked',cancelled:'cancelled'};
+function privacyCards(c){if(!me.designer&&Array.isArray(me.areas))return '';const er=c.erase&&c.erase.status==='asked';
+  return `<section class="card s12" id="activity"><h2>Activity</h2><p class="sub" style="margin:-6px 0 12px;font-size:14px">Who on your team, and the studio, opened, downloaded or changed what. Only you see this. Kept for a year.</p><div id="actList"><p class="empty">Loading…</p></div></section>
+  <section class="card s12" id="data"><h2>Your data</h2><p class="sub" style="margin:-6px 0 12px;font-size:14px">Everything your account holds here is yours. Billing, the agreement and these options are only open to you.</p>
+    <div class="acct"><div class="t"><b>Export my data</b><br><span class="sub">One file with your posts, brand guide, products, events, catalogs, documents, messages and activity, plus links to your files.</span></div><a class="btn" id="expGo" href="api/export${me.designer?'?client='+encodeURIComponent(cid):''}" download>Download</a></div>
+    <div class="acct"><div class="t"><b>Delete my data</b><br><span class="sub">${er?`You asked on ${esc(new Date(c.erase.at).toLocaleDateString())}. Nothing is removed until the studio confirms it with you, and you can change your mind until then.`:'Removes your account and everything in it from the studio app. Nothing is removed straight away: the studio confirms with you first, and your data stays as it is until then.'}</span></div>${me.designer?(er?'<span class="pill">Asked</span>':''):er?'<button class="btn" id="erX">Keep my data</button>':'<button class="btn" id="erGo">Ask to delete</button>'}</div>
+  </section>`}
+function wirePrivacy(c){const L=$('#actList');if(!L)return;
+  api('api/activity'+(me.designer?'?client='+encodeURIComponent(cid):'')).then(r=>{const it=r.items||[];L.innerHTML=it.length?`<div class="list">${it.slice(0,60).map(x=>`<div class="post" style="padding:10px 14px"><div class="t"><b>${esc(x.who)}</b> ${esc(ACTN[x.act]||x.act)} ${esc(x.what)}<small>${esc(new Date(x.at).toLocaleString())}</small></div></div>`).join('')}</div>${it.length>60?`<p class="sub" style="font-size:14px">Showing the latest 60. The export has all of it.</p>`:''}`:'<p class="empty">Nothing yet.</p>'}).catch(x=>{L.innerHTML=`<p class="empty">${esc(x.message)}</p>`});
+  const ex=$('#expGo');if(ex)ex.onclick=()=>toast('Preparing your file…');
+  const er=(act,msg)=>async b=>{if(act==='request'&&!(await cbConfirm('Ask to delete all your data? Download your export first if you want a copy. The studio confirms with you before anything is removed.')))return;b.disabled=true;
+    try{const r=await api('api/erase',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({act})});if(act==='request')c.erase=r.erase;else delete c.erase;toast(msg);render()}catch(x){b.disabled=false;toast(x.message)}};
+  const g=$('#erGo');if(g)g.onclick=()=>er('request','Sent. The studio will confirm with you before anything is removed.')(g);
+  const k=$('#erX');if(k)k.onclick=()=>er('cancel','Done. Your data stays as it is.')(k)}
+/* Business overview: one place for the business pages (each card opens the page that already exists) */
+function businessGrid(c,m){const D=window.__cbDocs||{},Q=me.designer?'?client='+encodeURIComponent(cid):'',has=a=>me.designer||!Array.isArray(me.areas)||me.areas.includes(a),owner=me.designer||!Array.isArray(me.areas);
+  const of=col=>Object.entries(D).filter(([k,v])=>k.startsWith(col+'/')&&v&&(v.clientId===cid||k===col+'/'+cid)).map(([k,v])=>v);
+  const prods=of('products').filter(p=>p.status!=='archived'),cats=of('catalog'),evs=of('events'),up=evs.filter(e=>(e.date||e.start||'')>=new Date().toISOString().slice(0,10));
+  const strat=Object.keys(D).filter(k=>k.startsWith('strategy/'+cid)).length,k=D['contracts/'+cid],inv=of('invoices').filter(v=>v.status==='sent').length,br=brands[cid]||{};
+  const site=c.website||c.site||(D['company/'+cid]||{}).website||'';
+  const card=(t,s,h,link)=>`<section class="card s6"><h3>${esc(t)}</h3><p class="sub" style="font-size:14px;margin:-4px 0 12px">${s}</p>${h?`<a class="btn" href="${esc(h)}"${/^https?:/.test(h)?' target="_blank" rel="noopener"':''}>${esc(link)}</a>`:''}</section>`;
+  const n=(x,one,many)=>x===1?'1 '+one:x+' '+many;
+  return `<div class="grid">
+  ${has('products')?card('Products & services',esc(n(prods.length,'item','items'))+' listed.','products.html'+Q,'Open products'):''}
+  ${has('catalog')?card('Catalogs',esc(n(cats.length,'catalog','catalogs'))+'.','catalog.html'+Q,'Open catalogs'):''}
+  ${has('events')?card('Events',esc(n(up.length,'event','events'))+' coming up.','events.html'+Q,'Open events'):''}
+  ${card('Website',site?esc(String(site).replace(/^https?:\/\//,'')):'Ask your designer about your website in Messages.',site?(/^https?:/.test(site)?site:'https://'+site):(has('messages')?'messages.html'+Q:''),site?'Visit your website':'Ask in Messages')}
+  ${has('brand')?card('Brand kit',`${(br.colors||[]).length?esc(n(br.colors.length,'colour','colours'))+', ':''}logos, fonts and files you can download.`,'brand.html'+Q,'Open brand guide'):''}
+  ${has('documents')?card('Documents',[strat?n(strat,'strategy','strategies'):'',owner&&k?(k.status==='signed'?'agreement signed':'agreement to sign'):'',owner?n(inv,'invoice','invoices')+' open':''].filter(Boolean).map(esc).join(' · ')||'Your business details, strategy and catalogs.','documents.html'+Q,'Open documents'):''}
+  ${has('posts')?card('Insights',m.ig&&m.ig.followers!=null?esc(Number(m.ig.followers).toLocaleString())+' Instagram followers. Your numbers and goals for each post.':'Your social numbers and goals. Connect Instagram to see them.','./?view=insights'+(me.designer?'&client='+encodeURIComponent(cid)+'#'+encodeURIComponent(cid):''),'Open insights'):''}
+  </div>`}
 const foldOpen=(k,def)=>{try{const v=localStorage.getItem('cb-fold-'+k);return v==null?def:v==='1'}catch(e){return def}};
 async function render(){
   const c=clients.find(x=>x.id===cid);
   if(!c){$('#main').innerHTML='<p class="empty">No client found.</p>';return}
-  document.title=VIEW==='settings'?'Settings':VIEW==='files'?'Send files':'Dashboard';cbApplyHub(brands[cid],c);
+  document.title=VIEW==='settings'?'Settings':VIEW==='files'?'Send files':VIEW==='business'?'Business':'Dashboard';cbApplyHub(brands[cid],c);
   const mine=posts.filter(p=>p.clientId===cid);const sent=inbox.filter(x=>x.clientId===cid).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   const due=p=>p.dueAt||p.date;
   const review=mine.filter(p=>p.status==='For review');
@@ -98,8 +144,10 @@ async function render(){
     <section class="card s12" id="lang"><h2>Language</h2><p class="sub" style="margin:-6px 0 12px;font-size:14px">The language your dashboard tools show in. Your posts and messages stay as written.</p>
       <div class="row" role="radiogroup" aria-label="Language" data-noi18n>${[['en','English'],['es','Español']].map(([v,t])=>`<label class="lgopt"><input type="radio" name="lg" value="${v}"${(window.cbI18n?cbI18n.lang:'en')===v?' checked':''}> ${t}</label>`).join('')}<span class="sub" id="lgSt"></span></div>
       ${me.designer||me.testing?'<p class="sub" style="font-size:13px;margin-top:8px">Studio preview: this only changes what you see on this browser. The client picks their own.</p>':''}</section>
-  ${teamCard(c)}</div>`;wireTeam(c);
+  ${teamCard(c)}${privacyCards(c)}</div>`;wireTeam(c);wirePrivacy(c);
+    if(!me.designer&&Array.isArray(me.areas))for(const id of ['accounts','autos']){const e=document.getElementById(id);if(e)e.innerHTML=`<h2>${id==='accounts'?'Your accounts':'Automations'}</h2><p class="sub">Only the main person on your team can change ${id==='accounts'?'connected accounts':'automations'}.</p>`}
     document.querySelectorAll('input[name=lg]').forEach(r=>r.onchange=async()=>{const st=$('#lgSt');st.textContent=r.value==='es'?'Guardando…':'Saving…';try{await cbI18n.set(r.value,me)}catch(x){st.textContent=x.message}});}
+  else if(VIEW==='business'){$('#main').innerHTML=top('Business','Your products, catalogs, events, website, brand kit, documents and numbers, all in one place.')+businessGrid(c,m);}
   else if(VIEW==='files'){$('#main').innerHTML=top('Send files','Photos, videos and new wording for upcoming posts go straight to your designer.')+`<div class="grid">
     <section class="card s12" id="send"><h2>Send us files</h2>
       <p style="margin-top:0">Share anything for upcoming posts — videos and footage, new product photos, or new wording. It goes straight to your designer.</p>
@@ -116,6 +164,7 @@ async function render(){
   <section class="hello">${c.avatar?`<img src="${esc(img(c.avatar))}" alt="">`:''}<div><h1>Hi, ${esc(c.client)}</h1><p class="sub">${review.length?`${review.length} post${review.length>1?'s are':' is'} waiting for your OK.`:'You’re all caught up.'}${upcoming[0]?` Next post goes out ${esc(left(due(upcoming[0])))}.`:''}</p></div></section>
   <div class="grid">
     <nav class="card s12 sc" aria-label="Shortcuts">${SC.map(([h,t,ic])=>`<a href="${esc(h)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg>${esc(t)}</a>`).join('')}</nav>
+    ${todayCard(mine,review,due,item)}
     ${doneN<steps.length?`<details class="card s12 fold" data-fold="gs"${foldOpen("gs",true)?" open":""}><summary><h2 id="gs">Getting started <span class="cnt">${doneN} of ${steps.length} done</span></h2>${CHEV}</summary><div class="fb"><div class="bar" role="progressbar" aria-valuenow="${doneN}" aria-valuemin="0" aria-valuemax="${steps.length}" aria-label="Setup progress"><i style="width:${doneN/steps.length*100}%"></i></div>
       <ol class="steps">${steps.map((s,i)=>`<li class="${s.done?'done':''}"><span class="n" aria-hidden="true">${s.done?'✓':i+1}</span><div class="t"><b>${esc(s.t)}${s.done?'<span class="visually-hidden"> (done)</span>':''}</b><small>${esc(s.s)}</small></div>${s.btn||''}</li>`).join('')}</ol>${doneN?`<button type="button" class="showdone" aria-expanded="false">Show finished steps (${doneN})</button>`:''}</div></details>`:''}
     <section class="grp s12" aria-labelledby="yp"><h2 id="yp">Your posts</h2><div class="grid">

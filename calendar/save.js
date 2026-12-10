@@ -40,7 +40,7 @@
     e.setUint32(0, 0x06054b50, true); e.setUint16(8, list.length, true); e.setUint16(10, list.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
     return new Blob([...parts, ...dir, e], { type: 'application/zip' });
   }
-  function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  function download(blob, name) { if (window.cbLogAct) cbLogAct('downloaded', 'post graphics (' + name + ')'); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
   const phone = () => matchMedia('(pointer:coarse)').matches && navigator.canShare;
 
   window.cbSaveButtons = p => (p.media || []).length || p.caption ? `<div class="cb-save">${(p.media || []).length ? `<button type="button" data-cbsave="${String(p.id).replace(/"/g, '')}">${phone() ? 'Save graphics' : 'Download graphics'}${p.media.length > 1 ? ` (${p.media.length})` : ''}</button>` : ''}${p.caption ? `<button type="button" data-cbcopy="${String(p.id).replace(/"/g, '')}">Copy caption</button>` : ''}<span class="cb-save-msg" role="status"></span></div>` : '';
@@ -56,7 +56,7 @@
       const list = await files(p); b.disabled = false;
       if (phone() && navigator.canShare({ files: list })) {
         if (!ready) { b.textContent = 'Ready — tap to save'; say(''); return; } // phones need a fresh tap to open the share sheet
-        await navigator.share({ files: list }).catch(() => {}); say('Choose “Save Image” to add them to Photos.'); return;
+        if (window.cbLogAct) cbLogAct('downloaded', 'post graphics'); await navigator.share({ files: list }).catch(() => {}); say('Choose “Save Image” to add them to Photos.'); return;
       }
       if (list.length === 1) download(list[0], list[0].name); else download(await zip(list), slug(p.title) + '.zip');
       say('Downloaded.');
