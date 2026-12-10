@@ -131,6 +131,7 @@ html.pbm .pbpanel [hidden],.pbmore[hidden],.pbscrim[hidden]{display:none!importa
   <button class="b sm" id="undo" title="Undo (⌘Z)" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="b sm" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
   <select id="zoom" aria-label="Zoom" style="width:auto"><option value="fit">Fit</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select>
   <label class="row" style="font-size:13px;font-weight:600"><input type="checkbox" id="prev"> Preview</label>
+  <button class="b" id="shareBtn" hidden title="Copy a link that opens this catalog for the client to edit">Client link</button>
   <button class="b" id="saveBtn">Save</button>
   <button class="b hot" id="printBtn">Make PDF</button>
 </div>
@@ -324,6 +325,7 @@ function paneDesign() { const el = $("#pane"), S = selEls(), e = S[0];
     <div class="kv"><span>Decoration</span>${seg("deco", [["", "—", "None"], ["underline", "<u>U</u>", "Underline"], ["strike", "<s>S</s>", "Strikethrough"]], e.deco || "")}</div>
     <div class="kv"><span>Case</span>${seg("case", [["", "—", "As typed"], ["upper", "AG", "Uppercase"], ["lower", "ag", "Lowercase"], ["title", "Ag", "Title Case"]], e.case || (e.upper ? "upper" : ""))}</div>
     <label class="fl">Colour${colorRow("color", e.color || "#14100f")}</label>`;
+  if (e.type === "image" && e.want && !e.src) h += `<p class="note">Linked photo “${esc(e.want)}” isn’t in the brand assets yet. Upload a file with that name to the Asset library and it drops in here.</p>`;
   if (e.type === "image") h += `<label class="fl">Photo${card ? "" : ""}<div class="row"><button class="b sm" id="pickImg">Upload…</button>${card ? `<button class="b sm" data-src="{{photo}}">Product photo</button><button class="b sm" data-src="{{photo2}}">2nd photo</button>` : ""}</div></label><input data-k="src" value="${esc(e.src || "")}" placeholder="https://… or {{photo}}" aria-label="Photo address">${e.src && !/\{\{/.test(e.src) ? `<div class="row"><button class="b sm" id="imCrop">Crop</button>${e.crop ? `<button class="b sm" id="imUncrop">Uncrop</button>` : ""}<button class="b sm" id="imRb">Remove background</button></div>` : /\{\{/.test(e.src || "") ? `<p class="note">Product photos are cropped, or their background removed, on the client’s Products page, so every catalog uses the same photo.</p>` : ""}<div class="r2"><label class="fl">Fit<select data-k="fit"><option value="cover"${e.fit !== "contain" ? " selected" : ""}>Fill the frame</option><option value="contain"${e.fit === "contain" ? " selected" : ""}>Show all of it</option></select></label>${num("r", "Rounded (pt)", e.r || 0)}</div>`;
   if (e.type === "rect" || e.type === "ellipse") h += `<label class="fl">Fill${colorRow("fill", e.fill || "")}</label><div class="r2">${num("sw", "Border (pt)", e.sw || 0, .25)}${e.type === "rect" ? num("r", "Rounded (pt)", e.r || 0) : ""}</div>${e.sw ? `<label class="fl">Border colour${colorRow("stroke", e.stroke || "#14100f")}</label>` : ""}`;
   if (e.type === "line") h += `${num("sw", "Thickness (pt)", e.sw || 1, .25)}<label class="fl">Colour${colorRow("stroke", e.stroke || "#14100f")}</label>`;
@@ -363,7 +365,7 @@ function bindDesign() { const el = $("#pane"), S = selEls(), e = S[0];
     const host = document.createElement("div"); al.innerHTML = ""; al.append(bar, host);
     const addFiles = async (fs) => { fs = [...fs].filter((f) => /^image\//.test(f.type) || /\.svg$/i.test(f.name)); if (!fs.length) return; const b = brands[cid] = brands[cid] || {}; let n = 0;
       for (const f of fs) { say(`Uploading ${++n} of ${fs.length}…`); try { const r = await api("upload?client=" + encodeURIComponent(cid) + "&kind=images&name=" + encodeURIComponent(f.name), { method: "POST", headers: { "content-type": f.type || "image/png" }, body: f }); b.files = (b.files || []).concat({ name: f.name.replace(/\.\w+$/, ""), url: r.url, type: f.type || "image/png" }); } catch (x) { say("Upload failed: " + x.message); return; } }
-      try { await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }); say(fs.length + " added to the library ✓"); } catch (x) { say("Couldn’t save the library: " + x.message); } drawProps(); };
+      try { await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }); say(fs.length + " added to the library ✓"); relinkWanted(); } catch (x) { say("Couldn’t save the library: " + x.message); } drawProps(); };
     bar.querySelector("input").onchange = (ev) => addFiles(ev.target.files);
     al.ondragover = (ev) => { if ([...ev.dataTransfer.types].includes("Files")) { ev.preventDefault(); al.classList.add("drop"); } }; al.ondragleave = () => al.classList.remove("drop");
     al.ondrop = (ev) => { if (!ev.dataTransfer.files.length) return; ev.preventDefault(); al.classList.remove("drop"); addFiles(ev.dataTransfer.files); };
@@ -541,7 +543,7 @@ $("#csvIn").onchange = async (ev) => { const f = ev.target.files[0]; ev.target.v
 
 /* ---------- Setup: size, bleed, page count ---------- */
 function paneDoc() { const el = $("#pane"), cur = SIZES.findIndex(([, w, h]) => Math.abs(w - C.w) < 1 && Math.abs(h - C.h) < 1);
-  el.innerHTML = `<label class="fl">Name<input id="dn" value="${esc(C.name)}"></label>${ME.designer ? `<label class="row" style="font-weight:600;font-size:13px"><input type="checkbox" id="shareCat"${C.hideClient ? "" : " checked"}> Show in the client’s Documents</label><p class="note">On by default. Clients see it under Documents → Catalogs after you save.</p>` : ""}
+  el.innerHTML = `<label class="fl">Name<input id="dn" value="${esc(C.name)}"></label>${ME.designer ? `<label class="row" style="font-weight:600;font-size:13px"><input type="checkbox" id="shareCat"${C.hideClient ? "" : " checked"}> Show in the client’s Documents</label><p class="note">On by default. Clients see it under Documents → Catalogs after you save.</p><div class="row"><button class="b sm" id="cLink">Copy link for the client</button></div><p class="note">The link opens this catalog straight in the client’s Page Builder, ready to edit. You can both work on it at the same time.</p>` : ""}
     <label class="fl">Number of pages<input type="number" id="pc" min="1" max="500" value="${C.pages.length}"></label>${C.pages.length % 4 && C.pages.length > 4 ? `<p class="note">Stapled (saddle-stitched) catalogs need a multiple of 4 pages. ${Math.ceil(C.pages.length / 4) * 4} would work.</p>` : ""}
     <label class="fl">Page size<select id="psz">${SIZES.map(([n], i) => `<option value="${i}"${i === cur ? " selected" : ""}>${n}</option>`).join("")}<option value="c"${cur < 0 ? " selected" : ""}>Custom</option></select></label>
     <div class="r2"><label class="fl">Width (${unit()})<input type="number" step=".01" id="pw" value="${toU(C.w)}"></label><label class="fl">Height (${unit()})<input type="number" step=".01" id="ph" value="${toU(C.h)}"></label></div>
@@ -556,6 +558,7 @@ function paneDoc() { const el = $("#pane"), cur = SIZES.findIndex(([, w, h]) => 
   $("#pw").onchange = (e) => resize(fromU(e.target.value), C.h); $("#ph").onchange = (e) => resize(C.w, fromU(e.target.value));
   $("#pb").onchange = (e) => change("", () => C.bleed = Math.max(0, fromU(e.target.value))); $("#pm").onchange = (e) => change("", () => C.margin = Math.max(0, fromU(e.target.value)));
   $("#pu").onchange = (e) => change("", () => C.unit = e.target.value); $("#marks").onchange = (e) => change("", () => C.marks = e.target.checked);
+  if ($("#cLink")) $("#cLink").onclick = shareLink;
   $("#dupCat").onclick = () => { const n = clone(C); n.id = uid("k"); n.name = C.name + " copy"; cats[n.id] = n; openCat(n.id, true); dirty = true; save(); };
   if ($("#delCat")) $("#delCat").onclick = async () => { if (!(await cbConfirm(`Delete “${C.name}”? This can’t be undone.`))) return; try { await api("docs/catalog/" + C.id, { method: "DELETE" }); } catch (e) {} delete cats[C.id]; C = null; dirty = false; pickList(); }; }
 document.addEventListener("change", (e) => { if (e.target && e.target.id === "shareCat" && C) change(e.target.checked ? "Shown in the client’s Documents" : "Hidden from the client’s Documents", () => { if (e.target.checked) delete C.hideClient; else C.hideClient = true; }); });
@@ -580,23 +583,68 @@ function svgToEls(txt) { const doc = new DOMParser().parseFromString(cleanSvg(tx
   for (const [n, wrap] of L) { let r; try { r = toV(n.getBoundingClientRect()); } catch (e) { continue; } if (!(r.w > .2 || r.h > .2)) continue;
     const box = { id: uid("e"), x: r.x / k + fx, y: r.y / k + fy, w: Math.max(1, r.w / k), h: Math.max(1, r.h / k) };
     const cs = getComputedStyle(n);
-    if (n.nodeName === "text" && n.textContent.trim()) { const fs = parseFloat(cs.fontSize) || 12, ts = [...n.querySelectorAll("tspan")], lines = ts.length > 1 ? ts.map((t) => t.textContent) : [n.textContent.trim()];
-      const ys = ts.map((t) => parseFloat(t.getAttribute("y"))).filter((y) => !isNaN(y)), lh = ys.length > 1 ? Math.max(.8, Math.min(3, (ys[ys.length - 1] - ys[0]) / (ys.length - 1) / fs)) : 1.2;
-      const anchor = (ts[0] && getComputedStyle(ts[0]).textAnchor) || cs.textAnchor, fw = cs.fontWeight === "bold" ? 700 : +cs.fontWeight || 400, ls = parseFloat(cs.letterSpacing);
-      out.push({ ...box, type: "text", text: lines.join("\n").replace(/\s+$/, ""), font: (cs.fontFamily || "Inter").split(",")[0].replace(/["']/g, "").trim(), size: +(fs / k).toFixed(2), weight: fw, italic: cs.fontStyle === "italic", color: cs.fill && cs.fill.startsWith("rgb") ? rgbHex(cs.fill) : "#14100f", align: { middle: "center", end: "right" }[anchor] || "left", lh: +lh.toFixed(2), ls: isNaN(ls) ? 0 : Math.round(ls / fs * 1000), w: box.w * 1.06 + 2, h: box.h * 1.1 }); continue; }
-    if (n.nodeName === "image" && !wrap.length && !n.getAttribute("transform")) { const src = n.getAttribute("href") || n.getAttribute("xlink:href") || ""; if (src) { out.push({ ...box, type: "image", src, fit: n.getAttribute("preserveAspectRatio") === "none" ? "fill" : "cover" }); continue; } }
+    if (n.nodeName === "text" && n.textContent.trim()) { const t = svgText(n, cs, toV, k, fx, fy); if (t) { out.push(t); continue; } }
+    if (n.nodeName === "image") { const src = n.getAttribute("href") || n.getAttribute("xlink:href") || ""; if (src) { out.push({ ...box, type: "image", src, fit: n.getAttribute("preserveAspectRatio") === "none" ? "fill" : "cover" }); continue; } } // placed photos, even when moved or scaled
     { const src = /^(rect|path)$/.test(n.nodeName) ? patImg(n) : ""; if (src) { out.push({ ...box, type: "image", src, fit: "cover", r: n.nodeName === "rect" ? (parseFloat(n.getAttribute("rx")) || 0) / k : 0 }); continue; } } // Figma photo fills
     if (n === s) { out.push({ ...box, type: "svg", svg: txt.length < 4e6 ? cleanSvg(txt) : "" }); continue; }
     let inner = n.outerHTML; for (const t of wrap.slice().reverse()) inner = `<g transform="${esc(t)}">${inner}</g>`;
     out.push({ ...box, type: "svg", svg: `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${vx + r.x} ${vy + r.y} ${r.w || 1} ${r.h || 1}">${defs}${inner}</svg>` }); }
-  host.remove(); return out; }
+  host.remove(); return mergeTexts(out); }
 const rgbHex = (c) => { const m = c.match(/\d+(\.\d+)?/g) || [0, 0, 0]; return "#" + m.slice(0, 3).map((x) => (+x | 0).toString(16).padStart(2, "0")).join(""); };
+/* SVG text, the way Illustrator and Figma write it: one <text> per line, or one line split into many <tspan>s for styled words.
+   Pieces on the same line are joined (styled words keep their look with [b] [i] [c=] [s=] [f=]), and lines that belong
+   to one paragraph are joined back into one text box with its line spacing and alignment. */
+function svgText(n, cs, toV, k, fx, fy) { const fs0 = parseFloat(cs.fontSize) || 12;
+  if (n.querySelector("tspan")) { const tw = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), T = []; while (tw.nextNode()) T.push(tw.currentNode); // words loose between tspans get a tspan of their own
+    for (const t of T) if (t.textContent.trim() && (t.parentNode === n || t.parentNode.querySelector("tspan"))) { const w = document.createElementNS("http://www.w3.org/2000/svg", "tspan"); t.replaceWith(w); w.append(t); } }
+  const leaves = [...n.querySelectorAll("tspan")].filter((t) => !t.querySelector("tspan") && t.textContent.trim());
+  const segs = (leaves.length ? leaves : [n]).map((t) => { let r; try { r = toV(t.getBoundingClientRect()); } catch (x) { return null; } const c = getComputedStyle(t);
+    return { t: t.textContent.replace(/\s+/g, " "), x0: r.x / k + fx, y0: r.y / k + fy, x1: (r.x + r.w) / k + fx, y1: (r.y + r.h) / k + fy, fs: (parseFloat(c.fontSize) || fs0) / k, font: (c.fontFamily || "Inter").split(",")[0].replace(/["']/g, "").trim(), weight: c.fontWeight === "bold" ? 700 : +c.fontWeight || 400, italic: c.fontStyle === "italic", color: c.fill && c.fill.startsWith("rgb") ? rgbHex(c.fill) : "#14100f", ls: parseFloat(c.letterSpacing) }; }).filter((x) => x && x.x1 > x.x0);
+  if (!segs.length) return null;
+  const cnt = new Map(); for (const g of segs) { const key = [g.font, g.weight, g.italic, g.color, g.fs.toFixed(2)].join("|"); cnt.set(key, (cnt.get(key) || 0) + g.t.length); }
+  const baseKey = [...cnt].sort((a, b) => b[1] - a[1])[0][0], base = segs.find((g) => [g.font, g.weight, g.italic, g.color, g.fs.toFixed(2)].join("|") === baseKey);
+  const lines = []; for (const g of segs.slice().sort((a, b) => (a.y0 + a.y1) - (b.y0 + b.y1))) { const cy = (g.y0 + g.y1) / 2, L = lines.find((l) => Math.abs(l.cy - cy) < Math.min(l.h, g.y1 - g.y0) * .5); if (L) L.segs.push(g); else lines.push({ cy, h: g.y1 - g.y0, segs: [g] }); }
+  const styled = (g) => { let t = g.t, o = "", c = ""; if (g.weight >= 600 && base.weight < 600) { o += "[b]"; c = "[/b]" + c; } if (g.italic && !base.italic) { o += "[i]"; c = "[/i]" + c; } if (g.color !== base.color) { o += `[c=${g.color}]`; c = "[/c]" + c; } if (Math.abs(g.fs - base.fs) > .05) { o += `[s=${+g.fs.toFixed(1)}]`; c = "[/s]" + c; } if (g.font !== base.font && /^[\w\s-]{1,40}$/.test(g.font)) { o += `[f=${g.font}]`; c = "[/f]" + c; }
+    if (!o) return t; const lead = t.match(/^\s*/)[0], tail = t.match(/\s*$/)[0]; return lead + o + t.trim() + c + tail; };
+  const L = lines.map((l) => { const S = l.segs.sort((a, b) => a.x0 - b.x0); let t = ""; S.forEach((g, i) => { const prev = S[i - 1]; if (prev && g.x0 - prev.x1 > base.fs * .15 && !/\s$/.test(t) && !/^\s/.test(g.t)) t += " "; t += styled(g); });
+    return { t: t.replace(/\s+$/, "").replace(/^\s+/, ""), x0: Math.min(...S.map((g) => g.x0)), x1: Math.max(...S.map((g) => g.x1)), y0: Math.min(...S.map((g) => g.y0)), y1: Math.max(...S.map((g) => g.y1)) }; }).filter((l) => l.t);
+  if (!L.length) return null;
+  const anchor = { middle: "center", end: "right" }[cs.textAnchor] || ""; const ls = base.ls;
+  return { type: "text", font: base.font, size: +base.fs.toFixed(2), weight: base.weight, italic: base.italic, color: base.color, anchor, ls: isNaN(ls) ? 0 : Math.round(ls / (base.fs * k) * 1000), _lines: L }; }
+/* join text lines into paragraphs, then size each box around its lines */
+function mergeTexts(out) { const R = [], same = (a, b) => a.font === b.font && a.weight === b.weight && a.italic === b.italic && a.color === b.color && Math.abs(a.size - b.size) < a.size * .03;
+  const alignOf = (A, B) => { const tol = Math.max(1.5, A.size * .6), a = A._lines, l = a[a.length - 1], m = B._lines[0]; if (A.anchor || B.anchor) return A.anchor === B.anchor ? A.anchor || "left" : "";
+    if (Math.abs(l.x0 - m.x0) < tol) return "left"; if (Math.abs((l.x0 + l.x1) - (m.x0 + m.x1)) / 2 < tol) return "center"; if (Math.abs(l.x1 - m.x1) < tol) return "right"; return ""; };
+  for (const e of out) { const A = R[R.length - 1];
+    if (e.type === "text" && A && A.type === "text" && same(A, e)) { const last = A._lines[A._lines.length - 1], gap = e._lines[0].y0 - last.y1, al = alignOf(A, e);
+      if (al && gap > -A.size * .3 && gap < A.size * 1.3 && (!A._al || A._al === al)) { A._lines = A._lines.concat(e._lines); A._al = al; continue; } }
+    R.push(e); }
+  return R.map((e) => { if (e.type !== "text") return e; const L = e._lines, x0 = Math.min(...L.map((l) => l.x0)), x1 = Math.max(...L.map((l) => l.x1)), y0 = Math.min(...L.map((l) => l.y0)), y1 = Math.max(...L.map((l) => l.y1));
+    let align = e.anchor || e._al || "left"; if (!e.anchor && !e._al && L.length > 1) { const sp = (f) => Math.max(...L.map(f)) - Math.min(...L.map(f)), tol = e.size * .6; align = sp((l) => l.x0) < tol ? "left" : sp((l) => (l.x0 + l.x1) / 2) < tol ? "center" : sp((l) => l.x1) < tol ? "right" : "left"; }
+    const lh = L.length > 1 ? Math.max(.8, Math.min(3, ((L[L.length - 1].y0 - L[0].y0) / (L.length - 1)) / e.size)) : 1.2, w = x1 - x0, W = w * 1.06 + 2, h = (y1 - y0) + Math.max(0, lh - 1.2) * e.size;
+    const n = { ...e, id: uid("e"), x: align === "center" ? x0 - (W - w) / 2 : align === "right" ? x0 - (W - w) : x0, y: y0 - Math.max(0, lh - 1.2) * e.size / 2, w: W, h: h * 1.1, text: L.map((l) => l.t).join("\n"), align, lh: +lh.toFixed(2) };
+    delete n._lines; delete n._al; delete n.anchor; return n; }); }
+/* photos in an imported design: pictures stored inside the SVG are uploaded (so the catalog stays small enough to save),
+   and linked photos (Illustrator "Link") are found in the client's brand assets by file name */
+const nameKey = (u) => decodeURIComponent(String(u || "").split(/[?#]/)[0].split(/[\\/]/).pop() || "").replace(/\.[a-z0-9]{2,5}$/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const assetFor = (u) => { const k = nameKey(u); if (!k) return null; return (brand().files || []).find((f) => f && f.url && (nameKey(f.name) === k || nameKey(f.url) === k)) || null; };
+const isLinked = (u) => u && !/^(data:|https?:|\/|blob:)/i.test(u);
+async function resolveImages(pages, label) { const up = new Map(), missing = new Set(); let n = 0;
+  const upload = async (d) => { if (up.has(d)) return up.get(d); const p = (async () => { const b = await (await fetch(d)).blob(); say(`Uploading photo ${++n}…`); const r = await api("upload?client=" + encodeURIComponent(cid) + "&kind=images&nodrive=1&name=" + encodeURIComponent((label || "design") + "-photo-" + n), { method: "POST", headers: { "content-type": b.type || "image/png" }, body: b }); return r.url; })(); up.set(d, p); return p; };
+  for (const pg of pages) for (const e of pg.els) {
+    if (e.type === "image") { if (/^data:image\//i.test(e.src)) { try { e.src = await upload(e.src); } catch (x) { say("A photo couldn’t upload: " + x.message); } } else if (isLinked(e.src)) { const f = assetFor(e.src); if (f) e.src = f.url; else { e.want = decodeURIComponent(e.src.split(/[\\/]/).pop()); e.src = ""; missing.add(e.want); } } }
+    if (e.type === "svg" && e.svg) { const parts = []; e.svg.replace(/(href=")(data:image\/[^"]+)"/g, (m, a, d) => { parts.push(d); return m; }); for (const d of parts) { try { const u = await upload(d); e.svg = e.svg.split(d).join(u); } catch (x) {} }
+      e.svg = e.svg.replace(/((?:xlink:)?href=")([^"#][^"]*)"/g, (m, a, u) => { if (!isLinked(u)) return m; const f = assetFor(u); if (f) return a + esc(f.url) + '"'; missing.add(decodeURIComponent(u.split(/[\\/]/).pop())); return m; }); } }
+  return [...missing]; }
+/* photos still missing get filled in as soon as a file with the same name lands in the asset library */
+function relinkWanted() { if (!C) return 0; let n = 0; for (const pg of C.pages) for (const e of pg.els) if (e.type === "image" && e.want && !e.src) { const f = assetFor(e.want); if (f) { e.src = f.url; delete e.want; n++; } } if (n) { dirty = true; draw(); say(n + " missing photo" + (n > 1 ? "s" : "") + " found in the library · not saved"); } return n; }
 async function importSvgs(items) { if (!items.length) return; say("Reading the design…"); const made = [];
   for (const it of items) { try { made.push({ id: uid("pg"), bg: "#ffffff", els: svgToEls(it.svg), name: it.name }); } catch (x) { cbAlert(`${it.name}: ${x.message}`); } }
   if (!made.length) return say("");
+  let missing = []; try { missing = await resolveImages(made, (items[0] && items[0].name || "design").replace(/\.svg$/i, "")); } catch (x) {}
   const blank = C.pages.length === 1 && !C.pages[0].els.length;
     change(`${made.length} page${made.length > 1 ? "s" : ""} imported`, () => { if (blank) C.pages = made; else C.pages.splice(P + 1, 0, ...made); P = blank ? 0 : P + 1; sel = []; card = null; });
-  say(`${made.length} page${made.length > 1 ? "s" : ""} imported. Each piece can be moved, resized or deleted; text came in as editable text. Turn any area into Product spots from the Design tab.`); }
+  say(`${made.length} page${made.length > 1 ? "s" : ""} imported. Each piece can be moved, resized or deleted; text came in as editable text. Turn any area into Product spots from the Design tab.`); if (missing.length) cbAlert(`${missing.length} linked photo${missing.length > 1 ? "s weren’t" : " wasn’t"} in this client’s brand assets: ${missing.slice(0, 12).join(", ")}${missing.length > 12 ? "…" : ""}. Their boxes are kept empty. Upload files with the same names to the Asset library and they drop into place.`); }
 $("#svgIn").onchange = async (ev) => { const fs = [...ev.target.files]; ev.target.value = ""; importSvgs(await Promise.all(fs.map(async (f) => ({ name: f.name, svg: await f.text() })))); };
 async function figma() { const u = await cbAsk("Paste the Figma link to the file, or to one frame (Share → Copy link). Each frame comes in as a page.", { placeholder: "https://www.figma.com/design/…", ok: "Import" }); if (!u) return; say("Asking Figma…");
   try { const r = await api("figma?as=svg&url=" + encodeURIComponent(u.trim())); if (!r.frames.length) return say("No frames found on that Figma page."); await importSvgs(r.frames.map((f) => ({ name: f.name, svg: f.svg }))); }
@@ -637,6 +685,13 @@ async function newCat() { if (dirty && !(await cbConfirm("Leave without saving?"
 
 $("#newBtn").onclick = newCat;
 $("#cat").onchange = async (e) => { if (dirty && !(await cbConfirm("Leave without saving?"))) { e.target.value = C ? C.id : ""; return; } if (e.target.value) openCat(e.target.value); };
+/* a direct link the client can open to edit this catalog (they sign in first if needed) */
+async function shareLink() { if (!C) return cbAlert("Open or start a catalog first.");
+  if (C.hideClient) { if (!(await cbConfirm("This catalog is hidden from the client. Show it in their Documents so the link works for them?"))) return; change("Shown in the client’s Documents", () => { delete C.hideClient; }); }
+  if (!cats[C.id] || !cats[C.id].updated) { await save(); if (!cats[C.id] || !cats[C.id].updated) return; } else if (dirty) save();
+  const u = location.origin + "/calendar/catalog.html?client=" + encodeURIComponent(cid) + "&id=" + encodeURIComponent(C.id);
+  try { await navigator.clipboard.writeText(u); say("Client link copied ✓ Paste it in Messages or an email."); } catch (x) { await cbAsk("Copy this link and send it to the client:", { value: u, ok: "Done" }); } }
+$("#shareBtn").onclick = shareLink;
 $("#undo").onclick = undo; $("#redo").onclick = redo; $("#saveBtn").onclick = save; $("#printBtn").onclick = printIt;
 $("#zoom").onchange = draw; $("#prev").onchange = () => { sel = []; card = null; draw(); };
 addEventListener("resize", () => { if (C && $("#zoom").value === "fit") draw(); });
@@ -686,7 +741,7 @@ addEventListener("pointerup", () => { if (!dragging) return; dragging = false; s
 addEventListener("pointermove", (e) => { const ov = $("#ov"); if (!LIVE || !ov) return; const r = ov.getBoundingClientRect(); if (!r.width) return; liveCur(Math.round((e.clientX - r.left) / r.width * C.w), Math.round((e.clientY - r.top) / r.height * C.h)); });
 addEventListener("beforeunload", (e) => { if (dirty && !(LIVE && WS && WS.readyState === 1)) { e.preventDefault(); e.returnValue = ""; } });
 
-(async () => { try { say("Loading…"); ME = await api("me").catch(() => ({})); document.body.classList.toggle("cl", !ME.designer); if (!ME.designer) { document.querySelector(".cbk").hidden = false; document.querySelector(".top h1").textContent = "Catalogs"; document.title = "Catalogs"; } const { docs } = await api("docs?since=0");
+(async () => { try { say("Loading…"); ME = await api("me").catch(() => ({})); document.body.classList.toggle("cl", !ME.designer); $("#shareBtn").hidden = !ME.designer; if (!ME.designer) { document.querySelector(".cbk").hidden = false; document.querySelector(".top h1").textContent = "Catalogs"; document.title = "Catalogs"; } const { docs } = await api("docs?since=0");
   for (const d of docs) { if (!d.data) continue; const [col, id] = d.path.split("/"); if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "products") products[id] = { id, ...d.data }; if (col === "catalog") cats[id] = d.data; if (col === "tmpl") tmpls[id] = d.data; }
   const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)), q = new URLSearchParams(location.search);
   cid = q.get("client") || ids[0] || ""; $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
