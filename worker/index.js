@@ -10,7 +10,7 @@ import { circleRoute, circleAdmin, studioMail, mailReady } from './circle.js';
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261206d'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261210a'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -1512,6 +1512,30 @@ async function commentDms(env, onlyMedia) {
     } catch (e) { A.lastErr = String(e.message || e); try { await putDoc(env, r.path, A); } catch (e2) {} }
   }
 }
+/* Server C: after every 15-minute TerraMaster check. Down for 2 checks in a row (~30 min) → push + email to the studio, and the
+   app shows a banner. Back up → another alert. Keeps 7 days of checks for an uptime %. Written into the health record, so /api/nas
+   (and the sidebar) get it with no extra request. */
+async function nasWatch(env) {
+  await init(env);
+  const row = await env.DB.prepare("SELECT v FROM nas_state WHERE k='health'").first(); if (!row) return;
+  const h = JSON.parse(row.v), wr = await env.DB.prepare("SELECT v FROM nas_state WHERE k='watch'").first(), w = wr ? JSON.parse(wr.v) : { fails: 0, down: false, hist: [] };
+  const t = h.checked || Date.now(); if (w.lastT === t) return; w.lastT = t; // one entry per check
+  w.fails = h.ok ? 0 : (w.fails || 0) + 1;
+  w.hist = (w.hist || []).concat([[Math.round(t / 1000), h.ok ? 1 : 0]]).filter((x) => x[0] * 1000 > Date.now() - 7 * 864e5).slice(-800);
+  const team = String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean), origin = env.PUBLIC_ORIGIN || 'https://my-work.crescentbutterfly23.workers.dev';
+  const alert = async (subject, lines) => { try { await pushTo(env, team); } catch (e) {} for (const e of team) { try { await studioMail(env, e, subject, lines, ['Open the Studio', origin + '/desk/']); } catch (x) {} } };
+  if (!w.down && w.fails >= 2) { w.down = true; w.downSince = h.lastOk || t; w.alerted = Date.now();
+    await alert('The studio server (TerraMaster) is down', ['The TerraMaster hasn’t answered the last two checks (about 30 minutes).', 'The app keeps working from Cloudflare’s copy, and changes wait until the server is back. Files kept only on the server won’t open until then.', 'Check that it’s on and connected to the internet.']); }
+  else if (w.down && h.ok) { const mins = Math.round((Date.now() - (w.downSince || t)) / 60000); w.down = false; w.lastOutage = { from: w.downSince, to: t }; delete w.downSince;
+    await alert('The studio server (TerraMaster) is back', [`It’s answering again after about ${mins < 90 ? mins + ' minutes' : Math.round(mins / 60) + ' hours'}.`, 'Changes saved while it was down are syncing now.']); }
+  const up = w.hist.length ? Math.round(w.hist.filter((x) => x[1]).length / w.hist.length * 1000) / 10 : null;
+  const full = h.totalBytes ? 1 - (h.freeBytes || 0) / h.totalBytes : 0;
+  if (full >= 0.9 && !w.fullWarned) { w.fullWarned = Date.now(); await alert('The studio server is almost full', [`The TerraMaster is ${Math.round(full * 100)}% full. Free some space or add a drive soon.`]); } else if (full < 0.85) delete w.fullWarned;
+  await env.DB.batch([
+    env.DB.prepare("INSERT OR REPLACE INTO nas_state (k, v) VALUES ('watch', ?)").bind(JSON.stringify(w)),
+    env.DB.prepare("UPDATE nas_state SET v=? WHERE k='health'").bind(JSON.stringify({ ...h, down: !!w.down, downSince: w.downSince || null, fails: w.fails, uptime7: up, checks7: w.hist.length, lastOutage: w.lastOutage || null })),
+  ]);
+}
 async function automations(env, force) {
   await init(env);
   const ny = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })), today = ny.toISOString().slice(0, 10);
@@ -2195,7 +2219,7 @@ const APP = {
   async scheduled(e, env, ctx) { env.__ctx = ctx; const log = n => x => console.log(n + ' failed', x && x.message);
     ctx.waitUntil(autopost(env).catch(log('autopost'))); ctx.waitUntil(commentDms(env).catch(log('comment DMs')));
     const turn = Math.floor((e && e.scheduledTime || Date.now()) / 300000) % 3;
-    if (turn === 0) { ctx.waitUntil(autoReschedule(env).catch(log('reschedule'))); ctx.waitUntil(stickerReminders(env).catch(log('sticker reminders'))); ctx.waitUntil(nasSync(env).catch(log('NAS sync'))); }
+    if (turn === 0) { ctx.waitUntil(autoReschedule(env).catch(log('reschedule'))); ctx.waitUntil(stickerReminders(env).catch(log('sticker reminders'))); ctx.waitUntil(nasSync(env).catch(log('NAS sync')).then(() => nasWatch(env)).catch(log('NAS watch'))); }
     else if (turn === 1) { ctx.waitUntil(automations(env).catch(log('automations'))); ctx.waitUntil(igRefresh(env).catch(log('ig refresh'))); }
     else { ctx.waitUntil(igSnapshots(env).catch(log('ig snapshots'))); ctx.waitUntil(mediaCleanup(env).catch(log('cleanup'))); } }
 };
