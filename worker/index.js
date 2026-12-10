@@ -234,7 +234,7 @@ async function whoami1(req, env) {
 
 /* ---------- permissions ---------- */
 /* client teams: each sign-in email can be the main person (sees everything) or a teammate who only opens some areas */
-const AREAS = { posts: ['posts', 'pnotes', 'insights', 'autos', 'sreview', 'vproj', 'dpins', 'htag', 'cplan', 'strategy', 'inbox', 'dmauto', 'tmpl'], brand: ['brand', 'links'], products: ['products'], events: ['events'], catalog: ['catalog'], files: ['hfiles'], documents: ['contracts', 'invoices', 'briefs', 'company'], messages: ['msgs', 'mread', 'chats', 'mtopics', 'mreact'] };
+const AREAS = { posts: ['posts', 'pnotes', 'insights', 'autos', 'sreview', 'vproj', 'dpins', 'htag', 'cplan', 'strategy', 'inbox', 'dmauto', 'tmpl'], brand: ['brand', 'links'], products: ['products'], events: ['events'], catalog: ['catalog'], files: ['hfiles'], boards: ['hboards'], documents: ['contracts', 'invoices', 'briefs', 'company'], messages: ['msgs', 'mread', 'chats', 'mtopics', 'mreact'] };
 const AREA_OF = Object.fromEntries(Object.entries(AREAS).flatMap(([a, cols]) => cols.map((c) => [c, a])));
 const teamOf = (d, email) => { const p = (d.people || {})[email], lang = p && (p.lang === 'es' || p.lang === 'en') ? { lang: p.lang } : {}; return p && Array.isArray(p.areas) ? { areas: p.areas.filter((a) => AREAS[a]), name: p.name || '', ...lang } : { name: (p && p.name) || '', ...lang }; };
 const OWNER_COLS = new Set(['contracts', 'invoices']); // billing and contracts stay with the client's main person, whatever areas a teammate has
@@ -245,7 +245,7 @@ const isMain = (me) => !me.designer && !!me.clientId && !Array.isArray(me.areas)
 const HUB_AREAS = new Set(['owner', 'files', ...Object.keys(AREAS)]);
 const folderOk = (me, d) => me.designer || !Array.isArray(me.areas) || (!!d && d.area !== 'owner' && me.areas.includes(HUB_AREAS.has(d.area) ? d.area : 'files'));
 /* activity log: one row per thing someone did; repeats of the same thing by the same person within a while are folded into one */
-const ACT_COL = { posts: 'a post', pnotes: 'a post note', brand: 'the brand guide', products: 'a product', events: 'an event', catalog: 'a catalog', contracts: 'the service agreement', invoices: 'an invoice', company: 'business details', restrict: 'content limits', autos: 'automations', msgs: 'messages', mtopics: 'a request', inbox: 'files sent', strategy: 'the strategy', clients: 'the account', insights: 'insights', tmpl: 'a template', sreview: 'a review', vproj: 'a video', hfiles: 'files', links: 'the link page' };
+const ACT_COL = { posts: 'a post', pnotes: 'a post note', brand: 'the brand guide', products: 'a product', events: 'an event', catalog: 'a catalog', contracts: 'the service agreement', invoices: 'an invoice', company: 'business details', restrict: 'content limits', autos: 'automations', msgs: 'messages', mtopics: 'a request', inbox: 'files sent', strategy: 'the strategy', clients: 'the account', insights: 'insights', tmpl: 'a template', sreview: 'a review', vproj: 'a video', hfiles: 'files', hboards: 'a board', links: 'the link page' };
 async function logAct(env, cid, who, act, what, gapMin = 15) {
   if (!cid || !who) return; try { await init(env); const t = now(), w = String(what || '').slice(0, 120);
     const last = await env.DB.prepare('SELECT at FROM activity WHERE client_id=? AND who=? AND act=? AND what=? ORDER BY at DESC LIMIT 1').bind(cid, who, act, w).first();
@@ -253,7 +253,7 @@ async function logAct(env, cid, who, act, what, gapMin = 15) {
     await env.DB.prepare('INSERT INTO activity (client_id, at, who, act, what) VALUES (?,?,?,?,?)').bind(cid, t, who, act, w).run();
     if (Math.random() < 0.02) await env.DB.prepare('DELETE FROM activity WHERE at < ?').bind(t - 400 * 864e5).run(); // keep about a year
   } catch (e) { console.log('activity log failed', e.message); } }
-const COLS = ['htag', 'dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'wlogic', 'webds', 'wver', 'sreview', 'pproj', 'dfiles', 'catalog', 'hfiles', 'links']; // links = the public link page (/l/<handle>) // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['htag', 'dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'wlogic', 'webds', 'wver', 'sreview', 'pproj', 'dfiles', 'catalog', 'hfiles', 'hboards', 'links']; // links = the public link page (/l/<handle>) // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const BRAND_COLS = new Set(['restrict', 'clients', 'brand', 'posts', 'pnotes', 'insights', 'tmpl', 'vproj', 'autos', 'sreview', 'products', 'events', 'links']); // what each brand keeps on its own; messages, invoices, documents stay with the company
 const mine = (me, cid) => !!cid && (cid === me.clientId || (me.brands || []).includes(cid));
 /* designers assigned to some clients only (Team page): which client a doc belongs to */
@@ -355,6 +355,14 @@ async function write(env, me, path, body, req) {
     const items = (Array.isArray(body.items) ? body.items : []).slice(0, 3000).map((x) => ({ id: s(x.id, 40).replace(/[^\w-]/g, ''), name: s(x.name, 200) || 'Untitled', url: /^\/calendar\/(m\/[\w.-]+|[\w-]+\.html(\?[\w=&%.-]*)?(#[\w-]*)?)$/.test(String(x.url || '')) ? String(x.url) : '', type: s(x.type, 100), size: Math.max(0, +x.size || 0), at: s(x.at, 40), by: s(x.by, 160) })).filter((x) => x.id && x.url);
     const d = { clientId: me.clientId, name: s(body.name, 80) || 'Folder', parent: s(body.parent, 60).replace(/[^\w-]/g, ''), area, items, ...(cur && cur.data.starter ? { starter: cur.data.starter } : body.starter && !cur ? { starter: s(body.starter, 20) } : {}), updated: new Date().toISOString(), by: me.email };
     return json({ updated: await putDoc(env, path, d) });
+  }
+  if (col === 'hboards') { // Business Hub boards: groups of rows with typed columns, plus "when X, do Y" automations. Only clients with the add-on, only their own boards.
+    if (!me.hub) return err(403, 'Boards are part of the Business Hub add-on. Ask your designer about it.');
+    if (!id.startsWith(me.clientId + '--')) return err(403, 'Not yours');
+    const cur = await getDoc(env, path), d = cleanBoard(body, me);
+    const r = json({ updated: await putDoc(env, path, { ...d, ...(cur && cur.data.fired ? { fired: cur.data.fired } : {}) }) });
+    if (!me.testing) { const p = boardStatusRules(env, me.clientId, path, cur ? cur.data : null, d).catch((e) => console.log('board automation failed', e.message)); if (env.__ctx) env.__ctx.waitUntil(p); else await p; }
+    return r;
   }
   if (col === 'company') { // the client's own business contact details, used on their website and materials
     if (id !== me.clientId) return err(403, 'Not yours');
@@ -1579,6 +1587,56 @@ async function nasWatch(env) {
     env.DB.prepare("UPDATE nas_state SET v=? WHERE k='health'").bind(JSON.stringify({ ...h, down: !!w.down, downSince: w.downSince || null, fails: w.fails, uptime7: up, checks7: w.hist.length, lastOutage: w.lastOutage || null })),
   ]);
 }
+/* ---------- Business Hub boards (hboards/<client>--<board>) ---------- */
+const BCOL_TYPES = new Set(['status', 'person', 'date', 'text', 'number']), BAUTO = new Set(['status', 'date', 'weekly', 'overdue']);
+function cleanBoard(b, me) {
+  const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n), k = (v) => s(v, 30).replace(/[^\w-]/g, '');
+  const color = (c) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#9aa0a6';
+  const columns = (Array.isArray(b.columns) ? b.columns : []).slice(0, 30).map((c) => ({ id: k(c.id), name: s(c.name, 60) || 'Column', type: BCOL_TYPES.has(c.type) ? c.type : 'text', ...(c.type === 'status' ? { labels: (Array.isArray(c.labels) ? c.labels : []).slice(0, 20).map((l) => ({ id: k(l.id), name: s(l.name, 40), color: color(l.color) })).filter((l) => l.id) } : {}) })).filter((c) => c.id);
+  const C = Object.fromEntries(columns.map((c) => [c.id, c]));
+  const groups = (Array.isArray(b.groups) ? b.groups : []).slice(0, 30).map((g) => ({ id: k(g.id), name: s(g.name, 60) || 'Group', color: color(g.color) })).filter((g) => g.id);
+  const cell = (c, v) => c.type === 'number' ? (v === '' || v == null || !isFinite(+v) ? '' : +v) : c.type === 'date' ? (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '') : c.type === 'status' ? ((c.labels || []).some((l) => l.id === v) ? v : '') : c.type === 'person' ? s(v, 160).toLowerCase() : s(v, 2000);
+  const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 2000).map((r) => ({ id: k(r.id), group: k(r.group), name: s(r.name, 200) || 'Item', cells: Object.fromEntries(Object.entries(r.cells || {}).filter(([c]) => C[c]).map(([c, v]) => [c, cell(C[c], v)])) })).filter((r) => r.id);
+  const autos = (Array.isArray(b.autos) ? b.autos : []).slice(0, 20).map((a) => ({ id: k(a.id), when: BAUTO.has(a.when) ? a.when : 'status', col: k(a.col), value: k(a.value), done: k(a.done), act: a.act === 'message' ? 'message' : 'email', to: s(a.to, 160).toLowerCase(), on: a.on !== false })).filter((a) => a.id);
+  return { clientId: me.clientId, name: s(b.name, 80) || 'Board', area: 'boards', template: k(b.template), columns, groups, rows, autos, updated: new Date().toISOString(), by: me.email };
+}
+/* who a rule reaches: a team member's email (only people on the client's account), 'owner' = the main person, 'row' = the person in the row's person column */
+async function boardTeam(env, cid) { const c = await getDoc(env, 'clients/' + cid); const d = (c && c.data) || {}, P = d.people || {}, logins = (d.logins || []).map(lc);
+  return { name: d.client || '', logins, owner: logins.find((e) => !(P[e] && Array.isArray(P[e].areas))) || logins[0] || '', lang: ((await getDoc(env, 'contracts/' + cid)) || { data: {} }).data.lang || 'es' }; }
+const boardTo = (T, a, row, B) => { let to = a.to; if (to === 'owner') to = T.owner; else if (to === 'row') { const pc = B.columns.find((c) => c.type === 'person'); to = pc && row ? row.cells[pc.id] : ''; } return T.logins.includes(to) ? to : ''; };
+async function boardSay(env, T, cid, a, to, subject, lines) {
+  if (a.act === 'message') { const id = 'm' + Date.now().toString(36) + hex(crypto.getRandomValues(new Uint8Array(3)));
+    return putDoc(env, 'msgs/' + id, { clientId: cid, from: 'client', byName: T.lang === 'es' ? 'Automatización' : 'Automation', by: 'auto', channel: 'web', at: new Date().toISOString(), text: subject + '\n' + lines.join('\n') }); }
+  if (!to || !String(env.GMAIL_APP_PASSWORD || '').trim()) return;
+  return gmailSend(env, to, subject, lines.join('\n') + '\n\n' + (T.name || ''), `<div style="font:15px/1.5 Helvetica,Arial,sans-serif;color:#14110f;max-width:560px"><p><b>${e2(subject)}</b></p>${lines.map((l) => `<p style="margin:4px 0">${e2(l)}</p>`).join('')}</div>`);
+}
+const bLabel = (B, colId, v) => { const c = B.columns.find((x) => x.id === colId); return c && c.type === 'status' ? ((c.labels || []).find((l) => l.id === v) || {}).name || '' : String(v == null ? '' : v); };
+async function boardStatusRules(env, cid, path, old, B) { // runs when a board is saved: "when status changes to X"
+  const rules = B.autos.filter((a) => a.on && a.when === 'status' && a.col && a.value); if (!rules.length) return;
+  const O = Object.fromEntries(((old && old.rows) || []).map((r) => [r.id, r])); let T = null, sent = 0;
+  for (const a of rules) for (const r of B.rows) { if (sent >= 10) return; if (r.cells[a.col] !== a.value || (O[r.id] && O[r.id].cells[a.col] === a.value) || !O[r.id] && !old) continue;
+    T = T || await boardTeam(env, cid); const es = T.lang === 'es', st = bLabel(B, a.col, a.value);
+    await boardSay(env, T, cid, a, boardTo(T, a, r, B), es ? `${B.name}: “${r.name}” pasó a ${st}` : `${B.name}: “${r.name}” is now ${st}`, [es ? `En el tablero ${B.name}.` : `On the ${B.name} board.`]); sent++; }
+}
+async function boardRules(env) { // daily, from the cron: date reached, overdue, and the Monday summary
+  await init(env); const ny = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })), today = ny.toISOString().slice(0, 10), monday = ny.getDay() === 1;
+  if (ny.getHours() < 8) return; const rows = (await env.DB.prepare("SELECT path, data FROM docs WHERE col='hboards' AND deleted=0").all()).results;
+  const hubOk = {};
+  for (const r of rows) { let B; try { B = JSON.parse(r.data); } catch (e) { continue; } const cid = B.clientId, rules = (B.autos || []).filter((a) => a.on && a.when !== 'status'); if (!cid || !rules.length) continue;
+    if (!(cid in hubOk)) { const c = await getDoc(env, 'clients/' + cid); hubOk[cid] = !!(c && c.data.hub); } if (!hubOk[cid]) continue;
+    const fired = B.fired || {}, T = await boardTeam(env, cid), es = T.lang === 'es'; let changed = false, n = 0;
+    for (const a of rules) { if (n >= 20) break; const key = a.id + ':' + today; if (fired[key]) continue;
+      if (a.when === 'weekly') { if (!monday) continue; const end = new Date(Date.parse(today + 'T12:00') + 6 * 864e5).toISOString().slice(0, 10), dc = a.col || (B.columns.find((c) => c.type === 'date') || {}).id;
+        const wk = B.rows.filter((x) => dc && x.cells[dc] >= today && x.cells[dc] <= end), sc = B.columns.find((c) => c.type === 'status');
+        await boardSay(env, T, cid, a, boardTo(T, a, null, B), es ? `${B.name}: esta semana (${wk.length})` : `${B.name}: this week (${wk.length})`, wk.length ? wk.map((x) => `${x.cells[dc]} · ${x.name}${sc && x.cells[sc.id] ? ' · ' + bLabel(B, sc.id, x.cells[sc.id]) : ''}`) : [es ? 'Nada con fecha esta semana.' : 'Nothing dated this week.']); fired[key] = 1; changed = true; n++; continue; }
+      for (const x of B.rows) { const dv = x.cells[a.col]; if (!dv) continue; const sc = a.done && B.columns.find((c) => c.type === 'status');
+        if (a.when === 'date' && dv !== today) continue;
+        if (a.when === 'overdue' && (dv >= today || (sc && x.cells[sc.id] === a.done))) continue;
+        const k2 = a.id + ':' + x.id + ':' + (a.when === 'overdue' ? today.slice(0, 8) + (+today.slice(8) < 15 ? 'a' : 'b') : dv); if (fired[k2]) continue; // overdue: at most twice a month per row
+        const to = a.when === 'overdue' && !a.to ? T.owner : boardTo(T, a, x, B);
+        await boardSay(env, T, cid, a, to, a.when === 'overdue' ? (es ? `Vencido: ${x.name} (${B.name})` : `Overdue: ${x.name} (${B.name})`) : (es ? `Hoy: ${x.name} (${B.name})` : `Today: ${x.name} (${B.name})`), [es ? `Fecha: ${dv}` : `Date: ${dv}`]); fired[k2] = 1; changed = true; if (++n >= 20) break; } }
+    if (changed) { const keep = Object.fromEntries(Object.entries(fired).filter(([k]) => (k.match(/\d{4}-\d{2}/) || [''])[0] >= today.slice(0, 4) - 1 + today.slice(4, 7))); await putDoc(env, r.path, { ...B, fired: keep }); } }
+}
 async function automations(env, force) {
   await init(env);
   const ny = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })), today = ny.toISOString().slice(0, 10);
@@ -2057,6 +2115,9 @@ const APP = {
       if (dm && req.method === 'PUT') { const body = await req.json(), r = await write(env, me, dm[1], body, req), col = dm[1].split('/')[0];
         if (r.ok && ACT_COL[col] && !me.testing) { const cid = me.designer ? docClient(dm[1], body) : (mine(me, docClient(dm[1], body)) ? docClient(dm[1], body) : me.clientId); const p = logAct(env, cid, me.designer ? 'studio' : me.email, 'changed', ACT_COL[col]); if (ctx) ctx.waitUntil(p); else await p; }
         return r; }
+      if (dm && req.method === 'DELETE' && !me.designer && dm[1].startsWith('hboards/')) { // Business Hub: a client removes one of their own boards
+        if (!me.hub || !dm[1].startsWith('hboards/' + me.clientId + '--') || !areaOk(me, 'hboards')) return err(403, 'Not yours');
+        await delDoc(env, dm[1]); if (!me.testing) await logAct(env, me.clientId, me.email, 'removed', 'a board', 0); return json({ ok: true }); }
       if (dm && req.method === 'DELETE' && !me.designer && dm[1].startsWith('hfiles/')) { const old = await getDoc(env, dm[1]); // Business Hub: a client removes one of their own folders once it's empty
         if (!me.hub || !dm[1].startsWith('hfiles/' + me.clientId + '--')) return err(403, 'Not yours'); if (!old) return json({ ok: true });
         if (!folderOk(me, old.data) || old.data.starter) return err(403, old.data.starter ? 'The starter folders stay' : 'Only the main person on your team can remove this folder');
@@ -2334,7 +2395,7 @@ const APP = {
     ctx.waitUntil(autopost(env).catch(log('autopost'))); ctx.waitUntil(commentDms(env).catch(log('comment DMs')));
     const turn = Math.floor((e && e.scheduledTime || Date.now()) / 300000) % 3;
     if (turn === 0) { ctx.waitUntil(autoReschedule(env).catch(log('reschedule'))); ctx.waitUntil(stickerReminders(env).catch(log('sticker reminders'))); ctx.waitUntil(nasSync(env).catch(log('NAS sync')).then(() => nasWatch(env)).catch(log('NAS watch'))); }
-    else if (turn === 1) { ctx.waitUntil(automations(env).catch(log('automations'))); ctx.waitUntil(igRefresh(env).catch(log('ig refresh'))); }
+    else if (turn === 1) { ctx.waitUntil(automations(env).catch(log('automations'))); ctx.waitUntil(boardRules(env).catch(log('board rules'))); ctx.waitUntil(igRefresh(env).catch(log('ig refresh'))); }
     else { ctx.waitUntil(igSnapshots(env).catch(log('ig snapshots'))); ctx.waitUntil(mediaCleanup(env).catch(log('cleanup'))); } }
 };
 export default APP;
