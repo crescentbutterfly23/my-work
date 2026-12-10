@@ -181,7 +181,7 @@ var inbox = {};
 const name = (id) => (clients[id] && clients[id].client) || "Untitled client";
 var brandDocs = {}, editing = false;
 /* Contact card: logo as the photo, quick actions, then everything about the client. */
-const TAREAS = [["posts", "Posts & calendar"], ["brand", "Brand guide"], ["products", "Products"], ["events", "Events"], ["catalog", "Catalogs"], ["documents", "Documents (not invoices or the agreement)"], ["messages", "Messages"]];
+const TAREAS = [["posts", "Posts & calendar"], ["brand", "Brand guide"], ["products", "Products"], ["events", "Events"], ["catalog", "Catalogs"], ["documents", "Documents (not invoices or the agreement)"], ["messages", "Messages"], ["files", "Files (Business Hub)"], ["boards", "Boards (Business Hub)"]];
 const areaTxt = (a) => Array.isArray(a) ? (a.length ? a.map((k) => (TAREAS.find((x) => x[0] === k) || [k, k])[1]).join(", ") : "Nothing yet") : "Everything";
 const areaPick = (pre, a) => `<div class="tm-ar"><label><input type="radio" name="${pre}-m" value="all"${Array.isArray(a) ? "" : " checked"}> Everything</label><label><input type="radio" name="${pre}-m" value="some"${Array.isArray(a) ? " checked" : ""}> Only these:</label><div class="tm-ck">${TAREAS.map(([k, n]) => `<label><input type="checkbox" data-ar="${k}"${Array.isArray(a) && a.includes(k) ? " checked" : ""}> ${n}</label>`).join("")}</div></div>`;
 const areaRead = (box, pre) => box.querySelector(`input[name="${pre}-m"]:checked`).value === "all" ? null : [...box.querySelectorAll("[data-ar]:checked")].map((x) => x.dataset.ar);

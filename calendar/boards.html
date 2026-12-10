@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="/js/cb-i18n.js?v=1"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Boards</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--panel:light-dark(#f6f6f5,#1c1c1c);--line:light-dark(#e6e6e4,#2e2e2e);
+--ink:light-dark(#161616,#f2f2f2);--mute:light-dark(#6b6b6b,#a3a3a3);--accent:#1a1a1a;--rose:var(--accent);--rose2:light-dark(#efefef,#262626);--on-accent:#fff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;display:flex;flex-direction:column}
+a{color:inherit}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;gap:14px;padding:14px clamp(16px,4vw,40px);border-bottom:1px solid var(--line);background:var(--bg)}
+header .mk{height:34px;width:auto;max-width:140px;object-fit:contain}.hubname{font-weight:700;font-size:16px}header .mk:not([hidden])+.hubname{display:none}
+header nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}header nav a{font-weight:600;font-size:14px;padding:7px 12px;border-radius:999px;text-decoration:none}
+.preview{background:var(--ink);color:var(--bg);padding:8px clamp(16px,4vw,40px);font-size:14px}
+main{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,40px) 48px}
+.fx{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;margin-top:22px}
+@media(max-width:760px){.fx{grid-template-columns:1fr}.side{position:static}}
+.side{border:1px solid var(--line);border-radius:16px;padding:10px;align-self:start;position:sticky;top:12px;background:var(--panel)}
+.side h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:8px 8px 6px}
+.side button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:9px;align-items:center;width:100%;padding:8px 10px;border-radius:10px;font-weight:600;font-size:14px}
+.side button svg{width:18px;height:18px;flex:none;color:var(--mute)}
+.side button:hover,.side button[aria-current]{background:var(--bg)}.side button[aria-current]{box-shadow:inset 3px 0 0 var(--accent)}
+.side .add{color:var(--mute);margin-top:6px;border-top:1px solid var(--line);border-radius:0 0 10px 10px;padding-top:10px}
+.btn{font:600 14px Inter,system-ui,sans-serif;padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.btn:disabled{opacity:.5;cursor:default}.btn svg{width:16px;height:16px}.btn.sm{padding:6px 11px;font-size:13px}
+.btn.d{color:#b3261e}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}.seg button{all:unset;cursor:pointer;padding:7px 13px;font-weight:600;font-size:14px}.seg button[aria-pressed=true]{background:var(--rose2)}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ttl{all:unset;font:650 22px Inter,system-ui,sans-serif;letter-spacing:-.01em;flex:1;min-width:180px;border-radius:8px;padding:2px 6px}.ttl:hover,.ttl:focus{background:var(--panel)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 10px;align-items:center}.tools .sp{flex:1}
+.note{color:var(--mute);font-size:13.5px}
+.empty{color:var(--mute);text-align:center;padding:50px 10px}
+.grp{margin:18px 0 6px}.gh{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.gh input{all:unset;font-weight:700;font-size:16px;border-radius:6px;padding:2px 6px;min-width:60px}.gh input:focus,.gh input:hover{background:var(--panel)}
+.gh .n{color:var(--mute);font-size:13px}
+.ib{all:unset;cursor:pointer;color:var(--mute);border-radius:8px;padding:4px 6px;display:inline-flex}.ib:hover{background:var(--panel);color:var(--ink)}.ib svg{width:16px;height:16px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;border-left-width:4px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
+th,td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;text-align:left;vertical-align:middle}
+th:last-child,td:last-child{border-right:0}tr:last-child td{border-bottom:0}
+th{font-weight:600;font-size:12.5px;color:var(--mute);background:var(--panel);white-space:nowrap}
+th>span{display:block;padding:8px 10px}th button{all:unset;cursor:pointer;display:block;padding:8px 10px;width:100%;box-sizing:border-box}th button:hover{color:var(--ink)}
+td input,td select{all:unset;box-sizing:border-box;width:100%;padding:8px 10px;min-height:36px;font:14px Inter,system-ui,sans-serif;color:inherit}
+td input:focus,td select:focus{background:var(--rose2)}
+td select{cursor:pointer}td input[type=number]{text-align:right}
+td.st{min-width:130px}td.st select{text-align:center;font-weight:600;color:#fff}
+td.nm{min-width:220px}td.x{width:36px;text-align:center}
+.addr{all:unset;cursor:pointer;display:block;padding:8px 10px;color:var(--mute);font-size:14px}.addr:hover{color:var(--ink);background:var(--panel)}
+.kb{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
+.kc{flex:0 0 260px;background:var(--panel);border-radius:14px;padding:10px;min-height:120px}.kc.over{outline:2px dashed var(--accent)}
+.kc h4{margin:0 0 8px;display:flex;align-items:center;gap:8px;font-size:14px}.kc h4 i{width:12px;height:12px;border-radius:4px;display:inline-block}.kc h4 span{color:var(--mute);font-weight:500}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;cursor:grab;display:grid;gap:4px}.card b{font-weight:600;font-size:14px}.card small{color:var(--mute);font-size:12.5px}
+.card.dragging{opacity:.4}
+dialog{border:0;border-radius:16px;padding:0;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3);width:min(640px,94vw);max-height:92vh}dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog form{padding:20px;display:grid;gap:12px}dialog h2{margin:0;font-size:20px}
+dialog input,dialog select{font:15px Inter,system-ui,sans-serif;padding:9px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.acts{display:flex;gap:8px;justify-content:flex-end}
+.rule{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.rule p{margin:0;flex:1;font-size:14px}.rule.off p{color:var(--mute)}
+.tpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.tpl label{border:1.5px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;display:grid;gap:2px}.tpl label:has(input:checked){border-color:var(--accent);background:var(--rose2)}.tpl input{display:none}.tpl small{color:var(--mute);font-size:12.5px}
+.lab{display:flex;gap:6px;align-items:center}.lab input[type=color]{padding:0;width:36px;height:34px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:14px;z-index:60}
+.hero{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;flex-wrap:wrap;padding:26px 0 0}.hero h1{font:700 30px/1.15 Inter,system-ui,sans-serif;letter-spacing:-.025em;margin:0}.hero p{margin:4px 0 0;color:var(--mute)}
+.stats{display:flex;gap:18px;font-size:13px;color:var(--mute)}.stats b{display:block;font-size:20px;color:var(--ink);font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <img class="mk" alt="" hidden><b class="hubname"></b>
+  <nav aria-label="Main">
+    <a href="home.html" id="navHome">Dashboard</a><a href="make.html" id="navMake">Make a post</a><a href="./" id="navCal">Content calendar</a><a href="brand.html" id="navBrand">Brand guide</a>
+    <a href="products.html" id="navProd">Products</a><a href="events.html" id="navEv">Events</a><a href="catalog.html" id="navCat">Catalogs</a><a href="documents.html" id="navDoc">Documents</a>
+    <a href="messages.html" id="navMsg">Messages</a><a href="/signout">Sign out</a>
+  </nav>
+</header>
+<div class="preview" id="pv" hidden>Previewing this client’s Boards. Changes you make here are saved for real.</div>
+<main>
+  <section class="hero"><div><h1 id="h1">Boards</h1><p id="sub">Track orders, events and tasks in one place, and let the board send the reminders.</p></div><div class="stats" id="stats"></div></section>
+  <div id="gate"></div>
+  <div class="fx" id="fx" hidden>
+    <aside class="side" aria-label="Boards"><h3 id="bh">Boards</h3><div id="list"></div><button class="add" id="nb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="nbt">New board</span></button></aside>
+    <section id="main" aria-live="polite"></section>
+  </div>
+</main>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" hidden role="status"></div>
+<script src="hub.js"></script>
+<script>
+/* Business Hub Boards: one doc per board (hboards/<client>--<board>) holding its columns, groups, rows and automations.
+   Columns are typed: status (colored labels), person (the client's team), date, text, number. Table view plus a kanban view by status.
+   Automations ("when X, do Y") are saved on the board; status changes run in the worker when the board is saved, and the
+   date, overdue and Monday-summary rules run in the worker's daily cron. Email goes out only through the studio's Gmail. */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ES = window.cbI18n ? cbI18n.lang === "es" : false, tx = (es, en) => ES ? es : en;
+const uid = () => Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6);
+const api = async (p, o) => { const r = await fetch("api/" + p, o); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Error " + r.status); return j; };
+const toast = (m) => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2800); };
+const ask = (t, v) => window.cbAsk ? cbAsk(t, v) : Promise.resolve(prompt(t, v));
+const confirmA = (t) => window.cbConfirm ? cbConfirm(t) : Promise.resolve(confirm(t));
+const ICO = { board: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', dots: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>' };
+const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
+const C = { grey: "#9aa0a6", blue: "#3b6fd8", green: "#1f9d55", amber: "#d98a00", red: "#d33c3c", purple: "#8a4fd0", teal: "#16938a" };
+const st = (id, name, color) => ({ id, name, color });
+const TEMPLATES = {
+  orders: () => ({ name: tx("Pedidos", "Orders"), template: "orders",
+    columns: [{ id: "status", name: tx("Estado", "Status"), type: "status", labels: [st("new", tx("Nuevo", "New"), C.blue), st("making", tx("En proceso", "In progress"), C.amber), st("shipped", tx("Enviado", "Shipped"), C.purple), st("paid", tx("Pagado", "Paid"), C.green), st("late", tx("Atrasado", "Late"), C.red)] },
+      { id: "owner", name: tx("Responsable", "Owner"), type: "person" }, { id: "customer", name: tx("Cliente", "Customer"), type: "text" }, { id: "amount", name: tx("Monto", "Amount"), type: "number" }, { id: "due", name: tx("Fecha de pago", "Payment due"), type: "date" }],
+    groups: [{ id: "open", name: tx("Abiertos", "Open"), color: C.blue }, { id: "done", name: tx("Completados", "Done"), color: C.green }], rows: [],
+    autos: [{ id: "a1", when: "overdue", col: "due", done: "paid", act: "email", to: "owner", on: true }] }),
+  events: () => ({ name: tx("Eventos", "Events"), template: "events",
+    columns: [{ id: "status", name: tx("Estado", "Status"), type: "status", labels: [st("idea", "Idea", C.grey), st("planning", tx("Planeando", "Planning"), C.amber), st("booked", tx("Confirmado", "Booked"), C.blue), st("done", tx("Hecho", "Done"), C.green)] },
+      { id: "owner", name: tx("Responsable", "Owner"), type: "person" }, { id: "date", name: tx("Fecha", "Date"), type: "date" }, { id: "place", name: tx("Lugar", "Place"), type: "text" }, { id: "budget", name: tx("Presupuesto", "Budget"), type: "number" }],
+    groups: [{ id: "next", name: tx("Próximos", "Coming up"), color: C.purple }, { id: "past", name: tx("Pasados", "Past"), color: C.grey }], rows: [],
+    autos: [{ id: "a1", when: "date", col: "date", act: "email", to: "row", on: true }] }),
+  tasks: () => ({ name: tx("Tareas", "Tasks"), template: "tasks",
+    columns: [{ id: "status", name: tx("Estado", "Status"), type: "status", labels: [st("todo", tx("Por hacer", "To do"), C.grey), st("doing", tx("Haciendo", "Working on it"), C.amber), st("stuck", tx("Atascada", "Stuck"), C.red), st("done", tx("Hecha", "Done"), C.green)] },
+      { id: "owner", name: tx("Responsable", "Owner"), type: "person" }, { id: "due", name: tx("Fecha límite", "Due"), type: "date" }, { id: "notes", name: tx("Notas", "Notes"), type: "text" }],
+    groups: [{ id: "week", name: tx("Esta semana", "This week"), color: C.teal }, { id: "later", name: tx("Más adelante", "Later"), color: C.grey }], rows: [],
+    autos: [{ id: "a1", when: "weekly", col: "due", act: "email", to: "owner", on: true }] }),
+  blank: () => ({ name: tx("Tablero nuevo", "New board"), template: "",
+    columns: [{ id: "status", name: tx("Estado", "Status"), type: "status", labels: [st("todo", tx("Por hacer", "To do"), C.grey), st("doing", tx("En curso", "Working on it"), C.amber), st("done", tx("Hecho", "Done"), C.green)] }, { id: "owner", name: tx("Responsable", "Owner"), type: "person" }, { id: "date", name: tx("Fecha", "Date"), type: "date" }],
+    groups: [{ id: "g1", name: tx("Grupo 1", "Group 1"), color: C.blue }], rows: [], autos: [] }),
+};
+const TYPE_NAME = { status: tx("Estado", "Status"), person: tx("Persona", "Person"), date: tx("Fecha", "Date"), text: tx("Texto", "Text"), number: tx("Número", "Number") };
+let me, cid, docs = {}, boards = {}, cur = "", view = localStorage.cbBoardView || "table", team = [];
+const putB = (id, b) => { const { id: _, fired, ...d } = b; return api("docs/hboards/" + cid + "--" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); };
+const saveT = {};
+function save(id, now) { clearTimeout(saveT[id]); const go = () => putB(id, boards[id]).catch((x) => toast(x.message)); if (now) return go(); saveT[id] = setTimeout(go, 700); }
+const B = () => boards[cur];
+const statusCol = (b) => b.columns.find((c) => c.type === "status");
+const label = (c, v) => (c.labels || []).find((l) => l.id === v);
+const who = (e) => { const t = team.find((p) => p.email === e); return t ? t.name || t.email : e || ""; };
+const fmtD = (s) => s ? new Date(s + "T12:00").toLocaleDateString(ES ? "es" : "en", { day: "numeric", month: "short" }) : "";
+
+function paint() {
+  const ids = Object.keys(boards).sort((a, b) => boards[a].name.localeCompare(boards[b].name));
+  $("#list").innerHTML = ids.map((id) => `<button data-b="${esc(id)}"${id === cur ? ' aria-current="true"' : ""}>${svg("board")} ${esc(boards[id].name)}</button>`).join("") || `<p class="note" style="padding:0 8px">${tx("Aún no hay tableros.", "No boards yet.")}</p>`;
+  const all = Object.values(boards), rows = all.reduce((a, b) => a + b.rows.length, 0), rules = all.reduce((a, b) => a + (b.autos || []).filter((x) => x.on).length, 0);
+  $("#stats").innerHTML = `<div><b>${all.length}</b>${tx("tableros", "boards")}</div><div><b>${rows}</b>${tx("filas", "rows")}</div><div><b>${rules}</b>${tx("automatizaciones", "automations")}</div>`;
+  const b = B(), m = $("#main");
+  if (!b) { m.innerHTML = `<p class="empty">${tx("Crea un tablero para empezar.", "Make a board to get started.")}</p>`; return; }
+  m.innerHTML = `<div class="bar"><input class="ttl" id="bt" value="${esc(b.name)}" aria-label="${tx("Nombre del tablero", "Board name")}" maxlength="80">
+    <div class="seg" role="group" aria-label="${tx("Vista", "View")}"><button data-v="table" aria-pressed="${view === "table"}">${tx("Tabla", "Table")}</button><button data-v="kanban" aria-pressed="${view === "kanban"}">Kanban</button></div></div>
+    <div class="tools"><button class="btn sm" id="ag">${tx("Nuevo grupo", "New group")}</button><button class="btn sm" id="ac">${tx("Nueva columna", "New column")}</button><button class="btn sm pri" id="au">${tx("Automatizaciones", "Automations")} (${(b.autos || []).filter((a) => a.on).length})</button><span class="sp"></span><button class="btn sm d" id="db">${tx("Borrar tablero", "Delete board")}</button></div>
+    <div id="body"></div>`;
+  view === "kanban" ? kanban(b) : table(b);
+}
+function cellHtml(c, r) {
+  const v = r.cells[c.id] == null ? "" : r.cells[c.id], a = `data-r="${esc(r.id)}" data-c="${esc(c.id)}" aria-label="${esc(c.name)}"`;
+  if (c.type === "status") { const l = label(c, v); return `<td class="st" style="background:${l ? l.color : "transparent"}"><select ${a} style="${l ? "" : "color:var(--mute)"}"><option value="">${l ? "" : "—"}</option>${(c.labels || []).map((x) => `<option value="${esc(x.id)}"${x.id === v ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></td>`; }
+  if (c.type === "person") return `<td><select ${a}><option value="">—</option>${team.map((p) => `<option value="${esc(p.email)}"${p.email === v ? " selected" : ""}>${esc(p.name || p.email)}</option>`).join("")}${v && !team.some((p) => p.email === v) ? `<option value="${esc(v)}" selected>${esc(v)}</option>` : ""}</select></td>`;
+  return `<td><input ${a} type="${c.type === "date" ? "date" : c.type === "number" ? "number" : "text"}" value="${esc(v)}"${c.type === "number" ? ' step="any"' : ""}></td>`;
+}
+function table(b) {
+  const head = `<tr><th><span>${tx("Elemento", "Item")}</span></th>${b.columns.map((c) => `<th><button data-col="${esc(c.id)}" title="${esc(TYPE_NAME[c.type])}">${esc(c.name)}</button></th>`).join("")}<th></th></tr>`;
+  $("#body").innerHTML = b.groups.map((g) => { const rs = b.rows.filter((r) => r.group === g.id);
+    return `<section class="grp"><div class="gh"><span style="width:12px;height:12px;border-radius:4px;background:${esc(g.color)}"></span><input data-g="${esc(g.id)}" value="${esc(g.name)}" aria-label="${tx("Nombre del grupo", "Group name")}" maxlength="60" style="color:${esc(g.color)}"><span class="n">${rs.length}</span><button class="ib" data-gdel="${esc(g.id)}" aria-label="${tx("Borrar grupo", "Delete group")}">${svg("x")}</button></div>
+      <div class="tw" style="border-left-color:${esc(g.color)}"><table><thead>${head}</thead><tbody>${rs.map((r) => `<tr><td class="nm"><input data-r="${esc(r.id)}" data-c="" value="${esc(r.name)}" aria-label="${tx("Elemento", "Item")}" maxlength="200"></td>${b.columns.map((c) => cellHtml(c, r)).join("")}<td class="x"><button class="ib" data-rdel="${esc(r.id)}" aria-label="${tx("Borrar fila", "Delete row")}">${svg("x")}</button></td></tr>`).join("")}
+      <tr><td colspan="${b.columns.length + 2}"><button class="addr" data-radd="${esc(g.id)}">+ ${tx("Añadir elemento", "Add item")}</button></td></tr></tbody></table></div></section>`; }).join("") || `<p class="empty">${tx("Añade un grupo para empezar.", "Add a group to start.")}</p>`;
+}
+function kanban(b) {
+  const sc = statusCol(b); if (!sc) { $("#body").innerHTML = `<p class="empty">${tx("Añade una columna de estado para ver el kanban.", "Add a status column to see the kanban.")}</p>`; return; }
+  const lanes = [{ id: "", name: tx("Sin estado", "No status"), color: C.grey }, ...(sc.labels || [])], dc = b.columns.find((c) => c.type === "date"), pc = b.columns.find((c) => c.type === "person");
+  $("#body").innerHTML = `<div class="kb">${lanes.map((l) => { const rs = b.rows.filter((r) => (r.cells[sc.id] || "") === l.id); if (!l.id && !rs.length) return "";
+    return `<div class="kc" data-lane="${esc(l.id)}"><h4><i style="background:${esc(l.color)}"></i>${esc(l.name)} <span>${rs.length}</span></h4>${rs.map((r) => `<div class="card" draggable="true" data-card="${esc(r.id)}"><b>${esc(r.name)}</b><small>${esc([(b.groups.find((g) => g.id === r.group) || {}).name, dc && fmtD(r.cells[dc.id]), pc && who(r.cells[pc.id])].filter(Boolean).join(" · "))}</small></div>`).join("")}</div>`; }).join("")}</div>`;
+}
+
+/* ---------- changes ---------- */
+function setCell(rid, cId, v) { const b = B(), r = b.rows.find((x) => x.id === rid); if (!r) return; if (!cId) r.name = v.slice(0, 200); else { const c = b.columns.find((x) => x.id === cId); r.cells[cId] = c && c.type === "number" ? (v === "" ? "" : +v) : v; } save(cur); }
+async function newBoard() {
+  const d = $("#dlg"); d.innerHTML = `<form method="dialog"><h2>${tx("Nuevo tablero", "New board")}</h2><p class="note" style="margin:0">${tx("Empieza con una plantilla y cámbiala como quieras.", "Start from a template and change it any way you like.")}</p>
+    <div class="tpl">${[["orders", tx("Pedidos", "Orders"), tx("Estado, monto, fecha de pago", "Status, amount, payment due")], ["events", tx("Eventos", "Events"), tx("Fecha, lugar, presupuesto", "Date, place, budget")], ["tasks", tx("Tareas", "Tasks"), tx("Quién, cuándo, estado", "Who, when, status")], ["blank", tx("En blanco", "Blank"), tx("Solo lo básico", "Just the basics")]].map(([k, n, s], i) => `<label><input type="radio" name="t" value="${k}"${i ? "" : " checked"}><b>${n}</b><small>${s}</small></label>`).join("")}</div>
+    <input name="n" placeholder="${tx("Nombre (opcional)", "Name (optional)")}" maxlength="80"><div class="acts"><button class="btn" value="">${tx("Cancelar", "Cancel")}</button><button class="btn pri" value="ok">${tx("Crear", "Create")}</button></div></form>`;
+  d.onclose = async () => { if (d.returnValue !== "ok") return; const f = d.querySelector("form"), t = TEMPLATES[f.t.value](), id = uid(); if (f.n.value.trim()) t.name = f.n.value.trim().slice(0, 80);
+    boards[id] = { id, ...t }; cur = id; paint(); try { await save(id, true); } catch (x) {} }; d.showModal();
+}
+async function columnMenu(cId) {
+  const b = B(), c = b.columns.find((x) => x.id === cId), d = $("#dlg");
+  d.innerHTML = `<form method="dialog"><h2>${tx("Columna", "Column")}: ${esc(c.name)}</h2><label class="row">${tx("Nombre", "Name")} <input name="n" value="${esc(c.name)}" maxlength="60"></label><p class="note" style="margin:0">${tx("Tipo", "Type")}: ${esc(TYPE_NAME[c.type])}</p>
+    ${c.type === "status" ? `<div id="labs" style="display:grid;gap:6px">${(c.labels || []).map((l) => `<div class="lab" data-l="${esc(l.id)}"><input type="color" value="${esc(l.color)}" aria-label="${tx("Color", "Color")}"><input value="${esc(l.name)}" maxlength="40" aria-label="${tx("Etiqueta", "Label")}"><button type="button" class="ib" data-lx aria-label="${tx("Quitar", "Remove")}">${svg("x")}</button></div>`).join("")}</div><button type="button" class="btn sm" id="al">+ ${tx("Etiqueta", "Label")}</button>` : ""}
+    <div class="acts"><button class="btn d" value="del" style="margin-right:auto">${tx("Borrar columna", "Delete column")}</button><button class="btn" value="">${tx("Cancelar", "Cancel")}</button><button class="btn pri" value="ok">${tx("Guardar", "Save")}</button></div></form>`;
+  const labs = d.querySelector("#labs");
+  if (labs) { labs.onclick = (e) => { if (e.target.closest("[data-lx]")) e.target.closest(".lab").remove(); };
+    d.querySelector("#al").onclick = () => labs.insertAdjacentHTML("beforeend", `<div class="lab" data-l="${uid()}"><input type="color" value="#3b6fd8"><input maxlength="40" placeholder="${tx("Etiqueta", "Label")}"><button type="button" class="ib" data-lx>${svg("x")}</button></div>`); }
+  d.onclose = async () => { const v = d.returnValue;
+    if (v === "del") { if (!(await confirmA(tx("¿Borrar la columna “", "Delete the column “") + c.name + tx("” y sus datos?", "” and what’s in it?")))) return; b.columns = b.columns.filter((x) => x !== c); b.rows.forEach((r) => delete r.cells[c.id]); b.autos = (b.autos || []).filter((a) => a.col !== c.id); }
+    else if (v === "ok") { c.name = d.querySelector("[name=n]").value.trim().slice(0, 60) || c.name; if (labs) c.labels = [...labs.querySelectorAll(".lab")].map((x) => { const [col, nm] = x.querySelectorAll("input"); return { id: x.dataset.l, name: nm.value.trim().slice(0, 40) || "—", color: col.value }; }); }
+    else return; save(cur, true); paint(); }; d.showModal();
+}
+function newColumn() {
+  const d = $("#dlg"); d.innerHTML = `<form method="dialog"><h2>${tx("Nueva columna", "New column")}</h2><input name="n" placeholder="${tx("Nombre", "Name")}" maxlength="60" required><select name="t">${Object.entries(TYPE_NAME).map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select><div class="acts"><button class="btn" value="" formnovalidate>${tx("Cancelar", "Cancel")}</button><button class="btn pri" value="ok">${tx("Añadir", "Add")}</button></div></form>`;
+  d.onclose = () => { if (d.returnValue !== "ok") return; const f = d.querySelector("form"), t = f.t.value, c = { id: "c" + uid(), name: f.n.value.trim().slice(0, 60) || TYPE_NAME[t], type: t };
+    if (t === "status") c.labels = [st("todo", tx("Por hacer", "To do"), C.grey), st("doing", tx("En curso", "Working on it"), C.amber), st("done", tx("Hecho", "Done"), C.green)];
+    B().columns.push(c); save(cur, true); paint(); }; d.showModal();
+}
+
+/* ---------- automations ---------- */
+function ruleText(b, a) {
+  const col = b.columns.find((c) => c.id === a.col), lab = col && label(col, a.value), dn = (statusCol(b) && label(statusCol(b), a.done)) || null;
+  const to = a.act === "message" ? tx("publicar en Mensajes", "post to Messages") : tx("enviar un correo a ", "email ") + (a.to === "owner" ? tx("la persona principal", "the main person") : a.to === "row" ? tx("la persona de la fila", "the row’s person") : who(a.to));
+  if (a.when === "status") return tx(`Cuando ${col ? col.name : "estado"} cambie a ${lab ? lab.name : "?"}, ${to}.`, `When ${col ? col.name : "status"} changes to ${lab ? lab.name : "?"}, ${to}.`);
+  if (a.when === "date") return tx(`Cuando llegue la fecha de ${col ? col.name : "?"}, ${to}.`, `When ${col ? col.name : "?"} is reached, ${to}.`);
+  if (a.when === "weekly") return tx(`Cada lunes, ${to} con las filas de esta semana.`, `Every Monday, ${to} with this week’s rows.`);
+  return tx(`Cuando ${col ? col.name : "?"} pase${dn ? " sin estar en " + dn.name : ""}, ${to}.`, `When ${col ? col.name : "?"} is past${dn ? " and it isn’t " + dn.name : ""}, ${to}.`);
+}
+function autos() {
+  const b = B(), d = $("#dlg"), dates = b.columns.filter((c) => c.type === "date"), stc = b.columns.filter((c) => c.type === "status"), sc = statusCol(b);
+  const opts = (L, v) => L.map(([k, n]) => `<option value="${esc(k)}"${k === v ? " selected" : ""}>${esc(n)}</option>`).join("");
+  d.innerHTML = `<form method="dialog"><h2>${tx("Automatizaciones", "Automations")}</h2><p class="note" style="margin:0">${tx("Cuando pase algo en este tablero, el tablero avisa. Los correos salen desde la cuenta del estudio, solo a personas de tu equipo.", "When something happens on this board, the board lets people know. Emails go out from the studio’s account, only to people on your team.")}</p>
+    <div style="display:grid;gap:8px">${(b.autos || []).map((a) => `<div class="rule${a.on ? "" : " off"}"><p>${esc(ruleText(b, a))}</p><label class="note"><input type="checkbox" data-on="${esc(a.id)}"${a.on ? " checked" : ""}> ${tx("Activa", "On")}</label><button type="button" class="ib" data-ax="${esc(a.id)}" aria-label="${tx("Quitar", "Remove")}">${svg("x")}</button></div>`).join("") || `<p class="note">${tx("Aún no hay automatizaciones.", "No automations yet.")}</p>`}</div>
+    <h2 style="font-size:16px;margin-top:6px">${tx("Nueva", "New")}</h2>
+    <div class="row">${tx("Cuando", "When")} <select name="w">${opts([["status", tx("un estado cambie a…", "a status changes to…")], ["date", tx("llegue una fecha", "a date is reached")], ["overdue", tx("algo esté vencido", "something is overdue")], ["weekly", tx("cada lunes (resumen)", "every Monday (summary)")]], "status")}</select></div>
+    <div class="row" id="wsub"></div>
+    <div class="row">${tx("Entonces", "Then")} <select name="act">${opts([["email", tx("enviar un correo a", "email")], ["message", tx("publicar en Mensajes", "post to Messages")]], "email")}</select><select name="to">${opts([["owner", tx("la persona principal", "the main person")], ["row", tx("la persona de la fila", "the row’s person")], ...team.map((p) => [p.email, p.name || p.email])], "owner")}</select></div>
+    <div class="acts"><button class="btn" value="">${tx("Cerrar", "Close")}</button><button class="btn pri" value="add">${tx("Añadir regla", "Add rule")}</button></div></form>`;
+  const f = d.querySelector("form");
+  const sub = () => { const w = f.w.value, c = f.querySelector("[name=col]"), cv = c ? c.value : "", vv = f.querySelector("[name=val]") ? f.val.value : "";
+    $("#wsub").innerHTML = w === "status" ? `<select name="col">${opts(stc.map((c) => [c.id, c.name]), cv)}</select> → <select name="val">${opts(((stc.find((c) => c.id === cv) || stc[0] || {}).labels || []).map((l) => [l.id, l.name]), vv)}</select>`
+      : w === "weekly" ? `${tx("Según", "Using")} <select name="col">${opts(dates.map((c) => [c.id, c.name]))}</select>`
+      : `<select name="col">${opts(dates.map((c) => [c.id, c.name]))}</select>${w === "overdue" && sc ? ` ${tx("salvo si", "unless")} ${esc(sc.name)} = <select name="done">${opts((sc.labels || []).map((l) => [l.id, l.name]), (sc.labels || []).slice(-1)[0] && sc.labels.find((l) => /paid|pagad|done|hech/i.test(l.id + l.name)) ? sc.labels.find((l) => /paid|pagad|done|hech/i.test(l.id + l.name)).id : "")}</select>` : ""}`;
+    }; const tog = () => { f.to.disabled = f.act.value === "message"; };
+  sub(); tog(); f.w.onchange = sub; f.act.onchange = tog; $("#wsub").onchange = (e) => { if (e.target.name === "col" && f.w.value === "status") sub(); };
+  f.onclick = (e) => { const x = e.target.closest("[data-ax]"); if (x) { b.autos = b.autos.filter((a) => a.id !== x.dataset.ax); save(cur, true); autos(); } };
+  f.onchange = (e) => { const o = e.target.dataset.on; if (o) { const a = b.autos.find((x) => x.id === o); a.on = e.target.checked; save(cur, true); e.target.closest(".rule").classList.toggle("off", !a.on); } };
+  d.onclose = () => { if (d.returnValue === "add") { const col = f.col ? f.col.value : "";
+      if (!col && f.w.value !== "weekly") { toast(f.w.value === "status" ? tx("Este tablero necesita una columna de estado.", "This board needs a status column.") : tx("Este tablero necesita una columna de fecha.", "This board needs a date column.")); return; }
+      b.autos = [...(b.autos || []), { id: "a" + uid(), when: f.w.value, col, value: f.val ? f.val.value : "", done: f.done ? f.done.value : "", act: f.act.value, to: f.act.value === "message" ? "" : f.to.value, on: true }].slice(0, 20); save(cur, true); }
+    paint(); }; d.showModal();
+}
+
+function wire() {
+  $("#nb").onclick = newBoard;
+  $("#list").onclick = (e) => { const x = e.target.closest("[data-b]"); if (x) { cur = x.dataset.b; history.replaceState(null, "", "#" + encodeURIComponent(cur)); paint(); } };
+  const m = $("#main");
+  m.addEventListener("click", async (e) => { const t = e.target.closest("button"); if (!t) return; const b = B();
+    if (t.dataset.v) { view = localStorage.cbBoardView = t.dataset.v; paint(); }
+    else if (t.id === "ag") { b.groups.push({ id: "g" + uid(), name: tx("Grupo nuevo", "New group"), color: Object.values(C)[b.groups.length % 7] }); save(cur); paint(); }
+    else if (t.id === "ac") newColumn(); else if (t.id === "au") autos();
+    else if (t.id === "db") { if (!(await confirmA(tx("¿Borrar el tablero “", "Delete the board “") + b.name + tx("” y todas sus filas?", "” and all its rows?")))) return; try { await api("docs/hboards/" + cid + "--" + cur, { method: "DELETE" }); delete boards[cur]; cur = Object.keys(boards)[0] || ""; paint(); } catch (x) { toast(x.message); } }
+    else if (t.dataset.col) columnMenu(t.dataset.col);
+    else if (t.dataset.radd) { const r = { id: "r" + uid(), group: t.dataset.radd, name: "", cells: {} }; b.rows.push(r); save(cur); paint(); const i = m.querySelector(`input[data-r="${r.id}"][data-c=""]`); if (i) i.focus(); }
+    else if (t.dataset.rdel) { b.rows = b.rows.filter((r) => r.id !== t.dataset.rdel); save(cur); paint(); }
+    else if (t.dataset.gdel) { const n = b.rows.filter((r) => r.group === t.dataset.gdel).length; if (n && !(await confirmA(tx(`¿Borrar el grupo y sus ${n} filas?`, `Delete the group and its ${n} rows?`)))) return; b.groups = b.groups.filter((g) => g.id !== t.dataset.gdel); b.rows = b.rows.filter((r) => r.group !== t.dataset.gdel); save(cur); paint(); } });
+  m.addEventListener("change", (e) => { const t = e.target, b = B();
+    if (t.id === "bt") { b.name = t.value.trim().slice(0, 80) || b.name; save(cur); paint(); }
+    else if (t.dataset.g != null) { const g = b.groups.find((x) => x.id === t.dataset.g); if (g) { g.name = t.value.trim().slice(0, 60) || g.name; save(cur); } }
+    else if (t.dataset.r) { setCell(t.dataset.r, t.dataset.c, t.value); if (t.tagName === "SELECT") paint(); } });
+  m.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.target.blur(); });
+  let drag = null;
+  m.addEventListener("dragstart", (e) => { const c = e.target.closest("[data-card]"); if (!c) return; drag = c.dataset.card; c.classList.add("dragging"); e.dataTransfer.setData("text/plain", drag); });
+  m.addEventListener("dragend", () => { drag = null; m.querySelectorAll(".dragging,.over").forEach((x) => x.classList.remove("dragging", "over")); });
+  m.addEventListener("dragover", (e) => { const l = e.target.closest("[data-lane]"); if (l && drag) { e.preventDefault(); m.querySelectorAll(".over").forEach((x) => x.classList.remove("over")); l.classList.add("over"); } });
+  m.addEventListener("drop", (e) => { const l = e.target.closest("[data-lane]"); if (!l || !drag) return; e.preventDefault(); const sc = statusCol(B()); setCell(drag, sc.id, l.dataset.lane); save(cur, true); paint(); });
+}
+
+(async () => {
+  me = await api("me"); cid = me.designer ? new URLSearchParams(location.search).get("client") : me.clientId;
+  if (me.designer) $("#pv").hidden = false;
+  if (ES) { $("#h1").textContent = "Tableros"; $("#sub").textContent = "Lleva pedidos, eventos y tareas en un solo lugar, y deja que el tablero envíe los recordatorios."; $("#bh").textContent = "Tableros"; $("#nbt").textContent = "Nuevo tablero"; document.title = "Tableros"; }
+  const d = await api("docs?since=0&col=clients,brand,hboards"); for (const r of d.docs) if (r.data) docs[r.path] = r.data;
+  const cl = docs["clients/" + cid] || {}; cbApplyHub(docs["brand/" + cid], cl);
+  const hub = me.designer ? !!cl.hub : !!me.hub;
+  if (!hub) { $("#gate").innerHTML = `<div style="max-width:560px;margin:50px auto;text-align:center"><h2>${tx("Los tableros son parte del Business Hub", "Boards are part of the Business Hub")}</h2><p class="note">${tx("Un espacio de trabajo para tu negocio: archivos, hojas de cálculo, tableros con recordatorios y más. Pregúntale a tu diseñadora.", "A workspace for your business: files, spreadsheets, boards with reminders and more. Ask your designer about it.")}</p></div>`; return; }
+  team = (cl.logins || []).map((e) => String(e).toLowerCase()).map((e) => ({ email: e, name: ((cl.people || {})[e] || {}).name || "" }));
+  for (const [p, v] of Object.entries(docs)) if (p.startsWith("hboards/" + cid + "--")) { const id = p.split("--").slice(1).join("--"); boards[id] = { id, columns: [], groups: [], rows: [], autos: [], ...v }; }
+  if (!Object.keys(boards).length && !me.designer) for (const k of ["orders", "events", "tasks"]) { const id = k; boards[id] = { id, ...TEMPLATES[k]() }; try { await save(id, true); } catch (x) {} } // first visit: the starter boards, which are only a template
+  $("#fx").hidden = false; wire();
+  const h = decodeURIComponent(location.hash.slice(1)); cur = boards[h] ? h : Object.keys(boards)[0] || ""; paint();
+})().catch((x) => { $("#gate").innerHTML = `<p class="empty">${esc(x.message)}</p>`; });
+</script>
+</body>
+</html>
