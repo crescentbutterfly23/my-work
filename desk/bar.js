@@ -199,11 +199,17 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   fetch("/calendar/api/nas", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).then((n) => { if (!n || !n.setup || !n.health) return;
     const h = n.health, age = Date.now() - (h.checked || 0), sz = (b) => b >= 1e12 ? (b / 1e12).toFixed(2) + " TB" : b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB";
     const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
-    const state = !h.ok ? "down" : age > 2.5 * n.every ? "slow" : "live", label = { live: "Live", slow: "Not checked lately", down: "Down" }[state];
+    const state = !h.ok || h.down ? "down" : age > 2.5 * n.every ? "slow" : "live", label = { live: "Live", slow: "Not checked lately", down: "Down" }[state];
     const used = h.totalBytes ? h.totalBytes - h.freeBytes : 0, pct = h.totalBytes ? used / h.totalBytes * 100 : 0;
     const line = state === "down" ? `Down · last seen ${ago(h.lastOk)}` : state === "slow" ? `Last checked ${ago(h.checked)}` : n.mediaLeft ? `Live · copying, ${n.mediaLeft} upload${n.mediaLeft === 1 ? "" : "s"} to go` : `Live · checked ${ago(h.checked)}`;
     const tip = `TerraMaster: ${label}` + (h.totalBytes ? ` · ${sz(h.freeBytes)} free of ${sz(h.totalBytes)}` : "") + ` · last check ${ago(h.checked)}` + (n.sync && n.sync.at ? ` · last copy ${ago(n.sync.at)}` : "");
-    document.querySelectorAll(".cb-nas").forEach((el) => { el.hidden = false; el.classList.add(state); el.title = tip; el.setAttribute("aria-label", tip); el.dataset.tip = "TerraMaster: " + label;
+    const tip2 = (h.uptime7 != null && h.checks7 > 4 ? ` · ${h.uptime7}% up over the last ${h.checks7 >= 600 ? "7 days" : Math.max(1, Math.round(h.checks7 / 96)) + " day" + (Math.round(h.checks7 / 96) > 1 ? "s" : "")}` : "") + (h.lastOutage && h.lastOutage.to ? ` · last outage ended ${ago(h.lastOutage.to)}` : "");
+    // Server C: down for two checks in a row → a banner on every Studio page until it's back (it can be hidden for the session)
+    if (h.down && !sessionStorage.getItem("cb-nasdown-hide") && !document.getElementById("cbNasDown")) { const bn = document.createElement("div"); bn.id = "cbNasDown"; bn.setAttribute("role", "alert");
+      bn.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483000;max-width:min(640px,calc(100vw - 24px));background:#ba132f;color:#fff;font:600 14px/1.4 Inter,system-ui,sans-serif;padding:10px 14px;border-radius:12px;box-shadow:0 10px 30px #0004;display:flex;gap:12px;align-items:center";
+      bn.innerHTML = `<span>The studio server (TerraMaster) is down since ${ago(h.downSince || h.lastOk)}. The app keeps working from Cloudflare; files kept only on the server won’t open until it’s back.</span><button type="button" aria-label="Hide" style="all:unset;cursor:pointer;font-size:18px;padding:0 4px">×</button>`;
+      bn.querySelector("button").onclick = () => { sessionStorage.setItem("cb-nasdown-hide", "1"); bn.remove(); }; document.body.append(bn); }
+    document.querySelectorAll(".cb-nas").forEach((el) => { el.hidden = false; el.classList.add(state); el.title = tip + tip2; el.setAttribute("aria-label", tip + tip2); el.dataset.tip = "TerraMaster: " + label;
       el.querySelector(".v").textContent = h.totalBytes ? `${sz(h.freeBytes)} free` : label; el.querySelector(".s").textContent = line;
       el.querySelector(".cb-sb i").style.width = Math.max(2, pct).toFixed(1) + "%";
       if (n.owner && !el.dataset.pick) { el.dataset.pick = "1"; el.style.cursor = "pointer"; el.addEventListener("click", (e) => { e.preventDefault(); pickServerCols(n); }); } });
