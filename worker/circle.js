@@ -51,16 +51,18 @@ export async function circleInit(env) {
 }
 const STUDIO = '_studio'; // author id for posts Natalie makes from the Studio side
 
-/* ---------- email (Resend). Without RESEND_API_KEY / MAIL_FROM nothing is sent and callers say so. ---------- */
-export const mailReady = (env) => !!(env.RESEND_API_KEY && env.MAIL_FROM);
+/* ---------- email: the studio's Gmail (the same sender as the sign-in codes; index.js hands it over with useMailer).
+   Without GMAIL_APP_PASSWORD nothing is sent and callers say so. ---------- */
+let gmail = null;
+export const useMailer = (fn) => { gmail = fn; };
+export const mailReady = (env) => !!(gmail && String(env.GMAIL_APP_PASSWORD || '').trim());
 /* the same email for the Studio (inbox mentions): lines are already-escaped HTML */
 export const studioMail = (env, to, subject, lines, button) => mail(env, to, subject, lines, button, 'Crescent Butterfly Studio');
 async function mail(env, to, subject, lines, button, sign) {
   if (!mailReady(env)) return false;
   const html = `<div style="font:16px/1.5 Helvetica,Arial,sans-serif;color:#14110f;max-width:520px">${lines.map((l) => `<p>${l}</p>`).join('')}${button ? `<p style="margin:26px 0"><a href="${esc(button[1])}" style="background:#14100f;color:#fff;padding:12px 20px;text-decoration:none;font-weight:700">${esc(button[0])}</a></p>` : ''}<p style="margin-top:24px">${sign ? esc(sign) : 'Natalie<br>Crescent Butterfly · Butterfly Circle'}</p></div>`;
-  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, html, reply_to: String(env.DESIGNERS || '').split(',')[0] || undefined }) });
-  if (!r.ok) { console.log('circle mail failed', r.status); return false; }
-  return true;
+  const text = lines.map((l) => String(l).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")).join('\n\n') + (button ? `\n\n${button[0]}: ${button[1]}` : '') + '\n\n' + (sign || 'Natalie, Crescent Butterfly · Butterfly Circle');
+  try { await gmail(env, to, subject, text, html); return true; } catch (e) { console.log('mail failed', e.message); return false; }
 }
 
 /* ---------- sessions ---------- */
