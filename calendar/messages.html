@@ -27,7 +27,33 @@ main{flex:1;display:flex;flex-direction:column;width:100%;max-width:860px;margin
 h1{font:650 26px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0}.sub{color:var(--mute);margin:2px 0 0;font-size:14px}
 #t{flex:1;display:flex;flex-direction:column;min-height:0}
 @media(max-width:600px){header{padding:10px 14px;gap:8px}header nav a{padding:6px 9px;font-size:13px}}
-.tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}.tabs button{font:600 14px Inter,system-ui,sans-serif;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:inherit;cursor:pointer}.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#wcn:not(:empty){display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:#d93636;color:#fff;font-size:11px;margin-left:4px;padding:0 5px}
+main.chats{max-width:1240px;padding:0;display:grid;grid-template-columns:320px 1fr;height:calc(100dvh - var(--hh,70px));border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.cl{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--bg)}
+.clh{display:flex;align-items:center;gap:8px;padding:16px 16px 10px}.clh h1{font-size:22px;flex:1}
+.btn{font:600 14px Inter,system-ui,sans-serif;padding:8px 13px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:inherit;cursor:pointer;min-height:38px}.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cls{overflow-y:auto;flex:1;padding:4px 8px 12px;display:grid;align-content:start;gap:2px}
+.ci{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:44px 1fr auto;gap:2px 11px;align-items:center;padding:10px;border-radius:12px;min-height:64px}
+.ci:hover{background:var(--panel)}.ci[aria-current=true]{background:var(--rose2)}.ci:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.av{grid-row:span 3;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--rose2);color:var(--ink);font:700 14px Inter,system-ui,sans-serif;flex:none}.av svg{width:21px;height:21px}
+.av.k-request{background:light-dark(#fde7ea,#3a1d22)}.av.k-strategy{background:light-dark(#e6effc,#1d2738)}.av.k-website{background:light-dark(#e7f6ec,#1b2e22)}.av.k-team{background:light-dark(#f4ecfb,#2c2238)}
+.ci b{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ci time{font-size:12px;color:var(--mute);justify-self:end}
+.ci .pv,.ci .mb{grid-column:2;font-size:13.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ci .mb{font-size:12px}
+.ci .un{grid-column:3;grid-row:2;justify-self:end;min-width:20px;height:20px;border-radius:10px;padding:0 6px;display:grid;place-items:center;background:#ba132f;color:#fff;font:700 11.5px Inter,system-ui,sans-serif}.ci .un.mu{background:var(--mute)}
+.ci.has-un .pv{color:var(--ink);font-weight:550}
+.st{font-size:11.5px;font-weight:600;color:var(--mute)}
+.clf{padding:8px 16px 14px;border-top:1px solid var(--line)}.clf button{all:unset;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--mute)}
+.cv{display:flex;flex-direction:column;min-height:0;min-width:0}
+.cvh{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);min-height:64px}.cvh .av{grid-row:auto;width:38px;height:38px}.cvh .tt{flex:1;min-width:0;display:grid}.cvh .tt b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cvh .tt span{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}.ib:hover,.ib:focus-visible{background:var(--panel)}.ib svg{width:20px;height:20px}.back{display:none}
+.mnu{position:absolute;right:12px;top:58px;z-index:20;display:grid;min-width:210px;padding:6px;border-radius:12px;background:var(--bg);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.2)}.mnu button{all:unset;cursor:pointer;padding:10px 12px;border-radius:8px;font-size:14px}.mnu button:hover,.mnu button:focus-visible{background:var(--panel)}
+.cvh{position:relative}
+#t,#wc{flex:1;display:flex;flex-direction:column;min-height:0}#wc{overflow:auto}
+.mut{font-size:11.5px;color:var(--mute);margin-left:6px}
+dialog{border:1px solid var(--line);border-radius:16px;padding:20px;width:min(440px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin:0 0 12px;font-size:19px}dialog label.f{display:grid;gap:5px;font-weight:600;font-size:14px;margin-bottom:14px}dialog input[type=text]{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.pk{display:grid;gap:2px;margin:0 0 14px;max-height:260px;overflow:auto}.pk label{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;cursor:pointer}.pk label:hover{background:var(--panel)}.pk .av{width:32px;height:32px;font-size:12px}.pk small{color:var(--mute);display:block;font-size:12px}.pk input{width:18px;height:18px;accent-color:var(--ink)}
+.pkh{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:4px 0}.dl{display:flex;gap:8px;justify-content:flex-end}.err{color:#b3261e;font-size:13px;min-height:0;margin:0 0 8px}.err:empty{display:none}
+@media(max-width:760px){main.chats{grid-template-columns:1fr;border:0}.cv{display:none}main.open .cl{display:none}main.open .cv{display:flex}.back{display:grid}.clh{padding:14px 14px 8px}}
 </style>
 </head>
 <body>
@@ -36,42 +62,125 @@ h1{font:650 26px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0}.
   <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand">Brand guide</a><a href="assets.html" id="nAssets">Assets</a><a href="products.html" id="nProd">Products</a><a href="events.html" id="nEv">Events</a><a href="documents.html" id="nDoc">Documents</a><a href="messages.html" aria-current="page" id="nMsg">Messages</a><a href="/signout">Sign out</a></nav>
 </header>
 <div class="preview" id="pv" hidden>This is what your client sees. Anything you send here comes from you, the designer. Internal notes are in Studio → Messages.</div>
-<main><div class="mh"><h1>Messages</h1><p class="sub">Talk to your designer. Photos and files are welcome.</p></div><div class="tabs" role="tablist" id="tabs"></div><div id="t"></div><div id="wc" hidden></div></main>
+<main class="chats" id="mn">
+  <aside class="cl" aria-label="Chats"><div class="clh"><h1>Messages</h1><button type="button" class="btn pri" id="newc">+ New chat</button></div><div class="cls" id="cls" role="list"></div><div class="clf" id="clf" hidden><button type="button" id="archl"></button></div></aside>
+  <section class="cv" aria-label="Conversation"><div class="cvh" id="cvh"></div><div id="t"></div><div id="wc" hidden></div></section>
+</main>
+<dialog id="dlg"><form method="dialog" id="dform"><h2 id="dh">New chat</h2><label class="f" id="dnl">Chat name<input type="text" id="dname" maxlength="80" placeholder="e.g. Launch plan, New menu"></label><p class="pkh">Who’s in it</p><div class="pk" id="dpk"></div><p class="err" id="derr"></p><div class="dl"><button type="button" class="btn" id="dcancel">Cancel</button><button type="submit" class="btn pri" id="dok">Start chat</button></div></form></dialog>
 <script src="hub.js"></script><script src="shrink.js"></script><script src="messages.js"></script><script src="sitechat.js"></script>
 <script>
 const st = document.createElement('style'); st.textContent = cbThreadCSS; document.head.append(st);
 (async () => {
+  const E = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const $ = (id) => document.getElementById(id);
   const me = await (await fetch('api/me')).json();
   const cid = me.designer ? new URLSearchParams(location.search).get('client') : me.clientId;
   const q = me.designer ? '?client=' + encodeURIComponent(cid) : '';
-  for (const [id, h] of [['nHome', 'home.html'], ['nMake', 'make.html'], ['nBrand', 'brand.html'], ['nProd', 'products.html'], ['nEv', 'events.html'], ['nDoc', 'documents.html'], ['nMsg', 'messages.html']]) document.getElementById(id).href = h + q;
-  document.getElementById('nCal').href = './#' + encodeURIComponent(cid || '');
-  if (me.designer) document.getElementById('pv').hidden = false;
-  const d = await (await fetch('api/docs?since=0&col=brand,clients,mtopics,chats,msgs,mread,mreact,sreview,tnotes')).json(); let b, c;
+  for (const [id, h] of [['nHome', 'home.html'], ['nMake', 'make.html'], ['nBrand', 'brand.html'], ['nProd', 'products.html'], ['nEv', 'events.html'], ['nDoc', 'documents.html'], ['nMsg', 'messages.html']]) { const a = $(id); if (a) a.href = h + q; }
+  { const a = $('nCal'); if (a) a.href = './#' + encodeURIComponent(cid || ''); }
+  if (me.designer) $('pv').hidden = false;
+  const d = await (await fetch('api/docs?since=0&col=brand,clients,mtopics,chats,msgs,mread,mreact,sreview,tnotes')).json(); let b, c, since = d.now || 0;
   for (const r of d.docs) { if (r.path === 'brand/' + cid) b = r.data; if (r.path === 'clients/' + cid) c = r.data; }
   cbApplyHub(b, c);
-  const name = (c || {}).client || 'Client', mine = (p) => d.docs.filter(r => r.data && r.path.startsWith(p) && r.data.clientId === cid);
-  let tps = mine('mtopics/').map(r => ({ tp: r.path.slice(('mtopics/' + cid + '-').length), name: r.data.name, at: r.data.at, status: r.data.status || 'open', arch: !!r.data.archivedClient, raw: r.data })).sort((a, b) => (a.status === 'done') - (b.status === 'done') || String(a.at).localeCompare(String(b.at)));
-  const chats = mine('chats/'), unreadWeb = chats.filter(r => r.data.unread).length;
-  let cur = { tp: '' }, th = null, wcOn = false, showArch = false;
-  const tabs = () => { document.getElementById('tabs').innerHTML = [{ tp: '', name: 'General' }, ...tps.filter(t => showArch ? t.arch : !t.arch || t.tp === cur.tp)].map(t => `<button role="tab" aria-selected="${cur.tp === t.tp && !cur.web}" data-tp="${t.tp.replace(/"/g, '')}">${t.name.replace(/[<&]/g, '')}${t.status === 'done' ? ' <small style="opacity:.7">· Done</small>' : t.status === 'progress' ? ' <small style="opacity:.7">· In progress</small>' : ''}</button>`).join('')
-      + `<button type="button" data-newtp>+ New request</button>` + (tps.some(t => t.arch) ? `<button type="button" data-arch-list aria-pressed="${showArch}">${showArch ? 'Back to requests' : 'Archived (' + tps.filter(t => t.arch).length + ')'}</button>` : '')
-      + (cur.tp && !cur.web ? `<button type="button" data-arch style="margin-left:auto">${(tps.find(t => t.tp === cur.tp) || {}).arch ? 'Unarchive' : 'Archive'}</button>` : '') + (chats.length ? `<button role="tab" aria-selected="${!!cur.web}" data-web>Website chats <span id="wcn">${unreadWeb || ''}</span></button>` : '');
-    document.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => show({ tp: b.dataset.tp }));
-    const w = document.querySelector('[data-web]'); if (w) w.onclick = () => show({ web: true });
-    const al = document.querySelector('[data-arch-list]'); if (al) al.onclick = () => { showArch = !showArch; if (!showArch && (tps.find(t => t.tp === cur.tp) || {}).arch) show({ tp: '' }); else tabs(); };
-    const ab = document.querySelector('[data-arch]'); if (ab) ab.onclick = async () => { const t = tps.find(x => x.tp === cur.tp); if (!t) return; const v = !t.arch;
-      const r = await fetch('api/docs/mtopics/' + cid + '-' + t.tp, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(me.designer ? { ...t.raw, archivedClient: v } : { archivedClient: v }) });
-      if (!r.ok) { cbAlert('Couldn’t archive that'); return; } t.arch = v; t.raw = { ...t.raw, archivedClient: v }; if (v) { showArch = false; show({ tp: '' }); } else tabs(); };
-    document.querySelector('[data-newtp]').onclick = async () => { const n = ((await cbAsk('What do you need help with? e.g. New menu, Website changes')) || '').trim(); if (!n) return;
-      const tp = n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 't' + Date.now().toString(36);
-      if (!tps.some(t => t.tp === tp)) { const r = await fetch('api/docs/mtopics/' + cid + '-' + tp, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: cid, name: n, by: me.designer ? 'designer' : 'client', at: new Date().toISOString() }) }); if (!r.ok) { (await cbAlert('Couldn’t start the topic')); return; } tps.push({ tp, name: n, at: new Date().toISOString(), status: 'open' }); }
-      show({ tp }); }; };
-  const show = (k) => { cur = k; if (th) { th.stop(); th = null; } document.getElementById('t').hidden = !!k.web; document.getElementById('wc').hidden = !k.web;
-    if (k.web) { if (!wcOn) { wcOn = true; cbSiteChats({ el: document.getElementById('wc'), api: 'api/', clientId: cid, side: me.designer ? 'designer' : 'client' }); } }
-    else th = cbThread({ el: document.getElementById('t'), api: 'api/', clientId: cid, topic: k.tp, side: me.designer ? 'designer' : 'client', asClient: true, author: me.designer ? undefined : { email: me.email || '', name: me.name || (() => { try { return localStorage.getItem('cb-myname') || ''; } catch (_) { return ''; } })() }, names: { designer: 'Your designer', client: name }, empty: k.tp ? 'Describe what you need. Your designer will mark it done once it’s taken care of; write here again anytime to reopen it.' : 'No messages yet. Ask a question or share an idea.' });
-    tabs(); };
-  show(location.hash === '#web' && chats.length ? { web: true } : { tp: '' });
+  const fit = () => { const m = $('mn'); m.style.setProperty('--hh', Math.max(0, m.getBoundingClientRect().top + scrollY) + 'px'); }; fit(); addEventListener('resize', fit); setTimeout(fit, 300);
+  const lc = (s) => String(s || '').trim().toLowerCase(), myEmail = me.designer ? '' : lc(me.email), side = me.designer ? 'designer' : 'client';
+  const myName = me.designer ? '' : (me.name || (() => { try { return localStorage.getItem('cb-myname') || ''; } catch (_) { return ''; } })());
+  const name = (c || {}).client || 'Client', P = (c || {}).people || {};
+  // the client's team: the main person and teammates who have Messages (the same rule the server uses)
+  const team = ((c || {}).logins || []).map(lc).filter((e) => !(P[e] && Array.isArray(P[e].areas)) || P[e].areas.includes('messages')).map((e) => ({ email: e, name: (P[e] || {}).name || (e === myEmail && myName) || e.split('@')[0] }));
+  const pname = (e) => e === myEmail ? 'You' : ((team.find((p) => p.email === lc(e)) || {}).name || String(e).split('@')[0]);
+  const ini = (n) => String(n || '?').split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
+  const I = { general: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/></svg>',
+    request: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2"/></svg>',
+    strategy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+    website: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
+    team: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' };
+  const kindOf = (t) => t.general ? 'general' : t.web ? 'website' : t.raw.studio === false ? 'team' : ['request', 'strategy', 'website', 'team'].includes(t.raw.kind) ? t.raw.kind : /strateg|estrateg/i.test(t.name) ? 'strategy' : /web|site|p[aá]gina/i.test(t.name) ? 'website' : 'request';
+  // every message we know about, per chat, for previews and unread counts
+  const M = {}, R = {}; const keep = (docs) => { for (const r of docs) { if (r.path.startsWith('msgs/')) { const id = r.path.slice(5); if (r.data && r.data.clientId === cid) M[id] = { id, ...r.data }; else delete M[id]; } if (r.path.startsWith('mread/') && r.data && r.data.clientId === cid) R[r.path.slice(6)] = r.data.at; } };
+  keep(d.docs);
+  const mk = (r) => ({ tp: r.path.slice(('mtopics/' + cid + '-').length), name: r.data.name, at: r.data.at, status: r.data.status || 'open', arch: !!r.data.archivedClient, raw: r.data });
+  let tps = d.docs.filter((r) => r.data && r.path.startsWith('mtopics/' + cid + '-') && r.data.clientId === cid).map(mk);
+  const chats = d.docs.filter((r) => r.data && r.path.startsWith('chats/') && r.data.clientId === cid), unreadWeb = chats.filter((r) => r.data.unread).length;
+  const GEN = { tp: '', general: true, name: 'General', raw: {} }, WEB = { web: true, tp: '#web', name: 'Website chats', raw: {} };
+  const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (_) { return ''; } };
+  const seenKey = (t) => 'cb-seen:' + side + ':' + cid + ':' + t.tp;
+  const msgsOf = (t) => Object.values(M).filter((m) => (m.topic || '') === t.tp).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const mineMsg = (m) => me.designer ? m.from === 'designer' : m.from !== 'designer' && (!m.by || lc(m.by) === myEmail);
+  const unread = (t) => { if (t.web) return unreadWeb; const s = [R[cid + '-' + side + (t.tp ? '-' + t.tp : '')] || '', LS(seenKey(t))].sort().pop(); return msgsOf(t).filter((m) => !mineMsg(m) && String(m.at) > s).length; };
+  const muted = (t) => t.general || t.web ? LS('cb-mute:' + cid + ':' + t.tp) === '1' : (t.raw.muted || []).map(lc).includes(myEmail) || (me.designer && LS('cb-mute:' + cid + ':' + t.tp) === '1');
+  const membersOf = (t) => t.general || t.web || !Array.isArray(t.raw.members) || !t.raw.members.length ? null : t.raw.members.map(lc);
+  const who = (t) => { if (t.web) return 'Visitors to your website'; const ms = membersOf(t), studio = t.raw.studio !== false;
+    const ppl = ms ? ms : team.map((p) => p.email); const names = ['You', ...ppl.filter((e) => e !== myEmail).map(pname)];
+    if (!ms && team.length > 3) return 'Everyone on your team' + (studio ? ', your designer' : '');
+    return (me.designer ? names.slice(1).length ? names.slice(1) : [name] : names).concat(studio ? [me.designer ? 'You (studio)' : 'your designer'] : []).join(', ') + (studio ? '' : ' · just your team'); };
+  const when = (at) => { if (!at) return ''; const t = new Date(at), n = new Date(); return t.toDateString() === n.toDateString() ? t.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : (n - t < 6 * 864e5 ? t.toLocaleDateString(undefined, { weekday: 'short' }) : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })); };
+  const last = (t) => { if (t.web) { const l = chats.map((r) => (r.data.msgs || []).slice(-1)[0]).filter(Boolean).sort((a, b) => String(a.at).localeCompare(String(b.at))).pop(); return l ? { at: l.at, text: l.text } : null; } return msgsOf(t).pop() || null; };
+  const prev = (t) => { const l = last(t); if (!l) return t.general ? 'Say hello to your designer' : 'No messages yet'; const by = t.web ? '' : mineMsg(l) ? 'You: ' : (l.from === 'designer' ? (l.byName ? l.byName.split(' ')[0] : 'Your designer') : (l.byName || pname(l.by || '') || name).split(' ')[0]) + ': ';
+    return by + (l.text ? l.text.split('\n')[0] : l.form === 'contract' ? 'Service agreement' : l.form === 'invoice' ? 'Invoice' : (l.files || []).length ? 'Sent a file' : ''); };
+  const av = (t) => `<span class="av k-${kindOf(t)}" aria-hidden="true">${I[kindOf(t)] || E(ini(t.name))}</span>`;
+  let cur = null, th = null, wcOn = false, showArch = false;
+  const visibleT = () => [GEN, ...tps.filter((t) => showArch ? t.arch : !t.arch || (cur && t.tp === cur.tp)).sort((a, b) => String((last(b) || b).at || '').localeCompare(String((last(a) || a).at || ''))), ...(chats.length && !showArch ? [WEB] : [])];
+  const paintList = () => {
+    $('cls').innerHTML = visibleT().map((t) => { const u = cur && t.tp === cur.tp ? 0 : unread(t), l = last(t), mu = muted(t);
+      return `<button type="button" role="listitem" class="ci${u ? ' has-un' : ''}" data-tp="${E(t.tp)}" aria-current="${!!cur && cur.tp === t.tp}" aria-label="${E(t.name)}${u ? ', ' + u + ' unread' : ''}">${av(t)}<b>${E(t.name)}${t.status === 'done' ? ' <span class="st">· Done</span>' : t.status === 'progress' ? ' <span class="st">· In progress</span>' : ''}${mu ? '<span class="mut">Muted</span>' : ''}</b><time>${E(when(l && l.at))}</time><span class="pv">${E(prev(t))}</span>${u ? `<span class="un${mu ? ' mu' : ''}">${u > 99 ? '99+' : u}</span>` : ''}<span class="mb">${E(who(t))}</span></button>`; }).join('');
+    $('cls').querySelectorAll('[data-tp]').forEach((x) => x.onclick = () => open(visibleT().find((t) => t.tp === x.dataset.tp)));
+    const na = tps.filter((t) => t.arch).length; $('clf').hidden = !na && !showArch; $('archl').textContent = showArch ? 'Back to chats' : 'Archived (' + na + ')'; };
+  $('archl').onclick = () => { showArch = !showArch; paintList(); };
+  const put = (t, patch) => fetch('api/docs/mtopics/' + cid + '-' + t.tp, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(me.designer ? { ...t.raw, ...patch } : patch) });
+  const editable = (t) => !t.general && !t.web && (me.designer || t.raw.by === 'client' || t.raw.studio === false);
+  const head = (t) => { $('cvh').innerHTML = `<button type="button" class="ib back" id="bk" aria-label="All chats">${I.back}</button>${av(t)}<div class="tt"><b>${E(t.name)}</b><span>${E(who(t))}</span></div>${t.web ? '' : `<button type="button" class="ib" id="mo" aria-haspopup="menu" aria-expanded="false" aria-label="Chat options">${I.more}</button>`}`;
+    $('bk').onclick = () => { $('mn').classList.remove('open'); history.replaceState(null, '', location.pathname + location.search); };
+    const mo = $('mo'); if (!mo) return;
+    mo.onclick = () => { const old = $('cvh').querySelector('.mnu'); if (old) { old.remove(); mo.setAttribute('aria-expanded', 'false'); return; }
+      const m = document.createElement('div'); m.className = 'mnu'; m.setAttribute('role', 'menu');
+      m.innerHTML = (editable(t) ? '<button role="menuitem" data-a="rename">Rename</button><button role="menuitem" data-a="members">Members</button>' : t.general ? '' : '<button role="menuitem" data-a="members">Who’s in it</button>') + `<button role="menuitem" data-a="mute">${muted(t) ? 'Unmute' : 'Mute'}</button>` + (t.general ? '' : `<button role="menuitem" data-a="arch">${t.arch ? 'Unarchive' : 'Archive'}</button>`);
+      $('cvh').append(m); mo.setAttribute('aria-expanded', 'true'); m.querySelector('button').focus();
+      const close = () => { m.remove(); mo.setAttribute('aria-expanded', 'false'); };
+      m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); mo.focus(); } });
+      m.onclick = async (e) => { const a = (e.target.closest('[data-a]') || {}).dataset; if (!a) return; close();
+        if (a.a === 'rename') { const n = ((await cbAsk('Name this chat', { value: t.name, ok: 'Save' })) || '').trim(); if (!n || n === t.name) return; const r = await put(t, { name: n }); if (!r.ok) return cbAlert('Couldn’t rename it'); t.name = n; t.raw = { ...t.raw, name: n }; }
+        if (a.a === 'members') return pick(t);
+        if (a.a === 'mute') { const v = !muted(t); if (t.general || t.web || me.designer) LS('cb-mute:' + cid + ':' + t.tp, v ? '1' : '0'); else { const r = await put(t, { mute: v }); if (!r.ok) return cbAlert('Couldn’t change that'); const s = new Set((t.raw.muted || []).map(lc)); v ? s.add(myEmail) : s.delete(myEmail); t.raw = { ...t.raw, muted: [...s] }; } }
+        if (a.a === 'arch') { const v = !t.arch, r = await put(t, { archivedClient: v }); if (!r.ok) return cbAlert('Couldn’t archive that'); t.arch = v; t.raw = { ...t.raw, archivedClient: v }; if (v) { showArch = false; return open(GEN); } }
+        head(t); paintList(); }; };
+  };
+  const open = (t) => { if (!t) return; cur = t; if (th) { th.stop(); th = null; } $('t').hidden = !!t.web; $('wc').hidden = !t.web; $('mn').classList.add('open'); head(t);
+    if (t.web) { if (!wcOn) { wcOn = true; cbSiteChats({ el: $('wc'), api: 'api/', clientId: cid, side }); } history.replaceState(null, '', '#web'); }
+    else { history.replaceState(null, '', t.tp ? '#c=' + encodeURIComponent(t.tp) : location.pathname + location.search);
+      th = cbThread({ el: $('t'), api: 'api/', clientId: cid, topic: t.tp, side, asClient: true, avatars: true, author: me.designer ? undefined : { email: me.email || '', name: myName },
+        people: membersOf(t) ? membersOf(t).filter((e) => e !== myEmail).map((e) => ({ name: pname(e), email: e })) : team.filter((p) => p.email !== myEmail),
+        names: { designer: 'Your designer', client: name }, onRead: () => { LS(seenKey(t), new Date().toISOString()); paintList(); },
+        empty: t.raw.studio === false ? 'A chat just for your team. Your designer doesn’t see it.' : t.tp ? 'Describe what you need. Your designer will mark it done once it’s taken care of; write here again anytime to reopen it.' : 'No messages yet. Ask a question or share an idea.' }); }
+    LS(seenKey(t), new Date().toISOString()); paintList(); };
+  // New chat and Members: pick who's in it from the client's team, and whether the designer is
+  const pick = (t) => { const dl = $('dlg'), isNew = !t, ro = t && !editable(t), ms = t ? membersOf(t) : null;
+    $('dh').textContent = isNew ? 'New chat' : ro ? 'Who’s in it' : 'Members'; $('dnl').hidden = !isNew; $('dname').value = ''; $('derr').textContent = ''; $('dok').textContent = isNew ? 'Start chat' : 'Save'; $('dok').hidden = !!ro;
+    const ppl = me.designer ? team : [team.find((p) => p.email === myEmail) || { email: myEmail, name: myName || 'You' }, ...team.filter((p) => p.email !== myEmail)];
+    $('dpk').innerHTML = ppl.map((p) => `<label><input type="checkbox" value="${E(p.email)}" ${!ms || ms.includes(p.email) ? 'checked' : ''} ${p.email === myEmail || ro ? 'disabled' : ''}><span class="av" aria-hidden="true">${E(ini(p.name))}</span><span>${E(p.email === myEmail ? 'You' : p.name)}<small>${E(p.email)}</small></span></label>`).join('')
+      + `<label><input type="checkbox" id="dstu" ${!t || t.raw.studio !== false ? 'checked' : ''} ${ro || (me.designer && isNew) ? 'disabled' : ''}><span class="av k-request" aria-hidden="true">${I.general}</span><span>Your designer<small>Leave unticked for a chat just for your team</small></span></label>`;
+    $('dcancel').onclick = () => dl.close(); dl.showModal(); (isNew ? $('dname') : $('dcancel')).focus();
+    $('dform').onsubmit = async (e) => { e.preventDefault(); if (ro) return dl.close(); const sel = [...$('dpk').querySelectorAll('input[value]')].filter((x) => x.checked).map((x) => x.value), studio = $('dstu').checked;
+      const members = sel.length >= ppl.length ? [] : sel; // everyone ticked = the whole team, including people added later
+      if (!studio && sel.length < 2) { $('derr').textContent = 'Add at least one teammate, or include your designer.'; return; }
+      if (isNew) { const n = $('dname').value.trim(); if (!n) { $('derr').textContent = 'Name the chat.'; return; }
+        let tp = n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 't' + Date.now().toString(36); if (tps.some((x) => x.tp === tp)) tp = tp.slice(0, 24) + '-' + Date.now().toString(36).slice(-5);
+        const body = { clientId: cid, name: n, by: me.designer ? 'designer' : 'client', at: new Date().toISOString(), kind: studio ? 'request' : 'team', members, ...(studio ? {} : { studio: false }) };
+        const r = await fetch('api/docs/mtopics/' + cid + '-' + tp, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) { $('derr').textContent = 'Couldn’t start the chat. Try again.'; return; }
+        const nt = { tp, name: n, at: body.at, status: 'open', arch: false, raw: body }; tps.push(nt); dl.close(); open(nt); return; }
+      const r = await put(t, { members, studio }); if (!r.ok) { $('derr').textContent = 'Couldn’t save that. Try again.'; return; }
+      t.raw = { ...t.raw, members, studio }; dl.close(); head(t); paintList(); }; };
+  document.addEventListener('pointerdown', (e) => { const m = $('cvh').querySelector('.mnu'); if (m && !m.contains(e.target) && !e.target.closest('#mo')) { m.remove(); const mo = $('mo'); if (mo) mo.setAttribute('aria-expanded', 'false'); } });
+  $('newc').onclick = () => pick(null);
+  // keep the list fresh: new messages, new chats, read markers
+  setInterval(async () => { if (document.hidden) return; try { const x = await (await fetch('api/docs?since=' + since + '&col=mtopics,msgs,mread')).json(); since = x.now || since; keep(x.docs || []);
+    for (const r of x.docs || []) if (r.path.startsWith('mtopics/' + cid + '-')) { const tp = r.path.slice(('mtopics/' + cid + '-').length), i = tps.findIndex((t) => t.tp === tp); if (!r.data) { if (i >= 0 && !(cur && cur.tp === tp)) tps.splice(i, 1); } else if (i >= 0) Object.assign(tps[i], mk(r)); else tps.push(mk(r)); }
+    paintList(); } catch (_) {} }, 15000);
+  const h = location.hash, wide = matchMedia('(min-width:761px)').matches;
+  const start = h === '#web' && chats.length ? WEB : h.startsWith('#c=') ? tps.find((t) => t.tp === decodeURIComponent(h.slice(3))) : null;
+  if (start) open(start); else if (wide) open(GEN); else paintList();
 })();
 </script>
 </body>
