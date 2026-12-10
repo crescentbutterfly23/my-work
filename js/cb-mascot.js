@@ -173,9 +173,10 @@
           if (Math.random() < 0.45) dir = -dir;          // look over the edge, turn back
           else { on = null; vy = 0; g = 0; x += dir * W * 0.5; } // step off and fall
         }
-        const [m, ms] = POSES[pi % POSES.length];
-        // only the cloud and the Zzz float above; skip those near buttons/links
-        if (on && t > nextPause && !((m === "think" || m === "sleep") && bubbleBlocks())) {
+        let [m, ms] = POSES[pi % POSES.length];
+        // the cloud and the Zzz float above: near buttons/links, do a ground pose instead
+        if ((m === "think" || m === "sleep") && bubbleBlocks()) [m, ms] = POSES[2 + Math.floor(Math.random() * 2) * 3]; // rear or curl
+        if (on && t > nextPause) {
           pi++;
           mode = m; modeFrom = t; modeTo = pauseUntil = t + ms; nextPause = t + ms + 8000 + Math.random() * 10000;
           g = 0; el.classList.add("still");
