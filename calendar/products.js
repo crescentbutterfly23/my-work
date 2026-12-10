@@ -45,7 +45,7 @@
     let items = {}, filter = 'all', showArch = false;
     const el = o.el; el.classList.add('pr');
 
-    const load = async () => { const d = await api('docs?since=0'); items = {}; for (const r of d.docs) if (r.col === 'products' || r.path.startsWith('products/')) { if (r.data && r.data.clientId === o.clientId) items[r.path.slice(9)] = r.data; } paint(); };
+    const load = async () => { const d = await api('docs?since=0&col=products'); items = {}; for (const r of d.docs) if (r.col === 'products' || r.path.startsWith('products/')) { if (r.data && r.data.clientId === o.clientId) items[r.path.slice(9)] = r.data; } paint(); };
     const list = () => Object.entries(items).map(([id, d]) => ({ id, ...d })).filter((p) => (showArch ? p.status === 'archived' : p.status !== 'archived') && (filter === 'all' || p.kind === filter)).sort((a, b) => String(a.category || '').localeCompare(String(b.category || '')) || String(a.name).localeCompare(String(b.name)));
 
     function paint() {
