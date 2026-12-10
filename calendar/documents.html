@@ -59,7 +59,7 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--accent)
 </header>
 <div class="preview" id="pv" hidden>Previewing this client’s documents. Only the client can sign; business details you save here are saved for real.</div>
 <main>
-  <div class="mh"><h1 id="h1">Documents</h1><p class="sub" id="sub">Your business details, your social media strategy, your catalogs, our agreement and your invoices, all in one place.</p></div>
+  <div class="mh"><h1 id="h1">Documents</h1><p class="sub" id="sub">Your social media strategy, your catalogs, our agreement and your invoices, all in one place.</p></div>
   <section class="card" id="co"></section>
   <section class="card" id="st" hidden></section>
   <section class="card" id="ct" hidden></section>
@@ -81,20 +81,10 @@ let me, cid, docs = {};
 if (!ES) { $("#h1").textContent = "Documents"; } else { $("#h1").textContent = "Documentos"; $("#sub").textContent = "Los datos de tu negocio, nuestro acuerdo y tus facturas, todo en un lugar."; $("#nDoc").textContent = "Documentos"; }
 
 /* ---------- business details: the phone and email are required ---------- */
-function paintCompany() {
-  const c = docs["company/" + cid] || {}, need = !c.phone || !c.email, el = $("#co");
-  el.className = "card" + (need ? " need" : "");
-  el.innerHTML = `<div class="ch"><h2>${tx("Datos de tu negocio", "Your business details")}</h2>${need ? `<span class="pill wait">${tx("Faltan datos", "Needed")}</span>` : `<span class="pill ok">${tx("Completo", "Complete")}</span>`}</div>
-    <p class="note">${tx("Los usamos en tu página web, tus publicaciones y tus materiales. El teléfono y el email son obligatorios.", "We use these on your website, posts and materials. Phone and email are required.")}</p>
-    <form id="cf"><div class="grid">
-      <label>${tx("Teléfono del negocio", "Business phone")} *<input name="phone" type="tel" autocomplete="tel" required value="${esc(c.phone)}"></label>
-      <label>${tx("Email del negocio", "Business email")} *<input name="email" type="email" autocomplete="email" required value="${esc(c.email)}"></label>
-      <label>WhatsApp<input name="whatsapp" type="tel" placeholder="${tx("Si es otro número", "If it's a different number")}" value="${esc(c.whatsapp)}"></label>
-      <label>${tx("Dirección", "Address")}<input name="address" autocomplete="street-address" value="${esc(c.address)}"></label>
-      <label>${tx("Horario", "Hours")}<input name="hours" placeholder="${tx("p. ej. Lun–Vie 9–6", "e.g. Mon–Fri 9–6")}" value="${esc(c.hours)}"></label>
-    </div><div class="acts"><button class="btn pri">${tx("Guardar", "Save")}</button><span class="note" id="cfm" aria-live="polite"></span></div></form>`;
-  $("#cf").onsubmit = async (e) => { e.preventDefault(); const f = e.target, m = $("#cfm"), d = { clientId: cid }; for (const k of ["phone", "email", "whatsapp", "address", "hours"]) d[k] = f[k].value.trim();
-    m.textContent = tx("Guardando…", "Saving…"); try { await put("company/" + cid, d); docs["company/" + cid] = d; paintCompany(); $("#cfm").textContent = tx("Guardado", "Saved"); } catch (x) { m.textContent = x.message; } };
+function paintCompany() { // business details moved to Settings → Business info (same data, company/<client>)
+  const c = docs["company/" + cid] || {}, need = !c.phone || !c.email, q = me && me.designer ? "?client=" + encodeURIComponent(cid) : "";
+  $("#co").hidden = !need; if (!need) return; $("#co").className = "card need";
+  $("#co").innerHTML = `<div class="ch"><h2>${tx("Datos de tu negocio", "Your business details")}</h2><a class="btn" href="settings.html${q}#biz">${tx("Añadirlos en Configuración", "Add them in Settings")}</a></div><p class="note">${tx("Tu teléfono, email, WhatsApp, dirección y horario ahora están en Configuración → Datos del negocio.", "Your phone, email, WhatsApp, address and hours now live in Settings → Business info.")}</p>`;
 }
 
 /* ---------- agreement: review and sign ---------- */

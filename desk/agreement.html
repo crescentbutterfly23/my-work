@@ -42,7 +42,8 @@ const get = (p) => (D.find((x) => x.path === p) || {}).data;
 const name = () => (clients[cid] || {}).client || "the client";
 const today = new Date().toISOString().slice(0, 10);
 const fmtD = (s, lang) => s ? new Date(s + "T12:00").toLocaleDateString(lang === "es" ? "es" : "en", { day: "numeric", month: "long", year: "numeric" }) : "";
-const fieldsOf = (x) => ({ client: name(), start: fmtD(x.start, x.lang), setupFee: x.setupFee || "____", monthlyFee: x.monthlyFee || "____", dueDay: x.dueDay, benefits: x.benefits || (x.lang === "es" ? "los beneficios descritos en el plan elegido" : "the benefits described in the chosen plan"), law: tpl.law });
+const fieldsOf = (x) => ({ client: name(), start: fmtD(x.start, x.lang), setupFee: x.setupFee || "____", monthlyFee: x.monthlyFee || "____", dueDay: x.dueDay, benefits: x.benefits || (x.lang === "es" ? "los beneficios descritos en el plan elegido" : "the benefits described in the chosen plan"), law: tpl.law, hubFee: x.hubFee || "____", toolsRate: x.toolsRate ? (x.lang === "es" ? "Tarifa de referencia: " : "Reference rate: ") + x.toolsRate + "." : "" });
+const tplText = (x) => tpl[x.lang] + (x.hub ? "\n\n" + ((tpl.hub || CB_CONTRACT_DEFAULT.hub)[x.lang] || "") : "") + (x.tools ? "\n\n" + ((tpl.tools || CB_CONTRACT_DEFAULT.tools)[x.lang] || "") : "");
 async function load() {
   try { ME = await api("me"); } catch (e) {}
   D = (await api("docs?since=0")).docs.filter((x) => x.data);
@@ -57,7 +58,7 @@ async function load() {
 function open() { k = get("contracts/" + cid) || null; f = { lang: "es", start: today, setupFee: "", monthlyFee: "", dueDay: "1", benefits: "", ...((k && k.fields) || {}) }; step = 1; paint(); }
 function preview() {
   const P = $("#paper"), sent = k && (k.status === "sent" || k.status === "signed");
-  P.innerHTML = (sent ? cbContractHtml(k.text) : cbContractHtml(tpl[f.lang], fieldsOf(f)))
+  P.innerHTML = (sent ? cbContractHtml(k.text) : cbContractHtml(tplText(f), fieldsOf(f)))
     + `<div class="sig">${k && k.studioSign ? `<p><b>Crescent Butterfly LLC</b>: ${esc(k.studioSign.name)}, ${esc(new Date(k.studioSign.at).toLocaleDateString())}</p>` : `<p><b>Crescent Butterfly LLC</b>: signed when you send it</p>`}${k && k.signed ? `<p><b>${esc(name())}</b>: ${esc(k.signed.name)} (${esc(k.signed.email)}), ${esc(new Date(k.signed.at).toLocaleString())}</p>` : `<p><b>${esc(name())}</b>: signs on their Documents page</p>`}</div>`;
 }
 function paint() {
@@ -78,9 +79,13 @@ function paint() {
     B.innerHTML = `<div class="f"><div class="two"><label>Language<select data-f="lang"><option value="es"${f.lang === "es" ? " selected" : ""}>Español</option><option value="en"${f.lang === "en" ? " selected" : ""}>English</option></select></label><label>Start date<input type="date" data-f="start" value="${esc(f.start)}"></label></div>
       <div class="two"><label>Setup payment<input data-f="setupFee" placeholder="e.g. $300" value="${esc(f.setupFee)}"></label><label>Monthly plan<input data-f="monthlyFee" placeholder="e.g. $150" value="${esc(f.monthlyFee)}"></label></div>
       <label>Payment day of the month<input type="number" min="1" max="28" data-f="dueDay" value="${esc(f.dueDay)}"></label>
-      <label>What the monthly plan includes besides social media<textarea rows="3" data-f="benefits" placeholder="e.g. 2 extra designs a month, priority replies">${esc(f.benefits)}</textarea></label></div>
+      <label>What the monthly plan includes besides social media<textarea rows="3" data-f="benefits" placeholder="e.g. 2 extra designs a month, priority replies">${esc(f.benefits)}</textarea></label>
+      <label style="display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-f="hub" style="width:auto"${f.hub ? " checked" : ""}> Add the Business Hub add-on (the client's own workspace: files, and later chat, sales, financials, boards)</label>
+      <label id="hubFeeL"${f.hub ? "" : ' style="display:none"'}>Business Hub price per month<input data-f="hubFee" placeholder="e.g. $40" value="${esc(f.hubFee || "")}"></label>
+      <label style="display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-f="tools" style="width:auto"${f.tools ? " checked" : ""}> Add the Custom tools add-on (tools built for their business, quoted per tool)</label>
+      <label id="toolsRateL"${f.tools ? "" : ' style="display:none"'}>Reference rate (optional)<input data-f="toolsRate" placeholder="e.g. $60 an hour, or from $300 a tool" value="${esc(f.toolsRate || "")}"></label></div>
       <div class="acts"><button class="btn sm" data-save>Save draft</button><button class="btn sm hot" data-next>Next: review</button><span class="note" id="msg" aria-live="polite"></span></div>`;
-    B.querySelectorAll("[data-f]").forEach((i) => i.oninput = i.onchange = () => { f[i.dataset.f] = i.value.trim ? i.value.trim() : i.value; preview(); });
+    B.querySelectorAll("[data-f]").forEach((i) => i.oninput = i.onchange = () => { f[i.dataset.f] = i.type === "checkbox" ? i.checked : i.value.trim ? i.value.trim() : i.value; if (i.dataset.f === "hub") $("#hubFeeL").style.display = i.checked ? "" : "none"; if (i.dataset.f === "tools") $("#toolsRateL").style.display = i.checked ? "" : "none"; preview(); });
     B.querySelector("[data-save]").onclick = async () => { k = { ...(k || {}), clientId: cid, status: "draft", fields: f }; await put("contracts/" + cid, k); $("#msg").textContent = "Draft saved"; };
     B.querySelector("[data-next]").onclick = () => { if (!f.start || !f.setupFee || !f.monthlyFee) { $("#msg").textContent = "Add the start date, setup payment and monthly plan first."; return; } step = 2; paint(); };
   } else if (step === 2) {
@@ -102,7 +107,7 @@ function paint() {
       if (!f.start || !f.setupFee || !f.monthlyFee) { m.textContent = "Go back to step 1: the start date, setup payment and monthly plan are needed."; return; }
       if (sn.length < 3 || !$("#sok").checked) { m.textContent = "Type your full name and tick the box to sign for the studio."; return; }
       e.target.disabled = true; m.textContent = "Sending…";
-      const text = cbContractFill(tpl[f.lang], fieldsOf(f)), now = new Date().toISOString();
+      const text = cbContractFill(tplText(f), fieldsOf(f)), now = new Date().toISOString();
       k = { clientId: cid, status: "sent", lang: f.lang, fields: f, text, sentAt: now, studioSign: { name: sn, email: ME.email || "", org: "Crescent Butterfly LLC", at: now }, previous: (k && k.previous) || undefined };
       try { await put("contracts/" + cid, k);
         await put("msgs/m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { clientId: cid, from: "designer", channel: "web", at: now, form: "contract", text: f.lang === "es" ? "Aquí está nuestro acuerdo de servicios. Léelo con calma y fírmalo cuando estés listo; cualquier duda, escríbeme aquí." : "Here’s our service agreement. Read it when you have a moment and sign it when you’re ready; any questions, message me here." });
