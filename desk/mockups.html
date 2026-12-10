@@ -163,6 +163,7 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
     <button class="btn" id="esv"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h8V4M8 20v-6h8v6"/></svg><span class="lbl">Save</span></button>
     <button class="btn" id="eshare" disabled title="Send this mockup to the client in Messages"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></svg><span class="lbl">Share</span></button>
     <button class="btn" id="epsd" title="Build a layered PSD of this mockup, with the designs placed"><svg class="ic" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM9 17v-6h2.5a1.5 1.5 0 0 1 0 3H9"/></svg><span class="lbl">PSD</span></button>
+    <button class="btn" id="eundo" title="Undo (⌘Z)" aria-label="Undo" disabled><svg class="ic" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="btn" id="eredo" title="Redo (⇧⌘Z)" aria-label="Redo" disabled><svg class="ic" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
     <button class="btn" id="eexp"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Export</span></button>
   </div>
   <div id="estale" hidden style="grid-row:2;background:#5a4e4f;color:#fff;padding:8px 14px;font-size:13px">The master PSD was replaced after this version was saved. Check the layers before sharing; Save records the new master.</div>
@@ -499,16 +500,38 @@ async function openMockup(m, pageId) {
   { let first = null; walk(E.psd.children, (l) => { if (!first && l.placedLayer) first = l; }); if (first) E.sel = first; } // ready for a design right away
   if (E.job) await applyRecipe(E.job.recipe || {});
   { const pg = pagesOf(E.m).find((p) => p.id === E.pageId) || E.m, now = (pg.id === E.m.id ? E.m.sha256 : pg.sha256) || ""; $("#estale").hidden = !(E.job && E.job.mockupSha && now && E.job.mockupSha !== now); } // recipe made on an older master
-  $("#smsg").hidden = true; $("#cv").hidden = false; redraw(); fit(); layers(); finfo(); saveState();
+  $("#smsg").hidden = true; $("#cv").hidden = false; redraw(); fit(); layers(); finfo(); histReset(); saveState();
 }
+/* ---------- undo / redo: the recipe after each change; going back resets every layer to the PSD and replays the older recipe ---------- */
+const H = { past: [], fut: [], at: 0, busy: false };
+const undoBtns = () => { if ($("#eundo")) $("#eundo").disabled = H.past.length < 2 || H.busy; if ($("#eredo")) $("#eredo").disabled = !H.fut.length || H.busy; };
+function histReset() { H.past = E.psd ? [JSON.stringify(recipe())] : []; H.fut = []; H.at = 0; undoBtns(); }
+function histPush() { if (!E.psd || H.busy || !H.past.length) return; const s = JSON.stringify(recipe()); if (s === H.past[H.past.length - 1]) return;
+  const now = Date.now(); if (now - H.at < 600 && H.past.length > 1) H.past[H.past.length - 1] = s; else H.past.push(s); // a slider drag or quick nudges count as one step
+  H.at = now; if (H.past.length > 100) H.past.splice(1, 1); H.fut = []; undoBtns(); }
+async function restore(s) { H.busy = true; undoBtns(); $("#esave").textContent = "Undoing…";
+  try { const idx = (l) => +String(l._k).split(".").pop(), sortKids = (L) => L.sort((a, b) => idx(a) - idx(b));
+    walk(E.psd.children, (l) => { if (l._place) unplace(l); if (l._tint) untint(l); unxf(l); const o = l._o; if (!o) return; l.hidden = o.h; l.opacity = o.o; if (o.b) l.blendMode = o.b; else delete l.blendMode; l.left = o.x; l.top = o.y; if (l.children) sortKids(l.children); });
+    sortKids(E.psd.children); await applyRecipe(JSON.parse(s)); }
+  finally { H.busy = false; H.at = 0; E.dirty = true; redraw(); layers(); props(); saveState(); undoBtns(); } }
+async function undo() { if (H.busy || H.past.length < 2) return; H.fut.push(H.past.pop()); await restore(H.past[H.past.length - 1]); }
+async function redo() { if (H.busy || !H.fut.length) return; const s = H.fut.pop(); H.past.push(s); await restore(s); }
+$("#eundo").onclick = undo; $("#eredo").onclick = redo;
+addEventListener("keydown", (e) => { if (!E.psd || $("#ed").hidden || !(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== "z") return; if (e.target.closest && e.target.closest("input:not([type=range]):not([type=color]),textarea,select,[contenteditable]")) return; if (document.querySelector("dialog[open]")) return;
+  e.preventDefault(); e.shiftKey ? redo() : undo(); });
 function closeEd() { if (E.dirty && !confirm("Leave without saving your changes?")) return; E.dirty = false; location.href = "/mockups/"; }
 $("#eclose").onclick = closeEd;
 function redraw() { if (!E.psd) return; E.comp = render(E.psd, E.s); paintCv(); }
 function paintCv() { const c = E.comp, cv = $("#cv"); if (!c) return; if (cv.width !== c.width || cv.height !== c.height) { cv.width = c.width; cv.height = c.height; }
   const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(c, 0, 0); const q = selQuad(E.sel);
   if (q) { const s = E.s, lw = Math.max(1.5, 2.5 / (E.zoom || 1)); g.save(); g.beginPath(); q.forEach((p, i) => i ? g.lineTo(p[0] * s, p[1] * s) : g.moveTo(p[0] * s, p[1] * s)); g.closePath();
-    g.lineWidth = lw * 2.2; g.strokeStyle = "rgba(255,255,255,.9)"; g.stroke(); g.setLineDash([lw * 5, lw * 3]); g.lineWidth = lw; g.strokeStyle = "#ba132f"; g.stroke(); g.restore(); }
+    g.lineWidth = lw * 2.2; g.strokeStyle = "rgba(255,255,255,.9)"; g.stroke(); g.setLineDash([lw * 5, lw * 3]); g.lineWidth = lw; g.strokeStyle = "#ba132f"; g.stroke(); g.restore();
+    const hs = handles(); if (hs) { g.save(); const r = 6 / (E.zoom || 1); for (const h of hs) { g.beginPath(); if (h.k === "rot") { g.moveTo(h.x0 * s, h.y0 * s); g.lineTo(h.x * s, h.y * s); g.strokeStyle = "#ba132f"; g.lineWidth = lw; g.stroke(); g.beginPath(); g.arc(h.x * s, h.y * s, r, 0, 7); } else g.rect(h.x * s - r, h.y * s - r, r * 2, r * 2);
+        g.fillStyle = "#fff"; g.fill(); g.lineWidth = lw; g.strokeStyle = "#ba132f"; g.stroke(); } g.restore(); } }
   place(); }
+const canXf = (l) => l && !l.children && l.canvas && !l.locked && !l._place && !l.placedLayer && !l.adjustment;
+function handles() { const l = E.sel; if (!canXf(l)) return null; const q = selQuad(l); if (!q) return null; const [[x0, y0], , [x1, y1]] = q, mx = (x0 + x1) / 2, up = 28 / ((E.zoom || 1) * E.s);
+  return [{ k: "nw", x: x0, y: y0 }, { k: "ne", x: x1, y: y0 }, { k: "se", x: x1, y: y1 }, { k: "sw", x: x0, y: y1 }, { k: "rot", x: mx, y: y0 - up, x0: mx, y0 }]; }
 function selQuad(l) { // where the chosen layer is: a smart object's corners, or the box around a layer or group
   if (!l) return null; if (l.placedLayer) return soOutline(l);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -524,14 +547,20 @@ $("#stage").addEventListener("wheel", (e) => { e.preventDefault(); const r = $("
   const pts = new Map(); let mode = null, start = null;
   const st = $("#stage");
   st.addEventListener("pointerdown", (e) => { if (!E.psd || e.target.closest(".zoom")) return; st.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pts.size === 1) { const l = E.sel; mode = l && !l.children && l.canvas && !l.locked && !l._place ? "move" : "pan"; start = { x: e.clientX, y: e.clientY, px: E.px, py: E.py, left: l && l.left, top: l && l.top }; }
+    if (pts.size === 1) { const l = E.sel; mode = l && !l.children && l.canvas && !l.locked && !l._place ? "move" : "pan"; start = { x: e.clientX, y: e.clientY, px: E.px, py: E.py, left: l && l.left, top: l && l.top };
+      const hs = handles(); if (hs) { const r = st.getBoundingClientRect(), doc = (cx, cy) => [((cx - r.left - E.px) / E.zoom) / E.s, ((cy - r.top - E.py) / E.zoom) / E.s], [dx, dy] = doc(e.clientX, e.clientY), tol = 12 / (E.zoom * E.s);
+        const h = hs.find((h) => Math.abs(h.x - dx) <= tol && Math.abs(h.y - dy) <= tol);
+        if (h) { const cur = l.canvas, c = [(l.left || 0) + cur.width / 2, (l.top || 0) + cur.height / 2], xf = l._xf || { s: 1, r: 0 }; mode = h.k === "rot" ? "rot" : "scale"; start = { ...start, doc, c, xf, d0: Math.hypot(dx - c[0], dy - c[1]) || 1, a0: Math.atan2(dy - c[1], dx - c[0]) }; } } }
     else { mode = "pinch"; const [a, b] = [...pts.values()]; start = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: E.zoom, px: E.px, py: E.py, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; } });
   st.addEventListener("pointermove", (e) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (mode === "pan") { E.px = start.px + e.clientX - start.x; E.py = start.py + e.clientY - start.y; place(); }
     else if (mode === "move") { const k = 1 / (E.zoom * E.s); E.sel.left = Math.round(start.left + (e.clientX - start.x) * k); E.sel.top = Math.round(start.top + (e.clientY - start.y) * k); schedule(); }
+    else if (mode === "scale" || mode === "rot") { const [dx, dy] = start.doc(e.clientX, e.clientY), c = start.c; let sc = start.xf.s, rot = start.xf.r;
+      if (mode === "scale") sc = start.xf.s * Math.hypot(dx - c[0], dy - c[1]) / start.d0; else { rot = start.xf.r + (Math.atan2(dy - c[1], dx - c[0]) - start.a0) * 180 / Math.PI; if (e.shiftKey) rot = Math.round(rot / 15) * 15; }
+      E.pend = [sc, rot]; if (!E.xraf) E.xraf = requestAnimationFrame(() => { E.xraf = 0; if (E.pend) { setXf(E.sel, ...E.pend); E.pend = null; redraw(); } }); }
     else if (mode === "pinch" && pts.size === 2) { const [a, b] = [...pts.values()], r = st.getBoundingClientRect(), f = Math.hypot(a.x - b.x, a.y - b.y) / start.d;
       const cx = start.cx - r.left, cy = start.cy - r.top; E.zoom = start.zoom * f; E.px = cx - (cx - start.px) * f + ((a.x + b.x) / 2 - start.cx); E.py = cy - (cy - start.py) * f + ((a.y + b.y) / 2 - start.cy); place(); } });
-  const up = (e) => { pts.delete(e.pointerId); if (!pts.size) { if (mode === "move") { E.dirty = true; saveState(); props(); } mode = null; } };
+  const up = (e) => { pts.delete(e.pointerId); if (!pts.size) { if (mode === "move" || mode === "scale" || mode === "rot") { if (E.pend) { setXf(E.sel, ...E.pend); E.pend = null; redraw(); } E.dirty = true; saveState(); props(); } mode = null; } };
   st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
 }
 let raf = 0; const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
@@ -748,6 +777,15 @@ function tint(l, color) { // recolor the layer, keeping its shape and soft edges
     else { const T = [1, 3, 5].map((k) => parseInt(color.slice(k, k + 2), 16)); for (let i = 0; i < a.length; i += 4) { if (!a[i + 3]) continue; const dy = Y(i) - m; a[i] = T[0] + dy; a[i + 1] = T[1] + dy; a[i + 2] = T[2] + dy; } g.putImageData(d, 0, 0); } } // the new colour, shifted lighter or darker where the texture was
   l.canvas = c; l._tint = color; delete l._th; }
 function untint(l) { delete l._th; if (l._tintFrom) l.canvas = l._tintFrom; delete l._tint; delete l._tintFrom; }
+/* scale / rotate a layer from its original pixels, around its centre; a recolor is redone on top */
+function setXf(l, sc, rot) { const base = l._base || (l._base = l._tintFrom || l.canvas), cur = l._tintFrom || l.canvas, cx = (l.left || 0) + cur.width / 2, cy = (l.top || 0) + cur.height / 2;
+  sc = Math.max(.02, Math.min(20, sc || 1)); rot = ((rot || 0) % 360 + 360) % 360; const a = rot * Math.PI / 180, w = base.width * sc, h = base.height * sc;
+  const W = Math.max(1, Math.ceil(Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a)))), Hh = Math.max(1, Math.ceil(Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a))));
+  const X = canvasOf(W, Hh), g = X.getContext("2d"); g.imageSmoothingQuality = "high"; g.translate(W / 2, Hh / 2); g.rotate(a); g.drawImage(base, -w / 2, -h / 2, w, h);
+  l.left = Math.round(cx - W / 2); l.top = Math.round(cy - Hh / 2); l._xf = { s: +sc.toFixed(4), r: +rot.toFixed(2) }; delete l._th;
+  if (sc === 1 && rot === 0) { delete l._xf; if (l._tint) { l._tintFrom = base; tint(l, l._tint); } else l.canvas = base; return; }
+  if (l._tint) { l._tintFrom = X; tint(l, l._tint); } else l.canvas = X; }
+function unxf(l) { if (!l._xf && !l._base) return; const base = l._base; if (base) { if (l._tint) { l._tintFrom = base; tint(l, l._tint); } else l.canvas = base; } delete l._xf; delete l._base; delete l._th; }
 function unplace(l) { if (!l._orig) return; delete l._th; l.canvas = l._orig.canvas; l.left = l._orig.left; l.top = l._orig.top; delete l._place; }
 
 /* ---------- saving: a small recipe of what changed, pointing at the master PSD ---------- */
@@ -755,7 +793,7 @@ function keys(list, pre) { (list || []).forEach((l, i) => { l._k = pre + i; l._o
 function recipe() {
   const r = { layers: {}, placed: {}, order: {} };
   const visit = (list, pk) => { const ord = list.map((l) => l._k); if (ord.some((k, i) => k !== (pk ? pk + "." : "") + i)) r.order[pk || "root"] = ord;
-    for (const l of list) { const o = l._o, c = {}; if (!!l.hidden !== o.h) c.h = !!l.hidden; if ((l.opacity ?? 1) !== o.o) c.o = l.opacity; if ((l.blendMode || "") !== o.b) c.b = l.blendMode; if (l._tint) c.t = l._tint;
+    for (const l of list) { const o = l._o, c = {}; if (!!l.hidden !== o.h) c.h = !!l.hidden; if ((l.opacity ?? 1) !== o.o) c.o = l.opacity; if ((l.blendMode || "") !== o.b) c.b = l.blendMode; if (l._tint) c.t = l._tint; if (l._xf) { c.sc = l._xf.s; c.r = l._xf.r; }
       if (!l._place && ((l.left || 0) !== o.x || (l.top || 0) !== o.y)) { c.x = l.left; c.y = l.top; } if (Object.keys(c).length) r.layers[l._k] = c;
       if (l._place) r.placed[l._k] = l._place; if (l.children) visit(l.children, l._k); } };
   visit(E.psd.children, ""); return r;
@@ -763,10 +801,10 @@ function recipe() {
 async function applyRecipe(r) {
   const all = {}; walk(E.psd.children, (l) => all[l._k] = l);
   for (const [pk, ord] of Object.entries(r.order || {})) { const par = pk === "root" ? E.psd.children : (all[pk] || {}).children; if (!par) continue; const by = Object.fromEntries(par.map((l) => [l._k, l])); const nl = ord.map((k) => by[k]).filter(Boolean); if (nl.length === par.length) par.splice(0, par.length, ...nl); }
-  for (const [k, c] of Object.entries(r.layers || {})) { const l = all[k]; if (!l) continue; if ("h" in c) l.hidden = c.h; if ("o" in c) l.opacity = c.o; if ("b" in c) l.blendMode = c.b; if ("x" in c) { l.left = c.x; l.top = c.y; } if (c.t && l.canvas) tint(l, c.t); }
+  for (const [k, c] of Object.entries(r.layers || {})) { const l = all[k]; if (!l) continue; if ("h" in c) l.hidden = c.h; if ("o" in c) l.opacity = c.o; if ("b" in c) l.blendMode = c.b; if (c.t && l.canvas) tint(l, c.t); if (("sc" in c || "r" in c) && l.canvas) setXf(l, c.sc ?? 1, c.r ?? 0); if ("x" in c) { l.left = c.x; l.top = c.y; } }
   for (const [k, p] of Object.entries(r.placed || {})) { const l = all[k]; if (l && l.placedLayer) await putIn(l, p.url, p.fit, p).catch(() => {}); }
 }
-function saveState() { if ($("#eshare")) $("#eshare").disabled = !E.job || E.dirty || !E.docImage; $("#esave").textContent = E.job ? (E.dirty ? "Not saved" : "Saved") : E.dirty ? "Not saved" : ""; }
+function saveState() { if (E.dirty) histPush(); if ($("#eshare")) $("#eshare").disabled = !E.job || E.dirty || !E.docImage; $("#esave").textContent = E.job ? (E.dirty ? "Not saved" : "Saved") : E.dirty ? "Not saved" : ""; }
 $("#esv").onclick = async () => {
   if (!E.psd) return; if (!E.client) { alert("Choose the brand this mockup is for first."); $("#ebrand").focus(); return; }
   const name = E.job ? E.job.name : prompt("Name this version", `${E.m.name} for ${(CLIENTS.find((c) => c.id === E.client) || {}).name || "client"}`); if (!name) return;
