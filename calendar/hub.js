@@ -134,7 +134,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
 .cbn-m .cbfb-n{display:flex!important;gap:8px;align-items:center}`;
   const CHEV = '<svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const file = (a) => { const h = a.getAttribute('href') || ''; if (/logout/.test(h)) return 'logout'; const f = h.split('?')[0].split('#')[0].replace(/^.*\//, ''); return f === '' || f === '.' ? 'index' : f.replace('.html', ''); };
-  const here = (location.pathname.replace(/^.*\//, '').replace('.html', '') || 'index');
+  const here = (location.pathname.replace(/^.*\//, '').replace('.html', '') || 'index').replace(/^catalogs$/, 'catalog');
   const PAGE_AREA = { drive: 'files', sheets: 'files', boards: 'boards', index: 'posts', make: 'posts', files: 'posts', insights: 'posts', video: 'posts', review: 'posts', 'post-it': 'posts', strategy: 'posts', brand: 'brand', assets: 'brand', links: 'brand', products: 'products', events: 'events', catalog: 'catalog', documents: 'documents', messages: 'messages' };
   let AR = null, HUB = null; window.cbMeP = window.cbMeP || fetch('/calendar/api/me').then((r) => r.ok ? r.json() : {}).catch(() => ({}));
   const hubOf = async (m) => { if (!m.designer) return !!m.hub; const c = new URLSearchParams(location.search).get('client'); if (!c) return false; try { const d = await (await fetch('/calendar/api/docs?since=0&col=clients')).json(); const r = (d.docs || []).find((x) => x.path === 'clients/' + c); return !!(r && r.data && r.data.hub); } catch (e) { return false; } };
@@ -152,6 +152,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     { const c = new URLSearchParams(location.search).get('client'); A.insights = document.createElement('a'); A.insights.href = './?view=insights' + (c ? '&client=' + encodeURIComponent(c) + '#' + encodeURIComponent(c) : ''); }
     if (here === 'index' && new URLSearchParams(location.search).get('view') === 'insights') A.index && (A.index.dataset.notcur = '1');
     for (const [k, t] of [['business', 'Overview'], ['files', 'Send files'], ['settings', 'Settings'], ['video', 'Make a video'], ['catalog', 'Catalogs'], ['drive', 'Files'], ['sheets', 'Spreadsheets'], ['boards', 'Boards'], ['links', 'Link page']]) if (!A[k]) { const a = document.createElement('a'); a.href = k + '.html' + cq(); a.textContent = t; A[k] = a; }
+    if (A.catalog) A.catalog.href = (A.catalog.getAttribute('href') || '').replace(/(^|\/)catalog\.html/, '$1catalogs.html');
     const s = document.createElement('style'); s.textContent = css; document.head.append(s);
     const dd = (label, keys, right) => { const d = document.createElement('details'); d.className = 'cbn-dd' + (right ? ' r' : '') + (keys.includes(here) ? ' cur' : '');
       d.innerHTML = `<summary${right ? ' aria-label="More"' : ''}><span class="cbn-sl">${label}${CHEV}</span></summary><div class="cbn-m" role="menu"></div>`; const m = d.querySelector('.cbn-m');
