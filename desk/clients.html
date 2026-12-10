@@ -389,7 +389,7 @@ function renderDetail() {
   // and checks in every 15 days to see what worked and replan. cplan/<client> = the request + settings; cplan/<client>--<date> = each report.
   const cpb = $("#cpbox");
   if (cpb && !editing) (async () => { const forId = cur;
-    const paintCp = async () => { const d = await api("docs?since=0"); if (cur !== forId) return;
+    const paintCp = async () => { const d = await api("docs?since=0&col=cplan"); if (cur !== forId) return;
       const st = ((d.docs.find((x) => x.path === "cplan/" + forId) || {}).data) || {}, req = st.status === "requested";
       const list = d.docs.filter((x) => x.data && x.path.startsWith("cplan/" + forId + "--") && x.data.html).map((x) => ({ id: x.path.slice(6), ...x.data })).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
       const planned = (d.docs.filter((x) => x.col === "posts" && x.data && x.data.clientId === forId && x.data.plan && x.data.status === "Idea" && x.data.date >= new Date().toISOString().slice(0, 10))).length;
@@ -421,7 +421,7 @@ function renderDetail() {
   const sb = $("#stbox");
   if (sb && !editing) (async () => { const forId = cur;
     const sD = (v) => v.date || String(v.at || "").slice(0, 10), fmt = (d) => d ? new Date(d + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Undated";
-    const paintSt = async () => { const d = await api("docs?since=0"); if (cur !== forId) return;
+    const paintSt = async () => { const d = await api("docs?since=0&col=strategy"); if (cur !== forId) return;
       const req0 = ((d.docs.find((x) => x.path === "strategy/" + forId) || {}).data) || null, req = req0 && req0.status === "requested";
       const list = d.docs.filter((x) => x.data && x.path.startsWith("strategy/") && (x.data.clientId || x.path.slice(9).split("--")[0]) === forId && (x.data.url || x.data.html))
         .map((x) => ({ id: x.path.slice(9), ...x.data })).sort((a, b) => sD(b).localeCompare(sD(a)));
@@ -451,7 +451,7 @@ function renderDetail() {
   // agreement: fill in this client's fees, preview, send for signature; see when and by whom it was signed
   const ag = $("#agbox");
   if (ag && !editing) (async () => {
-    const d = await api("docs?since=0"), get = (p) => (d.docs.find((x) => x.path === p) || {}).data;
+    const d = await api("docs?since=0&col=contracts,settings"), get = (p) => (d.docs.find((x) => x.path === p) || {}).data;
     let k = get("contracts/" + cur) || null; const tpl = { ...CB_CONTRACT_DEFAULT, ...(get("settings/contract") || {}) };
     const ci = info[cur] || {}, today = new Date().toISOString().slice(0, 10);
     const f0 = (k && k.fields) || { lang: "es", start: today, setupFee: "", monthlyFee: "", dueDay: "1", benefits: "" };
@@ -513,7 +513,7 @@ function renderDetail() {
       try { await api("docs/msgs/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: cur, from: "designer", channel: "web", at: new Date().toISOString(), text: txt }) }); a.textContent = "Sent to their Messages"; } catch (x) { a.disabled = false; a.textContent = "Couldn’t send — try again"; } }; }
   const wb = $("#webbox");
   if (wb && !editing) (async () => {
-    const d = await api("docs?since=0"), pages = d.docs.filter((x) => x.path.startsWith("sites/") && x.data && x.data.clientId === cur && !x.data.role).map((x) => x.data);
+    const d = await api("docs?since=0&col=sites"), pages = d.docs.filter((x) => x.path.startsWith("sites/") && x.data && x.data.clientId === cur && !x.data.role).map((x) => x.data);
     let c = {}; try { c = await api("site/conn?cid=" + encodeURIComponent(cur)); } catch (e) {}
     const q = "builder.html?client=" + encodeURIComponent(cur);
     $("#webn").textContent = pages.length ? pages.length + " page" + (pages.length > 1 ? "s" : "") : "";

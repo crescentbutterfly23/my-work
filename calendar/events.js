@@ -17,7 +17,7 @@
     const asset = (u) => { u = safe(u); return !u ? '' : /^https?:|^data:|^\//.test(u) ? u : (o.assetBase || '') + u; };
     let items = {}, tab = 'up';
     const el = o.el; el.classList.add('pr');
-    const load = async () => { const d = await api('docs?since=0'); items = {}; for (const r of d.docs) if (r.path.startsWith('events/') && r.data && r.data.clientId === o.clientId) items[r.path.slice(7)] = r.data; paint(); };
+    const load = async () => { const d = await api('docs?since=0&col=events'); items = {}; for (const r of d.docs) if (r.path.startsWith('events/') && r.data && r.data.clientId === o.clientId) items[r.path.slice(7)] = r.data; paint(); };
     const live = () => Object.entries(items).map(([id, d]) => ({ id, ...d })).filter((e) => e.status !== 'archived');
     const isPast = (e) => e.date && (e.dateEnd || e.date) < today();
 

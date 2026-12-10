@@ -12,7 +12,7 @@
   window.cbSiteChats = function (o) {
     if (!document.getElementById("sc-css")) { const s = document.createElement("style"); s.id = "sc-css"; s.textContent = css; document.head.append(s); }
     const api = o.api || "api/", el = o.el; let all = {}, open = null, timer = 0;
-    const get = async () => { const d = await (await fetch(api + "docs?since=0")).json(); all = {}; for (const r of d.docs) if (r.data && r.path.startsWith("chats/") && r.data.clientId === o.clientId) all[r.path.split("/")[1]] = r.data; };
+    const get = async () => { const d = await (await fetch(api + "docs?since=0&col=chats")).json(); all = {}; for (const r of d.docs) if (r.data && r.path.startsWith("chats/") && r.data.clientId === o.clientId) all[r.path.split("/")[1]] = r.data; };
     const who = (c) => c.name || c.email || "Website visitor";
     const when = (s) => s ? new Date(s).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
     const last = (c) => (c.msgs || [])[(c.msgs || []).length - 1] || {};
