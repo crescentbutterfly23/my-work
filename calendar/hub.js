@@ -135,7 +135,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
   const CHEV = '<svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const file = (a) => { const h = a.getAttribute('href') || ''; if (/logout/.test(h)) return 'logout'; const f = h.split('?')[0].split('#')[0].replace(/^.*\//, ''); return f === '' || f === '.' ? 'index' : f.replace('.html', ''); };
   const here = (location.pathname.replace(/^.*\//, '').replace('.html', '') || 'index');
-  const PAGE_AREA = { drive: 'files', sheets: 'files', index: 'posts', make: 'posts', files: 'posts', insights: 'posts', video: 'posts', review: 'posts', 'post-it': 'posts', strategy: 'posts', brand: 'brand', assets: 'brand', products: 'products', events: 'events', catalog: 'catalog', documents: 'documents', messages: 'messages' };
+  const PAGE_AREA = { drive: 'files', sheets: 'files', index: 'posts', make: 'posts', files: 'posts', insights: 'posts', video: 'posts', review: 'posts', 'post-it': 'posts', strategy: 'posts', brand: 'brand', assets: 'brand', links: 'brand', products: 'products', events: 'events', catalog: 'catalog', documents: 'documents', messages: 'messages' };
   let AR = null, HUB = null; window.cbMeP = window.cbMeP || fetch('/calendar/api/me').then((r) => r.ok ? r.json() : {}).catch(() => ({}));
   const hubOf = async (m) => { if (!m.designer) return !!m.hub; const c = new URLSearchParams(location.search).get('client'); if (!c) return false; try { const d = await (await fetch('/calendar/api/docs?since=0&col=clients')).json(); const r = (d.docs || []).find((x) => x.path === 'clients/' + c); return !!(r && r.data && r.data.hub); } catch (e) { return false; } };
   window.cbMeP.then(async (m) => { HUB = await hubOf(m); if (HUB) document.documentElement.classList.add('cb-hub'); const nav = document.querySelector('header nav.cbn'); if (nav && nav.dataset.hub !== String(!!HUB)) rebuild(); });
@@ -151,12 +151,12 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     const cq = () => { const c = new URLSearchParams(location.search).get('client'); return c ? '?client=' + encodeURIComponent(c) : ''; };
     { const c = new URLSearchParams(location.search).get('client'); A.insights = document.createElement('a'); A.insights.href = './?view=insights' + (c ? '&client=' + encodeURIComponent(c) + '#' + encodeURIComponent(c) : ''); }
     if (here === 'index' && new URLSearchParams(location.search).get('view') === 'insights') A.index && (A.index.dataset.notcur = '1');
-    for (const [k, t] of [['business', 'Overview'], ['files', 'Send files'], ['settings', 'Settings'], ['video', 'Make a video'], ['catalog', 'Catalogs'], ['drive', 'Files'], ['sheets', 'Spreadsheets']]) if (!A[k]) { const a = document.createElement('a'); a.href = k + '.html' + cq(); a.textContent = t; A[k] = a; }
+    for (const [k, t] of [['business', 'Overview'], ['files', 'Send files'], ['settings', 'Settings'], ['video', 'Make a video'], ['catalog', 'Catalogs'], ['drive', 'Files'], ['sheets', 'Spreadsheets'], ['links', 'Link page']]) if (!A[k]) { const a = document.createElement('a'); a.href = k + '.html' + cq(); a.textContent = t; A[k] = a; }
     const s = document.createElement('style'); s.textContent = css; document.head.append(s);
     const dd = (label, keys, right) => { const d = document.createElement('details'); d.className = 'cbn-dd' + (right ? ' r' : '') + (keys.includes(here) ? ' cur' : '');
       d.innerHTML = `<summary${right ? ' aria-label="More"' : ''}><span class="cbn-sl">${label}${CHEV}</span></summary><div class="cbn-m" role="menu"></div>`; const m = d.querySelector('.cbn-m');
       keys.forEach(k => { const a = A[k]; if (!a) return; if ((k === here && !a.dataset.notcur) || (k === 'insights' && A.index && A.index.dataset.notcur)) a.setAttribute('aria-current', 'page'); a.setAttribute('role', 'menuitem'); m.append(a); }); return d; };
-    const N = { business: 'Business overview', insights: 'Insights', files: 'Send files to your designer', settings: 'Settings', index: 'Content calendar', make: 'Create a post or video', video: 'Create a post or video', products: 'Products & services', events: 'Events', catalog: 'Catalogs', documents: HUB ? 'Agreement & invoices' : 'Documents', drive: 'Files', sheets: 'Spreadsheets', brand: 'Brand guide', logout: 'Sign out' };
+    const N = { business: 'Business overview', insights: 'Insights', files: 'Send files to your designer', settings: 'Settings', index: 'Content calendar', make: 'Create a post or video', video: 'Create a post or video', products: 'Products & services', events: 'Events', catalog: 'Catalogs', documents: HUB ? 'Agreement & invoices' : 'Documents', drive: 'Files', sheets: 'Spreadsheets', brand: 'Brand guide', links: 'Link page', logout: 'Sign out' };
     for (const k in N) if (A[k]) A[k].textContent = N[k];
     /* One clear menu for everyone: Home · (Files, with the Business Hub) · Business · Marketing · Messages · account menu.
        Files live under Files, business records under Business, social and brand work under Marketing, account things on the right. */
@@ -166,7 +166,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     if (HUB) { const d = dd('Files', ['drive', 'sheets']); nav.append(d); }
     nav.append(dd('Business', ['business', 'products', 'events', 'catalog', 'documents']));
     if (here === 'video') A.make && A.make.setAttribute('aria-current', 'page'); delete A.video;
-    nav.append(dd('Marketing', ['index', 'make', 'insights', 'brand', 'files'].concat(here === 'video' ? ['video'] : []).concat(here === 'assets' ? [] : [])));
+    nav.append(dd('Marketing', ['index', 'make', 'insights', 'brand', 'links', 'files'].concat(here === 'video' ? ['video'] : []).concat(here === 'assets' ? [] : [])));
     nav.append(A.messages); if (here === 'messages') A.messages.setAttribute('aria-current', 'page');
     const more = dd('<span class="l">Account</span><span class="s" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>', ['settings', 'logout'], true); if (fb) more.querySelector('.cbn-m').prepend(fb); nav.append(more);
     hideAreas();
