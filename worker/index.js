@@ -352,7 +352,7 @@ async function write(env, me, path, body, req) {
   }
   if (col === 'msgs') { // message board: a client can send in their own thread, never edit
     if (await getDoc(env, path)) return err(403, 'Already sent');
-    const next = { clientId: me.clientId, from: 'client', by: me.email, at: new Date().toISOString(), channel: 'web', text: String(body.text || '').slice(0, 4000),
+    const next = { clientId: me.clientId, from: 'client', by: me.email, byName: String(me.name || '').slice(0, 80), at: new Date().toISOString(), channel: 'web', text: String(body.text || '').slice(0, 4000),
       files: (Array.isArray(body.files) ? body.files : []).slice(0, 10).map(f => ({ name: String(f.name || '').slice(0, 200), url: String(f.url || '').slice(0, 300), type: String(f.type || '').slice(0, 100) })) };
     const tp = String(body.topic || '').replace(/[^\w-]/g, '').slice(0, 40); if (tp) next.topic = tp;
     const rp = String(body.reply || '').replace(/[^\w-]/g, '').slice(0, 40); if (rp) next.reply = rp;
