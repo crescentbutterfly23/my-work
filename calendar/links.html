@@ -122,7 +122,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
   let L = D['links/' + cid] || { handle: slug(c.client) || 'my-page', name: b.name || c.client || '', bio: '', buttons: [], contact: { whatsapp: !!co.whatsapp, email: !!co.email, phone: false }, socials: {}, feature: { events: true, products: false, posts: false, circle: studio, catalogs: [] }, layout: 'stack', theme: 'brand', style: {} };
   L.style = L.style || {}; L.feature = L.feature || {}; L.feature.catalogs = L.feature.catalogs || []; L.contact = L.contact || {}; L.socials = L.socials || {}; L.buttons = L.buttons || [];
   const lang = (me.lang || (window.cbI18n && cbI18n.lang)) === 'es' ? 'es' : 'en';
-  $('#host').textContent = location.host + '/l/';
+  $('#host').textContent = '/l/';
   // contact details come from Business info
   $('#vWa').textContent = co.whatsapp || ''; $('#vEm').textContent = co.email || ''; $('#vPh').textContent = co.phone || '';
   $('#coHint').innerHTML = (!co.whatsapp || !co.email || !co.phone) ? `Contact details come from your Business info. <a href="home.html${q}#biz">Add or change them</a>.` : `From your Business info. <a href="home.html${q}#biz">Change them</a>.`;
