@@ -49,7 +49,7 @@
   let plats = [], platsAt = 0, x = 0, y = 0, vy = 0, dir = 1, on = null;
   // Inchworm gait: the tail hauls up to the head (body arches high), then the
   // head stretches forward (arch flattens). One stride = S viewBox units.
-  const K = W / 208, S = 105, L0 = 170, STRIDE_MS = 1900;
+  const K = W / 208, S = 80, L0 = 170, STRIDE_MS = 1600;
   let g = 0, segs = [], rest = [];
   // Resting poses (from Natalie's sheet): think (head tilts up, cloud), rear
   // (front half stands up and sways), munch (leaf, chewing), sleep (eyes shut,
@@ -57,17 +57,16 @@
   const POSES = [["think", 3400], ["think", 3400], ["rear", 3000], ["munch", 3800], ["sleep", 6500], ["curl", 4500]];
   let mode = "walk", modeFrom = 0, modeTo = 0, pi = Math.floor(Math.random() * POSES.length);
   const RAD = Math.PI / 180;
-  // Walking body = cubic Bézier from tail to head, control points up and
-  // outward (an Ω loop at full squeeze). Height is solved so the curve keeps
+  // Walking body = a smooth bell curve from tail to head: ends flat, hump up. Height is solved so the curve keeps
   // the body's length; segments sit at equal arc length along it.
   let bezKey = "", bezTab = null;
   function bezPts(x0, L, f, hgt) {
-    const x3 = x0 + L, o = 0.45 * hgt * f, pts = [];
-    for (let j = 0; j <= 40; j++) {
-      const t = j / 40, m = 1 - t;
-      const X = m * m * m * x0 + 3 * m * m * t * (x0 - o) + 3 * m * t * t * (x3 + o) + t * t * t * x3;
-      const Y = -(3 * m * m * t + 3 * m * t * t) * hgt;
-      pts.push([X, Y]);
+    // bell-shaped hump: head and tail lie flat on the card, the middle rises
+    const pts = [], FL = 0.2;
+    for (let j = 0; j <= 60; j++) {
+      const t = j / 60, v = (t - FL) / (1 - 2 * FL);
+      const bell = v <= 0 || v >= 1 ? 0 : Math.sin(Math.PI * v) ** 2;
+      pts.push([x0 + t * L, -hgt * bell]);
     }
     return pts;
   }
@@ -98,7 +97,7 @@
         const c = S * (g < 0.5 ? e(g * 2) : e(2 - 2 * g)), L = L0 - c;
         const tail = 14 + (g < 0.5 ? c : S);
         ({ px, py, a } = bez(tail, L, c / S, u));
-        if (i === n) a = 0; // head stays level, looking ahead
+        if (i === n || i === 0) a = 0; // head and tail stay flat
       } else if (mode === "rear") {
         // back half flat; front half bends up to standing, with a little sway
         const u0 = 0.5, th = k * 88 * RAD * (1 + 0.07 * Math.sin(t / 260)), kap = th / ((1 - u0) * L0);
