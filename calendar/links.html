@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="/js/cb-i18n.js?v=1"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Link page</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--panel:light-dark(#f6f6f5,#1c1c1c);--line:light-dark(#e6e6e4,#2e2e2e);
+--ink:light-dark(#161616,#f2f2f2);--mute:light-dark(#6b6b6b,#a3a3a3);--accent:#1a1a1a;--rose:var(--accent);--rose2:light-dark(#efefef,#262626)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif}
+a{color:inherit}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;gap:14px;padding:14px clamp(16px,4vw,40px);border-bottom:1px solid var(--line);background:var(--bg)}
+header .mk{height:34px;width:auto;max-width:140px;object-fit:contain}.hubname{font-weight:700;font-size:16px}header .mk:not([hidden])+.hubname{display:none}
+header nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}header nav a{font-weight:600;font-size:14px;padding:7px 12px;border-radius:999px;text-decoration:none}
+.preview{background:var(--ink);color:var(--bg);padding:8px clamp(16px,4vw,40px);font-size:14px}
+main{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,40px) 60px}
+.mh{padding:22px 0 16px}h1{font:650 26px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0}.sub{color:var(--mute);margin:2px 0 0;font-size:14px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:14px 16px 16px;margin:0 0 16px}legend{font-weight:700;padding:0 6px}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}.hint{color:var(--mute);font-size:13px;font-weight:400}
+input[type=text],input[type=url],textarea,select{width:100%;font:inherit;padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+.ck{display:flex;gap:8px;align-items:center;font-weight:500;margin:8px 0}.ck input{width:18px;height:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.addr{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}.addr span{padding:9px 0 9px 11px;color:var(--mute);white-space:nowrap}.addr input{border:0!important}
+.b{font:600 14px Inter,system-ui,sans-serif;padding:9px 15px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.b.p{background:var(--accent);border-color:var(--accent);color:#fff}.b:disabled{opacity:.5;cursor:default}.b.sm{padding:5px 10px;font-size:13px}
+.lk{display:grid;grid-template-columns:auto 1fr 1.4fr auto;gap:6px;align-items:center;margin:6px 0}.lk .mv{display:flex;gap:2px}
+@media(max-width:560px){.lk{grid-template-columns:auto 1fr;}.lk input[type=url]{grid-column:1/-1}}
+.color{display:flex;gap:6px;align-items:center}.color input[type=color]{width:40px;height:36px;border:1px solid var(--line);border-radius:8px;padding:2px;background:none}
+.side{position:sticky;top:12px}.phone{border:1px solid var(--line);border-radius:28px;overflow:hidden;height:640px;background:var(--panel)}.phone iframe{width:100%;height:100%;border:0;display:block}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}.msg{font-size:14px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.qr{display:flex;gap:12px;align-items:center}.qr svg{width:110px;height:110px;background:#fff;border-radius:8px}
+.av{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--panel)}
+</style>
+</head>
+<body>
+<header>
+  <img class="mk" alt="" hidden><b class="hubname"></b>
+  <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand">Brand guide</a><a href="links.html" id="nLinks" aria-current="page">Link page</a><a href="products.html" id="nProd">Products</a><a href="events.html" id="nEv">Events</a><a href="documents.html" id="nDoc">Documents</a><a href="messages.html" id="nMsg">Messages</a><a href="/signout">Sign out</a></nav>
+</header>
+<div class="preview" id="pv" hidden>Editing this client’s link page. Saving changes their public page.</div>
+<main>
+  <div class="mh"><h1>Link page</h1><p class="sub">One page with all your links, for the link in your Instagram, Facebook and TikTok profiles. It starts with your brand colours and fonts; change anything you like.</p></div>
+  <div class="wrap">
+    <form id="f" autocomplete="off">
+      <fieldset><legend>Address</legend>
+        <div class="addr"><span id="host"></span><input type="text" id="handle" maxlength="30" pattern="[a-z0-9][a-z0-9\-]{1,29}" aria-label="Page address" required></div>
+        <p class="hint">Lowercase letters, numbers and dashes. Changing it later breaks links you already shared.</p>
+        <label class="ck"><input type="checkbox" id="published"> Published: anyone with the link can see it</label>
+      </fieldset>
+      <fieldset><legend>Profile</legend>
+        <div style="display:flex;gap:12px;align-items:center"><img class="av" id="avImg" alt=""><div><button type="button" class="b sm" id="avUp">Upload a photo</button> <button type="button" class="b sm" id="avClr">Use my logo</button><input type="file" id="avFile" accept="image/*" hidden></div></div>
+        <label for="name">Name</label><input type="text" id="name" maxlength="80">
+        <label for="bio">Short bio <span class="hint">up to 300 characters</span></label><textarea id="bio" maxlength="300"></textarea>
+      </fieldset>
+      <fieldset><legend>Links</legend>
+        <div id="btns"></div><button type="button" class="b sm" id="addBtn">Add a link</button>
+      </fieldset>
+      <fieldset><legend>Contact and social</legend>
+        <p class="hint" id="coHint"></p>
+        <label class="ck"><input type="checkbox" id="cWa"> WhatsApp <span class="hint" id="vWa"></span></label>
+        <label class="ck"><input type="checkbox" id="cEm"> Email <span class="hint" id="vEm"></span></label>
+        <label class="ck"><input type="checkbox" id="cPh"> Call <span class="hint" id="vPh"></span></label>
+        <div class="three"><div><label for="sIg">Instagram</label><input type="text" id="sIg" placeholder="@name"></div><div><label for="sFb">Facebook</label><input type="text" id="sFb" placeholder="page name"></div><div><label for="sTt">TikTok</label><input type="text" id="sTt" placeholder="@name"></div></div>
+      </fieldset>
+      <fieldset><legend>Featured</legend>
+        <label class="ck"><input type="checkbox" id="fEv"> Next events</label>
+        <label class="ck"><input type="checkbox" id="fPr"> Products and services</label>
+        <label class="ck"><input type="checkbox" id="fPo"> Latest posts</label>
+        <label class="ck" id="fCiRow" hidden><input type="checkbox" id="fCi"> Butterfly Circle join link</label>
+        <div id="cats"></div>
+        <p class="hint">Only what you’ve published shows: active products, upcoming events, published posts.</p>
+      </fieldset>
+      <fieldset><legend>Look</legend>
+        <div class="three">
+          <div><label for="layout">Layout</label><select id="layout"><option value="stack">Buttons</option><option value="cards">Cards</option><option value="grid">Grid</option></select></div>
+          <div><label for="theme">Colours</label><select id="theme"><option value="brand">Brand colour</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+          <div><label for="shape">Button shape</label><select id="shape"><option value="pill">Round</option><option value="rounded">Soft corners</option><option value="square">Square</option></select></div>
+        </div>
+        <div class="two"><div><label for="fHead">Heading font <span class="hint">any Google font</span></label><input type="text" id="fHead" placeholder="From your brand kit"></div><div><label for="fBody">Text font</label><input type="text" id="fBody" placeholder="From your brand kit"></div></div>
+        <label>Your own colours <span class="hint">leave off to follow your brand kit</span></label>
+        <div class="two" id="colors"></div>
+        <div class="two"><div><label for="align">Text</label><select id="align"><option value="center">Centred</option><option value="left">Left</option></select></div>
+          <div><label>Background photo</label><button type="button" class="b sm" id="bgUp">Upload</button> <button type="button" class="b sm" id="bgClr">None</button><input type="file" id="bgFile" accept="image/*" hidden></div></div>
+        <p class="hint" id="custHint">Want something fully your own? Your designer can build your link page in the web builder.</p>
+        <div id="custBox" hidden><label for="custom">Use a web builder page instead <span class="hint">studio only, e.g. /work/your-page</span></label><input type="text" id="custom" placeholder="/work/…"></div>
+      </fieldset>
+      <div class="bar"><button class="b p" id="save">Save</button><span class="msg" id="msg" role="status"></span></div>
+    </form>
+    <aside class="side">
+      <div class="phone"><iframe id="frame" title="Preview" sandbox="allow-same-origin"></iframe></div>
+      <div class="bar"><a class="b sm" id="open" target="_blank" rel="noopener">Open the page</a><button type="button" class="b sm" id="copy">Copy the link</button></div>
+      <fieldset><legend>QR code</legend><div class="qr"><span id="qr"></span><div><button type="button" class="b sm" id="qrPng">Download PNG</button><br><br><button type="button" class="b sm" id="qrSvg">Download SVG</button></div></div></fieldset>
+      <fieldset><legend>Clicks</legend><select id="span" aria-label="Period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select><div id="stats"></div><p class="hint">Counted here, without cookies or trackers.</p></fieldset>
+    </aside>
+  </div>
+</main>
+<script src="hub.js"></script><script src="shrink.js"></script><script src="/js/qrcode.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const api = async (p, o) => { const r = await fetch(p, o); if (!r.ok) { let m = ''; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || 'Error ' + r.status); } return r.headers.get('content-type')?.includes('json') ? r.json() : r.text(); };
+const uid = () => Math.random().toString(36).slice(2, 10);
+(async () => {
+  const me = await api('api/me'), cid = me.designer ? new URLSearchParams(location.search).get('client') : me.clientId, q = me.designer ? '?client=' + encodeURIComponent(cid) : '';
+  for (const [id, h] of [['nHome', 'home.html'], ['nMake', 'make.html'], ['nBrand', 'brand.html'], ['nLinks', 'links.html'], ['nProd', 'products.html'], ['nEv', 'events.html'], ['nDoc', 'documents.html'], ['nMsg', 'messages.html']]) { const a = document.getElementById(id); if (a) a.href = h + q; }
+  $('#nCal').href = './#' + encodeURIComponent(cid || '');
+  if (!cid) { $('main').innerHTML = '<p>No client picked.</p>'; return; }
+  if (me.designer) { $('#pv').hidden = false; $('#custBox').hidden = false; $('#custHint').hidden = true; }
+  const d = await api('api/docs?since=0&col=links,clients,brand,company,catalog'), D = {}; for (const r of d.docs) D[r.path] = r.data;
+  const c = D['clients/' + cid] || {}, b = D['brand/' + cid] || {}, co = D['company/' + cid] || {}, h = c.handles || {};
+  if (typeof cbApplyHub === 'function') cbApplyHub(b, c);
+  const studio = /crescent\s*butterfly/i.test(c.client || ''); $('#fCiRow').hidden = !studio;
+  const slug = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
+  let L = D['links/' + cid] || { handle: slug(c.client) || 'my-page', name: b.name || c.client || '', bio: '', buttons: [], contact: { whatsapp: !!co.whatsapp, email: !!co.email, phone: false }, socials: {}, feature: { events: true, products: false, posts: false, circle: studio, catalogs: [] }, layout: 'stack', theme: 'brand', style: {} };
+  L.style = L.style || {}; L.feature = L.feature || {}; L.feature.catalogs = L.feature.catalogs || []; L.contact = L.contact || {}; L.socials = L.socials || {}; L.buttons = L.buttons || [];
+  const lang = (me.lang || (window.cbI18n && cbI18n.lang)) === 'es' ? 'es' : 'en';
+  $('#host').textContent = location.host + '/l/';
+  // contact details come from Business info
+  $('#vWa').textContent = co.whatsapp || ''; $('#vEm').textContent = co.email || ''; $('#vPh').textContent = co.phone || '';
+  $('#coHint').innerHTML = (!co.whatsapp || !co.email || !co.phone) ? `Contact details come from your Business info. <a href="home.html${q}#biz">Add or change them</a>.` : `From your Business info. <a href="home.html${q}#biz">Change them</a>.`;
+  if (!co.whatsapp) $('#cWa').disabled = true; if (!co.email) $('#cEm').disabled = true; if (!co.phone) $('#cPh').disabled = true;
+  // colours
+  const CL = [['bg', 'Background'], ['ink', 'Text'], ['btn', 'Buttons'], ['btnInk', 'Button text']];
+  $('#colors').innerHTML = CL.map(([k, t]) => `<div class="color"><label class="ck" style="margin:0"><input type="checkbox" data-on="${k}"> ${t}</label><input type="color" data-c="${k}" aria-label="${t} colour"></div>`).join('');
+  const fill = () => {
+    $('#handle').value = L.handle || ''; $('#published').checked = !!L.published; $('#name').value = L.name || ''; $('#bio').value = L.bio || '';
+    $('#cWa').checked = !!L.contact.whatsapp && !!co.whatsapp; $('#cEm').checked = !!L.contact.email && !!co.email; $('#cPh').checked = !!L.contact.phone && !!co.phone;
+    $('#sIg').value = L.socials.instagram || h.instagram || ''; $('#sFb').value = L.socials.facebook || h.facebook || ''; $('#sTt').value = L.socials.tiktok || h.tiktok || '';
+    $('#fEv').checked = !!L.feature.events; $('#fPr').checked = !!L.feature.products; $('#fPo').checked = !!L.feature.posts; $('#fCi').checked = !!L.feature.circle;
+    $('#layout').value = L.layout || 'stack'; $('#theme').value = L.theme || 'brand'; $('#shape').value = L.style.shape || 'pill'; $('#align').value = L.style.align || 'center';
+    $('#fHead').value = L.style.head || ''; $('#fBody').value = L.style.body || ''; $('#custom').value = L.custom || '';
+    for (const [k] of CL) { $(`[data-on="${k}"]`).checked = !!L.style[k]; $(`[data-c="${k}"]`).value = L.style[k] || '#888888'; }
+    $('#avImg').src = L.photo || b.logo || c.avatar || 'data:,'; drawBtns(); drawCats();
+  };
+  const drawBtns = () => { $('#btns').innerHTML = L.buttons.map((x, i) => `<div class="lk" data-i="${i}"><input type="checkbox" data-k="on" ${x.on !== false ? 'checked' : ''} aria-label="Show"><input type="text" data-k="label" value="${esc(x.label)}" placeholder="Button text" maxlength="60"><input type="url" data-k="url" value="${esc(x.url)}" placeholder="https://…"><span class="mv"><button type="button" class="b sm" data-m="-1" aria-label="Move up">Up</button><button type="button" class="b sm" data-m="1" aria-label="Move down">Down</button><button type="button" class="b sm" data-m="x" aria-label="Remove">Remove</button></span></div>`).join('') || '<p class="hint">No links yet.</p>'; };
+  const cats = Object.entries(D).filter(([p, v]) => p.startsWith('catalog/') && v && v.clientId === cid);
+  const drawCats = () => { $('#cats').innerHTML = cats.length ? '<label>Catalogs <span class="hint">attach the PDF you exported so visitors can open it</span></label>' + cats.map(([p, v]) => { const id = p.slice(8), on = L.feature.catalogs.find((x) => x.id === id); return `<div class="ck">${esc(v.name || 'Catalog')} ${on ? `<span class="hint">PDF attached</span> <button type="button" class="b sm" data-cat-x="${esc(id)}">Remove</button>` : `<button type="button" class="b sm" data-cat="${esc(id)}">Attach PDF</button>`}</div>`; }).join('') + '<input type="file" id="catFile" accept="application/pdf" hidden>' : ''; };
+  const read = () => {
+    const S = { shape: $('#shape').value, align: $('#align').value, head: $('#fHead').value.trim(), body: $('#fBody').value.trim(), bgImage: L.style.bgImage || '' };
+    for (const [k] of CL) if ($(`[data-on="${k}"]`).checked) S[k] = $(`[data-c="${k}"]`).value;
+    L = { ...L, handle: $('#handle').value.trim().toLowerCase(), published: $('#published').checked, name: $('#name').value.trim(), bio: $('#bio').value.trim(), layout: $('#layout').value, theme: $('#theme').value, style: S, lang,
+      contact: { whatsapp: $('#cWa').checked, email: $('#cEm').checked, phone: $('#cPh').checked },
+      socials: { instagram: $('#sIg').value.trim(), facebook: $('#sFb').value.trim(), tiktok: $('#sTt').value.trim() },
+      feature: { ...L.feature, events: $('#fEv').checked, products: $('#fPr').checked, posts: $('#fPo').checked, circle: $('#fCi').checked },
+      ...(me.designer ? { custom: $('#custom').value.trim() } : {}) };
+    return L;
+  };
+  let pt = 0; const preview = () => { clearTimeout(pt); pt = setTimeout(async () => { try { $('#frame').srcdoc = await api('api/links/preview' + q, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(read()) }); } catch (e) { $('#msg').textContent = e.message; } }, 350); };
+  const url = () => location.origin + '/l/' + (L.handle || '');
+  const qr = () => { const u = url(); $('#open').href = u; const g = qrcode(0, 'M'); g.addData(u); g.make(); $('#qr').innerHTML = g.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); };
+  const dl = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  $('#qrSvg').onclick = () => dl(new Blob([$('#qr').innerHTML], { type: 'image/svg+xml' }), 'link-page-qr.svg');
+  $('#qrPng').onclick = () => { const img = new Image(), cv = document.createElement('canvas'); cv.width = cv.height = 1024; img.onload = () => { const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1024, 1024); x.drawImage(img, 0, 0, 1024, 1024); cv.toBlob((bl) => dl(bl, 'link-page-qr.png')); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent($('#qr').innerHTML.replace('<svg ', '<svg width="1024" height="1024" ')); };
+  $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(url()); $('#msg').textContent = 'Link copied'; } catch (e) { $('#msg').textContent = url(); } };
+  const upload = async (file) => { const r = window.cbUploadPhoto && /^image\//.test(file.type) ? await cbUploadPhoto('api/', file, (me.designer ? 'client=' + encodeURIComponent(cid) : '')) : await api('api/upload?' + (me.designer ? 'client=' + encodeURIComponent(cid) + '&' : '') + 'name=' + encodeURIComponent(file.name), { method: 'POST', headers: { 'content-type': file.type || 'application/octet-stream' }, body: file }); return r.url; };
+  $('#avUp').onclick = () => $('#avFile').click(); $('#bgUp').onclick = () => $('#bgFile').click();
+  $('#avFile').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $('#msg').textContent = 'Uploading…'; try { L.photo = await upload(f); $('#avImg').src = L.photo; $('#msg').textContent = ''; preview(); } catch (x) { $('#msg').textContent = x.message; } };
+  $('#avClr').onclick = () => { L.photo = ''; $('#avImg').src = b.logo || c.avatar || 'data:,'; preview(); };
+  $('#bgFile').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $('#msg').textContent = 'Uploading…'; try { L.style.bgImage = await upload(f); $('#msg').textContent = ''; preview(); } catch (x) { $('#msg').textContent = x.message; } };
+  $('#bgClr').onclick = () => { L.style.bgImage = ''; preview(); };
+  let catFor = '';
+  $('#cats').addEventListener('click', (e) => { const a = e.target.dataset.cat, x = e.target.dataset.catX; if (a) { catFor = a; $('#catFile').click(); } if (x) { L.feature.catalogs = L.feature.catalogs.filter((k) => k.id !== x); drawCats(); preview(); } });
+  $('#cats').addEventListener('change', async (e) => { if (e.target.id !== 'catFile') return; const f = e.target.files[0]; if (!f) return; $('#msg').textContent = 'Uploading…'; try { const u = await upload(f); const v = D['catalog/' + catFor] || {}; L.feature.catalogs = [...L.feature.catalogs.filter((k) => k.id !== catFor), { id: catFor, name: v.name || 'Catalog', pdf: u }]; drawCats(); $('#msg').textContent = ''; preview(); } catch (x) { $('#msg').textContent = x.message; } });
+  $('#addBtn').onclick = () => { read(); L.buttons.push({ id: uid(), label: '', url: '', on: true }); drawBtns(); $('#btns .lk:last-child [data-k=label]').focus(); };
+  $('#btns').addEventListener('input', (e) => { const r = e.target.closest('.lk'); if (!r) return; const x = L.buttons[+r.dataset.i], k = e.target.dataset.k; x[k] = k === 'on' ? e.target.checked : e.target.value; });
+  $('#btns').addEventListener('click', (e) => { const m = e.target.dataset.m; if (!m) return; const i = +e.target.closest('.lk').dataset.i; read(); if (m === 'x') L.buttons.splice(i, 1); else { const j = i + +m; if (j < 0 || j >= L.buttons.length) return; [L.buttons[i], L.buttons[j]] = [L.buttons[j], L.buttons[i]]; } drawBtns(); preview(); });
+  $('#f').addEventListener('input', () => { preview(); if (document.activeElement === $('#handle')) qr(); });
+  $('#f').addEventListener('change', preview);
+  $('#f').addEventListener('submit', async (e) => { e.preventDefault(); read(); const bad = L.buttons.find((x) => x.label && !/^(https?:\/\/|mailto:|tel:)/i.test(x.url)); if (bad) { $('#msg').textContent = `“${bad.label}” needs a full link starting with https://`; return; }
+    $('#save').disabled = true; $('#msg').textContent = 'Saving…';
+    try { await api('api/docs/links/' + encodeURIComponent(cid), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(L) }); $('#msg').textContent = L.published ? 'Saved. Your page updates within a minute.' : 'Saved. Tick Published when you’re ready to share it.'; qr(); }
+    catch (x) { $('#msg').textContent = x.message; } finally { $('#save').disabled = false; } });
+  // click counts
+  const label = (bid) => { if (bid === 'view') return 'Page views'; const [k, ...r] = bid.split('-'), id = r.join('-');
+    if (k === 'b') return (L.buttons.find((x) => x.id === id) || {}).label || 'Removed link'; if (k === 'c') return { whatsapp: 'WhatsApp', email: 'Email', phone: 'Call' }[id] || id; if (k === 's') return id[0].toUpperCase() + id.slice(1);
+    if (k === 'p') return 'Product: ' + ((D['products/' + id] || {}).name || id); if (k === 'e') return 'Event: ' + ((D['events/' + id] || {}).title || id); if (k === 'k') return 'Catalog: ' + ((D['catalog/' + id] || {}).name || id); if (k === 'post') return 'Post'; if (bid === 'circle') return 'Butterfly Circle'; return bid; };
+  let ST = null; const stats = async () => { try { ST = ST || await api('api/links/stats' + q); } catch (e) { $('#stats').innerHTML = `<p class="hint">${esc(e.message)}</p>`; return; }
+    const from = new Date(Date.now() - (+$('#span').value - 1) * 864e5).toISOString().slice(0, 10), T = {}; for (const r of ST.rows) if (r.day >= from) T[r.bid] = (T[r.bid] || 0) + r.n;
+    const views = T.view || 0; delete T.view; const rows = Object.entries(T).sort((a, b) => b[1] - a[1]), clicks = rows.reduce((s, r) => s + r[1], 0);
+    $('#stats').innerHTML = `<table><thead><tr><th>Link</th><th class="n">Clicks</th></tr></thead><tbody><tr><td><b>Page views</b></td><td class="n"><b>${views}</b></td></tr>${rows.map(([k, n]) => `<tr><td>${esc(label(k))}</td><td class="n">${n}</td></tr>`).join('')}<tr><td><b>All clicks</b></td><td class="n"><b>${clicks}</b></td></tr></tbody></table>${!views && !clicks ? '<p class="hint">No visits yet in this period.</p>' : ''}`; };
+  $('#span').onchange = stats;
+  fill(); qr(); preview(); stats();
+})();
+</script>
+</body>
+</html>
