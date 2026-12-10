@@ -31,7 +31,7 @@ const U = (u) => !u ? "" : /^(https?:|\/|data:)/.test(u) ? u : "../calendar/" + 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 (async () => {
   try {
-    const r = await fetch("../calendar/api/docs?since=0"); if (!r.ok) throw new Error("Sign in again from the calendar.");
+    const r = await fetch("../calendar/api/docs?since=0&col=clients,brand"); if (!r.ok) throw new Error("Sign in again from the calendar.");
     const { docs } = await r.json(), clients = {}, brands = {};
     for (const d of docs) { if (!d.data) continue; const [c, id] = d.path.split("/"); if (c === "clients") clients[id] = d.data; if (c === "brand") brands[id] = d.data; }
     const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));

@@ -12,7 +12,7 @@
       document.body.prepend(h); };
     document.body ? hdr() : addEventListener('DOMContentLoaded', hdr);
     const s = document.createElement('script'); s.src = 'hub.js'; document.head.append(s);
-    Promise.all([fetch('api/docs?since=0').then(r => r.json()), new Promise(r => s.onload = r)]).then(([d]) => {
+    Promise.all([fetch('api/docs?since=0&col=brand,clients').then(r => r.json()), new Promise(r => s.onload = r)]).then(([d]) => {
       const get = p => (d.docs.find(x => x.path === p) || {}).data;
       const go = () => { cbApplyHub(get('brand/' + cid), get('clients/' + cid)); document.querySelectorAll('.brand .wm').forEach(e => e.remove()); };
       document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();

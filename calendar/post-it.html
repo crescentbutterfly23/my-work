@@ -31,7 +31,7 @@ const NAME = { link: "Link", question: "Questions", poll: "Poll", countdown: "Co
 (async () => {
   const id = new URLSearchParams(location.search).get("post"), m = $("#m");
   try {
-    const d = await (await fetch("api/docs?since=0", { credentials: "same-origin", cache: "no-store" })).json();
+    const d = await (await fetch("api/docs?since=0&col=posts", { credentials: "same-origin", cache: "no-store" })).json();
     const hit = (d.docs || []).find((x) => x.path === "posts/" + id && x.data), p = hit && hit.data;
     if (!p) { m.innerHTML = "<p>This Story isn't available. It may have been changed or removed.</p>"; return; }
     const md = (p.media || [])[0] || {}, k = p.stk || {}, isVid = /video/.test(md.type || md.kind || "");

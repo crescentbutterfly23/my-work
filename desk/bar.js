@@ -1,3 +1,5 @@
+/* files that do not load say why (studio server offline / file gone) */
+if (!document.querySelector('script[src*="cb-missing"]')) { const s = document.createElement('script'); s.src = '/js/cb-missing.js?v=1'; document.head.append(s); }
 /* in-app dialogs (prompt / confirm / alert replacements) */
 if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { const s = document.createElement('script'); s.src = '/js/cb-dialog.js?v=2'; document.head.append(s); }
 /* Studio navigation — added by the server for the signed-in designer only.

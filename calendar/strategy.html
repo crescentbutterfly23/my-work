@@ -33,7 +33,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 (async () => {
   const m = document.getElementById("m"), q = new URLSearchParams(location.search), want = q.get("client"), one = q.get("id");
   try {
-    const d = await (await fetch("api/docs?since=0", { credentials: "same-origin", cache: "no-store" })).json();
+    const d = await (await fetch("api/docs?since=0&col=strategy,cplan", { credentials: "same-origin", cache: "no-store" })).json();
     const col = q.get("plan") ? "cplan" : "strategy", key = q.get("plan") || one; // content plans use the same viewer
     const hit = (d.docs || []).find((x) => x.data && x.path.startsWith(col + "/") && (key ? x.path === col + "/" + key : !want || x.path === col + "/" + want));
     const v = hit && hit.data;
@@ -63,7 +63,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
       const eb = document.getElementById("edt"); if (me.designer) { eb.hidden = false;
         eb.onclick = async () => { eb.disabled = true; eb.textContent = "Opening…";
           // edited here before: reopen those layers instead of converting the saved picture again
-          if (v.design) { try { const r = await fetch("api/docs?since=0", { credentials: "same-origin" }), j = r.ok ? await r.json() : { docs: [] }; if ((j.docs || []).some((d) => d.path === "tmpl/" + v.design && d.data)) { const cid = v.clientId || hit.path.split("/")[1].split("--")[0]; location.href = "/desk/templates.html?client=" + encodeURIComponent(cid) + "&t=" + encodeURIComponent(v.design); return; } } catch (x) {} }
+          if (v.design) { try { const r = await fetch("api/docs?since=0&col=tmpl", { credentials: "same-origin" }), j = r.ok ? await r.json() : { docs: [] }; if ((j.docs || []).some((d) => d.path === "tmpl/" + v.design && d.data)) { const cid = v.clientId || hit.path.split("/")[1].split("--")[0]; location.href = "/desk/templates.html?client=" + encodeURIComponent(cid) + "&t=" + encodeURIComponent(v.design); return; } } catch (x) {} }
           f.contentWindow.postMessage("cb-totemplate", "*"); };
         addEventListener("message", async (e) => { if (e.source !== f.contentWindow || !e.data) return;
           if (e.data.cbTemplateErr) { eb.disabled = false; eb.textContent = "Edit"; (window.cbAlert ? cbAlert : alert)("Couldn’t open it in the builder: " + e.data.cbTemplateErr); return; }
