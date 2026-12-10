@@ -229,7 +229,7 @@ new MutationObserver(() => { if ($("#edBox").hidden) refreshF(); }).observe($("#
 $("#new").onclick = () => edit(null);
 $("#fc").onchange = paintList; $("#fs").onchange = paintList;
 (async () => {
-  const d = await (await fetch(API + "docs?since=0")).json(); for (const r of d.docs) if (r.data) D[r.path] = r.data;
+  const d = await (await fetch(API + "docs?since=0&col=clients,brand,cinfo,company,contracts,invoices,products,settings,strategy,dfiles,msgs,mtopics")).json(); for (const r of d.docs) if (r.data) D[r.path] = r.data;
   $("#fc").innerHTML += clients().map((c) => `<option value="${esc(c.id)}">${esc(c.client)}</option>`).join("");
   paintMe(); paintAgs();
   const q = new URLSearchParams(location.search), f = q.get("f") || q.get("client"); if (q.get("client")) $("#fc").value = q.get("client");

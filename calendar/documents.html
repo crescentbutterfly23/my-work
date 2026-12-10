@@ -182,7 +182,7 @@ function paintInvoices(openId) {
 function printCard(el) { const t0 = document.title, nm = ((docs["clients/" + cid] || {}).client || ""); document.title = (el.id === "ag" ? tx("Acuerdo de servicios", "Service agreement") : tx("Factura", "Invoice")) + (nm ? " - " + nm : ""); el.classList.add("printing"); const done = () => { el.classList.remove("printing"); document.title = t0; removeEventListener("afterprint", done); }; addEventListener("afterprint", done); print(); }
 
 async function load() {
-  const d = await (await fetch("api/docs?since=0")).json(); docs = {};
+  const d = await (await fetch("api/docs?since=0&col=clients,brand,company,contracts,invoices,strategy,catalog")).json(); docs = {};
   for (const r of d.docs) if (r.data) docs[r.path] = r.data;
   paintCompany(); paintStrategy(); paintMockups(); paintCatalogs(); paintAgreement(); paintInvoices(new URLSearchParams(location.search).get("invoice"));
 }
