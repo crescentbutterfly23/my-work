@@ -47,7 +47,7 @@ const st = document.createElement('style'); st.textContent = cbThreadCSS; docume
   for (const [id, h] of [['nHome', 'home.html'], ['nMake', 'make.html'], ['nBrand', 'brand.html'], ['nProd', 'products.html'], ['nEv', 'events.html'], ['nDoc', 'documents.html'], ['nMsg', 'messages.html']]) document.getElementById(id).href = h + q;
   document.getElementById('nCal').href = './#' + encodeURIComponent(cid || '');
   if (me.designer) document.getElementById('pv').hidden = false;
-  const d = await (await fetch('api/docs?since=0')).json(); let b, c;
+  const d = await (await fetch('api/docs?since=0&col=brand,clients,mtopics,chats,msgs,mread,mreact,sreview,tnotes')).json(); let b, c;
   for (const r of d.docs) { if (r.path === 'brand/' + cid) b = r.data; if (r.path === 'clients/' + cid) c = r.data; }
   cbApplyHub(b, c);
   const name = (c || {}).client || 'Client', mine = (p) => d.docs.filter(r => r.data && r.path.startsWith(p) && r.data.clientId === cid);

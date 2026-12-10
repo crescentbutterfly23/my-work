@@ -74,7 +74,7 @@ async function boot(){
   cid=me.designer?new URLSearchParams(location.search).get('client'):me.clientId;
   if(me.designer)$('#pv').hidden=false;
   const q=cid?'?client='+encodeURIComponent(cid):'';$('#nHome').href='home.html'+q;$('#nMake').href='make.html'+q;$('#nBrand').href='brand.html'+q;$('#nMsg').href='messages.html'+q;if($('#nProd'))$('#nProd').href='products.html'+q;if($('#nDoc'))$('#nDoc').href='documents.html'+q;if($('#nEv'))$('#nEv').href='events.html'+q;$('#nCal').href='./#'+encodeURIComponent(cid||'');
-  const d=await api('api/docs?since=0');
+  const d=await api('api/docs?since=0&col=clients,brand,tmpl');
   for(const r of d.docs){if(!r.data)continue;if(r.path==='clients/'+cid)client=r.data;if(r.path==='brand/'+cid)brand=r.data;if(r.path.startsWith('tmpl/')&&r.data.clientId===cid&&r.data.on!==false&&(r.data.bg||(r.data.boxes||[]).length))customs.push(r.data)}
   if(!client){$('#main').innerHTML='<p>No client picked.</p>';return}
   brand=brand||{colors:[],fonts:[],logo:client.avatar,templates:[]};
@@ -98,7 +98,7 @@ async function boot(){
   <div id="work"></div>`;
   document.querySelectorAll('.tpl').forEach(b=>{const t=list.find(x=>x.id===b.dataset.t),ph=Object.fromEntries(t.fields.map(f=>[f.k,f.ph]));t.custom?cbRenderCustom(b.querySelector('canvas'),{...t.custom,preview:1},brand,{},{},logoImg):cbRender(b.querySelector('canvas'),t.id,brand,ph,null,logoImg,'bold');b.onclick=()=>pick(t)});
   { const qs=new URLSearchParams(location.search),want=qs.get('t'),pid=qs.get('post');
-    let docs=[];try{docs=(await api('api/docs?since=0')).docs||[]}catch(e){}
+    let docs=[];try{docs=(await api('api/docs?since=0&col=posts')).docs||[]}catch(e){}
     const posts=docs.filter(d=>d.path.startsWith('posts/')&&d.data&&d.data.clientId===cid&&d.data.template&&d.data.template.id).map(d=>d.data);
     // drafts made from templates (they also live in the calendar): carry on where you left off
     const drafts=posts.filter(p=>p.status==='Draft').sort((a,b)=>String(b.dueAt||'').localeCompare(String(a.dueAt||''))).slice(0,12);

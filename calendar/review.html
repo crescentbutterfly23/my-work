@@ -79,7 +79,7 @@ const L = ES ? {
 document.title = L.t;
 const me = await (await fetch('api/me')).json();
 const id = new URLSearchParams(location.search).get('id') || '';
-const all = await (await fetch('api/docs?since=0')).json();
+const all = await (await fetch('api/docs?since=0&col=sreview,brand,clients')).json();
 const doc = (p) => (all.docs.find((r) => r.path === p) || {}).data;
 const rv = doc('sreview/' + id);
 const cid = rv ? rv.clientId : me.clientId;

@@ -700,7 +700,7 @@ async function liveIns(id){const L=LIVE[id];if(L&&(L.busy||Date.now()-L.at<5*60e
      return{id:String(x.id),postId:cal?cal.id:'',platform:'instagram',title:cal?cal.title:(String(x.caption||'').split('\n')[0].slice(0,60)||'Instagram post'),date:x.timestamp,likes:x.like_count,comments:x.comments_count,reach:x.reach,saves:x.saved,shares:x.shares,impressions:x.views,format:x.media_type==='VIDEO'?'video':'',thumb:x.thumbnail_url||x.media_url,link:x.permalink}})}}
  }catch(e){}finally{LIVE[id].busy=0}
  if(cur===id&&view==='insights')renderInsights();if(cur===id&&plat==='instagram'&&!detail)try{renderPhone()}catch(e){}}
-if(location.protocol.startsWith('http'))fetch('api/docs?since=0',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;(d.docs||[]).forEach(x=>{if(x.path.startsWith('brand/')&&!x.deleted)BRANDS[x.path.slice(6)]=x.data});try{render()}catch(e){}}).catch(()=>{});
+if(location.protocol.startsWith('http'))fetch('api/docs?since=0&col=brand',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;(d.docs||[]).forEach(x=>{if(x.path.startsWith('brand/')&&x.data)BRANDS[x.path.slice(6)]=x.data});try{render()}catch(e){}}).catch(()=>{});
 const N=v=>{const n=+v;return isFinite(n)?n:0};
 const fmtN=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'K':n>=1e3?(n/1e3).toFixed(1)+'K':String(Math.round(n));
 const eng=x=>N(x.likes)+N(x.comments)+N(x.shares)+N(x.saves);

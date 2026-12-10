@@ -187,20 +187,27 @@ async function testAsSet(env, me, body) {
   return new Response(JSON.stringify({ ok: true, until: exp }), { headers: { 'content-type': 'application/json', 'set-cookie': `${TEST_COOKIE}=${v}; Path=/calendar; Max-Age=3600; HttpOnly; Secure; SameSite=Strict` } });
 }
 const WIDGET_AS = new WeakMap(); // internal requests made by the /w widget feed, signed in as the studio owner
-async function whoami(req, env) {
-  if (WIDGET_AS.has(req)) return WIDGET_AS.get(req);
+const WHO = new WeakMap(); // one sign-in lookup per request, however many times a route asks
+function whoami(req, env) {
+  if (WIDGET_AS.has(req)) return Promise.resolve(WIDGET_AS.get(req));
+  if (!WHO.has(req)) { const p = whoami1(req, env); WHO.set(req, p); p.catch(() => WHO.delete(req)); }
+  return WHO.get(req);
+}
+async function whoami1(req, env) {
   const email = await accessEmail(req, env); if (!email) return null;
   const dz = await designerOf(env, email);
+  let rows = null; // the clients table, read once
+  const clientRows = async () => rows || (rows = (await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all()).results);
   // a company can own several brands: brand clients point at it with "parent"; the company login reaches all of them
-  const withBrands = async (m) => { const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all();
+  const withBrands = async (m) => { const results = await clientRows();
     m.brands = results.filter((r) => { try { return JSON.parse(r.data).parent === m.clientId; } catch (e) { return false; } }).map((r) => r.path.split('/')[1]); m.ids = [m.clientId, ...m.brands]; return m; };
   if (dz && dz.owner) { const t = await testAs(req, env); if (t) return withBrands({ email, designer: false, testing: true, clientId: t, by: email }); }
-  if (dz && dz.clients) { const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all(); const sc = new Set(dz.clients);
+  if (dz && dz.clients) { const results = await clientRows(); const sc = new Set(dz.clients);
     for (const r of results) { try { if (sc.has(JSON.parse(r.data).parent)) sc.add(r.path.split('/')[1]); } catch (e) {} } // a company's brands come with it
     return { email, designer: true, owner: false, name: dz.name, clientId: null, scope: [...sc] }; }
   if (dz) return { email, designer: true, owner: dz.owner, name: dz.name, clientId: null };
-  const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all();
-  for (const r of results) { const d = JSON.parse(r.data); if ((d.logins || []).map(lc).includes(email)) return withBrands({ email, designer: false, ...teamOf(d, email), clientId: d.parent && results.some((x) => x.path === 'clients/' + d.parent) ? d.parent : r.path.split('/')[1] }); }
+  const results = await clientRows();
+  for (const r of results) { let d; try { d = JSON.parse(r.data); } catch (e) { continue; } /* one damaged client row shouldn't lock every client out */ if ((d.logins || []).map(lc).includes(email)) return withBrands({ email, designer: false, ...teamOf(d, email), clientId: d.parent && results.some((x) => x.path === 'clients/' + d.parent) ? d.parent : r.path.split('/')[1] }); }
   return { email, designer: false, clientId: null };
 }
 
@@ -339,8 +346,9 @@ async function write(env, me, path, body, req) {
       const updated = await putDoc(env, path, { ...cur.data, hiddenClient: body.hiddenClient });
       if (body.hiddenClient && cur.data.image) { // the picture is deleted once nothing uses it: not the studio's current one, not another copy the client still has
         const img = cur.data.image, j = cur.data.mockupJob ? await getDoc(env, 'mjobs/' + cur.data.mockupJob) : null;
-        const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='strategy' AND deleted=0 AND instr(data, ?) > 0").bind(img).all();
-        const used = (j && j.data.docImage === img) || results.some((r) => { if (r.path === path) return false; try { const d = JSON.parse(r.data); return d.image === img && !(d.kind === 'mockup' && d.shareOf && d.hiddenClient); } catch (e) { return true; } });
+        // look everywhere, not only Documents: the same picture may be in a post, a message, a catalog or a template
+        const { results } = await env.DB.prepare("SELECT path, col, data FROM docs WHERE deleted=0 AND instr(data, ?) > 0").bind(img).all();
+        const used = (j && j.data.docImage === img) || results.some((r) => { if (r.path === path || r.col === 'mjobs') return false; if (r.col !== 'strategy') return true; /* mjobs only lists where it was shared (checked above) */ try { const d = JSON.parse(r.data); return d.image === img && !(d.kind === 'mockup' && d.shareOf && d.hiddenClient); } catch (e) { return true; } });
         const k = String(img).match(/^\/calendar\/m\/([\w.-]+)$/);
         if (!used && k) { await env.DB.prepare('DELETE FROM media WHERE key=?').bind(k[1]).run(); await env.DB.prepare('DELETE FROM nas_media WHERE key=?').bind(k[1]).run();
           if (j) await putDoc(env, 'mjobs/' + cur.data.mockupJob, { ...j.data, sharedImages: (j.data.sharedImages || []).filter((u) => u !== img) }); }
@@ -781,6 +789,7 @@ async function mediaCleanup(env, force) {
   for (const { path, p } of posts) { const a = pubAt(p); if (!a || a > cut) continue;
     const vids = (p.media || []).filter(x => x && (x.kind === 'video' || /^video\//.test(x.type || '')) && keyOf(x.url) && !keep.has(keyOf(x.url))); if (!vids.length) continue;
     for (const v of vids) { const k = keyOf(v.url), row = await env.DB.prepare('SELECT type, size FROM media WHERE key=? AND part=0').bind(k).first(); if (!row) continue;
+      if (await env.DB.prepare("SELECT 1 FROM docs WHERE deleted=0 AND col != 'posts' AND instr(data, ?) > 0 LIMIT 1").bind('/calendar/m/' + k).first()) continue; // still in a video project, template, message…
       if (!conn) { out.waiting++; out.waitingBytes += row.size || 0; continue; }
       const parts = await mediaParts(env, k); const buf = new Uint8Array(row.size); let o = 0; for (const r of parts) { const d = new Uint8Array(r.data); buf.set(d, o); o += d.length; }
       try { if (!(await driveBackup(env, p.clientId, 'Published videos', (p.title || 'video').replace(/[^\w -]+/g, '').slice(0, 60) + '-' + k, row.type || 'video/mp4', buf.buffer))) throw new Error('Drive is not connected'); } catch (e) { console.log('cleanup: drive copy failed, keeping', k, e.message); continue; }
@@ -1695,7 +1704,7 @@ const APP = {
         if (ask.some((c) => !inScope(me, c))) return err(403, 'That client isn’t assigned to you');
         if (path.startsWith('/api/site/') && !ask.length && req.method !== 'GET') return err(403, 'Which client?');
         if (path === '/api/unread') return json({}); }
-      if (path.startsWith('/m/') && req.method === 'GET') return serveMedia(env, path.slice(3));
+      if (path.startsWith('/m/') && (req.method === 'GET' || req.method === 'HEAD')) return serveMedia(env, path.slice(3)); // HEAD: js/cb-missing.js asks why a file didn't load
       if (path.startsWith('/api/site/')) { // client websites in the web builder (designers only)
         if (!me.designer) return err(403, 'Designer only');
         const b = req.method === 'POST' || req.method === 'PUT' ? await req.json().catch(() => ({})) : {};
@@ -1884,7 +1893,9 @@ const APP = {
       }
       if (path === '/api/docs' && req.method === 'GET') {
         const since = Number(url.searchParams.get('since') || 0);
-        const { results } = await env.DB.prepare('SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ?').bind(since).all();
+        // col=a,b only sends those collections (pages that need a few, not the whole database); a first load skips removed docs, which only matter to a page that already has them
+        const cols = String(url.searchParams.get('col') || '').split(',').filter((c) => COLS.includes(c));
+        const { results } = await env.DB.prepare('SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ?' + (since ? '' : ' AND deleted = 0') + (cols.length ? ' AND col IN (' + cols.map(() => '?').join(',') + ')' : '')).bind(since, ...cols).all();
         return json({ now: now(), docs: results.filter(r => visible(me, r) && r.path !== 'settings/_vapid' && r.col !== 'pushsubs' && r.col !== 'webconn' && r.col !== 'wlogic' && r.col !== 'wver').map(r => { let d = r.deleted ? null : JSON.parse(r.data); if (d && !me.designer && r.col === 'posts' && !clientSeesPost(d)) d = null; // sent as removed, so it also disappears if moved back to Draft
         if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
       }

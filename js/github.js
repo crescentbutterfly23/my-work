@@ -210,11 +210,11 @@ function ghMountConnect(mountId) {
 
 /* ---------- private projects (Studio database only) ---------- */
 async function pjPrivateIds() {
-  try { const r = await fetch("/calendar/api/docs?since=0", { credentials: "same-origin" }); if (!r.ok) return []; const d = await r.json();
+  try { const r = await fetch("/calendar/api/docs?since=0&col=pproj", { credentials: "same-origin" }); if (!r.ok) return []; const d = await r.json();
     return (d.docs || []).filter((x) => x.path.startsWith("pproj/") && x.data).map((x) => x.path.slice(6)); } catch { return []; }
 }
 async function pjLoadPrivate() {
-  try { const r = await fetch("/calendar/api/docs?since=0", { credentials: "same-origin" }); if (!r.ok) return []; const d = await r.json();
+  try { const r = await fetch("/calendar/api/docs?since=0&col=pproj", { credentials: "same-origin" }); if (!r.ok) return []; const d = await r.json();
     return (d.docs || []).filter((x) => x.path.startsWith("pproj/") && x.data).map((x) => ({ ...x.data, private: true })); } catch { return []; }
 }
 async function pjSavePrivate(priv) {
