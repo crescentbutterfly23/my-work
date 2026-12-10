@@ -494,10 +494,17 @@ const PART = 1900000, MAX_UPLOAD = 50 * 1024 * 1024;
 async function putMedia(env, key, type, buf) {
   const bytes = new Uint8Array(buf), stmts = [];
   for (let i = 0, n = 0; i < bytes.length || n === 0; i += PART, n++) stmts.push(env.DB.prepare('INSERT INTO media (key, part, type, size, data) VALUES (?,?,?,?,?)').bind(key, n, type, bytes.length, bytes.slice(i, i + PART)));
-  for (let i = 0; i < stmts.length; i += 10) await env.DB.batch(stmts.slice(i, i + 10));
+  // Cloudflare caps what one call to the database may carry at 32 MiB (after its own encoding, which is about 3x the bytes),
+  // so parts go in small batches. Ten parts at once made big files fail with "Serialized RPC arguments ... limited to 32MiB".
+  for (let i = 0; i < stmts.length; i += MEDIA_BATCH) await env.DB.batch(stmts.slice(i, i + MEDIA_BATCH));
 }
+const MEDIA_BATCH = 2;
+// read a file's parts a few at a time, for the same 32 MiB limit on what comes back
+async function mediaParts(env, key) { const out = [];
+  for (let from = 0; ; from += MEDIA_BATCH) { const { results } = await env.DB.prepare('SELECT part, type, data FROM media WHERE key=? AND part>=? AND part<? ORDER BY part').bind(key, from, from + MEDIA_BATCH).all();
+    out.push(...results); if (results.length < MEDIA_BATCH) return out; } }
 async function serveMedia(env, key) {
-  const { results } = await env.DB.prepare('SELECT part, type, data FROM media WHERE key=? ORDER BY part').bind(key).all();
+  const results = await mediaParts(env, key);
   if (!results.length) return err(404, 'Not found');
   const parts = results.map(r => new Uint8Array(r.data)), size = parts.reduce((a, b) => a + b.length, 0), out = new Uint8Array(size);
   let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
@@ -764,7 +771,7 @@ async function mediaCleanup(env, force) {
     const vids = (p.media || []).filter(x => x && (x.kind === 'video' || /^video\//.test(x.type || '')) && keyOf(x.url) && !keep.has(keyOf(x.url))); if (!vids.length) continue;
     for (const v of vids) { const k = keyOf(v.url), row = await env.DB.prepare('SELECT type, size FROM media WHERE key=? AND part=0').bind(k).first(); if (!row) continue;
       if (!conn) { out.waiting++; out.waitingBytes += row.size || 0; continue; }
-      const { results: parts } = await env.DB.prepare('SELECT data FROM media WHERE key=? ORDER BY part').bind(k).all(); const buf = new Uint8Array(row.size); let o = 0; for (const r of parts) { const d = new Uint8Array(r.data); buf.set(d, o); o += d.length; }
+      const parts = await mediaParts(env, k); const buf = new Uint8Array(row.size); let o = 0; for (const r of parts) { const d = new Uint8Array(r.data); buf.set(d, o); o += d.length; }
       try { if (!(await driveBackup(env, p.clientId, 'Published videos', (p.title || 'video').replace(/[^\w -]+/g, '').slice(0, 60) + '-' + k, row.type || 'video/mp4', buf.buffer))) throw new Error('Drive is not connected'); } catch (e) { console.log('cleanup: drive copy failed, keeping', k, e.message); continue; }
       await env.DB.prepare('DELETE FROM media WHERE key=?').bind(k).run(); out.moved++; out.bytes += row.size || 0;
       p.media = (p.media || []).filter(x => x !== v); p.archivedMedia = [...(p.archivedMedia || []), { name: v.name || k, kind: 'video', size: row.size, at: new Date().toISOString(), where: 'Google Drive · Published videos' }]; }
@@ -810,7 +817,7 @@ async function nasSync(env) {
   let bytes = 0;
   for (const m of todo) {
     if (bytes && bytes + (m.size || 0) > 60e6) break; bytes += m.size || 0;
-    const { results: parts } = await env.DB.prepare('SELECT data FROM media WHERE key=? ORDER BY part').bind(m.key).all();
+    const parts = await mediaParts(env, m.key);
     const buf = new Uint8Array(m.size || 0); let o = 0; for (const p of parts) { const d = new Uint8Array(p.data); buf.set(d, o); o += d.length; }
     const r = await nas(env, '/media/' + encodeURIComponent(m.key) + (sorted ? '?dir=' + encodeURIComponent(await dirOf(m.key)) : ''), { method: 'PUT', headers: { 'content-type': m.type || 'application/octet-stream' }, body: buf });
     if (!r.ok) throw new Error('NAS media ' + r.status);
