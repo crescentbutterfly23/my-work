@@ -1120,7 +1120,8 @@ async function mockupsApi(req, env, url, email) {
       if (!pgDoc) return err(404, 'Page not found');
       const j = { ...(old ? { docImage: old.data.docImage, sharedImages: old.data.sharedImages, shares: old.data.shares } : {}), id: nid, mockupId: b.mockupId, page: pgId, mockupSha: pgDoc.sha256 || '', clientId: String(b.clientId || '').slice(0, 80), name: String(b.name || mk.data.name).slice(0, 120), recipe: JSON.parse(recipe),
         thumb: typeof b.thumb === 'string' && /^data:image\/jpeg;base64,/.test(b.thumb) && b.thumb.length < 300000 ? b.thumb : (old && old.data.thumb) || '', by: email, at: (old && old.data.at) || new Date().toISOString(), updated: new Date().toISOString(),
-        versions: ((old && old.data.versions) || []).concat(old ? [{ at: old.data.updated, by: old.data.by, recipe: old.data.recipe }] : []).slice(-10) };
+        versions: ((old && old.data.versions) || []).concat(old ? [{ at: old.data.updated, by: old.data.by, recipe: old.data.recipe, mockupSha: old.data.mockupSha || '' }] : []).slice(-50) };
+      while (j.versions.length > 1 && JSON.stringify(j).length > 800000) j.versions.shift(); /* keep every version that fits: the oldest go first, only past ~800 KB */
       await putDoc(env, 'mjobs/' + nid, j); return json(j); }
     if (/^[a-f0-9]{16}$/.test(jid) && req.method === 'GET') { const j = await getDoc(env, 'mjobs/' + jid); return j ? json(j.data) : err(404, 'Not found'); }
     const dropMedia = async (u) => { const k = String(u || '').match(/^\/calendar\/m\/([\w.-]+)$/); if (!k) return; await env.DB.prepare('DELETE FROM media WHERE key=?').bind(k[1]).run(); await env.DB.prepare('DELETE FROM nas_media WHERE key=?').bind(k[1]).run(); };
