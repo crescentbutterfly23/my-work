@@ -162,8 +162,10 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
     <span class="note" id="esave" style="color:#cbbdb2;white-space:nowrap"></span>
     <button class="btn" id="esv"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h8V4M8 20v-6h8v6"/></svg><span class="lbl">Save</span></button>
     <button class="btn" id="eshare" disabled title="Send this mockup to the client in Messages"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></svg><span class="lbl">Share</span></button>
+    <button class="btn" id="epsd" title="Build a layered PSD of this mockup, with the designs placed"><svg class="ic" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM9 17v-6h2.5a1.5 1.5 0 0 1 0 3H9"/></svg><span class="lbl">PSD</span></button>
     <button class="btn" id="eexp"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Export</span></button>
   </div>
+  <div id="estale" hidden style="grid-row:2;background:#5a4e4f;color:#fff;padding:8px 14px;font-size:13px">The master PSD was replaced after this version was saved. Check the layers before sharing; Save records the new master.</div>
   <div id="elock" hidden style="grid-row:2;background:#ba132f;color:#fff;padding:8px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px"><span></span><button class="btn sm" id="etake" style="box-shadow:2px 2px 0 #000">Edit anyway</button></div>
   <div class="ebody">
     <aside class="side l"><h4>Layers</h4><div id="layers"></div></aside>
@@ -433,6 +435,7 @@ async function openMockup(m, pageId) {
   const openTo = (list, trail) => { for (const l of list || []) { if (l.placedLayer) trail.forEach((g) => E.open.add(g)); if (l.children) openTo(l.children, [...trail, l]); } }; openTo(E.psd.children, []);
   { let first = null; walk(E.psd.children, (l) => { if (!first && l.placedLayer) first = l; }); if (first) E.sel = first; } // ready for a design right away
   if (E.job) await applyRecipe(E.job.recipe || {});
+  { const pg = pagesOf(E.m).find((p) => p.id === E.pageId) || E.m, now = (pg.id === E.m.id ? E.m.sha256 : pg.sha256) || ""; $("#estale").hidden = !(E.job && E.job.mockupSha && now && E.job.mockupSha !== now); } // recipe made on an older master
   $("#smsg").hidden = true; $("#cv").hidden = false; redraw(); fit(); layers(); finfo(); saveState();
 }
 function closeEd() { if (E.dirty && !confirm("Leave without saving your changes?")) return; E.dirty = false; location.href = "/mockups/"; }
@@ -830,6 +833,18 @@ function paintVersions() { const j = E.job, sel = $("#ever"); const vs = (j && j
   sel.value = E.verIdx ?? ""; }
 $("#ever").onchange = (e) => { if (E.dirty && !confirm("Open another version without saving your changes?")) { e.target.value = E.verIdx ?? ""; return; } E.dirty = false;
   const q = new URLSearchParams(location.search); if (e.target.value === "") q.delete("v"); else q.set("v", e.target.value); location.search = q.toString(); };
+
+/* ---------- a real PSD on request: the master's layers with this version's changes and the placed designs ---------- */
+$("#epsd").onclick = async () => { if (!E.psd) return; const btn = $("#epsd"); btn.disabled = true; $("#esave").textContent = "Building the PSD…";
+  try { await new Promise((r) => setTimeout(r, 30)); // let the label paint first: big files take a few seconds
+    const copy = (list) => (list || []).map((l) => { const o = { name: l.name || "Layer", hidden: !!l.hidden, opacity: l.opacity ?? 1, blendMode: l.blendMode || "normal", left: l.left || 0, top: l.top || 0 };
+      if (l.children) { o.children = copy(l.children); o.opened = false; } else if (l.canvas) o.canvas = l.canvas; return o; }); // placed designs are already drawn into their layer's canvas
+    const doc = { width: E.psd.width, height: E.psd.height, children: copy(E.psd.children), canvas: render(E.psd, 1) };
+    const buf = agPsd.writePsd(doc, { generateThumbnail: false }), a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([buf], { type: "image/vnd.adobe.photoshop" })); a.download = ((E.job && E.job.name) || E.m.name || "mockup").replace(/[^\p{L}\p{N} ._-]/gu, "").slice(0, 80) + ".psd"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    $("#esave").textContent = "PSD downloaded"; }
+  catch (e) { $("#esave").textContent = ""; alert("Couldn’t build the PSD: " + (e.message || e)); }
+  btn.disabled = false; };
 
 /* ---------- being edited by: one designer at a time ---------- */
 document.addEventListener("click", (e) => { if (e.target.id === "etake") lockJob(true); });
