@@ -203,8 +203,21 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
     const tip = `TerraMaster: ${label}` + (h.totalBytes ? ` · ${sz(h.freeBytes)} free of ${sz(h.totalBytes)}` : "") + ` · last check ${ago(h.checked)}` + (n.sync && n.sync.at ? ` · last copy ${ago(n.sync.at)}` : "");
     document.querySelectorAll(".cb-nas").forEach((el) => { el.hidden = false; el.classList.add(state); el.title = tip; el.setAttribute("aria-label", tip); el.dataset.tip = "TerraMaster: " + label;
       el.querySelector(".v").textContent = h.totalBytes ? `${sz(h.freeBytes)} free` : label; el.querySelector(".s").textContent = line;
-      el.querySelector(".cb-sb i").style.width = Math.max(2, pct).toFixed(1) + "%"; });
+      el.querySelector(".cb-sb i").style.width = Math.max(2, pct).toFixed(1) + "%";
+      if (n.owner && !el.dataset.pick) { el.dataset.pick = "1"; el.style.cursor = "pointer"; el.addEventListener("click", (e) => { e.preventDefault(); pickServerCols(n); }); } });
   }).catch(() => {});
+  // Server B: the owner picks which collections are saved on the TerraMaster first (D1 stays the backup). Off by default.
+  function pickServerCols(n) {
+    const on = new Set(n.serverCols || []), dl = document.createElement("dialog");
+    dl.style.cssText = "max-width:420px;border:1px solid #ddd;border-radius:12px;padding:18px;font:14px/1.4 system-ui,sans-serif";
+    dl.innerHTML = `<h3 style="margin:0 0 6px;font-size:16px">Save on the studio server first</h3><p style="margin:0 0 10px;color:#666">Ticked collections are saved on the TerraMaster first, with Cloudflare keeping a backup copy. If the server is down, the app keeps working from the backup and catches up within 15 minutes.${n.behind ? " <b>The server is catching up right now, so reads come from the backup.</b>" : ""}</p><div class="cols" style="columns:2;max-height:260px;overflow:auto;margin-bottom:12px"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="x">Cancel</button><button type="button" class="s">Save</button></div>`;
+    const box = dl.querySelector(".cols");
+    for (const c of n.canPick || []) { const l = document.createElement("label"); l.style.display = "block"; const i = document.createElement("input"); i.type = "checkbox"; i.value = c; i.checked = on.has(c); l.append(i, " " + c); box.append(l); }
+    dl.querySelector(".x").onclick = () => dl.close(); dl.addEventListener("close", () => dl.remove());
+    dl.querySelector(".s").onclick = () => { const cols = [...box.querySelectorAll("input:checked")].map((i) => i.value);
+      fetch("/calendar/api/nas/cols", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ cols }) }).then((r) => r.ok ? r.json() : Promise.reject(r)).then((j) => { n.serverCols = j.cols; dl.close(); }).catch(() => alert("Couldn’t save. Try again.")); };
+    document.body.append(dl); dl.showModal();
+  }
   const put = () => {
     document.documentElement.classList.add("cb-nav"); document.documentElement.classList.toggle("cb-wide", wide); tog.setAttribute("aria-expanded", String(wide));
     if (!document.head.contains(st)) document.head.appendChild(st);
