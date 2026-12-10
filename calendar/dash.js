@@ -107,7 +107,7 @@ function growthBand(c,m,mine,posted,review,upcoming,Q){
   const top=`<section class="card s8 gbizc" aria-labelledby="gb"><h2 id="gb">Your business</h2><div class="gbiz">
       ${t(prods.length,prods.length===1?'Product or service':'Products and services','products.html'+Q)}${t(evs.length,'Upcoming events','events.html'+Q)}
       ${c.hub?t(Object.keys(D).filter(k=>k.startsWith('hfiles/'+c.id+'--')).length||6,'Folders in Files','drive.html'+Q)+t('+','New spreadsheet','sheets.html'+Q):t(of('catalog').length,'Catalogs','catalog.html'+Q)+t('','Brand guide','brand.html'+Q)}
-      ${owner?t(of('invoices').filter(v=>v.status==='sent').length,lateInv.length?'Invoices due (one is late)':'Invoices due','documents.html'+Q+'#iv'):''}</div></section>
+</div></section>
     <section class="card s4 gmove" aria-labelledby="gm"><h2 id="gm">Your next best move</h2><b>${esc(move[0])}</b><p class="sub">${esc(move[1])}</p><a class="btn rose" href="${esc(move[2])}">${esc(move[0])}</a></section>`;
   const mkt=`<details class="card s12 fold grow" data-fold="mk"${foldOpen('mk',true)?' open':''}><summary><h2 id="gh">Marketing results</h2><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fb"><div class="gnums">
       <div><b id="fol">${fol??'—'}</b><span>Instagram followers</span></div>
@@ -207,7 +207,7 @@ async function render(){
     </section>
   </div>`;wireSend();}
   else $('#main').innerHTML=`
-  <section class="hello">${c.avatar?`<img src="${esc(img(c.avatar))}" alt="">`:''}<div><h1>Hi, ${esc(c.client)}</h1><p class="sub">${review.length?`${review.length} post${review.length>1?'s are':' is'} waiting for your OK.`:'You’re all caught up.'}${upcoming[0]?` Next post goes out ${esc(left(due(upcoming[0])))}.`:''}</p></div></section>
+  <section class="hello">${c.avatar?`<img src="${esc(img(c.avatar))}" alt="">`:''}<div><h1>Hi, ${esc(c.client)}</h1><p class="sub">Here’s your business at a glance. ${review.length?`${review.length} post${review.length>1?'s are':' is'} waiting for your OK.`:'You’re all caught up.'}${upcoming[0]?` Next post goes out ${esc(left(due(upcoming[0])))}.`:''}</p></div></section>
   <div class="grid">
     <nav class="card s12 sc" aria-label="Shortcuts">${SC.map(([h,t,ic])=>`<a href="${esc(h)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg>${esc(t)}</a>`).join('')}</nav>
     ${(G=growthBand(c,m,mine,posted,review,upcoming,Q)).top}
