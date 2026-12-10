@@ -69,7 +69,7 @@ const st = document.createElement('style'); st.textContent = cbThreadCSS; docume
       show({ tp }); }; };
   const show = (k) => { cur = k; if (th) { th.stop(); th = null; } document.getElementById('t').hidden = !!k.web; document.getElementById('wc').hidden = !k.web;
     if (k.web) { if (!wcOn) { wcOn = true; cbSiteChats({ el: document.getElementById('wc'), api: 'api/', clientId: cid, side: me.designer ? 'designer' : 'client' }); } }
-    else th = cbThread({ el: document.getElementById('t'), api: 'api/', clientId: cid, topic: k.tp, side: me.designer ? 'designer' : 'client', asClient: true, author: me.designer ? undefined : { email: me.email || '', name: me.name || '' }, names: { designer: 'Your designer', client: name }, empty: k.tp ? 'Describe what you need. Your designer will mark it done once it’s taken care of; write here again anytime to reopen it.' : 'No messages yet. Ask a question or share an idea.' });
+    else th = cbThread({ el: document.getElementById('t'), api: 'api/', clientId: cid, topic: k.tp, side: me.designer ? 'designer' : 'client', asClient: true, author: me.designer ? undefined : { email: me.email || '', name: me.name || (() => { try { return localStorage.getItem('cb-myname') || ''; } catch (_) { return ''; } })() }, names: { designer: 'Your designer', client: name }, empty: k.tp ? 'Describe what you need. Your designer will mark it done once it’s taken care of; write here again anytime to reopen it.' : 'No messages yet. Ask a question or share an idea.' });
     tabs(); };
   show(location.hash === '#web' && chats.length ? { web: true } : { tp: '' });
 })();
