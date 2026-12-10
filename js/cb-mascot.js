@@ -23,7 +23,12 @@
 #cb-mascot-toggle{position:fixed;right:10px;bottom:6px;z-index:2147482001;font:600 11px/1 system-ui,sans-serif;color:#14100f;opacity:.55;background:#f4ece2;border:1px solid #14100f;border-radius:99px;padding:4px 8px;cursor:pointer}
 #cb-mascot-toggle:hover,#cb-mascot-toggle:focus-visible{opacity:1}
 @media (max-width:899px){#cb-mascot-toggle{bottom:auto;top:6px}}
-@media print{#cb-mascot,#cb-mascot-bubble,#cb-mascot-toggle{display:none!important}}`;
+#cb-mascot-z{position:absolute;left:0;top:0;z-index:2147482000;pointer-events:none;width:40px;height:40px;font:700 13px/1 "Archivo Black",system-ui,sans-serif;color:#4f7a22;opacity:0;transition:opacity .4s}
+#cb-mascot-z.on{opacity:1}
+#cb-mascot-z b{position:absolute;bottom:0;left:0;animation:cbm-z 2.4s linear infinite;opacity:0}
+#cb-mascot-z b:nth-child(2){animation-delay:.8s;font-size:15px}#cb-mascot-z b:nth-child(3){animation-delay:1.6s;font-size:18px}
+@keyframes cbm-z{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(18px,-34px)}}
+@media print{#cb-mascot-z,#cb-mascot,#cb-mascot-bubble,#cb-mascot-toggle{display:none!important}}`;
   const st = document.createElement("style");
   st.textContent = css;
   document.head.appendChild(st);
@@ -32,7 +37,7 @@
 
   const CLOUD = `<svg viewBox="0 0 70 68" aria-hidden="true"><path d="M10 20 C6 8 20 2 28 9 C30 0 44 0 46 8 C54 2 64 10 60 20 C68 24 66 38 57 39 C58 47 44 49 36 44 C30 50 14 48 13 40 C2 40 2 22 10 20z" fill="#fff"/><g fill="none" stroke="#14100f" stroke-width="2.6" stroke-linecap="round"><path d="M10 21 C6 8 20 2 29 10"/><path d="M26 8 C30 -1 44 -1 46 9"/><path d="M43 8 C54 1 65 10 60 21"/><path d="M59 19 C69 24 67 39 56 40"/><path d="M58 37 C59 48 44 50 35 44"/><path d="M38 44 C30 51 13 49 13 39"/><path d="M15 41 C1 40 2 21 12 20"/></g><circle cx="14" cy="55" r="5" fill="#fff" stroke="#14100f" stroke-width="2.4"/><circle cx="6" cy="64" r="3" fill="#fff" stroke="#14100f" stroke-width="2.2"/></svg>`;
   const EMOTES = ["❤️", "✨", "☕", "💡", "🎨", "🦋", "🌸", "📅", "😊", "🍃"];
-  let el, bub, emo, raf = 0, run = false;
+  let el, bub, emo, zz, eyes, lid, munchLeaf, curlLeaf, raf = 0, run = false;
   let last = 0, pauseUntil = 0, nextPause = 0, ei = 0;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -46,16 +51,55 @@
   // head stretches forward (arch flattens). One stride = S viewBox units.
   const K = W / 208, S = 60, L0 = 170, STRIDE_MS = 1400;
   let g = 0, segs = [], rest = [];
-  function pose() {
+  // Resting poses (from Natalie's sheet): think (head tilts up, cloud), rear
+  // (front half stands up and sways), munch (leaf, chewing), sleep (eyes shut,
+  // Zzz, breathing) and curl (cradled on a leaf, both ends up).
+  const POSES = [["think", 3400], ["think", 3400], ["rear", 3000], ["munch", 3800], ["sleep", 6500], ["curl", 4500]];
+  let mode = "walk", modeFrom = 0, modeTo = 0, pi = Math.floor(Math.random() * POSES.length);
+  const RAD = Math.PI / 180;
+  function pose(t) {
     const e = (v) => v * v * (3 - 2 * v); // smoothstep
-    const c = S * (g < 0.5 ? e(g * 2) : e(2 - 2 * g)), L = L0 - c;
-    const tail = 14 + (g < 0.5 ? c : S), h = 0.55 * Math.sqrt(L0 * L0 - L * L);
+    const n = segs.length - 1;
+    // k: how far into the pose (eases in over 450ms, out over the last 450ms)
+    const k = mode === "walk" ? 0 : e(Math.max(0, Math.min(1, (t - modeFrom) / 450, (modeTo - t) / 450)));
     segs.forEach((sg, i) => {
-      const u = (rest[i] - 14) / L0, px = tail + u * L, py = -h * Math.sin(Math.PI * u);
-      let a = (Math.atan2(-h * Math.PI * Math.cos(Math.PI * u), L) * 180) / Math.PI;
-      if (i === segs.length - 1) a *= 0.3; // keep the head fairly upright
+      const u = (rest[i] - 14) / L0;
+      let px, py, a;
+      if (mode === "walk") {
+        const c = S * (g < 0.5 ? e(g * 2) : e(2 - 2 * g)), L = L0 - c;
+        const tail = 14 + (g < 0.5 ? c : S), h = 0.55 * Math.sqrt(L0 * L0 - L * L);
+        px = tail + u * L; py = -h * Math.sin(Math.PI * u);
+        a = Math.atan2(-h * Math.PI * Math.cos(Math.PI * u), L) / RAD;
+        if (i === n) a *= 0.3; // keep the head fairly upright
+      } else if (mode === "rear") {
+        // back half flat; front half bends up to standing, with a little sway
+        const u0 = 0.5, th = k * 88 * RAD * (1 + 0.07 * Math.sin(t / 260)), kap = th / ((1 - u0) * L0);
+        if (u <= u0) { px = 14 + u * L0; py = 0; a = 0; }
+        else { const sl = (u - u0) * L0; px = 14 + u0 * L0 + Math.sin(kap * sl) / kap; py = -(1 - Math.cos(kap * sl)) / kap; a = -kap * sl / RAD; }
+        if (i === n) a = 6 * Math.sin(t / 260); // head upright, bobbing
+      } else if (mode === "curl") {
+        // cradled: both ends lift, middle rests on the leaf
+        const A = k * 30, v = 2 * u - 1;
+        px = 14 + u * L0 - k * 14 * v; py = -A * v * v;
+        a = Math.atan2(-A * 4 * v, L0) / RAD;
+        if (i === n) a *= 0.4;
+      } else {
+        px = 14 + u * L0; py = 0; a = 0;
+        if (mode === "sleep") py = -k * 3 * (0.5 + 0.5 * Math.sin(t / 650)) * Math.sin(Math.PI * u);
+        if (i === n && mode === "think") a = -14 * k;
+        if (i === n && mode === "munch") { a = k * 7 * Math.sin(t / 110); py = -k * 2; }
+      }
       sg.setAttribute("transform", `translate(${(px - rest[i]).toFixed(2)} ${py.toFixed(2)}) rotate(${a.toFixed(1)} ${rest[i]} 50)`);
     });
+    // props: closed eyes, munch leaf (gets bitten smaller), curl leaf
+    const sleeping = mode === "sleep" && k > 0.3;
+    eyes.forEach((q) => (q.style.display = sleeping ? "none" : ""));
+    lid.style.display = sleeping ? "" : "none";
+    const left = mode === "munch" ? 1 - Math.min(0.6, Math.floor(((t - modeFrom) / (modeTo - modeFrom)) * 4) * 0.2) : 0;
+    munchLeaf.style.display = mode === "munch" ? "" : "none";
+    munchLeaf.setAttribute("transform", `translate(${rest[n] + 20} 52) scale(${(k * left).toFixed(2)}) rotate(-25)`);
+    curlLeaf.style.display = mode === "curl" ? "" : "none";
+    curlLeaf.style.opacity = k;
   }
   function measure(t) {
     if (t - platsAt < 1000 && plats.length) return;
@@ -85,7 +129,8 @@
     el.style.transform = `translate(${x - W / 2}px,${y - H + 3}px) scaleX(${dir})`;
     const b = bubbleBox();
     bub.style.left = b.l + "px"; bub.style.top = b.t + "px"; bub.classList.toggle("flip", dir < 0);
-    pose();
+    zz.style.left = x + dir * W * 0.42 - 10 + "px"; zz.style.top = y - H - 40 + "px";
+    pose(performance.now());
   }
   // cloud sits above and beside the head; its little circles trail down to it
   function bubbleBox() {
@@ -109,8 +154,8 @@
     raf = requestAnimationFrame(tick);
     const dt = Math.min(64, t - (last || t)); last = t;
     measure(t);
-    if (t < pauseUntil) return;
-    if (bub.classList.contains("on")) { bub.classList.remove("on"); el.classList.remove("still"); }
+    if (t < pauseUntil) { place(); return; }
+    if (mode !== "walk") { mode = "walk"; bub.classList.remove("on"); zz.classList.remove("on"); el.classList.remove("still"); }
     if (!on) {
       // falling
       const py = y; vy = Math.min(vy + dt * 0.0022, 1.4); y += vy * dt;
@@ -129,9 +174,11 @@
           else { on = null; vy = 0; g = 0; x += dir * W * 0.5; } // step off and fall
         }
         if (on && t > nextPause && !bubbleBlocks()) {
-          pauseUntil = t + 3200; nextPause = t + 3200 + 9000 + Math.random() * 12000;
-          g = 0; emo.textContent = EMOTES[ei++ % EMOTES.length];
-          bub.classList.add("on"); el.classList.add("still");
+          const [m, ms] = POSES[pi++ % POSES.length];
+          mode = m; modeFrom = t; modeTo = pauseUntil = t + ms; nextPause = t + ms + 8000 + Math.random() * 10000;
+          g = 0; el.classList.add("still");
+          if (m === "think") { emo.textContent = EMOTES[ei++ % EMOTES.length]; bub.classList.add("on"); }
+          if (m === "sleep") zz.classList.add("on");
         }
       }
     }
@@ -147,9 +194,22 @@
     el = document.createElement("div"); el.id = "cb-mascot"; el.innerHTML = svg;
     bub = document.createElement("div"); bub.id = "cb-mascot-bubble"; bub.setAttribute("aria-hidden", "true");
     bub.innerHTML = CLOUD + "<span></span>"; emo = bub.lastChild;
+    zz = document.createElement("div"); zz.id = "cb-mascot-z"; zz.setAttribute("aria-hidden", "true"); zz.innerHTML = "<b>z</b><b>z</b><b>Z</b>";
     segs = [...el.querySelectorAll(".seg")];
+    const sv = el.firstChild, NS = "http://www.w3.org/2000/svg", head = segs[segs.length - 1];
+    const mk = (tag, attrs) => { const q = document.createElementNS(NS, tag); for (const k in attrs) q.setAttribute(k, attrs[k]); return q; };
+    eyes = [...head.querySelectorAll("ellipse[fill='#fff'], circle")];
+    const ex = +head.querySelector("ellipse[fill='#fff']").getAttribute("cx");
+    lid = mk("path", { d: `M${ex - 3.5} 37.5 q3.5 2.6 7 0`, fill: "none", stroke: "#3f5f1f", "stroke-width": 1.4, "stroke-linecap": "round" });
+    head.append(lid);
+    const leafD = "M0 0 C6 -10 22 -12 30 0 C22 12 6 10 0 0z";
+    munchLeaf = mk("g", {}); munchLeaf.append(mk("path", { d: leafD, fill: "#5f9a35", stroke: "#d6e85c", "stroke-width": 1.4 }), mk("path", { d: "M2 0 H26", stroke: "#d6e85c", "stroke-width": 1.2 }));
+    sv.append(munchLeaf);
+    curlLeaf = mk("g", { transform: "translate(0 52) scale(7.2 1.5)" });
+    curlLeaf.append(mk("path", { d: leafD, fill: "#5f9a35" }), mk("path", { d: "M2 0 H27", stroke: "#d6e85c", "stroke-width": 0.6 }));
+    sv.insertBefore(curlLeaf, sv.firstChild);
     rest = segs.map((_, i) => (i < segs.length - 1 ? 14 + i * 12 : 14 + (segs.length - 1) * 12 + 2));
-    document.body.append(el, bub);
+    document.body.append(el, bub, zz);
     measure(-1e9);
     if (!spawn()) { x = 140; y = 120; }
     if (reduce.matches) {
@@ -159,7 +219,7 @@
     }
     place(); start();
   }
-  function unmount() { stop(); el && el.remove(); bub && bub.remove(); el = bub = emo = null; }
+  function unmount() { stop(); el && el.remove(); bub && bub.remove(); zz && zz.remove(); el = bub = emo = zz = null; }
 
   const tog = document.createElement("button");
   tog.id = "cb-mascot-toggle"; tog.type = "button";
