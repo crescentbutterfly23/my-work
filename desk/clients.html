@@ -319,6 +319,9 @@ function renderDetail() {
     <label class="tp" style="margin-top:12px"><input type="checkbox" id="f-self"${c.selfPost === false ? "" : " checked"} /> <span><b>Their posts go out without my review</b><span class="note">Off: everything they make comes to you as “For review” first.</span></span></label>
     <label class="tp" style="margin-top:12px"><input type="checkbox" id="f-hub"${c.hub ? " checked" : ""} /> <span><b>Business Hub add-on</b><span class="note">On: their side gets the business workspace (Files and spreadsheets now; chat, sales, financials and boards as they are built). Turn it on once the add-on is in their signed agreement.</span></span></label>
     <label class="tp" style="margin-top:12px"><input type="checkbox" id="f-tools"${c.tools ? " checked" : ""} /> <span><b>Custom tools add-on</b><span class="note">On: their Files show a “Your tools” folder listing the tools you build for them.</span></span></label>
+    <div id="toolsBox" style="margin:8px 0 0 28px${c.tools ? "" : ";display:none"}"><b style="font-size:13px">Their tools</b><span class="note" style="display:block">One per line: name, then a link to the tool (https://… or /calendar/…).</span>
+      <div id="toolRows">${(c.toolList || []).map((t) => `<div class="row tl" style="gap:6px;margin-top:6px"><input class="tl-n" placeholder="Name" value="${esc(t.name || "")}" /><input class="tl-u" placeholder="https://" value="${esc(t.url || "")}" /><button type="button" class="btn sm tl-x" aria-label="Remove tool">Remove</button></div>`).join("")}</div>
+      <button type="button" class="btn sm" id="addTool" style="margin-top:6px">Add a tool</button></div>
     <div class="links" style="margin-top:12px"><a class="btn sm" href="templates.html?client=${encodeURIComponent(cur)}">Edit their templates</a><a class="btn sm" href="../calendar/make.html?client=${encodeURIComponent(cur)}" target="_blank" rel="noopener">See it as the client</a></div>
     <div class="drive" id="drive"></div>
   </div>
@@ -343,7 +346,7 @@ function renderDetail() {
   $("#done").onclick = async () => { if (dirty && !(await cbConfirm("Discard your changes?", { ok: "Discard changes", cancel: "Keep editing" }))) return; if (dirty) { dirty = false; load().then(() => { editing = false; renderDetail(); }); return; } editing = false; renderDetail(); };
   paintDrive();
   const mark = () => { dirty = true; $("#st").textContent = "Unsaved changes"; $("#st").className = "status"; };
-  d.querySelectorAll("[data-tpl],#f-self").forEach((el) => el.addEventListener("change", mark));
+  d.querySelectorAll("[data-tpl],#f-self,#f-hub,#f-tools").forEach((el) => el.addEventListener("change", mark));
   d.querySelectorAll(".f input,.f textarea,#f-name").forEach((el) => el.addEventListener("input", mark));
   const rows = (sel, arr, on) => d.querySelectorAll(sel + " [data-n]").forEach((row) => row.addEventListener("input", (e) => { const k = e.target.dataset.k, it = arr[+row.dataset.n]; on(k, it, e.target, row); mark(); }));
   rows("#colors", D.colors, (k, it, el, row) => {
@@ -367,6 +370,10 @@ function renderDetail() {
   $("#addColor").onclick = () => { grab(); D.colors.push({ name: "", hex: "#BA132F" }); renderDetail(); mark(); };
   $("#addFont").onclick = () => { grab(); D.fonts.push({ name: "", use: "" }); renderDetail(); mark(); };
   $("#addLink").onclick = () => { grab(); D.links.push({ name: "", url: "" }); renderDetail(); mark(); };
+  $("#f-tools").addEventListener("change", (e) => { $("#toolsBox").style.display = e.target.checked ? "" : "none"; });
+  $("#addTool").onclick = () => { const d = document.createElement("div"); d.className = "row tl"; d.style.cssText = "gap:6px;margin-top:6px"; d.innerHTML = '<input class="tl-n" placeholder="Name" /><input class="tl-u" placeholder="https://" /><button type="button" class="btn sm tl-x" aria-label="Remove tool">Remove</button>'; $("#toolRows").appendChild(d); d.querySelector("input").focus(); mark(); };
+  $("#toolRows").addEventListener("click", (e) => { const x = e.target.closest(".tl-x"); if (x) { x.closest(".tl").remove(); mark(); } });
+  $("#toolRows").addEventListener("input", mark);
   const up = async (files) => {
     grab();
     for (const f of files) {
@@ -562,6 +569,7 @@ function grab() {
   D.contact = { name: $("#f-cn").value.trim(), email: $("#f-ce").value.trim(), phone: $("#f-cp").value.trim() };
   D.templates = [...document.querySelectorAll("[data-tpl]:checked")].map((x) => x.dataset.tpl);
   clients[cur].selfPost = $("#f-self").checked; clients[cur].hub = $("#f-hub").checked; clients[cur].tools = $("#f-tools").checked;
+  { const old = clients[cur].toolList || []; const rows = [...document.querySelectorAll("#toolRows .tl")].map((r) => ({ name: r.querySelector(".tl-n").value.trim(), url: r.querySelector(".tl-u").value.trim() })).filter((t) => t.name && /^(https:\/\/|\/calendar\/)/.test(t.url)).map((t) => ({ ...t, at: (old.find((o) => o.url === t.url) || {}).at || new Date().toISOString() })); if (rows.length || old.length) clients[cur].toolList = rows; }
 }
 // What a client may read about their own brand (cinfo itself stays private to you).
 const brandOf = (id) => { const i = info[id] || {}, l = (i.files || []).find((f) => f.logo) || (i.files || []).find((f) => /^image\//.test(f.type || ""));

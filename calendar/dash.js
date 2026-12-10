@@ -83,6 +83,39 @@ function wirePrivacy(c){const L=$('#actList');if(!L)return;
   const g=$('#erGo');if(g)g.onclick=()=>er('request','Sent. The studio will confirm with you before anything is removed.')(g);
   const k=$('#erX');if(k)k.onclick=()=>er('cancel','Done. Your data stays as it is.')(k)}
 /* Business overview: one place for the business pages (each card opens the page that already exists) */
+function growthBand(c,m,mine,posted,review,upcoming,Q){
+  const D=window.__cbDocs||{},due=p=>new Date(p.dueAt||p.date),now=new Date(),mk=(y,mo)=>new Date(y,mo,1);
+  const months=[...Array(6)].map((_,i)=>{const s=mk(now.getFullYear(),now.getMonth()-5+i),e=mk(s.getFullYear(),s.getMonth()+1);return{l:s.toLocaleString(undefined,{month:'short'}),n:posted.filter(p=>due(p)>=s&&due(p)<e).length}});
+  const thisM=months[5].n,lastM=months[4].n,max=Math.max(1,...months.map(x=>x.n));
+  const delta=thisM-lastM,dTxt=lastM||thisM?(delta>0?`Up ${delta} from last month`:delta<0?`${-delta} fewer than last month`:'Same as last month'):'Your first posts will show here';
+  let streak=0;{const wk=d=>Math.floor((d-new Date(1970,0,5))/6048e5),set=new Set(posted.map(p=>wk(due(p))));let w=wk(now);if(!set.has(w))w--;while(set.has(w)){streak++;w--}}
+  const nextWeek=upcoming.filter(p=>due(p)-now<7*864e5).length;
+  const hasF=Object.keys(D).some(k=>k.startsWith('hfiles/'+c.id+'--')&&(D[k].items||[]).length);
+  const co=D['company/'+c.id]||{},of=k=>Object.entries(D).filter(([x,v])=>x.startsWith(k+'/')&&v&&v.clientId===c.id).map(([,v])=>v),owner=me.designer||!Array.isArray(me.areas);
+  const lateInv=owner?of('invoices').filter(v=>v.status==='sent'&&v.due&&v.due<now.toISOString().slice(0,10)):[],prods=of('products'),evs=of('events').filter(x=>x.start&&new Date(x.start)>now);
+  const move=lateInv.length?['Settle an invoice',`Invoice ${lateInv[0].number||''} is past due.`,'documents.html'+Q+'#iv']
+    :owner&&!(co.phone||co.email)?['Add your business details','Phone, email and hours appear on your catalogs, website and documents.','settings.html'+Q+'#biz']
+    :!prods.length?['Add what you sell','List your products or services once and reuse them in catalogs, your website and posts.','products.html'+Q]
+    :c.hub&&!hasF?['Put your files in one place','Add your price lists, photos and contracts to Files so your team finds them fast.','drive.html'+Q]
+    :review.length?['Review your posts',`${review.length} post${review.length>1?'s are':' is'} ready. Your OK keeps the plan on schedule.`,'./#'+encodeURIComponent(c.id)]
+    :!evs.length?['Add your next event','Events show on your website and get their own posts and reminders.','events.html'+Q]
+    :!nextWeek?['Plan the week ahead','Nothing goes out in the next 7 days.','make.html'+Q]
+    :['Send fresh photos','New photos and short videos keep your brand current everywhere.','files.html'+Q];
+  const fol=m.ig&&m.ig.followers!=null?Number(m.ig.followers).toLocaleString():null;
+  const bars=`<svg class="gbars" viewBox="0 0 240 72" role="img" aria-label="Posts per month: ${months.map(x=>x.l+' '+x.n).join(', ')}">${months.map((x,i)=>{const h=Math.max(3,x.n/max*40);return `<rect x="${i*40+8}" y="${56-h}" width="24" height="${h}" rx="5" class="${i===5?'now':''}"/>${x.n?`<text class="v" x="${i*40+20}" y="${52-h}" text-anchor="middle">${x.n}</text>`:''}<text x="${i*40+20}" y="70" text-anchor="middle">${esc(x.l)}</text>`}).join('')}</svg>`;
+  const t=(n,l,h)=>`<a href="${esc(h)}"><b>${n}</b><span>${esc(l)}</span></a>`;
+  const top=`<section class="card s8 gbizc" aria-labelledby="gb"><h2 id="gb">Your business</h2><div class="gbiz">
+      ${t(prods.length,prods.length===1?'Product or service':'Products and services','products.html'+Q)}${t(evs.length,'Upcoming events','events.html'+Q)}
+      ${c.hub?t(Object.keys(D).filter(k=>k.startsWith('hfiles/'+c.id+'--')).length||6,'Folders in Files','drive.html'+Q)+t('+','New spreadsheet','sheets.html'+Q):t(of('catalog').length,'Catalogs','catalog.html'+Q)+t('','Brand guide','brand.html'+Q)}
+      ${owner?t(of('invoices').filter(v=>v.status==='sent').length,lateInv.length?'Invoices due (one is late)':'Invoices due','documents.html'+Q+'#iv'):''}</div></section>
+    <section class="card s4 gmove" aria-labelledby="gm"><h2 id="gm">Your next best move</h2><b>${esc(move[0])}</b><p class="sub">${esc(move[1])}</p><a class="btn rose" href="${esc(move[2])}">${esc(move[0])}</a></section>`;
+  const mkt=`<details class="card s12 fold grow" data-fold="mk"${foldOpen('mk',true)?' open':''}><summary><h2 id="gh">Marketing results</h2><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fb"><div class="gnums">
+      <div><b id="fol">${fol??'—'}</b><span>Instagram followers</span></div>
+      <div><b>${thisM}</b><span>Posts this month</span><small class="${delta>0?'up':''}">${esc(dTxt)}</small></div>
+      <div><b>${streak}</b><span>${streak===1?'Week':'Weeks'} in a row posting</span></div>
+      <div><b id="eng">${m.connected&&m.ig?'…':'—'}</b><span>Avg. likes + comments</span></div></div>${bars}</div></details>`;
+  return {top,mkt};
+}
 function businessGrid(c,m){const D=window.__cbDocs||{},Q=me.designer?'?client='+encodeURIComponent(cid):'',has=a=>me.designer||!Array.isArray(me.areas)||me.areas.includes(a),owner=me.designer||!Array.isArray(me.areas);
   const of=col=>Object.entries(D).filter(([k,v])=>k.startsWith(col+'/')&&v&&(v.clientId===cid||k===col+'/'+cid)).map(([k,v])=>v);
   const prods=of('products').filter(p=>p.status!=='archived'),cats=of('catalog'),evs=of('events'),up=evs.filter(e=>(e.date||e.start||'')>=new Date().toISOString().slice(0,10));
@@ -133,7 +166,8 @@ async function render(){
   const CHEV='<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const Q=me.designer?'?client='+encodeURIComponent(cid):'';
   const SC=[['./#'+encodeURIComponent(cid),'Content calendar','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],['make.html'+Q,'Make a post','<path d="M12 5v14M5 12h14"/>'],['files.html'+Q,'Send files','<path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>'],['brand.html'+Q,'Brand guide','<path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-1 2-2s-.7-1.5-.7-2.3c0-.9.8-1.7 1.7-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/>'],['products.html'+Q,'Products & services','<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'],['events.html'+Q,'Events','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 14h3v3H8z"/>']];
-  const top=(t,s)=>`<section class="hello"><div><h1>${esc(t)}</h1><p class="sub">${s}</p></div></section>`;
+  if(c&&c.hub)SC.splice(4,0,['drive.html'+Q,'Files','<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>']);{const O=['Products & services','Events','Files','Brand guide','Content calendar','Make a post','Send files'];SC.sort((a,b)=>O.indexOf(a[1])-O.indexOf(b[1]))}
+  let G;const top=(t,s)=>`<section class="hello"><div><h1>${esc(t)}</h1><p class="sub">${s}</p></div></section>`;
   if(VIEW==='settings'){$('#main').innerHTML=top('Settings','Your connected accounts and the automations that run for you.')+`<div class="grid">
     <section class="card s12" id="accounts"><h2>Your accounts</h2>
       ${m.connected?`<div class="acct">${pic?`<img src="${esc(pic)}" alt="">`:''}<div class="t"><b>${m.ig?'@'+esc(m.ig.username)+' on Instagram':'No Instagram linked'}</b><br><span class="sub">${m.via==='ig'||m.via==='uni'?'Instagram only':'Facebook Page: '+esc(m.page&&m.page.name)} · connected ${esc(new Date(m.at).toLocaleDateString())}</span></div>
@@ -176,14 +210,15 @@ async function render(){
   <section class="hello">${c.avatar?`<img src="${esc(img(c.avatar))}" alt="">`:''}<div><h1>Hi, ${esc(c.client)}</h1><p class="sub">${review.length?`${review.length} post${review.length>1?'s are':' is'} waiting for your OK.`:'You’re all caught up.'}${upcoming[0]?` Next post goes out ${esc(left(due(upcoming[0])))}.`:''}</p></div></section>
   <div class="grid">
     <nav class="card s12 sc" aria-label="Shortcuts">${SC.map(([h,t,ic])=>`<a href="${esc(h)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg>${esc(t)}</a>`).join('')}</nav>
+    ${(G=growthBand(c,m,mine,posted,review,upcoming,Q)).top}
     ${todayCard(mine,review,due,item)}
+    ${G.mkt}
     ${doneN<steps.length?`<details class="card s12 fold" data-fold="gs"${foldOpen("gs",true)?" open":""}><summary><h2 id="gs">Getting started <span class="cnt">${doneN} of ${steps.length} done</span></h2>${CHEV}</summary><div class="fb"><div class="bar" role="progressbar" aria-valuenow="${doneN}" aria-valuemin="0" aria-valuemax="${steps.length}" aria-label="Setup progress"><i style="width:${doneN/steps.length*100}%"></i></div>
       <ol class="steps">${steps.map((s,i)=>`<li class="${s.done?'done':''}"><span class="n" aria-hidden="true">${s.done?'✓':i+1}</span><div class="t"><b>${esc(s.t)}${s.done?'<span class="visually-hidden"> (done)</span>':''}</b><small>${esc(s.s)}</small></div>${s.btn||''}</li>`).join('')}</ol>${doneN?`<button type="button" class="showdone" aria-expanded="false">Show finished steps (${doneN})</button>`:''}</div></details>`:''}
     <section class="grp s12" aria-labelledby="yp"><h2 id="yp">Your posts</h2><div class="grid">
-    <div class="card tile s3"><b>${review.length}</b><span>To review</span></div>
-    <div class="card tile s3"><b>${changes.length}</b><span>Changes in progress</span></div>
-    <div class="card tile s3"><b>${upcoming.length}</b><span>Scheduled</span></div>
-    <div class="card tile s3"><b id="fol">${m.ig&&m.ig.followers!=null?Number(m.ig.followers).toLocaleString():postedMonth.length}</b><span>${m.ig&&m.ig.followers!=null?'Instagram followers':'Posted this month'}</span></div>
+    <div class="card tile s4"><b>${review.length}</b><span>To review</span></div>
+    <div class="card tile s4"><b>${changes.length}</b><span>Changes in progress</span></div>
+    <div class="card tile s4"><b>${upcoming.length}</b><span>Scheduled</span></div>
     <section class="card s6"><h3>Needs your OK</h3><div class="list">${review.slice(0,4).map(p=>item(p,'<span class="pill">Review</span>')).join('')+(review.length>4?`<a class="more" href="./#${encodeURIComponent(cid)}">See all ${review.length} in the calendar</a>`:'')||'<p class="empty">Nothing waiting on you.</p>'}</div></section>
     <section class="card s6"><h3>Coming up</h3><p class="sub" style="margin:-6px 0 12px;font-size:14px">Approved and on the way. Save the graphics any time if you’d rather post them yourself.</p><div class="list">${upcoming.slice(0,3).map(p=>`<div class="pw">${item(p,`<span class="pill ok">${esc(left(due(p)))}</span>`)}${cbSaveButtons(p)}</div>`).join('')||'<p class="empty">Nothing scheduled yet.</p>'}</div></section>
     </div></section>
@@ -205,6 +240,7 @@ async function render(){
   const pg=$('#pg');if(pg)pg.onchange=async e=>{await api('api/connections/'+encodeURIComponent(cid)+'/meta',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({pageId:e.target.value})});toast('Saved.');render()};
   if(m.connected&&m.ig&&$('#insb'))api('api/stats/'+encodeURIComponent(cid)).then(r=>{const s=r.stats;if(!s){$('#insb').innerHTML='<p class="empty">No Instagram data yet.</p>';return}
     if(s.account&&s.account.followers_count!=null)$('#fol').textContent=Number(s.account.followers_count).toLocaleString();
+    {const e=$('#eng'),md=(s.media||[]).slice(0,12);if(e)e.textContent=md.length?Math.round(md.reduce((a,x)=>a+(x.like_count||0)+(x.comments_count||0),0)/md.length).toLocaleString():'—'}
     $('#insb').innerHTML=`<div class="ig">${s.media.map(x=>`<a href="${esc(x.permalink)}" target="_blank" rel="noopener" aria-label="${esc((x.caption||'Instagram post').slice(0,60))} — ${x.like_count||0} likes, ${x.comments_count||0} comments"><img src="${esc(x.thumbnail_url||x.media_url)}" alt="" loading="lazy"><span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg> ${x.like_count||0} &nbsp;<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M5 5h14v10H9l-4 4z"/></svg> ${x.comments_count||0}</span></a>`).join('')||'<p class="empty">No posts yet.</p>'}</div>`}).catch(e=>{$('#insb').innerHTML=`<p class="empty">Couldn’t load insights: ${esc(e.message)}</p>`});
 }
 cbSaveWire(id=>posts.find(x=>x.id===id));
