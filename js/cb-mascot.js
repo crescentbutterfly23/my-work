@@ -98,7 +98,7 @@
         const c = S * (g < 0.5 ? e(g * 2) : e(2 - 2 * g)), L = L0 - c;
         const tail = 14 + (g < 0.5 ? c : S);
         ({ px, py, a } = bez(tail, L, c / S, u));
-        if (i === n) a *= 0.3; // keep the head fairly upright
+        if (i === n) a = 0; // head stays level, looking ahead
       } else if (mode === "rear") {
         // back half flat; front half bends up to standing, with a little sway
         const u0 = 0.5, th = k * 88 * RAD * (1 + 0.07 * Math.sin(t / 260)), kap = th / ((1 - u0) * L0);
