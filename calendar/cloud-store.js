@@ -14,8 +14,13 @@ window.cbCloudStore = function (meFirst) {
   const snapDoc = p => ({ exists: p in docs, id: p.split('/').pop(), data: () => (p in docs ? clone(docs[p]) : undefined) });
   const notify = cols => listeners.forEach(l => { if (l.kind === 'col' && cols.has(l.key)) l.fn(snapCol(l.key)); if (l.kind === 'doc' && cols.has(l.key.split('/')[0])) l.fn(snapDoc(l.key)); });
 
+  /* Only the collections this page uses are loaded (the first time the page asks for one), not the whole database; later pulls fetch just their changes. */
+  const cols = new Set(['clients', 'posts', 'settings']), loading = {};
+  const colQ = () => '&col=' + [...cols].join(',');
+  function need(c) { if (cols.has(c)) return loading[c] || Promise.resolve(); cols.add(c);
+    return loading[c] = api('api/docs?since=0&col=' + encodeURIComponent(c)).then((r) => { for (const d of r.docs) { if (d.data === null) delete docs[d.path]; else docs[d.path] = d.data; } notify(new Set([c])); }).catch((e) => { cols.delete(c); delete loading[c]; throw e; }); }
   async function pull() {
-    const r = await api('api/docs?since=' + Math.max(0, since - 2000));
+    const r = await api('api/docs?since=' + Math.max(0, since - 2000) + colQ());
     const changed = new Set();
     for (const d of r.docs) { const [c] = d.path.split('/'); if (d.data === null) delete docs[d.path]; else docs[d.path] = d.data; changed.add(c); }
     since = r.now; if (changed.size) notify(changed);
@@ -36,9 +41,9 @@ window.cbCloudStore = function (meFirst) {
 
   const withDue = (col, d) => { if (col === 'posts' && d && d.date) { const t = new Date(d.date); if (!isNaN(t)) d.dueAt = t.toISOString(); } return d; };
   const db = {
-    collection: c => ({ onSnapshot(fn, onErr) { const l = { kind: 'col', key: c, fn }; listeners.push(l); ready.then(() => fn(snapCol(c)), e => onErr && onErr(e)); return () => listeners.splice(listeners.indexOf(l), 1); } }),
+    collection: c => ({ onSnapshot(fn, onErr) { const l = { kind: 'col', key: c, fn }; listeners.push(l); ready.then(() => need(c)).then(() => fn(snapCol(c)), e => onErr && onErr(e)); return () => listeners.splice(listeners.indexOf(l), 1); } }),
     doc: p => ({
-      onSnapshot(fn, onErr) { const l = { kind: 'doc', key: p, fn }; listeners.push(l); ready.then(() => fn(snapDoc(p)), e => onErr && onErr(e)); return () => listeners.splice(listeners.indexOf(l), 1); },
+      onSnapshot(fn, onErr) { const l = { kind: 'doc', key: p, fn }; listeners.push(l); ready.then(() => need(p.split('/')[0])).then(() => fn(snapDoc(p)), e => onErr && onErr(e)); return () => listeners.splice(listeners.indexOf(l), 1); },
       async set(d) { await ready; const body = withDue(p.split('/')[0], clone(d)); await api('api/docs/' + p, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); docs[p] = body; await pull(); },
       async delete() { await ready; await api('api/docs/' + p, { method: 'DELETE' }); delete docs[p]; notify(new Set([p.split('/')[0]])); }
     })
