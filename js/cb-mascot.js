@@ -49,7 +49,7 @@
   let plats = [], platsAt = 0, x = 0, y = 0, vy = 0, dir = 1, on = null;
   // Inchworm gait: the tail hauls up to the head (body arches high), then the
   // head stretches forward (arch flattens). One stride = S viewBox units.
-  const K = W / 208, S = 60, L0 = 170, STRIDE_MS = 1400;
+  const K = W / 208, S = 105, L0 = 170, STRIDE_MS = 1900;
   let g = 0, segs = [], rest = [];
   // Resting poses (from Natalie's sheet): think (head tilts up, cloud), rear
   // (front half stands up and sways), munch (leaf, chewing), sleep (eyes shut,
@@ -67,9 +67,11 @@
       let px, py, a;
       if (mode === "walk") {
         const c = S * (g < 0.5 ? e(g * 2) : e(2 - 2 * g)), L = L0 - c;
-        const tail = 14 + (g < 0.5 ? c : S), h = 0.55 * Math.sqrt(L0 * L0 - L * L);
-        px = tail + u * L; py = -h * Math.sin(Math.PI * u);
-        a = Math.atan2(-h * Math.PI * Math.cos(Math.PI * u), L) / RAD;
+        const tail = 14 + (g < 0.5 ? c : S), h = 0.6 * Math.sqrt(L0 * L0 - L * L);
+        // tall loop: the middle bulges out past the feet, like an Ω
+        const b = 0.14 * (c / S), tw = 2 * Math.PI * u;
+        px = tail + L * (u - b * Math.sin(tw)); py = -h * Math.sin(Math.PI * u);
+        a = Math.atan2(-h * Math.PI * Math.cos(Math.PI * u), L * (1 - b * 2 * Math.PI * Math.cos(tw))) / RAD;
         if (i === n) a *= 0.3; // keep the head fairly upright
       } else if (mode === "rear") {
         // back half flat; front half bends up to standing, with a little sway
