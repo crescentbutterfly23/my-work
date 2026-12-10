@@ -1,5 +1,7 @@
 /* files that do not load say why (studio server offline / file gone) */
 if (!document.querySelector('script[src*="cb-missing"]')) { const s = document.createElement('script'); s.src = '/js/cb-missing.js?v=1'; document.head.append(s); }
+if (!document.querySelector('script[src*="cb-keepscroll"]')) { const s = document.createElement('script'); s.src = '/js/cb-keepscroll.js?v=1'; document.head.append(s); } // arrow keys in number boxes never scroll the panel
+if (!document.querySelector('script[src*="cb-tips"]')) { const s = document.createElement('script'); s.src = '/js/cb-tips.js?v=1'; (document.head || document.documentElement).append(s); } // setting help behind (i) buttons
 /* in-app dialogs (prompt / confirm / alert replacements) */
 if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { const s = document.createElement('script'); s.src = '/js/cb-dialog.js?v=2'; document.head.append(s); }
 /* Studio navigation — added by the server for the signed-in designer only.
