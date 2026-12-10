@@ -212,7 +212,7 @@ async function move(ids, from, to) {
 async function moveFolder(id, to) { const f = folders[id]; if (!f || f.virtual || id === to || pathOf(to).some((p) => p.id === id)) return; const B = folders[to]; if (B && (B.virtual || !canArea(B.area))) return;
   try { await saveFolder({ ...f, parent: to || "", area: B ? B.area : f.area }); paint(); } catch (x) { toast(x.message); } }
 async function del(el) {
-  if (el.dataset.folder) { const f = folders[el.dataset.id]; if (!(await confirmA(tx("¿Borrar la carpeta “", "Delete the folder “") + f.name + "”?" + (f.starter ? tx(" Lo que hizo el estudio sigue en Documentos.", " What the studio made stays in Documents.") : "")))) return;
+  if (el.dataset.folder) { const f = folders[el.dataset.id]; if (!(await confirmA(tx("¿Borrar la carpeta “", "Delete the folder “") + f.name + "”?" ))) return;
     try { await api("docs/hfiles/" + cid + "--" + f.id, { method: "DELETE" }); delete folders[f.id]; paint(); } catch (x) { toast(x.message); } return; }
   const fid = el.dataset.fid || cur, f = folders[fid], ids = picked.size ? [...picked] : [el.dataset.id], n = (f.items || []).filter((i) => ids.includes(i.id)).length; if (!n) return;
   if (!(await confirmA(n > 1 ? tx(`¿Borrar ${n} archivos?`, `Delete ${n} files?`) : tx("¿Borrar este archivo?", "Delete this file?")))) return;
@@ -229,7 +229,7 @@ function menu(el, x, y) {
   if (!folder && it && it.url && !studio) B.push([tx("Descargar", "Download"), () => { const a = document.createElement("a"); a.href = it.url; a.download = it.name; a.click(); }]);
   if (w && !studio && !(folder && f.virtual)) B.push([tx("Cambiar nombre", "Rename"), () => rename(el)], [tx("Mover a…", "Move to…"), async () => { const to = await pickFolder(tx("Mover a", "Move to")); if (to == null) return; folder ? moveFolder(el.dataset.id, to) : move(picked.size ? [...picked] : [el.dataset.id], el.dataset.fid || cur, to); }]);
   if (folder && f && owner() && !f.virtual) B.push([tx("Quién la abre…", "Who opens it…"), () => share(f)]);
-  if (w && !studio && !(folder && f.virtual)) B.push([tx("Borrar", "Delete"), () => del(el), "d"]);
+  if (w && !studio && !(folder && (f.virtual || f.starter))) B.push([tx("Borrar", "Delete"), () => del(el), "d"]);
   c.innerHTML = B.map((b, i) => `<button data-i="${i}" role="menuitem"${b[2] ? ' class="d"' : ""}>${esc(b[0])}</button>`).join("");
   c.hidden = false; c.style.left = Math.min(x, innerWidth - 210) + "px"; c.style.top = Math.min(y, innerHeight - c.offsetHeight - 10) + "px";
   c.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; c.hidden = true; B[+b.dataset.i][1](); }; c.querySelector("button").focus();
