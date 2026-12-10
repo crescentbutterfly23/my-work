@@ -171,7 +171,7 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
   <div class="ebody">
     <aside class="side l"><h4>Layers</h4><div id="layers"></div></aside>
     <div class="stage" id="stage"><div class="msg" id="smsg">Opening…</div><canvas id="cv" hidden></canvas>
-      <div class="zoom"><button id="zout" aria-label="Zoom out"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="zfit" aria-label="Fit to screen"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="zin" aria-label="Zoom in"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div></div>
+      <div class="zoom"><button id="zout" aria-label="Zoom out"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="zcmyk" aria-pressed="false" title="Preview how the colours print (CMYK)" style="font:600 11px system-ui;padding:0 6px">CMYK</button><button id="zfit" aria-label="Fit to screen"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="zin" aria-label="Zoom in"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div></div>
     <aside class="side r"><div id="assetsBox"><h4>Brand assets</h4><div id="assets" class="assets"><p class="note" style="color:#cbbdb2;padding:0 14px">Choose a brand at the top to see its logos and graphics.</p></div></div><h4 id="propsH">Properties</h4><div class="props" id="props"><p class="note" style="color:#cbbdb2">Choose a layer.</p></div><h4 id="finfoH">File</h4><div class="info" id="finfo"></div></aside>
     <div class="phtabs only-ph"><button id="tl" aria-pressed="true">Layers</button><button id="tp" aria-pressed="false">Properties</button><button id="ta" aria-pressed="false">Assets</button></div>
   </div>
@@ -528,10 +528,23 @@ function paintCv() { const c = E.comp, cv = $("#cv"); if (!c) return; if (cv.wid
     g.lineWidth = lw * 2.2; g.strokeStyle = "rgba(255,255,255,.9)"; g.stroke(); g.setLineDash([lw * 5, lw * 3]); g.lineWidth = lw; g.strokeStyle = "#ba132f"; g.stroke(); g.restore();
     const hs = handles(); if (hs) { g.save(); const r = 6 / (E.zoom || 1); for (const h of hs) { g.beginPath(); if (h.k === "rot") { g.moveTo(h.x0 * s, h.y0 * s); g.lineTo(h.x * s, h.y * s); g.strokeStyle = "#ba132f"; g.lineWidth = lw; g.stroke(); g.beginPath(); g.arc(h.x * s, h.y * s, r, 0, 7); } else g.rect(h.x * s - r, h.y * s - r, r * 2, r * 2);
         g.fillStyle = "#fff"; g.fill(); g.lineWidth = lw; g.strokeStyle = "#ba132f"; g.stroke(); } g.restore(); } }
-  place(); }
+  if (E.cmyk) proof(g, cv); place(); }
 const canXf = (l) => l && !l.children && l.canvas && !l.locked && !l._place && !l.placedLayer && !l.adjustment;
 function handles() { const l = E.sel; if (!canXf(l)) return null; const q = selQuad(l); if (!q) return null; const [[x0, y0], , [x1, y1]] = q, mx = (x0 + x1) / 2, up = 28 / ((E.zoom || 1) * E.s);
   return [{ k: "nw", x: x0, y: y0 }, { k: "ne", x: x1, y: y0 }, { k: "se", x: x1, y: y1 }, { k: "sw", x: x0, y: y1 }, { k: "rot", x: mx, y: y0 - up, x0: mx, y0 }]; }
+/* CMYK preview: an on-screen estimate of print colour, for the view only (exports are untouched). Very saturated, bright RGB colours,
+   which print can't reach (greens, cyans and blues most of all), are pulled in, ink is limited to 300%, and paper white is a touch darker. */
+function proof(g, cv) { const d = g.getImageData(0, 0, cv.width, cv.height), a = d.data; let out = 0, n = 0;
+  for (let i = 0; i < a.length; i += 4) { if (!a[i + 3]) continue; n++; const r = a[i] / 255, gg = a[i + 1] / 255, b = a[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+    const hue = mx === mn ? 0 : mx === r ? ((gg - b) / (mx - mn) + 6) % 6 : mx === gg ? (b - r) / (mx - mn) + 2 : (r - gg) / (mx - mn) + 4, chroma = mx - mn;
+    const lim = hue > 1.5 && hue < 4.5 ? .62 : .8, over = Math.max(0, chroma - lim); if (over > .05) out++;
+    const lum = .299 * r + .587 * gg + .114 * b, f = over ? (chroma - over * .7) / chroma : 1; let R = lum + (r - lum) * f, G = lum + (gg - lum) * f, B = lum + (b - lum) * f;
+    const k = 1 - Math.max(R, G, B); let c = k < 1 ? (1 - R - k) / (1 - k) : 0, m = k < 1 ? (1 - G - k) / (1 - k) : 0, y = k < 1 ? (1 - B - k) / (1 - k) : 0;
+    if (c + m + y + k > 3) { const s = (3 - k) / (c + m + y); c *= s; m *= s; y *= s; }
+    const K = k + (1 - k) * .04; a[i] = 255 * (1 - c) * (1 - K); a[i + 1] = 255 * (1 - m) * (1 - K); a[i + 2] = 255 * (1 - y) * (1 - K); }
+  g.putImageData(d, 0, 0); E.cmykOut = n ? Math.round(out / n * 100) : 0; const z = $("#zcmyk"); if (z) z.title = `CMYK preview on: about ${E.cmykOut}% of the picture is brighter than print can show`; }
+$("#zcmyk").onclick = () => { E.cmyk = !E.cmyk; const z = $("#zcmyk"); z.setAttribute("aria-pressed", E.cmyk); z.style.background = E.cmyk ? "#ba132f" : ""; z.style.color = E.cmyk ? "#fff" : "";
+  if (!E.cmyk) z.title = "Preview how the colours print (CMYK)"; paintCv(); };
 function selQuad(l) { // where the chosen layer is: a smart object's corners, or the box around a layer or group
   if (!l) return null; if (l.placedLayer) return soOutline(l);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
