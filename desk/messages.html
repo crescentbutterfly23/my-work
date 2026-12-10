@@ -153,7 +153,7 @@ const unreadForms = (cid) => { const r = rd(cid + "-designer-forms"); return for
 const chatsOf = (cid) => of("chats").filter((c) => c.clientId === cid);
 const unreadChats = (cid) => chatsOf(cid).filter((c) => c.unread).length;
 const lastAt = (cid) => [...of("msgs").filter((m) => m.clientId === cid).map((m) => m.at), ...forms(cid).map((f) => f.at), ...chatsOf(cid).map((c) => ((c.msgs || []).slice(-1)[0] || {}).at)].filter(Boolean).sort().pop() || "";
-const preview = (m) => m ? (m.from === "designer" ? (!m.by || m.by === ME.email ? "You: " : (m.byName || nameOf(m.by)).split(" ")[0] + ": ") : "") + (m.text || (m.files || []).map((f) => f.name).join(", ")) : "";
+const preview = (m) => m ? (m.from === "designer" ? (!m.by || m.by === ME.email ? "You: " : (m.byName || nameOf(m.by)).split(" ")[0] + ": ") : m.byName || m.by ? (m.byName || String(m.by).split("@")[0]).split(" ")[0] + ": " : "") + (m.text || (m.files || []).map((f) => f.name).join(", ")) : "";
 
 /* ---------- left column ---------- */
 function paintSide() {
@@ -212,7 +212,7 @@ function go(k) {
     acts.querySelectorAll("[data-ts]").forEach((b) => b.onclick = async () => { const p = "mtopics/" + k.cid + "-" + k.tp, n = { ...D[p], status: b.dataset.ts, [b.dataset.ts === "done" ? "doneAt" : "movedAt"]: new Date().toISOString() }; await put(p, n); D[p] = n; acts.querySelectorAll("[data-ts]").forEach((x) => x.setAttribute("aria-pressed", x === b)); paintSide(); });
     body.style.overflow = "hidden";
     body.innerHTML = `<div class="thw"></div>`;
-    thread = cbThread({ el: body.querySelector(".thw"), api: API, author: { email: ME.email, name: ME.name || (teamList().find((m) => m.email === ME.email) || {}).name || "" }, assetBase: "../calendar/", clientId: k.cid, topic: k.tp, side: "designer", names: { designer: "You", client: c.client }, empty: t ? "No messages in this topic yet." : "No messages yet. Start the conversation.",
+    thread = cbThread({ el: body.querySelector(".thw"), api: API, author: { email: ME.email, name: ME.name || (teamList().find((m) => m.email === ME.email) || {}).name || "" }, assetBase: "../calendar/", clientId: k.cid, topic: k.tp, side: "designer", people: [...teamList(), ...Object.entries((D["clients/" + k.cid] || {}).people || {}).map(([email, v]) => ({ email, name: (v && v.name) || (typeof v === "string" ? v : "") }))].filter((p) => p && p.name), names: { designer: "You", client: c.client }, empty: t ? "No messages in this topic yet." : "No messages yet. Start the conversation.",
       onRead: () => { D["mread/" + k.cid + "-designer" + (k.tp ? "-" + k.tp : "")] = { at: new Date().toISOString() }; paintSide(); } });
   } else body.style.overflow = "auto";
   if (k.k === "forms") {

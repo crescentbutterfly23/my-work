@@ -28,6 +28,7 @@ async function init(env) {
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS auth (k TEXT PRIMARY KEY, v TEXT NOT NULL, exp INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0)`), // sign-in codes and the session key; never sent to a browser
     // Copy on the studio's own server (TerraMaster NAS): which uploads it already has, and the sync bookmark.
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS nas_media (key TEXT PRIMARY KEY, at INTEGER NOT NULL)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS nas_only (key TEXT PRIMARY KEY, type TEXT, size INTEGER, at INTEGER NOT NULL)`), // big files kept only on the studio server
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS nas_state (k TEXT PRIMARY KEY, v TEXT NOT NULL)`),
   ]);
   ready = true;
@@ -371,7 +372,7 @@ async function write(env, me, path, body, req) {
   }
   if (col === 'msgs') { // message board: a client can send in their own thread, never edit
     if (await getDoc(env, path)) return err(403, 'Already sent');
-    const next = { clientId: me.clientId, from: 'client', by: me.email, at: new Date().toISOString(), channel: 'web', text: String(body.text || '').slice(0, 4000),
+    const next = { clientId: me.clientId, from: 'client', by: me.email, byName: String(me.name || '').slice(0, 80), at: new Date().toISOString(), channel: 'web', text: String(body.text || '').slice(0, 4000),
       files: (Array.isArray(body.files) ? body.files : []).slice(0, 10).map(f => ({ name: String(f.name || '').slice(0, 200), url: String(f.url || '').slice(0, 300), type: String(f.type || '').slice(0, 100) })) };
     const tp = String(body.topic || '').replace(/[^\w-]/g, '').slice(0, 40); if (tp) next.topic = tp;
     const rp = String(body.reply || '').replace(/[^\w-]/g, '').slice(0, 40); if (rp) next.reply = rp;
@@ -523,9 +524,24 @@ const MEDIA_BATCH = 2;
 async function mediaParts(env, key) { const out = [];
   for (let from = 0; ; from += MEDIA_BATCH) { const { results } = await env.DB.prepare('SELECT part, type, data FROM media WHERE key=? AND part>=? AND part<? ORDER BY part').bind(key, from, from + MEDIA_BATCH).all();
     out.push(...results); if (results.length < MEDIA_BATCH) return out; } }
+/* Big files (BIG_FILE and up) skip Cloudflare: they go straight to the studio server and are served from there.
+   If the server is offline at upload time, the file is kept here and moved over (and removed here) by the next sync. */
+const BIG_FILE = 8 * 1024 * 1024;
+async function serveFromServer(env, key) {
+  const row = await env.DB.prepare('SELECT type, size FROM nas_only WHERE key=?').bind(key).first(); if (!row || !env.SERVER || !env.SERVER_KEY) return err(404, 'Not found');
+  let r; try { r = await nas(env, '/media/' + encodeURIComponent(key)); } catch (e) { r = null; }
+  if (!r || !r.ok) return err(503, 'This file is on the studio server, which is offline right now. Try again when it’s back.');
+  const h = { 'content-type': row.type || 'application/octet-stream', 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' }; if (r.headers.get('content-length')) h['content-length'] = r.headers.get('content-length');
+  if (row.type === 'application/pdf') h['content-disposition'] = 'inline'; else h['content-security-policy'] = "default-src 'none'; img-src data: blob: 'self'; style-src 'unsafe-inline'; font-src data:; sandbox";
+  return new Response(r.body, { headers: h });
+}
+async function putOnServer(env, key, type, buf, dir) { if (!env.SERVER || !env.SERVER_KEY) return false;
+  try { const r = await nas(env, '/media/' + encodeURIComponent(key) + (dir ? '?dir=' + encodeURIComponent(dir) : ''), { method: 'PUT', headers: { 'content-type': type || 'application/octet-stream' }, body: buf }); if (!r.ok) return false; } catch (e) { return false; }
+  await env.DB.batch([env.DB.prepare('INSERT OR REPLACE INTO nas_only (key, type, size, at) VALUES (?,?,?,?)').bind(key, type, buf.byteLength, now()), env.DB.prepare('INSERT OR REPLACE INTO nas_media (key, at) VALUES (?, ?)').bind(key, now())]);
+  return true; }
 async function serveMedia(env, key) {
   const results = await mediaParts(env, key);
-  if (!results.length) return err(404, 'Not found');
+  if (!results.length) return serveFromServer(env, key);
   const parts = results.map(r => new Uint8Array(r.data)), size = parts.reduce((a, b) => a + b.length, 0), out = new Uint8Array(size);
   let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
   // a PDF opens in the browser's own viewer, which a sandboxed page can't use; PDFs here are made by the studio
@@ -886,6 +902,7 @@ async function nasSync(env) {
     const r = await nas(env, '/media/' + encodeURIComponent(m.key) + (sorted ? '?dir=' + encodeURIComponent(await dirOf(m.key)) : ''), { method: 'PUT', headers: { 'content-type': m.type || 'application/octet-stream' }, body: buf });
     if (!r.ok) throw new Error('NAS media ' + r.status);
     await env.DB.prepare('INSERT OR REPLACE INTO nas_media (key, at) VALUES (?, ?)').bind(m.key, now()).run(); out.media++;
+    if ((m.size || 0) >= BIG_FILE) { await env.DB.prepare('INSERT OR REPLACE INTO nas_only (key, type, size, at) VALUES (?,?,?,?)').bind(m.key, m.type, m.size, now()).run(); await env.DB.prepare('DELETE FROM media WHERE key=?').bind(m.key).run(); out.moved = (out.moved || 0) + 1; } // big: the server's copy is now the only one
   }
   await setNasState(env, 'last_sync', { at: now(), ...out });
   return out;
@@ -2052,9 +2069,13 @@ const APP = {
         const buf = await req.arrayBuffer();
         if (buf.byteLength > MAX_UPLOAD) return err(413, 'That file is over 50 MB. Export a smaller version and try again.');
         if (!me.designer && buf.byteLength > 25 * 1024 * 1024) return err(413, 'That file is over 25 MB. Try a smaller photo or video.');
-        const used = await dbSize(env);
-        if (used + buf.byteLength * 1.05 > UPLOAD_STOP) return err(507, me.designer ? `Storage is nearly full (${Math.round(used / 1e6)} of ${DB_LIMIT / 1e6} MB). Uploads are paused at ${UPLOAD_STOP / 1e6} MB so posts and messages can still save. Free up space by deleting media from posts that are already published.` : 'Storage is full right now. Your designer has been told; please send the file in Messages later or share a link.');
-        await putMedia(env, key, type, buf);
+        const forC = me.designer ? url.searchParams.get('client') : (mine(me, url.searchParams.get('client')) ? url.searchParams.get('client') : me.clientId);
+        let onServer = false;
+        if (buf.byteLength >= BIG_FILE) { let who = 'Studio'; if (forC) { const c = await getDoc(env, 'clients/' + forC); who = String((c && c.data.client) || forC).normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/^[ .]+|[ .]+$/g, '').replace(/\s+/g, ' ').slice(0, 60) || 'Client'; }
+          onServer = await putOnServer(env, key, type, buf, who + '/' + DRIVE_SUB(url.searchParams.get('kind'))); }
+        const used = onServer ? 0 : await dbSize(env);
+        if (!onServer && used + buf.byteLength * 1.05 > UPLOAD_STOP) return err(507, me.designer ? `Storage is nearly full (${Math.round(used / 1e6)} of ${DB_LIMIT / 1e6} MB). Uploads are paused at ${UPLOAD_STOP / 1e6} MB so posts and messages can still save. Free up space by deleting media from posts that are already published.` : 'Storage is full right now. Your designer has been told; please send the file in Messages later or share a link.');
+        if (!onServer) await putMedia(env, key, type, buf);
         // Client uploads and template-made graphics are also backed up to the studio's Google Drive.
         const forClient = me.designer ? url.searchParams.get('client') : (mine(me, url.searchParams.get('client')) ? url.searchParams.get('client') : me.clientId);
         // Photos and videos added in the Page Builder, and anything the client uploads themselves, also go into that client's brand assets.
@@ -2064,7 +2085,7 @@ const APP = {
             if (!(b.files || []).some((f) => f.url === u)) { b.files = (b.files || []).concat({ name: decodeURIComponent(url.searchParams.get('name') || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 80) || (kindQ === 'site' ? 'Website photo' : 'From client'), url: u, type, cat: kindQ === 'site' ? 'Website' : 'From client', from: kindQ === 'site' ? 'builder' : 'client', at: new Date().toISOString() }); await putDoc(env, 'brand/' + forClient, b); }
           } catch (e) { console.log('brand asset add failed', e.message); } }
         if (forClient && ctx && !url.searchParams.get('nodrive')) ctx.waitUntil(driveBackup(env, forClient, DRIVE_SUB(url.searchParams.get('kind')), decodeURIComponent(url.searchParams.get('name') || key), type, buf).catch(e => console.log('drive backup failed', e.message)));
-        return json({ id: key, url: '/calendar/m/' + key, contentType: type });
+        return json({ id: key, url: '/calendar/m/' + key, contentType: type, onServer });
       }
       { const pm = path.match(/^\/api\/posts\/([\w-]+)\/posted$/); if (pm && req.method === 'POST') { // a Story with a sticker, posted by hand in Instagram
         const cur = await getDoc(env, 'posts/' + pm[1]); if (!cur || !canUseClient(me, cur.client_id || cur.data.clientId)) return err(403, 'Not your post');
