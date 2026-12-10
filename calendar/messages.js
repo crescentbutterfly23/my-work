@@ -173,7 +173,7 @@
         if (noteMode) { const nid = 'n' + id.slice(1), n = { clientId, topic, kind: noteKind, text, files: up, at: m.at, by: (opts.author || {}).email || '', byName: (opts.author || {}).name || '' };
           await call('docs/tnotes/' + nid, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(n) }); msgs.push({ id: 'n:' + nid, note: true, ...n }); }
         else { await call('docs/msgs/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(m) });
-        msgs.push({ id, ...m }); } replyTo = null; rbar.hidden = true; ta.value = ''; keepDraft(); grow(); files = []; fl.innerHTML = ''; st.textContent = ''; paint(); list.scrollTop = list.scrollHeight;
+        msgs.push({ id, ...m }); if (m.to && m.to.length) call('mention', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) }).then((r) => { if (r && r.sent) st.textContent = 'Emailed ' + r.sent + (r.sent > 1 ? ' people' : ' person') + ' you mentioned'; }).catch(() => {}); } replyTo = null; rbar.hidden = true; ta.value = ''; keepDraft(); grow(); files = []; fl.innerHTML = ''; st.textContent = ''; paint(); list.scrollTop = list.scrollHeight;
       } catch (x) { st.textContent = x.message; }
       btn.disabled = false; ta.focus();
     };
