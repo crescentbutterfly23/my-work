@@ -1,6 +1,6 @@
 import puppeteer from '@cloudflare/puppeteer';
 import { connect } from 'cloudflare:sockets';
-import { circleRoute, circleAdmin } from './circle.js';
+import { circleRoute, circleAdmin, studioMail, mailReady } from './circle.js';
 // Crescent Butterfly — my-work site on Cloudflare.
 // The public site is plain static files (served without this Worker).
 // This Worker only runs for /calendar/: it serves the calendar app, keeps data and uploads in D1, checks every
@@ -1756,6 +1756,26 @@ const APP = {
       return me.designer ? withBar(req, env, await env.ASSETS.fetch(req)) : env.ASSETS.fetch(req);
     }
     try {
+      if (path === '/api/mention' && req.method === 'POST') { /* @mentions in a ticket: email each mentioned person once, only people who belong to that ticket */
+        if (me.api) return err(403, 'Not with the Studio key');
+        let b = {}; try { b = await req.json(); } catch (e) {}
+        const mid = String(b.id || ''); if (!/^[\w-]{1,60}$/.test(mid)) return err(400, 'Which message?');
+        const d = await getDoc(env, 'msgs/' + mid); if (!d) return err(404, 'Message not found');
+        const m = d.data, cid = String(m.clientId || '');
+        if (!me.designer && me.clientId !== cid) return err(403, 'Not your ticket');
+        if (lc(m.by) !== lc(me.email)) return err(403, 'Only the sender can notify');
+        if (m.mailed) return json({ sent: 0, already: true });
+        if (!mailReady(env)) return json({ sent: 0, off: 'Email isn’t set up yet (RESEND_API_KEY / MAIL_FROM)' });
+        const team = new Set(String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean)); const ts = await getDoc(env, 'settings/team'); for (const x of ((ts && ts.data.members) || [])) if (x && x.email) team.add(lc(x.email));
+        const cl = await getDoc(env, 'clients/' + cid), people = new Set(Object.keys((cl && cl.data.people) || {}).map(lc));
+        const to = [...new Set((Array.isArray(m.to) ? m.to : []).map(lc))].filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && e !== lc(me.email) && (team.has(e) || people.has(e))).slice(0, 10);
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+        const origin = env.PUBLIC_ORIGIN || url.origin, who = esc(String(m.byName || me.name || 'Someone').slice(0, 60)), cname = esc(String((cl && cl.data.client) || 'a client').slice(0, 80));
+        const tp = m.topic ? await getDoc(env, 'mtopics/' + cid + '-' + m.topic) : null, tname = tp && tp.data.name ? ' · ' + esc(String(tp.data.name).slice(0, 80)) : '';
+        let sent = 0; for (const e of to) { const studio = team.has(e), link = studio ? origin + '/desk/messages.html' : origin + '/calendar/messages.html' + (m.topic ? '#' + encodeURIComponent(m.topic) : '');
+          if (await studioMail(env, e, `${String(m.byName || 'Someone').replace(/[\r\n]/g, ' ').slice(0, 60)} mentioned you in your inbox`, [`Hi,`, `<b>${who}</b> mentioned you in a message on <b>${cname}</b>${tname}.`, `There’s new activity in your inbox. Open it to read the message and reply.`], ['Open my inbox', link]).catch(() => false)) sent++; }
+        await putDoc(env, 'msgs/' + mid, { ...m, mailed: new Date().toISOString() });
+        return json({ sent }); }
       { const lv = path.match(/^\/api\/live\/catalog\/([\w-]{1,40})$/); if (lv) { // join a catalog's live room
         if (!env.ROOMS) return err(501, 'Live editing isn’t switched on');
         const doc = await getDoc(env, 'catalog/' + lv[1]); if (!doc) return err(404, 'Save the catalog first');
