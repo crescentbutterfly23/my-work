@@ -146,7 +146,7 @@
     const vis = plats.filter((p) => p.t > scrollY + 40 && p.t < scrollY + innerHeight - 20);
     const p = (vis.length ? vis : plats)[Math.floor(Math.random() * (vis.length || plats.length))];
     if (!p) return false;
-    x = p.l + W / 2 + Math.random() * (p.r - p.l - W); y = Math.max(scrollY, p.t - 220); vy = 0; on = null;
+    x = p.l + W / 2 + Math.random() * (p.r - p.l - W); y = scrollY - 30; vy = 0; on = null; // from the top of the screen
     dir = Math.random() < 0.5 ? 1 : -1;
     return true;
   }
@@ -155,6 +155,12 @@
   function floor() {
     const mobile = innerWidth < 900;
     return { l: scrollX + (mobile ? 0 : 72), r: scrollX + document.documentElement.clientWidth, t: scrollY + innerHeight - (mobile ? 78 : 6), floor: true };
+  }
+  function reenter() {
+    g = 0;
+    if (Math.random() < 0.5 && spawn()) return; // drop in from above a card on screen
+    const f = floor(); dir = Math.random() < 0.5 ? 1 : -1;
+    on = f; y = f.t; x = dir > 0 ? f.l - W * 0.6 : f.r + W * 0.6; // walk in from a side
   }
   function land(prevY) {
     // highest card top crossed this frame, under the caterpillar's middle
@@ -201,7 +207,7 @@
       const py = y; vy = Math.min(vy + dt * 0.0022, 1.4); y += vy * dt;
       const p = land(py);
       if (p) { on = p; y = p.t; vy = 0; g = 0; }
-      else if (y > document.documentElement.scrollHeight + 50) { if (!spawn()) return; }
+      else if (y > document.documentElement.scrollHeight + 50) reenter();
     } else {
       if (on.floor) on = floor();
       y = on.t;
@@ -209,9 +215,12 @@
       if (g >= 1) {
         // stride done: the body is straight again, so move the anchor and decide
         g -= 1; x += dir * S * K;
-        const edge = dir > 0 ? x > on.r - W * 0.35 : x < on.l + W * 0.35;
-        if (edge) {
-          if (on.floor || Math.random() < 0.45) dir = -dir;          // look over the edge, turn back
+        if (on.floor) {
+          // on the bottom of the screen he walks right off the side, then comes
+          // back somewhere else: dropping onto a card, or walking in from an edge
+          if (dir > 0 ? x > on.r + W : x < on.l - W) reenter();
+        } else if (dir > 0 ? x > on.r - W * 0.35 : x < on.l + W * 0.35) {
+          if (Math.random() < 0.45) dir = -dir;          // look over the edge, turn back
           else { on = null; vy = 0; g = 0; x += dir * W * 0.5; } // step off and fall
         }
         let [m, ms] = POSES[pi % POSES.length];
