@@ -1,6 +1,6 @@
 import puppeteer from '@cloudflare/puppeteer';
 import { connect } from 'cloudflare:sockets';
-import { circleRoute, circleAdmin, studioMail, mailReady } from './circle.js';
+import { circleRoute, circleAdmin, studioMail, mailReady, useMailer } from './circle.js';
 // Crescent Butterfly — my-work site on Cloudflare.
 // The public site is plain static files (served without this Worker).
 // This Worker only runs for /calendar/: it serves the calendar app, keeps data and uploads in D1, checks every
@@ -96,6 +96,7 @@ async function gmailSend(env, to, subject, text, html) {
     const msg = [`From: ${hdr('Crescent Butterfly · ' + name)} <${user}>`, `To: <${to}>`, `Subject: ${hdr(subject)}`, `Date: ${new Date().toUTCString()}`, `Message-ID: <${hexOf(crypto.getRandomValues(new Uint8Array(12)))}@crescentbutterfly.studio>`, 'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${bd}"`, '',
       `--${bd}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap(text), `--${bd}`, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap(html), `--${bd}--`, ''].join('\r\n');
     await cmd(msg + '\r\n.', 250); await w.write(te.encode('QUIT\r\n')); } finally { try { await sock.close(); } catch (e) {} } }
+useMailer(gmailSend); // Circle, @mention and server alert emails go out through the same Gmail as the sign-in codes
 /* how an email looks: a client's brand (logo, colours, language) or the studio's own */
 const slugOf = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
 async function mailLook(env, origin, cid) { const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col IN ('clients','brand') AND deleted=0").all(); const D = {}; for (const r of results) { try { D[r.path] = JSON.parse(r.data); } catch (e) {} }
@@ -1413,7 +1414,7 @@ async function siteFeed(req, env, url, ctx) {
 }
 
 /* ---------- web builder forms (js/cb-site.js): each sent form becomes a thread in the client's inbox, like the support chat,
-   plus an email to the business when Resend is set up. Spam: hidden field, too-fast check, per-visitor daily limit. */
+   plus an email to the business through the studio's Gmail. Spam: hidden field, too-fast check, per-visitor daily limit. */
 async function siteForm(req, env) {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type' };
   const out = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors } });
@@ -1439,9 +1440,9 @@ async function siteForm(req, env) {
   await putDoc(env, 'chats/' + id, { clientId: client, started: now, ip, form, page: s(b.page, 300), msgs: [{ from: 'visitor', text, at: now }], unread: true, closed: false, ...(name ? { name } : {}), ...(email ? { email } : {}) });
   notify(env, owners(env));
   const to = biz.data && (biz.data.formEmail || biz.data.email);
-  if (env.RESEND_API_KEY && env.MAIL_FROM && to) { const e2 = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    const p = fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject: form + (name ? ' from ' + name : ''), reply_to: email || undefined,
-      html: `<div style="font:15px/1.5 Helvetica,Arial,sans-serif;color:#14110f;max-width:560px"><p><b>${e2(form)}</b> from your website${b.page ? ' (' + e2(s(b.page, 300)) + ')' : ''}</p><table style="border-collapse:collapse">${F.map(([k, v]) => `<tr><td style="padding:6px 14px 6px 0;color:#6b625d;vertical-align:top">${e2(k)}</td><td style="padding:6px 0;white-space:pre-wrap">${e2(v)}</td></tr>`).join('')}</table><p style="color:#6b625d;font-size:13px">It’s also in your Studio inbox.${email ? ' Reply to this email to answer them.' : ''}</p></div>` }) }).catch(() => {});
+  if (mailReady(env) && to) { const e2 = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const txt = form + ' from your website\n\n' + F.map(([k, v]) => k + ': ' + v).join('\n') + '\n\nIt’s also in your Studio inbox.' + (email ? ' Their email: ' + email : '');
+    const p = gmailSend(env, to, form + (name ? ' from ' + name : ''), txt, `<div style="font:15px/1.5 Helvetica,Arial,sans-serif;color:#14110f;max-width:560px"><p><b>${e2(form)}</b> from your website${b.page ? ' (' + e2(s(b.page, 300)) + ')' : ''}</p><table style="border-collapse:collapse">${F.map(([k, v]) => `<tr><td style="padding:6px 14px 6px 0;color:#6b625d;vertical-align:top">${e2(k)}</td><td style="padding:6px 0;white-space:pre-wrap">${e2(v)}</td></tr>`).join('')}</table><p style="color:#6b625d;font-size:13px">It’s also in your Studio inbox.${email ? ' Their email: ' + e2(email) : ''}</p></div>`).catch((e) => console.log('form email failed', e.message));
     if (env.__ctx) env.__ctx.waitUntil(p); }
   return out({ ok: true });
 }
@@ -1605,17 +1606,16 @@ async function betaApply(req, env) {
   try { await signupEmail(env, d); } catch (e) { console.log('signup email failed', e.message); }
   return out({ ok: true });
 }
-/* a short "we got it" email to people who sign up (Butterfly Circle founding list, Glow Up Plan, Studio). Needs RESEND_API_KEY and MAIL_FROM (a sender on a domain verified in Resend). */
+/* a short "we got it" email to people who sign up (Butterfly Circle founding list, Glow Up Plan, Studio). Sent from the studio's Gmail (GMAIL_APP_PASSWORD). */
 async function signupEmail(env, d) {
-  if (!env.RESEND_API_KEY || !env.MAIL_FROM || !d.email) return;
+  if (!mailReady(env) || !d.email) return;
   const first = (d.name || '').split(/\s+/)[0] || 'there', es = /^es/i.test(d.lang || '');
   const T = { circle: es ? ['Estás en la lista de Butterfly Circle', `Hola ${first}, gracias por unirte a la lista de fundadores de Butterfly Circle. Te escribiremos cuando abramos los primeros lugares.`] : ['You’re on the Butterfly Circle list', `Hi ${first}, thanks for joining the Butterfly Circle founding list. We’ll write to you when the first seats open.`],
     glowup: es ? ['Recibimos tu solicitud del Glow Up Plan', `Hola ${first}, gracias por pedir el Glow Up Plan para ${d.business}. Te escribiremos pronto con tu mini estrategia.`] : ['We got your Glow Up Plan request', `Hi ${first}, thanks for requesting the Glow Up Plan for ${d.business}. We’ll be in touch soon with your mini strategy.`] };
   const [subject, line] = T[d.program] || (es ? ['Recibimos tu mensaje', `Hola ${first}, gracias por escribirnos. Te responderemos pronto.`] : ['We got your message', `Hi ${first}, thanks for reaching out. We’ll reply soon.`]);
   const esc2 = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const html = `<div style="font:16px/1.5 Helvetica,Arial,sans-serif;color:#14110f;max-width:520px"><p>${esc2(line)}</p><p style="margin-top:24px">Natalie<br>Crescent Butterfly</p></div>`;
-  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ from: env.MAIL_FROM, to: [d.email], subject, html, reply_to: (env.DESIGNERS || '').split(',')[0] || undefined }) });
-  if (!r.ok) throw new Error('Resend ' + r.status);
+  await gmailSend(env, d.email, subject, line + '\n\nNatalie\nCrescent Butterfly', html);
 }
 
 /* ---------- iPhone widgets: one small JSON feed, read with a private token ---------- */
@@ -1789,7 +1789,7 @@ const APP = {
         if (!me.designer && me.clientId !== cid) return err(403, 'Not your ticket');
         if (lc(m.by) !== lc(me.email)) return err(403, 'Only the sender can notify');
         if (m.mailed) return json({ sent: 0, already: true });
-        if (!mailReady(env)) return json({ sent: 0, off: 'Email isn’t set up yet (RESEND_API_KEY / MAIL_FROM)' });
+        if (!mailReady(env)) return json({ sent: 0, off: 'Email isn’t set up yet (GMAIL_APP_PASSWORD)' });
         const team = new Set(String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean)); const ts = await getDoc(env, 'settings/team'); for (const x of ((ts && ts.data.members) || [])) if (x && x.email) team.add(lc(x.email));
         const cl = await getDoc(env, 'clients/' + cid), people = new Set(Object.keys((cl && cl.data.people) || {}).map(lc));
         const to = [...new Set((Array.isArray(m.to) ? m.to : []).map(lc))].filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && e !== lc(me.email) && (team.has(e) || people.has(e))).slice(0, 10);
