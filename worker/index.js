@@ -30,6 +30,9 @@ async function init(env) {
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS nas_media (key TEXT PRIMARY KEY, at INTEGER NOT NULL)`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS nas_only (key TEXT PRIMARY KEY, type TEXT, size INTEGER, at INTEGER NOT NULL)`), // big files kept only on the studio server
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS nas_state (k TEXT PRIMARY KEY, v TEXT NOT NULL)`),
+    // Client activity log: who on a client's team (or the studio) viewed, downloaded or changed what. Shown to the client's main person.
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS activity (client_id TEXT NOT NULL, at INTEGER NOT NULL, who TEXT NOT NULL, act TEXT NOT NULL, what TEXT)`),
+    env.DB.prepare(`CREATE INDEX IF NOT EXISTS activity_client ON activity (client_id, at)`),
   ]);
   ready = true;
 }
@@ -230,7 +233,18 @@ async function whoami1(req, env) {
 const AREAS = { posts: ['posts', 'pnotes', 'insights', 'autos', 'sreview', 'vproj', 'dpins', 'htag', 'cplan', 'strategy', 'inbox', 'dmauto', 'tmpl'], brand: ['brand'], products: ['products'], events: ['events'], catalog: ['catalog'], documents: ['contracts', 'invoices', 'briefs', 'company'], messages: ['msgs', 'mread', 'chats', 'mtopics', 'mreact'] };
 const AREA_OF = Object.fromEntries(Object.entries(AREAS).flatMap(([a, cols]) => cols.map((c) => [c, a])));
 const teamOf = (d, email) => { const p = (d.people || {})[email], lang = p && (p.lang === 'es' || p.lang === 'en') ? { lang: p.lang } : {}; return p && Array.isArray(p.areas) ? { areas: p.areas.filter((a) => AREAS[a]), name: p.name || '', ...lang } : { name: (p && p.name) || '', ...lang }; };
-const areaOk = (me, col) => me.designer || !Array.isArray(me.areas) || !AREA_OF[col] || me.areas.includes(AREA_OF[col]);
+const OWNER_COLS = new Set(['contracts', 'invoices']); // billing and contracts stay with the client's main person, whatever areas a teammate has
+const areaOk = (me, col) => me.designer || !Array.isArray(me.areas) || (!OWNER_COLS.has(col) && (!AREA_OF[col] || me.areas.includes(AREA_OF[col])));
+const isMain = (me) => !me.designer && !!me.clientId && !Array.isArray(me.areas); // the client's main person (owner of the account)
+/* activity log: one row per thing someone did; repeats of the same thing by the same person within a while are folded into one */
+const ACT_COL = { posts: 'a post', pnotes: 'a post note', brand: 'the brand guide', products: 'a product', events: 'an event', catalog: 'a catalog', contracts: 'the service agreement', invoices: 'an invoice', company: 'business details', restrict: 'content limits', autos: 'automations', msgs: 'messages', mtopics: 'a request', inbox: 'files sent', strategy: 'the strategy', clients: 'the account', insights: 'insights', tmpl: 'a template', sreview: 'a review', vproj: 'a video' };
+async function logAct(env, cid, who, act, what, gapMin = 15) {
+  if (!cid || !who) return; try { await init(env); const t = now(), w = String(what || '').slice(0, 120);
+    const last = await env.DB.prepare('SELECT at FROM activity WHERE client_id=? AND who=? AND act=? AND what=? ORDER BY at DESC LIMIT 1').bind(cid, who, act, w).first();
+    if (last && t - last.at < gapMin * 60000) return;
+    await env.DB.prepare('INSERT INTO activity (client_id, at, who, act, what) VALUES (?,?,?,?,?)').bind(cid, t, who, act, w).run();
+    if (Math.random() < 0.02) await env.DB.prepare('DELETE FROM activity WHERE at < ?').bind(t - 400 * 864e5).run(); // keep about a year
+  } catch (e) { console.log('activity log failed', e.message); } }
 const COLS = ['htag', 'dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'wlogic', 'webds', 'wver', 'sreview', 'pproj', 'dfiles', 'catalog']; // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const BRAND_COLS = new Set(['restrict', 'clients', 'brand', 'posts', 'pnotes', 'insights', 'tmpl', 'vproj', 'autos', 'sreview', 'products', 'events']); // what each brand keeps on its own; messages, invoices, documents stay with the company
 const mine = (me, cid) => !!cid && (cid === me.clientId || (me.brands || []).includes(cid));
@@ -1808,7 +1822,7 @@ const APP = {
         const r2 = new Request(url.origin + '/room?id=' + lv[1], { headers: { upgrade: 'websocket', 'x-cb-user': JSON.stringify({ email: me.email, name: me.name || (me.designer ? '' : me.email) }) } });
         return env.ROOMS.get(env.ROOMS.idFromName('catalog:' + lv[1])).fetch(r2); } }
       if (me.scope && path.startsWith('/api/')) { // designers assigned to some clients: only the tools for those clients
-        const OK = ['/api/me', '/api/docs', '/api/upload', '/api/captions', '/api/figma', '/api/push/key', '/api/push/sub', '/api/brand/pdf', '/api/strategy/pdf', '/api/drive/session', '/api/drive/original', '/api/storage', '/api/unread'];
+        const OK = ['/api/me', '/api/docs', '/api/upload', '/api/captions', '/api/figma', '/api/push/key', '/api/push/sub', '/api/brand/pdf', '/api/strategy/pdf', '/api/drive/session', '/api/drive/original', '/api/storage', '/api/unread', '/api/activity', '/api/export'];
         if (!OK.includes(path) && !path.startsWith('/api/docs/') && !path.startsWith('/api/site/')) return err(403, 'Only the studio owner can use this');
         let b = {}; if (req.method !== 'GET' && /json/.test(req.headers.get('content-type') || '')) b = await req.clone().json().catch(() => ({}));
         const ask = [url.searchParams.get('client'), url.searchParams.get('cid'), b.cid, b.client, b.clientId].filter((x) => x && typeof x === 'string');
@@ -2011,8 +2025,56 @@ const APP = {
         if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
       }
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
-      if (dm && req.method === 'PUT') return write(env, me, dm[1], await req.json(), req);
-      if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); if (me.scope) { const old = await getDoc(env, dm[1]); if (dm[1].startsWith('settings/') || (old && !inScope(me, docClient(dm[1], old.data)))) return err(403, 'That client isn’t assigned to you'); } if (dm[1] === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team'); await delDoc(env, dm[1]); return json({ ok: true }); }
+      if (dm && req.method === 'PUT') { const body = await req.json(), r = await write(env, me, dm[1], body, req), col = dm[1].split('/')[0];
+        if (r.ok && ACT_COL[col] && !me.testing) { const cid = me.designer ? docClient(dm[1], body) : (mine(me, docClient(dm[1], body)) ? docClient(dm[1], body) : me.clientId); const p = logAct(env, cid, me.designer ? 'studio' : me.email, 'changed', ACT_COL[col]); if (ctx) ctx.waitUntil(p); else await p; }
+        return r; }
+      if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); const old = await getDoc(env, dm[1]); if (me.scope) { if (dm[1].startsWith('settings/') || (old && !inScope(me, docClient(dm[1], old.data)))) return err(403, 'That client isn’t assigned to you'); } if (dm[1] === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team'); await delDoc(env, dm[1]);
+        if (old && ACT_COL[dm[1].split('/')[0]]) await logAct(env, docClient(dm[1], old.data), 'studio', 'removed', ACT_COL[dm[1].split('/')[0]], 0); return json({ ok: true }); }
+      /* ---------- client hub: activity log, export my data, delete my data ---------- */
+      if (path === '/api/activity' && req.method === 'POST') { // the hub tells us what a client person opened or downloaded
+        if (me.designer || me.testing || !me.clientId) return json({ ok: true, skipped: true }); // studio previews aren't the client's activity
+        const b = await req.json().catch(() => ({})), act = b.act === 'downloaded' ? 'downloaded' : 'viewed', what = String(b.what || '').replace(/[\r\n<>]/g, ' ').trim().slice(0, 120); if (!what) return err(400, 'What?');
+        await logAct(env, me.clientId, me.email, act, what, act === 'viewed' ? 60 : 5); return json({ ok: true }); }
+      if (path === '/api/activity' && req.method === 'GET') { // the client's main person (or their studio) reads the log
+        const cid = me.designer ? String(url.searchParams.get('client') || '') : me.clientId; if (!cid) return err(400, 'No client');
+        if (me.designer ? !inScope(me, cid) : !isMain(me)) return err(403, 'Only the main person on your team can see the activity log'); await init(env);
+        const c = await getDoc(env, 'clients/' + cid), P = (c && c.data.people) || {};
+        const { results } = await env.DB.prepare('SELECT at, who, act, what FROM activity WHERE client_id=? ORDER BY at DESC LIMIT 300').bind(cid).all();
+        return json({ items: results.map((r) => ({ at: r.at, who: r.who === 'studio' ? 'Your designer' : ((P[r.who] || {}).name || r.who), email: r.who === 'studio' ? '' : r.who, act: r.act, what: r.what })) }); }
+      if (path === '/api/export' && req.method === 'GET') { // export my data: everything this client has here, as one JSON file (no studio-private notes, no access keys)
+        const cid = me.designer ? String(url.searchParams.get('client') || '') : me.clientId; if (!cid) return err(400, 'No client');
+        if (me.designer ? !inScope(me, cid) : !isMain(me)) return err(403, 'Only the main person on your team can export the account');
+        const { results } = await env.DB.prepare("SELECT path, col, client_id, data, updated FROM docs WHERE deleted=0 AND (client_id=? OR path=?)").bind(cid, 'clients/' + cid).all();
+        const NEVER = new Set(['cinfo', 'dfiles', 'settings', 'pushsubs', 'webconn', 'wlogic', 'wver', 'feedback']), out = {}, files = new Set();
+        for (const r of results) { if (NEVER.has(r.col)) continue; let d; try { d = JSON.parse(r.data); } catch (e) { continue; }
+          if (r.col === 'posts' && !clientSeesPost(d)) continue; if ((r.col === 'products' || r.col === 'events') && d) delete d.notes; if (r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } };
+          if (r.col === 'clients') { const { cuba, scope, ...rest } = d; d = rest; } // studio-side flags stay with the studio
+          for (const m of String(r.data).matchAll(/\/calendar\/m\/([A-Za-z0-9][\w.-]{5,120})/g)) files.add(url.origin + '/calendar/m/' + m[1]);
+          (out[r.col] = out[r.col] || []).push({ id: r.path.split('/')[1], updated: new Date(r.updated).toISOString(), data: d }); }
+        const conn = await env.DB.prepare('SELECT platform, info FROM connections WHERE client_id=?').bind(cid).all(); // what is connected, never the keys
+        const act = await (async () => { await init(env); return (await env.DB.prepare('SELECT at, who, act, what FROM activity WHERE client_id=? ORDER BY at DESC').bind(cid).all()).results.map((r) => ({ ...r, at: new Date(r.at).toISOString() })); })();
+        await logAct(env, cid, me.designer ? 'studio' : me.email, 'downloaded', 'an export of all account data', 0);
+        return new Response(JSON.stringify({ exported: new Date().toISOString(), client: cid, note: 'Everything your account holds in the studio app. Files are listed as links; open them while signed in to save them.', data: out, connections: conn.results.map((r) => ({ platform: r.platform, ...metaSummary(JSON.parse(r.info)) })), files: [...files], activity: act }, null, 1),
+          { headers: { 'content-type': 'application/json', 'content-disposition': `attachment; filename="account-export-${new Date().toISOString().slice(0, 10)}.json"`, 'cache-control': 'no-store' } }); }
+      if (path === '/api/erase' && req.method === 'POST') { // delete my data: the client's main person asks, nothing is removed until the studio owner confirms
+        const b = await req.json().catch(() => ({})), act = String(b.act || ''), cid = me.designer ? String(b.cid || '') : me.clientId; if (!cid) return err(400, 'No client');
+        const c = await getDoc(env, 'clients/' + cid); if (!c) return err(404, 'Client not found'); const d = { ...c.data };
+        if (!me.designer) { if (!isMain(me) || me.testing) return err(403, 'Only the main person on your team can ask for this');
+          if (act === 'request') { d.erase = { at: new Date().toISOString(), by: me.email, status: 'asked' }; await putDoc(env, 'clients/' + cid, d); await logAct(env, cid, me.email, 'asked', 'to delete all account data', 0);
+            notify(env, owners(env)); try { await gmailSend(env, owners(env)[0], `${d.client || 'A client'} asked to delete their data`, `${me.email} asked to delete all of ${d.client || cid}'s data from the studio app.\n\nNothing has been removed yet. Confirm or decline it on their profile in the Studio: ${url.origin}/desk/clients.html#${cid}`); } catch (e) {}
+            return json({ ok: true, erase: d.erase }); }
+          if (act === 'cancel') { delete d.erase; await putDoc(env, 'clients/' + cid, d); await logAct(env, cid, me.email, 'cancelled', 'the request to delete account data', 0); return json({ ok: true }); }
+          return err(400, 'Unknown'); }
+        if (!me.owner) return err(403, 'Only the studio owner can confirm a deletion');
+        if (act === 'decline') { delete d.erase; await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
+        if (act !== 'confirm' || !d.erase || d.erase.status !== 'asked') return err(400, 'There’s no deletion request to confirm');
+        // everything filed under this client goes; the client record stays as a short note (who, when) so the studio knows it was done, with no sign-ins left
+        const { results } = await env.DB.prepare('SELECT path FROM docs WHERE deleted=0 AND client_id=? AND col != ?').bind(cid, 'clients').all();
+        for (const r of results) await delDoc(env, r.path);
+        for (const p of ['cinfo/' + cid, 'brand/' + cid, 'company/' + cid, 'insights/' + cid, 'restrict/' + cid, 'webconn/' + cid, 'wlogic/' + cid, 'webds/' + cid]) if (await getDoc(env, p)) await delDoc(env, p);
+        await env.DB.prepare('DELETE FROM connections WHERE client_id=?').bind(cid).run(); await init(env); await env.DB.prepare('DELETE FROM activity WHERE client_id=?').bind(cid).run();
+        await putDoc(env, 'clients/' + cid, { client: d.client || cid, logins: [], people: {}, erased: { at: new Date().toISOString(), asked: d.erase.at, by: me.email, docs: results.length }, archived: true });
+        return json({ ok: true, removed: results.length }); }
       if (path.startsWith('/api/team/') && req.method === 'POST') { // client teams: the client asks, the studio approves
         const b = await req.json().catch(() => ({})), to = lc(b.email || ''), areas = Array.isArray(b.areas) ? b.areas.filter((a) => AREAS[a]) : null, nm = String(b.name || '').trim().slice(0, 80), act = path.slice(10);
         const cid = me.designer ? String(b.cid || '') : me.clientId; if (!cid) return err(400, 'No client');
@@ -2144,11 +2206,12 @@ const APP = {
         const cur = await getDoc(env, 'posts/' + pm[1]); if (!cur || !canUseClient(me, cur.client_id || cur.data.clientId)) return err(403, 'Not your post');
         const p = cur.data; p.published = { ...(p.published || {}), instagram: { at: new Date().toISOString(), mode: 'manual', by: me.email } }; p.status = 'Published'; p.manual = { ...(p.manual || {}), postedAt: new Date().toISOString() };
         await putDoc(env, 'posts/' + pm[1], p); return json({ ok: true }); } }
-      if (path === '/api/connect/meta/start') return metaStart(env, me, url);
+      if (path === '/api/connect/meta/start') { if (!me.designer && Array.isArray(me.areas)) return err(403, 'Only the main person on your team can connect accounts'); return metaStart(env, me, url); }
       if (path === '/api/connect/meta/callback' || path === '/api/connect/ig/callback') return metaCallback(env, me, url);
       const cm = path.match(/^\/api\/connections\/([\w-]+)(?:\/(meta))?$/);
       if (cm) {
         const cid = cm[1]; if (!canUseClient(me, cid)) return err(403, 'Not your client');
+        if (req.method !== 'GET' && !me.designer && Array.isArray(me.areas)) return err(403, 'Only the main person on your team can change connected accounts');
         if (req.method === 'GET' && !cm[2]) { const r = await env.DB.prepare("SELECT info FROM connections WHERE client_id=? AND platform='meta'").bind(cid).first(); return json({ available: !!(env.META_APP_ID && env.META_APP_SECRET && env.META_CONFIG_ID), igAvailable: !!((env.INSTAGRAM_APP_ID && env.INSTAGRAM_APP_SECRET) || (env.META_IG_CONFIG_ID && env.META_APP_ID && env.META_APP_SECRET)), meta: metaSummary(r && JSON.parse(r.info)) }); }
         if (req.method === 'DELETE' && cm[2]) { await env.DB.prepare('DELETE FROM connections WHERE client_id=? AND platform=?').bind(cid, cm[2]).run(); return json({ ok: true }); }
         if (req.method === 'PUT' && cm[2]) { // choose which Page / Instagram account to post to

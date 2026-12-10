@@ -147,27 +147,27 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     const cq = () => { const c = new URLSearchParams(location.search).get('client'); return c ? '?client=' + encodeURIComponent(c) : ''; };
     { const c = new URLSearchParams(location.search).get('client'); A.insights = document.createElement('a'); A.insights.href = './?view=insights' + (c ? '&client=' + encodeURIComponent(c) + '#' + encodeURIComponent(c) : ''); }
     if (here === 'index' && new URLSearchParams(location.search).get('view') === 'insights') A.index && (A.index.dataset.notcur = '1');
-    for (const [k, t] of [['files', 'Send files'], ['settings', 'Settings'], ['video', 'Make a video'], ['catalog', 'Catalogs']]) if (!A[k]) { const a = document.createElement('a'); a.href = k + '.html' + cq(); a.textContent = t; A[k] = a; }
+    for (const [k, t] of [['business', 'Overview'], ['files', 'Send files'], ['settings', 'Settings'], ['video', 'Make a video'], ['catalog', 'Catalogs']]) if (!A[k]) { const a = document.createElement('a'); a.href = k + '.html' + cq(); a.textContent = t; A[k] = a; }
     const s = document.createElement('style'); s.textContent = css; document.head.append(s);
     const dd = (label, keys, right) => { const d = document.createElement('details'); d.className = 'cbn-dd' + (right ? ' r' : '') + (keys.includes(here) ? ' cur' : '');
       d.innerHTML = `<summary${right ? ' aria-label="More"' : ''}><span class="cbn-sl">${label}${CHEV}</span></summary><div class="cbn-m" role="menu"></div>`; const m = d.querySelector('.cbn-m');
       keys.forEach(k => { const a = A[k]; if (!a) return; if ((k === here && !a.dataset.notcur) || (k === 'insights' && A.index && A.index.dataset.notcur)) a.setAttribute('aria-current', 'page'); a.setAttribute('role', 'menuitem'); m.append(a); }); return d; };
-    const N = { insights: 'Insights', files: 'Send files', settings: 'Settings', index: 'Content calendar', make: 'Create a post or video', video: 'Create a post or video', products: 'Products & services', events: 'Events', catalog: 'Catalogs', documents: 'Documents', logout: 'Sign out' };
+    const N = { business: 'Overview', insights: 'Insights', files: 'Send files', settings: 'Settings', index: 'Content calendar', make: 'Create a post or video', video: 'Create a post or video', products: 'Products & services', events: 'Events', catalog: 'Catalogs', documents: 'Documents', logout: 'Sign out' };
     for (const k in N) if (A[k]) A[k].textContent = N[k];
     A.home.innerHTML = '<span class="l">Dashboard</span><span class="s">Home</span>'; if (A.brand) A.brand.innerHTML = '<span class="l">Brand guide</span><span class="s">Brand</span>';
     nav.innerHTML = ''; nav.classList.add('cbn');
     nav.append(A.home); if (here === 'home') A.home.setAttribute('aria-current', 'page');
     if (here === 'video') A.make && A.make.setAttribute('aria-current', 'page'); delete A.video; nav.append(dd('Posts', ['index', 'make', 'files', 'insights'].concat(here === 'video' ? ['video'] : [])));
     if (A.brand) { nav.append(A.brand); if (here === 'brand') A.brand.setAttribute('aria-current', 'page'); }
-    nav.append(dd('Business', ['products', 'events', 'catalog', 'documents']));
+    nav.append(dd('Business', ['business', 'products', 'events', 'catalog', 'documents']));
     nav.append(A.messages); if (here === 'messages') A.messages.setAttribute('aria-current', 'page');
     const more = dd('<span class="l">More</span><span class="s" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>', ['settings', 'logout'], true); if (fb) more.querySelector('.cbn-m').prepend(fb); nav.append(more);
     hideAreas();
     document.addEventListener('click', e => nav.querySelectorAll('details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
     nav.addEventListener('keydown', e => { if (e.key === 'Escape') nav.querySelectorAll('details[open]').forEach(d => { d.open = false; d.querySelector('summary').focus(); }); });
-    if (['products', 'events', 'documents'].includes(here)) { // the Business pages share one set of tabs
+    if (['business', 'products', 'events', 'documents'].includes(here)) { // the Business pages share one set of tabs
       const sub = document.createElement('nav'); sub.className = 'cbn-sub'; sub.setAttribute('aria-label', 'Business');
-      ['products', 'events', 'catalog', 'documents'].forEach(k => { const t = document.createElement('a'); t.textContent = N[k]; t.href = A[k].getAttribute('href'); if (k === here) t.setAttribute('aria-current', 'page');
+      ['business', 'products', 'events', 'catalog', 'documents'].forEach(k => { const t = document.createElement('a'); t.textContent = N[k]; t.href = A[k].getAttribute('href'); if (k === here) t.setAttribute('aria-current', 'page');
         t.addEventListener('click', e => { e.preventDefault(); location.href = A[k].href; }); sub.append(t); });
       const pv = document.querySelector('.preview'), mainEl = document.querySelector('main'); (mainEl || pv).before(sub);
     }
@@ -175,4 +175,14 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
   }
   const tick = () => { if (!build()) setTimeout(tick, 60); }; let tries = 0; const go = () => { if (build() || ++tries > 50) return; setTimeout(go, 60); };
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();
+})();
+
+/* Activity log: a client person opening a hub page is noted (once an hour per page) for their main person to see in Settings. Studio previews are never logged. */
+(function () {
+  if (/\/desk\//.test(location.pathname)) return;
+  const PG = { home: 'the dashboard', index: 'the content calendar', make: 'Make a post', files: 'Send files', settings: 'settings', brand: 'the brand guide', assets: 'brand assets', products: 'products', events: 'events', catalog: 'catalogs', documents: 'documents', messages: 'messages', business: 'the business overview', strategy: 'the strategy', review: 'a review', video: 'Make a video' };
+  const here = location.pathname.replace(/^.*\//, '').replace('.html', '') || 'index', what = new URLSearchParams(location.search).get('view') === 'insights' ? 'insights' : PG[here];
+  if (!what) return;
+  window.cbLogAct = (act, w) => fetch('/calendar/api/activity', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ act, what: w }) }).catch(() => {});
+  fetch('/calendar/api/me').then((r) => r.ok ? r.json() : {}).then((m) => { if (!m.designer && !m.testing && m.clientId) cbLogAct('viewed', what); }).catch(() => {});
 })();

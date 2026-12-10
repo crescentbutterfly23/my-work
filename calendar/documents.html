@@ -184,7 +184,10 @@ function printCard(el) { const t0 = document.title, nm = ((docs["clients/" + cid
 async function load() {
   const d = await (await fetch("api/docs?since=0&col=clients,brand,company,contracts,invoices,strategy,catalog")).json(); docs = {};
   for (const r of d.docs) if (r.data) docs[r.path] = r.data;
-  paintCompany(); paintStrategy(); paintMockups(); paintCatalogs(); paintAgreement(); paintInvoices(new URLSearchParams(location.search).get("invoice"));
+  paintCompany(); paintStrategy(); paintMockups(); paintCatalogs();
+  if (me && !me.designer && Array.isArray(me.areas)) { // teammates: billing and the agreement stay with the main person
+    $("#ag").innerHTML = `<h2>${tx("Acuerdo y facturas", "Agreement and invoices")}</h2><p class="note">${tx("Solo la persona principal de tu equipo ve el acuerdo de servicio y las facturas.", "Only the main person on your team sees the service agreement and invoices.")}</p>`; $("#iv").hidden = true; return; }
+  paintAgreement(); paintInvoices(new URLSearchParams(location.search).get("invoice"));
 }
 (async () => {
   me = await (await fetch("api/me")).json();
