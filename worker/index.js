@@ -2053,6 +2053,15 @@ const APP = {
       if (path === '/api/mailtest' && req.method === 'POST') { if (!me.owner) return err(403, 'Owner only'); // checks the Gmail sign-in sender, says exactly what Gmail answered
         try { await gmailSend(env, me.email, 'Studio sign-in email test', 'Sign-in emails work.', '<p>Sign-in emails work.</p>'); return json({ ok: true, from: lc(env.GMAIL_USER || owners(env)[0] || ''), passLen: String(env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '').length }); }
         catch (e) { return json({ ok: false, error: e.message, from: lc(env.GMAIL_USER || owners(env)[0] || ''), passLen: String(env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '').length }); } }
+      if (path === '/api/storage/missing' && req.method === 'GET') { // Missing files check: every file link saved in a document, and whether the file is still here (or on the studio server)
+        if (!me.designer) return err(403, 'Designer only'); await init(env);
+        const [docsR, mediaR, onlyR] = await Promise.all([env.DB.prepare("SELECT path, col, client_id, data FROM docs WHERE deleted=0 AND instr(data, 'm/') > 0").all(), env.DB.prepare('SELECT key FROM media WHERE part=0').all(), env.DB.prepare('SELECT key FROM nas_only').all()]);
+        const have = new Set(mediaR.results.map((r) => r.key)), only = new Set(onlyR.results.map((r) => r.key)), names = {}, missing = []; let refs = 0, onServer = 0;
+        const { results: cl } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all(); for (const r of cl) { try { names[r.path.slice(8)] = JSON.parse(r.data).client || r.path.slice(8); } catch (e) {} }
+        for (const r of docsR.results) { if (r.col === 'pushsubs' || r.col === 'webconn') continue; const cid = r.client_id || ''; if (me.scope && cid && !inScope(me, cid)) continue;
+          const seen = new Set(); for (const m of String(r.data).matchAll(/(?:\/calendar\/|["'(])m\/([A-Za-z0-9][\w.-]{5,120})/g)) { const k = m[1]; if (seen.has(k)) continue; seen.add(k); refs++;
+            if (have.has(k)) continue; if (only.has(k)) { onServer++; continue; } if (missing.length < 500) missing.push({ key: k, path: r.path, col: r.col, clientId: cid, client: names[cid] || '' }); } }
+        return json({ docs: docsR.results.length, refs, files: have.size, onServer, missing, more: missing.length >= 500 }); }
       if (path === '/api/storage' && req.method === 'GET') { // how full the free-plan database is (500 MB per database)
         if (!me.designer) return err(403, 'Designer only');
         const { results } = await env.DB.prepare("SELECT CASE WHEN type LIKE 'video/%' THEN 'videos' WHEN type LIKE 'image/%' THEN 'images' ELSE 'other' END k, COUNT(*) n, SUM(size) b FROM media WHERE part=0 GROUP BY k").all();

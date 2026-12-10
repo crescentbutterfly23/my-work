@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Storage · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="studio.css" />
+<style>
+.box{border:3px solid var(--ink);background:#fff;box-shadow:5px 5px 0 var(--ink);padding:18px 20px;margin-bottom:22px;max-width:860px}
+.box h2{font-size:22px;margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:10px}
+.stat b{display:block;font:400 26px "Archivo Black",sans-serif}.stat span{font-size:13px;color:var(--ink-2)}
+.bar{height:10px;border:1.5px solid var(--ink);background:#f4ece2;margin-top:12px;position:relative}.bar i{display:block;height:100%;background:var(--ink)}
+.grp{margin-top:16px}.grp h3{font-size:16px;margin:0 0 6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.row code{font:12px "Space Mono",monospace;overflow-wrap:anywhere;color:var(--ink-2)}
+.ok{color:#1f7a4a;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>Storage</h1><p>How full the free Cloudflare database is, and a check for files that a post, message or document points to but that are no longer there.</p></div></div>
+  <section class="box"><h2>Database</h2><div id="use"><p class="note">Loading…</p></div></section>
+  <section class="box"><h2>Missing files</h2>
+    <p class="note">Looks at every post, message, brand kit, product, catalog, template and document, and checks each file it links to. Files kept only on the studio server count as fine (they show when the TerraMaster is on).</p>
+    <div style="margin-top:12px"><button class="btn sm hot" id="run">Check for missing files</button></div>
+    <div id="res"></div></section>
+</div>
+<script src="bar.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const mb = (b) => b >= 1e9 ? (b / 1e9).toFixed(2) + " GB" : Math.round(b / 1e6) + " MB";
+const WHERE = { posts: ["Post", (c) => "../calendar/#" + encodeURIComponent(c)], msgs: ["Message", () => "messages.html"], brand: ["Brand kit", () => "brands.html"], products: ["Product", (c) => "../calendar/products.html?client=" + encodeURIComponent(c)],
+  catalog: ["Catalog", (c) => "../calendar/catalog.html?client=" + encodeURIComponent(c)], tmpl: ["Template", () => "templates.html"], strategy: ["Document", (c) => "../calendar/documents.html?client=" + encodeURIComponent(c)], dfiles: ["Document file", (c) => "../calendar/documents.html?client=" + encodeURIComponent(c)],
+  invoices: ["Invoice", () => "invoices.html"], events: ["Event", (c) => "../calendar/events.html?client=" + encodeURIComponent(c)], sites: ["Website", () => "builder.html"], vproj: ["Video project", () => "video.html"], chats: ["Website chat", () => "messages.html"], inbox: ["Inbox item", () => "messages.html"] };
+(async () => {
+  try { const s = await (await fetch("/calendar/api/storage", { credentials: "same-origin" })).json(); const m = s.media || {}, pct = Math.min(100, s.used / s.limit * 100);
+    $("#use").innerHTML = `<div class="stats"><div class="stat"><b>${mb(s.used)}</b><span>used of ${mb(s.limit)}</span></div><div class="stat"><b>${m.images ? mb(m.images.bytes) : "0 MB"}</b><span>photos (${(m.images && m.images.count) || 0})</span></div><div class="stat"><b>${m.videos ? mb(m.videos.bytes) : "0 MB"}</b><span>videos (${(m.videos && m.videos.count) || 0})</span></div><div class="stat"><b>${m.other ? mb(m.other.bytes) : "0 MB"}</b><span>other files (${(m.other && m.other.count) || 0})</span></div></div>
+      <div class="bar" aria-label="${Math.round(pct)}% used"><i style="width:${Math.max(1, pct).toFixed(1)}%"></i></div><p class="note" style="margin-top:8px">Uploads stop at ${mb(s.stopAt || s.limit * .9)} so the database never fills up.</p>`; }
+  catch (e) { $("#use").innerHTML = `<p class="note">Couldn’t load the numbers.</p>`; }
+})();
+$("#run").onclick = async () => { const b = $("#run"); b.disabled = true; b.textContent = "Checking…"; $("#res").innerHTML = "";
+  try { const r = await fetch("/calendar/api/storage/missing", { credentials: "same-origin" }); const d = await r.json(); if (!r.ok) throw new Error(d.error || "Error " + r.status);
+    const head = `<p class="note" style="margin-top:14px">Checked ${d.refs} file links in ${d.docs} items. ${d.onServer ? d.onServer + " are kept on the studio server. " : ""}</p>`;
+    if (!d.missing.length) { $("#res").innerHTML = head + `<p class="ok">No missing files.</p>`; return; }
+    const by = {}; for (const x of d.missing) (by[x.client || "Studio (no client)"] = by[x.client || "Studio (no client)"] || []).push(x);
+    $("#res").innerHTML = head + `<p><b>${d.missing.length}${d.more ? "+" : ""} missing</b>. Open each one and upload the file again, or remove it.</p>` + Object.entries(by).map(([c, L]) => `<div class="grp"><h3>${esc(c)} · ${L.length}</h3>${L.map((x) => { const w = WHERE[x.col] || [x.col, null]; return `<div class="row"><div>${esc(w[0])} <code>${esc(x.path)}</code><br><code>${esc(x.key)}</code></div>${w[1] ? `<a class="btn sm" href="${w[1](x.clientId)}">Open</a>` : ""}</div>`; }).join("")}</div>`).join(""); }
+  catch (e) { $("#res").innerHTML = `<p class="note">Couldn’t run the check: ${esc(e.message)}</p>`; }
+  finally { b.disabled = false; b.textContent = "Check again"; } };
+</script>
+</body>
+</html>
