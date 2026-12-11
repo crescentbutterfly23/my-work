@@ -169,12 +169,10 @@
   }
   // The floor: the bottom of the screen (above the phone tab bar). If he
   // falls past every card he lands here and keeps walking; it moves with scroll.
-  // Scroll mode (the public website): he crawls along the bottom of the screen as the page scrolls; his place follows
-  // how far down the page you are, each bit of scrolling is part of a step, and when scrolling stops he does a pose.
+  // Scroll mode (the public website): see scrollTick.
   const SCROLL = !!(document.currentScript && document.currentScript.dataset.mode === "scroll") || window.CB_MASCOT_SCROLL === true;
   let lastSY = scrollY, idleFrom = 0, idlePose = 0;
   function floor() {
-    if (SCROLL) return { l: scrollX, r: scrollX + document.documentElement.clientWidth, t: scrollY + innerHeight - 6, floor: true };
     const mobile = innerWidth < 900;
     return { l: scrollX + (mobile ? 0 : 72), r: scrollX + document.documentElement.clientWidth, t: scrollY + innerHeight - (mobile ? 78 : 6), floor: true };
   }
@@ -260,24 +258,42 @@
     }
     place();
   }
+  // Public site: an easter egg. He sits on top of a card or section that's on screen and inches along its top edge as
+  // you scroll; when that card leaves the screen he slips away and turns up on the next one. He never falls.
+  const PUB_SEL = "main section, main article, main figure, main .card, main .tile, main .panel, main img, footer";
+  let spot = null, shown = false;
+  function pickSpot() {
+    const vh = innerHeight, best = { d: 1e9, p: null };
+    for (const e of document.querySelectorAll(PUB_SEL)) {
+      if (e.closest("#cb-mascot,#cb-mascot-bubble,#cres")) continue;
+      const r = e.getBoundingClientRect(); if (r.width < W * 2.2 || r.height < 60) continue;
+      if (r.top < vh * 0.18 || r.top > vh * 0.88) continue;           // its top edge must be well inside the screen
+      const d = Math.abs(r.top - vh * 0.55); if (d < best.d) { best.d = d; best.p = { e, l: r.left + scrollX, r: r.right + scrollX, t: r.top + scrollY }; }
+    }
+    return best.p;
+  }
   function scrollTick(t, dt) {
-    const f = floor(), dy = scrollY - lastSY; lastSY = scrollY; on = f; y = f.t;
-    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight), prog = Math.min(1, Math.max(0, scrollY / max));
-    const want = f.l + W * 0.8 + prog * (f.r - f.l - W * 1.6);
+    const dy = scrollY - lastSY; lastSY = scrollY;
+    // keep the card he's on while its top edge stays on screen; otherwise find another
+    if (spot) { const r = spot.e.getBoundingClientRect(); if (!spot.e.isConnected || r.top < innerHeight * 0.1 || r.top > innerHeight * 0.95) spot = null; else { spot.l = r.left + scrollX; spot.r = r.right + scrollX; spot.t = r.top + scrollY; } }
+    if (!spot && Math.abs(dy) < 40) { const p = pickSpot(); if (p) { spot = p; x = p.l + W * 0.8 + Math.random() * Math.max(0, (p.r - p.l) * 0.3); dir = Math.random() < 0.5 ? 1 : -1; g = 0; } }
+    if (!!spot !== shown) { shown = !!spot; el.style.opacity = shown ? "1" : "0"; if (!shown) { bub.classList.remove("on"); zz.classList.remove("on"); } }
+    if (!spot) return;
+    on = spot; y = spot.t;
     if (Math.abs(dy) > 0.5) {
-      // scrolling: crawl (one inching step per ~240px of scroll), facing the way the page moves
+      // scrolling: inch along the edge (one step per ~240px of scroll), turning at the ends
       if (mode !== "walk") { mode = "walk"; bub.classList.remove("on"); zz.classList.remove("on"); el.classList.remove("still"); }
-      dir = dy > 0 ? 1 : -1; g = (g + Math.abs(dy) / 240) % 1; idleFrom = t;
+      g += Math.abs(dy) / 240; idleFrom = t;
+      while (g >= 1) { g -= 1; x += dir * S * K; if (x > spot.r - W * 0.6) dir = -1; else if (x < spot.l + W * 0.6) dir = 1; }
     } else if (mode === "walk" && t - idleFrom > 280) {
-      // stopped: settle the body straight, then pose (and nap if left alone for a while)
-      if (g > 0.02 && g < 0.98) { g = Math.min(1, g + dt / 500); if (g >= 1) g = 0; }
-      else { g = 0; const m = ["think", "rear", "munch", "curl"][idlePose++ % 4]; // a different pose each stop (sleep comes later)
+      // stopped: finish the step, then pose (a different one each stop; naps if left alone)
+      if (g > 0.02) { g += dt / 500; if (g >= 1) { g = 0; x += dir * S * K; } }
+      else { g = 0; const m = ["think", "rear", "munch", "curl"][idlePose++ % 4];
         mode = m; modeFrom = t; modeTo = t + 1e9; el.classList.add("still");
         if (m === "think") { emo.innerHTML = icon(EMOTES[ei++ % EMOTES.length]); bub.classList.add("on"); } }
     } else if (mode !== "walk" && mode !== "sleep" && t - idleFrom > 12000) {
       bub.classList.remove("on"); mode = "sleep"; modeFrom = t; modeTo = t + 1e9; zz.classList.add("on");
     }
-    x += (want - x) * Math.min(1, dt / 120);
   }
   function start() {
     if (run || reduce.matches || document.hidden) return;
@@ -308,7 +324,7 @@
     rest = segs.map((_, i) => (i < segs.length - 1 ? 14 + i * 12 : 14 + (segs.length - 1) * 12 + 2));
     document.body.append(el, bub, zz);
     measure(-1e9);
-    if (SCROLL) { const f = floor(); on = f; y = f.t; x = f.l + W * 0.8; idleFrom = -1e9; }
+    if (SCROLL) { el.style.transition = "opacity .35s"; el.style.opacity = "0"; idleFrom = -1e9; }
     else if (!spawn()) { x = 140; y = 120; }
     if (reduce.matches) {
       // sit still on a card with a butterfly thought
