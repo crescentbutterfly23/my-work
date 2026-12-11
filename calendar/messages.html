@@ -182,6 +182,7 @@ const st = document.createElement('style'); st.textContent = cbThreadCSS; docume
   const h = location.hash, wide = matchMedia('(min-width:761px)').matches;
   const start = h === '#web' && chats.length ? WEB : h.startsWith('#c=') ? tps.find((t) => t.tp === decodeURIComponent(h.slice(3))) : null;
   if (start) open(start); else if (wide) open(GEN); else paintList();
+  if (new URLSearchParams(location.search).get('new') === 'request' && !me.designer) pick(); // the menu's "Design requests": start a new request chat with the studio
 })();
 </script>
 </body>
