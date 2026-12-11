@@ -99,8 +99,8 @@ function growthBand(c,m,mine,posted,review,upcoming,Q){
   const move=lateInv.length?['Settle an invoice',`Invoice ${lateInv[0].number||''} is past due.`,'documents.html'+Q+'#iv']
     :owner&&!(co.phone||co.email)?['Add your business details','Phone, email and hours appear on your catalogs, website and documents.','settings.html'+Q+'#biz']
     :!prods.length?['Add what you sell','List your products or services once and reuse them in catalogs, your website and posts.','products.html'+Q]
-    :c.hub&&!hasF?['Put your files in one place','Add your price lists, photos and contracts to Files so your team finds them fast.','drive.html'+Q]
     :review.length?['Review your posts',`${review.length} post${review.length>1?'s are':' is'} ready. Your OK keeps the plan on schedule.`,'./#'+encodeURIComponent(c.id)]
+    :c.hub&&!hasF?['Put your files in one place','Add your price lists, photos and contracts to Documents so your team finds them fast.','drive.html'+Q]
     :!evs.length?['Add your next event','Events show on your website and get their own posts and reminders.','events.html'+Q]
     :!nextWeek?['Plan the week ahead','Nothing goes out in the next 7 days.','make.html'+Q]
     :['Send fresh photos','New photos and short videos keep your brand current everywhere.','files.html'+Q];
@@ -109,7 +109,7 @@ function growthBand(c,m,mine,posted,review,upcoming,Q){
   const t=(n,l,h)=>`<a href="${esc(h)}"><b>${n}</b><span>${esc(l)}</span></a>`;
   const top=`<section class="card s8 gbizc" aria-labelledby="gb"><h2 id="gb">Your business</h2><div class="gbiz">
       ${t(prods.length,prods.length===1?'Product or service':'Products and services','products.html'+Q)}${t(evs.length,'Upcoming events','events.html'+Q)}
-      ${c.hub?t(Object.keys(D).filter(k=>k.startsWith('hfiles/'+c.id+'--')).length||6,'Folders in Files','drive.html'+Q)+t('+','New spreadsheet','sheets.html'+Q):t(of('catalog').length,'Catalogs','catalogs.html'+Q)+t('','Brand guide','brand.html'+Q)}
+      ${c.hub?t(Object.keys(D).filter(k=>k.startsWith('hfiles/'+c.id+'--')).length,'Folders in Documents','drive.html'+Q)+t('+','New spreadsheet','sheets.html'+Q):t(of('catalog').length,'Catalogs','catalogs.html'+Q)+t('','Brand guide','brand.html'+Q)}
 </div></section>
     <section class="card s4 gmove" aria-labelledby="gm"><h2 id="gm">Your next best move</h2><b>${esc(move[0])}</b><p class="sub">${esc(move[1])}</p><a class="btn rose" href="${esc(move[2])}">${esc(move[0])}</a></section>`;
   const mkt=`<details class="card s12 fold grow" data-fold="mk"${foldOpen('mk',true)?' open':''}><summary><h2 id="gh">Marketing results</h2><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fb"><div class="gnums">
@@ -169,7 +169,7 @@ async function render(){
   const CHEV='<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const Q=me.designer?'?client='+encodeURIComponent(cid):'';
   const SC=[['./#'+encodeURIComponent(cid),'Content calendar','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],['make.html'+Q,'Make a post','<path d="M12 5v14M5 12h14"/>'],['files.html'+Q,'Send files','<path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>'],['brand.html'+Q,'Brand guide','<path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-1 2-2s-.7-1.5-.7-2.3c0-.9.8-1.7 1.7-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/>'],['products.html'+Q,'Products & services','<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'],['events.html'+Q,'Events','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 14h3v3H8z"/>']];
-  if(c&&c.hub)SC.splice(4,0,['drive.html'+Q,'Files','<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>']);{const O=['Products & services','Events','Files','Brand guide','Content calendar','Make a post','Send files'];SC.sort((a,b)=>O.indexOf(a[1])-O.indexOf(b[1]))}
+  if(c&&c.hub)SC.splice(4,0,['drive.html'+Q,'Documents','<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>']);{const O=['Products & services','Events','Documents','Brand guide','Content calendar','Make a post','Send files'];SC.sort((a,b)=>O.indexOf(a[1])-O.indexOf(b[1]))}
   let G;const top=(t,s)=>`<section class="hello"><div><h1>${esc(t)}</h1><p class="sub">${s}</p></div></section>`;
   if(VIEW==='settings'){$('#main').innerHTML=top('Settings','Your connected accounts and the automations that run for you.')+`<div class="grid">
     <section class="card s12" id="accounts"><h2>Your accounts</h2>
