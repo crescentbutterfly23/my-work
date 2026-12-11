@@ -121,7 +121,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
 /* Header: nine links joined into Dashboard · Posts ▾ · Brand guide · Business ▾ · Messages · More ▾.
    The page's own links are moved (not copied), so each page still sets their addresses as before. */
 (function () {
-  const css = `header nav.cbn{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;margin-left:auto}
+  const css = `.cbn-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:999px;background:#c8364a;color:#fff;font:700 11px/1 Inter,system-ui,sans-serif;vertical-align:1px}.cbn-badge[hidden]{display:none}header nav.cbn{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;margin-left:auto}
 header nav.cbn>a,.cbn-dd>summary{font-weight:600;font-size:14px;padding:7px 12px;border-radius:999px;text-decoration:none;color:inherit;cursor:pointer;list-style:none;display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
 .cbn-dd>summary::-webkit-details-marker{display:none}.cbn-dd{position:relative}.cbn-dd>summary{display:inline-flex;align-items:center}.cbn-sl{display:inline-flex;align-items:center;gap:5px}.cbn-sl>span{display:inline-flex;align-items:center}.cbn-dd>summary svg{width:12px;height:12px;flex:none;display:block;margin:0!important;transition:transform .15s}.cbn-dd[open]>summary svg{transform:rotate(180deg)}
 header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}header nav.cbn>a[aria-current],.cbn-dd.cur>summary{background:var(--rose2,#efefef);box-shadow:inset 0 -2px 0 var(--accent,#161616)}
@@ -146,6 +146,11 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     const a = PAGE_AREA[here]; if (a && !AR.includes(a)) { const main = document.querySelector('main') || document.body; main.innerHTML = '<div style="max-width:560px;margin:60px auto;padding:0 20px;text-align:center;font:16px/1.5 Inter,system-ui,sans-serif"><h1 style="font-size:24px">This part isn’t on your account</h1><p>Ask the main person on your team if you need it.</p><p><a href="home.html">Go to the dashboard</a></p></div>'; } }).catch(() => {});
   function hideAreas() { if (!AR) return; document.querySelectorAll('header nav a').forEach((a) => { const h = a.getAttribute('href') || '', f = h.split('?')[0].split('#')[0].replace(/^.*\//, '').replace('.html', '') || (h.includes('view=insights') ? 'insights' : 'index'); const k = h.includes('view=insights') ? 'insights' : f; if (PAGE_AREA[k] && !AR.includes(PAGE_AREA[k])) a.remove(); });
     document.querySelectorAll('.cbn-dd').forEach((d) => { if (!d.querySelector('.cbn-m a,.cbn-m button')) d.remove(); }); document.querySelectorAll('.cbn-sub a').forEach((a) => { const f = (a.getAttribute('href') || '').split('?')[0].replace(/^.*\//, '').replace('.html', ''); if (PAGE_AREA[f] && !AR.includes(PAGE_AREA[f])) a.remove(); }); }
+  /* Messages badge: chats whose latest message is from the studio and hasn't been answered yet */
+  async function unanswered(b) { if (!b) return; try { const c = new URLSearchParams(location.search).get('client');
+      const d = await (await fetch('/calendar/api/docs?since=0&col=msgs' + (c ? '&client=' + encodeURIComponent(c) : ''))).json(), last = {};
+      for (const x of d.docs || []) { const m = x.data; if (!m || x.deleted || (c && m.clientId !== c)) continue; const t = m.topic || ''; if (!last[t] || String(m.at) > String(last[t].at)) last[t] = m; }
+      const n = Object.values(last).filter((m) => m.from === 'designer').length; if (n) { b.textContent = n; b.hidden = false; b.title = n + ' unanswered'; b.setAttribute('aria-label', n + ' unanswered messages'); } } catch (e) {} }
   function build() {
     const nav0 = document.querySelector('header nav'); if (!nav0 || nav0.classList.contains('cbn')) return !!nav0; const nav = nav0, orig = nav0.cloneNode(true);
     const fb = nav.querySelector('.cbfb-n'); const A = {}; nav.querySelectorAll(':scope > a').forEach(a => { A[file(a)] = a; a.removeAttribute('aria-current'); });
@@ -153,31 +158,36 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     const cq = () => { const c = new URLSearchParams(location.search).get('client'); return c ? '?client=' + encodeURIComponent(c) : ''; };
     { const c = new URLSearchParams(location.search).get('client'); A.insights = document.createElement('a'); A.insights.href = './?view=insights' + (c ? '&client=' + encodeURIComponent(c) + '#' + encodeURIComponent(c) : ''); }
     if (here === 'index' && new URLSearchParams(location.search).get('view') === 'insights') A.index && (A.index.dataset.notcur = '1');
-    for (const [k, t] of [['business', 'Overview'], ['files', 'Send files'], ['settings', 'Settings'], ['video', 'Make a video'], ['catalog', 'Catalogs'], ['drive', 'Files'], ['sheets', 'Spreadsheets'], ['boards', 'Boards'], ['requests', 'My requests'], ['links', 'Link page']]) if (!A[k]) { const a = document.createElement('a'); a.href = k + '.html' + cq(); a.textContent = t; A[k] = a; }
+    for (const [k, t] of [['general', 'General'], ['team', 'Team'], ['accts', 'Accounts & automations'], ['request', 'Design requests'], ['business', 'Overview'], ['files', 'Send files'], ['settings', 'Settings'], ['video', 'Make a video'], ['catalog', 'Catalogs'], ['drive', 'Files'], ['sheets', 'Spreadsheets'], ['boards', 'Boards'], ['requests', 'My requests'], ['links', 'Link page']]) if (!A[k]) { const a = document.createElement('a'); const tab = { general: 'general', team: 'team', accts: 'accounts' }[k];
+      a.href = tab ? 'settings.html' + (cq() ? cq() + '&' : '?') + 'tab=' + tab : k === 'request' ? 'messages.html' + (cq() ? cq() + '&' : '?') + 'new=request' : k + '.html' + cq(); a.textContent = t; A[k] = a; }
     if (A.catalog) A.catalog.href = (A.catalog.getAttribute('href') || '').replace(/(^|\/)catalog\.html/, '$1catalogs.html');
     const s = document.createElement('style'); s.textContent = css; document.head.append(s);
     const dd = (label, keys, right) => { const d = document.createElement('details'); d.className = 'cbn-dd' + (right ? ' r' : '') + (keys.includes(here) ? ' cur' : '');
       d.innerHTML = `<summary${right ? ' aria-label="More"' : ''}><span class="cbn-sl">${label}${CHEV}</span></summary><div class="cbn-m" role="menu"></div>`; const m = d.querySelector('.cbn-m');
       keys.forEach(k => { const a = A[k]; if (!a) return; if ((k === here && !a.dataset.notcur) || (k === 'insights' && A.index && A.index.dataset.notcur)) a.setAttribute('aria-current', 'page'); a.setAttribute('role', 'menuitem'); m.append(a); }); return d; };
-    const N = { business: 'Business overview', insights: 'Insights', files: 'Send files to your designer', settings: 'Settings', index: 'Content calendar', make: 'Create a post or video', video: 'Create a post or video', products: 'Products & services', events: 'Events', catalog: 'Catalogs', documents: HUB ? 'Agreement & invoices' : 'Documents', drive: 'Files', sheets: 'Spreadsheets', boards: 'Boards', requests: 'My requests', brand: 'Brand guide', links: 'Link page', logout: 'Sign out' };
+    const N = { business: 'Business overview', insights: 'Insights', files: HUB ? 'Send files to your designer' : 'Documents', settings: 'Settings', index: 'Content calendar', make: 'Create a post or video', video: 'Create a post or video', products: 'Products & services', events: 'Events', catalog: 'Catalogs', documents: 'Billing', drive: 'Documents', sheets: 'Spreadsheets', boards: 'Boards', requests: 'My requests', brand: 'Brand guide', links: 'Link page', logout: 'Sign out' };
     for (const k in N) if (A[k]) A[k].textContent = N[k];
-    /* One clear menu for everyone: Home · (Files, with the Business Hub) · Business · Marketing · Messages · account menu.
-       Files live under Files, business records under Business, social and brand work under Marketing, account things on the right. */
+    /* One clear menu: Home (stats) · Documents (their folders) · Tools (what they've been given) · Marketing · Messages · Account.
+       Billing (agreement & invoices) lives under Account. */
     A.home.innerHTML = '<span class="l">Home</span><span class="s">Home</span>';
     nav.innerHTML = ''; nav.classList.add('cbn'); nav.dataset.hub = String(!!HUB); nav._orig = orig;
     nav.append(A.home); if (here === 'home') A.home.setAttribute('aria-current', 'page');
-    if (HUB) { const d = dd('Files', ['drive', 'sheets', 'boards']); nav.append(d); }
-    nav.append(dd('Business', ['business', 'requests', 'products', 'events', 'catalog', 'documents']));
+    const docs = HUB ? A.drive : A.files; if (docs) { docs.textContent = 'Documents'; if (here === (HUB ? 'drive' : 'files')) docs.setAttribute('aria-current', 'page'); nav.append(docs); }
+    nav.append(dd('Tools', ['requests', 'products', 'events', 'catalog'].concat(HUB ? ['sheets', 'boards'] : [])));
     if (here === 'video') A.make && A.make.setAttribute('aria-current', 'page'); delete A.video;
-    nav.append(dd('Marketing', ['index', 'make', 'insights', 'brand', 'links', 'files'].concat(here === 'video' ? ['video'] : []).concat(here === 'assets' ? [] : [])));
-    nav.append(A.messages); if (here === 'messages') A.messages.setAttribute('aria-current', 'page');
-    const more = dd('<span class="l">Account</span><span class="s" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>', ['settings', 'logout'], true); if (fb) more.querySelector('.cbn-m').prepend(fb); nav.append(more);
+    nav.append(dd('Marketing', ['index', 'insights', 'make', 'brand', 'links', 'request'].concat(HUB ? ['files'] : [])));
+    A.messages.innerHTML = '<span>Messages</span><span class="cbn-badge" hidden></span>'; nav.append(A.messages); if (here === 'messages') A.messages.setAttribute('aria-current', 'page');
+    const tab = new URLSearchParams(location.search).get('tab');
+    const more = dd('<span class="l">Account</span><span class="s" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>', ['general', 'accts', 'team', 'documents', 'logout'], true);
+    if (here === 'settings') { more.classList.add('cur'); const k = { team: 'team', accounts: 'accts' }[tab] || 'general'; A[k] && A[k].setAttribute('aria-current', 'page'); }
+    if (fb) more.querySelector('.cbn-m').prepend(fb); nav.append(more);
+    unanswered(A.messages.querySelector('.cbn-badge'));
     hideAreas();
     document.addEventListener('click', e => nav.querySelectorAll('details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
     nav.addEventListener('keydown', e => { if (e.key === 'Escape') nav.querySelectorAll('details[open]').forEach(d => { d.open = false; d.querySelector('summary').focus(); }); });
-    if (['business', 'products', 'events', 'documents'].includes(here)) { // the Business pages share one set of tabs
-      const sub = document.createElement('nav'); sub.className = 'cbn-sub'; sub.setAttribute('aria-label', 'Business');
-      ['business', 'products', 'events', 'catalog', 'documents'].forEach(k => { const t = document.createElement('a'); t.textContent = N[k]; t.href = A[k].getAttribute('href'); if (k === here) t.setAttribute('aria-current', 'page');
+    if (['products', 'events', 'catalog', 'sheets', 'boards'].includes(here)) { // the Tools pages share one set of tabs
+      const sub = document.createElement('nav'); sub.className = 'cbn-sub'; sub.setAttribute('aria-label', 'Tools');
+      ['products', 'events', 'catalog'].concat(HUB ? ['sheets', 'boards'] : []).forEach(k => { const t = document.createElement('a'); t.textContent = N[k]; t.href = A[k].getAttribute('href'); if (k === here) t.setAttribute('aria-current', 'page');
         t.addEventListener('click', e => { e.preventDefault(); location.href = A[k].href; }); sub.append(t); });
       const pv = document.querySelector('.preview'), mainEl = document.querySelector('main'); (mainEl || pv).before(sub);
     }
