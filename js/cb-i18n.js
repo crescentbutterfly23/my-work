@@ -1,3 +1,5 @@
+/* Theme: "light", "dark" or automatic (follows the device). Kept on this device; applied before the page draws. */
+(() => { const t = localStorage.getItem('cb-theme'); if (t === 'light' || t === 'dark') { document.documentElement.style.colorScheme = t; document.documentElement.dataset.theme = t; } })();
 /* Client hub language: English (the page as written) or Español.
    Loaded in <head> of every client page. When Spanish is on, a dictionary turns the
    page's own interface text into Spanish as it appears — buttons, headings, help notes,

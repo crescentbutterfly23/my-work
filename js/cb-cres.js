@@ -6,9 +6,10 @@
   if (/^\/(signin|circle|l\/|work\/)/.test(location.pathname)) return;
   const OFF = "cb-cres-off", KEY = "cb-cres-chat";
   let chat = []; try { chat = JSON.parse(sessionStorage.getItem(KEY) || "[]"); } catch (e) {}
-  const es = (document.documentElement.lang || "").startsWith("es");
-  const T = es ? { ask: "Pregúntale a Cres", ph: "Escribe aquí…", send: "Enviar", fresh: "Nueva charla", hide: "Ocultar a Cres", hi: "¡Hola! Soy Cres. Te ayudo a redactar textos, con ideas de marketing o a encontrar cosas en tu panel. ¿Qué necesitas?", think: "Cres está pensando…", copy: "Copiar", copied: "Copiado", note: "Cres puede equivocarse. Revisa antes de publicar." }
+  let es = (document.documentElement.lang || "").startsWith("es"), T;
+  const texts = () => es ? { ask: "Pregúntale a Cres", ph: "Escribe aquí…", send: "Enviar", fresh: "Nueva charla", hide: "Ocultar a Cres", hi: "¡Hola! Soy Cres. Te ayudo a redactar textos, con ideas de marketing o a encontrar cosas en tu panel. ¿Qué necesitas?", think: "Cres está pensando…", copy: "Copiar", copied: "Copiado", note: "Cres puede equivocarse. Revisa antes de publicar." }
     : { ask: "Ask Cres", ph: "Type here…", send: "Send", fresh: "New chat", hide: "Hide Cres", hi: "Hi! I'm Cres. I can help you word things, give marketing ideas, or find your way around. What do you need?", think: "Cres is thinking…", copy: "Copy", copied: "Copied", note: "Cres can make mistakes. Check before you post." };
+  T = texts();
   const css = `
 #cres-btn{position:fixed;right:18px;bottom:40px;z-index:2147482500;width:58px;height:58px;border-radius:50%;border:2px solid #14100f;background:#fdf6e8;overflow:hidden;box-shadow:3px 3px 0 #14100f;cursor:pointer;display:grid;place-items:center;padding:0}
 #cres-btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #14100f}#cres-btn img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
@@ -41,8 +42,11 @@
   const face = `<img src="/assets/cres/cres-256.jpg" alt="" width="58" height="58" />`;
 
   const CLIENT = location.pathname.startsWith("/calendar") && !document.documentElement.classList.contains("cb-studio");
-  function start() {
+  async function start() {
     if (localStorage.getItem(OFF) === "1" || document.getElementById("cres-btn")) return;
+    // a client's dashboard language (their own choice, or their brand guide's), so Cres's buttons and greeting match it
+    if (CLIENT && !es) { try { const m = await (await fetch("/calendar/api/me", { credentials: "same-origin" })).json(); if (m.lang === "es") { es = true; T = texts(); } } catch (e) {} }
+    if (document.getElementById("cres-btn")) return;
     const st = document.createElement("style"); st.textContent = css; document.head.append(st);
     const btn = document.createElement("button"); btn.id = "cres-btn"; btn.type = "button"; btn.title = T.ask; btn.setAttribute("aria-label", T.ask); btn.innerHTML = face;
     const box = document.createElement("section"); box.id = "cres"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Cres");
@@ -86,10 +90,10 @@
       ta.value = ""; chat.push({ role: "user", content: q }); save(); add("u", q); const w = add("a", T.think); go.disabled = true;
       try { const r = await fetch("/calendar/api/cres", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: chat.map((m) => ({ role: m.role, content: m.content })), page: document.title, client: client(), ...(find ? { find } : {}) }) });
         const d = await r.json().catch(() => ({})); w.remove();
-        if (!r.ok) { chat.pop(); save(); add("e", d.error || "Cres could not answer (" + r.status + ")."); ta.value = q; }
+        if (!r.ok) { chat.pop(); save(); add("e", d.error || (es ? "Cres no pudo responder (" : "Cres could not answer (") + r.status + ")."); ta.value = q; }
         else { const m = { role: "assistant", content: d.text, link: d.link || null, from: d.from, found: d.found, action: d.action, cid: d.cid };
           if (d.action === "request") { m.details = q; m.title = q.replace(/^(hi|hola|please|por favor)[, ]*/i, "").split(/[.!?\n]/)[0].slice(0, 60); } chat.push(m); save(); add("a", d.text, m); }
-      } catch (e) { w.remove(); chat.pop(); save(); add("e", "No connection. Try again."); ta.value = q; }
+      } catch (e) { w.remove(); chat.pop(); save(); add("e", es ? "Sin conexión. Inténtalo de nuevo." : "No connection. Try again."); ta.value = q; }
       finally { go.disabled = false; ta.focus(); } };
     const setFind = (on) => { findMode = on; const fb = box.querySelector('[data-q="find"]'); fb.classList.toggle("on", on); ta.placeholder = on ? (es ? "¿Cómo se llama el archivo?" : "What's the file called?") : T.ph; };
     box.querySelector(".qk").onclick = (e) => { const b = e.target.closest("[data-q]"); if (!b) return;
