@@ -60,6 +60,7 @@ tr.open{cursor:pointer}tr.open:hover td{background:#fffaf5}.kc{cursor:pointer}
   <div class="bar">
     <span class="seg" role="group" aria-label="View"><button data-v="table" aria-pressed="true">Table</button><button data-v="kanban" aria-pressed="false">Kanban</button></span>
     <span class="seg" role="group" aria-label="Whose tasks"><button data-w="me" aria-pressed="true">Assigned to me</button><button data-w="all" aria-pressed="false">Everyone</button></span>
+    <select id="cf" class="st" aria-label="Client"><option value="">All clients</option></select>
     <span class="sp"></span>
     <button class="btn sm" id="fuBtn" aria-expanded="false">Follow-ups</button>
     <button class="btn sm" id="stBtn" aria-expanded="false">Steps</button>
@@ -69,7 +70,7 @@ tr.open{cursor:pointer}tr.open:hover td{background:#fffaf5}.kc{cursor:pointer}
   <div id="main"><p class="note">Loading…</p></div>
 </div>
 <div class="dv" id="dv" hidden><div class="pn" role="dialog" aria-modal="true" aria-labelledby="dvT"><div class="hd"><div><h2 id="dvT"></h2><small id="dvS"></small></div><button class="x" id="dvX" type="button" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="meta" id="dvM"></div><div class="thw" id="dvB"></div></div></div>
-<script src="../calendar/shrink.js"></script><script src="../calendar/messages.js"></script>
+<script src="../js/cb-tcols.js"></script><script src="../calendar/shrink.js"></script><script src="../calendar/messages.js"></script>
 <script>
 const API = "../calendar/api/";
 const $ = (s) => document.querySelector(s);
@@ -81,7 +82,7 @@ const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill=
 const DOTS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 const COLORS = ["#9aa0a6", "#f2a541", "#5b8def", "#d9534f", "#3aa76d", "#14110f", "#a05cc7", "#2bb3b1"];
 const DEF_STEPS = [["new", "New"], ["progress", "In progress"], ["review", "Sent for review"], ["changes", "Changes asked"], ["approved", "Approved"], ["delivered", "Delivered"]].map(([id, name], i) => ({ id, name, color: COLORS[i] }));
-let D = {}, ME = {}, view = localStorage.getItem("cb-tasks-view") || "table", who = localStorage.getItem("cb-tasks-who") || "me", closed = new Set();
+let D = {}, ME = {}, cf = localStorage.getItem("cb-tasks-client") || "", view = localStorage.getItem("cb-tasks-view") || "table", who = localStorage.getItem("cb-tasks-who") || "me", closed = new Set();
 try { closed = new Set(JSON.parse(localStorage.getItem("cb-tasks-closed") || "[]")); } catch (e) {}
 
 const F = () => { const f = D["settings/taskflow"] || {}; return { steps: Array.isArray(f.steps) && f.steps.length ? f.steps : DEF_STEPS, autos: Array.isArray(f.autos) ? f.autos : [] }; };
@@ -96,7 +97,7 @@ const ago = (s) => { if (!s) return ""; const d = Math.floor((Date.now() - Date.
 function stepOf(t, S) { if (t.step && S.some((s) => s.id === t.step)) return t.step; if (t.status === "done") return S[S.length - 1].id; if (t.status === "progress") return (S.find((s) => s.id === "progress") || S[Math.min(1, S.length - 1)]).id; return S[0].id; }
 function tickets() {
   const S = F().steps, M = of("msgs");
-  return of("mtopics").filter((t) => t.clientId && !t.archived && t.studio !== false && (who === "all" || t.assignee === ME.email)).map((t) => {
+  return of("mtopics").filter((t) => t.clientId && !t.archived && t.studio !== false && (who === "all" || t.assignee === ME.email) && (!cf || t.clientId === cf)).map((t) => {
     const tp = t.id.slice(String(t.clientId).length + 1), last = M.filter((m) => m.clientId === t.clientId && (m.topic || "") === tp).reduce((a, m) => (m.at > (a ? a.at : "") ? m : a), null);
     return { ...t, tp, step: stepOf(t, S), last, client: (D["clients/" + t.clientId] || {}).client || "Client" };
   }).sort((a, b) => (b.no || 0) - (a.no || 0));
@@ -104,7 +105,7 @@ function tickets() {
 async function move(t, step) {
   const S = F().steps, p = "mtopics/" + t.clientId + "-" + t.tp, cur = D[p]; if (!cur || stepOf({ ...cur }, S) === step && cur.step === step) return;
   const i = S.findIndex((s) => s.id === step), now = new Date().toISOString(), status = i === S.length - 1 ? "done" : i === 0 ? "open" : "progress";
-  const n = { ...cur, step, stepAt: now, status, ...(status === "done" ? { doneAt: cur.doneAt || now } : { movedAt: now }) };
+  const n = { ...cur, step, stepAt: now, status, stepName: S[i].name, stepNo: i, stepOf: S.length, ...(status === "done" ? { doneAt: cur.doneAt || now } : { movedAt: now }) };
   D[p] = n; paint(); try { await put(p, n); } catch (e) { D[p] = cur; paint(); (window.cbAlert || alert)(e.message); }
 }
 const stepSel = (t, S) => `<select class="st" data-mv="${esc(t.clientId)}|${esc(t.tp)}" aria-label="Step for ${esc(t.name)}">${S.map((s) => `<option value="${esc(s.id)}"${s.id === t.step ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select>`;
@@ -115,9 +116,10 @@ function paint() {
   document.querySelectorAll("[data-w]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.w === who));
   const S = F().steps, T = tickets(), main = $("#main");
   if (!T.length) { main.innerHTML = `<p class="note">${who === "me" ? "Nothing assigned to you right now. Requests you’re assigned to in Messages show up here." : "No open requests."}</p>`; return; }
+  const TC = cf ? cols : null, hint = cf ? "" : '<p class="note" style="margin:0 0 12px">Pick a client to see and edit the columns you share with them.</p>';
   if (view === "table") {
-    main.innerHTML = S.map((s) => { const rows = T.filter((t) => t.step === s.id);
-      return `<details class="tgrp" data-g="${esc(s.id)}"${closed.has(s.id) ? "" : " open"}><summary>${CHEV}<span class="sw" style="background:${esc(s.color)}"></span>${esc(s.name)} <span class="cnt">${rows.length}</span></summary>${rows.length ? `<div class="tw"><table><thead><tr><th>Ticket #</th><th>Request</th><th>Client</th><th>Step</th><th>Assigned</th><th>In this step</th><th>Last message</th></tr></thead><tbody>${rows.map((t) => `<tr class="open" data-open="${esc(t.clientId)}|${esc(t.tp)}"><td class="no"><a href="${link(t)}" data-open="${esc(t.clientId)}|${esc(t.tp)}">${esc(TNO(t) || "Open")}</a></td><td class="rq"><a href="${link(t)}" data-open="${esc(t.clientId)}|${esc(t.tp)}">${esc(t.name || "Request")}</a></td><td>${esc(t.client)}</td><td>${stepSel(t, S)}</td><td>${esc(nameOf(t.assignee))}</td><td class="${lateRule(t) ? "late" : ""}">${esc(ago(t.stepAt || t.movedAt || t.at))}</td><td>${t.last ? `<small>${t.last.from === "client" ? "Client" : "Studio"} · ${esc(new Date(t.last.at).toLocaleDateString([], { month: "short", day: "numeric" }))}</small>` : '<small>None yet</small>'}</td></tr>`).join("")}</tbody></table></div>` : '<p class="empty">Nothing in this step.</p>'}</details>`; }).join("");
+    main.innerHTML = hint + S.map((s) => { const rows = T.filter((t) => t.step === s.id);
+      return `<details class="tgrp" data-g="${esc(s.id)}"${closed.has(s.id) ? "" : " open"}><summary>${CHEV}<span class="sw" style="background:${esc(s.color)}"></span>${esc(s.name)} <span class="cnt">${rows.length}</span></summary>${rows.length ? `<div class="tw"><table><thead><tr><th>Ticket #</th><th>Request</th><th>Client</th><th>Step</th><th>Assigned</th><th>In this step</th><th>Last message</th>${TC ? TC.th() + TC.addTh() : ""}</tr></thead><tbody>${rows.map((t) => `<tr class="open" data-open="${esc(t.clientId)}|${esc(t.tp)}"><td class="no"><a href="${link(t)}" data-open="${esc(t.clientId)}|${esc(t.tp)}">${esc(TNO(t) || "Open")}</a></td><td class="rq"><a href="${link(t)}" data-open="${esc(t.clientId)}|${esc(t.tp)}">${esc(t.name || "Request")}</a></td><td>${esc(t.client)}</td><td>${stepSel(t, S)}</td><td>${esc(nameOf(t.assignee))}</td><td class="${lateRule(t) ? "late" : ""}">${esc(ago(t.stepAt || t.movedAt || t.at))}</td><td>${t.last ? `<small>${t.last.from === "client" ? "Client" : "Studio"} · ${esc(new Date(t.last.at).toLocaleDateString([], { month: "short", day: "numeric" }))}</small>` : '<small>None yet</small>'}</td>${TC ? TC.td(t.tp) + TC.tdAdd() : ""}</tr>`).join("")}</tbody></table></div>` : '<p class="empty">Nothing in this step.</p>'}</details>`; }).join("");
     main.querySelectorAll("details.tgrp").forEach((d) => d.ontoggle = () => { d.open ? closed.delete(d.dataset.g) : closed.add(d.dataset.g); localStorage.setItem("cb-tasks-closed", JSON.stringify([...closed])); });
   } else {
     main.innerHTML = `<div class="kb">${S.map((s) => { const rows = T.filter((t) => t.step === s.id);
@@ -127,7 +129,8 @@ function paint() {
     main.querySelectorAll(".lane").forEach((l) => { l.ondragover = (e) => { e.preventDefault(); l.classList.add("over"); }; l.ondragleave = () => l.classList.remove("over");
       l.ondrop = (e) => { e.preventDefault(); l.classList.remove("over"); const t = dragK && T.find((x) => x.clientId + "|" + x.tp === dragK); if (t) move(t, l.dataset.lane); }; });
   }
-  main.querySelectorAll("[data-open], .kc").forEach((x) => x.onclick = (e) => { if (e.target.closest("select") || e.metaKey || e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); detail(x.dataset.open || x.dataset.k); });
+  if (TC) TC.bind(main);
+  main.querySelectorAll("[data-open], .kc").forEach((x) => x.onclick = (e) => { if (e.target.closest("select,input,.tc-mn,.tc-add") || e.metaKey || e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); detail(x.dataset.open || x.dataset.k); });
   main.querySelectorAll("[data-mv]").forEach((s) => s.onchange = () => { const t = T.find((x) => x.clientId + "|" + x.tp === s.dataset.mv); if (t) move(t, s.value); });
 }
 
@@ -200,9 +203,13 @@ $("#dvX").onclick = closeDetail; $("#dv").onclick = (e) => { if (e.target.id ===
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#dv").hidden && !document.querySelector("dialog[open]")) closeDetail(); });
 { const st = document.createElement("style"); st.textContent = window.cbThreadCSS || ""; document.head.append(st); }
 
-async function load() { const r = await fetch(API + "docs?since=0"); if (!r.ok) throw new Error("Sign in again from the calendar."); const { docs } = await r.json(); D = {}; for (const d of docs) if (d.data) D[d.path] = d.data; paint(); }
+const cols = window.cbTcols({ side: "designer", get: () => D["tcols/" + cf], save: async (d) => { const n = { ...d, clientId: cf }; D["tcols/" + cf] = n; await put("tcols/" + cf, n); }, ask, onChange: () => paint() });
+function paintCf() { const ids = [...new Set(of("mtopics").filter((t) => t.clientId && !t.archived && t.studio !== false).map((t) => t.clientId))].sort((a, b) => String((D["clients/" + a] || {}).client).localeCompare(String((D["clients/" + b] || {}).client)));
+  if (cf && !ids.includes(cf)) ids.push(cf); $("#cf").innerHTML = '<option value="">All clients</option>' + ids.map((id) => `<option value="${esc(id)}"${id === cf ? " selected" : ""}>${esc((D["clients/" + id] || {}).client || id)}</option>`).join(""); }
+$("#cf").onchange = (e) => { cf = e.target.value; localStorage.setItem("cb-tasks-client", cf); paint(); };
+async function load() { const r = await fetch(API + "docs?since=0"); if (!r.ok) throw new Error("Sign in again from the calendar."); const { docs } = await r.json(); D = {}; for (const d of docs) if (d.data) D[d.path] = d.data; paintCf(); paint(); }
 fetch(API + "me").then((r) => r.json()).then((m) => { ME = m; }).catch(() => {}).then(load).catch((e) => { $("#main").innerHTML = `<p class="note">${esc(e.message)}</p>`; });
-setInterval(() => { if (!document.hidden && $("#dv").hidden && !document.querySelector(".mn .pop") && !document.activeElement.closest("form,.steps")) load().catch(() => {}); }, 30000);
+setInterval(() => { if (!document.hidden && $("#dv").hidden && !document.querySelector(".mn .pop") && !document.activeElement.closest("form,.steps,table,dialog")) load().catch(() => {}); }, 30000);
 </script>
 </body>
 </html>
