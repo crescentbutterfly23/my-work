@@ -110,6 +110,11 @@ textarea{min-height:96px;resize:vertical}
 }
 @media(max-width:520px){.acts{gap:4px;flex-wrap:nowrap}.act{width:auto;flex:1;min-width:0;font-size:11.5px}.act>span{width:52px;height:52px}.chero #editBtn{position:static;justify-self:end;order:-1}}
 .act svg,.crow svg,.fi svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* collapsible sections: click a header to open or close it; the choice is remembered on this device */
+.kith,.card>h2{cursor:pointer;user-select:none}.kith::after,.card>h2::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 4px 0 auto;flex:none;transition:transform .15s}
+.card>h2{display:flex;align-items:center;gap:10px}.shut>.kith::after,.card.shut>h2::after{transform:rotate(-45deg)}
+.cgrp.shut>:not(.kith),.card.shut>:not(h2){display:none!important}.card.shut>h2{margin-bottom:0}
+#cbFold{display:flex;gap:6px;justify-content:flex-end;margin:0 0 10px}
 .cgrp{background:#fff;border:2px solid var(--ink);border-radius:18px;overflow:hidden}
 .agbox{padding:4px 16px 16px;display:grid;gap:10px}.agbox .ag-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.agbox label{display:grid;gap:4px;font-size:13px;font-weight:600}.agbox input,.agbox select{font:15px Inter,system-ui,sans-serif;padding:9px 10px;border:1.5px solid #d8cfc4;border-radius:10px;background:#fff;min-width:0}
 .agbox .ag-st{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}.agbox .ag-pill{padding:4px 10px;border-radius:999px;font-weight:700;font-size:12.5px;background:#f4ece2}.agbox .ag-pill.ok{background:#dff3e6;color:#1c6b3a}.agbox .ag-pill.wait{background:#fdf0d5;color:#8a5a00}
@@ -192,6 +197,7 @@ function paintTeam() { const box = $("#teamBox"); if (!box) return; const c = cl
     ${R.map((r, i) => `<div class="tm-row req"><div><b>${esc(r.name || r.email)}</b> <span class="tm-tag">Asked to join</span><br><small>${esc(r.email)} · ${esc(areaTxt(r.areas))} · asked by ${esc(r.by)}</small></div><div class="tm-b"><button class="btn sm" data-rq-ok="${i}">Approve & invite</button><button class="btn sm" data-rq-no="${i}">Decline</button></div></div>`).join("")}
     ${L.map((e, i) => { const p = P[e.toLowerCase()] || {}; return `<div class="tm-row"><div><b>${esc(p.name || e)}</b>${Array.isArray(p.areas) ? "" : ' <span class="tm-tag">Full access</span>'}<br><small>${p.name ? esc(e) + " · " : ""}${esc(areaTxt(p.areas))}</small></div><div class="tm-b"><button class="btn sm" data-tm-inv="${i}">Send invite</button><button class="btn sm" data-tm-ed="${i}">Edit</button><button class="btn sm" data-tm-rm="${i}">Remove</button></div><div class="tm-edit" hidden></div></div>`; }).join("") || '<p class="note">No one can sign in yet.</p>'}
     <details class="tm-add"><summary class="btn sm">+ Add someone</summary><div class="tm-form"><input id="tmN" placeholder="Name" aria-label="Name"><input id="tmE" type="email" placeholder="name@company.com" aria-label="Email">${areaPick("tmA", null)}<button class="btn" id="tmGo">Add and send invite</button></div></details></div>`;
+  fold(box, true);
   const busy = async (b, fn) => { b.disabled = true; try { await fn(); await load(); renderDetail(); } catch (x) { b.disabled = false; (window.cbAlert || alert)(x.message); } };
   box.querySelectorAll("[data-er]").forEach((b) => b.onclick = async () => { const yes = b.dataset.er === "decline" || await (window.cbConfirm ? cbConfirm(`Delete all of ${c.client || "this client"}’s data? Posts, brand guide, products, events, catalogs, documents, messages, connected accounts and sign-ins are removed. This can’t be undone.`, { ok: "Delete everything", danger: true }) : confirm("Delete all of this client’s data? This can’t be undone.")); if (yes) busy(b, () => api("erase", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: cur, act: b.dataset.er }) })); });
   box.querySelectorAll("[data-rq-ok]").forEach((b) => b.onclick = () => busy(b, () => teamCall("approve", { email: R[+b.dataset.rqOk].email })));
@@ -261,6 +267,17 @@ function renderList() {
   }).join("") : `<div class="empty">${q ? "No clients match." : "No clients yet. Add your first one."}</div>`;
 }
 
+const FOLD_KEY = "cbClientFold", FOLD_OPEN = ["Brand kit", "Agreement"]; // open the first time; everything else starts closed
+function fold(root, noBar) { let st = {}; try { st = JSON.parse(localStorage.getItem(FOLD_KEY) || "{}"); } catch (e) {}
+  const heads = [...root.querySelectorAll(".cgrp>.kith, .card>h2")].filter((h) => !h.dataset.fold); heads.forEach((h) => h.dataset.fold = 1); if (!heads.length) return;
+  const keyOf = (h) => (h.querySelector("b") || h).textContent.trim().replace(/^From .*/, "From client");
+  const set = (h, open, save) => { h.parentElement.classList.toggle("shut", !open); h.setAttribute("aria-expanded", open); if (save) { st[keyOf(h)] = open; try { localStorage.setItem(FOLD_KEY, JSON.stringify(st)); } catch (e) {} } };
+  heads.forEach((h) => { const k = keyOf(h); h.tabIndex = 0; h.setAttribute("role", "button"); set(h, k in st ? st[k] : FOLD_OPEN.includes(k) || h.matches(".card>h2") && k === "From client");
+    const go = (e) => { if (e.target.closest("a,button,input,select,label")) return; set(h, h.parentElement.classList.contains("shut"), true); };
+    h.addEventListener("click", go); h.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } }); });
+  const bar = document.createElement("div"); bar.id = "cbFold"; bar.innerHTML = `<button type="button" class="btn sm" data-f="1">Open all</button><button type="button" class="btn sm" data-f="0">Close all</button>`;
+  bar.onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) heads.forEach((h) => set(h, b.dataset.f === "1", true)); };
+  if (!noBar) root.prepend(bar); }
 function renderDetail() {
   const d = $("#detail");
   if (!cur) { d.innerHTML = '<div class="empty">Pick a client, or add a new one.</div>'; return; }
@@ -338,6 +355,7 @@ function renderDetail() {
   <div class="bar"><span class="status" id="st"></span><button class="btn del" id="del">Delete client</button><button class="btn" id="done">Cancel</button><button class="btn hot" id="save">Save</button></div></div>`;
 
   // ---- wiring
+  fold(d);
   const D = info[cur] = i;
   paintTeam();
   const ib = $("#invBtn"); if (ib) ib.onclick = async () => { const em = await (window.cbAsk ? cbAsk("Email their sign-in invite to", { value: ib.dataset.to, placeholder: "name@company.com", ok: "Send invite" }) : prompt("Email their sign-in invite to", ib.dataset.to)); if (!em || !em.trim()) return;
@@ -504,7 +522,7 @@ function renderDetail() {
         dl.querySelector("[data-rs]").onclick = () => { dl.querySelector("#ag-t").value = CB_CONTRACT_DEFAULT[lang]; };
         dl.querySelector("[data-sv]").onclick = async () => { tpl[lang] = dl.querySelector("#ag-t").value; tpl.law = dl.querySelector("#ag-law").value.trim() || tpl.law; await api("docs/settings/contract", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ en: tpl.en, es: tpl.es, law: tpl.law, updated: new Date().toISOString() }) }); dl.close(); dl.remove(); }; };
     };
-    paint(); if (location.hash === "#agbox") ag.closest(".cgrp").scrollIntoView({ block: "start" });
+    paint(); if (location.hash === "#agbox") { const g = ag.closest(".cgrp"); g.classList.remove("shut"); g.scrollIntoView({ block: "start" }); }
   })().catch(() => {});
   // ask the client to fill in a list from their hub: a message with a button to the right page
   const askBtn = (form, text) => async (a) => { a.disabled = true; a.textContent = "Sending…";
