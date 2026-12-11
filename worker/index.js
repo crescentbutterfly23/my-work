@@ -11,7 +11,7 @@ import { linkRoute, linkPreview, linkStats, cleanLinks, linkHandleOk, handleTake
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261211a'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261211b'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -290,6 +290,7 @@ async function write(env, me, path, body, req) {
   }
   if (me.designer) {
     if (path === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team');
+    if (path === 'settings/cres' && me.scope) return err(403, 'Only the studio can teach Cres');
     if (col === 'mtopics' || col === 'msgs' || col === 'tnotes') { const tk = col === 'mtopics' ? path : body && body.topic && body.clientId ? 'mtopics/' + body.clientId + '-' + String(body.topic).replace(/[^\w-]/g, '') : '', t = tk ? await getDoc(env, tk) : null; if (t && t.data.studio === false) return err(403, 'That chat is just for the client’s team'); }
     if (col === 'mtopics' && body && !('assignee' in body)) body.assignee = owners(env)[0] || ''; // new tickets go to the owner for now
     if (col === 'msgs' && body && body.topic && body.clientId) { const tk = 'mtopics/' + body.clientId + '-' + String(body.topic).replace(/[^\w-]/g, ''), t = await getDoc(env, tk); if (t && (t.data.archived || t.data.archivedClient)) await putDoc(env, tk, { ...t.data, archived: false, archivedClient: false }); } // a new message brings an archived request back
@@ -1051,6 +1052,70 @@ const STK_NAME = { link: 'link', question: 'question', poll: 'poll', countdown: 
 const hasSticker = p => !!(p && p.stk && p.stk.type && p.stk.type !== 'none');
 /* ---------- Business Hub trial: on while hub is ticked and hubTrial (YYYY-MM-DD, last day) hasn't passed ---------- */
 const isoDay = (d = new Date()) => d.toISOString().slice(0, 10);
+/* ---------- Cres's saved answers: matched by keywords before any AI is used ----------
+   k: keywords or short phrases (any language; accents ignored). who: client | studio | all. hub: only with the Business Hub.
+   The studio adds its own in Studio → Cres (settings/cres.answers); those are checked first. */
+const CRES_BASE = [
+  { id: 'hi', who: 'all', k: ['hola', 'hi', 'hello', 'hey', 'buenas', 'buenos dias', 'good morning'], en: 'Hi! Ask me where something is, or use Find a file. If you need something made, tell me and I can send it to your designer as a request.', es: '¡Hola! Pregúntame dónde está algo o usa Buscar archivo. Si necesitas que te hagan algo, dímelo y se lo envío a tu diseñadora como solicitud.' },
+  { id: 'request', who: 'client', k: ['request', 'solicitud', 'pedido', 'ask designer', 'designer', 'disenadora'], en: 'To ask your designer for something new, tell me what you need (for example "I need a flyer for Saturday") and I’ll send it as a request. You can also start one in Messages.', es: 'Para pedirle algo nuevo a tu diseñadora, dime qué necesitas (por ejemplo «necesito un flyer para el sábado») y lo envío como solicitud. También puedes crearla en Mensajes.', link: '/calendar/messages.html' },
+  { id: 'approve', who: 'client', k: ['approve', 'approval', 'review post', 'aprobar', 'aprobacion', 'revisar', 'pending posts', 'publicaciones pendientes'], en: 'Posts waiting for you are on your Calendar. Open one, check it, then tap Approve, or Ask for changes and write what to change.', es: 'Las publicaciones que esperan por ti están en tu Calendario. Abre una, revísala y toca Aprobar, o Pedir cambios y escribe qué cambiar.', link: '/calendar/' },
+  { id: 'calendar', who: 'client', k: ['calendar', 'calendario', 'schedule', 'when post', 'cuando publica', 'next post', 'proxima publicacion'], en: 'Your Calendar shows every post and when it goes out.', es: 'Tu Calendario muestra cada publicación y cuándo sale.', link: '/calendar/' },
+  { id: 'brand', who: 'client', k: ['brand', 'brand kit', 'logo', 'colors', 'colours', 'fonts', 'marca', 'colores', 'tipografia', 'logotipo'], en: 'Your logos, colours and fonts are in Brand.', es: 'Tus logos, colores y tipografías están en Marca.', link: '/calendar/brand.html' },
+  { id: 'files', who: 'client', k: ['files', 'upload', 'photos', 'videos', 'archivos', 'subir', 'fotos'], en: 'Upload photos, videos and other files in Files. The studio sees them straight away.', es: 'Sube fotos, videos y otros archivos en Archivos. El estudio los ve al momento.', link: '/calendar/files.html' },
+  { id: 'docs', who: 'client', k: ['invoice', 'invoices', 'agreement', 'contract', 'documents', 'pay', 'payment', 'factura', 'facturas', 'contrato', 'acuerdo', 'documentos', 'pagar', 'pago'], en: 'Your agreement, invoices and other documents are in Documents.', es: 'Tu acuerdo, facturas y otros documentos están en Documentos.', link: '/calendar/documents.html' },
+  { id: 'msgs', who: 'client', k: ['message', 'messages', 'talk', 'contact studio', 'chat', 'mensaje', 'mensajes', 'hablar', 'contactar'], en: 'Write to the studio or your team in Messages.', es: 'Escríbele al estudio o a tu equipo en Mensajes.', link: '/calendar/messages.html' },
+  { id: 'team', who: 'client', k: ['teammate', 'add someone', 'add person', 'employee', 'invite', 'team', 'equipo', 'invitar', 'empleado', 'agregar persona'], en: 'Add people from your team in Settings → Team. They get an email with a sign-in code.', es: 'Agrega personas de tu equipo en Ajustes → Equipo. Reciben un correo con un código para entrar.', link: '/calendar/settings.html' },
+  { id: 'products', who: 'client', k: ['product', 'products', 'service', 'services', 'menu', 'prices', 'producto', 'productos', 'servicio', 'servicios', 'precios'], en: 'Keep your products and services up to date in Products.', es: 'Mantén tus productos y servicios al día en Productos.', link: '/calendar/products.html' },
+  { id: 'events', who: 'client', k: ['event', 'events', 'evento', 'eventos'], en: 'Add your upcoming events in Events.', es: 'Agrega tus próximos eventos en Eventos.', link: '/calendar/events.html' },
+  { id: 'links', who: 'client', k: ['link in bio', 'link page', 'linktree', 'bio link', 'enlace en la bio', 'pagina de enlaces'], en: 'Your link-in-bio page is in Link page. Publish it, then copy its address into your Instagram bio.', es: 'Tu página de enlaces está en Página de enlaces. Publícala y copia su dirección en tu bio de Instagram.', link: '/calendar/links.html' },
+  { id: 'insta', who: 'client', k: ['connect instagram', 'instagram', 'facebook', 'conectar instagram'], en: 'Connect Instagram and Facebook in Settings. It lets the studio post for you and show your results.', es: 'Conecta Instagram y Facebook en Ajustes. Así el estudio publica por ti y ves tus resultados.', link: '/calendar/settings.html' },
+  { id: 'lang', who: 'client', k: ['language', 'spanish', 'english', 'idioma', 'espanol', 'ingles'], en: 'Change the language in Settings.', es: 'Cambia el idioma en Ajustes.', link: '/calendar/settings.html' },
+  { id: 'sheets', who: 'client', hub: true, k: ['spreadsheet', 'excel', 'sheet', 'hoja de calculo', 'tabla'], en: 'Your spreadsheets are in Files → Spreadsheets.', es: 'Tus hojas de cálculo están en Archivos → Hojas de cálculo.', link: '/calendar/sheets.html' },
+  { id: 'boards', who: 'client', hub: true, k: ['board', 'boards', 'tasks', 'automation', 'tablero', 'tareas', 'automatizacion'], en: 'Your boards, tasks and automations are in Files → Boards.', es: 'Tus tableros, tareas y automatizaciones están en Archivos → Tableros.', link: '/calendar/boards.html' },
+  { id: 'drive', who: 'client', hub: true, k: ['drive', 'folder', 'folders', 'carpeta', 'carpetas'], en: 'Your folders are in Files → Drive.', es: 'Tus carpetas están en Archivos → Drive.', link: '/calendar/drive.html' },
+  { id: 's-clients', who: 'studio', k: ['client', 'clients', 'add client', 'new client', 'trial', 'business hub', 'cliente', 'clientes'], en: 'Clients: open one to see and edit their details, team, agreement, Business Hub and trial.', link: '/desk/clients.html' },
+  { id: 's-invoice', who: 'studio', k: ['invoice', 'invoices', 'agreement', 'contract', 'quote', 'factura', 'contrato'], en: 'Invoices, agreements and quotes are in Tools → Documents.', link: '/desk/invoices.html' },
+  { id: 's-team', who: 'studio', k: ['designer', 'designers', 'team', 'remove designer', 'add designer'], en: 'Add or remove designers in Tools → Team. Removing someone saves straight away.', link: '/desk/team.html' },
+  { id: 's-msgs', who: 'studio', k: ['messages', 'message', 'inbox', 'chats'], en: 'All client chats are in Messages.', link: '/desk/messages.html' },
+  { id: 's-brand', who: 'studio', k: ['brand kit', 'brand kits', 'brand guide'], en: 'Brand kits are in Brand kits.', link: '/desk/brands.html' },
+  { id: 's-tpl', who: 'studio', k: ['template', 'templates', 'workshop'], en: 'Make and edit templates in the Workshop.', link: '/desk/templates.html' },
+  { id: 's-storage', who: 'studio', k: ['storage', 'space', 'nas', 'server', 'terramaster'], en: 'Storage use and the studio server status are in Storage.', link: '/desk/storage.html' },
+  { id: 's-mockups', who: 'studio', k: ['mockup', 'mockups', 'psd'], en: 'Mockups are in Tools → Mockups.', link: '/mockups/' },
+  { id: 's-cres', who: 'studio', k: ['cres answers', 'teach cres', 'saved answers'], en: 'Teach Cres in Tools → Cres: approve the AI answers you like and add your own.', link: '/desk/cres.html' },
+];
+const cresNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+function cresMatch(q, who, hub, custom) {
+  const t = cresNorm(q), words = t.split(' ').filter(Boolean); if (!words.length || words.length > 25) return null;
+  // asking Cres to write or rewrite something goes to the AI
+  if (/^(please |por favor )?(re ?write|reword|write|improve|translate|make|create|give me|caption|escribe|reescribe|redacta|mejora|traduce|crea|dame|hazme)\b/.test(t)) return null;
+  const set = new Set(words); let best = null, top = 0;
+  const all = [...(Array.isArray(custom) ? custom.map((c) => ({ ...c, mine: 1 })) : []), ...CRES_BASE];
+  for (const x of all) {
+    if (x.who && x.who !== 'all' && x.who !== who) continue; if (x.hub && !hub) continue;
+    const ks = (Array.isArray(x.k) ? x.k : String(x.k || '').split(',')).map(cresNorm).filter(Boolean);
+    let s = 0; for (const k of ks) { if (k.includes(' ')) { if (t.includes(k)) s += 2; } else if (set.has(k) || (k.length >= 5 && words.some((w) => w.startsWith(k)))) s += 1; }
+    if (!s) continue; s += x.mine ? 0.5 : 0; if (s > top) { top = s; best = x; } }
+  return best && (top >= 1.5 || words.length <= 6) ? best : null; // 1.5: one keyword of the studio's own answers is enough
+}
+// Find files by name in what this person can see: a client's own records; a designer's client (or every client in their scope).
+const CRES_PAGES = { brand: '/calendar/brand.html', hfiles: '/calendar/drive.html', posts: '/calendar/', inbox: '/calendar/files.html', catalog: '/calendar/documents.html', contracts: '/calendar/documents.html', invoices: '/calendar/documents.html', strategy: '/calendar/documents.html', company: '/calendar/documents.html', clients: '/calendar/documents.html', products: '/calendar/products.html' };
+async function cresFind(env, me, cid, q) {
+  const words = cresNorm(q).split(' ').filter((w) => w.length > 1 && !/^(my|the|a|an|file|files|archivo|archivos|mi|mis|el|la|los|las|de|del)$/.test(w)); if (!words.length) return [];
+  const cols = Object.keys(CRES_PAGES), like = '%' + words[0].slice(0, 30) + '%';
+  const rows = cid ? (await env.DB.prepare(`SELECT path, col, client_id, data FROM docs WHERE deleted=0 AND col IN (${cols.map(() => '?').join(',')}) AND (client_id=? OR path LIKE ?) AND lower(data) LIKE ? LIMIT 300`).bind(...cols, cid, '%' + cid + '%', like).all()).results
+    : me.designer ? (await env.DB.prepare(`SELECT path, col, client_id, data FROM docs WHERE deleted=0 AND col IN (${cols.map(() => '?').join(',')}) AND lower(data) LIKE ? LIMIT 300`).bind(...cols, like).all()).results.filter((r) => inScope(me, r.client_id)) : [];
+  const out = [], seen = new Set();
+  for (const r of rows) { let d; try { d = JSON.parse(r.data); } catch (e) { continue; } const owner = r.client_id || cid;
+    if (!me.designer && owner !== me.clientId) continue;
+    const page = CRES_PAGES[r.col] + (me.designer && owner ? (CRES_PAGES[r.col].includes('?') ? '&' : '?') + 'client=' + encodeURIComponent(owner) : '');
+    const walk = (o, depth) => { if (!o || typeof o !== 'object' || depth > 6 || out.length >= 30) return; if (Array.isArray(o)) { o.forEach((x) => walk(x, depth + 1)); return; }
+      const name = typeof o.name === 'string' ? o.name : typeof o.title === 'string' ? o.title : '', url = typeof o.url === 'string' ? o.url : '';
+      if (name && url && !url.startsWith('data:')) { const n = cresNorm(name); if (words.every((w) => n.includes(w)) && !seen.has(url)) { seen.add(url); out.push({ name: name.slice(0, 120), url, page, where: r.col, client: owner || '' }); } }
+      for (const v of Object.values(o)) if (v && typeof v === 'object') walk(v, depth + 1); };
+    walk(d, 0); }
+  return out.slice(0, 8);
+}
+const cresLearnTable = (env) => env.DB.prepare('CREATE TABLE IF NOT EXISTS cres_learn (id TEXT PRIMARY KEY, at INTEGER, who TEXT, cid TEXT, q TEXT, a TEXT, lang TEXT)').run();
 function hubOn(d) { return !!(d && d.hub) && !(d.hubTrial && /^\d{4}-\d{2}-\d{2}$/.test(d.hubTrial) && d.hubTrial < isoDay()); }
 async function trialReminders(env) { // 3 days before the end and on the day it ends: a message in their Messages, a push to them and to the studio
   await init(env); const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0 AND json_extract(data,'$.hub')=1 AND json_extract(data,'$.hubTrial') IS NOT NULL").all();
@@ -2317,10 +2382,23 @@ const APP = {
       // It only gets what the signed-in person can already see: for a client, their own brand; never other clients.
       if (path === '/api/cres' && req.method === 'POST') {
         if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
-        if (!env.AI) return err(501, 'Cres is not switched on yet.');
         const b = await req.json().catch(() => null); if (!b || !Array.isArray(b.messages)) return err(400, 'Nothing to answer');
         const msgs = b.messages.slice(-12).filter((m) => m && (m.role === 'user' || m.role === 'assistant')).map((m) => ({ role: m.role, content: String(m.content || '').slice(0, 4000) }));
         if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return err(400, 'Nothing to answer');
+        // saved answers first: no AI used
+        const q = msgs[msgs.length - 1].content, cfg = ((await getDoc(env, 'settings/cres').catch(() => null)) || {}).data || {};
+        const es = me.lang === 'es' || /[ñ¿¡áéíóú]|\b(como|donde|quiero|puedo|mis|factura|hola)\b/i.test(q);
+        // finding files: "find …", "busca …", or the Find a file button
+        const fq = b.find ? String(b.find) : (cresNorm(q).match(/^(?:please |por favor )?(?:find|search(?: for)?|look for|where is (?:the|my) file|busca(?:r)?|encuentra|donde esta (?:el|la|mi) archivo)\s+(.+)$/) || [])[1];
+        if (fq) { let cid0 = me.clientId || null; if (me.designer && b.client && inScope(me, String(b.client))) cid0 = String(b.client);
+          const found = await cresFind(env, me, cid0, fq);
+          return json({ text: found.length ? (es ? `Encontré ${found.length}:` : `I found ${found.length}:`) : (es ? 'No encontré nada con ese nombre. Prueba con otra palabra.' : "I couldn't find anything by that name. Try another word."), found, from: 'find' }); }
+        // asking the studio for something new: offer to send it as a request in Messages (clients only)
+        if (!me.designer && me.clientId && /\b(new request|make a request|send a request|i need (a|an|new|some)|can you (make|design|create|do)|could you (make|design|create)|nuevo pedido|nueva solicitud|hacer un pedido|necesito (un|una|unos|unas|nuevo|nueva)|pueden (hacer|disenar|crear)|podrian (hacer|disenar|crear))\b/.test(cresNorm(q)))
+          return json({ text: es ? '¿Le envío esto a tu diseñadora como una nueva solicitud? Revisa el título y los detalles y toca Enviar.' : 'Shall I send this to your designer as a new request? Check the title and details, then tap Send.', action: 'request', cid: me.clientId, from: 'saved' });
+        const hit = cresMatch(q, me.designer ? 'studio' : 'client', !!me.hub, cfg.answers);
+        if (hit) return json({ text: (es && hit.es) || hit.a || hit.en, link: hit.link || null, from: 'saved' });
+        if (cfg.ai === false || !env.AI) return json({ text: es ? 'Todavía no sé eso. Pregúntale al estudio en Mensajes y te responden allí.' : "I don't know that one yet. Ask the studio in Messages and they'll answer there.", link: me.designer ? '/desk/messages.html' : '/calendar/messages.html', from: 'none' });
         await env.DB.prepare('CREATE TABLE IF NOT EXISTS cres_use (day TEXT, who TEXT, n INTEGER, PRIMARY KEY (day, who))').run();
         const day = isoDay(), who = String(me.email || '').toLowerCase();
         const used = await env.DB.prepare('SELECT COALESCE(SUM(n),0) t, COALESCE(SUM(CASE WHEN who=?2 THEN n END),0) mine FROM cres_use WHERE day=?1').bind(day, who).first();
@@ -2332,7 +2410,7 @@ const APP = {
           const keep = (o, d = 0) => { if (d > 4 || o == null) return undefined; if (typeof o === 'string') return /^(data:|https?:|\/)/.test(o) || o.length > 600 ? undefined : o; if (typeof o !== 'object') return o; const out = Array.isArray(o) ? [] : {}; for (const [k, v] of Object.entries(o)) { if (/logo|img|image|photo|url|file|font|color|hex|token|key|secret|email|phone|login|people|sent/i.test(k)) continue; const x = keep(v, d + 1); if (x !== undefined && !(typeof x === 'object' && !Object.keys(x).length)) out[k] = x; } return out; };
           const name = (c && c.data && c.data.client) || cid;
           about = `\nThis chat is about the client "${name}". What the studio knows about their brand (JSON, may be partial): ${JSON.stringify(keep(br && br.data) || {}).slice(0, 3500)}`; }
-        const lang = me.lang === 'es' ? 'Spanish' : null;
+        const lang = es ? 'Spanish' : null;
         const sys = `You are Cres, the friendly caterpillar assistant of Crescent Butterfly, a small design and social media studio. You help ${me.designer ? 'the studio designers' : 'a client of the studio, inside their dashboard'}.
 You help with: phrasing and rewriting text (captions, bios, replies, emails, product descriptions), marketing ideas and advice, and explaining where things are in the dashboard.
 Rules: be warm and brief (short paragraphs or a short list). Offer 2-3 options when rewriting. Never invent facts, prices, numbers or results; say when you don't know and suggest asking the studio in Messages. You cannot see files, posts or numbers unless they are pasted into the chat, and you cannot change anything in the app. Don't promise anything on the studio's behalf. ${lang ? 'Answer in Spanish unless the person writes in another language.' : 'Answer in the language the person writes in.'}
@@ -2343,8 +2421,19 @@ The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
           const text = String((r && (r.response ?? (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content))) || '').trim();
           if (!text) return err(502, 'Cres lost his train of thought. Try again.');
           await env.DB.prepare('INSERT INTO cres_use (day, who, n) VALUES (?1, ?2, 1) ON CONFLICT (day, who) DO UPDATE SET n = n + 1').bind(day, who).run();
-          return json({ text });
+          // keep short, stand-alone questions (not rewrites of pasted text) for the studio to turn into saved answers
+          if (q.length <= 240 && msgs.length <= 2) { await cresLearnTable(env);
+            await env.DB.prepare('INSERT INTO cres_learn (id, at, who, cid, q, a, lang) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(hex(crypto.getRandomValues(new Uint8Array(8))), Date.now(), me.designer ? 'studio' : 'client', cid || '', q, text.slice(0, 4000), es ? 'es' : 'en').run(); }
+          return json({ text, from: 'ai' });
         } catch (e) { return err(502, /neuron|limit|quota|429/i.test(e.message) ? 'Cres has used up today’s free thinking time. Try again tomorrow.' : 'Cres could not answer: ' + e.message); } }
+      // Studio → Cres: the AI's answers waiting to become saved answers (studio-wide designers only)
+      if (path === '/api/cres/learn' && req.method === 'GET') {
+        if (!me.designer || me.scope) return err(403, 'Only the studio can review Cres');
+        await cresLearnTable(env); const { results } = await env.DB.prepare('SELECT id, at, who, cid, q, a, lang FROM cres_learn ORDER BY at DESC LIMIT 200').all();
+        return json({ learned: results, base: CRES_BASE, ai: !!env.AI }); }
+      const cl = path.match(/^\/api\/cres\/learn\/(\w+)$/);
+      if (cl && req.method === 'DELETE') { if (!me.designer || me.scope) return err(403, 'Only the studio can review Cres');
+        await cresLearnTable(env); await env.DB.prepare('DELETE FROM cres_learn WHERE id=?').bind(cl[1]).run(); return json({ ok: true }); }
       if (path === '/api/upload' && req.method === 'POST') {
         if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
         const type = req.headers.get('content-type') || 'application/octet-stream';
