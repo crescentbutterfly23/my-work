@@ -11,7 +11,7 @@ import { linkRoute, linkPreview, linkStats, cleanLinks, linkHandleOk, handleTake
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261210a'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261211a'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -2313,6 +2313,38 @@ const APP = {
           const words = []; for (const sg of r.segments || []) for (const w of sg.words || []) words.push({ w: String(w.word).trim(), s: +w.start, e: +w.end });
           return json({ text: r.text || '', lang: (r.transcription_info || {}).language || '', words, segments: (r.segments || []).map((sg) => ({ s: +sg.start, e: +sg.end, text: String(sg.text).trim() })) });
         } catch (e) { return err(502, /neuron|limit|quota|429/i.test(e.message) ? 'Today’s free captioning allowance is used up. Try again tomorrow, or type the captions.' : 'Captioning failed: ' + e.message); } }
+      // Cres, the caterpillar assistant: a chat on Workers AI (Gemma 4, about 25 neurons a chat on the free daily allowance).
+      // It only gets what the signed-in person can already see: for a client, their own brand; never other clients.
+      if (path === '/api/cres' && req.method === 'POST') {
+        if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
+        if (!env.AI) return err(501, 'Cres is not switched on yet.');
+        const b = await req.json().catch(() => null); if (!b || !Array.isArray(b.messages)) return err(400, 'Nothing to answer');
+        const msgs = b.messages.slice(-12).filter((m) => m && (m.role === 'user' || m.role === 'assistant')).map((m) => ({ role: m.role, content: String(m.content || '').slice(0, 4000) }));
+        if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return err(400, 'Nothing to answer');
+        await env.DB.prepare('CREATE TABLE IF NOT EXISTS cres_use (day TEXT, who TEXT, n INTEGER, PRIMARY KEY (day, who))').run();
+        const day = isoDay(), who = String(me.email || '').toLowerCase();
+        const used = await env.DB.prepare('SELECT COALESCE(SUM(n),0) t, COALESCE(SUM(CASE WHEN who=?2 THEN n END),0) mine FROM cres_use WHERE day=?1').bind(day, who).first();
+        if (used.mine >= 60 || used.t >= 400) return err(429, 'Cres has chatted a lot today and is resting. Try again tomorrow.');
+        // which client this is about: a client's own; a designer's from the page they're on (and only if in their scope)
+        let cid = me.clientId || null; if (me.designer && b.client && inScope(me, String(b.client))) cid = String(b.client);
+        let about = '';
+        if (cid) { const c = await getDoc(env, 'clients/' + cid).catch(() => null), br = await getDoc(env, 'brand/' + cid).catch(() => null);
+          const keep = (o, d = 0) => { if (d > 4 || o == null) return undefined; if (typeof o === 'string') return /^(data:|https?:|\/)/.test(o) || o.length > 600 ? undefined : o; if (typeof o !== 'object') return o; const out = Array.isArray(o) ? [] : {}; for (const [k, v] of Object.entries(o)) { if (/logo|img|image|photo|url|file|font|color|hex|token|key|secret|email|phone|login|people|sent/i.test(k)) continue; const x = keep(v, d + 1); if (x !== undefined && !(typeof x === 'object' && !Object.keys(x).length)) out[k] = x; } return out; };
+          const name = (c && c.data && c.data.client) || cid;
+          about = `\nThis chat is about the client "${name}". What the studio knows about their brand (JSON, may be partial): ${JSON.stringify(keep(br && br.data) || {}).slice(0, 3500)}`; }
+        const lang = me.lang === 'es' ? 'Spanish' : null;
+        const sys = `You are Cres, the friendly caterpillar assistant of Crescent Butterfly, a small design and social media studio. You help ${me.designer ? 'the studio designers' : 'a client of the studio, inside their dashboard'}.
+You help with: phrasing and rewriting text (captions, bios, replies, emails, product descriptions), marketing ideas and advice, and explaining where things are in the dashboard.
+Rules: be warm and brief (short paragraphs or a short list). Offer 2-3 options when rewriting. Never invent facts, prices, numbers or results; say when you don't know and suggest asking the studio in Messages. You cannot see files, posts or numbers unless they are pasted into the chat, and you cannot change anything in the app. Don't promise anything on the studio's behalf. ${lang ? 'Answer in Spanish unless the person writes in another language.' : 'Answer in the language the person writes in.'}
+${me.designer ? 'Studio areas: Today, Clients, Messages, Brand kits, Asset library, Content calendar, Workshop (templates), Page Builder, Web builder, Documents, Team, Butterfly Circle, Typography, Mold Box, Mockups, Storage.' : 'Dashboard areas: Home, Calendar (posts to review and approve), Brand, Files, Documents, Messages (chats with the studio and their team), Products, Events, Link page, Settings' + (me.hub ? ', and the Business Hub: Files drive, Spreadsheets, Boards and automations.' : '.')}
+The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
+        try {
+          const r = await env.AI.run('@cf/google/gemma-4-26b-a4b-it', { messages: [{ role: 'system', content: sys }, ...msgs], max_tokens: 700, temperature: 0.6 });
+          const text = String((r && (r.response ?? (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content))) || '').trim();
+          if (!text) return err(502, 'Cres lost his train of thought. Try again.');
+          await env.DB.prepare('INSERT INTO cres_use (day, who, n) VALUES (?1, ?2, 1) ON CONFLICT (day, who) DO UPDATE SET n = n + 1').bind(day, who).run();
+          return json({ text });
+        } catch (e) { return err(502, /neuron|limit|quota|429/i.test(e.message) ? 'Cres has used up today’s free thinking time. Try again tomorrow.' : 'Cres could not answer: ' + e.message); } }
       if (path === '/api/upload' && req.method === 'POST') {
         if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
         const type = req.headers.get('content-type') || 'application/octet-stream';

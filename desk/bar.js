@@ -291,3 +291,4 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const start = () => { new MutationObserver(go).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "open"] }); addEventListener("resize", go); go(); };
   document.body ? start() : addEventListener("DOMContentLoaded", start);
 })();
+(() => { if (window.__cbCres) return; const s = document.createElement("script"); s.src = "/js/cb-cres.js?v=1"; s.defer = true; document.head.append(s); })(); // Cres, the caterpillar assistant

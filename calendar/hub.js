@@ -196,3 +196,4 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
   window.cbLogAct = (act, w) => fetch('/calendar/api/activity', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ act, what: w }) }).catch(() => {});
   fetch('/calendar/api/me').then((r) => r.ok ? r.json() : {}).then((m) => { if (!m.designer && !m.testing && m.clientId) cbLogAct('viewed', what); }).catch(() => {});
 })();
+(() => { if (window.__cbCres) return; const s = document.createElement("script"); s.src = "/js/cb-cres.js?v=1"; s.defer = true; document.head.append(s); })(); // Cres, the caterpillar assistant
