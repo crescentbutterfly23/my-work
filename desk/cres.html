@@ -77,7 +77,7 @@ async function loadLearn() {
   $("#learn").innerHTML = d.learned.length ? d.learned.map((x) => `<div class="item" data-id="${esc(x.id)}">
     <span class="meta">${x.who === "studio" ? "Studio" : "Client" + (x.cid ? " · " + esc((clients[x.cid] || {}).client || x.cid) : "")} · ${new Date(x.at).toLocaleString()} · ${x.lang === "es" ? "Spanish" : "English"}</span>
     <span class="q">${esc(x.q)}</span><div class="a">${esc(x.a)}</div>
-    <div class="row"><button class="btn sm hot" data-ok>Approve…</button><button class="btn sm" data-no>Delete</button></div></div>`).join("") : '<p class="note">Nothing to review. 🐛</p>';
+    <div class="row"><button class="btn sm hot" data-ok>Approve…</button><button class="btn sm" data-no>Delete</button></div></div>`).join("") : '<p class="note">Nothing to review.</p>';
   $("#learn").querySelectorAll(".item").forEach((it) => { const x = d.learned.find((y) => y.id === it.dataset.id);
     it.querySelector("[data-no]").onclick = async () => { await fetch(API + "cres/learn/" + x.id, { method: "DELETE" }); it.remove(); };
     it.querySelector("[data-ok]").onclick = () => { // becomes an editable saved answer: keywords suggested from the question

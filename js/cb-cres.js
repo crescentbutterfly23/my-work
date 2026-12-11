@@ -7,8 +7,8 @@
   const OFF = "cb-cres-off", KEY = "cb-cres-chat";
   let chat = []; try { chat = JSON.parse(sessionStorage.getItem(KEY) || "[]"); } catch (e) {}
   const es = (document.documentElement.lang || "").startsWith("es");
-  const T = es ? { ask: "Pregúntale a Cres", ph: "Escribe aquí…", send: "Enviar", fresh: "Nueva charla", hide: "Ocultar a Cres", hi: "¡Hola! Soy Cres 🐛. Te ayudo a redactar textos, con ideas de marketing o a encontrar cosas en tu panel. ¿Qué necesitas?", think: "Cres está pensando…", copy: "Copiar", copied: "Copiado", note: "Cres puede equivocarse. Revisa antes de publicar." }
-    : { ask: "Ask Cres", ph: "Type here…", send: "Send", fresh: "New chat", hide: "Hide Cres", hi: "Hi! I'm Cres 🐛. I can help you word things, give marketing ideas, or find your way around. What do you need?", think: "Cres is thinking…", copy: "Copy", copied: "Copied", note: "Cres can make mistakes. Check before you post." };
+  const T = es ? { ask: "Pregúntale a Cres", ph: "Escribe aquí…", send: "Enviar", fresh: "Nueva charla", hide: "Ocultar a Cres", hi: "¡Hola! Soy Cres. Te ayudo a redactar textos, con ideas de marketing o a encontrar cosas en tu panel. ¿Qué necesitas?", think: "Cres está pensando…", copy: "Copiar", copied: "Copiado", note: "Cres puede equivocarse. Revisa antes de publicar." }
+    : { ask: "Ask Cres", ph: "Type here…", send: "Send", fresh: "New chat", hide: "Hide Cres", hi: "Hi! I'm Cres. I can help you word things, give marketing ideas, or find your way around. What do you need?", think: "Cres is thinking…", copy: "Copy", copied: "Copied", note: "Cres can make mistakes. Check before you post." };
   const css = `
 #cres-btn{position:fixed;right:18px;bottom:40px;z-index:2147482500;width:58px;height:58px;border-radius:50%;border:2px solid #14100f;background:#fdf6e8;overflow:hidden;box-shadow:3px 3px 0 #14100f;cursor:pointer;display:grid;place-items:center;padding:0}
 #cres-btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #14100f}#cres-btn img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
@@ -46,8 +46,8 @@
     const st = document.createElement("style"); st.textContent = css; document.head.append(st);
     const btn = document.createElement("button"); btn.id = "cres-btn"; btn.type = "button"; btn.title = T.ask; btn.setAttribute("aria-label", T.ask); btn.innerHTML = face;
     const box = document.createElement("section"); box.id = "cres"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Cres");
-    box.innerHTML = `<header>${face}<b>Cres</b><button type="button" data-a="new">${T.fresh}</button><button type="button" data-a="x" aria-label="Close">✕</button></header>
-      <nav class="qk"><button type="button" data-q="find">${es ? "🔎 Buscar archivo" : "🔎 Find a file"}</button>${CLIENT ? `<button type="button" data-q="req">${es ? "✏️ Nueva solicitud" : "✏️ New request"}</button>` : ""}</nav>
+    box.innerHTML = `<header>${face}<b>Cres</b><button type="button" data-a="new">${T.fresh}</button><button type="button" data-a="x" aria-label="Close"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></header>
+      <nav class="qk"><button type="button" data-q="find">${es ? "Buscar archivo" : "Find a file"}</button>${CLIENT ? `<button type="button" data-q="req">${es ? "Nueva solicitud" : "New request"}</button>` : ""}</nav>
       <div class="log" aria-live="polite"></div><small>${T.note}</small><form><textarea placeholder="${T.ph}" aria-label="${T.ph}"></textarea><button>${T.send}</button></form>`;
     document.body.append(btn, box);
     const log = box.querySelector(".log"), ta = box.querySelector("textarea"), go = box.querySelector("form button");
@@ -63,7 +63,7 @@
       if (extra.from === "ai") { const g = document.createElement("span"); g.className = "tag"; g.textContent = es ? "Respuesta de la IA" : "AI answer"; d.append(g); }
       log.append(d); log.scrollTop = log.scrollHeight; return d; };
     function reqForm(d, m) { // send what the client needs to their designer as a new request in Messages
-      if (m.sent) { const a = document.createElement("a"); a.className = "go"; a.href = "/calendar/messages.html"; a.textContent = (es ? "Enviada ✓ · Ver en Mensajes" : "Sent ✓ · See it in Messages") + " →"; d.append(document.createElement("br"), a); return; }
+      if (m.sent) { const a = document.createElement("a"); a.className = "go"; a.href = "/calendar/messages.html"; a.textContent = (es ? "Enviada. Ver en Mensajes" : "Sent. See it in Messages") + " →"; d.append(document.createElement("br"), a); return; }
       const f = document.createElement("form"); f.className = "rq"; const t = document.createElement("input"), x = document.createElement("textarea"), b = document.createElement("button");
       t.placeholder = es ? "Título, p. ej. Flyer para el sábado" : "Title, e.g. Flyer for Saturday"; t.maxLength = 60; t.value = m.title || ""; x.placeholder = es ? "Detalles: qué necesitas, para cuándo, tamaños, textos…" : "Details: what you need, by when, sizes, wording…"; x.value = m.details || ""; b.textContent = es ? "Enviar a mi diseñadora" : "Send to my designer";
       f.append(t, x, b); d.append(f);
