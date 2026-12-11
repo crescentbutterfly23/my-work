@@ -107,7 +107,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
       document.body.prepend(bar);
     } else if (me.designer && me.owner && cid) {
       bar.style.background = '#14100f';
-      const back = document.createElement('a'); back.href = sessionStorage.getItem('cb-last-desk') || '/desk/clients.html#' + encodeURIComponent(cid); // the Studio page you came from back.textContent = '‹ Studio'; back.style.cssText = 'color:#fff;font-weight:600;margin-right:auto;text-decoration:none'; bar.append(back);
+      const back = document.createElement('a'); back.href = sessionStorage.getItem('cb-last-desk') || '/desk/clients.html#' + encodeURIComponent(cid); /* the Studio page you came from */ back.textContent = '‹ Studio'; back.style.cssText = 'color:#fff;font-weight:600;margin-right:auto;text-decoration:none'; bar.append(back);
       bar.append('Designer view of this dashboard.');
       // the page's own "previewing as the client" strip would contradict this bar
       { const st = document.createElement('style'); st.textContent = '#pv{display:none!important}'; document.head.append(st); }
