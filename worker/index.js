@@ -40,7 +40,7 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? String(d.clientId || id.split('--')[0]) || null : null) : col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' || col === 'restrict' || col === 'links' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' || col === 'sreview' || col === 'dpins' || col === 'catalog' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? String(d.clientId || id.split('--')[0]) || null : null) : col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' || col === 'restrict' || col === 'links' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' || col === 'sreview' || col === 'dpins' || col === 'catalog' || col === 'tcols' ? String(d.clientId || '') : null;
 async function getDoc(env, path) { const s = await serverRead(env, path); if (s !== undefined) return s; const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -235,7 +235,7 @@ async function whoami1(req, env) {
 
 /* ---------- permissions ---------- */
 /* client teams: each sign-in email can be the main person (sees everything) or a teammate who only opens some areas */
-const AREAS = { posts: ['posts', 'pnotes', 'insights', 'autos', 'sreview', 'vproj', 'dpins', 'htag', 'cplan', 'strategy', 'inbox', 'dmauto', 'tmpl'], brand: ['brand', 'links'], products: ['products'], events: ['events'], catalog: ['catalog'], files: ['hfiles'], boards: ['hboards'], documents: ['contracts', 'invoices', 'briefs', 'company'], messages: ['msgs', 'mread', 'chats', 'mtopics', 'mreact'] };
+const AREAS = { posts: ['posts', 'pnotes', 'insights', 'autos', 'sreview', 'vproj', 'dpins', 'htag', 'cplan', 'strategy', 'inbox', 'dmauto', 'tmpl'], brand: ['brand', 'links'], products: ['products'], events: ['events'], catalog: ['catalog'], files: ['hfiles'], boards: ['hboards'], documents: ['contracts', 'invoices', 'briefs', 'company'], messages: ['msgs', 'mread', 'chats', 'mtopics', 'mreact', 'tcols'] };
 const AREA_OF = Object.fromEntries(Object.entries(AREAS).flatMap(([a, cols]) => cols.map((c) => [c, a])));
 const teamOf = (d, email) => { const p = (d.people || {})[email], lang = p && (p.lang === 'es' || p.lang === 'en') ? { lang: p.lang } : {}; return p && Array.isArray(p.areas) ? { areas: p.areas.filter((a) => AREAS[a]), name: p.name || '', ...lang } : { name: (p && p.name) || '', ...lang }; };
 const OWNER_COLS = new Set(['contracts', 'invoices']); // billing and contracts stay with the client's main person, whatever areas a teammate has
@@ -254,7 +254,7 @@ async function logAct(env, cid, who, act, what, gapMin = 15) {
     await env.DB.prepare('INSERT INTO activity (client_id, at, who, act, what) VALUES (?,?,?,?,?)').bind(cid, t, who, act, w).run();
     if (Math.random() < 0.02) await env.DB.prepare('DELETE FROM activity WHERE at < ?').bind(t - 400 * 864e5).run(); // keep about a year
   } catch (e) { console.log('activity log failed', e.message); } }
-const COLS = ['htag', 'dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'wlogic', 'webds', 'wver', 'sreview', 'pproj', 'dfiles', 'catalog', 'hfiles', 'hboards', 'links']; // links = the public link page (/l/<handle>) // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
+const COLS = ['htag', 'dmauto', 'dpins', 'strategy', 'cplan', 'restrict', 'clients', 'cinfo', 'brand', 'inbox', 'tmpl', 'msgs', 'mread', 'posts', 'pnotes', 'insights', 'settings', 'products', 'sites', 'wblocks', 'briefs', 'events', 'contracts', 'invoices', 'beta', 'company', 'chats', 'mtopics', 'feedback', 'tnotes', 'mreact', 'vproj', 'pushsubs', 'autos', 'pubpages', 'webconn', 'wlogic', 'webds', 'wver', 'sreview', 'pproj', 'dfiles', 'catalog', 'hfiles', 'hboards', 'links', 'tcols']; // links = the public link page (/l/<handle>) // products = a client's products & services; sites / wblocks = web builder pages and blocks (designer only) // brand = colors/fonts/logo/templates a client may read // cinfo = private client notes & brand assets (designer only)
 const BRAND_COLS = new Set(['restrict', 'clients', 'brand', 'posts', 'pnotes', 'insights', 'tmpl', 'vproj', 'autos', 'sreview', 'products', 'events', 'links']); // what each brand keeps on its own; messages, invoices, documents stay with the company
 const mine = (me, cid) => !!cid && (cid === me.clientId || (me.brands || []).includes(cid));
 /* designers assigned to some clients only (Team page): which client a doc belongs to */
@@ -295,6 +295,7 @@ async function write(env, me, path, body, req) {
     if (col === 'mtopics' || col === 'msgs' || col === 'tnotes') { const tk = col === 'mtopics' ? path : body && body.topic && body.clientId ? 'mtopics/' + body.clientId + '-' + String(body.topic).replace(/[^\w-]/g, '') : '', t = tk ? await getDoc(env, tk) : null; if (t && t.data.studio === false) return err(403, 'That chat is just for the client’s team'); }
     if (col === 'mtopics' && body && !('assignee' in body)) body.assignee = owners(env)[0] || ''; // new tickets go to the owner for now
     if (col === 'msgs' && body && body.topic && body.clientId) { const tk = 'mtopics/' + body.clientId + '-' + String(body.topic).replace(/[^\w-]/g, ''), t = await getDoc(env, tk); if (t && (t.data.archived || t.data.archivedClient)) await putDoc(env, tk, { ...t.data, archived: false, archivedClient: false }); } // a new message brings an archived request back
+    if (col === 'tcols') return json({ updated: await putDoc(env, path, cleanTcols(body, id, me)) });
     return json({ updated: await putDoc(env, path, body) });
   }
   if (!me.clientId) return err(403, 'Not linked to a client');
@@ -360,6 +361,10 @@ async function write(env, me, path, body, req) {
     const items = (Array.isArray(body.items) ? body.items : []).slice(0, 3000).map((x) => ({ id: s(x.id, 40).replace(/[^\w-]/g, ''), name: s(x.name, 200) || 'Untitled', url: /^\/calendar\/(m\/[\w.-]+|[\w-]+\.html(\?[\w=&%.-]*)?(#[\w-]*)?)$/.test(String(x.url || '')) ? String(x.url) : '', type: s(x.type, 100), size: Math.max(0, +x.size || 0), at: s(x.at, 40), by: s(x.by, 160) })).filter((x) => x.id && x.url);
     const d = { clientId: me.clientId, name: s(body.name, 80) || 'Folder', parent: s(body.parent, 60).replace(/[^\w-]/g, ''), area, items, ...(cur && cur.data.starter ? { starter: cur.data.starter } : body.starter && !cur ? { starter: s(body.starter, 20) } : {}), updated: new Date().toISOString(), by: me.email };
     return json({ updated: await putDoc(env, path, d) });
+  }
+  if (col === 'tcols') { // task board columns: the client and the studio both add, rename and fill them, one doc per client
+    if (!mine(me, id)) return err(403, 'Not yours');
+    return json({ updated: await putDoc(env, path, cleanTcols(body, id, me)) });
   }
   if (col === 'hboards') { // Business Hub boards: groups of rows with typed columns, plus "when X, do Y" automations. Only clients with the add-on, only their own boards.
     if (!me.hub) return err(403, 'Boards are part of the Business Hub add-on. Ask your designer about it.');
@@ -1749,6 +1754,12 @@ async function boardRules(env) { // daily, from the cron: date reached, overdue,
     if (changed) { const keep = Object.fromEntries(Object.entries(fired).filter(([k]) => (k.match(/\d{4}-\d{2}/) || [''])[0] >= today.slice(0, 4) - 1 + today.slice(4, 7))); await putDoc(env, r.path, { ...B, fired: keep }); } }
 }
 /* ---------- Studio task board (desk/tasks.html): request steps live on mtopics (step, stepAt); follow-ups in settings/taskflow ---------- */
+function cleanTcols(b, cid, me) { b = b || {}; const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n), k = (v) => s(v, 30).replace(/[^\w-]/g, '');
+  const T = new Set(['text', 'number', 'date', 'status', 'check']), color = (c) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#9aa0a6';
+  const columns = (Array.isArray(b.columns) ? b.columns : []).slice(0, 20).map((c) => ({ id: k(c.id), name: s(c.name, 60) || 'Column', type: T.has(c.type) ? c.type : 'text', ...(c.type === 'status' ? { labels: (Array.isArray(c.labels) ? c.labels : []).slice(0, 20).map((l) => ({ id: k(l.id), name: s(l.name, 40), color: color(l.color) })).filter((l) => l.id && l.name) } : {}) })).filter((c) => c.id);
+  const C = Object.fromEntries(columns.map((c) => [c.id, c])), cell = (c, v) => c.type === 'number' ? (v === '' || v == null || !isFinite(+v) ? undefined : +v) : c.type === 'date' ? (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : undefined) : c.type === 'status' ? ((c.labels || []).some((l) => l.id === v) ? v : undefined) : c.type === 'check' ? (v === true ? true : undefined) : (s(v, 500) || undefined);
+  const cells = {}; for (const [tp, row] of Object.entries(b.cells && typeof b.cells === 'object' ? b.cells : {}).slice(0, 2000)) { const t = k(tp.slice(0, 80)) && String(tp).replace(/[^\w-]/g, '').slice(0, 80); if (!t || !row || typeof row !== 'object') continue; const o = {}; for (const [c, v] of Object.entries(row)) { if (!C[c]) continue; const x = cell(C[c], v); if (x !== undefined) o[c] = x; } if (Object.keys(o).length) cells[t] = o; }
+  return { clientId: cid, columns, cells, updated: new Date().toISOString(), by: (me && me.email) || '' }; }
 async function taskFollowups(env) { // from the cron: "after N days in step X, remind the client (in their Messages) or the assignee (by email)"
   await init(env); const ny = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })); if (ny.getHours() < 8 || ny.getHours() >= 20) return;
   const F = ((await getDoc(env, 'settings/taskflow')) || { data: {} }).data, rules = (Array.isArray(F.autos) ? F.autos : []).filter((a) => a && a.on !== false && a.id && a.step && +a.days > 0); if (!rules.length) return;

@@ -135,7 +135,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
   const CHEV = '<svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const file = (a) => { const h = a.getAttribute('href') || ''; if (/logout/.test(h)) return 'logout'; const f = h.split('?')[0].split('#')[0].replace(/^.*\//, ''); return f === '' || f === '.' ? 'index' : f.replace('.html', ''); };
   const here = (location.pathname.replace(/^.*\//, '').replace('.html', '') || 'index').replace(/^catalogs$/, 'catalog');
-  const PAGE_AREA = { drive: 'files', sheets: 'files', boards: 'boards', index: 'posts', make: 'posts', files: 'posts', insights: 'posts', video: 'posts', review: 'posts', 'post-it': 'posts', strategy: 'posts', brand: 'brand', assets: 'brand', links: 'brand', products: 'products', events: 'events', catalog: 'catalog', documents: 'documents', messages: 'messages' };
+  const PAGE_AREA = { drive: 'files', sheets: 'files', boards: 'boards', requests: 'messages', index: 'posts', make: 'posts', files: 'posts', insights: 'posts', video: 'posts', review: 'posts', 'post-it': 'posts', strategy: 'posts', brand: 'brand', assets: 'brand', links: 'brand', products: 'products', events: 'events', catalog: 'catalog', documents: 'documents', messages: 'messages' };
   let AR = null, HUB = null; window.cbMeP = window.cbMeP || fetch('/calendar/api/me').then((r) => r.ok ? r.json() : {}).catch(() => ({}));
   const hubOf = async (m) => { if (!m.designer) return !!m.hub; const c = new URLSearchParams(location.search).get('client'); if (!c) return false; try { const d = await (await fetch('/calendar/api/docs?since=0&col=clients')).json(); const r = (d.docs || []).find((x) => x.path === 'clients/' + c); return !!(r && r.data && r.data.hub); } catch (e) { return false; } };
   window.cbMeP.then(async (m) => { HUB = await hubOf(m); if (HUB) document.documentElement.classList.add('cb-hub'); if (HUB && m.hubTrial && !m.designer) { const left = Math.round((Date.parse(m.hubTrial) - Date.parse(new Date().toISOString().slice(0, 10))) / 864e5) + 1; // the trial note: days left, today included
@@ -153,13 +153,13 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     const cq = () => { const c = new URLSearchParams(location.search).get('client'); return c ? '?client=' + encodeURIComponent(c) : ''; };
     { const c = new URLSearchParams(location.search).get('client'); A.insights = document.createElement('a'); A.insights.href = './?view=insights' + (c ? '&client=' + encodeURIComponent(c) + '#' + encodeURIComponent(c) : ''); }
     if (here === 'index' && new URLSearchParams(location.search).get('view') === 'insights') A.index && (A.index.dataset.notcur = '1');
-    for (const [k, t] of [['business', 'Overview'], ['files', 'Send files'], ['settings', 'Settings'], ['video', 'Make a video'], ['catalog', 'Catalogs'], ['drive', 'Files'], ['sheets', 'Spreadsheets'], ['boards', 'Boards'], ['links', 'Link page']]) if (!A[k]) { const a = document.createElement('a'); a.href = k + '.html' + cq(); a.textContent = t; A[k] = a; }
+    for (const [k, t] of [['business', 'Overview'], ['files', 'Send files'], ['settings', 'Settings'], ['video', 'Make a video'], ['catalog', 'Catalogs'], ['drive', 'Files'], ['sheets', 'Spreadsheets'], ['boards', 'Boards'], ['requests', 'My requests'], ['links', 'Link page']]) if (!A[k]) { const a = document.createElement('a'); a.href = k + '.html' + cq(); a.textContent = t; A[k] = a; }
     if (A.catalog) A.catalog.href = (A.catalog.getAttribute('href') || '').replace(/(^|\/)catalog\.html/, '$1catalogs.html');
     const s = document.createElement('style'); s.textContent = css; document.head.append(s);
     const dd = (label, keys, right) => { const d = document.createElement('details'); d.className = 'cbn-dd' + (right ? ' r' : '') + (keys.includes(here) ? ' cur' : '');
       d.innerHTML = `<summary${right ? ' aria-label="More"' : ''}><span class="cbn-sl">${label}${CHEV}</span></summary><div class="cbn-m" role="menu"></div>`; const m = d.querySelector('.cbn-m');
       keys.forEach(k => { const a = A[k]; if (!a) return; if ((k === here && !a.dataset.notcur) || (k === 'insights' && A.index && A.index.dataset.notcur)) a.setAttribute('aria-current', 'page'); a.setAttribute('role', 'menuitem'); m.append(a); }); return d; };
-    const N = { business: 'Business overview', insights: 'Insights', files: 'Send files to your designer', settings: 'Settings', index: 'Content calendar', make: 'Create a post or video', video: 'Create a post or video', products: 'Products & services', events: 'Events', catalog: 'Catalogs', documents: HUB ? 'Agreement & invoices' : 'Documents', drive: 'Files', sheets: 'Spreadsheets', boards: 'Boards', brand: 'Brand guide', links: 'Link page', logout: 'Sign out' };
+    const N = { business: 'Business overview', insights: 'Insights', files: 'Send files to your designer', settings: 'Settings', index: 'Content calendar', make: 'Create a post or video', video: 'Create a post or video', products: 'Products & services', events: 'Events', catalog: 'Catalogs', documents: HUB ? 'Agreement & invoices' : 'Documents', drive: 'Files', sheets: 'Spreadsheets', boards: 'Boards', requests: 'My requests', brand: 'Brand guide', links: 'Link page', logout: 'Sign out' };
     for (const k in N) if (A[k]) A[k].textContent = N[k];
     /* One clear menu for everyone: Home · (Files, with the Business Hub) · Business · Marketing · Messages · account menu.
        Files live under Files, business records under Business, social and brand work under Marketing, account things on the right. */
@@ -167,7 +167,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     nav.innerHTML = ''; nav.classList.add('cbn'); nav.dataset.hub = String(!!HUB); nav._orig = orig;
     nav.append(A.home); if (here === 'home') A.home.setAttribute('aria-current', 'page');
     if (HUB) { const d = dd('Files', ['drive', 'sheets', 'boards']); nav.append(d); }
-    nav.append(dd('Business', ['business', 'products', 'events', 'catalog', 'documents']));
+    nav.append(dd('Business', ['business', 'requests', 'products', 'events', 'catalog', 'documents']));
     if (here === 'video') A.make && A.make.setAttribute('aria-current', 'page'); delete A.video;
     nav.append(dd('Marketing', ['index', 'make', 'insights', 'brand', 'links', 'files'].concat(here === 'video' ? ['video'] : []).concat(here === 'assets' ? [] : [])));
     nav.append(A.messages); if (here === 'messages') A.messages.setAttribute('aria-current', 'page');
@@ -190,7 +190,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
 /* Activity log: a client person opening a hub page is noted (once an hour per page) for their main person to see in Settings. Studio previews are never logged. */
 (function () {
   if (/\/desk\//.test(location.pathname)) return;
-  const PG = { home: 'the dashboard', index: 'the content calendar', make: 'Make a post', files: 'Send files', settings: 'settings', brand: 'the brand guide', assets: 'brand assets', products: 'products', events: 'events', catalog: 'catalogs', documents: 'documents', messages: 'messages', business: 'the business overview', drive: 'Files', sheets: 'a spreadsheet', boards: 'Boards', strategy: 'the strategy', review: 'a review', video: 'Make a video' };
+  const PG = { home: 'the dashboard', index: 'the content calendar', make: 'Make a post', files: 'Send files', settings: 'settings', brand: 'the brand guide', assets: 'brand assets', products: 'products', events: 'events', catalog: 'catalogs', documents: 'documents', messages: 'messages', business: 'the business overview', drive: 'Files', sheets: 'a spreadsheet', boards: 'Boards', requests: 'My requests', strategy: 'the strategy', review: 'a review', video: 'Make a video' };
   const here = location.pathname.replace(/^.*\//, '').replace('.html', '') || 'index', what = new URLSearchParams(location.search).get('view') === 'insights' ? 'insights' : PG[here];
   if (!what) return;
   window.cbLogAct = (act, w) => fetch('/calendar/api/activity', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ act, what: w }) }).catch(() => {});
