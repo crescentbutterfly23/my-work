@@ -1,6 +1,6 @@
-/* Task board columns, shared by the Studio task board (desk/tasks.html) and the client's requests board (calendar/requests.html).
+/* Task board columns for the Studio task board (desk/tasks.html). Studio only: clients never read or write them.
    One doc per client: tcols/<clientId> = { clientId, columns: [{ id, name, type, labels? }], cells: { <ticket>: { <column>: value } } }.
-   Designers and the client both add, rename, retype and delete columns; deletes sit in a "..." menu and always ask first. No emojis. */
+   Designers add, rename, retype and delete columns; deletes sit in a "..." menu and always ask first. No emojis. */
 (function () {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const COLORS = ['#9aa0a6', '#f2a541', '#5b8def', '#d9534f', '#3aa76d', '#a05cc7', '#2bb3b1', '#14110f'];
@@ -34,7 +34,7 @@ dialog.tc-d label{display:grid;gap:4px;margin:0 0 10px;font:600 13px Inter,syste
     async function change(id) { const d = doc(), i = d.columns.findIndex((x) => x.id === id); if (i < 0) return; const n = await edit(d.columns[i]); if (!n) return;
       const was = d.columns[i]; d.columns[i] = n; if (n.type !== was.type || n.type === 'status') for (const k in d.cells) if (d.cells[k] && id in d.cells[k] && !fits(n, d.cells[k][id])) delete d.cells[k][id]; await commit(d); }
     async function remove(id) { const d = doc(), c = d.columns.find((x) => x.id === id); if (!c) return;
-      if (!(await o.ask(`Delete the column “${c.name}”? Everything in it is removed too, for you and your ${o.side === 'client' ? 'designer' : 'client'}.`, { ok: 'Delete', danger: true }))) return;
+      if (!(await o.ask(`Delete the column “${c.name}”? Everything in it is removed too.`, { ok: 'Delete', danger: true }))) return;
       d.columns = d.columns.filter((x) => x.id !== id); for (const k in d.cells) if (d.cells[k]) delete d.cells[k][id]; await commit(d); }
     async function move(id, dir) { const d = doc(), i = d.columns.findIndex((x) => x.id === id), j = i + dir; if (i < 0 || j < 0 || j >= d.columns.length) return; [d.columns[i], d.columns[j]] = [d.columns[j], d.columns[i]]; await commit(d); }
     async function set(tp, id, v) { const d = doc(); d.cells = { ...d.cells, [tp]: { ...(d.cells[tp] || {}), [id]: v } }; if (v === '' || v === false) delete d.cells[tp][id]; await commit(d); }
