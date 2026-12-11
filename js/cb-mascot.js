@@ -135,7 +135,7 @@
         if (i === n && mode === "munch") { a = k * 7 * Math.sin(t / 110); py = -k * 2; }
       }
       sg.setAttribute("transform", `translate(${(px - rest[i]).toFixed(2)} ${py.toFixed(2)}) rotate(${a.toFixed(1)} ${rest[i]} 48)`);
-      if (i < n) spinePts.push(`${px.toFixed(1)} ${(py + 46).toFixed(1)}`);
+      if (i < n) spinePts.push(`${px.toFixed(1)} ${(py + 47).toFixed(1)}`);
     });
     // a body core behind the segments fills any gaps where the body bends
     spine.setAttribute("d", "M" + spinePts.join(" L"));
@@ -278,7 +278,7 @@
     curlLeaf = mk("g", { transform: "translate(0 52) scale(7.2 1.5)" });
     curlLeaf.append(mk("path", { d: leafD, fill: "#5f9a35" }), mk("path", { d: "M2 0 H27", stroke: "#d6e85c", "stroke-width": 0.6 }));
     sv.insertBefore(curlLeaf, sv.firstChild);
-    spine = mk("path", { fill: "none", stroke: "#8fb94b", "stroke-width": 20, "stroke-linecap": "round", "stroke-linejoin": "round" });
+    spine = mk("path", { fill: "none", stroke: "#8fb94b", "stroke-width": 24, "stroke-linecap": "round", "stroke-linejoin": "round" });
     sv.insertBefore(spine, segs[0]);
     rest = segs.map((_, i) => (i < segs.length - 1 ? 14 + i * 12 : 14 + (segs.length - 1) * 12 + 2));
     document.body.append(el, bub, zz);
