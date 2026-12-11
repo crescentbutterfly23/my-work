@@ -1,3 +1,5 @@
+/* dropdowns everywhere: our own arrow with room on its right (the browser's sat against the edge) */
+(() => { const s = document.createElement('style'); s.textContent = 'select:not([multiple]):not([size]){-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23888%27 stroke-width=%273%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:12px!important;padding-right:38px!important}'; (document.head || document.documentElement).append(s); })();
 /* in-app dialogs (prompt / confirm / alert replacements) */
 if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { const s = document.createElement('script'); s.src = '/js/cb-dialog.js?v=2'; document.head.append(s); }
 /* Client hub look: neutral greys plus ONE accent from the client's own brand.

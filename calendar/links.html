@@ -57,7 +57,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
         <label class="ck"><input type="checkbox" id="published"> Published: anyone with the link can see it</label>
       </fieldset>
       <fieldset><legend>Profile</legend>
-        <div style="display:flex;gap:12px;align-items:center"><img class="av" id="avImg" alt=""><div><button type="button" class="b sm" id="avUp">Upload a photo</button> <button type="button" class="b sm" id="avClr">Use my logo</button><input type="file" id="avFile" accept="image/*" hidden></div></div>
+        <div style="display:flex;gap:12px;align-items:center"><img class="av" id="avImg" alt="" onerror="this.hidden=true"><div><button type="button" class="b sm" id="avUp">Upload a photo</button> <button type="button" class="b sm" id="avClr">Use my logo</button><input type="file" id="avFile" accept="image/*" hidden></div></div>
         <label for="name">Name</label><input type="text" id="name" maxlength="80">
         <label for="bio">Short bio <span class="hint">up to 300 characters</span></label><textarea id="bio" maxlength="300"></textarea>
       </fieldset>
@@ -162,10 +162,10 @@ const uid = () => Math.random().toString(36).slice(2, 10);
   $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(url()); $('#msg').textContent = 'Link copied'; } catch (e) { $('#msg').textContent = url(); } };
   const upload = async (file) => { const r = window.cbUploadPhoto && /^image\//.test(file.type) ? await cbUploadPhoto('api/', file, (me.designer ? 'client=' + encodeURIComponent(cid) : '')) : await api('api/upload?' + (me.designer ? 'client=' + encodeURIComponent(cid) + '&' : '') + 'name=' + encodeURIComponent(file.name), { method: 'POST', headers: { 'content-type': file.type || 'application/octet-stream' }, body: file }); return r.url; };
   $('#avUp').onclick = () => $('#avFile').click(); $('#bgUp').onclick = () => $('#bgFile').click();
-  $('#avFile').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $('#msg').textContent = 'Uploading…'; try { L.photo = await upload(f); $('#avImg').src = L.photo; $('#msg').textContent = ''; preview(); } catch (x) { $('#msg').textContent = x.message; } };
-  $('#avClr').onclick = () => { L.photo = ''; $('#avImg').src = b.logo || c.avatar || 'data:,'; preview(); };
-  $('#bgFile').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $('#msg').textContent = 'Uploading…'; try { L.style.bgImage = await upload(f); $('#msg').textContent = ''; preview(); } catch (x) { $('#msg').textContent = x.message; } };
-  $('#bgClr').onclick = () => { L.style.bgImage = ''; preview(); };
+  $('#avFile').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $('#msg').textContent = 'Uploading…'; try { L.photo = await upload(f); $('#avImg').src = L.photo; $('#avImg').hidden = false; $('#msg').textContent = ''; preview(); $('#f').requestSubmit(); } catch (x) { $('#msg').textContent = x.message; } };
+  $('#avClr').onclick = () => { L.photo = ''; $('#avImg').hidden = false; $('#avImg').src = b.logo || c.avatar || 'data:,'; preview(); $('#f').requestSubmit(); };
+  $('#bgFile').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $('#msg').textContent = 'Uploading…'; try { L.style.bgImage = await upload(f); $('#msg').textContent = ''; preview(); $('#f').requestSubmit(); } catch (x) { $('#msg').textContent = x.message; } };
+  $('#bgClr').onclick = () => { L.style.bgImage = ''; preview(); $('#f').requestSubmit(); };
   let catFor = '';
   $('#cats').addEventListener('click', (e) => { const a = e.target.dataset.cat, x = e.target.dataset.catX; if (a) { catFor = a; $('#catFile').click(); } if (x) { L.feature.catalogs = L.feature.catalogs.filter((k) => k.id !== x); drawCats(); preview(); } });
   $('#cats').addEventListener('change', async (e) => { if (e.target.id !== 'catFile') return; const f = e.target.files[0]; if (!f) return; $('#msg').textContent = 'Uploading…'; try { const u = await upload(f); const v = D['catalog/' + catFor] || {}; L.feature.catalogs = [...L.feature.catalogs.filter((k) => k.id !== catFor), { id: catFor, name: v.name || 'Catalog', pdf: u }]; drawCats(); $('#msg').textContent = ''; preview(); } catch (x) { $('#msg').textContent = x.message; } });
