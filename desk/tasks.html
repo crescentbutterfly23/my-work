@@ -52,6 +52,11 @@ form.add select,form.add input{font:14px Inter,system-ui,sans-serif;padding:6px 
 .dv .meta label{display:flex;gap:6px;align-items:center;color:var(--ink-2);font-weight:600;font-size:13px}
 .dv .thw{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 tr.open{cursor:pointer}tr.open:hover td{background:#fffaf5}.kc{cursor:pointer}
+.oc{border:2px solid var(--ink);background:#fff;padding:9px 10px;display:grid;gap:3px;font:14px Inter,system-ui,sans-serif;color:inherit;text-decoration:none}.oc b{font-weight:600}
+.lane.ow{background:#f6f3ee}.kind{font:700 10.5px "Space Mono",monospace;text-transform:uppercase;color:var(--ink-2)}
+td .btn.sm{white-space:nowrap}.ok{color:#1c6b3a;font-weight:700}
+dialog.td{border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:18px;max-width:440px;width:92vw}dialog.td h3{margin:0 0 12px;font:700 18px Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0}
+dialog.td label{display:grid;gap:4px;margin:0 0 10px;font:600 13px Inter,system-ui,sans-serif}dialog.td input,dialog.td select{font:14px Inter,system-ui,sans-serif;padding:7px 9px;border:2px solid var(--ink);background:#fff}dialog.td .r{display:flex;gap:8px;justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -62,6 +67,7 @@ tr.open{cursor:pointer}tr.open:hover td{background:#fffaf5}.kc{cursor:pointer}
     <span class="seg" role="group" aria-label="Whose tasks"><button data-w="me" aria-pressed="true">Assigned to me</button><button data-w="all" aria-pressed="false">Everyone</button></span>
     <select id="cf" class="st" aria-label="Client"><option value="">All clients</option></select>
     <span class="sp"></span>
+    <button class="btn sm" id="addTask">Add task</button>
     <button class="btn sm" id="fuBtn" aria-expanded="false">Follow-ups</button>
     <button class="btn sm" id="stBtn" aria-expanded="false">Steps</button>
   </div>
@@ -115,25 +121,95 @@ function paint() {
   document.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === view));
   document.querySelectorAll("[data-w]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.w === who));
   const S = F().steps, T = tickets(), main = $("#main");
-  if (!T.length) { main.innerHTML = `<p class="note">${who === "me" ? "Nothing assigned to you right now. Requests you’re assigned to in Messages show up here." : "No open requests."}</p>`; return; }
+  if (!T.length) { main.innerHTML = `<p class="note">${who === "me" ? "No requests assigned to you right now. Requests you’re assigned to in Messages show up here." : "No open requests."}</p>` + (view === "table" ? otherTable() : `<div class="kb">${otherLanes()}</div>`); bindOther(main); return; }
   const TC = cf ? cols : null, hint = cf ? "" : '<p class="note" style="margin:0 0 12px">Pick a client to see and edit the columns you share with them.</p>';
   if (view === "table") {
     main.innerHTML = hint + S.map((s) => { const rows = T.filter((t) => t.step === s.id);
-      return `<details class="tgrp" data-g="${esc(s.id)}"${closed.has(s.id) ? "" : " open"}><summary>${CHEV}<span class="sw" style="background:${esc(s.color)}"></span>${esc(s.name)} <span class="cnt">${rows.length}</span></summary>${rows.length ? `<div class="tw"><table><thead><tr><th>Ticket #</th><th>Request</th><th>Client</th><th>Step</th><th>Assigned</th><th>In this step</th><th>Last message</th>${TC ? TC.th() + TC.addTh() : ""}</tr></thead><tbody>${rows.map((t) => `<tr class="open" data-open="${esc(t.clientId)}|${esc(t.tp)}"><td class="no"><a href="${link(t)}" data-open="${esc(t.clientId)}|${esc(t.tp)}">${esc(TNO(t) || "Open")}</a></td><td class="rq"><a href="${link(t)}" data-open="${esc(t.clientId)}|${esc(t.tp)}">${esc(t.name || "Request")}</a></td><td>${esc(t.client)}</td><td>${stepSel(t, S)}</td><td>${esc(nameOf(t.assignee))}</td><td class="${lateRule(t) ? "late" : ""}">${esc(ago(t.stepAt || t.movedAt || t.at))}</td><td>${t.last ? `<small>${t.last.from === "client" ? "Client" : "Studio"} · ${esc(new Date(t.last.at).toLocaleDateString([], { month: "short", day: "numeric" }))}</small>` : '<small>None yet</small>'}</td>${TC ? TC.td(t.tp) + TC.tdAdd() : ""}</tr>`).join("")}</tbody></table></div>` : '<p class="empty">Nothing in this step.</p>'}</details>`; }).join("");
+      return `<details class="tgrp" data-g="${esc(s.id)}"${closed.has(s.id) ? "" : " open"}><summary>${CHEV}<span class="sw" style="background:${esc(s.color)}"></span>${esc(s.name)} <span class="cnt">${rows.length}</span></summary>${rows.length ? `<div class="tw"><table><thead><tr><th>Ticket #</th><th>Request</th><th>Client</th><th>Step</th><th>Assigned</th><th>In this step</th><th>Last message</th>${TC ? TC.th() + TC.addTh() : ""}</tr></thead><tbody>${rows.map((t) => `<tr class="open" data-open="${esc(t.clientId)}|${esc(t.tp)}"><td class="no"><a href="${link(t)}" data-open="${esc(t.clientId)}|${esc(t.tp)}">${esc(TNO(t) || "Open")}</a></td><td class="rq"><a href="${link(t)}" data-open="${esc(t.clientId)}|${esc(t.tp)}">${esc(t.name || "Request")}</a></td><td>${esc(t.client)}</td><td>${stepSel(t, S)}</td><td>${esc(nameOf(t.assignee))}</td><td class="${lateRule(t) ? "late" : ""}">${esc(ago(t.stepAt || t.movedAt || t.at))}</td><td>${t.last ? `<small>${t.last.from === "client" ? "Client" : "Studio"} · ${esc(new Date(t.last.at).toLocaleDateString([], { month: "short", day: "numeric" }))}</small>` : '<small>None yet</small>'}</td>${TC ? TC.td(t.tp) + TC.tdAdd() : ""}</tr>`).join("")}</tbody></table></div>` : '<p class="empty">Nothing in this step.</p>'}</details>`; }).join("") + otherTable();
     main.querySelectorAll("details.tgrp").forEach((d) => d.ontoggle = () => { d.open ? closed.delete(d.dataset.g) : closed.add(d.dataset.g); localStorage.setItem("cb-tasks-closed", JSON.stringify([...closed])); });
   } else {
     main.innerHTML = `<div class="kb">${S.map((s) => { const rows = T.filter((t) => t.step === s.id);
-      return `<section class="lane" data-lane="${esc(s.id)}"><h3><span class="sw" style="background:${esc(s.color)}"></span>${esc(s.name)} <span class="cnt">${rows.length}</span></h3><div class="cards">${rows.map((t) => `<div class="kc" draggable="true" data-k="${esc(t.clientId)}|${esc(t.tp)}"><div class="t"><span class="tno">${esc(TNO(t))}</span><small class="${lateRule(t) ? "late" : "mut"}">${esc(ago(t.stepAt || t.movedAt || t.at))}</small></div><a href="${link(t)}" data-open="${esc(t.clientId)}|${esc(t.tp)}"><b>${esc(t.name || "Request")}</b></a><small class="mut">${esc(t.client)} · ${esc(nameOf(t.assignee))}</small></div>`).join("")}</div></section>`; }).join("")}</div>`;
+      return `<section class="lane" data-lane="${esc(s.id)}"><h3><span class="sw" style="background:${esc(s.color)}"></span>${esc(s.name)} <span class="cnt">${rows.length}</span></h3><div class="cards">${rows.map((t) => `<div class="kc" draggable="true" data-k="${esc(t.clientId)}|${esc(t.tp)}"><div class="t"><span class="tno">${esc(TNO(t))}</span><small class="${lateRule(t) ? "late" : "mut"}">${esc(ago(t.stepAt || t.movedAt || t.at))}</small></div><a href="${link(t)}" data-open="${esc(t.clientId)}|${esc(t.tp)}"><b>${esc(t.name || "Request")}</b></a><small class="mut">${esc(t.client)} · ${esc(nameOf(t.assignee))}</small></div>`).join("")}</div></section>`; }).join("")}${otherLanes()}</div>`;
     let dragK = null;
     main.querySelectorAll(".kc").forEach((c) => { c.ondragstart = (e) => { dragK = c.dataset.k; c.classList.add("drag"); e.dataTransfer.effectAllowed = "move"; }; c.ondragend = () => c.classList.remove("drag"); });
     main.querySelectorAll(".lane").forEach((l) => { l.ondragover = (e) => { e.preventDefault(); l.classList.add("over"); }; l.ondragleave = () => l.classList.remove("over");
       l.ondrop = (e) => { e.preventDefault(); l.classList.remove("over"); const t = dragK && T.find((x) => x.clientId + "|" + x.tp === dragK); if (t) move(t, l.dataset.lane); }; });
   }
-  if (TC) TC.bind(main);
+  if (TC) TC.bind(main); bindOther(main);
   main.querySelectorAll("[data-open], .kc").forEach((x) => x.onclick = (e) => { if (e.target.closest("select,input,.tc-mn,.tc-add") || e.metaKey || e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); detail(x.dataset.open || x.dataset.k); });
   main.querySelectorAll("[data-mv]").forEach((s) => s.onchange = () => { const t = T.find((x) => x.clientId + "|" + x.tp === s.dataset.mv); if (t) move(t, s.value); });
 }
 
+/* ---------- other studio work on the board: post changes, templates to make, strategy reports, repeating tasks ---------- */
+const DAY = 864e5, today = () => new Date().toLocaleDateString("en-CA");
+const fmtD = (d) => d ? new Date(d.length === 10 ? d + "T12:00" : d).toLocaleDateString([], { month: "short", day: "numeric", year: new Date(d.length === 10 ? d + "T12:00" : d).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }) : "";
+const cname = (id) => (D["clients/" + id] || {}).client || "Client";
+const inCf = (cid) => !cf || cid === cf;
+const EVERY = { "": "Once", weekly: "Every week", biweekly: "Every 2 weeks", monthly: "Every month", quarterly: "Every 3 months" };
+function addEvery(d, e) { const x = new Date(d + "T12:00"); if (e === "weekly") x.setDate(x.getDate() + 7); else if (e === "biweekly") x.setDate(x.getDate() + 14); else if (e === "monthly") x.setMonth(x.getMonth() + 1); else if (e === "quarterly") x.setMonth(x.getMonth() + 3); return x.toLocaleDateString("en-CA"); }
+const todos = () => Array.isArray((D["settings/taskflow"] || {}).todos) ? D["settings/taskflow"].todos : [];
+function postWork() { // posts the client sent back with changes, and profile requests not done yet (same as Today's "Changes requested")
+  const ps = of("posts").filter((p) => p.status === "Changes requested" && p.clientId && inCf(p.clientId)).map((p) => ({ name: p.title || "Untitled post", cid: p.clientId, note: ((p.feedback || []).slice(-1)[0] || {}).text || "Changes requested", kind: "Post", href: "../calendar/#" + encodeURIComponent(p.clientId), at: ((p.feedback || []).slice(-1)[0] || {}).at || p.date }));
+  const ns = of("pnotes").filter((n) => !n.done && n.clientId && inCf(n.clientId)).map((n) => ({ name: n.title || n.text || "Profile request", cid: n.clientId, note: n.text || "", kind: "Profile", href: "../calendar/#" + encodeURIComponent(n.clientId), at: n.at }));
+  return [...ps, ...ns].sort((a, b) => String(a.at || "").localeCompare(String(b.at || ""))); }
+function tmplWork() { // templates still switched off (drafts), plus templates added to the list by hand
+  const dr = of("tmpl").filter((t) => t.on === false && t.clientId && inCf(t.clientId) && (!t.carousel || t.carousel.slide === 1)).map((t) => ({ name: (t.carousel && t.carousel.name) || t.name || "Template", cid: t.clientId, kind: "Draft", note: t.desc || "Switched off, not in the client’s list yet", href: "templates.html?client=" + encodeURIComponent(t.clientId) + "&t=" + encodeURIComponent(t.id) }));
+  const td = todos().filter((x) => x.kind === "template" && !x.done && inCf(x.clientId)).map((x) => ({ name: x.name, cid: x.clientId, kind: "To make", note: x.due ? "Due " + fmtD(x.due) : "", href: "templates.html" + (x.clientId ? "?client=" + encodeURIComponent(x.clientId) : ""), todo: x }));
+  return [...td, ...dr]; }
+/* strategy reports: content plans (cplan/<client>--<date>) come every other Friday when check-ins are on, otherwise one plan a month */
+function stratWork() {
+  return Object.keys(D).filter((p) => p.startsWith("clients/") && D[p] && !D[p].archived).map((p) => p.slice(8)).filter(inCf).map((cid) => {
+    const base = D["cplan/" + cid] || {}, reps = Object.entries(D).filter(([p, v]) => v && p.startsWith("cplan/" + cid + "--") && v.html).map(([, v]) => v.at).sort(), last = reps[reps.length - 1] || "";
+    const sv = Object.entries(D).filter(([p, v]) => v && p.startsWith("strategy/" + cid + "--") && (v.url || v.html)).map(([, v]) => v.date || String(v.at || "").slice(0, 10)).sort(), lastS = sv[sv.length - 1] || "";
+    const lastAny = [last, lastS].filter(Boolean).sort().pop() || "", cad = base.auto ? "Every other Friday" : "Every month";
+    let due = ""; if (lastAny) { const x = new Date(lastAny.slice(0, 10) + "T12:00"); if (base.auto) { x.setDate(x.getDate() + 14); while (x.getDay() !== 5) x.setDate(x.getDate() + 1); } else x.setMonth(x.getMonth() + 1); due = x.toLocaleDateString("en-CA"); }
+    return { cid, name: cname(cid), last: lastAny, due, cad, req: base.status === "requested" || (D["strategy/" + cid] || {}).status === "requested" };
+  }).filter((x) => x.last || x.req).sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9"))); }
+const repWork = () => todos().filter((x) => x.kind !== "template" && !x.done && inCf(x.clientId)).sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9")));
+const dueCls = (d) => d && d < today() ? "late" : d === today() ? "ok" : "";
+const todoActs = (x) => `<button class="btn sm" type="button" data-done="${esc(x.id)}">Mark done</button>`;
+const todoMenu = (x) => `<span class="mn" data-tm="${esc(x.id)}"></span>`;
+const og = (id, name, n, inner) => `<details class="tgrp" data-g="${id}"${closed.has(id) ? "" : " open"}><summary>${CHEV}<span class="sw" style="background:#14110f"></span>${esc(name)} <span class="cnt">${n}</span></summary>${inner}</details>`;
+const tbl = (h, rows) => rows.length ? `<div class="tw"><table><thead><tr>${h.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : "";
+function otherTable() {
+  const P = postWork(), M = tmplWork(), G = stratWork(), R = repWork();
+  return og("o-posts", "Post changes", P.length, tbl(["Kind", "Post", "Client", "What they asked"], P.map((x) => `<tr><td class="kind">${esc(x.kind)}</td><td class="rq"><a href="${x.href}">${esc(x.name)}</a></td><td>${esc(cname(x.cid))}</td><td><small>${esc(String(x.note).slice(0, 140))}</small></td></tr>`)) || '<p class="empty">No changes asked right now.</p>')
+    + og("o-tmpl", "Templates to make", M.length, tbl(["Kind", "Template", "Client", "Notes", ""], M.map((x) => `<tr><td class="kind">${esc(x.kind)}</td><td class="rq"><a href="${x.href}">${esc(x.name)}</a></td><td>${esc(x.cid ? cname(x.cid) : "")}</td><td><small>${esc(x.note)}</small></td><td>${x.todo ? todoActs(x.todo) + todoMenu(x.todo) : ""}</td></tr>`)) || '<p class="empty">No templates waiting. Add one with Add task.</p>')
+    + og("o-strat", "Strategy reports", G.length, tbl(["Client", "Last report", "Next due", "How often"], G.map((x) => `<tr><td class="rq"><a href="clients.html#${encodeURIComponent(x.cid)}">${esc(x.name)}</a></td><td>${esc(fmtD(x.last) || "None yet")}</td><td class="${dueCls(x.due)}">${x.req ? "Requested, being made" : esc(fmtD(x.due) || "")}</td><td><small>${esc(x.cad)}</small></td></tr>`)) || '<p class="empty">No strategy reports yet.</p>')
+    + og("o-rep", "Repeating tasks", R.length, tbl(["Task", "Client", "Repeats", "Last done", "Next due", ""], R.map((x) => `<tr><td class="rq"><b>${esc(x.name)}</b></td><td>${esc(x.clientId ? cname(x.clientId) : "Studio")}</td><td><small>${esc(EVERY[x.every || ""])}</small></td><td>${esc(fmtD(x.last) || "Not yet")}</td><td class="${dueCls(x.due)}">${esc(fmtD(x.due) || "")}</td><td>${todoActs(x)}${todoMenu(x)}</td></tr>`)) || '<p class="empty">No repeating tasks. Add one with Add task, for example a weekly content check.</p>'); }
+function otherLanes() {
+  const lane = (name, cards) => `<section class="lane ow"><h3><span class="sw" style="background:#14110f"></span>${esc(name)} <span class="cnt">${cards.length}</span></h3><div class="cards">${cards.join("")}</div></section>`;
+  const card = (href, kind, name, sub, cls) => `<a class="oc" href="${href}"><span class="kind">${esc(kind)}</span><b>${esc(name)}</b><small class="${cls || "mut"}">${esc(sub)}</small></a>`;
+  return lane("Post changes", postWork().map((x) => card(x.href, x.kind, x.name, cname(x.cid))))
+    + lane("Templates to make", tmplWork().map((x) => card(x.href, x.kind, x.name, x.cid ? cname(x.cid) : "")))
+    + lane("Strategy reports", stratWork().map((x) => card("clients.html#" + encodeURIComponent(x.cid), "Strategy", x.name, x.req ? "Requested" : "Due " + fmtD(x.due), dueCls(x.due) || "mut")))
+    + lane("Repeating tasks", repWork().map((x) => `<div class="oc"><span class="kind">${esc(EVERY[x.every || ""])}</span><b>${esc(x.name)}</b><small class="${dueCls(x.due) || "mut"}">${esc((x.clientId ? cname(x.clientId) + " · " : "") + "Due " + fmtD(x.due))}</small><span>${todoActs(x)}</span></div>`)); }
+async function saveTodos(list) { await saveF({ todos: list.slice(0, 200) }); paint(); }
+async function markDone(id) { const t = todayStr(), list = todos().map((x) => { if (x.id !== id) return x; const log = [...(x.log || []), t].slice(-50);
+    return x.every ? { ...x, last: t, log, due: addEvery(x.due && x.due > t ? x.due : t, x.every) } : { ...x, last: t, log, done: true, doneAt: new Date().toISOString() }; });
+  try { await saveTodos(list); } catch (e) { alert(e.message); } }
+const todayStr = today;
+function todoDialog(x) { return new Promise((res) => { const d = document.createElement("dialog"); d.className = "td"; const t = x || { name: "", kind: "task", every: "weekly", due: today(), clientId: cf || "" };
+  const cl = Object.keys(D).filter((p) => p.startsWith("clients/") && D[p] && !D[p].archived).map((p) => p.slice(8)).sort((a, b) => cname(a).localeCompare(cname(b)));
+  d.innerHTML = `<form method="dialog"><h3>${x ? "Edit task" : "Add task"}</h3><label>What<input name="n" maxlength="120" required value="${esc(t.name)}" placeholder="For example: Weekly content check"></label>
+  <label>Kind<select name="k"><option value="task"${t.kind !== "template" ? " selected" : ""}>Task</option><option value="template"${t.kind === "template" ? " selected" : ""}>Template to make</option></select></label>
+  <label>Client<select name="c"><option value="">Studio (no client)</option>${cl.map((id) => `<option value="${esc(id)}"${id === t.clientId ? " selected" : ""}>${esc(cname(id))}</option>`).join("")}</select></label>
+  <label>Repeats<select name="e">${Object.entries(EVERY).map(([v, l]) => `<option value="${v}"${(t.every || "") === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+  <label>${x ? "Next due" : "First due"}<input type="date" name="d" value="${esc(t.due || "")}"></label>
+  <div class="r"><button class="btn sm" value="no" formnovalidate>Cancel</button><button class="btn sm" value="ok">${x ? "Save" : "Add task"}</button></div></form>`;
+  document.body.append(d); const f = d.querySelector("form");
+  d.onclose = () => { const ok = d.returnValue === "ok" && f.n.value.trim(); d.remove(); if (!ok) return res(null);
+    res({ ...(x || { id: "t" + uid(), log: [], at: new Date().toISOString() }), name: f.n.value.trim().slice(0, 120), kind: f.k.value === "template" ? "template" : "task", clientId: f.c.value, every: f.e.value in EVERY ? f.e.value : "", due: /^\d{4}-\d{2}-\d{2}$/.test(f.d.value) ? f.d.value : "" }); };
+  d.showModal(); f.n.focus(); }); }
+function bindOther(root) {
+  root.querySelectorAll("details.tgrp[data-g^='o-']").forEach((d) => d.ontoggle = () => { d.open ? closed.delete(d.dataset.g) : closed.add(d.dataset.g); localStorage.setItem("cb-tasks-closed", JSON.stringify([...closed])); });
+  root.querySelectorAll("[data-done]").forEach((b) => b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); b.disabled = true; markDone(b.dataset.done); });
+  root.querySelectorAll("[data-tm]").forEach((w) => { const x = todos().find((t) => t.id === w.dataset.tm); if (!x) return;
+    w.replaceWith(menu([["Edit", async () => { const n = await todoDialog(x); if (n) saveTodos(todos().map((t) => t.id === x.id ? n : t)).catch((e) => alert(e.message)); }],
+      ...(x.log && x.log.length ? [["Done on: " + x.log.slice(-3).map(fmtD).join(", "), () => {}]] : []),
+      ["Delete", async () => { if (!(await ask(`Delete the task “${x.name}”?${x.every ? " It stops repeating." : ""}`, { ok: "Delete", danger: true }))) return; saveTodos(todos().filter((t) => t.id !== x.id)).catch((e) => alert(e.message)); }, true]])); });
+}
+$("#addTask").onclick = async () => { const n = await todoDialog(null); if (n) saveTodos([...todos(), n]).catch((e) => alert(e.message)); };
 /* ---------- "..." menus: deletes always sit here and always ask first ---------- */
 function menu(items) { const w = document.createElement("span"); w.className = "mn"; w.innerHTML = `<button type="button" aria-label="More" aria-haspopup="true" aria-expanded="false">${DOTS}</button>`;
   const b = w.firstChild; b.onclick = (e) => { e.stopPropagation(); const open = w.querySelector(".pop"); document.querySelectorAll(".mn .pop").forEach((p) => { p.remove(); }); document.querySelectorAll(".mn>button").forEach((x) => x.setAttribute("aria-expanded", "false")); if (open) return;
