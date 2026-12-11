@@ -40,7 +40,7 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? String(d.clientId || id.split('--')[0]) || null : null) : col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' || col === 'restrict' || col === 'links' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' || col === 'sreview' || col === 'dpins' || col === 'catalog' || col === 'tcols' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? String(d.clientId || id.split('--')[0]) || null : null) : col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' || col === 'restrict' || col === 'links' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' || col === 'sreview' || col === 'dpins' || col === 'catalog' ? String(d.clientId || '') : null;
 async function getDoc(env, path) { const s = await serverRead(env, path); if (s !== undefined) return s; const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -235,7 +235,7 @@ async function whoami1(req, env) {
 
 /* ---------- permissions ---------- */
 /* client teams: each sign-in email can be the main person (sees everything) or a teammate who only opens some areas */
-const AREAS = { posts: ['posts', 'pnotes', 'insights', 'autos', 'sreview', 'vproj', 'dpins', 'htag', 'cplan', 'strategy', 'inbox', 'dmauto', 'tmpl'], brand: ['brand', 'links'], products: ['products'], events: ['events'], catalog: ['catalog'], files: ['hfiles'], boards: ['hboards'], documents: ['contracts', 'invoices', 'briefs', 'company'], messages: ['msgs', 'mread', 'chats', 'mtopics', 'mreact', 'tcols'] };
+const AREAS = { posts: ['posts', 'pnotes', 'insights', 'autos', 'sreview', 'vproj', 'dpins', 'htag', 'cplan', 'strategy', 'inbox', 'dmauto', 'tmpl'], brand: ['brand', 'links'], products: ['products'], events: ['events'], catalog: ['catalog'], files: ['hfiles'], boards: ['hboards'], documents: ['contracts', 'invoices', 'briefs', 'company'], messages: ['msgs', 'mread', 'chats', 'mtopics', 'mreact'] };
 const AREA_OF = Object.fromEntries(Object.entries(AREAS).flatMap(([a, cols]) => cols.map((c) => [c, a])));
 // each client has one admin: the studio's main contact (d.admin, else the first sign-in). Everyone else is a team member, even with every area.
 const adminOf = (d) => String(d.admin || (d.logins || [])[0] || '').toLowerCase();
@@ -267,7 +267,7 @@ const ID_COLS = new Set(['clients', 'cinfo', 'brand', 'company', 'insights', 're
 const docClient = (path, d) => { const [col, id] = String(path).split('/'); if (ID_COLS.has(col)) return id; d = d || {}; return String(d.clientId || d.cid || (col === 'strategy' ? id.split('--')[0] : '') || '') || null; };
 const inScope = (me, cid) => !me.scope || (!!cid && me.scope.includes(String(cid)));
 const scopedSees = (me, r) => { if (r.path === 'settings/brushes' || r.path === 'settings/team') return true; let d = null; try { d = JSON.parse(r.data); } catch (e) {} return inScope(me, docClient(r.path, d)); };
-const visible = (me, row) => (me.designer && me.scope) ? scopedSees(me, row) : me.designer || (me.clientId && areaOk(me, row.col) && (row.client_id === me.clientId || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles' && (row.col !== 'hfiles' || (() => { try { return folderOk(me, typeof row.data === 'string' ? JSON.parse(row.data) : row.data); } catch (e) { return false; } })())); // dfiles = the studio's private files kept in a client's folder
+const visible = (me, row) => (me.designer && me.scope) ? scopedSees(me, row) : me.designer || (me.clientId && areaOk(me, row.col) && (row.client_id === me.clientId || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles' && row.col !== 'tcols' && (row.col !== 'hfiles' || (() => { try { return folderOk(me, typeof row.data === 'string' ? JSON.parse(row.data) : row.data); } catch (e) { return false; } })())); // dfiles = the studio's private files kept in a client's folder
 // group chats (mtopics): members = the client's people in it (none listed = everyone on the team who has Messages); studio:false = the client's team only, the studio doesn't see it
 const chatOut = (me, t) => !!t && (me.designer ? t.studio === false : Array.isArray(t.members) && t.members.length > 0 && !t.members.map(lc).includes(lc(me.email || '')));
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
@@ -367,10 +367,7 @@ async function write(env, me, path, body, req) {
     const d = { clientId: me.clientId, name: s(body.name, 80) || 'Folder', parent: s(body.parent, 60).replace(/[^\w-]/g, ''), area, items, ...(cur && cur.data.starter ? { starter: cur.data.starter } : body.starter && !cur ? { starter: s(body.starter, 20) } : {}), updated: new Date().toISOString(), by: me.email };
     return json({ updated: await putDoc(env, path, d) });
   }
-  if (col === 'tcols') { // task board columns: the client and the studio both add, rename and fill them, one doc per client
-    if (!mine(me, id)) return err(403, 'Not yours');
-    return json({ updated: await putDoc(env, path, cleanTcols(body, id, me)) });
-  }
+  if (col === 'tcols') return err(403, 'The task board is for the studio only'); // studio task board columns: clients never write them
   if (col === 'hboards') { // Business Hub boards: groups of rows with typed columns, plus "when X, do Y" automations. Only clients with the add-on, only their own boards.
     if (!me.hub) return err(403, 'Boards are part of the Business Hub add-on. Ask your designer about it.');
     if (!id.startsWith(me.clientId + '--')) return err(403, 'Not yours');
@@ -2256,7 +2253,7 @@ const APP = {
         const outOfChat = (r, d) => { if (!tops || !d) return false; if (r.col === 'mtopics') return chatOut(me, d); const tp = r.col === 'mreact' ? null : d.topic; return !!tp && chatOut(me, tops['mtopics/' + d.clientId + '-' + tp]); };
         return json({ now: now(), docs: results.filter(r => visible(me, r) && r.path !== 'settings/_vapid' && r.col !== 'pushsubs' && r.col !== 'webconn' && r.col !== 'wlogic' && r.col !== 'wver').map(r => { let d = r.deleted ? null : typeof r.data === 'string' ? JSON.parse(r.data) : r.data; if (d && !me.designer && r.col === 'posts' && !clientSeesPost(d)) d = null; // sent as removed, so it also disappears if moved back to Draft
         if (d && outOfChat(r, d)) d = null;
-        if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
+        if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'mtopics') { const { step, stepAt, stepName, stepNo, stepOf, fu, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
       }
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
       if (dm && req.method === 'PUT') { const body = await req.json(), r = await write(env, me, dm[1], body, req), col = dm[1].split('/')[0];

@@ -111,25 +111,29 @@ const st = (id, name, color) => ({ id, name, color });
 const TEMPLATES = {
   orders: () => ({ name: tx("Pedidos", "Orders"), template: "orders",
     columns: [{ id: "status", name: tx("Estado", "Status"), type: "status", labels: [st("new", tx("Nuevo", "New"), C.blue), st("making", tx("En proceso", "In progress"), C.amber), st("shipped", tx("Enviado", "Shipped"), C.purple), st("paid", tx("Pagado", "Paid"), C.green), st("late", tx("Atrasado", "Late"), C.red)] },
-      { id: "owner", name: tx("Responsable", "Owner"), type: "person" }, { id: "customer", name: tx("Cliente", "Customer"), type: "text" }, { id: "amount", name: tx("Monto", "Amount"), type: "number" }, { id: "due", name: tx("Fecha de pago", "Payment due"), type: "date" }],
+      { id: "owner", name: tx("Asignado a", "Assigned to"), type: "person" }, { id: "customer", name: tx("Cliente", "Customer"), type: "text" }, { id: "amount", name: tx("Monto", "Amount"), type: "number" }, { id: "due", name: tx("Fecha de pago", "Payment due"), type: "date" }],
     groups: [{ id: "open", name: tx("Abiertos", "Open"), color: C.blue }, { id: "done", name: tx("Completados", "Done"), color: C.green }], rows: [],
     autos: [{ id: "a1", when: "overdue", col: "due", done: "paid", act: "email", to: "owner", on: true }] }),
   events: () => ({ name: tx("Eventos", "Events"), template: "events",
     columns: [{ id: "status", name: tx("Estado", "Status"), type: "status", labels: [st("idea", "Idea", C.grey), st("planning", tx("Planeando", "Planning"), C.amber), st("booked", tx("Confirmado", "Booked"), C.blue), st("done", tx("Hecho", "Done"), C.green)] },
-      { id: "owner", name: tx("Responsable", "Owner"), type: "person" }, { id: "date", name: tx("Fecha", "Date"), type: "date" }, { id: "place", name: tx("Lugar", "Place"), type: "text" }, { id: "budget", name: tx("Presupuesto", "Budget"), type: "number" }],
+      { id: "owner", name: tx("Asignado a", "Assigned to"), type: "person" }, { id: "date", name: tx("Fecha", "Date"), type: "date" }, { id: "place", name: tx("Lugar", "Place"), type: "text" }, { id: "budget", name: tx("Presupuesto", "Budget"), type: "number" }],
     groups: [{ id: "next", name: tx("Próximos", "Coming up"), color: C.purple }, { id: "past", name: tx("Pasados", "Past"), color: C.grey }], rows: [],
     autos: [{ id: "a1", when: "date", col: "date", act: "email", to: "row", on: true }] }),
   tasks: () => ({ name: tx("Tareas", "Tasks"), template: "tasks",
     columns: [{ id: "status", name: tx("Estado", "Status"), type: "status", labels: [st("todo", tx("Por hacer", "To do"), C.grey), st("doing", tx("Haciendo", "Working on it"), C.amber), st("stuck", tx("Atascada", "Stuck"), C.red), st("done", tx("Hecha", "Done"), C.green)] },
-      { id: "owner", name: tx("Responsable", "Owner"), type: "person" }, { id: "due", name: tx("Fecha límite", "Due"), type: "date" }, { id: "notes", name: tx("Notas", "Notes"), type: "text" }],
+      { id: "owner", name: tx("Asignado a", "Assigned to"), type: "person" }, { id: "due", name: tx("Fecha límite", "Due"), type: "date" }, { id: "notes", name: tx("Notas", "Notes"), type: "text" }],
     groups: [{ id: "week", name: tx("Esta semana", "This week"), color: C.teal }, { id: "later", name: tx("Más adelante", "Later"), color: C.grey }], rows: [],
     autos: [{ id: "a1", when: "weekly", col: "due", act: "email", to: "owner", on: true }] }),
   blank: () => ({ name: tx("Tablero nuevo", "New board"), template: "",
-    columns: [{ id: "status", name: tx("Estado", "Status"), type: "status", labels: [st("todo", tx("Por hacer", "To do"), C.grey), st("doing", tx("En curso", "Working on it"), C.amber), st("done", tx("Hecho", "Done"), C.green)] }, { id: "owner", name: tx("Responsable", "Owner"), type: "person" }, { id: "date", name: tx("Fecha", "Date"), type: "date" }],
+    columns: [{ id: "status", name: tx("Estado", "Status"), type: "status", labels: [st("todo", tx("Por hacer", "To do"), C.grey), st("doing", tx("En curso", "Working on it"), C.amber), st("done", tx("Hecho", "Done"), C.green)] }, { id: "owner", name: tx("Asignado a", "Assigned to"), type: "person" }, { id: "date", name: tx("Fecha", "Date"), type: "date" }],
     groups: [{ id: "g1", name: tx("Grupo 1", "Group 1"), color: C.blue }], rows: [], autos: [] }),
 };
 const TYPE_NAME = { status: tx("Estado", "Status"), person: tx("Persona", "Person"), date: tx("Fecha", "Date"), text: tx("Texto", "Text"), number: tx("Número", "Number") };
-let me, cid, docs = {}, boards = {}, cur = "", view = localStorage.cbBoardView || "table", team = [];
+let me, cid, docs = {}, boards = {}, cur = "", view = localStorage.cbBoardView || "table", team = [], mineOnly = localStorage.cbBoardMine === "1";
+/* every item has an assignee: a board without a person column gets "Assigned to" */
+const asgCol = (b) => b.columns.find((c) => c.type === "person");
+function ensureAsg(b) { if (asgCol(b)) return false; b.columns.splice(Math.min(1, b.columns.length), 0, { id: "assignee", name: tx("Asignado a", "Assigned to"), type: "person" }); return true; }
+const shown = (b, rs) => { const pc = asgCol(b); return mineOnly && pc && me && me.email ? rs.filter((r) => String(r.cells[pc.id] || "").toLowerCase() === String(me.email).toLowerCase()) : rs; };
 const putB = (id, b) => { const { id: _, fired, ...d } = b; return api("docs/hboards/" + cid + "--" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); };
 const saveT = {};
 function save(id, now) { clearTimeout(saveT[id]); const go = () => putB(id, boards[id]).catch((x) => toast(x.message)); if (now) return go(); saveT[id] = setTimeout(go, 700); }
@@ -147,7 +151,8 @@ function paint() {
   const b = B(), m = $("#main");
   if (!b) { m.innerHTML = `<p class="empty">${tx("Crea un tablero para empezar.", "Make a board to get started.")}</p>`; return; }
   m.innerHTML = `<div class="bar"><input class="ttl" id="bt" value="${esc(b.name)}" aria-label="${tx("Nombre del tablero", "Board name")}" maxlength="80">
-    <div class="seg" role="group" aria-label="${tx("Vista", "View")}"><button data-v="table" aria-pressed="${view === "table"}">${tx("Tabla", "Table")}</button><button data-v="kanban" aria-pressed="${view === "kanban"}">Kanban</button></div></div>
+    <div class="seg" role="group" aria-label="${tx("Vista", "View")}"><button data-v="table" aria-pressed="${view === "table"}">${tx("Tabla", "Table")}</button><button data-v="kanban" aria-pressed="${view === "kanban"}">Kanban</button></div>
+    <div class="seg" role="group" aria-label="${tx("Quién", "Whose")}"><button data-mine="0" aria-pressed="${!mineOnly}">${tx("Todos", "Everyone")}</button><button data-mine="1" aria-pressed="${mineOnly}">${tx("Asignado a mí", "Assigned to me")}</button></div></div>
     <div class="tools"><button class="btn sm" id="ag">${tx("Nuevo grupo", "New group")}</button><button class="btn sm" id="ac">${tx("Nueva columna", "New column")}</button><button class="btn sm pri" id="au">${tx("Automatizaciones", "Automations")} (${(b.autos || []).filter((a) => a.on).length})</button><span class="sp"></span><details class="om"><summary class="ib" aria-label="${tx("Más opciones del tablero", "More options for this board")}">${svg("dots")}</summary><div class="om-m"><button class="d" id="db">${tx("Borrar tablero", "Delete board")}</button></div></details></div>
     <div id="body"></div>`;
   view === "kanban" ? kanban(b) : table(b);
@@ -160,7 +165,7 @@ function cellHtml(c, r) {
 }
 function table(b) {
   const head = `<tr><th><span>${tx("Elemento", "Item")}</span></th>${b.columns.map((c) => `<th><button data-col="${esc(c.id)}" title="${esc(TYPE_NAME[c.type])}">${esc(c.name)}</button></th>`).join("")}<th></th></tr>`;
-  $("#body").innerHTML = b.groups.map((g) => { const rs = b.rows.filter((r) => r.group === g.id);
+  $("#body").innerHTML = b.groups.map((g) => { const rs = shown(b, b.rows.filter((r) => r.group === g.id));
     return `<section class="grp"><div class="gh"><span style="width:12px;height:12px;border-radius:4px;background:${esc(g.color)}"></span><input data-g="${esc(g.id)}" value="${esc(g.name)}" aria-label="${tx("Nombre del grupo", "Group name")}" maxlength="60" style="color:${esc(g.color)}"><span class="n">${rs.length}</span><details class="om"><summary class="ib" aria-label="${tx("Más opciones del grupo", "More options for this group")}">${svg("dots")}</summary><div class="om-m"><button class="d" data-gdel="${esc(g.id)}">${tx("Borrar grupo", "Delete group")}</button></div></details></div>
       <div class="tw" style="border-left-color:${esc(g.color)}"><table><thead>${head}</thead><tbody>${rs.map((r) => `<tr><td class="nm"><input data-r="${esc(r.id)}" data-c="" value="${esc(r.name)}" aria-label="${tx("Elemento", "Item")}" maxlength="200"></td>${b.columns.map((c) => cellHtml(c, r)).join("")}<td class="x"><details class="om"><summary class="ib" aria-label="${tx("Más opciones de la fila", "More options for this row")}">${svg("dots")}</summary><div class="om-m"><button class="d" data-rdel="${esc(r.id)}">${tx("Borrar fila", "Delete row")}</button></div></details></td></tr>`).join("")}
       <tr><td colspan="${b.columns.length + 2}"><button class="addr" data-radd="${esc(g.id)}">+ ${tx("Añadir elemento", "Add item")}</button></td></tr></tbody></table></div></section>`; }).join("") || `<p class="empty">${tx("Añade un grupo para empezar.", "Add a group to start.")}</p>`;
@@ -168,7 +173,7 @@ function table(b) {
 function kanban(b) {
   const sc = statusCol(b); if (!sc) { $("#body").innerHTML = `<p class="empty">${tx("Añade una columna de estado para ver el kanban.", "Add a status column to see the kanban.")}</p>`; return; }
   const lanes = [{ id: "", name: tx("Sin estado", "No status"), color: C.grey }, ...(sc.labels || [])], dc = b.columns.find((c) => c.type === "date"), pc = b.columns.find((c) => c.type === "person");
-  $("#body").innerHTML = `<div class="kb">${lanes.map((l) => { const rs = b.rows.filter((r) => (r.cells[sc.id] || "") === l.id); if (!l.id && !rs.length) return "";
+  $("#body").innerHTML = `<div class="kb">${lanes.map((l) => { const rs = shown(b, b.rows.filter((r) => (r.cells[sc.id] || "") === l.id)); if (!l.id && !rs.length) return "";
     return `<div class="kc" data-lane="${esc(l.id)}"><h4><i style="background:${esc(l.color)}"></i>${esc(l.name)} <span>${rs.length}</span></h4>${rs.map((r) => `<div class="card" draggable="true" data-card="${esc(r.id)}"><b>${esc(r.name)}</b><small>${esc([(b.groups.find((g) => g.id === r.group) || {}).name, dc && fmtD(r.cells[dc.id]), pc && who(r.cells[pc.id])].filter(Boolean).join(" · "))}</small></div>`).join("")}</div>`; }).join("")}</div>`;
 }
 
@@ -242,6 +247,7 @@ function wire() {
   document.addEventListener("click", (e) => document.querySelectorAll("details.om[open]").forEach((d) => { if (!d.contains(e.target) || e.target.closest(".om-m button")) d.open = false; }));
   m.addEventListener("click", async (e) => { const t = e.target.closest("button"); if (!t) return; const b = B();
     if (t.dataset.v) { view = localStorage.cbBoardView = t.dataset.v; paint(); }
+    if (t.dataset.mine) { mineOnly = t.dataset.mine === "1"; localStorage.cbBoardMine = mineOnly ? "1" : "0"; paint(); }
     else if (t.id === "ag") { b.groups.push({ id: "g" + uid(), name: tx("Grupo nuevo", "New group"), color: Object.values(C)[b.groups.length % 7] }); save(cur); paint(); }
     else if (t.id === "ac") newColumn(); else if (t.id === "au") autos();
     else if (t.id === "db") { if (!(await confirmA(tx("¿Borrar el tablero “", "Delete the board “") + b.name + tx("” y todas sus filas?", "” and all its rows?")))) return; try { await api("docs/hboards/" + cid + "--" + cur, { method: "DELETE" }); delete boards[cur]; cur = Object.keys(boards)[0] || ""; paint(); } catch (x) { toast(x.message); } }
@@ -272,6 +278,7 @@ function wire() {
   team = (cl.logins || []).map((e) => String(e).toLowerCase()).map((e) => ({ email: e, name: ((cl.people || {})[e] || {}).name || "" }));
   for (const [p, v] of Object.entries(docs)) if (p.startsWith("hboards/" + cid + "--")) { const id = p.split("--").slice(1).join("--"); boards[id] = { id, columns: [], groups: [], rows: [], autos: [], ...v }; }
   if (!Object.keys(boards).length && !me.designer) for (const k of ["orders", "events", "tasks"]) { const id = k; boards[id] = { id, ...TEMPLATES[k]() }; try { await save(id, true); } catch (x) {} } // first visit: the starter boards, which are only a template
+  for (const id of Object.keys(boards)) if (ensureAsg(boards[id]) && !me.designer) { try { await save(id, true); } catch (x) {} }
   $("#fx").hidden = false; wire();
   const h = decodeURIComponent(location.hash.slice(1)); cur = boards[h] ? h : Object.keys(boards)[0] || ""; paint();
 })().catch((x) => { $("#gate").innerHTML = `<p class="empty">${esc(x.message)}</p>`; });
