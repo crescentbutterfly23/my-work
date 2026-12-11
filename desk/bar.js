@@ -293,3 +293,4 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   document.body ? start() : addEventListener("DOMContentLoaded", start);
 })();
 (() => { if (window.__cbCres) return; const s = document.createElement("script"); s.src = "/js/cb-cres.js?v=1"; s.defer = true; document.head.append(s); })(); // Cres, the caterpillar assistant
+(() => { if (window.__cbMascot || location.pathname.startsWith("/calendar")) return; const s = document.createElement("script"); s.src = "/js/cb-mascot.js?v=2"; s.defer = true; document.head.append(s); })(); // the walking caterpillar on every Studio page (not client dashboards)

@@ -337,6 +337,7 @@ function renderDetail() {
     <label class="tp" style="margin-top:12px"><input type="checkbox" id="f-hub"${c.hub ? " checked" : ""} /> <span><b>Business Hub add-on</b><span class="note">On: their side gets the business workspace (Files and spreadsheets now; chat, sales, financials and boards as they are built). Turn it on once the add-on is in their signed agreement, or give a trial.</span></span></label>
     <div id="trialBox" style="margin:8px 0 0 28px${c.hub ? "" : ";display:none"}"><label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px"><b>Trial until</b> <input type="date" id="f-trial" value="${esc(c.hubTrial || "")}" style="width:auto" /> <button type="button" class="btn sm" data-trial="14">14 days</button><button type="button" class="btn sm" data-trial="30">30 days</button><button type="button" class="btn sm" data-trial="">Paid (no end)</button></label>
       <span class="note" style="display:block">Leave empty when they've paid. With a date, the hub turns itself off after that day; they get a reminder 3 days before and on the last day, and their files are kept.</span></div>
+    <label class="tp" style="margin-top:12px"><input type="checkbox" id="f-nas"${c.nasOnly ? " checked" : ""} /> <span><b>Keep files on the TerraMaster only</b><span class="note">On: their documents and assets are stored only on the studio server, not in the cloud. If the server is offline, new uploads wait in the cloud and move over when it's back; opening an older file waits for the server too.</span></span></label>
     <label class="tp" style="margin-top:12px"><input type="checkbox" id="f-tools"${c.tools ? " checked" : ""} /> <span><b>Custom tools add-on</b><span class="note">On: their Files show a “Your tools” folder listing the tools you build for them.</span></span></label>
     <div id="toolsBox" style="margin:8px 0 0 28px${c.tools ? "" : ";display:none"}"><b style="font-size:13px">Their tools</b><span class="note" style="display:block">One per line: name, then a link to the tool (https://… or /calendar/…).</span>
       <div id="toolRows">${(c.toolList || []).map((t) => `<div class="row tl" style="gap:6px;margin-top:6px"><input class="tl-n" placeholder="Name" value="${esc(t.name || "")}" /><input class="tl-u" placeholder="https://" value="${esc(t.url || "")}" /><button type="button" class="btn sm tl-x" aria-label="Remove tool">Remove</button></div>`).join("")}</div>
@@ -366,7 +367,7 @@ function renderDetail() {
   $("#done").onclick = async () => { if (dirty && !(await cbConfirm("Discard your changes?", { ok: "Discard changes", cancel: "Keep editing" }))) return; if (dirty) { dirty = false; load().then(() => { editing = false; renderDetail(); }); return; } editing = false; renderDetail(); };
   paintDrive();
   const mark = () => { dirty = true; $("#st").textContent = "Unsaved changes"; $("#st").className = "status"; };
-  d.querySelectorAll("[data-tpl],#f-self,#f-hub,#f-tools").forEach((el) => el.addEventListener("change", mark));
+  d.querySelectorAll("[data-tpl],#f-self,#f-hub,#f-tools,#f-nas").forEach((el) => el.addEventListener("change", mark));
   d.querySelectorAll(".f input,.f textarea,#f-name").forEach((el) => el.addEventListener("input", mark));
   const rows = (sel, arr, on) => d.querySelectorAll(sel + " [data-n]").forEach((row) => row.addEventListener("input", (e) => { const k = e.target.dataset.k, it = arr[+row.dataset.n]; on(k, it, e.target, row); mark(); }));
   rows("#colors", D.colors, (k, it, el, row) => {
@@ -591,7 +592,7 @@ function grab() {
   D.industry = $("#f-ind").value.trim(); D.since = $("#f-since").value; D.website = $("#f-web").value.trim(); D.notes = $("#f-notes").value;
   D.contact = { name: $("#f-cn").value.trim(), email: $("#f-ce").value.trim(), phone: $("#f-cp").value.trim() };
   D.templates = [...document.querySelectorAll("[data-tpl]:checked")].map((x) => x.dataset.tpl);
-  clients[cur].selfPost = $("#f-self").checked; clients[cur].hub = $("#f-hub").checked; if (clients[cur].hub && $("#f-trial").value) clients[cur].hubTrial = $("#f-trial").value; else delete clients[cur].hubTrial; clients[cur].tools = $("#f-tools").checked;
+  clients[cur].selfPost = $("#f-self").checked; clients[cur].hub = $("#f-hub").checked; if ($("#f-nas").checked) clients[cur].nasOnly = true; else delete clients[cur].nasOnly; if (clients[cur].hub && $("#f-trial").value) clients[cur].hubTrial = $("#f-trial").value; else delete clients[cur].hubTrial; clients[cur].tools = $("#f-tools").checked;
   { const old = clients[cur].toolList || []; const rows = [...document.querySelectorAll("#toolRows .tl")].map((r) => ({ name: r.querySelector(".tl-n").value.trim(), url: r.querySelector(".tl-u").value.trim() })).filter((t) => t.name && /^(https:\/\/|\/calendar\/)/.test(t.url)).map((t) => ({ ...t, at: (old.find((o) => o.url === t.url) || {}).at || new Date().toISOString() })); if (rows.length || old.length) clients[cur].toolList = rows; }
 }
 // What a client may read about their own brand (cinfo itself stays private to you).

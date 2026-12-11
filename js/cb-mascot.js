@@ -62,11 +62,11 @@
   // along it, and at an edge either turns back or steps off and falls (with
   // gravity) onto whatever card is below. Positioned in page coordinates, so it
   // scrolls with the content.
-  const SEL = "main .tile, main .panel";
+  const SEL = "main .tile, main .panel, .wrap .box, .wrap .card, .wrap section.panel, #detail .cgrp"; // Studio home cards, and the boxes on the other Studio pages
   let plats = [], platsAt = 0, x = 0, y = 0, vy = 0, dir = 1, on = null;
   // Inchworm gait: the tail hauls up to the head (body arches high), then the
   // head stretches forward (arch flattens). One stride = S viewBox units.
-  const K = W / 208, S = 80, L0 = 170, STRIDE_MS = 1600;
+  const K = W / 208, S = 50, L0 = 170, STRIDE_MS = 1250; // a lower, rounder hump: the sections stay touching at the top
   let g = 0, segs = [], rest = [];
   // Resting poses (from Natalie's sheet): think (head tilts up, cloud), rear
   // (front half stands up and sways), munch (leaf, chewing), sleep (eyes shut,
@@ -79,7 +79,7 @@
   let bezKey = "", bezTab = null;
   function bezPts(x0, L, f, hgt) {
     // bell-shaped hump: head and tail lie flat on the card, the middle rises
-    const pts = [], FL = 0.12;
+    const pts = [], FL = 0.05;
     for (let j = 0; j <= 60; j++) {
       const t = j / 60, v = (t - FL) / (1 - 2 * FL);
       const bell = v <= 0 || v >= 1 ? 0 : Math.sin(Math.PI * v) ** 2;
@@ -134,8 +134,8 @@
         if (i === n && mode === "think") a = -14 * k;
         if (i === n && mode === "munch") { a = k * 7 * Math.sin(t / 110); py = -k * 2; }
       }
-      sg.setAttribute("transform", `translate(${(px - rest[i]).toFixed(2)} ${py.toFixed(2)}) rotate(${a.toFixed(1)} ${rest[i]} 50)`);
-      if (i < n) spinePts.push(`${px.toFixed(1)} ${(py + 44).toFixed(1)}`);
+      sg.setAttribute("transform", `translate(${(px - rest[i]).toFixed(2)} ${py.toFixed(2)}) rotate(${a.toFixed(1)} ${rest[i]} 48)`);
+      if (i < n) spinePts.push(`${px.toFixed(1)} ${(py + 47).toFixed(1)}`);
     });
     // a body core behind the segments fills any gaps where the body bends
     spine.setAttribute("d", "M" + spinePts.join(" L"));
@@ -169,6 +169,9 @@
   }
   // The floor: the bottom of the screen (above the phone tab bar). If he
   // falls past every card he lands here and keeps walking; it moves with scroll.
+  // Scroll mode (the public website): see scrollTick.
+  const SCROLL = !!(document.currentScript && document.currentScript.dataset.mode === "scroll") || window.CB_MASCOT_SCROLL === true;
+  let lastSY = scrollY, idleFrom = 0, idlePose = 0;
   function floor() {
     const mobile = innerWidth < 900;
     return { l: scrollX + (mobile ? 0 : 72), r: scrollX + document.documentElement.clientWidth, t: scrollY + innerHeight - (mobile ? 78 : 6), floor: true };
@@ -216,6 +219,7 @@
   function tick(t) {
     raf = requestAnimationFrame(tick);
     const dt = Math.min(64, t - (last || t)); last = t;
+    if (SCROLL) { scrollTick(t, dt); place(); return; }
     measure(t);
     if (t < pauseUntil) { place(); return; }
     if (mode !== "walk") { mode = "walk"; bub.classList.remove("on"); zz.classList.remove("on"); el.classList.remove("still"); }
@@ -254,6 +258,43 @@
     }
     place();
   }
+  // Public site: an easter egg. He sits on top of a card or section that's on screen and inches along its top edge as
+  // you scroll; when that card leaves the screen he slips away and turns up on the next one. He never falls.
+  const PUB_SEL = "main section, main article, main figure, main .card, main .tile, main .panel, main img, footer";
+  let spot = null, shown = false;
+  function pickSpot() {
+    const vh = innerHeight, best = { d: 1e9, p: null };
+    for (const e of document.querySelectorAll(PUB_SEL)) {
+      if (e.closest("#cb-mascot,#cb-mascot-bubble,#cres")) continue;
+      const r = e.getBoundingClientRect(); if (r.width < W * 2.2 || r.height < 60) continue;
+      if (r.top < vh * 0.18 || r.top > vh * 0.88) continue;           // its top edge must be well inside the screen
+      const d = Math.abs(r.top - vh * 0.55); if (d < best.d) { best.d = d; best.p = { e, l: r.left + scrollX, r: r.right + scrollX, t: r.top + scrollY }; }
+    }
+    return best.p;
+  }
+  function scrollTick(t, dt) {
+    const dy = scrollY - lastSY; lastSY = scrollY;
+    // keep the card he's on while its top edge stays on screen; otherwise find another
+    if (spot) { const r = spot.e.getBoundingClientRect(); if (!spot.e.isConnected || r.top < innerHeight * 0.1 || r.top > innerHeight * 0.95) spot = null; else { spot.l = r.left + scrollX; spot.r = r.right + scrollX; spot.t = r.top + scrollY; } }
+    if (!spot && Math.abs(dy) < 40) { const p = pickSpot(); if (p) { spot = p; x = p.l + W * 0.8 + Math.random() * Math.max(0, (p.r - p.l) * 0.3); dir = Math.random() < 0.5 ? 1 : -1; g = 0; } }
+    if (!!spot !== shown) { shown = !!spot; el.style.opacity = shown ? "1" : "0"; if (!shown) { bub.classList.remove("on"); zz.classList.remove("on"); } }
+    if (!spot) return;
+    on = spot; y = spot.t;
+    if (Math.abs(dy) > 0.5) {
+      // scrolling: inch along the edge (one step per ~240px of scroll), turning at the ends
+      if (mode !== "walk") { mode = "walk"; bub.classList.remove("on"); zz.classList.remove("on"); el.classList.remove("still"); }
+      g += Math.abs(dy) / 240; idleFrom = t;
+      while (g >= 1) { g -= 1; x += dir * S * K; if (x > spot.r - W * 0.6) dir = -1; else if (x < spot.l + W * 0.6) dir = 1; }
+    } else if (mode === "walk" && t - idleFrom > 280) {
+      // stopped: finish the step, then pose (a different one each stop; naps if left alone)
+      if (g > 0.02) { g += dt / 500; if (g >= 1) { g = 0; x += dir * S * K; } }
+      else { g = 0; const m = ["think", "rear", "munch", "curl"][idlePose++ % 4];
+        mode = m; modeFrom = t; modeTo = t + 1e9; el.classList.add("still");
+        if (m === "think") { emo.innerHTML = icon(EMOTES[ei++ % EMOTES.length]); bub.classList.add("on"); } }
+    } else if (mode !== "walk" && mode !== "sleep" && t - idleFrom > 12000) {
+      bub.classList.remove("on"); mode = "sleep"; modeFrom = t; modeTo = t + 1e9; zz.classList.add("on");
+    }
+  }
   function start() {
     if (run || reduce.matches || document.hidden) return;
     run = true; last = 0; nextPause = performance.now() + 7000;
@@ -278,12 +319,13 @@
     curlLeaf = mk("g", { transform: "translate(0 52) scale(7.2 1.5)" });
     curlLeaf.append(mk("path", { d: leafD, fill: "#5f9a35" }), mk("path", { d: "M2 0 H27", stroke: "#d6e85c", "stroke-width": 0.6 }));
     sv.insertBefore(curlLeaf, sv.firstChild);
-    spine = mk("path", { fill: "none", stroke: "#8fb94b", "stroke-width": 20, "stroke-linecap": "round", "stroke-linejoin": "round" });
+    spine = mk("path", { fill: "none", stroke: "#8fb94b", "stroke-width": 24, "stroke-linecap": "round", "stroke-linejoin": "round" });
     sv.insertBefore(spine, segs[0]);
     rest = segs.map((_, i) => (i < segs.length - 1 ? 14 + i * 12 : 14 + (segs.length - 1) * 12 + 2));
     document.body.append(el, bub, zz);
     measure(-1e9);
-    if (!spawn()) { x = 140; y = 120; }
+    if (SCROLL) { el.style.transition = "opacity .35s"; el.style.opacity = "0"; idleFrom = -1e9; }
+    else if (!spawn()) { x = 140; y = 120; }
     if (reduce.matches) {
       // sit still on a card with a butterfly thought
       const p = plats[0]; if (p) { on = p; x = p.l + W; y = p.t; }

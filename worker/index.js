@@ -11,7 +11,7 @@ import { linkRoute, linkPreview, linkStats, cleanLinks, linkHandleOk, handleTake
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261211c'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261211d'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -31,6 +31,7 @@ async function init(env) {
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS nas_media (key TEXT PRIMARY KEY, at INTEGER NOT NULL)`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS nas_only (key TEXT PRIMARY KEY, type TEXT, size INTEGER, at INTEGER NOT NULL)`), // big files kept only on the studio server
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS nas_state (k TEXT PRIMARY KEY, v TEXT NOT NULL)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS nas_move (key TEXT PRIMARY KEY, at INTEGER NOT NULL)`), // files of "TerraMaster only" clients still waiting to leave the cloud
     // Client activity log: who on a client's team (or the studio) viewed, downloaded or changed what. Shown to the client's main person.
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS activity (client_id TEXT NOT NULL, at INTEGER NOT NULL, who TEXT NOT NULL, act TEXT NOT NULL, what TEXT)`),
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS activity_client ON activity (client_id, at)`),
@@ -973,6 +974,17 @@ async function nasSync(env) {
     if (!r.ok) throw new Error('NAS media ' + r.status);
     await env.DB.prepare('INSERT OR REPLACE INTO nas_media (key, at) VALUES (?, ?)').bind(m.key, now()).run(); out.media++;
     if ((m.size || 0) >= BIG_FILE) { await env.DB.prepare('INSERT OR REPLACE INTO nas_only (key, type, size, at) VALUES (?,?,?,?)').bind(m.key, m.type, m.size, now()).run(); await env.DB.prepare('DELETE FROM media WHERE key=?').bind(m.key).run(); out.moved = (out.moved || 0) + 1; } // big: the server's copy is now the only one
+  }
+  // 4. "TerraMaster only" clients: queue their files still in the cloud, then drop the cloud copy of every queued file the server now has
+  for (const c of (await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0 AND instr(data, '\"nasOnly\":true') > 0").all()).results) {
+    const cid = c.path.split('/')[1], keys = new Set();
+    for (const d of (await env.DB.prepare("SELECT data FROM docs WHERE deleted=0 AND (client_id=? OR path LIKE ?) AND instr(data, 'm/') > 0").bind(cid, '%' + cid + '%').all()).results) for (const k of d.data.matchAll(/\/m\/([0-9a-f]{32}\.?\w*)/g)) keys.add(k[1]);
+    for (const k of keys) await env.DB.prepare('INSERT OR IGNORE INTO nas_move (key, at) SELECT ?, ? WHERE EXISTS (SELECT 1 FROM media WHERE key=? AND part=0)').bind(k, now(), k).run();
+  }
+  const { results: ready } = await env.DB.prepare('SELECT v.key, m.type, m.size FROM nas_move v JOIN nas_media n ON n.key = v.key LEFT JOIN media m ON m.key = v.key AND m.part = 0 LIMIT 50').all();
+  for (const m of ready) {
+    if (m.type != null) await env.DB.batch([env.DB.prepare('INSERT OR REPLACE INTO nas_only (key, type, size, at) VALUES (?,?,?,?)').bind(m.key, m.type, m.size, now()), env.DB.prepare('DELETE FROM media WHERE key=?').bind(m.key)]);
+    await env.DB.prepare('DELETE FROM nas_move WHERE key=?').bind(m.key).run(); out.moved = (out.moved || 0) + 1;
   }
   await setNasState(env, 'last_sync', { at: now(), ...out });
   return out;
@@ -2446,12 +2458,15 @@ The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
         if (!me.designer && !hubF && buf.byteLength > 25 * 1024 * 1024) return err(413, 'That file is over 25 MB. Try a smaller photo or video.');
         const forC = me.designer ? url.searchParams.get('client') : (mine(me, url.searchParams.get('client')) ? url.searchParams.get('client') : me.clientId);
         let onServer = false;
-        if (buf.byteLength >= BIG_FILE || hubF) { let who = 'Studio'; if (forC) { const c = await getDoc(env, 'clients/' + forC); who = String((c && c.data.client) || forC).normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/^[ .]+|[ .]+$/g, '').replace(/\s+/g, ' ').slice(0, 60) || 'Client'; }
+        // "Keep files on the TerraMaster only" (a switch per client): everything for that client goes to the studio server
+        const nasOnlyC = forC ? !!(((await getDoc(env, 'clients/' + forC)) || {}).data || {}).nasOnly : false;
+        if (buf.byteLength >= BIG_FILE || hubF || nasOnlyC) { let who = 'Studio'; if (forC) { const c = await getDoc(env, 'clients/' + forC); who = String((c && c.data.client) || forC).normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/^[ .]+|[ .]+$/g, '').replace(/\s+/g, ' ').slice(0, 60) || 'Client'; }
           const sub = hubF ? ['Files', ...String(url.searchParams.get('folder') || '').normalize('NFC').split('/').map((x) => x.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/^[ .]+|[ .]+$/g, '').slice(0, 60)).filter(Boolean).slice(0, 8)].join('/') : DRIVE_SUB(url.searchParams.get('kind'));
           onServer = await putOnServer(env, key, type, buf, who + '/' + sub); }
         const used = onServer ? 0 : await dbSize(env);
         if (!onServer && used + buf.byteLength * 1.05 > UPLOAD_STOP) return err(507, me.designer ? `Storage is nearly full (${Math.round(used / 1e6)} of ${DB_LIMIT / 1e6} MB). Uploads are paused at ${UPLOAD_STOP / 1e6} MB so posts and messages can still save. Free up space by deleting media from posts that are already published.` : 'Storage is full right now. Your designer has been told; please send the file in Messages later or share a link.');
         if (!onServer) await putMedia(env, key, type, buf);
+        if (!onServer && nasOnlyC) await env.DB.prepare('INSERT OR REPLACE INTO nas_move (key, at) VALUES (?, ?)').bind(key, now()).run(); // server offline: moved over (and removed here) at the next sync
         // Client uploads and template-made graphics are also backed up to the studio's Google Drive.
         const forClient = me.designer ? url.searchParams.get('client') : (mine(me, url.searchParams.get('client')) ? url.searchParams.get('client') : me.clientId);
         // Photos and videos added in the Page Builder, and anything the client uploads themselves, also go into that client's brand assets.
