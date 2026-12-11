@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Task board · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="studio.css" />
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+.seg{display:inline-flex;border:2px solid var(--ink)}.seg button{font:700 12px "Space Mono",monospace;text-transform:uppercase;padding:7px 12px;border:0;background:#fff;cursor:pointer}.seg button+button{border-left:2px solid var(--ink)}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.sp{flex:1}
+.grp{border:3px solid var(--ink);background:#fff;box-shadow:4px 4px 0 var(--ink);margin:0 0 18px}
+.grp>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:10px 14px;font:700 15px Inter,system-ui,sans-serif}.grp>summary::-webkit-details-marker{display:none}
+.sw{width:12px;height:12px;border-radius:3px;flex:none}.cnt{color:var(--ink-2);font-weight:500;font-size:13px}
+.chev{transition:transform .15s}.grp[open] .chev{transform:rotate(90deg)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font:14px Inter,system-ui,sans-serif}
+th{text-align:left;font:700 11px "Space Mono",monospace;text-transform:uppercase;color:var(--ink-2);padding:8px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}tr:last-child td{border-bottom:0}
+td.no a{font:700 12px "Space Mono",monospace;color:var(--ink)}td.rq a{font-weight:600;color:var(--ink);text-decoration:none}td.rq a:hover{text-decoration:underline}
+td small,.mut{color:var(--ink-2);font-size:12.5px}
+select.st{font:600 13px Inter,system-ui,sans-serif;padding:5px 8px;border:2px solid var(--ink);background:#fff;max-width:180px}
+.late{color:var(--crimson);font-weight:700}
+.empty{color:var(--ink-2);padding:12px 14px;margin:0;font-size:14px}
+.kb{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:14px;overflow-x:auto;padding-bottom:10px;align-items:start}
+.lane{border:3px solid var(--ink);background:#fffaf5;min-height:160px;display:flex;flex-direction:column}
+.lane h3{display:flex;gap:8px;align-items:center;font:700 14px Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0;margin:0;padding:10px 12px;border-bottom:2px solid var(--ink);background:#fff}
+.lane .cards{flex:1;display:grid;gap:8px;padding:10px;align-content:start}.lane.over{background:var(--blush)}
+.kc{border:2px solid var(--ink);background:#fff;padding:9px 10px;cursor:grab;display:grid;gap:3px;font:14px Inter,system-ui,sans-serif}.kc:active{cursor:grabbing}.kc.drag{opacity:.4}
+.kc .t{display:flex;justify-content:space-between;gap:8px}.kc b{font-weight:600}.kc a{color:inherit;text-decoration:none}
+.tno{font:700 11px "Space Mono",monospace;color:var(--ink-2)}
+.panel{border:3px solid var(--ink);background:#fff;box-shadow:4px 4px 0 var(--ink);padding:14px 16px;margin:6px 0 20px}
+.panel h2{font-size:20px;margin:0 0 4px}.panel p.lead{margin:0 0 12px;color:var(--ink-2);font-size:14px}
+.rule{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font:14px Inter,system-ui,sans-serif}.rule .tx{flex:1;min-width:0}.rule .tx small{display:block;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rule.off .tx{opacity:.5}
+.mn{position:relative}.mn>button{all:unset;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;border-radius:6px}.mn>button:hover,.mn>button[aria-expanded=true]{background:#f4ece2}
+.mn .pop{position:absolute;right:0;top:34px;z-index:20;background:#fff;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);min-width:150px;display:grid}
+.mn .pop button{all:unset;cursor:pointer;padding:9px 12px;font:500 14px Inter,system-ui,sans-serif}.mn .pop button:hover{background:#f4ece2}.mn .pop button.hot{color:var(--crimson)}
+form.add{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:12px;border-top:1px solid var(--line);font:14px Inter,system-ui,sans-serif}
+form.add select,form.add input{font:14px Inter,system-ui,sans-serif;padding:6px 8px;border:2px solid var(--ink);background:#fff}form.add input[type=number]{width:64px}form.add input[name=text]{flex:1 1 260px}
+.steps{display:grid;gap:6px;margin:0 0 10px}.steps .rule{border-top:0;padding:4px 0}.steps input{font:14px Inter,system-ui,sans-serif;padding:6px 8px;border:2px solid var(--ink);flex:1}
+.toggle{width:36px;height:20px;border-radius:10px;border:2px solid var(--ink);background:#fff;position:relative;cursor:pointer;flex:none;padding:0}.toggle::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--ink);transition:left .15s}.toggle[aria-pressed=true]{background:#dff3e6}.toggle[aria-pressed=true]::after{left:18px}
+.dv{position:fixed;inset:0;z-index:60;display:flex;justify-content:flex-end;background:rgba(20,17,15,.35)}.dv[hidden]{display:none}
+.dv .pn{width:min(760px,100%);height:100%;background:#fff;border-left:3px solid var(--ink);display:flex;flex-direction:column;min-height:0}
+.dv .hd{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:14px 16px;border-bottom:3px solid var(--ink)}
+.dv .hd h2{font-size:20px;margin:0}.dv .hd small{display:block;font:500 13px Inter,system-ui,sans-serif;color:var(--ink-2);text-transform:none;letter-spacing:0;margin-top:2px}
+.dv .x{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border:2px solid var(--ink);flex:none}
+.dv .meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);font:14px Inter,system-ui,sans-serif}
+.dv .meta label{display:flex;gap:6px;align-items:center;color:var(--ink-2);font-weight:600;font-size:13px}
+.dv .thw{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+tr.open{cursor:pointer}tr.open:hover td{background:#fffaf5}.kc{cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>Task board</h1><p>Client requests from Messages, step by step. Move a request along and the follow-ups take care of the reminders.</p></div></div>
+  <div class="bar">
+    <span class="seg" role="group" aria-label="View"><button data-v="table" aria-pressed="true">Table</button><button data-v="kanban" aria-pressed="false">Kanban</button></span>
+    <span class="seg" role="group" aria-label="Whose tasks"><button data-w="me" aria-pressed="true">Assigned to me</button><button data-w="all" aria-pressed="false">Everyone</button></span>
+    <span class="sp"></span>
+    <button class="btn sm" id="fuBtn" aria-expanded="false">Follow-ups</button>
+    <button class="btn sm" id="stBtn" aria-expanded="false">Steps</button>
+  </div>
+  <section class="panel" id="fu" hidden></section>
+  <section class="panel" id="stp" hidden></section>
+  <div id="main"><p class="note">Loading…</p></div>
+</div>
+<div class="dv" id="dv" hidden><div class="pn" role="dialog" aria-modal="true" aria-labelledby="dvT"><div class="hd"><div><h2 id="dvT"></h2><small id="dvS"></small></div><button class="x" id="dvX" type="button" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="meta" id="dvM"></div><div class="thw" id="dvB"></div></div></div>
+<script src="../calendar/shrink.js"></script><script src="../calendar/messages.js"></script>
+<script>
+const API = "../calendar/api/";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const put = async (p, d) => { const r = await fetch(API + "docs/" + p, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t save"); };
+const ask = (m, o) => window.cbConfirm ? cbConfirm(m, o) : Promise.resolve(confirm(m));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const DOTS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+const COLORS = ["#9aa0a6", "#f2a541", "#5b8def", "#d9534f", "#3aa76d", "#14110f", "#a05cc7", "#2bb3b1"];
+const DEF_STEPS = [["new", "New"], ["progress", "In progress"], ["review", "Sent for review"], ["changes", "Changes asked"], ["approved", "Approved"], ["delivered", "Delivered"]].map(([id, name], i) => ({ id, name, color: COLORS[i] }));
+let D = {}, ME = {}, view = localStorage.getItem("cb-tasks-view") || "table", who = localStorage.getItem("cb-tasks-who") || "me", closed = new Set();
+try { closed = new Set(JSON.parse(localStorage.getItem("cb-tasks-closed") || "[]")); } catch (e) {}
+
+const F = () => { const f = D["settings/taskflow"] || {}; return { steps: Array.isArray(f.steps) && f.steps.length ? f.steps : DEF_STEPS, autos: Array.isArray(f.autos) ? f.autos : [] }; };
+const saveF = async (f) => { const n = { ...(D["settings/taskflow"] || {}), ...f, updated: new Date().toISOString() }; await put("settings/taskflow", n); D["settings/taskflow"] = n; };
+const of = (col) => Object.entries(D).filter(([p, v]) => v && p.startsWith(col + "/")).map(([p, v]) => ({ id: p.slice(col.length + 1), ...v }));
+const teamList = () => { const t = D["settings/team"] || {}, l = [...(t.members || [])]; if (t.by && !l.some((m) => m.email === t.by)) l.unshift({ email: t.by, name: t.ownerName || "" }); if (ME.email && !l.some((m) => m.email === ME.email)) l.unshift({ email: ME.email, name: ME.name || "" }); return l; };
+const nameOf = (e) => { if (!e) return "Unassigned"; if (e === ME.email) return "Me"; const m = teamList().find((x) => x.email === e); return m && m.name ? m.name : String(e).split("@")[0]; };
+const TNO = (t) => t.no ? "#" + String(t.no).padStart(4, "0") : "";
+const link = (t) => "messages.html#" + encodeURIComponent(JSON.stringify({ k: "thread", cid: t.clientId, tp: t.tp }));
+const ago = (s) => { if (!s) return ""; const d = Math.floor((Date.now() - Date.parse(s)) / 864e5); return d <= 0 ? "Today" : d === 1 ? "1 day" : d + " days"; };
+/* which step a ticket is in: its own step, or one read from the Inbox status (Open / In progress / Done) */
+function stepOf(t, S) { if (t.step && S.some((s) => s.id === t.step)) return t.step; if (t.status === "done") return S[S.length - 1].id; if (t.status === "progress") return (S.find((s) => s.id === "progress") || S[Math.min(1, S.length - 1)]).id; return S[0].id; }
+function tickets() {
+  const S = F().steps, M = of("msgs");
+  return of("mtopics").filter((t) => t.clientId && !t.archived && t.studio !== false && (who === "all" || t.assignee === ME.email)).map((t) => {
+    const tp = t.id.slice(String(t.clientId).length + 1), last = M.filter((m) => m.clientId === t.clientId && (m.topic || "") === tp).reduce((a, m) => (m.at > (a ? a.at : "") ? m : a), null);
+    return { ...t, tp, step: stepOf(t, S), last, client: (D["clients/" + t.clientId] || {}).client || "Client" };
+  }).sort((a, b) => (b.no || 0) - (a.no || 0));
+}
+async function move(t, step) {
+  const S = F().steps, p = "mtopics/" + t.clientId + "-" + t.tp, cur = D[p]; if (!cur || stepOf({ ...cur }, S) === step && cur.step === step) return;
+  const i = S.findIndex((s) => s.id === step), now = new Date().toISOString(), status = i === S.length - 1 ? "done" : i === 0 ? "open" : "progress";
+  const n = { ...cur, step, stepAt: now, status, ...(status === "done" ? { doneAt: cur.doneAt || now } : { movedAt: now }) };
+  D[p] = n; paint(); try { await put(p, n); } catch (e) { D[p] = cur; paint(); (window.cbAlert || alert)(e.message); }
+}
+const stepSel = (t, S) => `<select class="st" data-mv="${esc(t.clientId)}|${esc(t.tp)}" aria-label="Step for ${esc(t.name)}">${S.map((s) => `<option value="${esc(s.id)}"${s.id === t.step ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select>`;
+const lateRule = (t) => F().autos.find((a) => a.on !== false && a.step === t.step && t.stepAt && Date.now() - Date.parse(t.stepAt) >= +a.days * 864e5);
+
+function paint() {
+  document.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === view));
+  document.querySelectorAll("[data-w]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.w === who));
+  const S = F().steps, T = tickets(), main = $("#main");
+  if (!T.length) { main.innerHTML = `<p class="note">${who === "me" ? "Nothing assigned to you right now. Requests you’re assigned to in Messages show up here." : "No open requests."}</p>`; return; }
+  if (view === "table") {
+    main.innerHTML = S.map((s) => { const rows = T.filter((t) => t.step === s.id);
+      return `<details class="grp" data-g="${esc(s.id)}"${closed.has(s.id) ? "" : " open"}><summary>${CHEV}<span class="sw" style="background:${esc(s.color)}"></span>${esc(s.name)} <span class="cnt">${rows.length}</span></summary>${rows.length ? `<div class="tw"><table><thead><tr><th>Ticket #</th><th>Request</th><th>Client</th><th>Step</th><th>Assigned</th><th>In this step</th><th>Last message</th></tr></thead><tbody>${rows.map((t) => `<tr class="open" data-open="${esc(t.clientId)}|${esc(t.tp)}"><td class="no"><a href="${link(t)}" data-open="${esc(t.clientId)}|${esc(t.tp)}">${esc(TNO(t) || "Open")}</a></td><td class="rq"><a href="${link(t)}" data-open="${esc(t.clientId)}|${esc(t.tp)}">${esc(t.name || "Request")}</a></td><td>${esc(t.client)}</td><td>${stepSel(t, S)}</td><td>${esc(nameOf(t.assignee))}</td><td class="${lateRule(t) ? "late" : ""}">${esc(ago(t.stepAt || t.movedAt || t.at))}</td><td>${t.last ? `<small>${t.last.from === "client" ? "Client" : "Studio"} · ${esc(new Date(t.last.at).toLocaleDateString([], { month: "short", day: "numeric" }))}</small>` : '<small>None yet</small>'}</td></tr>`).join("")}</tbody></table></div>` : '<p class="empty">Nothing in this step.</p>'}</details>`; }).join("");
+    main.querySelectorAll("details.grp").forEach((d) => d.ontoggle = () => { d.open ? closed.delete(d.dataset.g) : closed.add(d.dataset.g); localStorage.setItem("cb-tasks-closed", JSON.stringify([...closed])); });
+  } else {
+    main.innerHTML = `<div class="kb">${S.map((s) => { const rows = T.filter((t) => t.step === s.id);
+      return `<section class="lane" data-lane="${esc(s.id)}"><h3><span class="sw" style="background:${esc(s.color)}"></span>${esc(s.name)} <span class="cnt">${rows.length}</span></h3><div class="cards">${rows.map((t) => `<div class="kc" draggable="true" data-k="${esc(t.clientId)}|${esc(t.tp)}"><div class="t"><span class="tno">${esc(TNO(t))}</span><small class="${lateRule(t) ? "late" : "mut"}">${esc(ago(t.stepAt || t.movedAt || t.at))}</small></div><a href="${link(t)}" data-open="${esc(t.clientId)}|${esc(t.tp)}"><b>${esc(t.name || "Request")}</b></a><small class="mut">${esc(t.client)} · ${esc(nameOf(t.assignee))}</small></div>`).join("")}</div></section>`; }).join("")}</div>`;
+    let dragK = null;
+    main.querySelectorAll(".kc").forEach((c) => { c.ondragstart = (e) => { dragK = c.dataset.k; c.classList.add("drag"); e.dataTransfer.effectAllowed = "move"; }; c.ondragend = () => c.classList.remove("drag"); });
+    main.querySelectorAll(".lane").forEach((l) => { l.ondragover = (e) => { e.preventDefault(); l.classList.add("over"); }; l.ondragleave = () => l.classList.remove("over");
+      l.ondrop = (e) => { e.preventDefault(); l.classList.remove("over"); const t = dragK && T.find((x) => x.clientId + "|" + x.tp === dragK); if (t) move(t, l.dataset.lane); }; });
+  }
+  main.querySelectorAll("[data-open], .kc").forEach((x) => x.onclick = (e) => { if (e.target.closest("select") || e.metaKey || e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); detail(x.dataset.open || x.dataset.k); });
+  main.querySelectorAll("[data-mv]").forEach((s) => s.onchange = () => { const t = T.find((x) => x.clientId + "|" + x.tp === s.dataset.mv); if (t) move(t, s.value); });
+}
+
+/* ---------- "..." menus: deletes always sit here and always ask first ---------- */
+function menu(items) { const w = document.createElement("span"); w.className = "mn"; w.innerHTML = `<button type="button" aria-label="More" aria-haspopup="true" aria-expanded="false">${DOTS}</button>`;
+  const b = w.firstChild; b.onclick = (e) => { e.stopPropagation(); const open = w.querySelector(".pop"); document.querySelectorAll(".mn .pop").forEach((p) => { p.remove(); }); document.querySelectorAll(".mn>button").forEach((x) => x.setAttribute("aria-expanded", "false")); if (open) return;
+    const p = document.createElement("div"); p.className = "pop"; p.setAttribute("role", "menu"); for (const [label, fn, hot] of items) { const it = document.createElement("button"); it.type = "button"; it.setAttribute("role", "menuitem"); it.textContent = label; if (hot) it.className = "hot"; it.onclick = () => { p.remove(); b.setAttribute("aria-expanded", "false"); fn(); }; p.append(it); }
+    w.append(p); b.setAttribute("aria-expanded", "true"); };
+  return w; }
+document.addEventListener("click", () => { document.querySelectorAll(".mn .pop").forEach((p) => p.remove()); document.querySelectorAll(".mn>button").forEach((x) => x.setAttribute("aria-expanded", "false")); });
+
+/* ---------- follow-ups ---------- */
+const ruleText = (a, S) => `After ${+a.days} day${+a.days === 1 ? "" : "s"} in ${((S.find((s) => s.id === a.step) || {}).name) || a.step}, ${a.to === "client" ? "remind the client in Messages" : "email the person it’s assigned to"}`;
+function paintFu() {
+  const { steps: S, autos: A } = F(), el = $("#fu");
+  el.innerHTML = `<h2>Follow-ups</h2><p class="lead">Checked every 15 minutes between 8am and 8pm (New York). Each one goes out once per visit to a step: move the request and the clock starts again.</p><div id="rules"></div>
+  <form class="add" id="addRule">After <input type="number" name="days" min="1" max="60" value="3" aria-label="Days" required> day(s) in <select name="step" aria-label="Step">${S.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select>
+  <select name="to" aria-label="Who"><option value="client">remind the client in Messages</option><option value="me">email the person it’s assigned to</option></select>
+  <input name="text" maxlength="1000" placeholder="Message (optional). For example: Just checking in. Any thoughts on the designs?" aria-label="Message"><button class="btn sm" type="submit">Add follow-up</button></form>`;
+  const box = el.querySelector("#rules");
+  if (!A.length) box.innerHTML = '<p class="empty" style="padding:6px 0">No follow-ups yet. Try: after 3 days in Sent for review, remind the client. Or: after 1 day in New, email me.</p>';
+  A.forEach((a) => { const r = document.createElement("div"); r.className = "rule" + (a.on === false ? " off" : "");
+    r.innerHTML = `<button type="button" class="toggle" aria-pressed="${a.on !== false}" aria-label="On or off"></button><span class="tx">${esc(ruleText(a, S))}<small>${esc(a.text || (a.to === "client" ? "Uses a short check-in message" : "Email with the ticket number and name"))}</small></span>`;
+    r.querySelector(".toggle").onclick = async () => { const autos = F().autos.map((x) => x.id === a.id ? { ...x, on: x.on === false } : x); await saveF({ autos }).catch((e) => alert(e.message)); paintFu(); paint(); };
+    r.append(menu([["Delete", async () => { if (!(await ask("Delete this follow-up? " + ruleText(a, S) + ".", { ok: "Delete", danger: true }))) return; await saveF({ autos: F().autos.filter((x) => x.id !== a.id) }).catch((e) => alert(e.message)); paintFu(); paint(); }, true]]));
+    box.append(r); });
+  el.querySelector("#addRule").onsubmit = async (e) => { e.preventDefault(); const f = e.target, st = S.find((s) => s.id === f.step.value);
+    const a = { id: "f" + uid(), step: f.step.value, stepName: st ? st.name : "", days: Math.max(1, Math.min(60, +f.days.value || 1)), to: f.to.value === "me" ? "me" : "client", text: f.text.value.trim().slice(0, 1000), on: true };
+    try { await saveF({ autos: [...F().autos, a].slice(0, 30) }); } catch (x) { return alert(x.message); } paintFu(); paint(); };
+}
+
+/* ---------- steps ---------- */
+function paintSteps() {
+  const S = F().steps, el = $("#stp");
+  el.innerHTML = `<h2>Steps</h2><p class="lead">The steps a request goes through. The first counts as Open in Messages, the last as Done, the rest as In progress.</p><div class="steps" id="sl"></div><form class="add" id="addStep"><input name="n" maxlength="40" placeholder="New step name" aria-label="New step name" required><button class="btn sm" type="submit">Add step</button></form>`;
+  const sl = el.querySelector("#sl");
+  S.forEach((s, i) => { const r = document.createElement("div"); r.className = "rule"; r.innerHTML = `<span class="sw" style="background:${esc(s.color)}"></span><input value="${esc(s.name)}" maxlength="40" aria-label="Step name">`;
+    r.querySelector("input").onchange = async (e) => { const v = e.target.value.trim(); if (!v) return; await saveF({ steps: F().steps.map((x) => x.id === s.id ? { ...x, name: v } : x) }).catch((x) => alert(x.message)); paint(); paintFu(); };
+    const items = []; if (i > 0) items.push(["Move up", async () => { const l = [...F().steps]; [l[i - 1], l[i]] = [l[i], l[i - 1]]; await saveF({ steps: l }); paintSteps(); paint(); }]);
+    if (i < S.length - 1) items.push(["Move down", async () => { const l = [...F().steps]; [l[i + 1], l[i]] = [l[i], l[i + 1]]; await saveF({ steps: l }); paintSteps(); paint(); }]);
+    if (S.length > 2) items.push(["Delete", async () => { const n = tickets().filter((t) => t.step === s.id).length;
+      if (!(await ask(`Delete the step “${s.name}”?${n ? ` ${n} request${n > 1 ? "s" : ""} in it will show in ${F().steps.find((x) => x.id !== s.id).name}.` : ""} Its follow-ups are deleted too.`, { ok: "Delete", danger: true }))) return;
+      await saveF({ steps: F().steps.filter((x) => x.id !== s.id), autos: F().autos.filter((a) => a.step !== s.id) }).catch((x) => alert(x.message)); paintSteps(); paintFu(); paint(); }, true]);
+    r.append(menu(items)); sl.append(r); });
+  el.querySelector("#addStep").onsubmit = async (e) => { e.preventDefault(); const nm = e.target.n.value.trim().slice(0, 40); if (!nm) return; const l = F().steps;
+    await saveF({ steps: [...l, { id: "s" + uid(), name: nm, color: COLORS[l.length % COLORS.length] }].slice(0, 15) }).catch((x) => alert(x.message)); paintSteps(); paintFu(); paint(); };
+}
+const panel = (btn, el, fn) => { const open = el.hidden; el.hidden = !open; btn.setAttribute("aria-expanded", open); if (open) fn(); };
+$("#fuBtn").onclick = () => panel($("#fuBtn"), $("#fu"), paintFu);
+$("#stBtn").onclick = () => panel($("#stBtn"), $("#stp"), paintSteps);
+document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => { view = b.dataset.v; localStorage.setItem("cb-tasks-view", view); paint(); });
+document.querySelectorAll("[data-w]").forEach((b) => b.onclick = () => { who = b.dataset.w; localStorage.setItem("cb-tasks-who", who); paint(); });
+
+/* ---------- detail view: the ticket's conversation + team comments, a different view of the Inbox thread ---------- */
+let thread = null, openK = null;
+function detail(k) {
+  const t = tickets().find((x) => x.clientId + "|" + x.tp === k) || (() => { const [cid, tp] = String(k).split("|"), v = D["mtopics/" + cid + "-" + tp]; return v ? { ...v, clientId: cid, tp, step: stepOf(v, F().steps), client: (D["clients/" + cid] || {}).client || "Client" } : null; })(); if (!t) return;
+  openK = k; if (thread) { thread.stop(); thread = null; } const S = F().steps, c = D["clients/" + t.clientId] || {};
+  $("#dvT").textContent = t.name || "Request"; $("#dvS").textContent = [TNO(t), t.client, "Opened " + new Date(t.at).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })].filter(Boolean).join(" · ");
+  $("#dvM").innerHTML = `<label>Step ${stepSel(t, S)}</label><label>Assigned to <select class="st" id="dvA"><option value="">Unassigned</option>${teamList().map((m) => `<option value="${esc(m.email)}"${t.assignee === m.email ? " selected" : ""}>${esc(m.email === ME.email ? "Me" : (m.name || m.email))}</option>`).join("")}</select></label><span class="sp"></span><a class="btn sm" href="${link(t)}">Open in Inbox</a>`;
+  $("#dvM").querySelector("[data-mv]").onchange = (e) => { move(t, e.target.value); };
+  $("#dvA").onchange = async (e) => { const p = "mtopics/" + t.clientId + "-" + t.tp, cur = D[p], n = { ...cur, assignee: e.target.value }; D[p] = n; paint(); try { await put(p, n); } catch (x) { D[p] = cur; paint(); alert(x.message); } };
+  $("#dv").hidden = false; document.body.style.overflow = "hidden";
+  thread = cbThread({ el: $("#dvB"), api: API, author: { email: ME.email, name: ME.name || (teamList().find((m) => m.email === ME.email) || {}).name || "" }, assetBase: "../calendar/", clientId: t.clientId, topic: t.tp, side: "designer",
+    people: [...teamList(), ...Object.entries(c.people || {}).map(([email, v]) => ({ email, name: (v && v.name) || (typeof v === "string" ? v : "") }))].filter((p) => p && p.name), names: { designer: "You", client: c.client }, empty: "No messages on this request yet." });
+  $("#dvX").focus();
+}
+function closeDetail() { if (thread) { thread.stop(); thread = null; } openK = null; $("#dv").hidden = true; $("#dvB").innerHTML = ""; document.body.style.overflow = ""; }
+$("#dvX").onclick = closeDetail; $("#dv").onclick = (e) => { if (e.target.id === "dv") closeDetail(); };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#dv").hidden && !document.querySelector("dialog[open]")) closeDetail(); });
+{ const st = document.createElement("style"); st.textContent = window.cbThreadCSS || ""; document.head.append(st); }
+
+async function load() { const r = await fetch(API + "docs?since=0"); if (!r.ok) throw new Error("Sign in again from the calendar."); const { docs } = await r.json(); D = {}; for (const d of docs) if (d.data) D[d.path] = d.data; paint(); }
+fetch(API + "me").then((r) => r.json()).then((m) => { ME = m; }).catch(() => {}).then(load).catch((e) => { $("#main").innerHTML = `<p class="note">${esc(e.message)}</p>`; });
+setInterval(() => { if (!document.hidden && $("#dv").hidden && !document.querySelector(".mn .pop") && !document.activeElement.closest("form,.steps")) load().catch(() => {}); }, 30000);
+</script>
+</body>
+</html>

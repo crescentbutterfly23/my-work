@@ -11,7 +11,7 @@ import { linkRoute, linkPreview, linkStats, cleanLinks, linkHandleOk, handleTake
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261211e'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261211f'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -1748,6 +1748,23 @@ async function boardRules(env) { // daily, from the cron: date reached, overdue,
         await boardSay(env, T, cid, a, to, a.when === 'overdue' ? (es ? `Vencido: ${x.name} (${B.name})` : `Overdue: ${x.name} (${B.name})`) : (es ? `Hoy: ${x.name} (${B.name})` : `Today: ${x.name} (${B.name})`), [es ? `Fecha: ${dv}` : `Date: ${dv}`]); fired[k2] = 1; changed = true; if (++n >= 20) break; } }
     if (changed) { const keep = Object.fromEntries(Object.entries(fired).filter(([k]) => (k.match(/\d{4}-\d{2}/) || [''])[0] >= today.slice(0, 4) - 1 + today.slice(4, 7))); await putDoc(env, r.path, { ...B, fired: keep }); } }
 }
+/* ---------- Studio task board (desk/tasks.html): request steps live on mtopics (step, stepAt); follow-ups in settings/taskflow ---------- */
+async function taskFollowups(env) { // from the cron: "after N days in step X, remind the client (in their Messages) or the assignee (by email)"
+  await init(env); const ny = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })); if (ny.getHours() < 8 || ny.getHours() >= 20) return;
+  const F = ((await getDoc(env, 'settings/taskflow')) || { data: {} }).data, rules = (Array.isArray(F.autos) ? F.autos : []).filter((a) => a && a.on !== false && a.id && a.step && +a.days > 0); if (!rules.length) return;
+  const rows = (await env.DB.prepare("SELECT path, data FROM docs WHERE col='mtopics' AND deleted=0").all()).results, now = Date.now(); let n = 0;
+  for (const r of rows) { if (n >= 20) break; let t; try { t = JSON.parse(r.data); } catch (e) { continue; }
+    if (!t || !t.step || !t.stepAt || t.archived || t.studio === false || !t.clientId) continue; const fu = t.fu || {}; let changed = false;
+    for (const a of rules) { if (a.step !== t.step || now - Date.parse(t.stepAt) < +a.days * 864e5) continue; const key = a.id + ':' + t.stepAt; if (fu[key]) continue;
+      const tp = r.path.slice(('mtopics/' + t.clientId + '-').length), no = t.no ? '#' + String(t.no).padStart(4, '0') + ' ' : '', name = String(t.name || 'your request').slice(0, 120);
+      if (a.to === 'client') { const text = String(a.text || '').trim().slice(0, 1000) || `Just checking in on ${name}. Let me know when you have a moment.`;
+        await putDoc(env, 'msgs/m' + now.toString(36) + hex(crypto.getRandomValues(new Uint8Array(3))), { clientId: t.clientId, from: 'designer', by: 'auto', channel: 'web', topic: tp, at: new Date().toISOString(), text }); }
+      else { const to = lc(t.assignee || owners(env)[0] || ''); if (!to || !String(env.GMAIL_APP_PASSWORD || '').trim()) { fu[key] = 1; changed = true; continue; }
+        const days = Math.floor((now - Date.parse(t.stepAt)) / 864e5), subj = `Task board: ${no}${name} is still ${String(a.stepName || t.step)} (${days} day${days === 1 ? '' : 's'})`, note = String(a.text || '').trim().slice(0, 1000);
+        await gmailSend(env, to, subj, (note ? note + '\n\n' : '') + 'Open the task board: /desk/tasks.html', `<div style="font:15px/1.5 Helvetica,Arial,sans-serif;color:#14110f;max-width:560px"><p><b>${e2(subj)}</b></p>${note ? `<p>${e2(note)}</p>` : ''}<p>Open the task board in the Studio to move it along.</p></div>`); }
+      fu[key] = 1; changed = true; n++; }
+    if (changed) await putDoc(env, r.path, { ...t, fu }); }
+}
 async function automations(env, force) {
   await init(env);
   const ny = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })), today = ny.toISOString().slice(0, 10);
@@ -2568,7 +2585,7 @@ The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
     ctx.waitUntil(autopost(env).catch(log('autopost'))); ctx.waitUntil(commentDms(env).catch(log('comment DMs')));
     const turn = Math.floor((e && e.scheduledTime || Date.now()) / 300000) % 3;
     if (turn === 0) { ctx.waitUntil(autoReschedule(env).catch(log('reschedule'))); ctx.waitUntil(stickerReminders(env).catch(log('sticker reminders'))); ctx.waitUntil(nasSync(env).catch(log('NAS sync')).then(() => nasWatch(env)).catch(log('NAS watch'))); }
-    else if (turn === 1) { ctx.waitUntil(automations(env).catch(log('automations'))); ctx.waitUntil(boardRules(env).catch(log('board rules'))); ctx.waitUntil(igRefresh(env).catch(log('ig refresh'))); }
+    else if (turn === 1) { ctx.waitUntil(automations(env).catch(log('automations'))); ctx.waitUntil(boardRules(env).catch(log('board rules'))); ctx.waitUntil(taskFollowups(env).catch(log('task follow-ups'))); ctx.waitUntil(igRefresh(env).catch(log('ig refresh'))); }
     else { ctx.waitUntil(trialReminders(env).catch(log('trial reminders'))); ctx.waitUntil(igSnapshots(env).catch(log('ig snapshots'))); ctx.waitUntil(mediaCleanup(env).catch(log('cleanup'))); } }
 };
 export default APP;
