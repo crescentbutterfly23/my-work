@@ -56,11 +56,11 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"]],
     { k: "social", n: "Social", ic: "calendar", items: [["calendar", "Content calendar", "/calendar/"], ["templates", "Workshop", "/desk/templates.html"], ["catalog", "Page Builder", "/calendar/catalog.html"]] },
     { k: "web", n: "Websites", ic: "web", items: [["portfolio", "Portfolio", "/admin.html"], ["web", "Web builder", "/desk/builder.html"]] },
-    { k: "tools", n: "Tools", ic: "tools", items: [["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"], ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"]] },
+    { k: "tools", n: "Tools", ic: "tools", items: [["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"], ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["cres", "Cres", "/desk/cres.html"]] },
   ];
   const TABS = [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["calendar", "Social", "/calendar/"], ["messages", "Messages", "/desk/messages.html"]];
   const MORE = [["portfolio", "Portfolio", "/admin.html"], ["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"], ["templates", "Workshop", "/desk/templates.html"], ["catalog", "Page Builder", "/calendar/catalog.html"], ["web", "Web builder", "/desk/builder.html"],
-    ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"]];
+    ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"], ["cres", "Cres", "/desk/cres.html"]];
   const socialOn = (p) => on.calendar(p) || on.templates(p) || on.video(p);
   const link = ([k, n, h], cls = "") => `<a class="${cls}" href="${h}" data-k="${k}" data-tip="${n}" aria-label="${n}"${on[k](P) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`;
 
@@ -291,3 +291,4 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const start = () => { new MutationObserver(go).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "open"] }); addEventListener("resize", go); go(); };
   document.body ? start() : addEventListener("DOMContentLoaded", start);
 })();
+(() => { if (window.__cbCres) return; const s = document.createElement("script"); s.src = "/js/cb-cres.js?v=1"; s.defer = true; document.head.append(s); })(); // Cres, the caterpillar assistant

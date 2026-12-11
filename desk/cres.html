@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cres · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="studio.css" />
+<style>
+.box{border:3px solid var(--ink);background:#fff;box-shadow:5px 5px 0 var(--ink);padding:18px 20px;margin-bottom:22px;max-width:900px}
+.box h2{font-size:22px;margin-bottom:6px}
+.hero{display:flex;gap:16px;align-items:center}.hero img{width:84px;height:84px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.item{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}.item:first-of-type{border-top:0}
+.item .q{font-weight:700}.item .meta{font:700 11px "Space Mono",monospace;text-transform:uppercase;color:var(--ink-2)}
+.item .a{white-space:pre-wrap;font-size:14.5px;background:#faf6ef;border-radius:10px;padding:8px 10px}
+.item label{font:600 12px Inter,system-ui;display:grid;gap:4px}
+.item input,.item textarea,.item select{font:14.5px Inter,system-ui,sans-serif;padding:8px 10px;border:1.5px solid #d8cfc4;border-radius:10px;background:#fff;width:100%;min-width:0}
+.item textarea{min-height:70px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sw{display:flex;gap:10px;align-items:flex-start;font-size:15px}.sw input{width:18px;height:18px;margin-top:2px}
+details.base summary{cursor:pointer;font-weight:600}details.base li{font-size:14px;margin:4px 0}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="hero"><img src="/assets/cres/cres-256.jpg" alt="Cres" /><div><h1>Cres</h1><p>Cres answers from saved answers first, with no AI used. Only when he doesn’t know does he ask the AI, and those answers wait here for you. Approve the good ones (edit them first if you like) and Cres uses them from then on.</p></div></div></div>
+
+  <section class="box"><h2>AI for unknown questions</h2>
+    <label class="sw"><input type="checkbox" id="ai" /> <span><b>Ask the AI when Cres doesn’t know</b><span class="note" style="display:block">Uses Cloudflare’s free daily AI allowance (about 25 of the 10,000 daily units a chat; at most 60 chats a person and 400 in total a day). Off: Cres says he doesn’t know yet and points to Messages.</span></span></label>
+    <p class="note" id="aist"></p></section>
+
+  <section class="box"><h2>To review <span class="note" id="lcount"></span></h2>
+    <p class="note">What the AI answered to short questions. Approve one to make it a saved answer, or delete it. Questions about a specific client stay private to the studio.</p>
+    <div id="learn"><p class="note">Loading…</p></div></section>
+
+  <section class="box"><h2>Your saved answers</h2>
+    <p class="note">Checked before Cres’s built-in answers. Keywords: words or short phrases, separated by commas, in any language (accents don’t matter).</p>
+    <div id="mine"></div>
+    <div class="row" style="margin-top:12px"><button class="btn sm" id="add">+ Add an answer</button><button class="btn sm hot" id="save" hidden>Save answers</button><span class="note" id="msg"></span></div>
+    <details class="base" style="margin-top:16px"><summary>Built-in answers (<span id="bcount"></span>)</summary><ul id="base"></ul></details></section>
+</div>
+<script>
+const API = "../calendar/api/";
+const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let cfg = { ai: true, answers: [] }, clients = {}, dirty = false;
+const mark = () => { dirty = true; $("#save").hidden = false; $("#msg").textContent = "Not saved yet"; };
+addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+const WHO = [["all", "Everyone"], ["client", "Clients"], ["studio", "Studio"]];
+const sel = (v) => `<select data-k="who">${WHO.map(([k, n]) => `<option value="${k}"${(v || "all") === k ? " selected" : ""}>${n}</option>`).join("")}</select>`;
+function paintMine() {
+  const box = $("#mine");
+  box.innerHTML = cfg.answers.length ? cfg.answers.map((x, i) => `<div class="item" data-i="${i}">
+    <div class="grid2"><label>Keywords<input data-k="k" value="${esc(Array.isArray(x.k) ? x.k.join(", ") : x.k)}" placeholder="price, cost, precio" /></label><label>Who sees it${sel(x.who)}</label></div>
+    <div class="grid2"><label>Answer (English)<textarea data-k="a">${esc(x.a)}</textarea></label><label>Answer (Spanish, optional)<textarea data-k="es">${esc(x.es)}</textarea></label></div>
+    <div class="row"><label style="flex:1">Link (optional, a page in the app)<input data-k="link" value="${esc(x.link)}" placeholder="/calendar/documents.html" /></label><button class="btn sm" data-del="${i}">Remove</button></div></div>`).join("") : '<p class="note">None yet.</p>';
+  box.querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => { const i = +el.closest(".item").dataset.i; cfg.answers[i][el.dataset.k] = el.value; mark(); }));
+  box.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => { cfg.answers.splice(+b.dataset.del, 1); paintMine(); mark(); });
+}
+async function saveCfg() {
+  const answers = cfg.answers.map((x) => ({ id: x.id || Math.random().toString(36).slice(2, 10), k: String(Array.isArray(x.k) ? x.k.join(",") : x.k || "").split(",").map((s) => s.trim()).filter(Boolean), a: String(x.a || "").trim(), es: String(x.es || "").trim(), link: /^\/[\w\/.-]*$/.test(x.link || "") ? x.link : "", who: x.who || "all" })).filter((x) => x.k.length && (x.a || x.es));
+  const r = await fetch(API + "docs/settings/cres", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ai: cfg.ai, answers, updated: new Date().toISOString() }) });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Could not save");
+  cfg.answers = answers; dirty = false; $("#save").hidden = true; $("#msg").textContent = "Saved"; paintMine();
+}
+$("#save").onclick = () => saveCfg().catch((e) => { $("#msg").textContent = e.message; });
+$("#add").onclick = () => { cfg.answers.push({ k: "", a: "", es: "", who: "all", link: "" }); paintMine(); mark(); $("#mine .item:last-child input").focus(); };
+$("#ai").onchange = async (e) => { cfg.ai = e.target.checked; try { await saveCfg(); $("#aist").textContent = cfg.ai ? "On." : "Off."; } catch (x) { $("#aist").textContent = x.message; } };
+async function loadLearn() {
+  const r = await fetch(API + "cres/learn"); const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $("#learn").innerHTML = `<p class="note">${esc(d.error || "Could not load")}</p>`; return; }
+  $("#base").innerHTML = d.base.map((x) => `<li><b>${esc(x.k.slice(0, 4).join(", "))}</b> → ${esc(x.en)} <span class="note">(${x.who}${x.hub ? ", Business Hub" : ""})</span></li>`).join(""); $("#bcount").textContent = d.base.length;
+  if (!d.ai) $("#aist").textContent = "The AI isn’t connected on this server.";
+  $("#lcount").textContent = d.learned.length ? "(" + d.learned.length + ")" : "";
+  $("#learn").innerHTML = d.learned.length ? d.learned.map((x) => `<div class="item" data-id="${esc(x.id)}">
+    <span class="meta">${x.who === "studio" ? "Studio" : "Client" + (x.cid ? " · " + esc((clients[x.cid] || {}).client || x.cid) : "")} · ${new Date(x.at).toLocaleString()} · ${x.lang === "es" ? "Spanish" : "English"}</span>
+    <span class="q">${esc(x.q)}</span><div class="a">${esc(x.a)}</div>
+    <div class="row"><button class="btn sm hot" data-ok>Approve…</button><button class="btn sm" data-no>Delete</button></div></div>`).join("") : '<p class="note">Nothing to review.</p>';
+  $("#learn").querySelectorAll(".item").forEach((it) => { const x = d.learned.find((y) => y.id === it.dataset.id);
+    it.querySelector("[data-no]").onclick = async () => { await fetch(API + "cres/learn/" + x.id, { method: "DELETE" }); it.remove(); };
+    it.querySelector("[data-ok]").onclick = () => { // becomes an editable saved answer: keywords suggested from the question
+      const stop = new Set("the a an to how do i my is are can what where de la el en mi mis como donde que puedo los las un una por para es".split(" "));
+      const k = [...new Set(x.q.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9ñ ]+/g, " ").split(/\s+/).filter((w) => w.length > 2 && !stop.has(w)))].slice(0, 5).join(", ");
+      cfg.answers.unshift({ k, a: x.lang === "es" ? "" : x.a, es: x.lang === "es" ? x.a : "", who: x.who === "studio" ? "studio" : "client", link: "" });
+      paintMine(); mark(); fetch(API + "cres/learn/" + x.id, { method: "DELETE" }); it.remove();
+      $("#mine .item").scrollIntoView({ behavior: "smooth", block: "center" }); $("#msg").textContent = "Check the keywords and answer, then Save answers"; };
+  });
+}
+(async () => {
+  const d = await (await fetch(API + "docs?since=0&col=settings,clients")).json().catch(() => ({ docs: [] }));
+  for (const x of d.docs || []) if (x.path.startsWith("clients/")) clients[x.path.split("/")[1]] = x.data || {};
+  const c = ((d.docs || []).find((x) => x.path === "settings/cres") || {}).data; if (c) cfg = { ai: c.ai !== false, answers: Array.isArray(c.answers) ? c.answers : [] };
+  $("#ai").checked = cfg.ai; paintMine(); loadLearn();
+})();
+</script>
+</body>
+</html>
