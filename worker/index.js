@@ -237,7 +237,12 @@ async function whoami1(req, env) {
 /* client teams: each sign-in email can be the main person (sees everything) or a teammate who only opens some areas */
 const AREAS = { posts: ['posts', 'pnotes', 'insights', 'autos', 'sreview', 'vproj', 'dpins', 'htag', 'cplan', 'strategy', 'inbox', 'dmauto', 'tmpl'], brand: ['brand', 'links'], products: ['products'], events: ['events'], catalog: ['catalog'], files: ['hfiles'], boards: ['hboards'], documents: ['contracts', 'invoices', 'briefs', 'company'], messages: ['msgs', 'mread', 'chats', 'mtopics', 'mreact'] };
 const AREA_OF = Object.fromEntries(Object.entries(AREAS).flatMap(([a, cols]) => cols.map((c) => [c, a])));
-const teamOf = (d, email) => { const p = (d.people || {})[email], lang = p && (p.lang === 'es' || p.lang === 'en') ? { lang: p.lang } : {}; return p && Array.isArray(p.areas) ? { areas: p.areas.filter((a) => AREAS[a]), name: p.name || '', ...lang } : { name: (p && p.name) || '', ...lang }; };
+// each client has one admin: the studio's main contact (d.admin, else the first sign-in). Everyone else is a team member, even with every area.
+const adminOf = (d) => String(d.admin || (d.logins || [])[0] || '').toLowerCase();
+const teamOf = (d, email) => { const p = (d.people || {})[email], lang = p && (p.lang === 'es' || p.lang === 'en') ? { lang: p.lang } : {};
+  if (p && Array.isArray(p.areas)) return { areas: p.areas.filter((a) => AREAS[a]), name: p.name || '', ...lang };
+  if (adminOf(d) && String(email).toLowerCase() !== adminOf(d)) return { areas: Object.keys(AREAS), name: (p && p.name) || '', ...lang };
+  return { name: (p && p.name) || '', ...lang }; };
 const OWNER_COLS = new Set(['contracts', 'invoices']); // billing and contracts stay with the client's main person, whatever areas a teammate has
 const areaOk = (me, col) => me.designer || !Array.isArray(me.areas) || (!OWNER_COLS.has(col) && (!AREA_OF[col] || me.areas.includes(AREA_OF[col])));
 const isMain = (me) => !me.designer && !!me.clientId && !Array.isArray(me.areas); // the client's main person (owner of the account)
@@ -2301,6 +2306,7 @@ const APP = {
           return json({ ok: true }); }
         if (act === 'cancel') { d.teamReq = d.teamReq.filter((r) => r.email !== to); await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
         if (!me.designer) return err(403, 'Only the studio can change the team');
+        if (act === 'admin') { if (!d.logins.map(lc).includes(to)) return err(400, 'They need to be on the team first'); d.admin = to; if (d.people[to]) { const { areas: _a, ...rest } = d.people[to]; d.people[to] = rest; } await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
         if (act === 'approve' || act === 'set') { if (!okMail) return err(400, 'Check the email address'); const rq = d.teamReq.find((r) => r.email === to), A = act === 'approve' && rq ? rq.areas : areas, N = nm || (rq && rq.name) || (d.people[to] || {}).name || '';
           d.people[to] = { name: N, ...(Array.isArray(A) ? { areas: A } : {}), ...((d.people[to] || {}).lang ? { lang: d.people[to].lang } : {}) }; const isNew = !d.logins.map(lc).includes(to); if (isNew) d.logins.push(to); d.teamReq = d.teamReq.filter((r) => r.email !== to); await putDoc(env, 'clients/' + cid, d);
           let sent = false; if (isNew && b.invite !== false) { try { await sendInvite(env, url.origin, to, cid, null); sent = true; } catch (e) {} } return json({ ok: true, sent }); }
