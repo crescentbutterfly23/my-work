@@ -256,7 +256,7 @@ function renderList() {
     const i = info[id] || {}, lg = logoOf(id);
     return `<button class="ci${par(id) ? " brand" : ""}" data-id="${esc(id)}" aria-current="${id === cur}">
       <span class="lg" style="${tileOf(id)}">${esc(name(id)[0] || "?")}</span>
-      <span><b>${esc(name(id))}</b>${par(id) ? `<span class="bof">Brand of ${esc(name(par(id)))}</span>` : Object.values(clients).some((x) => x.parent === id) ? `<span class="bof">Company · ${((n) => n + (n === 1 ? " brand" : " brands"))(Object.values(clients).filter((x) => x.parent === id).length)}</span>` : ""}<span>${esc(i.industry || (i.contact && i.contact.name) || (company[id] && (company[id].email || company[id].phone)) || "No details yet")}</span>
+      <span><b>${esc(name(id))}</b>${((x) => !x.hub ? "" : !x.hubTrial ? `<span class="bof" style="color:#3a8a5c">Hub · paid</span>` : x.hubTrial < new Date().toISOString().slice(0, 10) ? `<span class="bof" style="color:#b3261e">Hub trial ended</span>` : `<span class="bof" style="color:#b07a12">Hub trial · until ${esc(x.hubTrial)}</span>`)(clients[id] || {})}${par(id) ? `<span class="bof">Brand of ${esc(name(par(id)))}</span>` : Object.values(clients).some((x) => x.parent === id) ? `<span class="bof">Company · ${((n) => n + (n === 1 ? " brand" : " brands"))(Object.values(clients).filter((x) => x.parent === id).length)}</span>` : ""}<span>${esc(i.industry || (i.contact && i.contact.name) || (company[id] && (company[id].email || company[id].phone)) || "No details yet")}</span>
       ${(i.colors || []).length ? `<span class="sw">${i.colors.slice(0, 6).map((c) => `<i style="background:${esc(c.hex)}"></i>`).join("")}</span>` : ""}</span></button>`;
   }).join("") : `<div class="empty">${q ? "No clients match." : "No clients yet. Add your first one."}</div>`;
 }
@@ -317,7 +317,9 @@ function renderDetail() {
     <p class="note" style="margin-top:0">${esc(name(cur))}’s own templates are made in the <a href="templates.html?client=${encodeURIComponent(cur)}">Workshop</a>. The basic layouts below are off unless you switch them on.</p>
     <div class="tpls">${TPL_LIST.map((t) => `<label class="tp"><input type="checkbox" data-tpl="${t.id}"${(i.templates || []).includes(t.id) ? " checked" : ""} /> <span><b>${esc(t.name)}</b><span class="note">${esc(t.desc)}</span></span></label>`).join("")}</div>
     <label class="tp" style="margin-top:12px"><input type="checkbox" id="f-self"${c.selfPost === false ? "" : " checked"} /> <span><b>Their posts go out without my review</b><span class="note">Off: everything they make comes to you as “For review” first.</span></span></label>
-    <label class="tp" style="margin-top:12px"><input type="checkbox" id="f-hub"${c.hub ? " checked" : ""} /> <span><b>Business Hub add-on</b><span class="note">On: their side gets the business workspace (Files and spreadsheets now; chat, sales, financials and boards as they are built). Turn it on once the add-on is in their signed agreement.</span></span></label>
+    <label class="tp" style="margin-top:12px"><input type="checkbox" id="f-hub"${c.hub ? " checked" : ""} /> <span><b>Business Hub add-on</b><span class="note">On: their side gets the business workspace (Files and spreadsheets now; chat, sales, financials and boards as they are built). Turn it on once the add-on is in their signed agreement, or give a trial.</span></span></label>
+    <div id="trialBox" style="margin:8px 0 0 28px${c.hub ? "" : ";display:none"}"><label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px"><b>Trial until</b> <input type="date" id="f-trial" value="${esc(c.hubTrial || "")}" style="width:auto" /> <button type="button" class="btn sm" data-trial="14">14 days</button><button type="button" class="btn sm" data-trial="30">30 days</button><button type="button" class="btn sm" data-trial="">Paid (no end)</button></label>
+      <span class="note" style="display:block">Leave empty when they've paid. With a date, the hub turns itself off after that day; they get a reminder 3 days before and on the last day, and their files are kept.</span></div>
     <label class="tp" style="margin-top:12px"><input type="checkbox" id="f-tools"${c.tools ? " checked" : ""} /> <span><b>Custom tools add-on</b><span class="note">On: their Files show a “Your tools” folder listing the tools you build for them.</span></span></label>
     <div id="toolsBox" style="margin:8px 0 0 28px${c.tools ? "" : ";display:none"}"><b style="font-size:13px">Their tools</b><span class="note" style="display:block">One per line: name, then a link to the tool (https://… or /calendar/…).</span>
       <div id="toolRows">${(c.toolList || []).map((t) => `<div class="row tl" style="gap:6px;margin-top:6px"><input class="tl-n" placeholder="Name" value="${esc(t.name || "")}" /><input class="tl-u" placeholder="https://" value="${esc(t.url || "")}" /><button type="button" class="btn sm tl-x" aria-label="Remove tool">Remove</button></div>`).join("")}</div>
@@ -370,6 +372,9 @@ function renderDetail() {
   $("#addColor").onclick = () => { grab(); D.colors.push({ name: "", hex: "#BA132F" }); renderDetail(); mark(); };
   $("#addFont").onclick = () => { grab(); D.fonts.push({ name: "", use: "" }); renderDetail(); mark(); };
   $("#addLink").onclick = () => { grab(); D.links.push({ name: "", url: "" }); renderDetail(); mark(); };
+  $("#f-hub").addEventListener("change", (e) => { $("#trialBox").style.display = e.target.checked ? "" : "none"; });
+  d.querySelectorAll("[data-trial]").forEach((b) => b.onclick = () => { const n = b.dataset.trial; $("#f-trial").value = n ? new Date(Date.now() + (n - 1) * 864e5).toISOString().slice(0, 10) : ""; mark(); });
+  $("#f-trial").addEventListener("change", mark);
   $("#f-tools").addEventListener("change", (e) => { $("#toolsBox").style.display = e.target.checked ? "" : "none"; });
   $("#addTool").onclick = () => { const d = document.createElement("div"); d.className = "row tl"; d.style.cssText = "gap:6px;margin-top:6px"; d.innerHTML = '<input class="tl-n" placeholder="Name" /><input class="tl-u" placeholder="https://" /><button type="button" class="btn sm tl-x" aria-label="Remove tool">Remove</button>'; $("#toolRows").appendChild(d); d.querySelector("input").focus(); mark(); };
   $("#toolRows").addEventListener("click", (e) => { const x = e.target.closest(".tl-x"); if (x) { x.closest(".tl").remove(); mark(); } });
@@ -568,7 +573,7 @@ function grab() {
   D.industry = $("#f-ind").value.trim(); D.since = $("#f-since").value; D.website = $("#f-web").value.trim(); D.notes = $("#f-notes").value;
   D.contact = { name: $("#f-cn").value.trim(), email: $("#f-ce").value.trim(), phone: $("#f-cp").value.trim() };
   D.templates = [...document.querySelectorAll("[data-tpl]:checked")].map((x) => x.dataset.tpl);
-  clients[cur].selfPost = $("#f-self").checked; clients[cur].hub = $("#f-hub").checked; clients[cur].tools = $("#f-tools").checked;
+  clients[cur].selfPost = $("#f-self").checked; clients[cur].hub = $("#f-hub").checked; if (clients[cur].hub && $("#f-trial").value) clients[cur].hubTrial = $("#f-trial").value; else delete clients[cur].hubTrial; clients[cur].tools = $("#f-tools").checked;
   { const old = clients[cur].toolList || []; const rows = [...document.querySelectorAll("#toolRows .tl")].map((r) => ({ name: r.querySelector(".tl-n").value.trim(), url: r.querySelector(".tl-u").value.trim() })).filter((t) => t.name && /^(https:\/\/|\/calendar\/)/.test(t.url)).map((t) => ({ ...t, at: (old.find((o) => o.url === t.url) || {}).at || new Date().toISOString() })); if (rows.length || old.length) clients[cur].toolList = rows; }
 }
 // What a client may read about their own brand (cinfo itself stays private to you).
