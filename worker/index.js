@@ -2405,7 +2405,10 @@ const APP = {
         if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return err(400, 'Nothing to answer');
         // saved answers first: no AI used
         const q = msgs[msgs.length - 1].content, cfg = ((await getDoc(env, 'settings/cres').catch(() => null)) || {}).data || {};
-        const es = me.lang === 'es' || /[ñ¿¡áéíóú]|\b(como|donde|quiero|puedo|mis|factura|hola)\b/i.test(q);
+        // Spanish when the client's dashboard is (their own choice, else their brand guide's language), or when they write in Spanish
+        let dashEs = me.lang === 'es';
+        if (!me.lang && !me.designer && me.clientId) { try { const bd = await getDoc(env, 'brand/' + me.clientId); dashEs = !!(bd && bd.data && bd.data.guide && bd.data.guide.lang === 'es'); } catch (e) {} }
+        const es = dashEs || /[ñ¿¡áéíóú]|\b(como|donde|quiero|puedo|mis|factura|hola)\b/i.test(q);
         // finding files: "find …", "busca …", or the Find a file button
         const fq = b.find ? String(b.find) : (cresNorm(q).match(/^(?:please |por favor )?(?:find|search(?: for)?|look for|where is (?:the|my) file|busca(?:r)?|encuentra|donde esta (?:el|la|mi) archivo)\s+(.+)$/) || [])[1];
         if (fq) { let cid0 = me.clientId || null; if (me.designer && b.client && inScope(me, String(b.client))) cid0 = String(b.client);
