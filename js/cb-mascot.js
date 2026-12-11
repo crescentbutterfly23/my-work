@@ -66,7 +66,7 @@
   let plats = [], platsAt = 0, x = 0, y = 0, vy = 0, dir = 1, on = null;
   // Inchworm gait: the tail hauls up to the head (body arches high), then the
   // head stretches forward (arch flattens). One stride = S viewBox units.
-  const K = W / 208, S = 80, L0 = 170, STRIDE_MS = 1600;
+  const K = W / 208, S = 50, L0 = 170, STRIDE_MS = 1250; // a lower, rounder hump: the sections stay touching at the top
   let g = 0, segs = [], rest = [];
   // Resting poses (from Natalie's sheet): think (head tilts up, cloud), rear
   // (front half stands up and sways), munch (leaf, chewing), sleep (eyes shut,
@@ -79,7 +79,7 @@
   let bezKey = "", bezTab = null;
   function bezPts(x0, L, f, hgt) {
     // bell-shaped hump: head and tail lie flat on the card, the middle rises
-    const pts = [], FL = 0.12;
+    const pts = [], FL = 0.05;
     for (let j = 0; j <= 60; j++) {
       const t = j / 60, v = (t - FL) / (1 - 2 * FL);
       const bell = v <= 0 || v >= 1 ? 0 : Math.sin(Math.PI * v) ** 2;
@@ -134,8 +134,8 @@
         if (i === n && mode === "think") a = -14 * k;
         if (i === n && mode === "munch") { a = k * 7 * Math.sin(t / 110); py = -k * 2; }
       }
-      sg.setAttribute("transform", `translate(${(px - rest[i]).toFixed(2)} ${py.toFixed(2)}) rotate(${a.toFixed(1)} ${rest[i]} 50)`);
-      if (i < n) spinePts.push(`${px.toFixed(1)} ${(py + 44).toFixed(1)}`);
+      sg.setAttribute("transform", `translate(${(px - rest[i]).toFixed(2)} ${py.toFixed(2)}) rotate(${a.toFixed(1)} ${rest[i]} 48)`);
+      if (i < n) spinePts.push(`${px.toFixed(1)} ${(py + 46).toFixed(1)}`);
     });
     // a body core behind the segments fills any gaps where the body bends
     spine.setAttribute("d", "M" + spinePts.join(" L"));
