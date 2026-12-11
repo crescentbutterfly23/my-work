@@ -176,4 +176,4 @@ function renderCards(grid, projects) {
 
 // Cres, the caterpillar: crawls along the bottom of the screen as you scroll, and poses when you stop.
 (() => { if (window.__cbMascot || window.__cbScrollCres) return; window.__cbScrollCres = 1;
-  const s = document.createElement("script"); s.src = "/js/cb-mascot.js?v=2"; s.defer = true; s.dataset.mode = "scroll"; document.head.append(s); })();
+  const s = document.createElement("script"); s.src = "/js/cb-mascot.js?v=3"; s.defer = true; s.dataset.mode = "scroll"; document.head.append(s); })();

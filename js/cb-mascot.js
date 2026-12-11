@@ -260,12 +260,12 @@
   }
   // Public site: an easter egg. He sits on top of a card or section that's on screen and inches along its top edge as
   // you scroll; when that card leaves the screen he slips away and turns up on the next one. He never falls.
-  const PUB_SEL = "main section, main article, main figure, main .card, main .tile, main .panel, main img, footer";
-  let spot = null, shown = false;
+  const PUB_SEL = "section, article, figure, .card, .tile, .panel, main img, footer";
+  let spot = null, shown = false, visits = 0, waitUntil = innerHeight * 0.8; // rare: first after some scrolling, then a screen and a half apart, 3 per page
   function pickSpot() {
     const vh = innerHeight, best = { d: 1e9, p: null };
     for (const e of document.querySelectorAll(PUB_SEL)) {
-      if (e.closest("#cb-mascot,#cb-mascot-bubble,#cres")) continue;
+      if (e.closest("#cb-mascot,#cb-mascot-bubble,#cres,header,nav")) continue;
       const r = e.getBoundingClientRect(); if (r.width < W * 2.2 || r.height < 60) continue;
       if (r.top < vh * 0.18 || r.top > vh * 0.88) continue;           // its top edge must be well inside the screen
       const d = Math.abs(r.top - vh * 0.55); if (d < best.d) { best.d = d; best.p = { e, l: r.left + scrollX, r: r.right + scrollX, t: r.top + scrollY }; }
@@ -276,7 +276,8 @@
     const dy = scrollY - lastSY; lastSY = scrollY;
     // keep the card he's on while its top edge stays on screen; otherwise find another
     if (spot) { const r = spot.e.getBoundingClientRect(); if (!spot.e.isConnected || r.top < innerHeight * 0.1 || r.top > innerHeight * 0.95) spot = null; else { spot.l = r.left + scrollX; spot.r = r.right + scrollX; spot.t = r.top + scrollY; } }
-    if (!spot && Math.abs(dy) < 40) { const p = pickSpot(); if (p) { spot = p; x = p.l + W * 0.8 + Math.random() * Math.max(0, (p.r - p.l) * 0.3); dir = Math.random() < 0.5 ? 1 : -1; g = 0; } }
+    if (!spot && shown) { waitUntil = scrollY + innerHeight * (1.5 + Math.random()); }
+    if (!spot && Math.abs(dy) < 40 && visits < 3 && scrollY >= waitUntil) { const p = pickSpot(); if (p && Math.random() < 0.6) visits++; else { if (p) waitUntil = scrollY + innerHeight * 0.6; } if (p && scrollY >= waitUntil) { spot = p; x = p.l + W * 0.8 + Math.random() * Math.max(0, (p.r - p.l) * 0.3); dir = Math.random() < 0.5 ? 1 : -1; g = 0; } }
     if (!!spot !== shown) { shown = !!spot; el.style.opacity = shown ? "1" : "0"; if (!shown) { bub.classList.remove("on"); zz.classList.remove("on"); } }
     if (!spot) return;
     on = spot; y = spot.t;
