@@ -18,6 +18,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     team: I('<circle cx="12" cy="8" r="3"/><path d="M6.5 19c.5-3 2.7-5 5.5-5s5 2 5.5 5"/><circle cx="5" cy="10" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M2 18c.3-1.8 1.4-3 3-3.3M22 18c-.3-1.8-1.4-3-3-3.3"/>'),
     clients: I('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 6.2M17.5 14.8c1.7.6 2.7 2.2 3 4.7"/>'),
     messages: I('<path d="M4 5.5h16v10H9.5L5.5 19v-3.5H4z"/>'),
+    tasks: I('<rect x="3.5" y="4" width="5" height="16" rx="1"/><rect x="9.5" y="4" width="5" height="11" rx="1"/><rect x="15.5" y="4" width="5" height="7" rx="1"/>'),
     assets: I('<rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/>'),
     brand: I('<path d="M12 3.2c-5 0-9 3.5-9 8.1 0 4.3 3.3 7.6 7.6 7.6 1.3 0 2-.8 2-1.7 0-1.3-1.2-1.7-1.2-2.9 0-1 .8-1.7 1.8-1.7h2.4c2.5 0 4.4-1.6 4.4-4C20 5.7 16.4 3.2 12 3.2z"/><circle cx="7.4" cy="11.3" r="1.25" fill="currentColor" stroke="none"/><circle cx="9" cy="7.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="12.8" cy="6.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="16.3" cy="8.2" r="1.25" fill="currentColor" stroke="none"/>'),
     calendar: I('<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
@@ -39,6 +40,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     today: (p) => p === "/desk/" || p === "/desk/index.html",
     clients: (p) => p.startsWith("/desk/clients"),
     messages: (p) => p.startsWith("/desk/messages"),
+    tasks: (p) => p.startsWith("/desk/tasks"),
     assets: (p) => p.startsWith("/desk/assets"),
     brand: (p) => p.startsWith("/desk/brands") || /brand-kit|\/Website\/brand|\/calendar\/brand/.test(p),
     calendar: (p) => p === "/calendar/" || p === "/calendar/index.html",
@@ -54,7 +56,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
   // Grouped like the work: clients, social, portfolio, tools.
   // Grouped like the work; the longer groups fold into dropdowns (open by themselves on their own pages).
   const GROUPS = [
-    [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"]],
+    [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["tasks", "Task board", "/desk/tasks.html"], ["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"]],
     { k: "social", n: "Social", ic: "calendar", items: [["calendar", "Content calendar", "/calendar/"], ["templates", "Workshop", "/desk/templates.html"], ["catalog", "Page Builder", "/calendar/catalog.html"]] },
     { k: "web", n: "Websites", ic: "web", items: [["portfolio", "Portfolio", "/admin.html"], ["web", "Web builder", "/desk/builder.html"]] },
     { k: "tools", n: "Tools", ic: "tools", items: [["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"], ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["cres", "Cres", "/desk/cres.html"]] },
