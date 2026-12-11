@@ -62,7 +62,7 @@
   // along it, and at an edge either turns back or steps off and falls (with
   // gravity) onto whatever card is below. Positioned in page coordinates, so it
   // scrolls with the content.
-  const SEL = "main .tile, main .panel";
+  const SEL = "main .tile, main .panel, .wrap .box, .wrap .card, .wrap section.panel, #detail .cgrp"; // Studio home cards, and the boxes on the other Studio pages
   let plats = [], platsAt = 0, x = 0, y = 0, vy = 0, dir = 1, on = null;
   // Inchworm gait: the tail hauls up to the head (body arches high), then the
   // head stretches forward (arch flattens). One stride = S viewBox units.
