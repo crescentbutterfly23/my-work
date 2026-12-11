@@ -50,8 +50,11 @@ function paint() {
   document.querySelectorAll("[data-inv]").forEach((x) => x.onclick = async () => { const m = members[+x.dataset.inv]; x.disabled = true; x.textContent = "Sending…";
     const r = await fetch(API + "invite", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: m.email, lang: m.lang || "en" }) }); const j = await r.json().catch(() => ({}));
     if (r.ok) x.textContent = "Invite sent ✓"; else { x.disabled = false; x.textContent = "Send invite"; $("#msg").textContent = j.error || "Couldn’t send"; } });
-  document.querySelectorAll("[data-rm]").forEach((x) => x.onclick = () => { members.splice(+x.dataset.rm, 1); paint(); $("#msg").textContent = "Not saved yet"; });
+  document.querySelectorAll("[data-rm]").forEach((x) => x.onclick = async () => { const m = members[+x.dataset.rm]; // removing someone saves right away, so they stop being a designer at once
+    if (m.saved && !confirm(`Remove ${m.name || m.email} from the team? They stop being a designer straight away.`)) return;
+    members.splice(+x.dataset.rm, 1); paint(); if (m.saved) $("#save").click(); else $("#msg").textContent = "Not saved yet"; });
 }
+addEventListener("beforeunload", (e) => { if ($("#msg").textContent === "Not saved yet") { e.preventDefault(); e.returnValue = ""; } }); // don't lose an unsaved change
 $("#add").onclick = () => { members.push({ name: "", email: "", scoped: true, clients: [] }); paint(); document.querySelector(`[data-i="${members.length - 1}"][data-f=name]`).focus(); };
 $("#save").onclick = async () => {
   const clean = members.map((m) => ({ name: m.name.trim(), email: m.email.trim().toLowerCase(), ...(m.lang === "es" ? { lang: "es" } : {}), ...(m.scoped ? { scoped: true, clients: m.clients || [] } : {}) })).filter((m) => m.email);

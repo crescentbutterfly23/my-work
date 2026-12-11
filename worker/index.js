@@ -221,14 +221,14 @@ async function whoami1(req, env) {
   // a company can own several brands: brand clients point at it with "parent"; the company login reaches all of them
   const withBrands = async (m) => { const results = await clientRows();
     m.brands = results.filter((r) => { try { return JSON.parse(r.data).parent === m.clientId; } catch (e) { return false; } }).map((r) => r.path.split('/')[1]); m.ids = [m.clientId, ...m.brands]; return m; };
-  if (dz && dz.owner) { const t = await testAs(req, env); if (t) { const tr = (await clientRows()).find((x) => x.path === 'clients/' + t); let hub = false; try { hub = !!(tr && JSON.parse(tr.data).hub); } catch (e) {} return withBrands({ email, designer: false, testing: true, clientId: t, by: email, hub }); } }
+  if (dz && dz.owner) { const t = await testAs(req, env); if (t) { const tr = (await clientRows()).find((x) => x.path === 'clients/' + t); let hub = false, hubTrial = null; try { const td = JSON.parse(tr.data); hub = hubOn(td); hubTrial = hub && td.hubTrial || null; } catch (e) {} return withBrands({ email, designer: false, testing: true, clientId: t, by: email, hub, hubTrial }); } }
   if (dz && dz.clients) { const results = await clientRows(); const sc = new Set(dz.clients);
     for (const r of results) { try { if (sc.has(JSON.parse(r.data).parent)) sc.add(r.path.split('/')[1]); } catch (e) {} } // a company's brands come with it
     return { email, designer: true, owner: false, name: dz.name, clientId: null, scope: [...sc] }; }
   if (dz) return { email, designer: true, owner: dz.owner, name: dz.name, clientId: null };
   const results = await clientRows();
-  for (const r of results) { let d; try { d = JSON.parse(r.data); } catch (e) { continue; } /* one damaged client row shouldn't lock every client out */ if ((d.logins || []).map(lc).includes(email)) { const pr = d.parent && results.find((x) => x.path === 'clients/' + d.parent); let hub = !!d.hub; if (pr) { try { hub = !!JSON.parse(pr.data).hub; } catch (e) {} }
-    return withBrands({ email, designer: false, ...teamOf(d, email), clientId: pr ? d.parent : r.path.split('/')[1], hub }); } }
+  for (const r of results) { let d; try { d = JSON.parse(r.data); } catch (e) { continue; } /* one damaged client row shouldn't lock every client out */ if ((d.logins || []).map(lc).includes(email)) { const pr = d.parent && results.find((x) => x.path === 'clients/' + d.parent); let hd = d; if (pr) { try { hd = JSON.parse(pr.data); } catch (e) {} } const hub = hubOn(hd), hubTrial = hub && hd.hubTrial || null;
+    return withBrands({ email, designer: false, ...teamOf(d, email), clientId: pr ? d.parent : r.path.split('/')[1], hub, hubTrial }); } }
   return { email, designer: false, clientId: null };
 }
 
@@ -1031,6 +1031,22 @@ function metaFor(p, svc) {
    so when one is due the person who posts gets a message with the image and the sticker text ready. */
 const STK_NAME = { link: 'link', question: 'question', poll: 'poll', countdown: 'countdown', tag: 'mention' };
 const hasSticker = p => !!(p && p.stk && p.stk.type && p.stk.type !== 'none');
+/* ---------- Business Hub trial: on while hub is ticked and hubTrial (YYYY-MM-DD, last day) hasn't passed ---------- */
+const isoDay = (d = new Date()) => d.toISOString().slice(0, 10);
+function hubOn(d) { return !!(d && d.hub) && !(d.hubTrial && /^\d{4}-\d{2}-\d{2}$/.test(d.hubTrial) && d.hubTrial < isoDay()); }
+async function trialReminders(env) { // 3 days before the end and on the day it ends: a message in their Messages, a push to them and to the studio
+  await init(env); const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0 AND json_extract(data,'$.hub')=1 AND json_extract(data,'$.hubTrial') IS NOT NULL").all();
+  const today = isoDay();
+  for (const r of results) { let c; try { c = JSON.parse(r.data); } catch (e) { continue; } if (!/^\d{4}-\d{2}-\d{2}$/.test(c.hubTrial || '')) continue;
+    const left = Math.round((Date.parse(c.hubTrial) - Date.parse(today)) / 864e5) + 1, sent = c.hubTrialSent || {}; // left = days of trial left, today included
+    const k = left <= 0 ? 'ended' : left <= 3 ? 'soon' : null; if (!k || sent[k] === c.hubTrial) continue;
+    const text = k === 'soon' ? `Your Business Hub trial ends in ${left} day${left === 1 ? '' : 's'} (last day ${c.hubTrial}). Want to keep Files, Spreadsheets and Boards? Reply here and we'll add it to your agreement.`
+      : `Your Business Hub trial has ended, so Files, Spreadsheets and Boards are hidden for now. Everything you made is kept. Reply here any time to turn it back on.`;
+    const id = 'm' + Date.now().toString(36) + hex(crypto.getRandomValues(new Uint8Array(3)));
+    await putDoc(env, 'msgs/' + id, { clientId: r.path.split('/')[1], from: 'designer', byName: 'Studio (automatic)', by: 'auto', channel: 'web', at: new Date().toISOString(), text });
+    notify(env, [...owners(env), ...(c.logins || [])]);
+    await putDoc(env, r.path, { ...c, hubTrialSent: { ...sent, [k]: c.hubTrial } }); }
+}
 async function stickerReminders(env) {
   if (!env.PUBLIC_ORIGIN) return; await init(env);
   const t = new Date(), from = new Date(t - 12 * 36e5).toISOString();
@@ -1623,7 +1639,7 @@ async function boardRules(env) { // daily, from the cron: date reached, overdue,
   if (ny.getHours() < 8) return; const rows = (await env.DB.prepare("SELECT path, data FROM docs WHERE col='hboards' AND deleted=0").all()).results;
   const hubOk = {};
   for (const r of rows) { let B; try { B = JSON.parse(r.data); } catch (e) { continue; } const cid = B.clientId, rules = (B.autos || []).filter((a) => a.on && a.when !== 'status'); if (!cid || !rules.length) continue;
-    if (!(cid in hubOk)) { const c = await getDoc(env, 'clients/' + cid); hubOk[cid] = !!(c && c.data.hub); } if (!hubOk[cid]) continue;
+    if (!(cid in hubOk)) { const c = await getDoc(env, 'clients/' + cid); hubOk[cid] = !!(c && hubOn(c.data)); } if (!hubOk[cid]) continue;
     const fired = B.fired || {}, T = await boardTeam(env, cid), es = T.lang === 'es'; let changed = false, n = 0;
     for (const a of rules) { if (n >= 20) break; const key = a.id + ':' + today; if (fired[key]) continue;
       if (a.when === 'weekly') { if (!monday) continue; const end = new Date(Date.parse(today + 'T12:00') + 6 * 864e5).toISOString().slice(0, 10), dc = a.col || (B.columns.find((c) => c.type === 'date') || {}).id;
@@ -2396,6 +2412,6 @@ const APP = {
     const turn = Math.floor((e && e.scheduledTime || Date.now()) / 300000) % 3;
     if (turn === 0) { ctx.waitUntil(autoReschedule(env).catch(log('reschedule'))); ctx.waitUntil(stickerReminders(env).catch(log('sticker reminders'))); ctx.waitUntil(nasSync(env).catch(log('NAS sync')).then(() => nasWatch(env)).catch(log('NAS watch'))); }
     else if (turn === 1) { ctx.waitUntil(automations(env).catch(log('automations'))); ctx.waitUntil(boardRules(env).catch(log('board rules'))); ctx.waitUntil(igRefresh(env).catch(log('ig refresh'))); }
-    else { ctx.waitUntil(igSnapshots(env).catch(log('ig snapshots'))); ctx.waitUntil(mediaCleanup(env).catch(log('cleanup'))); } }
+    else { ctx.waitUntil(trialReminders(env).catch(log('trial reminders'))); ctx.waitUntil(igSnapshots(env).catch(log('ig snapshots'))); ctx.waitUntil(mediaCleanup(env).catch(log('cleanup'))); } }
 };
 export default APP;
