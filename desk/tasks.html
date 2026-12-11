@@ -57,6 +57,8 @@ tr.open{cursor:pointer}tr.open:hover td{background:#fffaf5}.kc{cursor:pointer}
 td .btn.sm{white-space:nowrap}.ok{color:#1c6b3a;font-weight:700}
 dialog.td{border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:18px;max-width:440px;width:92vw}dialog.td h3{margin:0 0 12px;font:700 18px Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0}
 dialog.td label{display:grid;gap:4px;margin:0 0 10px;font:600 13px Inter,system-ui,sans-serif}dialog.td input,dialog.td select{font:14px Inter,system-ui,sans-serif;padding:7px 9px;border:2px solid var(--ink);background:#fff}dialog.td .r{display:flex;gap:8px;justify-content:flex-end}
+select.st.pill{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;padding:5px 28px 5px 12px;font:700 12.5px Inter,system-ui,sans-serif;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+select.st.pill option{background:#fff;color:#14110f}select.st.pill:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -114,7 +116,8 @@ async function move(t, step) {
   const n = { ...cur, step, stepAt: now, status, stepName: S[i].name, stepNo: i, stepOf: S.length, ...(status === "done" ? { doneAt: cur.doneAt || now } : { movedAt: now }) };
   D[p] = n; paint(); try { await put(p, n); } catch (e) { D[p] = cur; paint(); (window.cbAlert || alert)(e.message); }
 }
-const stepSel = (t, S) => `<select class="st" data-mv="${esc(t.clientId)}|${esc(t.tp)}" aria-label="Step for ${esc(t.name)}">${S.map((s) => `<option value="${esc(s.id)}"${s.id === t.step ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select>`;
+const onCol = (c) => { const m = /^#([0-9a-f]{6})$/i.exec(c || ""); if (!m) return "#fff"; const n = parseInt(m[1], 16), l = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; return l > 0.6 ? "#14110f" : "#fff"; };
+const stepSel = (t, S) => { const c = (S.find((s) => s.id === t.step) || {}).color || "#9aa0a6"; return `<select class="st pill" style="background-color:${esc(c)};color:${onCol(c)}" data-mv="${esc(t.clientId)}|${esc(t.tp)}" aria-label="Step for ${esc(t.name)}">${S.map((s) => `<option value="${esc(s.id)}"${s.id === t.step ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select>`; };
 const lateRule = (t) => F().autos.find((a) => a.on !== false && a.step === t.step && t.stepAt && Date.now() - Date.parse(t.stepAt) >= +a.days * 864e5);
 
 function paint() {
