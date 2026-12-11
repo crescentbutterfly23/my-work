@@ -96,7 +96,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     sessionStorage.removeItem('cb-testas-try');
     if (me.testing) {
       bar.style.background = '#ba132f';
-      const back = document.createElement('a'); back.href = '/desk/clients.html#' + encodeURIComponent(me.clientId); back.textContent = '‹ Studio'; back.style.cssText = 'color:#fff;font-weight:600;margin-right:auto;text-decoration:none';
+      const back = document.createElement('a'); back.href = sessionStorage.getItem('cb-last-desk') || '/desk/clients.html#' + encodeURIComponent(me.clientId); back.textContent = '‹ Studio'; back.style.cssText = 'color:#fff;font-weight:600;margin-right:auto;text-decoration:none';
       back.onclick = async (e) => { e.preventDefault(); sessionStorage.removeItem('cb-testas-tab'); await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.href = back.href; }; bar.append(back);
       bar.append('Viewing as the client: exactly what they see. Anything you send or save is done as them (recorded with your email).');
       // switch to another client without leaving
@@ -107,7 +107,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
       document.body.prepend(bar);
     } else if (me.designer && me.owner && cid) {
       bar.style.background = '#14100f';
-      const back = document.createElement('a'); back.href = '/desk/clients.html#' + encodeURIComponent(cid); back.textContent = '‹ Studio'; back.style.cssText = 'color:#fff;font-weight:600;margin-right:auto;text-decoration:none'; bar.append(back);
+      const back = document.createElement('a'); back.href = sessionStorage.getItem('cb-last-desk') || '/desk/clients.html#' + encodeURIComponent(cid); // the Studio page you came from back.textContent = '‹ Studio'; back.style.cssText = 'color:#fff;font-weight:600;margin-right:auto;text-decoration:none'; bar.append(back);
       bar.append('Designer view of this dashboard.');
       // the page's own "previewing as the client" strip would contradict this bar
       { const st = document.createElement('style'); st.textContent = '#pv{display:none!important}'; document.head.append(st); }
@@ -180,7 +180,9 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     const tab = new URLSearchParams(location.search).get('tab');
     const more = dd('<span class="l">Account</span><span class="s" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>', ['general', 'accts', 'team', 'documents', 'logout'], true);
     if (here === 'settings') { more.classList.add('cur'); const k = { team: 'team', accounts: 'accts' }[tab] || 'general'; A[k] && A[k].setAttribute('aria-current', 'page'); }
+    if (!A.logout) { const so = document.createElement('a'); so.href = '/signout'; so.textContent = 'Sign out'; so.setAttribute('role', 'menuitem'); more.querySelector('.cbn-m').append(so); }
     if (fb) more.querySelector('.cbn-m').prepend(fb); nav.append(more);
+    if (cq()) nav.querySelectorAll('a[href]').forEach((a) => { const h = a.getAttribute('href'); if (/^[a-z-]+\.html(#.*)?$/.test(h)) { const [p, hs] = h.split('#'); a.setAttribute('href', p + cq() + (hs ? '#' + hs : '')); } }); // designer view: never lose the client
     unanswered(A.messages.querySelector('.cbn-badge'));
     hideAreas();
     document.addEventListener('click', e => nav.querySelectorAll('details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));

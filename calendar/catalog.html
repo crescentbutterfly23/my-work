@@ -880,7 +880,7 @@ addEventListener("beforeunload", (e) => { if (dirty && !(LIVE && WS && WS.readyS
   const cl = $("#cl"), zm = $("#zoom"), nb = $("#newBtn"); more.querySelector(".s1").replaceWith(cl); cl.style.width = "100%"; more.querySelector(".s2").replaceWith(zm); zm.style.width = "100%"; more.querySelector(".s3").replaceWith(nb); document.body.append(scrim, more);
   const sheet = (on) => { more.hidden = scrim.hidden = !on; }; scrim.onclick = () => sheet(false); more.querySelector("[data-x=close]").onclick = () => sheet(false); $("#newBtn").addEventListener("click", () => sheet(false)); $("#cl").addEventListener("change", () => sheet(false));
   bar.onclick = (e) => { const b = e.target.closest("[data-x]"); if (!b) return; const x = b.dataset.x;
-    if (x === "back") { if (history.length > 1) history.back(); else location.href = "/desk/"; }
+    if (x === "back") { if (history.length > 1 && document.referrer.startsWith(location.origin)) history.back(); else location.href = "catalogs.html" + location.search; }
     if (x === "save") $("#saveBtn").click(); if (x === "pdf") $("#printBtn").click(); if (x === "undo") $("#undo").click(); if (x === "redo") $("#redo").click(); if (x === "more") sheet(true);
     if (x === "prev") { const p = $("#prev"); p.checked = !p.checked; p.dispatchEvent(new Event("change")); sync(); } };
   /* dock: one panel at a time over five tabs */

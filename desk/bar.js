@@ -1,3 +1,5 @@
+/* remember the last Studio page, so "‹ Studio" in a client dashboard returns there */
+{ const keep = () => { try { if (location.pathname.startsWith("/desk/")) sessionStorage.setItem("cb-last-desk", location.pathname + location.search + location.hash); } catch (e) {} }; keep(); addEventListener("hashchange", keep); addEventListener("pagehide", keep); }
 /* files that do not load say why (studio server offline / file gone) */
 if (!document.querySelector('script[src*="cb-missing"]')) { const s = document.createElement('script'); s.src = '/js/cb-missing.js?v=1'; document.head.append(s); }
 if (!document.querySelector('script[src*="cb-keepscroll"]')) { const s = document.createElement('script'); s.src = '/js/cb-keepscroll.js?v=1'; document.head.append(s); } // arrow keys in number boxes never scroll the panel

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><script src="/js/cb-i18n.js?v=2"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Files</title>
+<title>Documents</title>
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -71,9 +71,9 @@ dialog{border:0;border-radius:16px;padding:0;background:var(--bg);color:var(--in
     <a href="messages.html" id="navMsg">Messages</a><a href="/signout">Sign out</a>
   </nav>
 </header>
-<div class="preview" id="pv" hidden>Previewing this client’s Files. Uploads and changes you make here are saved for real.</div>
+<div class="preview" id="pv" hidden>Previewing this client’s Documents. Uploads and changes you make here are saved for real.</div>
 <main>
-  <section class="hero"><div><h1>Files</h1><p>Everything for your business in one place, kept on your studio’s own server.</p></div><div class="stats" id="stats"></div></section>
+  <section class="hero"><div><h1>Documents</h1><p>Everything for your business in one place, kept on your studio’s own server.</p></div><div class="stats" id="stats"></div></section>
   <div id="gate"></div>
   <div class="fx" id="fx" hidden>
     <aside class="side" aria-label="Folders"><h3>Folders</h3><div id="tree"></div><div class="q" id="quota"></div></aside>
@@ -142,7 +142,7 @@ function allItems() { const out = []; for (const f of Object.values(folders)) { 
 function paint() {
   const list = Q ? allItems().filter((x) => x.name.toLowerCase().includes(Q)) : itemsIn(cur);
   const P = pathOf(cur);
-  $("#crumbs").innerHTML = `<button data-go="">${tx("Archivos", "Files")}</button>` + P.map((f) => `<span>/</span><button data-go="${esc(f.id)}">${esc(f.name)}</button>`).join("") + (Q ? `<span>/</span><b>${tx("Buscar", "Search")}: ${esc(Q)}</b>` : "");
+  $("#crumbs").innerHTML = `<button data-go="">${tx("Documentos", "Documents")}</button>` + P.map((f) => `<span>/</span><button data-go="${esc(f.id)}">${esc(f.name)}</button>`).join("") + (Q ? `<span>/</span><b>${tx("Buscar", "Search")}: ${esc(Q)}</b>` : "");
   $("#tree").innerHTML = `<button data-go=""${!cur ? ' aria-current="true"' : ""}>${svg("folder")} ${tx("Todo", "All files")}</button>` + Object.values(folders).filter((f) => !f.parent && canArea(f.area)).sort((a, b) => (a.starter ? STARTER.findIndex((s) => s[0] === a.starter) : 99) - (b.starter ? STARTER.findIndex((s) => s[0] === b.starter) : 99) || a.name.localeCompare(b.name)).map((f) => `<button data-go="${esc(f.id)}"${P[0] && P[0].id === f.id ? ' aria-current="true"' : ""}>${svg("folder")} ${esc(f.name)}${f.area === "owner" ? ' <small class="note">· ' + tx("privada", "private") + "</small>" : ""}</button>`).join("");
   const own = Object.values(folders).reduce((a, f) => a + (f.items || []).length, 0), bytes = Object.values(folders).reduce((a, f) => a + (f.items || []).reduce((x, i) => x + (+i.size || 0), 0), 0);
   $("#stats").innerHTML = `<div><b>${Object.values(folders).filter((f) => canArea(f.area)).length}</b>${tx("carpetas", "folders")}</div><div><b>${own}</b>${tx("archivos", "files")}</div><div><b>${size(bytes) || "0 MB"}</b>${tx("guardado", "stored")}</div>`;

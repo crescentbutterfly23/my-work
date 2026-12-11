@@ -81,7 +81,7 @@ async function boot(){
   cbApplyHub(brand,client);
   try{conn=(await api('api/connections/'+encodeURIComponent(cid))).meta}catch(e){conn={}}
   await cbLoadBrandFonts(brand);logoImg=await loadImg(brand.logo||client.avatar);
-  await cbLoadBrandFonts(brand,cbTemplateFonts(customs));for(const t of customs)await cbPrepTemplate(t,loadImg);
+  await cbLoadBrandFonts(brand,cbTemplateFonts(customs));await Promise.all(customs.map(t=>cbPrepTemplate(t,loadImg).catch(()=>{}))); // side by side: one at a time took 15+ seconds with many templates
   // carousels: templates that share carousel.group become one choice with a slide per template
   const groups={};customs.filter(t=>t.carousel&&t.carousel.group).forEach(t=>(groups[t.carousel.group]=groups[t.carousel.group]||[]).push(t));
   const carList=Object.entries(groups).map(([g,ts])=>{ts.sort((a,b)=>(a.carousel.slide||0)-(b.carousel.slide||0));
