@@ -54,7 +54,7 @@
     const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(chat.slice(-30))); } catch (e) {} };
     const add = (role, text, extra) => { const d = document.createElement("div"); d.className = "m " + role; d.textContent = text; extra = extra || {};
       if (extra.link && /^\/[\w\/.-]*$/.test(extra.link)) { const a = document.createElement("a"); a.className = "go"; a.href = extra.link; a.textContent = es ? "Ir allí →" : "Go there →"; d.append(document.createElement("br"), a); }
-      if (role === "a" && text !== T.hi) { const c = document.createElement("button"); c.type = "button"; c.className = "cp"; c.textContent = T.copy; c.onclick = () => { navigator.clipboard.writeText(text).then(() => { c.textContent = T.copied; setTimeout(() => c.textContent = T.copy, 1500); }); }; d.append(c); }
+      if (role === "a" && text !== T.hi && !extra.action && !extra.found) { const c = document.createElement("button"); c.type = "button"; c.className = "cp"; c.textContent = T.copy; c.onclick = () => { navigator.clipboard.writeText(text).then(() => { c.textContent = T.copied; setTimeout(() => c.textContent = T.copy, 1500); }); }; d.append(c); }
       if (Array.isArray(extra.found) && extra.found.length) { const ul = document.createElement("ul"); ul.className = "fl";
         for (const f of extra.found) { const li = document.createElement("li"), a = document.createElement("a"); a.href = f.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = f.name;
           const sm = document.createElement("small"), pg = document.createElement("a"); pg.href = f.page; pg.textContent = es ? "Ver dónde está" : "Show where"; sm.append(pg); li.append(a, sm); ul.append(li); }
