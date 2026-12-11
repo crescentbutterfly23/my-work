@@ -262,6 +262,8 @@ const docClient = (path, d) => { const [col, id] = String(path).split('/'); if (
 const inScope = (me, cid) => !me.scope || (!!cid && me.scope.includes(String(cid)));
 const scopedSees = (me, r) => { if (r.path === 'settings/brushes' || r.path === 'settings/team') return true; let d = null; try { d = JSON.parse(r.data); } catch (e) {} return inScope(me, docClient(r.path, d)); };
 const visible = (me, row) => (me.designer && me.scope) ? scopedSees(me, row) : me.designer || (me.clientId && areaOk(me, row.col) && (row.client_id === me.clientId || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles' && (row.col !== 'hfiles' || (() => { try { return folderOk(me, typeof row.data === 'string' ? JSON.parse(row.data) : row.data); } catch (e) { return false; } })())); // dfiles = the studio's private files kept in a client's folder
+// group chats (mtopics): members = the client's people in it (none listed = everyone on the team who has Messages); studio:false = the client's team only, the studio doesn't see it
+const chatOut = (me, t) => !!t && (me.designer ? t.studio === false : Array.isArray(t.members) && t.members.length > 0 && !t.members.map(lc).includes(lc(me.email || '')));
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
 // Posts a client sees: from For review onward, plus posts they made themselves. Idea / Write / Design / Draft stay with the studio.
 const CLIENT_SEES = ['For review', 'Changes requested', 'Approved', 'Scheduled', 'Published'];
@@ -288,6 +290,7 @@ async function write(env, me, path, body, req) {
   }
   if (me.designer) {
     if (path === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team');
+    if (col === 'mtopics' || col === 'msgs' || col === 'tnotes') { const tk = col === 'mtopics' ? path : body && body.topic && body.clientId ? 'mtopics/' + body.clientId + '-' + String(body.topic).replace(/[^\w-]/g, '') : '', t = tk ? await getDoc(env, tk) : null; if (t && t.data.studio === false) return err(403, 'That chat is just for the client’s team'); }
     if (col === 'mtopics' && body && !('assignee' in body)) body.assignee = owners(env)[0] || ''; // new tickets go to the owner for now
     if (col === 'msgs' && body && body.topic && body.clientId) { const tk = 'mtopics/' + body.clientId + '-' + String(body.topic).replace(/[^\w-]/g, ''), t = await getDoc(env, tk); if (t && (t.data.archived || t.data.archivedClient)) await putDoc(env, tk, { ...t.data, archived: false, archivedClient: false }); } // a new message brings an archived request back
     return json({ updated: await putDoc(env, path, body) });
@@ -399,10 +402,25 @@ async function write(env, me, path, body, req) {
   if (col === 'mtopics') { // conversation topics inside a client's messages; a client can start one, not rename yours
     const cur = await getDoc(env, path);
     if (!id.startsWith(me.clientId + '-')) return err(403, 'Not yours');
-    if (cur && body && typeof body.archivedClient === 'boolean') return json({ updated: await putDoc(env, path, { ...cur.data, archivedClient: body.archivedClient }) }); // a client can archive a request on their side
-    if (cur) return err(403, 'Already exists');
-    const name = String(body.name || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80); if (!name) return err(400, 'Name the topic');
-    return json({ updated: await putDoc(env, path, { clientId: me.clientId, name, by: 'client', at: new Date().toISOString(), status: 'open', assignee: owners(env)[0] || '', no: body.no }) });
+    // group chats: who can be in one = the main person and teammates whose areas include Messages
+    const cl = (await getDoc(env, 'clients/' + me.clientId)) || { data: {} }, P = cl.data.people || {}, team = (cl.data.logins || []).map(lc).filter((e) => !(P[e] && Array.isArray(P[e].areas)) || P[e].areas.includes('messages'));
+    const memb = (v) => { if (!Array.isArray(v)) return undefined; const m = [...new Set(v.map((e) => lc(String(e))).filter((e) => team.includes(e)))]; if (m.length && !m.includes(lc(me.email || ''))) m.push(lc(me.email || '')); return m; };
+    const nm = (v) => String(v || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80);
+    if (cur) {
+      if (chatOut(me, cur.data)) return err(403, 'You aren’t in that chat');
+      const n = { ...cur.data };
+      if (body && typeof body.archivedClient === 'boolean') n.archivedClient = body.archivedClient; // a client can archive a request on their side
+      if (body && typeof body.mute === 'boolean') { const mu = new Set((n.muted || []).map(lc)); body.mute ? mu.add(lc(me.email || '')) : mu.delete(lc(me.email || '')); n.muted = [...mu]; } // mute is per person
+      if (cur.data.by === 'client' || cur.data.studio === false) { // a chat the client's team started: its members can rename it and change who's in it; the studio's requests keep their name
+        if (body && nm(body.name)) n.name = nm(body.name);
+        if (body && 'members' in body) { const m = memb(body.members); if (m) n.members = m; }
+        if (body && typeof body.studio === 'boolean') n.studio = body.studio;
+      }
+      return json({ updated: await putDoc(env, path, n) });
+    }
+    const name = nm(body.name); if (!name) return err(400, 'Name the topic');
+    const kind = ['request', 'strategy', 'website', 'team', 'chat'].includes(body.kind) ? body.kind : 'request', m = memb(body.members);
+    return json({ updated: await putDoc(env, path, { clientId: me.clientId, name, by: 'client', byEmail: lc(me.email || ''), at: new Date().toISOString(), status: 'open', assignee: owners(env)[0] || '', no: body.no, kind, ...(m && m.length ? { members: m } : {}), ...(body.studio === false ? { studio: false } : {}) }) });
   }
   if (col === 'strategy') { // a client can remove a shared mockup from their own Documents; the studio's copy stays
     const cur = await getDoc(env, path);
@@ -428,7 +446,7 @@ async function write(env, me, path, body, req) {
     const tp = String(body.topic || '').replace(/[^\w-]/g, '').slice(0, 40); if (tp) next.topic = tp;
     const rp = String(body.reply || '').replace(/[^\w-]/g, '').slice(0, 40); if (rp) next.reply = rp;
     if (!next.text.trim() && !next.files.length) return err(400, 'Empty message');
-    { const t0 = tp ? await getDoc(env, 'mtopics/' + me.clientId + '-' + tp) : null; notify(env, [(t0 && t0.data.assignee) || owners(env)[0]]); }
+    { const t0 = tp ? await getDoc(env, 'mtopics/' + me.clientId + '-' + tp) : null; if (t0 && chatOut(me, t0.data)) return err(403, 'You aren’t in that chat'); if (!t0 || t0.data.studio !== false) notify(env, [(t0 && t0.data.assignee) || owners(env)[0]]); } // a team-only chat doesn't ping the studio
     if (tp) { const t = await getDoc(env, 'mtopics/' + me.clientId + '-' + tp); if (t && (t.data.status === 'done' || t.data.archived || t.data.archivedClient)) await putDoc(env, 'mtopics/' + me.clientId + '-' + tp, { ...t.data, status: t.data.status === 'done' ? 'open' : t.data.status, archived: false, archivedClient: false, ...(t.data.status === 'done' ? { reopenedAt: next.at } : {}) }); } // writing in a closed ticket opens it again
     return json({ updated: await putDoc(env, path, next) });
   }
@@ -2067,7 +2085,7 @@ const APP = {
         const [ms, reads, tps, cl, br, fb, ch] = await Promise.all(['msgs', 'mread', 'mtopics', 'clients', 'briefs', 'feedback', 'chats'].map(q));
         const rd = {}; for (const r of reads) rd[r.id] = r.at; const tp = {}; for (const t of tps) tp[t.id] = t; const nm = {}; for (const c of (await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all()).results) nm[c.path.split('/')[1]] = JSON.parse(c.data).client;
         const items = [];
-        for (const m of ms) { if (m.from !== 'client' || m.at < since) continue; const t = m.topic ? tp[m.clientId + '-' + m.topic] : null, who = t ? t.assignee || owners(env)[0] : owners(env)[0];
+        for (const m of ms) { if (m.from !== 'client' || m.at < since) continue; const t = m.topic ? tp[m.clientId + '-' + m.topic] : null, who = t ? t.assignee || owners(env)[0] : owners(env)[0]; if (t && t.studio === false) continue; // the client's team-only chats
           if (who !== me.email && !(own && !t)) continue; if (m.at <= (rd[m.clientId + '-designer' + (m.topic ? '-' + m.topic : '')] || '')) continue;
           items.push({ id: m.id, kind: 'msg', at: m.at, client: nm[m.clientId] || '', topic: t ? t.name : 'General', text: (m.text || (m.files || []).map(f => f.name).join(', ')).slice(0, 140), link: '/desk/messages.html#' + encodeURIComponent(JSON.stringify({ k: 'thread', cid: m.clientId, tp: m.topic || '' })) }); }
         const ba = await q('beta');
@@ -2108,7 +2126,10 @@ const APP = {
         // col=a,b only sends those collections (pages that need a few, not the whole database); a first load skips removed docs, which only matter to a page that already has them
         const cols = String(url.searchParams.get('col') || '').split(',').filter((c) => COLS.includes(c));
         const results = (await serverList(env, cols, since)) || (await env.DB.prepare('SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ?' + (since ? '' : ' AND deleted = 0') + (cols.length ? ' AND col IN (' + cols.map(() => '?').join(',') + ')' : '')).bind(since, ...cols).all()).results; /* Server B: from the studio server when these collections are switched on and it's up */
+        let tops = null; if (results.some((r) => ['msgs', 'mtopics', 'mreact', 'tnotes'].includes(r.col))) { tops = {}; for (const r of (await env.DB.prepare("SELECT path, data FROM docs WHERE col='mtopics' AND deleted=0").all()).results) { try { tops[r.path] = JSON.parse(r.data); } catch (e) {} } } // group chats a person isn't in go out as removed
+        const outOfChat = (r, d) => { if (!tops || !d) return false; if (r.col === 'mtopics') return chatOut(me, d); const tp = r.col === 'mreact' ? null : d.topic; return !!tp && chatOut(me, tops['mtopics/' + d.clientId + '-' + tp]); };
         return json({ now: now(), docs: results.filter(r => visible(me, r) && r.path !== 'settings/_vapid' && r.col !== 'pushsubs' && r.col !== 'webconn' && r.col !== 'wlogic' && r.col !== 'wver').map(r => { let d = r.deleted ? null : typeof r.data === 'string' ? JSON.parse(r.data) : r.data; if (d && !me.designer && r.col === 'posts' && !clientSeesPost(d)) d = null; // sent as removed, so it also disappears if moved back to Draft
+        if (d && outOfChat(r, d)) d = null;
         if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
       }
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
