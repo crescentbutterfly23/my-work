@@ -11,7 +11,7 @@
 <style>
 .box{border:3px solid var(--ink);background:#fff;box-shadow:5px 5px 0 var(--ink);padding:18px 20px;margin-bottom:22px;max-width:900px}
 .box h2{font-size:22px;margin-bottom:6px}
-.hero{display:flex;gap:16px;align-items:center}.hero img{width:84px;height:84px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.hero{display:flex;gap:16px;align-items:center}.hero img,.hero .cres-av{width:84px;height:84px;border-radius:50%;border:2px solid var(--ink);flex:none}
 .item{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}.item:first-of-type{border-top:0}
 .item .q{font-weight:700}.item .meta{font:700 11px "Space Mono",monospace;text-transform:uppercase;color:var(--ink-2)}
 .item .a{white-space:pre-wrap;font-size:14.5px;background:#faf6ef;border-radius:10px;padding:8px 10px}
@@ -26,7 +26,7 @@ details.base summary{cursor:pointer;font-weight:600}details.base li{font-size:14
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><div class="hero"><img src="/assets/cres/cres-256.jpg" alt="Cres" /><div><h1>Cres</h1><p>Cres answers from saved answers first, with no AI used. Only when he doesn’t know does he ask the AI, and those answers wait here for you. Approve the good ones (edit them first if you like) and Cres uses them from then on.</p></div></div></div>
+  <div class="top"><div class="hero"><cres-avatar state="idle" class="cres-av"></cres-avatar><script src="/js/cres-avatar.js?v=1"></script><div><h1>Cres</h1><p>Cres answers from saved answers first, with no AI used. Only when he doesn’t know does he ask the AI, and those answers wait here for you. Approve the good ones (edit them first if you like) and Cres uses them from then on.</p></div></div></div>
 
   <section class="box"><h2>AI for unknown questions</h2>
     <label class="sw"><input type="checkbox" id="ai" /> <span><b>Ask the AI when Cres doesn’t know</b><span class="note" style="display:block">Uses Cloudflare’s free daily AI allowance (about 25 of the 10,000 daily units a chat; at most 60 chats a person and 400 in total a day). Off: Cres says he doesn’t know yet and points to Messages.</span></span></label>
