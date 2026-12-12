@@ -4,7 +4,7 @@
    JS: el.state = 'thinking';  el.react('happy', 1600)  // plays a reaction then returns to previous state
 */
 (()=>{
-const F=Object.fromEntries(["smile","laugh","wink","wow","calm","think"].map(k=>[k,`/assets/cres/cres-${k}.svg?v=1`]));
+const F=Object.fromEntries(["smile","laugh","wink","wow","calm","think","talk1","talk2","talk3","blink1","blink2"].map(k=>[k,`/assets/cres/cres-${k}.svg?v=2`]));
 const CSS=`
 :host{display:inline-block;width:56px;aspect-ratio:1;position:relative;contain:layout paint;flex:none}
 .wrap{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:var(--cres-bg,#fdf6e8)}
@@ -53,17 +53,19 @@ class Cres extends HTMLElement{
     this._r=setTimeout(()=>{this._rest=null;this.state=prev},ms)}
   show(k,f){this.bodyEl.style.setProperty('--fade',(f??.3)+'s');for(const n in this.imgs)this.imgs[n].classList.toggle('on',n===k)}
   clear(){this.t.forEach(clearTimeout);this.t.forEach(clearInterval);this.t=[]}
+  blink(){const q=[['blink1',55],['blink2',75],['blink1',55],['smile',0]];let d=0;for(const [k,ms] of q){this.later(()=>this.show(k,0),d);d+=ms}}
   later(f,ms){this.t.push(setTimeout(f,ms))}
   apply(){const s=this.state in BASE?this.state:'idle';const now=performance.now()/1000;if(s!==this.cur){this.from={...this.last};this.cur=s;this.since=now}this.clear();this.show(BASE[s]);
     const rnd=(a,b)=>a+Math.random()*(b-a);
     if(s==='idle'||s==='listening'){ // blink + occasional little smile/wink
       const loop=()=>{this.later(()=>{const r=Math.random();
-        if(r<.75){this.show('calm',.06);this.later(()=>this.show('smile',.08),130)}
+        if(r<.75){this.blink()}
         else if(r<.9){this.show('wink');this.later(()=>this.show('smile'),600)}
         else{this.show('laugh');this.later(()=>this.show('smile'),900)}
         loop()},rnd(2600,5200))};loop()}
-    if(s==='talking'){ // mouth flaps: open/closed at speech-ish rhythm
-      const flap=()=>{this.show(this.imgs.laugh.classList.contains('on')?'smile':'laugh',.07);this.later(flap,rnd(110,240))};flap()}
+    if(s==='talking'){ // mouth steps through in-between shapes on the same face, so it never jumps
+      let lv=0;const L=['smile','talk1','talk2','talk3'];
+      const flap=()=>{let n=lv+(Math.random()<.55?1:-1)*(Math.random()<.25?2:1);n=Math.max(0,Math.min(3,n));if(n===lv)n=lv?lv-1:1;lv=n;this.show(L[lv],0);this.later(flap,rnd(70,120))};flap();const bl=()=>this.later(()=>{this.blink();bl()},rnd(2500,4500));bl()}
     if(s==='thinking'){const loop=()=>{this.later(()=>{this.show('wow');this.later(()=>this.show('think'),700);loop()},rnd(3000,5000))};loop()}
     if(s==='sleeping'){const loop=()=>{this.later(()=>{this.show('smile');this.later(()=>this.show('calm'),500);loop()},rnd(7000,12000))};loop()}
   }
