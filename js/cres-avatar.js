@@ -9,6 +9,7 @@ const CSS=`
 :host{display:inline-block;width:56px;aspect-ratio:1;position:relative;contain:layout paint;flex:none}
 .wrap{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:var(--cres-bg,#fdf6e8)}
 .ring{position:absolute;inset:0;width:100%;height:100%}
+.wrap::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 max(2px,5.5%) var(--cres-paper,#f4ece2);pointer-events:none;z-index:2}
 .body{position:absolute;left:4%;right:4%;top:6%;bottom:-6%;transform-origin:50% 90%;will-change:transform}
 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0;transition:opacity var(--fade,.22s) ease}
 img.on{opacity:1}
