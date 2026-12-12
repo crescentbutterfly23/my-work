@@ -40,7 +40,7 @@
 @media (max-width:899px){#cres-btn{bottom:84px;width:48px;height:48px}#cres{bottom:84px;height:min(540px,calc(100vh - 100px))}}
 @media print{#cres-btn,#cres{display:none!important}}`;
   const face = `<cres-avatar state="idle"></cres-avatar>`; // animated Cres (js/cres-avatar.js); his mood follows the chat
-  if (!customElements.get("cres-avatar") && !document.querySelector('script[src^="/js/cres-avatar.js"]')) { const s = document.createElement("script"); s.src = "/js/cres-avatar.js?v=3"; document.head.append(s); }
+  if (!customElements.get("cres-avatar") && !document.querySelector('script[src^="/js/cres-avatar.js"]')) { const s = document.createElement("script"); s.src = "/js/cres-avatar.js?v=4"; document.head.append(s); }
 
   const CLIENT = location.pathname.startsWith("/calendar") && !document.documentElement.classList.contains("cb-studio");
   async function start() {
