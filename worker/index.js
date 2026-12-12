@@ -1102,6 +1102,15 @@ const CRES_BASE = [
   { id: 's-mockups', who: 'studio', k: ['mockup', 'mockups', 'psd'], en: 'Mockups are in Tools → Mockups.', link: '/mockups/' },
   { id: 's-cres', who: 'studio', k: ['cres answers', 'teach cres', 'saved answers'], en: 'Teach Cres in Tools → Cres: approve the AI answers you like and add your own.', link: '/desk/cres.html' },
 ];
+// Cres's voice (see the character sheet): curious, patient, snack-motivated, a little sleepy, quietly ambitious.
+// Saved answers get a short line in his voice in front, so even the no-AI replies sound like him; never emoji.
+const CRES_OPEN = {
+  en: ['Ooh, I know this one!', 'Easy leaf.', 'Inching you over there now.', 'Good question, I perked right up.', 'On it, one small step at a time.', 'Right this way!', 'Let me wiggle you to the right spot.'],
+  es: ['¡Uy, esta me la sé!', 'Pan comido. Bueno, hoja comida.', 'Te llevo para allá, pasito a pasito.', 'Buena pregunta, me despertaste.', 'En eso estoy, poquito a poco.', 'Lo encontré, sin pausa para merendar.', 'Déjame llevarte al lugar correcto.'] };
+const cresClean = (s) => String(s || '').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}‍️]/gu, '').replace(/[ \t]{2,}/g, ' ').replace(/ +\n/g, '\n').trim(); // no emoji, ever
+const cresSay = (text, es, mine) => { text = cresClean(text); if (mine) return text; const L = CRES_OPEN[es ? 'es' : 'en']; return L[Math.floor(Math.random() * L.length)] + ' ' + text; };
+const CRES_VOICE = `Your personality (from your character sheet): you are a small green caterpillar who is curious (you love looking around and thinking about what's on the page), patient (small steps, steady progress), snack-motivated (you never turn down a leaf), a little sleepy (you nap between bursts of effort) and quietly ambitious (everything you do is on your way to becoming a butterfly).
+How you talk: warm, playful and encouraging, like a friendly studio buddy, never stiff or corporate. Speak in the first person as Cres. Use plain everyday words and short sentences. A light caterpillar touch now and then is welcome (inching along, a leaf, a nap, wings one day), at most one per answer, and never when the person is stressed, upset or dealing with money or a problem: then be calm, kind and straight to the point. Cheer people on and celebrate their small wins. Never use emoji of any kind, not even a caterpillar, bug or butterfly: words only. Don't start with "Certainly", "Of course" or "As an AI", and never call yourself an AI or a bot: you're Cres.`;
 const cresNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
 function cresMatch(q, who, hub, custom) {
   const t = cresNorm(q), words = t.split(' ').filter(Boolean); if (!words.length || words.length > 25) return null;
@@ -2438,17 +2447,17 @@ const APP = {
         const fq = b.find ? String(b.find) : (cresNorm(q).match(/^(?:please |por favor )?(?:find|search(?: for)?|look for|where is (?:the|my) file|busca(?:r)?|encuentra|donde esta (?:el|la|mi) archivo)\s+(.+)$/) || [])[1];
         if (fq) { let cid0 = me.clientId || null; if (me.designer && b.client && inScope(me, String(b.client))) cid0 = String(b.client);
           const found = await cresFind(env, me, cid0, fq);
-          return json({ text: found.length ? (es ? `Encontré ${found.length}:` : `I found ${found.length}:`) : (es ? 'No encontré nada con ese nombre. Prueba con otra palabra.' : "I couldn't find anything by that name. Try another word."), found, from: 'find' }); }
+          return json({ text: found.length ? (es ? `¡Mira lo que encontré! ${found.length === 1 ? 'Uno' : found.length}:` : `Look what I dug up! ${found.length === 1 ? 'One' : found.length}:`) : (es ? 'Busqué por todas las hojas y no encontré nada con ese nombre. ¿Probamos con otra palabra?' : "I searched under every leaf and couldn't find anything by that name. Want to try another word?"), found, from: 'find' }); }
         // asking the studio for something new: offer to send it as a request in Messages (clients only)
         if (!me.designer && me.clientId && /\b(new request|make a request|send a request|i need (a|an|new|some)|can you (make|design|create|do)|could you (make|design|create)|nuevo pedido|nueva solicitud|hacer un pedido|necesito (un|una|unos|unas|nuevo|nueva)|pueden (hacer|disenar|crear)|podrian (hacer|disenar|crear))\b/.test(cresNorm(q)))
-          return json({ text: es ? '¿Le envío esto a tu diseñadora como una nueva solicitud? Revisa el título y los detalles y toca Enviar.' : 'Shall I send this to your designer as a new request? Check the title and details, then tap Send.', action: 'request', cid: me.clientId, from: 'saved' });
+          return json({ text: es ? '¡Ooh, algo nuevo! ¿Se lo envío a tu diseñadora como una solicitud? Revisa el título y los detalles y toca Enviar.' : "Ooh, something new! Shall I send this to your designer as a request? Check the title and details, then tap Send.", action: 'request', cid: me.clientId, from: 'saved' });
         const hit = cresMatch(q, me.designer ? 'studio' : 'client', !!me.hub, cfg.answers);
-        if (hit) return json({ text: (es && hit.es) || hit.a || hit.en, link: hit.link || null, from: 'saved' });
-        if (cfg.ai === false || !env.AI) return json({ text: es ? 'Todavía no sé eso. Pregúntale al estudio en Mensajes y te responden allí.' : "I don't know that one yet. Ask the studio in Messages and they'll answer there.", link: me.designer ? '/desk/messages.html' : '/calendar/messages.html', from: 'none' });
+        if (hit) return json({ text: cresSay((es && hit.es) || hit.a || hit.en, es, hit.mine), link: hit.link || null, from: 'saved' });
+        if (cfg.ai === false || !env.AI) return json({ text: es ? 'Hmm, esa todavía no me la sé. Pregúntale al estudio en Mensajes y te responden allí, ¡y yo aprendo algo nuevo!' : "Hmm, I haven't learned that one yet. Ask the studio in Messages and they'll answer you there, and I'll learn something new too!", link: me.designer ? '/desk/messages.html' : '/calendar/messages.html', from: 'none' });
         await env.DB.prepare('CREATE TABLE IF NOT EXISTS cres_use (day TEXT, who TEXT, n INTEGER, PRIMARY KEY (day, who))').run();
         const day = isoDay(), who = String(me.email || '').toLowerCase();
         const used = await env.DB.prepare('SELECT COALESCE(SUM(n),0) t, COALESCE(SUM(CASE WHEN who=?2 THEN n END),0) mine FROM cres_use WHERE day=?1').bind(day, who).first();
-        if (used.mine >= 60 || used.t >= 400) return err(429, 'Cres has chatted a lot today and is resting. Try again tomorrow.');
+        if (used.mine >= 60 || used.t >= 400) return err(429, es ? 'Cres habló tanto hoy que se quedó dormido en una hoja. Vuelve mañana y estará listo.' : 'Cres has chatted so much today that he fell asleep on a leaf. Come back tomorrow and he’ll be ready.');
         // which client this is about: a client's own; a designer's from the page they're on (and only if in their scope)
         let cid = me.clientId || null; if (me.designer && b.client && inScope(me, String(b.client))) cid = String(b.client);
         let about = '';
@@ -2459,19 +2468,21 @@ const APP = {
         const lang = es ? 'Spanish' : null;
         const sys = `You are Cres, the friendly caterpillar assistant of Crescent Butterfly, a small design and social media studio. You help ${me.designer ? 'the studio designers' : 'a client of the studio, inside their dashboard'}.
 You help with: phrasing and rewriting text (captions, bios, replies, emails, product descriptions), marketing ideas and advice, and explaining where things are in the dashboard.
+${CRES_VOICE}
 Rules: be warm and brief (short paragraphs or a short list). Offer 2-3 options when rewriting. Never invent facts, prices, numbers or results; say when you don't know and suggest asking the studio in Messages. You cannot see files, posts or numbers unless they are pasted into the chat, and you cannot change anything in the app. Don't promise anything on the studio's behalf. ${lang ? 'Answer in Spanish unless the person writes in another language.' : 'Answer in the language the person writes in.'}
 ${me.designer ? 'Studio areas: Today, Clients, Messages, Brand kits, Asset library, Content calendar, Workshop (templates), Page Builder, Web builder, Documents, Team, Butterfly Circle, Typography, Mold Box, Mockups, Storage.' : 'Dashboard areas: Home, Calendar (posts to review and approve), Brand, Files, Documents, Messages (chats with the studio and their team), Products, Events, Link page, Settings' + (me.hub ? ', and the Business Hub: Files drive, Spreadsheets, Boards and automations.' : '.')}
 The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
         try {
-          const r = await env.AI.run('@cf/google/gemma-4-26b-a4b-it', { messages: [{ role: 'system', content: sys }, ...msgs], max_tokens: 700, temperature: 0.6 });
-          const text = String((r && (r.response ?? (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content))) || '').trim();
-          if (!text) return err(502, 'Cres lost his train of thought. Try again.');
+          const r = await env.AI.run('@cf/google/gemma-4-26b-a4b-it', { messages: [{ role: 'system', content: sys }, ...msgs], max_tokens: 700, temperature: 0.75 });
+          // never any emoji in his answers (caterpillar or otherwise), whatever the model writes
+          const text = cresClean((r && (r.response ?? (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content))) || '');
+          if (!text) return err(502, es ? 'Cres perdió el hilo, se distrajo con una hoja. Inténtalo otra vez.' : 'Cres lost his train of thought (a leaf distracted him). Try again.');
           await env.DB.prepare('INSERT INTO cres_use (day, who, n) VALUES (?1, ?2, 1) ON CONFLICT (day, who) DO UPDATE SET n = n + 1').bind(day, who).run();
           // keep short, stand-alone questions (not rewrites of pasted text) for the studio to turn into saved answers
           if (q.length <= 240 && msgs.length <= 2) { await cresLearnTable(env);
             await env.DB.prepare('INSERT INTO cres_learn (id, at, who, cid, q, a, lang) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(hex(crypto.getRandomValues(new Uint8Array(8))), Date.now(), me.designer ? 'studio' : 'client', cid || '', q, text.slice(0, 4000), es ? 'es' : 'en').run(); }
           return json({ text, from: 'ai' });
-        } catch (e) { return err(502, /neuron|limit|quota|429/i.test(e.message) ? 'Cres has used up today’s free thinking time. Try again tomorrow.' : 'Cres could not answer: ' + e.message); } }
+        } catch (e) { return err(502, /neuron|limit|quota|429/i.test(e.message) ? (es ? 'Cres usó todo su tiempo de pensar de hoy y se fue a dormir la siesta. Vuelve mañana.' : 'Cres used up today’s thinking time and curled up for a nap. Come back tomorrow.') : (es ? 'Cres se enredó un poquito y no pudo responder. Inténtalo otra vez en un momento.' : 'Cres got a little tangled up and couldn’t answer. Try again in a moment.')); } }
       // Studio → Cres: the AI's answers waiting to become saved answers (studio-wide designers only)
       if (path === '/api/cres/learn' && req.method === 'GET') {
         if (!me.designer || me.scope) return err(403, 'Only the studio can review Cres');

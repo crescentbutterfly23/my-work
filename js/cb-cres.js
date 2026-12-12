@@ -7,8 +7,8 @@
   const OFF = "cb-cres-off", KEY = "cb-cres-chat";
   let chat = []; try { chat = JSON.parse(sessionStorage.getItem(KEY) || "[]"); } catch (e) {}
   let es = (document.documentElement.lang || "").startsWith("es"), T;
-  const texts = () => es ? { ask: "Pregúntale a Cres", ph: "Escribe aquí…", send: "Enviar", fresh: "Nueva charla", hide: "Ocultar a Cres", hi: "¡Hola! Soy Cres. Te ayudo a redactar textos, con ideas de marketing o a encontrar cosas en tu panel. ¿Qué necesitas?", think: "Cres está pensando…", copy: "Copiar", copied: "Copiado", note: "Cres puede equivocarse. Revisa antes de publicar." }
-    : { ask: "Ask Cres", ph: "Type here…", send: "Send", fresh: "New chat", hide: "Hide Cres", hi: "Hi! I'm Cres. I can help you word things, give marketing ideas, or find your way around. What do you need?", think: "Cres is thinking…", copy: "Copy", copied: "Copied", note: "Cres can make mistakes. Check before you post." };
+  const texts = () => es ? { ask: "Pregúntale a Cres", ph: "Escribe aquí…", send: "Enviar", fresh: "Nueva charla", hide: "Ocultar a Cres", hi: "¡Hola! Soy Cres, la oruguita del estudio. Te ayudo a escribir textos, a pensar ideas de marketing o a encontrar cosas en tu panel. ¿En qué andamos hoy?", think: "Cres está pensando, mordisqueando una hojita…", copy: "Copiar", copied: "Copiado", note: "Cres puede equivocarse. Revisa antes de publicar." }
+    : { ask: "Ask Cres", ph: "Type here…", send: "Send", fresh: "New chat", hide: "Hide Cres", hi: "Hi! I'm Cres, the studio's little caterpillar. I can help you word things, dream up marketing ideas, or find your way around. What are we working on today?", think: "Cres is thinking, nibbling a leaf…", copy: "Copy", copied: "Copied", note: "Cres can make mistakes. Check before you post." };
   T = texts();
   const css = `
 #cres-btn{position:fixed;right:18px;bottom:40px;z-index:2147482500;width:58px;height:58px;border-radius:50%;border:2px solid #14100f;background:#fdf6e8;overflow:hidden;box-shadow:3px 3px 0 #14100f;cursor:pointer;display:grid;place-items:center;padding:0}
@@ -93,12 +93,12 @@
       ta.value = ""; chat.push({ role: "user", content: q }); save(); add("u", q); const w = add("a", T.think); go.disabled = true; mood("thinking");
       try { const r = await fetch("/calendar/api/cres", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: chat.map((m) => ({ role: m.role, content: m.content })), page: document.title, client: client(), ...(find ? { find } : {}) }) });
         const d = await r.json().catch(() => ({})); w.remove();
-        if (!r.ok) { mood("idle"); react("error", 1400); chat.pop(); save(); add("e", d.error || (es ? "Cres no pudo responder (" : "Cres could not answer (") + r.status + ")."); ta.value = q; }
+        if (!r.ok) { mood("idle"); react("error", 1400); chat.pop(); save(); add("e", d.error || (es ? "Cres se enredó un poquito y no pudo responder (" : "Cres got a little tangled up and couldn’t answer (") + r.status + ")."); ta.value = q; }
         else { const m = { role: "assistant", content: d.text, link: d.link || null, from: d.from, found: d.found, action: d.action, cid: d.cid };
           if (d.action === "request") { m.details = q; m.title = q.replace(/^(hi|hola|please|por favor)[, ]*/i, "").split(/[.!?\n]/)[0].slice(0, 60); } chat.push(m); save(); add("a", d.text, m);
           const talk = Math.min(4200, 700 + String(d.text || "").length * 18); mood("talking"); // he "says" the answer, then reacts to it
           setTimeout(() => { mood("idle"); react(d.action === "request" || (d.found && d.found.length) ? "happy" : Math.random() < .5 ? "wink" : "happy", 1500); }, talk); }
-      } catch (e) { mood("idle"); react("error", 1400); w.remove(); chat.pop(); save(); add("e", es ? "Sin conexión. Inténtalo de nuevo." : "No connection. Try again."); ta.value = q; }
+      } catch (e) { mood("idle"); react("error", 1400); w.remove(); chat.pop(); save(); add("e", es ? "Se cayó la conexión, como una hoja con el viento. Inténtalo de nuevo." : "The connection blew away like a leaf in the wind. Try again."); ta.value = q; }
       finally { go.disabled = false; ta.focus(); } };
     const setFind = (on) => { findMode = on; const fb = box.querySelector('[data-q="find"]'); fb.classList.toggle("on", on); ta.placeholder = on ? (es ? "¿Cómo se llama el archivo?" : "What's the file called?") : T.ph; };
     box.querySelector(".qk").onclick = (e) => { const b = e.target.closest("[data-q]"); if (!b) return;
