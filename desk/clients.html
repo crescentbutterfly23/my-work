@@ -153,6 +153,10 @@ a.crow:hover{background:var(--paper)}.crow .tx{flex:1;min-width:0;display:grid;g
 <script>{ const s = document.createElement("style"); s.textContent = cbProductsCSS; document.head.append(s); }</script>
 <script>
 const $ = (s, r = document) => r.querySelector(s);
+const dlName = (a) => { // keep the file's own name (and its extension) when it's downloaded, not the storage id
+  const ext = ((String(a.url || "").split("?")[0].match(/\.[a-z0-9]{2,5}$/i) || [""])[0]) || ({ "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/svg+xml": ".svg", "image/gif": ".gif", "video/mp4": ".mp4", "video/quicktime": ".mov", "application/pdf": ".pdf" })[a.type] || "";
+  const n = String(a.name || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "file";
+  return /\.[a-z0-9]{2,5}$/i.test(n) ? n : n + ext; };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const API = "../calendar/api/";
 const uid = () => "c-" + Math.random().toString(36).slice(2, 10);
@@ -323,7 +327,7 @@ function renderDetail() {
     <div class="files" id="files">${i.files.map((k, n) => `
       <div class="file" data-n="${n}"><div class="pv">${/^image\//.test(k.type || "") ? `<img src="${esc(url(k.url))}" alt="" loading="lazy" />` : `<b>${esc((k.name.split(".").pop() || "file").toUpperCase())}</b>`}</div>
       <div class="meta"><input data-k="name" value="${esc(k.name)}" aria-label="File name" />
-      <div class="acts"><a href="${esc(url(k.url))}" download="${esc(k.name)}" target="_blank" rel="noopener">Download</a>${/^image\//.test(k.type || "") ? `<button data-k="logo">${k.logo ? "★ Main logo" : "Set as main logo"}</button><button data-k="avatar">Use as calendar picture</button>` : ""}<button class="x" data-k="del">Remove</button></div></div></div>`).join("")}
+      <div class="acts"><a href="${esc(url(k.url))}" download="${esc(dlName(k))}" target="_blank" rel="noopener">Download</a>${/^image\//.test(k.type || "") ? `<button data-k="logo">${k.logo ? "★ Main logo" : "Set as main logo"}</button><button data-k="avatar">Use as calendar picture</button>` : ""}<button class="x" data-k="del">Remove</button></div></div></div>`).join("")}
       <label class="drop" id="drop" for="up">+ Add logos, fonts, PDFs or images<br /><span class="note">Up to 50 MB each</span></label>
     </div>
     <input id="up" type="file" multiple hidden />

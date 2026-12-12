@@ -101,6 +101,10 @@ dialog{border:0;border-radius:16px;padding:0;background:var(--bg);color:var(--in
    under the client's folder (Client/Files/<folder path>). Items the studio already made (agreement, invoices, strategy, catalogs, mockups, brand files)
    show up read-only in the starter folders. Who opens a folder follows the team areas: Contracts and Invoices are for the main person only. */
 const $ = (s, r = document) => r.querySelector(s);
+const dlName = (a) => { // keep the file's own name (and its extension) when it's downloaded, not the storage id
+  const ext = ((String(a.url || "").split("?")[0].match(/\.[a-z0-9]{2,5}$/i) || [""])[0]) || ({ "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/svg+xml": ".svg", "image/gif": ".gif", "video/mp4": ".mp4", "video/quicktime": ".mov", "application/pdf": ".pdf" })[a.type] || "";
+  const n = String(a.name || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "file";
+  return /\.[a-z0-9]{2,5}$/i.test(n) ? n : n + ext; };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ES = window.cbI18n ? cbI18n.lang === "es" : false, tx = (es, en) => ES ? es : en;
 const STARTER = [["contracts", "Contracts", "owner"], ["invoices", "Invoices", "owner"], ["strategy", "Strategy", "posts"], ["catalogs", "Catalogs", "catalog"], ["brand", "Brand", "brand"], ["mockups", "Mockups", "brand"]];
@@ -170,7 +174,7 @@ function open(el) {
 }
 function preview(x) {
   const k = kindOf(x), d = $("#dlg");
-  d.innerHTML = `<div class="pv"><div class="h"><b>${esc(x.name)}</b><a class="btn" href="${esc(x.url)}" download="${esc(x.name)}">${tx("Descargar", "Download")}</a><button class="btn" data-x>${tx("Cerrar", "Close")}</button></div>
+  d.innerHTML = `<div class="pv"><div class="h"><b>${esc(x.name)}</b><a class="btn" href="${esc(x.url)}" download="${esc(dlName(x))}">${tx("Descargar", "Download")}</a><button class="btn" data-x>${tx("Cerrar", "Close")}</button></div>
     <div class="b">${k === "image" ? `<img src="${esc(x.url)}" alt="${esc(x.name)}">` : k === "video" ? `<video src="${esc(x.url)}" controls></video>` : k === "pdf" ? `<iframe src="${esc(x.url)}" title="${esc(x.name)}"></iframe>` : /^text\//.test(x.type) ? `<pre id="pvt">…</pre>` : `<p class="empty">${tx("No hay vista previa para este tipo de archivo.", "No preview for this kind of file.")}</p>`}</div></div>`;
   d.querySelector("[data-x]").onclick = () => d.close(); d.showModal();
   if (/^text\//.test(x.type)) fetch(x.url).then((r) => r.text()).then((t) => { const p = $("#pvt"); if (p) p.textContent = t.slice(0, 200000); });
@@ -226,7 +230,7 @@ async function pickFolder(t) { const opts = Object.values(folders).filter((f) =>
 function menu(el, x, y) {
   const c = $("#ctx"), folder = !!el.dataset.folder, [it] = folder ? [null] : findItem(el.dataset.id, el.dataset.fid), studio = it && it.studio, f = folder ? folders[el.dataset.id] : folders[el.dataset.fid || cur], w = f && canArea(f.area);
   const B = [[tx("Abrir", "Open"), () => open(el)]];
-  if (!folder && it && it.url && !studio) B.push([tx("Descargar", "Download"), () => { const a = document.createElement("a"); a.href = it.url; a.download = it.name; a.click(); }]);
+  if (!folder && it && it.url && !studio) B.push([tx("Descargar", "Download"), () => { const a = document.createElement("a"); a.href = it.url; a.download = dlName(it); a.click(); }]);
   if (w && !studio && !(folder && f.virtual)) B.push([tx("Cambiar nombre", "Rename"), () => rename(el)], [tx("Mover a…", "Move to…"), async () => { const to = await pickFolder(tx("Mover a", "Move to")); if (to == null) return; folder ? moveFolder(el.dataset.id, to) : move(picked.size ? [...picked] : [el.dataset.id], el.dataset.fid || cur, to); }]);
   if (folder && f && owner() && !f.virtual) B.push([tx("Quién la abre…", "Who opens it…"), () => share(f)]);
   if (w && !studio && !(folder && (f.virtual || f.starter))) B.push([tx("Borrar", "Delete"), () => del(el), "d"]);
