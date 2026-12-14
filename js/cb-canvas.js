@@ -109,7 +109,7 @@
 
   /* ---------- camera ---------- */
   const cam = { x: 80, y: 80, z: .5 }; const vp = () => $("#vp");
-  function applyCam() { $("#world").style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`; $("#zm").textContent = Math.round(cam.z * 100) + "%";
+  function applyCam() { $("#world").style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`; $("#zm").textContent = Math.round(cam.z * 100) + "%"; vp().classList.toggle("far", cam.z < .3);
     const inv = 1 / cam.z; for (const e of $$(".sec .sh,.fr .fl")) e.style.transform = `scale(${inv})`; for (const e of $$(".fr .mo")) e.style.transform = `scale(${inv})`;
     for (const f of FR) if (f.el) { f.el.querySelector(".fl").style.maxWidth = Math.max(40, fw(f) * cam.z - (f.el.querySelector(".mo") ? 150 : 0)) + "px"; }
     paintSel(); clearTimeout(applyCam.t); applyCam.t = setTimeout(() => FR.forEach((f) => f.el && needRes(f) && draw(f)), 180); }
