@@ -67,7 +67,7 @@
     for (const l of lines) { ctx.fillText(l, ax, yy); yy += size * lh; }
     return yy;
   }
-  const cover = (ctx, img, x, y, w, h) => { const s = Math.max(w / img.width, h / img.height), iw = img.width * s, ih = img.height * s; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); ctx.restore(); };
+  const cover = (ctx, img, x, y, w, h) => { const s = Math.max(w / img.width, h / img.height), iw = img.width * s, ih = img.height * s; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.drawImage(img._el || img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); ctx.restore(); };
   const contain = (ctx, img, x, y, w, h) => { const s = Math.min(w / img.width, h / img.height), iw = img.width * s, ih = img.height * s; ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih), iw, ih); }; // product cut-outs sit on the bottom edge
   const logo = (ctx, img, cx, cy, maxW, maxH, align = 'center') => { if (!img) return; const s = Math.min(maxW / img.width, maxH / img.height), w = img.width * s, h = img.height * s; ctx.drawImage(img, align === 'center' ? cx - w / 2 : align === 'right' ? cx - w : cx, cy - h / 2, w, h); };
 
@@ -89,9 +89,13 @@
     const drawPhotos = () => (t.boxes || []).filter(b => b.type === 'photo' && !b._gone).forEach(b => { const [x, y, w, h] = px(b), im = imgOf(b); if (im) (b.fit === 'contain' ? contain : cover)(c, im, x, y, w, h); else if (t.preview) { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(0,0,0,.45)'; c.font = '600 32px Helvetica'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.label || 'Photo', x + w / 2, y + h / 2); } });
     if (t.photoLayer !== 'over') drawPhotos();
     if (t.bgImg) c.drawImage(t.bgImg, 0, 0, W2, H2);
+    { const bv = t.bgVideo && window.cbVidMedia && cbVidMedia[t.bgVideo]; if (bv && (bv.videoWidth || bv.width)) cover(c, { width: bv.videoWidth || bv.width, height: bv.videoHeight || bv.height, _el: bv }, 0, 0, W2, H2); } // Motion: a video or GIF background
     if (t.photoLayer === 'over') drawPhotos();
     for (const b of t.boxes || []) {
       const [x, y, w, h] = px(b);
+      // Motion: in/out animations at the preview time (window.cbMotionT, seconds); a layer outside its time is not drawn
+      const an = window.cbMotionT != null && b.anim && window.cbAnimAt ? window.cbAnimAt(b, window.cbMotionT, W2, H2) : null; if (an && an.a <= 0.001) continue;
+      if (an) { c.save(); c.translate(an.dx + x + w / 2, an.dy + y + h / 2); c.scale(an.s, an.s); c.translate(-(x + w / 2), -(y + h / 2)); b.opacity = (b.opacity != null ? b.opacity : 1) * an.a; c.globalAlpha = an.a; }
       const tf = b.rot || b.flipX || b.flipY; if (tf) { c.save(); c.translate(x + w / 2, y + h / 2); if (b.rot) c.rotate(b.rot * Math.PI / 180); if (b.flipX || b.flipY) c.scale(b.flipX ? -1 : 1, b.flipY ? -1 : 1); c.translate(-(x + w / 2), -(y + h / 2)); }
       c.globalCompositeOperation = b.blend || 'source-over'; // blend mode (multiply, screen, overlay…)
       // effects: drop shadow {x,y,blur,color} and blur, sized against a 1080-wide canvas
@@ -102,7 +106,7 @@
       if (b.type === 'igsticker') { if (t.preview) cbDrawSticker(c, b, x, y, w, h); continue; } // shown in previews only: the sticker is added inside Instagram
       if (b.type === 'device') { cbDrawDevice(c, b, (b.slot && photos[b.id]) || b.img || null, x, y, w, h, t.preview, cover); continue; }
       if (b.hidden) continue;
-      if (b.type === 'image') { const im = b.img; if (im && (im.naturalWidth || (im.complete && /svg/i.test(im.src || '')))) { c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; const NW = im.naturalWidth || w, NH = im.naturalHeight || h, K = b.crop, sx = K ? K.x * NW : 0, sy = K ? K.y * NH : 0, sw = K ? K.w * NW : NW, sh = K ? K.h * NH : NH;
+      if (b.type === 'image') { const im = (b.video && window.cbVidMedia && cbVidMedia[b.video]) || b.img; if (im && (im.naturalWidth || im.videoWidth || (im.tagName === 'CANVAS' && im.width) || (im.complete && /svg/i.test(im.src || '')))) { c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; const NW = im.naturalWidth || im.videoWidth || (im.tagName === 'CANVAS' && im.width) || w, NH = im.naturalHeight || im.videoHeight || (im.tagName === 'CANVAS' && im.height) || h, K = b.crop, sx = K ? K.x * NW : 0, sy = K ? K.y * NH : 0, sw = K ? K.w * NW : NW, sh = K ? K.h * NH : NH;
           if (b.fit === 'cover') { const s = Math.max(w / sw, h / sh), cw = w / s, ch = h / s; c.drawImage(im, sx + (sw - cw) / 2, sy + (sh - ch) / 2, cw, ch, x, y, w, h); }
           else { const s = Math.min(w / sw, h / sh), dw = sw * s, dh = sh * s; c.drawImage(im, sx, sy, sw, sh, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); } c.restore(); } continue; }
       if (b.type === 'logo') { logo(c, logoImg, b.align === 'left' ? x : b.align === 'right' ? x + w : x + w / 2, y + h / 2, w, h, b.align || 'center'); continue; }
@@ -117,7 +121,7 @@
       if (b.maskImg && (b.maskImg.naturalWidth || b.maskImg.width)) { const oc = document.createElement('canvas'); oc.width = W2; oc.height = H2; const o = oc.getContext('2d'); o.fillStyle = '#000'; textBox(o, v, tb, fam, x, y, w, h); o.globalCompositeOperation = 'source-in';
         const im = b.maskImg, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, z = b.maskZ || 1, sc = Math.max(w / iw, h / ih) * z, dw = iw * sc, dh = ih * sc; o.drawImage(im, x + (w - dw) * (b.maskX != null ? b.maskX : .5), y + (h - dh) * (b.maskY != null ? b.maskY : .5), dw, dh); c.drawImage(oc, 0, 0); }
       else textBox(c, v, tb, fam, x, y, w, h); c.globalAlpha = 1;
-      } finally { if (fx) c.restore(); if (cl) c.restore(); if (tf) c.restore(); }
+      } finally { if (fx) c.restore(); if (cl) c.restore(); if (tf) c.restore(); if (an) { c.restore(); c.globalAlpha = 1; } }
     }
     c.globalCompositeOperation = 'source-over';
     return canvas;
