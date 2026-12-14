@@ -2475,9 +2475,14 @@ Rules: be warm and brief (short paragraphs or a short list). Offer 2-3 options w
 ${me.designer ? 'Studio areas: Today, Clients, Messages, Brand kits, Asset library, Content calendar, Workshop (templates), Page Builder, Web builder, Documents, Team, Butterfly Circle, Typography, Mold Box, Mockups, Storage.' : 'Dashboard areas: Home, Calendar (posts to review and approve), Brand, Files, Documents, Messages (chats with the studio and their team), Products, Events, Link page, Settings' + (me.hub ? ', and the Business Hub: Files drive, Spreadsheets, Boards and automations.' : '.')}
 The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
         try {
-          const r = await env.AI.run('@cf/google/gemma-4-26b-a4b-it', { messages: [{ role: 'system', content: sys }, ...msgs], max_tokens: 700, temperature: 0.75 });
+          // Gemma 4 thinks before it answers, and the thinking counts against max_tokens. At 700 the thinking could use
+          // up the whole budget and leave an empty answer ("a leaf distracted him"), so give room; replies stay short via the prompt.
+          const ask = (n) => env.AI.run('@cf/google/gemma-4-26b-a4b-it', { messages: [{ role: 'system', content: sys }, ...msgs], max_tokens: n, temperature: 0.75 });
+          const said = (r) => cresClean((r && (r.response ?? (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content))) || '');
+          let r = await ask(2500);
+          if (!said(r)) r = await ask(4000);
           // never any emoji in his answers (caterpillar or otherwise), whatever the model writes
-          const text = cresClean((r && (r.response ?? (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content))) || '');
+          const text = said(r);
           if (!text) return err(502, es ? 'Cres perdió el hilo, se distrajo con una hoja. Inténtalo otra vez.' : 'Cres lost his train of thought (a leaf distracted him). Try again.');
           await env.DB.prepare('INSERT INTO cres_use (day, who, n) VALUES (?1, ?2, 1) ON CONFLICT (day, who) DO UPDATE SET n = n + 1').bind(day, who).run();
           // keep short, stand-alone questions (not rewrites of pasted text) for the studio to turn into saved answers
