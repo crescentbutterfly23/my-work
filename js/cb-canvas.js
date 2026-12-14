@@ -334,9 +334,9 @@
   /* ---------- properties panel ---------- */
   const hex = (c) => /^#[0-9a-f]{6}$/i.test(c || "") ? c : /^#[0-9a-f]{3}$/i.test(c || "") ? "#" + c.slice(1).replace(/./g, "$&$&") : "#000000";
   function paintProps() { const P = $("#rp"), f = selF(); if (selStyle && styOf(selStyle)) { paintStyle(styOf(selStyle)); return; }
-    if (!f && selSec) { const s = secOf(selSec); if (!s) return; P.innerHTML = `<div class="grp"><h3>Section</h3><label>Name<input type="text" id="pSn" value="${esc(s.name)}"></label><div class="rw"><button type="button" class="b" id="pSc">${s.col ? "Expand" : "Collapse"}</button><button type="button" class="b" id="pSf">Fit to contents</button><button type="button" class="b del" id="pSd">Delete section</button></div><p class="note">Frames in a deleted section stay on the canvas.</p></div>`;
+    if (!f && selSec) { const s = secOf(selSec); if (!s) return; P.innerHTML = `<div class="grp"><h3>Section</h3><label>Name<input type="text" id="pSn" value="${esc(s.name)}"></label><div class="rw"><button type="button" class="b" id="pSc">${s.col ? "Expand" : "Collapse"}</button><button type="button" class="b" id="pSf">Fit to contents</button><button type="button" class="b" id="pSx">Export…</button><button type="button" class="b del" id="pSd">Delete section</button></div><p class="note">Frames in a deleted section stay on the canvas.</p></div>`;
       $("#pSn").onchange = (e) => { s.name = e.target.value.trim() || s.name; s.auto = 0; s.el.querySelector(".sn").textContent = s.name; saveLayout(); paintTree(); };
-      $("#pSc").onclick = () => { s.col = !s.col; rebuild(); select(null, [], s.id); }; $("#pSf").onclick = () => { s.w = s.h = 0; fitSec(s); if (!s.w) { s.w = 400; s.h = 300; } place(); saveLayout(); };
+      $("#pSx").onclick = openExport; $("#pSc").onclick = () => { s.col = !s.col; rebuild(); select(null, [], s.id); }; $("#pSf").onclick = () => { s.w = s.h = 0; fitSec(s); if (!s.w) { s.w = 400; s.h = 300; } place(); saveLayout(); };
       $("#pSd").onclick = () => { for (const f2 of FR) { const p = LAY.pos[f2.key]; if (p && p.s === s.id) LAY.pos[f2.key] = { x: s.x + p.x, y: s.y + p.y }; } LAY.sec = LAY.sec.filter((x) => x !== s); saveLayout(); rebuild(); select(null, []); }; return; }
     if (!f) { P.innerHTML = `<div class="grp"><h3>${esc((clients[cid] || {}).client || "Brand")}</h3><p class="note">${FR.length} frames in ${LAY.sec.length} sections.</p><p class="note">Click a frame’s name to select it, click a layer to edit it, double-click to go inside a group or type in a text layer. Drag a frame by its name into another section.</p>
       <p class="note"><kbd>Space</kbd>+drag or scroll to pan · <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+scroll to zoom · <kbd>Shift</kbd>+<kbd>1</kbd> fit all · <kbd>←</kbd> <kbd>→</kbd> step in Asset view</p></div>`; return; }
@@ -445,13 +445,36 @@
   /* phones are view and export only: not enough room for the tools. iPad and computers edit. */
   const RO = () => matchMedia("(max-width: 767px)").matches;
   const pts = new Map(); let pinch = null;
-  async function exportFrame() { const f = selF() || seq()[ai]; if (!f) { say("Pick a frame to export"); return; } let blob;
-    if (f.T) { const cv = document.createElement("canvas"); window.cbMotionT = null; cbRenderCustom(cv, { ...f.T, preview: 0 }, brand(), {}, {}, logoImg); blob = await new Promise((r) => cv.toBlob(r, "image/png")); }
-    else if (f.url) { blob = await (await fetch(/^(https?:|\/|data:)/.test(f.url) ? f.url : "../calendar/" + f.url)).blob(); }
-    else { location.href = `../calendar/video.html?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(f.id)}`; return; }
-    const file = new File([blob], (f.name || "frame").replace(/[^\w\- ]+/g, "").trim() + ".png", { type: blob.type || "image/png" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; } }
-    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  /* ---------- export: a frame or a whole section as PNG, PDF, SVG, HTML, PSD or AI (js/cb-export.js); phones too ---------- */
+  const XF = [["png", "PNG", "A picture. A section comes out as one picture of its frames, laid out as on the canvas."],
+    ["pdf", "PDF", "Vector, with live text. A section gives one page per frame."],
+    ["svg", "SVG", "Vector layers with live text. Drag or paste it into Figma, or open it in Illustrator or Inkscape, to edit each layer."],
+    ["html", "HTML", "One web page file: each layer placed where it sits, real text in the brand fonts, pictures inside the file."],
+    ["psd", "PSD", "Photoshop file: each design layer is its own layer, text stays live text, a folder per frame for a section."],
+    ["ai", "AI", "For Illustrator: this is a PDF file with live text and paths, named .ai so Illustrator opens it. Save it there to make a native .ai."]];
+  const xKinds = (f) => f.kind !== "vproj";
+  function xTargets() { const out = []; for (const s of LAY.sec.slice().sort((a, b) => a.y - b.y || a.x - b.x)) { const L = seq().filter((f) => LAY.pos[f.key].s === s.id && xKinds(f)); if (L.length) out.push({ s, L }); } return out; }
+  function openExport() { const T = xTargets(); if (!T.length) { say("Nothing to export yet"); return; }
+    const f0 = selF() || (mode === "asset" || RO() ? seq()[ai] : null), cur = selSec ? "s:" + selSec : f0 && xKinds(f0) ? "f:" + f0.key : "f:" + T[0].L[0].key;
+    const d = document.createElement("dialog"); d.id = "xd"; d.setAttribute("aria-label", "Export");
+    d.innerHTML = `<div class="xh"><b>Export</b><button type="button" class="tbi" data-x="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <label class="xl">What to export<select id="xW">${T.map(({ s, L }) => `<optgroup label="${esc(s.name)}"><option value="s:${esc(s.id)}">Whole section: ${esc(s.name)} (${L.length} frame${L.length > 1 ? "s" : ""})</option>${L.map((f) => `<option value="f:${esc(f.key)}">${esc(f.name)}</option>`).join("")}</optgroup>`).join("")}</select></label>
+      <div class="xg">${XF.map(([k, n, t]) => `<button type="button" class="xo" data-f="${k}"><b>${n}</b><span>${t}</span></button>`).join("")}</div>
+      <p class="xn"><b>Figma (.fig):</b> Figma’s own file format can’t be written by other apps. Export SVG, then drag the file into Figma or paste its contents: every layer comes in editable, text as text.</p>
+      <p class="xn">Videos export from the video editor.</p><p class="xs" role="status" aria-live="polite"></p>`;
+    document.body.append(d); d.showModal(); const W = $("#xW", d); W.value = [...W.options].some((o) => o.value === cur) ? cur : W.options[0].value; const st = $(".xs", d);
+    const close = () => { d.close(); d.remove(); }; d.addEventListener("close", () => d.remove()); d.onclick = async (e) => { if (e.target === d || e.target.closest("[data-x=close]")) { close(); return; } const b = e.target.closest("[data-f]"); if (!b || d.dataset.busy) return;
+      d.dataset.busy = 1; $$(".xo", d).forEach((x) => x.disabled = true); st.textContent = b.dataset.f === "pdf" || b.dataset.f === "ai" ? "Making the file… a PDF can take up to a minute" : "Making the file…";
+      try { await exportAs(b.dataset.f, W.value); st.textContent = "Done. Check your downloads."; } catch (x) { st.textContent = "Couldn’t export: " + x.message; }
+      delete d.dataset.busy; $$(".xo", d).forEach((x) => x.disabled = false); }; }
+  async function xFrame(f) { if (f.T) return f.T; const T = { id: f.key, name: f.name, w: f.w, h: f.h, fill: "#ffffff", boxes: [f.kind === "post" ? { id: "pic", type: "image", url: f.url, x: 0, y: 0, w: 1, h: 1, fit: "cover", name: f.name } : { id: "pic", type: "image", url: f.url, x: .05, y: .05, w: .9, h: .9, fit: "contain", name: f.name }] };
+    await cbPrepTemplate(T, loadImg); return T; }
+  async function exportAs(fmt, what) { await flush(); let L, title;
+    if (what.startsWith("s:")) { const s = secOf(what.slice(2)); L = seq().filter((f) => LAY.pos[f.key].s === s.id && xKinds(f)); title = s.name; } else { const f = FK[what.slice(2)]; L = [f]; title = f.name; }
+    const frames = []; for (const f of L) { const p = LAY.pos[f.key] || { x: 0, y: 0 }; frames.push({ name: f.name, T: await xFrame(f), X: Math.round(p.x * K), Y: Math.round(p.y * K) }); }
+    const { blob, name } = await cbExport.make(fmt, frames, { brand: brand(), logoImg, title, api: API }); const file = new File([blob], name, { type: blob.type || "application/octet-stream" });
+    if (RO() && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; } }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
   function paintRO() { const ro = RO(); $("#ro").hidden = !ro; if (ro && drag && drag.t !== "pan") drag = null; }
   let space = false, drag = null;
   function onDown(e) { if (e.target.closest("#bot,#ted,#tools,#ro")) return;
@@ -542,7 +565,7 @@
     $("#aImg").onclick = () => { const f = selF(); if (!f || !f.T) { say("Select a template, post or component frame first"); return; } $("#imgf").click(); };
     $("#imgf").onchange = (e) => { const fl = e.target.files[0]; e.target.value = ""; if (fl) addLayer("image", fl).catch((x) => say(x.message)); };
     $$("[data-lt]").forEach((x) => x.onclick = () => { lt = x.dataset.lt; $$("[data-lt]").forEach((y) => y.setAttribute("aria-pressed", String(y === x))); if (lt === "layers") paintTree(); else paintAssets(); });
-    addEventListener("resize", () => { paintRO(); applyCam(); }); paintRO(); $("#roExp").onclick = () => exportFrame().catch((x) => say(x.message));
+    addEventListener("resize", () => { paintRO(); applyCam(); }); paintRO(); $("#roExp").onclick = $("#xBtn").onclick = openExport;
     addEventListener("pointercancel", onUp);
     addEventListener("keydown", (e) => { if (RO() && !e.key.startsWith("Arrow")) return; const tag = (e.target.tagName || "").toLowerCase(); if (tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable) return;
       if (e.code === "Space") { space = true; vp().classList.add("pan"); e.preventDefault(); return; }
