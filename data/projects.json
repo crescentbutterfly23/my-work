@@ -59,7 +59,7 @@
     "category": "Brand Identity",
     "year": "2025",
     "featured": true,
-    "description": "Brand and campaign design for LunaFit Fresh, carried from logo system through print and in-store display.",
+    "description": "Created during my internship at LunaFit Fresh: brand and campaign pieces carried from the logo system through print and in-store display.",
     "behance": "https://www.behance.net/gallery/235288183/LunaFit-Fresh",
     "image": "assets/projects/behance/lunafit-fresh.png",
     "blocks": [
@@ -435,55 +435,6 @@
         "type": "text",
         "style": "body",
         "text": "The layout was built around the books themselves — cover art given room to breathe, a clean editorial rhythm for excerpts and reviews, and a simple path from any page back to where readers can buy or borrow. Typography stays quiet and legible throughout, letting Jessica's writing carry the site rather than competing with it."
-      }
-    ]
-  },
-  {
-    "id": "xs-energy-drinks",
-    "title": "XS Energy Drinks",
-    "category": "Digital & Social",
-    "year": "2023",
-    "featured": false,
-    "description": "An advertising and social campaign for XS Energy Drinks, spanning ads and social posts.",
-    "behance": "https://www.behance.net/gallery/177225427/Case-Study-XS-Energy-Drinks",
-    "image": "assets/projects/behance/xs-energy.png",
-    "blocks": [
-      {
-        "type": "text",
-        "style": "lead",
-        "text": "An advertising and social campaign for XS Energy Drinks — a set of ads and social posts built to move fast and feel loud."
-      },
-      {
-        "type": "text",
-        "style": "body",
-        "text": "Designed across Adobe InDesign, XD, and Keynote."
-      },
-      {
-        "type": "image",
-        "width": "full",
-        "image": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/738ad3177225427.64d28d24c1246.png"
-      },
-      {
-        "type": "grid",
-        "images": [
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/10a868177225427.64d28d24ccebe.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/289ef1177225427.64d28d24cbd81.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/2b70cd177225427.64d28d24cee65.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/af2ecb177225427.64d28d24d1f08.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/7acb50177225427.64d28d24cfc33.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/9c3486177225427.64d28d24bf207.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/4ef347177225427.64d28d24c526f.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/e384e4177225427.64d28d24d9808.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/6af66f177225427.64d28d24d53ff.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/c324e6177225427.64d28d24d6ffe.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/b6aee3177225427.64d28d24da8f5.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/db356f177225427.64d28d24d7d4f.png"
-        ]
-      },
-      {
-        "type": "text",
-        "style": "body",
-        "text": "Each post and ad was built around a single high-contrast beat — bold type, saturated color, a jolt of motion implied even in a still frame — to match the jittery, electric energy the drink is selling. The system had to hold up across formats, from a single Instagram tile to a full print ad, without losing that same shot-of-energy feel."
       }
     ]
   },
