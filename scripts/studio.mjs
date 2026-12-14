@@ -8,6 +8,9 @@
    node scripts/studio.mjs post <post.json>            save a post (always as Draft unless the file says otherwise)
    node scripts/studio.mjs put <col/id> <data.json>    save insights, strategy, cplan, pnotes, htag or vproj
    node scripts/studio.mjs get <col>[,<col>]           list docs in those collections (JSON)
+   node scripts/studio.mjs design <export.html|.zip> [clientId]
+                                                       send a Claude Design export to the Workshop: prints a link that
+                                                       opens it as a new template, every piece its own editable layer
 
    post.json: { "clientId": "c-…", "title": "…", "caption": "…", "date": "2026-12-12T09:00",
                 "platforms": ["instagram"], "fmt": "post|story|reel",
@@ -40,6 +43,13 @@ const [cmd, a, b] = process.argv.slice(2);
 try {
   if (cmd === 'me') { const m = await api('me'); console.log(m.api ? 'Key works: signed in as the Studio key.' : JSON.stringify(m)); }
   else if (cmd === 'upload') { for (const f of process.argv.slice(3)) console.log((await upload(f)).url); }
+  else if (cmd === 'design') {
+    // Claude Design's Export (Standalone HTML or .zip), e.g. after "Handoff to Claude Code". HTML is stored as plain text, never served as a page.
+    if (!a || !/\.(html?|zip)$/i.test(a)) throw new Error('Use: design <export.html|export.zip> [clientId]');
+    const zip = /\.zip$/i.test(a), d = await api('upload?nodrive=1&name=' + encodeURIComponent(basename(a)), { method: 'POST', headers: { 'content-type': zip ? 'application/zip' : 'text/plain' }, body: await readFile(a) });
+    const url = d.url || d.path || (d.key && '/calendar/m/' + d.key); if (!url) throw new Error('Upload answered without an address');
+    console.log(`Sent. Open this to bring it in as layers:\n${ORIGIN}/desk/templates.html?${b ? 'client=' + encodeURIComponent(b) + '&' : ''}claude=${encodeURIComponent(url)}`);
+  }
   else if (cmd === 'get') { console.log(JSON.stringify((await api('docs?since=0&col=' + encodeURIComponent(a))).docs, null, 1)); }
   else if (cmd === 'put') {
     if (!/^\w+\/[\w.-]+$/.test(a || '') || !b) throw new Error('Use: put <col/id> <data.json>');
