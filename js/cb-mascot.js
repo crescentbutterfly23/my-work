@@ -192,10 +192,16 @@
     return null;
   }
   function place() {
-    el.style.transform = `translate(${x - OX}px,${y - OY + 1}px) scaleX(${dir})`;
+    // on the bottom of the screen he's pinned to the window, so scrolling (even mid-pause) never carries him away;
+    // on a card he's placed in the page and rides along with it
+    const pin = !!(on && on.floor && !SCROLL);
+    if (pin) { on = floor(); y = on.t; }
+    const ox = pin ? scrollX : 0, oy = pin ? scrollY : 0, pos = pin ? "fixed" : "absolute";
+    if (el.style.position !== pos) { el.style.position = bub.style.position = zz.style.position = pos; }
+    el.style.transform = `translate(${x - ox - OX}px,${y - oy - OY + 1}px) scaleX(${dir})`;
     const b = bubbleBox();
-    bub.style.left = b.l + "px"; bub.style.top = b.t + "px"; bub.classList.toggle("flip", dir < 0);
-    zz.style.left = x + dir * W * 0.42 - 10 + "px"; zz.style.top = y - H - 40 + "px";
+    bub.style.left = b.l - ox + "px"; bub.style.top = b.t - oy + "px"; bub.classList.toggle("flip", dir < 0);
+    zz.style.left = x - ox + dir * W * 0.42 - 10 + "px"; zz.style.top = y - oy - H - 40 + "px";
     pose(performance.now());
   }
   // cloud sits above and beside the head; its little circles trail down to it
