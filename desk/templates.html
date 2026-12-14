@@ -44,6 +44,7 @@ select,input[type=text],input[type=number],textarea{background:#fff;border:2px s
 .pane h2{font-size:18px}
 .pane label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:13px;font-weight:600}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.algrid{display:grid;grid-template-columns:repeat(3,22px);gap:2px;padding:3px;border:1px solid var(--line,#d8cfc4);border-radius:8px}.algrid button{all:unset;width:22px;height:22px;display:grid;place-items:center;cursor:pointer;border-radius:5px}.algrid button i{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.35}.algrid button:hover i{opacity:.8}.algrid button[aria-pressed=true] i{width:10px;height:10px;border-radius:2px;opacity:1}
 .chk{display:flex!important;grid-template-columns:none!important;gap:8px!important;align-items:center;font-weight:500!important}.chk input{width:18px;height:18px}
 .note{font-size:12.5px;color:var(--ink-2);font-weight:400}
 .stagewrap{background:var(--paper-2);border:3px solid var(--ink);padding:14px;display:grid;place-items:center;position:sticky;top:64px}
@@ -348,7 +349,7 @@ function paintEd() {
     <label>What it’s for <span class="note">Shown to the client</span><input type="text" id="t-desc" value="${esc(T.desc || "")}" maxlength="80" placeholder="New arrivals, with a photo" /></label>
     <label>Size <select id="t-size">${SIZES.map(([v, n]) => `<option value="${v}"${v === T.w + "x" + T.h ? " selected" : ""}>${n}</option>`).join("")}</select></label>
     <label>Background design <span class="note">SVG keeps text editable; PNG/JPG work too</span></label>
-    <div class="row"><button class="btn sm" id="t-bg">${T.bg ? "Replace" : "Import"} design</button>${T.bg ? `<button class="btn sm del" id="t-bgx">Remove</button>` : ""}</div>${T.bg && /svg/i.test(T.bg) ? `<button class="btn sm" id="t-split" title="Turn each part of the design (devices, stickers, photos…) into its own layer">Break apart into layers</button>` : ""}
+    <div class="row"><button class="btn sm" id="t-bg">${T.bg ? "Replace" : "Import"} design</button><button class="btn sm" id="t-fig" title="Bring a Figma frame in as layers, keeping its auto layout">From Figma</button>${T.bg ? `<button class="btn sm del" id="t-bgx">Remove</button>` : ""}</div>${T.bg && /svg/i.test(T.bg) ? `<button class="btn sm" id="t-split" title="Turn each part of the design (devices, stickers, photos…) into its own layer">Break apart into layers</button>` : ""}
     <label>Background color <span class="note">Shows behind and around the design</span> <button type="button" class="btn sm" id="t-fg" aria-pressed="${!!T.fillGrad}" style="margin-left:6px">${T.fillGrad ? "Solid colour" : "Gradient"}</button></label>${T.fillGrad ? '<div id="t-fgui"></div>' : ""}
     <div class="sw">${cs.map((h) => `<button style="background:${esc(h)}" data-fill="${esc(h)}" aria-label="Use ${esc(h)}"></button>`).join("")}<input type="color" id="t-fill" value="${esc(/^#[0-9a-f]{6}$/i.test(T.fill) ? T.fill : "#ffffff")}" aria-label="Custom background color" style="width:40px;height:30px;padding:0;border:2px solid var(--ink)" /></div>
     <label>Client photos sit <select id="t-layer"><option value="under"${T.photoLayer !== "over" ? " selected" : ""}>Behind the design (use a PNG/SVG with see-through spots)</option><option value="over"${T.photoLayer === "over" ? " selected" : ""}>On top of the design</option></select></label>
@@ -378,6 +379,7 @@ function paintEd() {
   $("#t-auto").onchange = (e) => { T.autoLayout = e.target.checked; mark(); render(); };
   ed.querySelectorAll("[data-view]").forEach((x) => x.onclick = () => { view = x.dataset.view; render(); });
   $("#t-bg").onclick = () => $("#bgf").click();
+  const fg = $("#t-fig"); if (fg) fg.onclick = async () => { const u = await cbAsk("Paste the link to a Figma frame (Share, then Copy link). It comes in as layers: text stays editable and auto layout comes across.", { placeholder: "https://www.figma.com/design/…", ok: "Import" }); if (!u) return; fg.disabled = true; try { await cbFigmaImport(u.trim()); paintEd(); } catch (x) { $("#st").textContent = ""; await cbAlert("Figma: " + x.message); } fg.disabled = false; };
   const bx = $("#t-bgx"); if (bx) bx.onclick = () => { T.bg = ""; T.bgImg = null; mark(); paintEd(); };
   const sp = $("#t-split"); if (sp) sp.onclick = async () => { if (!(await cbConfirm("Break the design into separate layers? Each part becomes a layer you can move, swap or delete. You can undo with ⌘Z before saving.", { ok: "Break apart" }))) return;
     sp.disabled = true; try { await cbBreakApart(); paintEd(); } catch (x) { await cbAlert(x.message); sp.disabled = false; } };
@@ -727,61 +729,22 @@ function paintSticker(P, b) { const K = window.IGSTK || {};
     ${b.kind === "link" ? `<label>Link <input type="url" data-p="url" value="${esc(b.url || "")}" placeholder="https://"></label>` : ""}`;
   P.querySelector("[data-sk]").onchange = (e) => { b.kind = e.target.value; b.label = (K[b.kind] || ["Sticker"])[0]; dirty = true; render(); paintBoxes(); paintProps(); };
   P.querySelectorAll("[data-p]").forEach((i) => i.oninput = () => { b[i.dataset.p] = i.value; dirty = true; $("#st").textContent = "Unsaved changes"; render(); }); }
-// Auto layout (like Figma): a group laid out as a stack with spacing. T.layouts[group] = {dir:"v"|"h", gap, pad, align:"start"|"center"|"end", fill?}
-// The order follows where the layers sit (drag one past another to reorder); the stack starts at the group's top-left corner.
-// min / max values: a number is px; "40%" is a share of the page (for stacks) or of the stack (for layers; the page if the stack hugs)
-const uz = (v, D, R) => { if (v == null || v === "") return 0; const t = String(v).trim(); return /%$/.test(t) ? parseFloat(t) / 100 * R : (+t || 0) / D; };
-function cbApplyLayouts(t) { const L = t && t.layouts; if (!L) return; const W = t.w || 1080, H = t.h || 1350, br = typeof brand === "function" ? brand() : {};
-  for (const g of Object.keys(L)) if (!t.boxes.some((q) => q.group === g) && !Object.values(L).some((o) => o.parent === g)) delete L[g];
-  // inner layouts first, so an outer stack moves finished inner stacks as one item
-  const depth = (g) => { let d = 0, o = L[g]; while (o && o.parent && L[o.parent] && d < 8) { d++; o = L[o.parent]; } return d; };
-  const order = Object.keys(L).sort((a, b) => depth(b) - depth(a)), boxesOf = (g) => { const own = t.boxes.filter((q) => q.group === g); return own.concat(...Object.keys(L).filter((k) => L[k].parent === g).map(boxesOf)); };
-  for (const g of order) { const o = L[g], v = o.dir !== "h", fr = t.boxes.find((q) => q.group === g && q.frame), pad = o.pad || 0, px = pad / W, py = pad / H, gx = (o.gap || 0) / W, gy = (o.gap || 0) / H, rg = (o.rowGap != null ? o.rowGap : o.gap || 0) / H;
-    // items: single layers, and nested auto layouts as one block
-    const items = t.boxes.filter((q) => q.group === g && !q.hidden && !q.frame && !q._drag).map((q) => ({ B: [q], one: q }))
-      .concat(Object.keys(L).filter((k) => L[k].parent === g).map((k) => ({ B: boxesOf(k).filter((q) => !q.hidden) })).filter((it) => it.B.length));
-    if (!items.length) continue;
-    const bb = (it) => { const B = it.B; const x = Math.min(...B.map((q) => q.x)), y = Math.min(...B.map((q) => q.y)); return { x, y, w: Math.max(...B.map((q) => q.x + q.w)) - x, h: Math.max(...B.map((q) => q.y + q.h)) - y }; };
-    const x0 = fr ? fr.x : Math.min(...items.map((it) => bb(it).x)) - (o._px != null ? o._px : 0), y0 = fr ? fr.y : Math.min(...items.map((it) => bb(it).y)) - (o._py != null ? o._py : 0);
-    const fixedW = o.width ? o.width : null, rw = (o.width ? o.width - 2 * px : 1), rh = (o.minH ? uz(o.minH, H, 1) - 2 * py : 1), mxW = o.maxW ? uz(o.maxW, W, 1) : null, inner = fixedW ? fixedW - 2 * px : null;
-    // hug: text grows to fit its words; fill: stretch across the stack
-    for (const it of items) { const q = it.one; if (!q) continue;
-      if (q.fillW && v) { q.w = inner || Math.max(...items.filter((z) => z !== it).map((z) => bb(z).w), q.w); if (mxW) q.w = Math.min(q.w, mxW - 2 * px); if (o.minW) q.w = Math.max(q.w, uz(o.minW, W, 1) - 2 * px); }
-      if (q.minW) q.w = Math.max(q.w, uz(q.minW, W, rw)); if (q.maxW) q.w = Math.min(q.w, uz(q.maxW, W, rw)); // width first, so text wraps at its final width
-      if (q.type === "text" && q.hug !== false && window.cbTextHeight) { const val = q.text || q.sample || q.ph || q.label || ""; q.h = Math.max(.02, window.cbTextHeight(q, val, q.w * W, br) / H); }
-      // min / max size of this layer (px), like Figma
-      if (q.minW) q.w = Math.max(q.w, uz(q.minW, W, rw)); if (q.maxW) q.w = Math.min(q.w, uz(q.maxW, W, rw)); if (q.minH) q.h = Math.max(q.h, uz(q.minH, H, rh)); if (q.maxH) q.h = Math.min(q.h, uz(q.maxH, H, rh)); }
-    items.sort((a, b) => { const A = bb(a), B = bb(b); return v ? (A.y + A.h / 2) - (B.y + B.h / 2) : (A.x + A.w / 2) - (B.x + B.w / 2); });
-    // fill along the stack: layers marked "Fill the rest" share the space left in a stack with a set size (fixed width, or min height)
-    { const main = v ? (o.minH ? uz(o.minH, H, 1) - 2 * py : null) : (fixedW ? fixedW - 2 * px : o.minW ? uz(o.minW, W, 1) - 2 * px : null), F = items.filter((it) => it.one && it.one.fillMain);
-      if (main && F.length && !(o.wrap && !v)) { const used = items.filter((it) => !F.includes(it)).reduce((a, it) => a + (v ? bb(it).h : bb(it).w), 0) + (items.length - 1) * (v ? gy : gx), each = Math.max(.01, (main - used) / F.length);
-        F.forEach((it) => { if (v) it.one.h = each; else it.one.w = each; }); } }
-    const move = (it, nx, ny) => { const r = bb(it), dx = nx - r.x, dy = ny - r.y; it.B.forEach((q) => { q.x += dx; q.y += dy; }); };
-    let endX = x0 + px, endY = y0 + py;
-    if (v) { const cross = inner || Math.max(...items.map((it) => bb(it).w)); let at = y0 + py;
-      for (const it of items) { const r = bb(it); move(it, x0 + px + (o.align === "center" ? (cross - r.w) / 2 : o.align === "end" ? cross - r.w : 0), at); at += r.h + gy; }
-      endY = at - gy; endX = x0 + px + cross; }
-    else { const lim = o.wrap ? (fixedW ? x0 + fixedW - px : mxW ? x0 + mxW - px : 1 - px) : Infinity; let at = x0 + px, row = [], rowY = y0 + py, maxX = at;
-      const flush = () => { const rh = Math.max(...row.map((it) => bb(it).h)), rw = row.length ? bb(row[row.length - 1]).x + bb(row[row.length - 1]).w - bb(row[0]).x : 0, room = (lim === Infinity ? rw : lim - (x0 + px)) - rw, sh = o.rowAlign === "center" ? room / 2 : o.rowAlign === "end" ? room : 0;
-        row.forEach((it) => { const r = bb(it); move(it, r.x + (o.wrap ? sh : 0), rowY + (o.align === "center" ? (rh - r.h) / 2 : o.align === "end" ? rh - r.h : 0)); }); rowY += rh + rg; row = []; };
-      for (const it of items) { const r = bb(it); if (row.length && at + r.w > lim + 1e-6) { flush(); at = x0 + px; } move(it, at, rowY); row.push(it); at += r.w + gx; maxX = Math.max(maxX, at - gx); }
-      flush(); endY = rowY - rg; endX = fixedW ? x0 + fixedW - px : maxX; }
-    let SW = endX - x0 + px, SH = endY - y0 + py; // the stack's size, clamped to its min / max
-    if (o.minW) SW = Math.max(SW, uz(o.minW, W, 1)); if (mxW) SW = Math.min(SW, mxW); if (o.minH) SH = Math.max(SH, uz(o.minH, H, 1)); if (o.maxH) SH = Math.min(SH, uz(o.maxH, H, 1));
-    o._size = [SW, SH]; if (fr) { fr.w = SW; fr.h = SH; }
-    // clip content: anything spilling past the stack's edges is hidden
-    const clipR = o.clip ? [x0, y0, SW, SH] : null; for (const it of items) it.B.forEach((q) => { if (clipR) q._clip = clipR; else delete q._clip; });
-    o._px = px; o._py = py; } }
+// Auto layout (like Figma): the engine is cbLayoutStacks in calendar/templates.js, shared with finished posts
+function cbApplyLayouts(t) { if (window.cbLayoutStacks) window.cbLayoutStacks(t, typeof brand === "function" ? brand() : {}); }
 window.cbApplyLayouts = cbApplyLayouts;
+const alI = (d) => `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${d}</svg>`;
 const layoutHTML = (b) => { if (!b.group) return `<details class="fxbox" open><summary><b>Auto layout</b></summary><p class="note" style="margin:4px 0">Stack layers with even spacing, like Figma. Shift-click 2 or more layers (or pick a group), then tap the button or press <b>⇧A</b>.</p><div class="acts"><button type="button" class="btn sm" data-al="mk">Add auto layout</button></div></details>`;
-  const o = (T.layouts || {})[b.group]; if (!o) return `<div class="acts"><button type="button" class="btn sm" data-al="on">Add auto layout to this group</button></div>`;
+  const o = (T.layouts || {})[b.group]; if (!o || o.free) return `<div class="acts"><button type="button" class="btn sm" data-al="on">Add auto layout to this group</button></div>`;
   return `<details class="fxbox" open><summary><b>Auto layout</b></summary>
-  <div class="kv"><span>Direction</span><span class="seg" role="group" aria-label="Direction"><button type="button" data-al="v" aria-pressed="${o.dir !== "h"}" style="padding:0 10px">↓ Down</button><button type="button" data-al="h" aria-pressed="${o.dir === "h"}" style="padding:0 10px">→ Across</button></span></div>
-  <div class="kv"><span>Spacing between</span><input type="number" data-al="gap" min="0" max="600" value="${o.gap || 0}" style="max-width:80px" aria-label="Spacing between"></div>
-  <div class="kv"><span>Padding</span><input type="number" data-al="pad" min="0" max="400" value="${o.pad || 0}" style="max-width:80px" aria-label="Padding"></div>
-  <div class="kv"><span>Align</span><span class="seg" role="group" aria-label="Align">${[["start", o.dir === "h" ? "Top" : "Left"], ["center", "Centre"], ["end", o.dir === "h" ? "Bottom" : "Right"]].map(([k, n]) => `<button type="button" data-al="a-${k}" aria-pressed="${(o.align || "start") === k}" style="padding:0 8px">${n}</button>`).join("")}</span></div>
-  <div class="kv"><span>Stack width</span><span class="seg" role="group" aria-label="Stack width"><button type="button" data-al="w-hug" aria-pressed="${!o.width}" style="padding:0 10px">Hug</button><button type="button" data-al="w-fix" aria-pressed="${!!o.width}" style="padding:0 10px">Fixed</button></span></div>
+  <div class="kv"><span>Direction</span><span class="seg" role="group" aria-label="Direction"><button type="button" data-al="v" aria-pressed="${o.dir !== "h"}" style="padding:0 10px" title="Stack down">${alI('<path d="M12 4v16M6 14l6 6 6-6"/>')} Down</button><button type="button" data-al="h" aria-pressed="${o.dir === "h"}" style="padding:0 10px" title="Stack across">${alI('<path d="M4 12h16M14 6l6 6-6 6"/>')} Across</button></span></div>
+  <div class="kv"><span>Alignment</span><span class="algrid" role="group" aria-label="Alignment">${[0, 1, 2].map((r) => [0, 1, 2].map((c) => { const P = ["start", "center", "end"], j = o.dir === "h" ? P[c] : P[r], a = o.dir === "h" ? P[r] : P[c], on = (o.align || "start") === a && (o.justify === "between" || (o.justify || "start") === j);
+    return `<button type="button" data-al="g-${j}-${a}" aria-pressed="${on}" aria-label="${["Top", "Middle", "Bottom"][r]} ${["left", "centre", "right"][c]}" title="${["Top", "Middle", "Bottom"][r]} ${["left", "centre", "right"][c]}"><i></i></button>`; }).join("")).join("")}</span></div>
+  <div class="kv"><span>Spacing between</span><span style="display:flex;gap:8px;align-items:center"><input type="number" data-al="gap" min="0" max="600" value="${o.gap || 0}" style="max-width:72px" aria-label="Spacing between"${o.justify === "between" ? " disabled" : ""}><label class="chk" title="Spread the layers out to fill the stack (Figma's Auto spacing)"><input type="checkbox" data-al="between"${o.justify === "between" ? " checked" : ""}> Auto</label></span></div>
+  <div class="kv"><span>Padding</span><span style="display:flex;gap:6px;align-items:center">${o.padSep ? ["T", "R", "B", "L"].map((k2) => `<input type="number" data-al="pad${k2}" min="0" max="400" value="${cbPads(o)["TRBL".indexOf(k2)]}" style="max-width:52px" aria-label="Padding ${({ T: "top", R: "right", B: "bottom", L: "left" })[k2]}" title="${({ T: "Top", R: "Right", B: "Bottom", L: "Left" })[k2]}">`).join("") : `<input type="number" data-al="pad" min="0" max="400" value="${o.pad || 0}" style="max-width:72px" aria-label="Padding, all sides">`}<button type="button" class="btn sm" data-al="padSep" aria-pressed="${!!o.padSep}" title="${o.padSep ? "Same padding on every side" : "Set each side separately"}">${o.padSep ? "Link sides" : "Each side"}</button></span></div>
+  <div class="kv"><span>Width</span><span class="seg" role="group" aria-label="Stack width"><button type="button" data-al="w-hug" aria-pressed="${!o.width}" style="padding:0 10px" title="Shrink or grow to fit the layers">Hug</button><button type="button" data-al="w-fix" aria-pressed="${!!o.width}" style="padding:0 10px">Fixed</button></span></div>
   ${o.width ? `<div class="kv"><span>Width (px)</span><input type="number" data-al="wpx" min="40" max="${T.w || 1080}" value="${Math.round(o.width * (T.w || 1080))}" style="max-width:80px" aria-label="Stack width in pixels"></div>` : ""}
+  <div class="kv"><span>Height</span><span class="seg" role="group" aria-label="Stack height"><button type="button" data-al="h-hug" aria-pressed="${!o.height}" style="padding:0 10px" title="Shrink or grow to fit the layers">Hug</button><button type="button" data-al="h-fix" aria-pressed="${!!o.height}" style="padding:0 10px">Fixed</button></span></div>
+  ${o.height ? `<div class="kv"><span>Height (px)</span><input type="number" data-al="hpx" min="20" max="${T.h || 1350}" value="${Math.round(o.height * (T.h || 1350))}" style="max-width:80px" aria-label="Stack height in pixels"></div>` : ""}
   ${o.dir === "h" ? `<div class="kv"><span>Wrap into rows</span><input type="checkbox" data-al="wrap"${o.wrap ? " checked" : ""} style="width:auto" aria-label="Wrap into rows"></div>${o.wrap ? `<div class="kv"><span>Space between rows</span><input type="number" data-al="rowGap" min="0" max="600" value="${o.rowGap != null ? o.rowGap : o.gap || 0}" style="max-width:80px" aria-label="Space between rows"></div>` : ""}` : ""}
 <div class="kv"><span>Stack width min / max</span><span style="display:flex;gap:6px"><input type="text" inputmode="decimal" data-al="s-minW" placeholder="px or %" value="${o.minW || ""}" style="max-width:62px" aria-label="Minimum width"><input type="text" inputmode="decimal" data-al="s-maxW" placeholder="px or %" value="${o.maxW || ""}" style="max-width:62px" aria-label="Maximum width"></span></div>
   <div class="kv"><span>Stack height min / max</span><span style="display:flex;gap:6px"><input type="text" inputmode="decimal" data-al="s-minH" placeholder="px or %" value="${o.minH || ""}" style="max-width:62px" aria-label="Minimum height"><input type="text" inputmode="decimal" data-al="s-maxH" placeholder="px or %" value="${o.maxH || ""}" style="max-width:62px" aria-label="Maximum height"></span></div>
@@ -796,11 +759,16 @@ const layoutHTML = (b) => { if (!b.group) return `<details class="fxbox" open><s
   <div class="acts"><button type="button" class="btn sm del" data-al="off">Remove auto layout</button></div></details>`; };
 function bindLayout(P, b) { P.querySelectorAll("[data-al=mk]").forEach((el) => el.onclick = () => { if (window.cbEd && cbEd.autoLayout) cbEd.autoLayout(); }); P.querySelectorAll("[data-al]:not([data-al=mk])").forEach((el) => { const k = el.dataset.al, ev = el.tagName === "INPUT" && (el.type === "number" || el.type === "text") ? "oninput" : el.type === "checkbox" ? "onchange" : "onclick";
   el[ev] = () => { const L = T.layouts = T.layouts || {}, g = b.group; if (!g) return;
-    if (k === "on") L[g] = { dir: "v", gap: 24, pad: 0, align: "start" };
+    if (k === "on") L[g] = { dir: "v", gap: 24, pad: 0, align: "start", ...(L[g] && L[g].parent ? { parent: L[g].parent } : {}) };
     else if (k === "off") { delete L[g]; T.boxes = T.boxes.filter((q) => !(q.group === g && q.frame)); T.boxes.forEach((q) => { if (q.group === g) delete q._clip; }); }
-    else if (!L[g]) return; else if (k === "v" || k === "h") L[g].dir = k; else if (k === "gap" || k === "pad" || k === "rowGap") L[g][k] = +el.value || 0;
+    else if (!L[g]) return; else if (k === "v" || k === "h") L[g].dir = k; else if (k === "gap" || k === "rowGap" || /^pad[TRBL]$/.test(k)) L[g][k] = +el.value || 0;
+    else if (k === "pad") { L[g].pad = +el.value || 0; ["padT", "padR", "padB", "padL"].forEach((p2) => delete L[g][p2]); }
+    else if (k === "padSep") { if (L[g].padSep) { const P4 = cbPads(L[g]); delete L[g].padSep; ["padT", "padR", "padB", "padL"].forEach((p2) => delete L[g][p2]); L[g].pad = P4[0]; } else { const P4 = cbPads(L[g]); L[g].padSep = true; ["padT", "padR", "padB", "padL"].forEach((p2, i) => L[g][p2] = P4[i]); } }
+    else if (k.startsWith("g-")) { const [, j, a] = k.split("-"); L[g].align = a; if (L[g].justify !== "between") L[g].justify = j; }
+    else if (k === "between") { if (el.checked) L[g].justify = "between"; else L[g].justify = "start"; }
+    else if (k === "h-hug") delete L[g].height; else if (k === "h-fix") { const z = L[g]._size; L[g].height = z ? z[1] : .3; } else if (k === "hpx") L[g].height = Math.max(20, +el.value || 0) / (T.h || 1350);
     else if (/^[sl]-(min|max)[WH]$/.test(k)) { const tgt = k[0] === "s" ? L[g] : b, f = k.slice(2), raw = el.value.trim(), pc = /%\s*$/.test(raw), n = parseFloat(raw); if (n > 0) tgt[f] = pc ? n + "%" : n; else delete tgt[f]; }
-    else if (k === "w-hug") delete L[g].width; else if (k === "w-fix") { const fr = T.boxes.find((q) => q.group === g && q.frame), M = T.boxes.filter((q) => q.group === g); L[g].width = fr ? fr.w : Math.max(...M.map((q) => q.x + q.w)) - Math.min(...M.map((q) => q.x)) + 2 * (L[g].pad || 0) / (T.w || 1080); }
+    else if (k === "w-hug") delete L[g].width; else if (k === "w-fix") { const z = L[g]._size; L[g].width = z ? z[0] : .5; }
     else if (k === "wpx") L[g].width = Math.max(40, +el.value || 0) / (T.w || 1080); else if (k === "wrap") L[g].wrap = el.checked; else if (k === "fillW") { if (el.checked) b.fillW = true; else delete b.fillW; } else if (k === "fillMain") { if (el.checked) b.fillMain = true; else delete b.fillMain; } else if (k === "clip") L[g].clip = el.checked; else if (k.startsWith("r-")) L[g].rowAlign = k.slice(2); else if (k === "hug") { if (el.checked) delete b.hug; else b.hug = false; } else if (k.startsWith("a-")) L[g].align = k.slice(2);
     else if (k === "frame") { if (el.checked) { const M = T.boxes.filter((q) => q.group === g), i = Math.min(...M.map((q) => T.boxes.indexOf(q))), cs = (brand().colors || []).map((c) => c.hex);
         T.boxes.splice(i, 0, { id: uid(), type: "shape", shape: "rect", frame: true, stroke: "none", sw: 0, group: g, label: "Frame", x: 0, y: 0, w: .1, h: .1, fill: cs[2] || "#ffffff", r: .06, pin: true }); if (!L[g].pad) L[g].pad = 32; }
@@ -1351,7 +1319,7 @@ $("#pkgf").onchange = async (ev) => {
 };
 load().catch((e) => { $("#ed").innerHTML = `<div class="pane empty">${esc(e.message)}</div>`; });
 </script>
-<script src="/js/cb-scrub.js"></script><script src="/js/cb-pdf.js"></script><script src="/js/cb-edtools.js"></script><script src="/js/cb-svgsplit.js"></script><script src="/js/cb-procreate.js"></script><script src="../js/cb-mobile.js"></script><script src="/js/cb-quickpost.js"></script>
+<script src="/js/cb-scrub.js"></script><script src="/js/cb-pdf.js"></script><script src="/js/cb-edtools.js"></script><script src="/js/cb-svgsplit.js"></script><script src="/js/cb-figma.js"></script><script src="/js/cb-procreate.js"></script><script src="../js/cb-mobile.js"></script><script src="/js/cb-quickpost.js"></script>
 <script src="/js/cb-range.js"></script>
 </body>
 </html>

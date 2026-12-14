@@ -2453,6 +2453,20 @@ const APP = {
           if (nid) { const d = await F(`/files/${key}/nodes?ids=${encodeURIComponent(nid)}&depth=2`), n = (d.nodes[nid] || {}).document; if (!n) throw new Error('That frame wasn’t found.'); nodes = FR.includes(n.type) ? [n] : (n.children || []).filter((c) => FR.includes(c.type)); }
           else { const d = await F(`/files/${key}?depth=2`); nodes = ((d.document.children || [])[0] || {}).children?.filter((c) => FR.includes(c.type)) || []; }
           nodes = nodes.slice(0, 20); if (!nodes.length) return json({ frames: [] });
+          if (url.searchParams.get('as') === 'layers') { // one frame as a layer tree with its auto layout settings; parts that can't be layers come as small SVGs
+            const n0 = nodes[0], d = await F(`/files/${key}/nodes?ids=${encodeURIComponent(n0.id)}`), root = (d.nodes[n0.id] || {}).document; if (!root) throw new Error('That frame wasn’t found.');
+            const KEEP = ['id', 'name', 'type', 'absoluteBoundingBox', 'layoutMode', 'itemSpacing', 'counterAxisSpacing', 'primaryAxisAlignItems', 'counterAxisAlignItems', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'layoutSizingHorizontal', 'layoutSizingVertical', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'layoutWrap', 'clipsContent', 'layoutAlign', 'layoutGrow', 'layoutPositioning', 'characters', 'style', 'fills', 'strokes', 'cornerRadius', 'opacity', 'textAutoResize'];
+            const hasText = (x) => x.type === 'TEXT' || (x.children || []).some(hasText), al = (x) => x.layoutMode && x.layoutMode !== 'NONE', arts = [];
+            const trim = (n, top) => { if (n.visible === false) return null; const o = {}; for (const k of KEEP) if (n[k] !== undefined) o[k] = n[k];
+              if (n.type === 'TEXT') return o;
+              if ((n.children || []).length && (top || al(n) || hasText(n))) { o.children = n.children.map((c) => trim(c)).filter(Boolean); return o; }
+              const fl = (n.fills || []).filter((f) => f.visible !== false);
+              if (n.type === 'RECTANGLE' && !(n.strokes || []).some((s2) => s2.visible !== false) && fl.length === 1 && fl[0].type === 'SOLID') return o;
+              if (arts.length >= 120) return null; arts.push(n.id); o.art = 1; return o; };
+            const tree = trim(root, true), find = (x, id) => x.id === id ? x : (x.children || []).reduce((a, c) => a || find(c, id), null);
+            for (let i = 0; i < arts.length; i += 50) { const ids = arts.slice(i, i + 50), iv = await F(`/images/${key}?ids=${encodeURIComponent(ids.join(','))}&format=svg&svg_outline_text=false`);
+              await Promise.all(ids.map(async (id) => { const src = iv.images[id]; if (!src) return; const r = await fetch(src); if (!r.ok) return; const t = await r.text(); const x = find(tree, id); if (x && t.length < 3e6) x.svg = t; })); }
+            return json({ frame: tree }); }
           if (url.searchParams.get('as') === 'svg') { const iv = await F(`/images/${key}?ids=${encodeURIComponent(nodes.map((n) => n.id).join(','))}&format=svg&svg_outline_text=false&svg_include_id=true`), out = [];
             for (const n of nodes) { const src = iv.images[n.id]; if (!src) continue; const r = await fetch(src); if (!r.ok) continue; const t = await r.text(); if (t.length > 8e6) continue; out.push({ name: n.name, svg: t }); }
             return json({ frames: out }); }
