@@ -86,6 +86,8 @@
     const imgOf = b => photos[b.id] || (t.preview && !(t.emptyOptional && !b.req) && b.sampleImg) || null;
     const isEmpty = b => b.type === 'text' ? !valOf(b) : b.type === 'photo' ? !imgOf(b) && !(t.preview && !t.emptyOptional) : false;
     t = { ...t, boxes: cbAutoLayout(t, isEmpty) };
+    // auto layout stacks: re-flow with the words actually in each text layer, so a longer or shorter text moves what follows it
+    if (t.layouts && Object.keys(t.layouts).length) { const L2 = {}; for (const k of Object.keys(t.layouts)) L2[k] = { ...t.layouts[k] }; t.layouts = L2; window.cbLayoutStacks(t, brand, valOf); }
     const drawPhotos = () => (t.boxes || []).filter(b => b.type === 'photo' && !b._gone).forEach(b => { const [x, y, w, h] = px(b), im = imgOf(b); if (im) (b.fit === 'contain' ? contain : cover)(c, im, x, y, w, h); else if (t.preview) { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(0,0,0,.45)'; c.font = '600 32px Helvetica'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.label || 'Photo', x + w / 2, y + h / 2); } });
     if (t.photoLayer !== 'over') drawPhotos();
     if (t.bgImg) c.drawImage(t.bgImg, 0, 0, W2, H2);
@@ -211,10 +213,12 @@
     if (t.autoLayout === false) return B;
     const pinned = b => b.pin === true || b.type === 'logo' || (b.pin == null && b.y + b.h >= 0.9);
     const over = (a, b) => a.x < b.x + b.w - 0.005 && b.x < a.x + a.w - 0.005;
-    const empt = B.filter(b => !b.fixed && !pinned(b) && (b.type === 'text' || (b.type === 'photo' && !(t.bg && t.photoLayer !== 'over'))) && isEmpty(b)).sort((a, b) => a.y - b.y);
+    const inStack = b => !!(b.group && t.layouts && t.layouts[b.group]);
+    for (const b of B) if (inStack(b) && !b.fixed && !b.frame && (b.type === 'text' || b.type === 'photo') && isEmpty(b)) b._gone = true; // the stack closes the gap
+    const empt = B.filter(b => !inStack(b) && !b.fixed && !pinned(b) && (b.type === 'text' || (b.type === 'photo' && !(t.bg && t.photoLayer !== 'over'))) && isEmpty(b)).sort((a, b) => a.y - b.y);
     for (const e of empt) {
       e._gone = true;
-      const below = B.filter(b => b !== e && !b._gone && over(e, b) && b.y >= e.y + e.h - 0.01);
+      const below = B.filter(b => b !== e && !b._gone && !inStack(b) && over(e, b) && b.y >= e.y + e.h - 0.01);
       if (!below.length) continue;
       const next = Math.min(...below.map(b => b.y)), shift = next - e.y;
       if (shift <= 0) continue;
@@ -222,6 +226,64 @@
     }
     return B;
   };
+  /* Auto layout, like Figma: a group laid out as a stack. t.layouts[group] = { dir: "v"|"h", gap, justify: "start"|"center"|"end"|"between",
+     pad (all sides) or padT/padR/padB/padL, align (cross axis), width / height (fraction of the page: fixed size; missing: hug), wrap, rowGap,
+     rowAlign, clip, min/max sizes, parent (nested stacks) }. Layers: fillW (stretch across), fillMain (fill the rest), hug (text grows).
+     Order follows where the layers sit. The stack starts at its frame, or at its layers' top-left corner. Mutates t.boxes and t.layouts.
+     val(b) gives a text layer's words (the client's text in a finished post); empty layers (b._gone) leave no gap. */
+  const uz = (v, D, R) => { if (v == null || v === '') return 0; const s = String(v).trim(); return /%$/.test(s) ? parseFloat(s) / 100 * R : (+s || 0) / D; };
+  window.cbPads = (o) => { const p = +o.pad || 0, n = (k) => o[k] != null && o[k] !== '' ? +o[k] || 0 : p; return [n('padT'), n('padR'), n('padB'), n('padL')]; };
+  window.cbLayoutStacks = (t, br, val) => { const L = t && t.layouts; if (!L) return; const W = t.w || 1080, H = t.h || 1350; br = br || {};
+    const live = (q) => !q.hidden && !q._gone && !q._drag;
+    for (const g of Object.keys(L)) if (!t.boxes.some((q) => q.group === g) && !Object.values(L).some((o) => o.parent === g)) delete L[g];
+    // inner layouts first, so an outer stack moves finished inner stacks as one item
+    const depth = (g) => { let d = 0, o = L[g]; while (o && o.parent && L[o.parent] && d < 8) { d++; o = L[o.parent]; } return d; };
+    const order = Object.keys(L).sort((a, b) => depth(b) - depth(a)), boxesOf = (g) => { const own = t.boxes.filter((q) => q.group === g); return own.concat(...Object.keys(L).filter((k) => L[k].parent === g).map(boxesOf)); };
+    const bb = (B) => { const x = Math.min(...B.map((q) => q.x)), y = Math.min(...B.map((q) => q.y)); return { x, y, w: Math.max(...B.map((q) => q.x + q.w)) - x, h: Math.max(...B.map((q) => q.y + q.h)) - y }; };
+    for (const g of order) { if (L[g].free) { const B = boxesOf(g).filter(live); if (B.length) { const r = bb(B); L[g]._size = [r.w, r.h]; } continue; } // a plain group inside a stack: moves as one block, keeps its own arrangement
+      const o = L[g], v = o.dir !== 'h', fr = t.boxes.find((q) => q.group === g && q.frame && !q._drag);
+      const [pT, pR, pB, pL] = window.cbPads(o), pt = pT / H, pr = pR / W, pb = pB / H, pl = pL / W, gx = (o.gap || 0) / W, gy = (o.gap || 0) / H, rg = (o.rowGap != null ? o.rowGap : o.gap || 0) / H;
+      // items: single layers, and nested auto layouts as one block; every one counts for where the stack starts, only shown ones are laid out
+      const all = t.boxes.filter((q) => q.group === g && !q.frame && !q.hidden && !q._drag).map((q) => ({ B: [q], one: q }))
+        .concat(Object.keys(L).filter((k) => L[k].parent === g).map((k) => ({ B: boxesOf(k).filter((q) => !q.hidden && !q._drag) })).filter((it) => it.B.length));
+      if (!all.length) continue;
+      const x0 = fr ? fr.x : Math.min(...all.map((it) => bb(it.B).x)) - (o._px != null ? o._px : 0), y0 = fr ? fr.y : Math.min(...all.map((it) => bb(it.B).y)) - (o._py != null ? o._py : 0);
+      const items = all.map((it) => ({ ...it, B: it.B.filter(live) })).filter((it) => it.B.length), box = (it) => bb(it.B);
+      const fixedW = o.width || null, fixedH = o.height || null, mxW = o.maxW ? uz(o.maxW, W, 1) : null, inner = fixedW ? fixedW - pl - pr : null, innerH = fixedH ? fixedH - pt - pb : null;
+      const rw = fixedW ? fixedW - pl - pr : 1, rh = (fixedH || (o.minH ? uz(o.minH, H, 1) : 1)) - pt - pb;
+      for (const it of items) { const q = it.one; if (!q) continue;
+        if (q.fillW) { if (v) { q.w = inner || Math.max(...items.filter((z) => z !== it).map((z) => box(z).w), q.w); if (mxW) q.w = Math.min(q.w, mxW - pl - pr); if (o.minW) q.w = Math.max(q.w, uz(o.minW, W, 1) - pl - pr); } else if (innerH) q.h = innerH; }
+        if (q.minW) q.w = Math.max(q.w, uz(q.minW, W, rw)); if (q.maxW) q.w = Math.min(q.w, uz(q.maxW, W, rw)); // width first, so text wraps at its final width
+        if (q.type === 'text' && q.hug !== false && window.cbTextHeight) { const s = val ? val(q) : (q.text || q.sample || q.ph || q.label || ''); q.h = Math.max(.02, window.cbTextHeight(q, s, q.w * W, br) / H); }
+        if (q.minW) q.w = Math.max(q.w, uz(q.minW, W, rw)); if (q.maxW) q.w = Math.min(q.w, uz(q.maxW, W, rw)); if (q.minH) q.h = Math.max(q.h, uz(q.minH, H, rh)); if (q.maxH) q.h = Math.min(q.h, uz(q.maxH, H, rh)); }
+      if (!items.length) { o._size = [pl + pr, pt + pb]; if (fr && val) fr._gone = true; continue; }
+      items.sort((a, b) => { const A = box(a), B = box(b); return v ? (A.y + A.h / 2) - (B.y + B.h / 2) : (A.x + A.w / 2) - (B.x + B.w / 2); });
+      // the main-axis room when the stack has a set size (fixed, or a minimum)
+      const main = v ? (fixedH ? innerH : o.minH ? uz(o.minH, H, 1) - pt - pb : null) : (fixedW ? inner : o.minW ? uz(o.minW, W, 1) - pl - pr : null);
+      { const F = items.filter((it) => it.one && it.one.fillMain);
+        if (main && F.length && !(o.wrap && !v)) { const used = items.filter((it) => !F.includes(it)).reduce((a, it) => a + (v ? box(it).h : box(it).w), 0) + (items.length - 1) * (v ? gy : gx), each = Math.max(.01, (main - used) / F.length);
+          F.forEach((it) => { if (v) it.one.h = each; else it.one.w = each; }); } }
+      const move = (it, nx, ny) => { const r = box(it), dx = nx - r.x, dy = ny - r.y; it.B.forEach((q) => { q.x += dx; q.y += dy; }); };
+      // spread along the main axis: start / centre / end, or space between (Figma's "Auto" spacing)
+      const spread = (sizes, gap) => { const n = sizes.length, used = sizes.reduce((a, s) => a + s, 0) + (n - 1) * gap, room = main != null ? main - used : 0, j = o.justify || 'start';
+        if (room <= 0 || j === 'start') return [0, gap]; if (j === 'between') return n > 1 ? [0, gap + room / (n - 1)] : [0, gap]; return [j === 'center' ? room / 2 : room, gap]; };
+      let endX, endY;
+      if (v) { const cross = inner || Math.max(...items.map((it) => box(it).w)), [off, step] = spread(items.map((it) => box(it).h), gy); let at = y0 + pt + off;
+        for (const it of items) { const r = box(it); move(it, x0 + pl + (o.align === 'center' ? (cross - r.w) / 2 : o.align === 'end' ? cross - r.w : 0), at); at += r.h + step; }
+        endY = fixedH ? y0 + fixedH - pb : at - step; endX = x0 + pl + cross; }
+      else { const lim = o.wrap ? (fixedW ? x0 + fixedW - pr : mxW ? x0 + mxW - pr : 1 - pr) : Infinity, cross = innerH; let rowY = y0 + pt, maxX = x0 + pl;
+        const rows = []; { let row = [], at = x0 + pl; for (const it of items) { const r = box(it); if (row.length && at + r.w > lim + 1e-6) { rows.push(row); row = []; at = x0 + pl; } row.push(it); at += r.w + gx; } rows.push(row); }
+        for (const row of rows) { const rH = o.wrap || !cross ? Math.max(...row.map((it) => box(it).h)) : cross, [off, step] = o.wrap ? [0, gx] : spread(row.map((it) => box(it).w), gx);
+          let at = x0 + pl + off; const rowW = row.reduce((a, it) => a + box(it).w, 0) + (row.length - 1) * step, room = o.wrap && lim !== Infinity ? lim - (x0 + pl) - rowW : 0, sh = o.rowAlign === 'center' ? room / 2 : o.rowAlign === 'end' ? room : 0;
+          for (const it of row) { const r = box(it); move(it, at + sh, rowY + (o.align === 'center' ? (rH - r.h) / 2 : o.align === 'end' ? rH - r.h : 0)); at += r.w + step; maxX = Math.max(maxX, at - step + sh); }
+          rowY += rH + rg; }
+        endY = fixedH ? y0 + fixedH - pb : rowY - rg; endX = fixedW ? x0 + fixedW - pr : maxX; }
+      let SW = endX - x0 + pr, SH = endY - y0 + pb; // the stack's size, clamped to its min / max
+      if (fixedW) SW = fixedW; if (fixedH) SH = fixedH;
+      if (o.minW) SW = Math.max(SW, uz(o.minW, W, 1)); if (mxW) SW = Math.min(SW, mxW); if (o.minH) SH = Math.max(SH, uz(o.minH, H, 1)); if (o.maxH) SH = Math.min(SH, uz(o.maxH, H, 1));
+      o._size = [SW, SH]; if (fr) { fr.w = SW; fr.h = SH; }
+      const clipR = o.clip ? [x0, y0, SW, SH] : null; for (const it of all) it.B.forEach((q) => { if (clipR) q._clip = clipR; else delete q._clip; });
+      o._px = pl; o._py = pt; } };
   // load each template's background and on-brand placeholder photos (kept off the saved data)
   /* Safari gives SVGs saved without width/height a size of 0, so they never draw: read the viewBox and give them a size */
   // SVGs: always redraw at their real proportions (from the viewBox) and large enough to stay sharp.
