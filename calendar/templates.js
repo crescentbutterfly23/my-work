@@ -75,14 +75,34 @@
      { w, h, bg (image url), bgImg (loaded), photoLayer: 'under'|'over',
        boxes: [{ id, type:'text'|'photo'|'logo', x,y,w,h (0–1 of canvas), label, max, req, ph,
                  font:'head'|'body', weight, size (px at full size), color (hex), align, upper, lh }] } */
+
+  /* Variables and versions (data added by js/cb-variables.js; templates without them render as before).
+     t.vars: [{key, label, def}] custom variables with defaults. Text like "{client}" fills from t._vars
+     (given by the caller), else window.cbVarsFor(t) (the editor), else the custom defaults. t.showTokens keeps the {tokens}.
+     t.versions: [{id, name, ov: {t: {fill, bg, w, h, ...}, b: {boxId: {props}}, add: [boxes], hide: [ids]}}], t.version: the one shown. */
+  const _imgC = window.cbImgCache = window.cbImgCache || {};
+  window.cbImgFor = (url) => { if (!url) return null; let i = _imgC[url]; if (i) return i.naturalWidth ? i : null; i = _imgC[url] = new Image(); i.crossOrigin = 'anonymous';
+    i.onload = () => { if (window.cbVarRefresh) window.cbVarRefresh(); }; i.src = /^(https?:|data:|blob:|\/)/.test(url) ? url : new URL('../calendar/' + url, location.href).href; return null; };
+  window.cbApplyVersion = (t, vid) => { const v = (t.versions || []).find(x => x.id === vid); if (!v || !v.ov) return t; const o = v.ov, n = { ...t, ...(o.t || {}) };
+    if (o.t && 'bg' in o.t && o.t.bg !== t.bg) n.bgImg = o.t.bg ? window.cbImgFor(o.t.bg) : null;
+    const hide = new Set(o.hide || []), B = o.b || {};
+    n.boxes = (t.boxes || []).filter(b => !hide.has(b.id)).map(b => { const p = B[b.id]; if (!p) return b; const q = Object.assign({}, b, p); if (b.sampleImg) Object.defineProperty(q, 'sampleImg', { value: b.sampleImg, writable: true, enumerable: false, configurable: true }); if ('url' in p && p.url !== b.url) q.img = window.cbImgFor(p.url); return q; })
+      .concat((o.add || []).map(b => (b.url && !b.img ? { ...b, img: window.cbImgFor(b.url) } : b)));
+    return n; };
+  window.cbVarFill = (s, V) => typeof s !== 'string' || !V ? s : s.replace(/\{([a-z][a-z0-9_]*)\}/gi, (m, k) => { const x = V[k.toLowerCase()]; return x == null ? m : String(x); });
+  const varsOf = t => { if (t.showTokens) return null; const d = {}; for (const v of t.vars || []) if (v && v.key) d[String(v.key).toLowerCase()] = v.def == null ? '' : v.def;
+    const ext = t._vars || (window.cbVarsFor ? window.cbVarsFor(t) : undefined); if (ext === null) return null; return ext || (t.vars && t.vars.length ? d : null) ? { ...d, ...(ext || {}) } : null; };
   window.cbRenderCustom = (canvas, t, brand, F, photos, logoImg) => {
+    if (t.versions && t.version && !t._vEdit) t = window.cbApplyVersion(t, t.version);
+    const _V = varsOf(t);
     const W2 = t.w || 1080, H2 = t.h || 1350; canvas.width = W2; canvas.height = H2;
     const c = canvas.getContext('2d'), { head, body } = fontsOf(brand); window._cbFams = { head, body }; F = F || {}; photos = photos || {};
     c.fillStyle = t.fillGrad ? gradOn(c, t.fillGrad, 0, 0, W2, H2) : t.fill || '#ffffff'; c.fillRect(0, 0, W2, H2);
     const px = b => [b.x * W2, b.y * H2, b.w * W2, b.h * H2];
     // what the client left empty: text with nothing typed, photo spots with no photo
     // (t.emptyOptional previews that state in the editor: optional fields left blank)
-    const valOf = b => b.fixed ? (b.ph || '') : F[b.id] != null && F[b.id] !== '' ? F[b.id] : (t.preview && !(t.emptyOptional && !b.req) ? (b.sample || b.ph || b.label || 'Text') : '');
+    const valOf0 = b => b.fixed ? (b.ph || '') : F[b.id] != null && F[b.id] !== '' ? F[b.id] : (t.preview && !(t.emptyOptional && !b.req) ? (b.sample || b.ph || b.label || 'Text') : '');
+    const valOf = _V ? b => window.cbVarFill(valOf0(b), _V) : valOf0;
     const imgOf = b => photos[b.id] || (t.preview && !(t.emptyOptional && !b.req) && b.sampleImg) || null;
     const isEmpty = b => b.type === 'text' ? !valOf(b) : b.type === 'photo' ? !imgOf(b) && !(t.preview && !t.emptyOptional) : false;
     t = { ...t, boxes: cbAutoLayout(t, isEmpty) };
