@@ -57,7 +57,7 @@
     // ⌘D: repeat the last move. After an Alt-drag copy it makes another copy the same distance away (step and repeat); otherwise it duplicates
     again() { const A = window.cbAgain, b = box(); if (!A || !b) { act.dup(); return; }
       if (A.kind === "dupmove") act.dup(0); const c = box(); if (!c || c.lock) return; c.x = Math.min(1 - c.w, Math.max(0, c.x + A.dx)); c.y = Math.min(1 - c.h, Math.max(0, c.y + A.dy)); changed(); },
-    keys() { let d = document.getElementById("cbkeys"); if (d) { d.remove(); return; } const mac = /Mac|iP/.test(navigator.platform), M = mac ? "⌘" : "Ctrl+", A = mac ? "⌥" : "Alt+";
+    keys() { let d = document.getElementById("cbkeys"); if (d) { d.remove(); return; } const mac = /Mac|iP/.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.userAgent), M = mac ? "⌘" : "Ctrl+", A = mac ? "⌥" : "Alt+";
       const L = [["Move a copy", A + "drag"], ["Move straight / keep proportions", "Shift + drag"], ["Repeat last move or copy", M + "D"], ["Copy · Cut · Paste", M + "C · " + M + "X · " + M + "V"], ["Undo · Redo", M + "Z · " + M + "Shift+Z"], ["Select all · Deselect", M + "A · " + M + "Shift+A"], ["Group · Ungroup", M + "G · " + M + "Shift+G"], ["Auto layout (stack with spacing)", "Shift+A"], ["Bring forward · to front", M + "] · " + M + "Shift+]"], ["Send backward · to back", M + "[ · " + M + "Shift+["], ["Lock · Hide", M + "2 · " + M + "3"], ["Nudge · 10 px", "Arrows · Shift+Arrows"], ["Nudge a copy", A + "Arrows"], ["Zoom in · out · fit", M + "+ · " + M + "− · " + M + "0"], ["Pen · Brush · Text", "P · B · T"], ["Rectangle · Ellipse · Line", "M · L · \\"], ["Flip horizontally", "H"], ["Delete", "Delete"], ["Deselect · leave a tool", "Esc"], ["These shortcuts", "?"]];
       d = document.createElement("div"); d.id = "cbkeys"; d.innerHTML = `<div class="kh"><b>Keyboard shortcuts</b><button type="button" aria-label="Close">×</button></div><table>${L.map(([a, k]) => `<tr><td>${a}</td><td><kbd>${k}</kbd></td></tr>`).join("")}</table>`;
       document.body.append(d); d.querySelector("button").onclick = () => d.remove(); },
@@ -129,7 +129,7 @@
     if (e.key === "Escape" && !document.documentElement.classList.contains("tws-set") && !document.documentElement.classList.contains("tws-props")) { sel = null; paintBoxes(); paintProps(); } });
 
   /* ---------- selection: one layer, a group, or several (Shift-tap / the ⇧ button) ---------- */
-  const KM = /Mac|iP/.test(navigator.platform) ? "⌘" : "Ctrl+";
+  const KM = /Mac|iP/.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.userAgent) ? "⌘" : "Ctrl+";
   const MS = new Set(); window.cbMS = MS;
   const ids = () => { const b = box(); if (MS.size > 1) return [...MS]; if (b && b.group) return T.boxes.filter((q) => q.group === b.group).map((q) => q.id); return b ? [b.id] : []; };
   const shiftOn = (e) => !!(e && e.shiftKey) || !!window.cbShift;

@@ -243,7 +243,7 @@ async function render(){
   document.querySelectorAll('details[data-fold]').forEach(d=>d.ontoggle=()=>{try{localStorage.setItem('cb-fold-'+d.dataset.fold,d.open?'1':'0')}catch(e){}});
   document.querySelectorAll('[data-auto]').forEach(x=>x.onchange=async()=>{const d={clientId:cid};document.querySelectorAll('[data-auto]').forEach(y=>d[y.dataset.auto]=y.checked);const m=$('#autoMsg');m.textContent='Saving…';try{const r=await fetch('api/docs/autos/'+cid,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d)});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Couldn’t save');(window.__cbDocs=window.__cbDocs||{})['autos/'+cid]=d;m.textContent='Saved'}catch(e){m.textContent=e.message;x.checked=!x.checked}});
   document.querySelectorAll('[data-connect]').forEach(a=>a.onclick=async e=>{e.preventDefault();a.setAttribute('aria-busy','true');
-    const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),h=$('#appHelp');if(ios&&h)h.hidden=false;
+    const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),h=$('#appHelp');if(ios&&h)h.hidden=false;
     try{const r=await fetch(a.href+'&json=1',{credentials:'same-origin'}),d=await r.json();if(!d.url)throw new Error(d.error||'Couldn’t start');setTimeout(()=>location.assign(d.url),50)}
     catch(x){a.removeAttribute('aria-busy');toast(x.message||'Couldn’t start the connection. Try again.')}});
   const cl=$('#copyLink');if(cl)cl.onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+'/calendar/settings.html?client='+cid);toast('Link copied.')}catch(x){toast(location.origin+'/calendar/settings.html?client='+cid)}};

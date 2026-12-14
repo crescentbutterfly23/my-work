@@ -289,7 +289,7 @@ const FN = {
   TRIM: (a, ev) => str(scalar(ev(a[0]))).trim().replace(/ +/g, " "),
   LEFT: (a, ev) => str(scalar(ev(a[0]))).slice(0, a[1] ? num(scalar(ev(a[1]))) : 1),
   RIGHT: (a, ev) => { const s = str(scalar(ev(a[0]))), n = a[1] ? num(scalar(ev(a[1]))) : 1; return n ? s.slice(-n) : ""; },
-  MID: (a, ev) => { const s = str(scalar(ev(a[0]))), st = num(scalar(ev(a[1]))), n = num(scalar(ev(a[2]))); return s.substr(st - 1, n); },
+  MID: (a, ev) => { const s = str(scalar(ev(a[0]))), st = num(scalar(ev(a[1]))), n = num(scalar(ev(a[2]))); const i0 = st - 1 < 0 ? Math.max(s.length + st - 1, 0) : st - 1; return s.slice(i0, i0 + Math.max(n, 0)); },
   SUBSTITUTE: (a, ev) => str(scalar(ev(a[0]))).split(str(scalar(ev(a[1])))).join(str(scalar(ev(a[2])))),
   VALUE: (a, ev) => num(scalar(ev(a[0]))),
   ISBLANK: (a, ev) => { const v = ev(a[0]); const x = v && v.range ? v.rows[0][0] : v; return x == null; },
@@ -1311,7 +1311,7 @@ function clearFormatting() {
 }
 
 /* ---------- right-click menu ---------- */
-const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const isMac = /Mac|iPhone|iPad/.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.userAgent);
 const K = k => (isMac ? "⌘" : "Ctrl+") + k;
 function openCtx(x, y) {
   const sh = ws(); const multi = sel.r1 !== sel.r2 || sel.c1 !== sel.c2;
