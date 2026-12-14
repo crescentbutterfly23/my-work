@@ -191,7 +191,7 @@
         const inn = document.createElement('canvas'); inn.width = CW; inn.height = CH; const ii = inn.getContext('2d'); ii.drawImage(mk, 0, 0); ii.globalCompositeOperation = 'destination-in'; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; ii.drawImage(mk, -Math.cos(a) * sw / 2, -Math.sin(a) * sw / 2); }
         e.globalCompositeOperation = 'destination-out'; e.drawImage(inn, 0, 0); o.globalCompositeOperation = 'source-over'; o.drawImage(ed, 0, 0); }
       c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; c.drawImage(oc, x - P * (w / W), y - P * (h / H), CW * (w / W), CH * (h / H)); c.restore(); return; }
-    const p = cbShapePath(b, x, y, w, h), open = b.shape === 'line' || (b.shape === 'path' && !b.closed);
+    const p = cbShapePath(b, x, y, w, h), open = b.shape === 'line' || (b.shape === 'path' && !b.closed && !(Array.isArray(b.paths) && b.paths.length));
     c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1;
     if (!open && b.fillGrad) { c.fillStyle = gradOn(c, b.fillGrad, x, y, w, h); c.fill(p); } else if (!open && b.fill && b.fill !== 'none') { c.fillStyle = b.fill; c.fill(p); }
     // mask: a picture clipped to the shape (cover, moved with maskX/maskY, zoomed with maskZ)
