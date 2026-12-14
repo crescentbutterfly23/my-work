@@ -171,7 +171,8 @@
       let t = vid ? window.cbApplyVersion(tpl, vid) : tpl; t = { ...t, _vEdit: 1, preview: 0, boxes: (t.boxes || []).map((b) => ({ ...b })) }; delete t.version;
       const photos = {}; for (const b of t.boxes) { const col = map["i:" + b.id], u = col && r[col]; if (!u) continue; const im = await loadPic(u); if (!im) continue; if (b.type === "photo") photos[b.id] = im; else { b.url = u; b.img = im; } }
       const row = {}; for (const k of V) { const col = map["v:" + k]; if (col) row[k] = r[col]; } t._vars = allVars(t, row);
-      window.cbRenderCustom(cv, t, call("brand") || {}, {}, photos, G("logoImg")); return cv; }
+      const F = {}; for (const b of t.boxes) if (b.type === "text" && !b.fixed) F[b.id] = b.sample || b.ph || ""; // the words shown in the editor, with the row's values in them
+      window.cbRenderCustom(cv, t, call("brand") || {}, F, photos, G("logoImg")); return cv; }
     async function preview() { const n = data.rows.length; $m("[data-n]").textContent = n ? `Row ${idx + 1} of ${n}` : "No data yet"; if (!n) return; const cv = $m("[data-cv]"); try { await renderRow(data.rows[idx], cv); } catch (e) { msg(e.message); } }
     const titleOf = (r, i) => (map["p:title"] && r[map["p:title"]]) || (tpl.name || "Design") + " " + (i + 1);
     const blobOf = (cv) => new Promise((res, rej) => { try { cv.toBlob((b) => b ? res(b) : rej(new Error("A picture couldn’t be read. Its link must allow other sites to use it.")), "image/png"); } catch (e) { rej(new Error("A picture blocks export: its link must allow other sites to use it. Upload it to the library and use that link.")); } });
