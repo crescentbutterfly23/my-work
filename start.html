@@ -54,6 +54,7 @@
   </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
 <header class="site">
   <a class="lockup" href="index.html" aria-label="Crescent Butterfly home">
@@ -67,6 +68,7 @@
     <a class="nav-cta" href="start.html">Start a project</a>
   </nav>
 </header>
+<div id="main" tabindex="-1"></div>
 
 <div class="quiz-wrap">
   <span class="eyebrow">Start a project</span>
@@ -77,6 +79,7 @@
 <footer class="site">
   © <span id="yr"></span> Crescent Butterfly Graphic Design · Natalie Cruz Serrat ·
   <a href="mailto:crescentbutterfly23@gmail.com">crescentbutterfly23@gmail.com</a>
+  <br><small>Crescent Butterfly LLC · Florida, USA · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="refunds.html">Refunds</a> · <a href="accessibility.html">Accessibility</a></small>
 </footer>
 
 <script src="shared.js"></script>
@@ -123,13 +126,14 @@ function renderStep() {
   const back = step > 0 ? `<button class="back" type="button" id="backBtn">&larr; Back</button>` : "";
   let body = "";
   if (st.type === "text") {
-    body = `<textarea id="field" rows="6" maxlength="3000" placeholder="Write as much or as little as you like…">${answers.message}</textarea>
+    body = `<textarea id="field" aria-label="${st.q.replace(/"/g, "&quot;")}" rows="6" maxlength="3000" placeholder="Write as much or as little as you like…">${answers.message}</textarea>
       <div class="qnav"><button class="btn" id="nextBtn">Continue</button>${back}</div>`;
   } else if (st.type === "contact") {
     body = `
       <label for="name">Your name *</label><input id="name" maxlength="120" value="${answers.name.replace(/"/g, "&quot;")}" />
       <label for="email">Email *</label><input id="email" type="email" maxlength="160" value="${answers.email.replace(/"/g, "&quot;")}" />
-      <p class="qmsg" id="qmsg"></p>
+      <label class="agree" style="display:flex;gap:.5rem;align-items:flex-start;text-transform:none;letter-spacing:0;font-size:.95rem"><input id="ok" type="checkbox" style="width:auto;margin-top:.25rem" ${answers.ok ? "checked" : ""}> <span>You can email me about this project. My details are used only to reply, as the <a href="privacy.html#website">privacy policy</a> explains.</span></label>
+      <p class="qmsg" id="qmsg" aria-live="polite"></p>
       <div class="qnav"><button class="btn" id="nextBtn">Send it flying</button>${back}</div>`;
   } else {
     body = `<div class="choices">${st.options
@@ -138,7 +142,7 @@ function renderStep() {
         return `<button type="button" data-o="${o.replace(/"/g, "&quot;")}" class="${picked ? "picked" : ""}">${o}</button>`;
       })
       .join("")}</div>
-      <p class="qmsg" id="qmsg"></p>
+      <p class="qmsg" id="qmsg" aria-live="polite"></p>
       <div class="qnav">${st.multi ? `<button class="btn" id="nextBtn">Continue</button>` : ""}${back}</div>`;
   }
   quiz.innerHTML = `<div class="qcard reveal in"><h2>${st.q}</h2><p class="sub">${st.sub}</p>${body}</div>`;
@@ -177,6 +181,8 @@ async function next() {
       msg.textContent = "I need a name and a working email to reply.";
       return;
     }
+    answers.ok = document.getElementById("ok").checked;
+    if (!answers.ok) { msg.textContent = "Please tick the box so I can email you back."; return; }
     // Briefs go to the studio's own server and show up in the Studio (Today page).
     // On the GitHub Pages copy of the site, the same server is called by its full address.
     const BRIEF_URL = /workers\.dev$/.test(location.hostname) ? "/brief" : "https://my-work.crescentbutterfly23.workers.dev/brief";
@@ -198,6 +204,7 @@ async function next() {
           timeline: answers.timeline || "—",
           budget: answers.budget || "—",
           message: answers.message || "—",
+          consent: true,
           _gotcha: "", // honeypot: real visitors leave this empty; bots that fill it are silently dropped
         }),
       });

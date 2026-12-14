@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accessibility · Crescent Butterfly</title>
+  <meta name="description" content="Crescent Butterfly’s commitment to an accessible website, and how to tell us about a barrier." />
+  <link rel="icon" href="assets/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .legal{max-width:760px;margin:0 auto;padding:48px 22px 80px;font:16px/1.65 Inter,system-ui,sans-serif}
+    .legal h1{font-family:"Archivo Black",sans-serif;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 8px}
+    .legal h2{font-family:"Archivo Black",sans-serif;font-size:22px;margin:36px 0 8px}
+    .legal .upd{opacity:.7;margin:0 0 28px}
+    .legal ul{padding-left:1.2em}.legal li{margin:6px 0}
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="siteHeader">
+  <a class="lockup" href="index.html" aria-label="Crescent Butterfly home">
+    <img class="mark" src="assets/mark_embossed.png" alt="" />
+    <img class="word" src="assets/wordmark_embossed.png" alt="Crescent Butterfly, Graphic Design" />
+  </a>
+  <nav aria-label="Primary navigation">
+    <a href="work.html">Work</a>
+    <a href="services.html">Services</a>
+    <a href="studio.html">Studio</a>
+    <a class="nav-cta" href="start.html">Start a project</a>
+  </nav>
+</header>
+
+<main id="main" class="legal">
+  <h1>Accessibility</h1>
+  <p class="upd">Last updated December 14, 2026</p>
+  <p>We want everyone to be able to use this website and the client dashboard, including people who use screen readers, keyboards only, magnification or captions. We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.1, level AA.</p>
+  <h2>What we do</h2>
+  <ul>
+    <li>Text descriptions (alt text) on meaningful images; decorative images are hidden from screen readers.</li>
+    <li>Color contrast checked against WCAG AA.</li>
+    <li>Everything works with a keyboard, with a visible focus outline and a “Skip to content” link.</li>
+    <li>Form fields have labels, and errors are announced.</li>
+    <li>Motion is reduced if your device asks for less motion.</li>
+  </ul>
+  <h2>Known gaps</h2>
+  <p>Some older portfolio images and embedded case studies are still being reviewed. If something doesn’t work for you, we’ll get you the same information another way.</p>
+  <h2>Tell us about a barrier</h2>
+  <p>Email <a href="mailto:crescentbutterfly23@gmail.com">crescentbutterfly23@gmail.com</a> with the page and what happened. We reply within 2 business days and aim to fix it within 30 days.</p>
+</main>
+
+<footer class="site">
+  © <span id="yr"></span> Crescent Butterfly Graphic Design
+  <br><small>Crescent Butterfly LLC · Florida, USA · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="refunds.html">Refunds</a> · <a href="accessibility.html">Accessibility</a></small>
+</footer>
+<script>document.getElementById('yr').textContent=new Date().getFullYear()</script>
+</body>
+</html>

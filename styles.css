@@ -818,3 +818,13 @@ body.themed .prose, body.themed .project-hero .lede { font-family: var(--t-font-
   .project-body .prose { align-self: flex-start !important; }
   .btn { width: min(100%, 320px); text-align: center; }
 }
+
+/* ---------- accessibility basics (WCAG 2.1 AA) ----------
+   Skip link for keyboard users, a visible focus ring on everything you can tab to,
+   and coral only on dark backgrounds or large text (coral on cream is 2.8:1, below 4.5:1). */
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 1000; background: var(--ink); color: #fff; padding: .7rem 1rem; font-weight: 700; text-decoration: none; }
+.skip:focus { top: 1rem; }
+:focus-visible { outline: 3px solid var(--crimson); outline-offset: 3px; }
+header.site :focus-visible, footer.site :focus-visible, .page-hero :focus-visible { outline-color: var(--blush); }
+#main:focus { outline: none; }
+footer.site small { display: block; margin-top: .5rem; font-size: .85em; }
