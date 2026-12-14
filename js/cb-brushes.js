@@ -82,8 +82,15 @@
     const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), ver = dv.getUint16(0), sub = dv.getUint16(2), out = [];
     if (ver < 6) throw new Error("This is an old Photoshop brush file (version " + ver + "). Open it in Photoshop and save the brushes again, or export the tips as PNGs.");
     const tag = (o) => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
-    let p = 4, samp = null;
-    while (p + 12 <= u8.length) { if (tag(p) !== "8BIM") break; const t = tag(p + 4), n = dv.getUint32(p + 8); if (t === "samp") samp = [p + 12, p + 12 + n]; p += 12 + n + (n % 2 ? 1 : 0); }
+    let p = 4, samp = null, desc = null;
+    while (p + 12 <= u8.length) { if (tag(p) !== "8BIM") break; const t = tag(p + 4), n = dv.getUint32(p + 8); if (t === "samp") samp = [p + 12, p + 12 + n]; if (t === "desc") desc = [p + 12, p + 12 + n]; p += 12 + n + (n % 2 ? 1 : 0); }
+    // brush names: each brush has a "Nm  TEXT" entry (then one for its source file); plain numbers get the pack's name in front
+    const names = []; if (desc) { for (let k = desc[0]; k < desc[1] - 12; k++) if (u8[k] === 78 && u8[k + 1] === 109 && u8[k + 2] === 32 && u8[k + 3] === 32 && tag(k + 4) === "TEXT") {
+      const L = dv.getUint32(k + 8); let t = ""; for (let j = 0; j < L; j++) t += String.fromCharCode(dv.getUint16(k + 12 + j * 2)); names.push(t.replace(/\0+$/, "").trim()); k += 12 + L * 2 - 1; } }
+    // each brush lists its name, then its sampled tip's name (a copy, or the .psd it came from): keep the first of each pair
+    if (names.length % 2 === 0 && names.every((n, k) => k % 2 === 0 || n === names[k - 1] || /\.(psd|png|jpe?g|tiff?)$/i.test(n))) for (let k = names.length - 1; k > 0; k -= 2) names.splice(k, 1);
+    const pack = base.replace(/[_-]+/g, " ").replace(/\b(free|photoshop|brushes?|abr)\b/gi, "").replace(/\s+\d+\s*$/, "").replace(/\s+/g, " ").trim() || base;
+    const nameOf = (k) => { const n = names[k]; return !n ? pack + " " + (k + 1) : /^\d+$/.test(n) ? pack + " " + n : n; };
     if (!samp) throw new Error("No brush tips found in this .abr file. Some newer Photoshop brushes keep only settings; export the tip as a PNG instead.");
     let q = samp[0], i = 0;
     while (q + 4 < samp[1] && out.length < 200) {
@@ -97,14 +104,20 @@
           if (!comp) px = u8.subarray(r, r + w * h * bpp);
           else { const rows = []; for (let k = 0; k < h * (bpp === 2 ? 2 : 1); k++) rows.push(dv.getUint16(r + k * 2)); let s = r + rows.length * 2, o = 0;
             for (const n of rows) { const e = s + n; while (s < e) { const c = (u8[s++] << 24) >> 24; if (c >= 0) { for (let k = 0; k <= c; k++) px[o++] = u8[s++]; } else if (c !== -128) { const v = u8[s++]; for (let k = 0; k < 1 - c; k++) px[o++] = v; } } } }
-          const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d"), id = g.createImageData(w, h);
-          for (let k = 0; k < w * h; k++) { id.data[k * 4] = id.data[k * 4 + 1] = id.data[k * 4 + 2] = 255; id.data[k * 4 + 3] = bpp === 2 ? px[k * 2] : px[k]; }
-          g.putImageData(id, 0, 0); i++;
-          out.push({ id: uid(), name: (base + (i > 1 ? " " + i : "")).slice(0, 40), from: "Photoshop", shape: cv.toDataURL("image/png"), grain: "", spacing: .25, size: Math.min(200, Math.max(8, Math.round(Math.max(w, h) / 4))), flow: 1, jitter: 0, scatter: 0, pSize: .6, pFlow: .2, minSize: .1, follow: false, alphaTip: 1 });
+          // big tips (lens flares come at 5000 px) are averaged down to 1024 px as they are decoded, so a pack doesn't eat the iPad's memory
+          const f = Math.max(1, Math.ceil(Math.max(w, h) / 1024)), W = Math.ceil(w / f), H = Math.ceil(h / f);
+          const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), id = g.createImageData(W, H);
+          for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, c = 0; for (let yy = y * f; yy < Math.min(h, y * f + f); yy++) for (let xx = x * f; xx < Math.min(w, x * f + f); xx++) { s += px[(yy * w + xx) * bpp]; c++; }
+            const k = y * W + x; id.data[k * 4] = id.data[k * 4 + 1] = id.data[k * 4 + 2] = 255; id.data[k * 4 + 3] = s / c; }
+          g.putImageData(id, 0, 0);
+          // a wide or big tip (a flare, a wash, an underline) is a stamp: one tap, one print; small round ones paint lines
+          const big = Math.max(w, h) > 600;
+          out.push({ id: uid(), name: nameOf(i).slice(0, 40), pack, from: "Photoshop", shape: cv.toDataURL("image/png"), grain: "", spacing: big ? .6 : .25, size: Math.min(600, Math.max(8, Math.round(Math.max(w, h) / (big ? 6 : 4)))), flow: 1, jitter: 0, scatter: 0, pSize: big ? .2 : .6, pFlow: .2, minSize: .1, follow: w > h * 3, alphaTip: 1 }); i++;
         }
       } catch (e) {}
       if (next <= q) break; q = next;
     }
+    { const seen = {}; out.forEach((b) => { seen[b.name] = (seen[b.name] || 0) + 1; if (seen[b.name] > 1) b.name = (b.name + " " + String.fromCharCode(96 + seen[b.name])).slice(0, 40); }); }
     if (!out.length) throw new Error("Couldn’t read the brush tips in this .abr file. Export them as PNGs from Photoshop and import those.");
     return out;
   }
@@ -136,7 +149,7 @@
   const load = (src) => imgs[src] || (imgs[src] = new Promise((r) => { if (!src) return r(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }));
   // Procreate tips are white-on-black: brightness is the paint. Tips with transparency use their alpha.
   async function mask(src, alphaTip) {
-    const im = await load(src); if (!im) return null; const s = Math.min(256, Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+    const im = await load(src); if (!im) return null; const s = Math.min(512, Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(im.naturalWidth * s / Math.max(im.naturalWidth, im.naturalHeight))); c.height = Math.max(1, Math.round(im.naturalHeight * s / Math.max(im.naturalWidth, im.naturalHeight)));
     const g = c.getContext("2d"); g.drawImage(im, 0, 0, c.width, c.height); const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
     let hasA = false; for (let i = 3; i < p.length; i += 4) if (p[i] < 250) { hasA = true; break; }
@@ -152,9 +165,9 @@
   async function stamp(ctx, b, pts, color, size) {
     const t = await tip(b, color); if (!t || !pts.length) return;
     const ar = t.height / t.width, sp = Math.max(1, size * b.spacing);
-    const draw = (x, y, p, ang) => { const s = size * (1 - b.pSize + b.pSize * Math.max(b.minSize, p)), a = b.flow * (1 - b.pFlow + b.pFlow * p);
+    const draw = (x, y, p, ang) => { const s = size * (1 - b.pSize + b.pSize * Math.max(b.minSize, p)) * (b.sizeJit ? 1 - Math.random() * b.sizeJit : 1), a = b.flow * (1 - b.pFlow + b.pFlow * p);
       const jx = b.scatter ? (Math.random() - .5) * size * b.scatter * 2 : 0, jy = b.scatter ? (Math.random() - .5) * size * b.scatter * 2 : 0;
-      ctx.save(); ctx.globalAlpha = Math.max(.02, Math.min(1, a)); ctx.translate(x + jx, y + jy); if (b.follow) ctx.rotate(ang); if (b.jitter) ctx.rotate((Math.random() - .5) * Math.PI * b.jitter);
+      ctx.save(); ctx.globalAlpha = Math.max(.02, Math.min(1, a)); ctx.translate(x + jx, y + jy); if (b.angle) ctx.rotate(b.angle * Math.PI / 180); if (b.follow) ctx.rotate(ang); if (b.jitter) ctx.rotate((Math.random() - .5) * Math.PI * b.jitter);
       ctx.drawImage(t, -s / 2, -s * ar / 2, s, s * ar); ctx.restore(); };
     let carry = 0; draw(pts[0].x, pts[0].y, pts[0].p, 0);
     for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], q = pts[i], d = Math.hypot(q.x - a.x, q.y - a.y); if (!d) continue; const ang = Math.atan2(q.y - a.y, q.x - a.x);
@@ -167,10 +180,21 @@
 
   // turn blob: tips into data: URLs so a brush can be saved and reused later
   // tips are kept at most 512 px, so a whole library fits in the Studio's free database
-  async function portable(b) { const conv = async (u) => { if (!u || u.startsWith("data:") && u.length < 400000) return u; const im = await load(u); if (!im) return "";
+  // upload(blob) → url: when given, each tip is saved as its own file and the library keeps only the link
+  // (75 Photoshop tips as data URLs would be several MB, more than one database record holds)
+  async function portable(b, upload) { const conv = async (u) => { if (!u || /^\/|^https?:/.test(u)) return u; if (!upload && u.startsWith("data:") && u.length < 400000) return u; const im = await load(u); if (!im) return "";
       const k = Math.min(1, 512 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
-      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); return c.toDataURL("image/png"); };
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      if (upload) return upload(await new Promise((r) => c.toBlob(r, "image/png")));
+      return c.toDataURL("image/png"); };
     return { ...b, shape: await conv(b.shape), grain: await conv(b.grain) }; }
 
-  window.cbBrushes = { read, stamp, grain, portable };
+  // a small S-curve stroke (or one print, for stamp brushes) to show what a brush paints
+  async function preview(b, w, h, color) { const c = document.createElement("canvas"), dpr = Math.min(2, devicePixelRatio || 1); c.width = w * dpr; c.height = h * dpr; const g = c.getContext("2d"); g.scale(dpr, dpr);
+    const stampy = b.spacing >= .5 && !b.scatter;
+    if (stampy) { await stamp(g, { ...b, pSize: 0, jitter: 0, sizeJit: 0, scatter: 0 }, [{ x: w / 2, y: h / 2, p: 1 }], color, Math.min(w, h) * .9); return c; }
+    const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40; pts.push({ x: w * .08 + t * w * .84, y: h / 2 + Math.sin(t * Math.PI * 2) * h * .22, p: Math.sin(t * Math.PI) * .8 + .2 }); }
+    await stamp(g, b, pts, color, Math.min(h * .45, Math.max(6, b.size * .4))); await grain(g, b, w, h, 1); return c; }
+
+  window.cbBrushes = { read, stamp, grain, portable, preview, load };
 })();
