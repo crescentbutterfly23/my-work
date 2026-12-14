@@ -194,7 +194,7 @@
   const pend = new Map(); let saveT = 0, undo = [];
   const snapOf = (f) => JSON.stringify({ ...f.T, bgImg: undefined });
   function before(f) { if (!f || !f.T) return; const s = snapOf(f); if (undo.length && undo[undo.length - 1].k === f.key && undo[undo.length - 1].s === s) return; undo.push({ k: f.key, s }); if (undo.length > 60) undo.shift(); }
-  function touched(f, quiet) { draw(f); pend.set(f.key, f); say("Saving…"); clearTimeout(saveT); saveT = setTimeout(flush, 900); if (!quiet) { paintSel(); } }
+  function touched(f, quiet) { if (RO()) return; draw(f); pend.set(f.key, f); say("Saving…"); clearTimeout(saveT); saveT = setTimeout(flush, 900); if (!quiet) { paintSel(); } }
   const plain = (T) => { const o = JSON.parse(JSON.stringify({ ...T, bgImg: undefined })); return o; };
   async function flush() { clearTimeout(saveT); if (!pend.size) return; const list = [...pend.values()]; pend.clear();
     try { for (const f of list) { if (f.kind === "tmpl") { await put("tmpl/" + f.id, plain(f.T)); tmpls[f.id] = f.T; if (f.T.target && f.T.target.col === "posts") postOut(f); }
@@ -251,7 +251,7 @@
   /* ---------- editing a layer ---------- */
   function edit(f, b, patch, kind) { before(f); Object.assign(b, patch); if (f.kind === "tmpl" && b.comp) { if (kind === "text") b.ovr = true; if (kind === "look") b.ovrLook = true; } touched(f); paintProps(); }
   const nb = (f, type, extra) => { const W = f.T.w || 1080, H = f.T.h || 1350, n = f.T.boxes.filter((q) => q.type === type).length + 1; return { id: uid(), type, pin: true, ...extra(W, H, n) }; };
-  async function addLayer(kind, file) { let f = selF(); if (!f || (f.kind !== "tmpl" && f.kind !== "comp")) { say("Select a template, post or component frame first"); return; }
+  async function addLayer(kind, file) { if (RO()) return; let f = selF(); if (!f || (f.kind !== "tmpl" && f.kind !== "comp")) { say("Select a template, post or component frame first"); return; }
     const br = brand(), bc = (br.colors || []).map((c) => c.hex).filter(Boolean); let b;
     if (kind === "text") b = nb(f, "text", (W, H, n) => ({ label: "Text" + (n > 1 ? " " + n : ""), ph: "Your text", fixed: true, font: "head", size: Math.round(W / 14), weight: 700, color: bc[0] || "#14100f", align: "left", valign: "top", resize: "fixed", x: .1, y: .1, w: .8, h: .12 }));
     else if (kind === "rect" || kind === "ellipse") b = nb(f, "shape", (W, H, n) => ({ shape: kind, label: (kind === "rect" ? "Rectangle" : "Ellipse") + (n > 1 ? " " + n : ""), fill: bc[1] || bc[0] || "#ba132f", stroke: "none", sw: 0, r: 0, x: .3, y: .3, w: .4, h: .4 * W / H }));
@@ -377,8 +377,22 @@
     $("#aN").textContent = ai + 1 + " / " + S.length; $("#aNm").textContent = (s ? s.name + " · " : "") + f.name; fitFrame(f); draw(f); }
 
   /* ---------- pointer: pan, zoom, select, move, resize, sections ---------- */
+  /* phones are view and export only: not enough room for the tools. iPad and computers edit. */
+  const RO = () => matchMedia("(max-width: 767px)").matches;
+  const pts = new Map(); let pinch = null;
+  async function exportFrame() { const f = selF() || seq()[ai]; if (!f) { say("Pick a frame to export"); return; } let blob;
+    if (f.T) { const cv = document.createElement("canvas"); window.cbMotionT = null; cbRenderCustom(cv, { ...f.T, preview: 0 }, brand(), {}, {}, logoImg); blob = await new Promise((r) => cv.toBlob(r, "image/png")); }
+    else if (f.url) { blob = await (await fetch(/^(https?:|\/|data:)/.test(f.url) ? f.url : "../calendar/" + f.url)).blob(); }
+    else { location.href = `../calendar/video.html?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(f.id)}`; return; }
+    const file = new File([blob], (f.name || "frame").replace(/[^\w\- ]+/g, "").trim() + ".png", { type: blob.type || "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; } }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  function paintRO() { const ro = RO(); $("#ro").hidden = !ro; if (ro && drag && drag.t !== "pan") drag = null; }
   let space = false, drag = null;
-  function onDown(e) { if (e.target.closest("#bot,#ted,#tools")) return; if (e.button === 1 || space || (e.button === 0 && e.target === vp()) || e.target.id === "world") {
+  function onDown(e) { if (e.target.closest("#bot,#ted,#tools,#ro")) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.z, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, x: cam.x, y: cam.y }; drag = null; return; }
+    if (RO()) { if (e.target.closest("[data-pp]")) { togglePlay(FK[e.target.closest(".fr").dataset.k]); return; } const fe = e.target.closest(".fr"); if (fe) select(fe.dataset.k, []); else if (e.target.closest("[data-col]")) { const s = secOf(e.target.closest(".sec").dataset.s); s.col = !s.col; place(); return; }
+      drag = { t: "pan", sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y }; vp().setPointerCapture(e.pointerId); return; } if (e.button === 1 || space || (e.button === 0 && e.target === vp()) || e.target.id === "world") {
       if (!(e.button === 1 || space)) { select(null, []); }
       drag = { t: "pan", sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y }; vp().classList.add("panning"); vp().setPointerCapture(e.pointerId); return; }
     const w = toWorld(e.clientX, e.clientY), hd = e.target.closest("#ov .hd");
@@ -398,6 +412,9 @@
     if (sel.f !== f.key || ids.join() !== sel.ids.join()) select(f.key, ids);
     drag = { t: "mv", f, w, B: f.T.boxes.filter((q) => ids.includes(q.id)).map((q) => ({ q, x: q.x, y: q.y })), moved: false }; vp().setPointerCapture(e.pointerId); }
   function onMove(e) {
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), r = vp().getBoundingClientRect(), wx = (pinch.cx - r.left - pinch.x) / pinch.z, wy = (pinch.cy - r.top - pinch.y) / pinch.z;
+      cam.z = Math.min(8, Math.max(.03, pinch.z * d / pinch.d)); const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; cam.x = mx - r.left - wx * cam.z; cam.y = my - r.top - wy * cam.z; applyCam(); return; }
     if (!drag) { const fe = e.target.closest && e.target.closest(".fr"); let hv = null; if (fe && !e.target.closest("[data-fl],.mo")) { const f = FK[fe.dataset.k], w = toWorld(e.clientX, e.clientY), b = f && f.T && hit(f, w.x, w.y); if (b) hv = { f: f.key, id: b.id }; }
       if (JSON.stringify(hv) !== JSON.stringify(hover)) { hover = hv; paintSel(); } return; }
     const w = toWorld(e.clientX, e.clientY);
@@ -416,7 +433,7 @@
       nw = Math.max(.005, nw); nh = Math.max(.005, nh); const sx = nw / bb.w, sy = nh / bb.h;
       for (const o of drag.B) { o.q.x = nx + (o.o.x - bb.x) * sx; o.q.y = ny + (o.o.y - bb.y) * sy; o.q.w = o.o.w * sx; o.q.h = o.o.h * sy; if (drag.B.length > 1 && o.o.size && o.q.type === "text") o.q.size = Math.round(o.o.size * Math.min(sx, sy)); }
       draw(f); paintSel(); } }
-  function onUp() { const d = drag; drag = null; vp().classList.remove("panning"); if (!d) return;
+  function onUp(e) { if (e) pts.delete(e.pointerId); if (pts.size < 2) pinch = null; const d = drag; drag = null; vp().classList.remove("panning"); if (!d) return;
     if (d.t === "sec" || d.t === "srz") { saveLayout(); return; }
     if (d.t === "fr" && d.moved) { const p = LAY.pos[d.f.key], tgt = d.tgt; $$(".sec.drop").forEach((x) => x.classList.remove("drop"));
       const cur = p.s && secOf(p.s); if (tgt && tgt !== cur) { const c = wpos(d.f); LAY.pos[d.f.key] = { s: tgt.id, x: c.x - tgt.x, y: c.y - tgt.y }; fitSec(tgt); rebuild(); }
@@ -424,13 +441,13 @@
       saveLayout(); return; }
     if (d.t === "mv" && d.moved) touched(d.f);
     if (d.t === "rz") touched(d.f); }
-  function onDbl(e) { const el = document.elementFromPoint(e.clientX, e.clientY), fe = el && el.closest(".fr"); if (!fe) return; const f = FK[fe.dataset.k]; if (!f.T) { if (f.kind === "vproj") location.href = `../calendar/video.html?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(f.id)}`; return; }
+  function onDbl(e) { if (RO()) return; const el = document.elementFromPoint(e.clientX, e.clientY), fe = el && el.closest(".fr"); if (!fe) return; const f = FK[fe.dataset.k]; if (!f.T) { if (f.kind === "vproj") location.href = `../calendar/video.html?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(f.id)}`; return; }
     const w = toWorld(e.clientX, e.clientY), b = hit(f, w.x, w.y); if (!b) return;
     if (b.type === "text" && (sel.ids.length === 1 && sel.ids[0] === b.id || !b.group)) { select(f.key, [b.id]); textEdit(f, b); return; }
     deep = true; select(f.key, [b.id]); }
   function onWheel(e) { e.preventDefault(); if (e.ctrlKey || e.metaKey) { zoomAt(cam.z * Math.exp(-e.deltaY * (e.ctrlKey && !e.metaKey && Math.abs(e.deltaY) < 50 ? .01 : .002)), e.clientX, e.clientY); return; }
     cam.x -= e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX; cam.y -= e.shiftKey && !e.deltaX ? 0 : e.deltaY; applyCam(); }
-  function onDrop(e) { e.preventDefault(); const fe = e.target.closest(".fr"), f = fe && FK[fe.dataset.k]; const w = toWorld(e.clientX, e.clientY), at = f ? { x: (w.x - wpos(f).x) / fw(f), y: (w.y - wpos(f).y) / fh(f) } : null;
+  function onDrop(e) { e.preventDefault(); if (RO()) return; const fe = e.target.closest(".fr"), f = fe && FK[fe.dataset.k]; const w = toWorld(e.clientX, e.clientY), at = f ? { x: (w.x - wpos(f).x) / fw(f), y: (w.y - wpos(f).y) / fh(f) } : null;
     const c = e.dataTransfer.getData("text/cb-comp"), sc = e.dataTransfer.getData("text/cb-scomp"), im = e.dataTransfer.getData("text/cb-img");
     if (c) return placeInstance(c, f, at); if (sc) return placeStudio(sc, f, at);
     if (im) { const b = f && f.T && hit(f, w.x, w.y); if (b && (b.type === "image" || b.type === "device")) { loadImg(im).then((x) => { hidden(b, "img", x); edit(f, b, { url: im }, "look"); }); return; } return addAssetImage(im, e.dataTransfer.getData("text/cb-imgname"), f, at); }
@@ -460,8 +477,9 @@
     $("#aImg").onclick = () => { const f = selF(); if (!f || !f.T) { say("Select a template, post or component frame first"); return; } $("#imgf").click(); };
     $("#imgf").onchange = (e) => { const fl = e.target.files[0]; e.target.value = ""; if (fl) addLayer("image", fl).catch((x) => say(x.message)); };
     $$("[data-lt]").forEach((x) => x.onclick = () => { lt = x.dataset.lt; $$("[data-lt]").forEach((y) => y.setAttribute("aria-pressed", String(y === x))); if (lt === "layers") paintTree(); else paintAssets(); });
-    addEventListener("resize", () => applyCam());
-    addEventListener("keydown", (e) => { const tag = (e.target.tagName || "").toLowerCase(); if (tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable) return;
+    addEventListener("resize", () => { paintRO(); applyCam(); }); paintRO(); $("#roExp").onclick = () => exportFrame().catch((x) => say(x.message));
+    addEventListener("pointercancel", onUp);
+    addEventListener("keydown", (e) => { if (RO() && !e.key.startsWith("Arrow")) return; const tag = (e.target.tagName || "").toLowerCase(); if (tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable) return;
       if (e.code === "Space") { space = true; vp().classList.add("pan"); e.preventDefault(); return; }
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); doUndo(); return; }
