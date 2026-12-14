@@ -21,7 +21,7 @@
       obj(p + 2, () => { push(`<< /Length ${cs.length} >>\nstream\n`); push(Uint8Array.from(cs, (ch) => ch.charCodeAt(0))); push("\nendstream"); }); });
     obj(FONT, () => push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"));
     // editable PDF: the design's layers ride along inside the file (like Illustrator's editing data), so opening it in the builder gives every layer back
-    if (design) { const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(design)))); push("%CBDESIGN-BEGIN\n"); for (let i = 0; i < b64.length; i += 76) push("%" + b64.slice(i, i + 76) + "\n"); push("%CBDESIGN-END\n"); }
+    if (design) { const b64 = btoa(Array.from(new TextEncoder().encode(JSON.stringify(design)), (b) => String.fromCharCode(b)).join("")); push("%CBDESIGN-BEGIN\n"); for (let i = 0; i < b64.length; i += 76) push("%" + b64.slice(i, i + 76) + "\n"); push("%CBDESIGN-END\n"); }
     const xref = len, total = 4 + N * 3; push(`xref\n0 ${total}\n0000000000 65535 f \n`);
     for (let i = 1; i < total; i++) push(String(offs[i]).padStart(10, "0") + " 00000 n \n");
     push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
@@ -29,6 +29,6 @@
   }
   // read the layers back out of a PDF made here (null if it wasn't)
   async function cbPdfDesign(file) { const t = await file.text(), m = /%CBDESIGN-BEGIN\n([\s\S]*?)%CBDESIGN-END/.exec(t); if (!m) return null;
-    try { return JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/[%\s]/g, ""))))); } catch (e) { return null; } }
+    try { return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(m[1].replace(/[%\s]/g, "")), (c) => c.charCodeAt(0)))); } catch (e) { return null; } }
   window.cbPdfFromCanvases = cbPdfFromCanvases; window.cbPdfDesign = cbPdfDesign;
 })();
