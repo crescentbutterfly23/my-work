@@ -1129,21 +1129,60 @@ function cresMatch(q, who, hub, custom) {
 }
 // Find files by name in what this person can see: a client's own records; a designer's client (or every client in their scope).
 const CRES_PAGES = { brand: '/calendar/brand.html', hfiles: '/calendar/drive.html', posts: '/calendar/', inbox: '/calendar/files.html', catalog: '/calendar/documents.html', contracts: '/calendar/documents.html', invoices: '/calendar/documents.html', strategy: '/calendar/documents.html', company: '/calendar/documents.html', clients: '/calendar/documents.html', products: '/calendar/products.html' };
+// Related words, so people don't need a file's exact name: "contract" also finds agreements, "photos" finds images, and so on.
+// Each group is one idea in English and Spanish; the collection names (contracts, invoices…) are in it so a whole section matches too.
+const CRES_RELATED = [
+  ['contract', 'contracts', 'agreement', 'agreements', 'terms', 'signed', 'signature', 'proposal', 'quote', 'estimate', 'contrato', 'contratos', 'acuerdo', 'firmado', 'propuesta', 'cotizacion', 'presupuesto'],
+  ['invoice', 'invoices', 'bill', 'bills', 'receipt', 'receipts', 'payment', 'paid', 'factura', 'facturas', 'recibo', 'pago'],
+  ['logo', 'logos', 'mark', 'icon', 'wordmark', 'monogram', 'emblem', 'brand', 'marca', 'logotipo', 'isotipo'],
+  ['brand', 'brand kit', 'guide', 'guidelines', 'colors', 'colours', 'palette', 'fonts', 'typography', 'style', 'marca', 'guia', 'colores', 'tipografia'],
+  ['photo', 'photos', 'picture', 'pictures', 'image', 'images', 'pic', 'pics', 'shot', 'shots', 'headshot', 'product photo', 'foto', 'fotos', 'imagen', 'imagenes'],
+  ['video', 'videos', 'reel', 'reels', 'clip', 'clips', 'footage', 'mp4', 'mov', 'grabacion'],
+  ['strategy', 'plan', 'plans', 'roadmap', 'goals', 'report', 'insights', 'audit', 'estrategia', 'metas', 'informe', 'reporte'],
+  ['catalog', 'catalogue', 'menu', 'brochure', 'flyer', 'lookbook', 'price list', 'catalogo', 'folleto', 'volante', 'precios'],
+  ['post', 'posts', 'caption', 'captions', 'story', 'stories', 'carousel', 'publicacion', 'publicaciones', 'historia'],
+  ['product', 'products', 'item', 'items', 'sku', 'producto', 'productos', 'articulo'],
+  ['document', 'documents', 'doc', 'docs', 'pdf', 'paper', 'papers', 'form', 'documento', 'documentos', 'formulario'],
+  ['spreadsheet', 'sheet', 'sheets', 'excel', 'csv', 'table', 'hoja', 'tabla'],
+  ['template', 'templates', 'mockup', 'mockups', 'design', 'designs', 'plantilla', 'plantillas', 'diseno'],
+];
+const cresStem = (w) => w.length > 4 ? w.replace(/(es|s)$/, '') : w;
+function cresTerms(q) {
+  const words = cresNorm(q).split(' ').filter((w) => w.length > 1 && !/^(my|the|a|an|our|some|any|for|of|file|files|archivo|archivos|mi|mis|el|la|los|las|de|del|un|una|nuestro|nuestra)$/.test(w));
+  return words.map((w) => { const s = cresStem(w), set = new Set([w, s]);
+    for (const g of CRES_RELATED) if (g.some((x) => x === w || cresStem(x) === s)) g.forEach((x) => set.add(x));
+    return [...set]; });
+}
 async function cresFind(env, me, cid, q) {
-  const words = cresNorm(q).split(' ').filter((w) => w.length > 1 && !/^(my|the|a|an|file|files|archivo|archivos|mi|mis|el|la|los|las|de|del)$/.test(w)); if (!words.length) return [];
-  const cols = Object.keys(CRES_PAGES), like = '%' + words[0].slice(0, 30) + '%';
-  const rows = cid ? (await env.DB.prepare(`SELECT path, col, client_id, data FROM docs WHERE deleted=0 AND col IN (${cols.map(() => '?').join(',')}) AND (client_id=? OR path LIKE ?) AND lower(data) LIKE ? LIMIT 300`).bind(...cols, cid, '%' + cid + '%', like).all()).results
-    : me.designer ? (await env.DB.prepare(`SELECT path, col, client_id, data FROM docs WHERE deleted=0 AND col IN (${cols.map(() => '?').join(',')}) AND lower(data) LIKE ? LIMIT 300`).bind(...cols, like).all()).results.filter((r) => inScope(me, r.client_id)) : [];
-  const out = [], seen = new Set();
+  const terms = cresTerms(q); if (!terms.length) return [];
+  const flat = [...new Set(terms.flat())].filter((t) => t.length > 2).slice(0, 24), cols = Object.keys(CRES_PAGES);
+  // a whole section matches when the idea names it (contract → contracts), so its files count even if no name says "contract"
+  const colHit = (col) => terms.some((g) => g.some((t) => cresStem(t) === cresStem(col)));
+  const likes = flat.map(() => 'lower(data) LIKE ?').join(' OR '), lv = flat.map((t) => '%' + t + '%'), sec = cols.filter(colHit);
+  const where = `deleted=0 AND col IN (${cols.map(() => '?').join(',')}) AND (${likes}${sec.length ? ` OR col IN (${sec.map(() => '?').join(',')})` : ''})`;
+  const rows = cid ? (await env.DB.prepare(`SELECT path, col, client_id, data FROM docs WHERE ${where} AND (client_id=? OR path LIKE ?) LIMIT 400`).bind(...cols, ...lv, ...sec, cid, '%' + cid + '%').all()).results
+    : me.designer ? (await env.DB.prepare(`SELECT path, col, client_id, data FROM docs WHERE ${where} LIMIT 400`).bind(...cols, ...lv, ...sec).all()).results.filter((r) => inScope(me, r.client_id)) : [];
+  const hits = new Map();
   for (const r of rows) { let d; try { d = JSON.parse(r.data); } catch (e) { continue; } const owner = r.client_id || cid;
     if (!me.designer && owner !== me.clientId) continue;
     const page = CRES_PAGES[r.col] + (me.designer && owner ? (CRES_PAGES[r.col].includes('?') ? '&' : '?') + 'client=' + encodeURIComponent(owner) : '');
-    const walk = (o, depth) => { if (!o || typeof o !== 'object' || depth > 6 || out.length >= 30) return; if (Array.isArray(o)) { o.forEach((x) => walk(x, depth + 1)); return; }
+    const inSec = colHit(r.col);
+    const walk = (o, depth, ctx) => { if (!o || typeof o !== 'object' || depth > 6 || hits.size >= 120) return; if (Array.isArray(o)) { o.forEach((x) => walk(x, depth + 1, ctx)); return; }
       const name = typeof o.name === 'string' ? o.name : typeof o.title === 'string' ? o.title : '', url = typeof o.url === 'string' ? o.url : '';
-      if (name && url && !url.startsWith('data:')) { const n = cresNorm(name); if (words.every((w) => n.includes(w)) && !seen.has(url)) { seen.add(url); out.push({ name: name.slice(0, 120), url, page, where: r.col, client: owner || '' }); } }
-      for (const v of Object.values(o)) if (v && typeof v === 'object') walk(v, depth + 1); };
-    walk(d, 0); }
-  return out.slice(0, 8);
+      // what a file is "about": its name, plus its type, tags, notes and the folder or record it sits in
+      const about = cresNorm([name, o.type, o.kind, o.category, o.folder, o.label, o.note, o.description, Array.isArray(o.tags) ? o.tags.join(' ') : o.tags, ctx].filter((x) => typeof x === 'string').join(' '));
+      if (name && url && !url.startsWith('data:')) {
+        const n = cresNorm(name), aw = new Set(about.split(' ').map(cresStem));
+        let score = 0, all = true;
+        for (const g of terms) { const exact = g[0], inName = n.includes(exact) || n.includes(cresStem(exact));
+          const rel = g.some((t) => (t.includes(' ') ? about.includes(t) : aw.has(cresStem(t))));
+          if (inName) score += 3; else if (rel) score += 2; else if (inSec) score += 1; else all = false; }
+        if (score && (all || terms.length === 1 || score >= 2 * terms.length - 1)) { const prev = hits.get(url);
+          if (!prev || prev.score < score) hits.set(url, { score, name: name.slice(0, 120), url, page, where: r.col, client: owner || '' }); } }
+      const nctx = [ctx, name].filter(Boolean).join(' ').slice(-200);
+      for (const v of Object.values(o)) if (v && typeof v === 'object') walk(v, depth + 1, nctx); };
+    walk(d, 0, r.col); }
+  return [...hits.values()].sort((a, b) => b.score - a.score).slice(0, 8).map(({ score, ...x }) => x);
 }
 const cresLearnTable = (env) => env.DB.prepare('CREATE TABLE IF NOT EXISTS cres_learn (id TEXT PRIMARY KEY, at INTEGER, who TEXT, cid TEXT, q TEXT, a TEXT, lang TEXT)').run();
 function hubOn(d) { return !!(d && d.hub) && !(d.hubTrial && /^\d{4}-\d{2}-\d{2}$/.test(d.hubTrial) && d.hubTrial < isoDay()); }
