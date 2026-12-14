@@ -264,7 +264,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   add("meta", { name: "apple-mobile-web-app-capable", content: "yes" }); add("meta", { name: "apple-mobile-web-app-title", content: "Studio" }); add("meta", { name: "theme-color", content: "#14100f" });
   const reg = "serviceWorker" in navigator ? navigator.serviceWorker.register("/desk/sw.js").catch(() => null) : Promise.resolve(null);
   const b64 = (s) => { const p = "=".repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
-  const iOS = /iP(ad|hone|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const iOS = /iP(ad|hone|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   window.cbPush = {
     state: async () => { if (!("PushManager" in window) || !("Notification" in window)) return iOS && !standalone ? "home" : "unsupported"; const r = await reg; const s = r && await r.pushManager.getSubscription(); return s && Notification.permission === "granted" ? "on" : Notification.permission === "denied" ? "blocked" : "off"; },
