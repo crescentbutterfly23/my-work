@@ -138,6 +138,7 @@ html.tws.pc-r .wsslides{max-width:calc(100vw - 420px)!important}
   <div id="ed"></div>
 </div>
 <input type="file" id="bgf" accept="image/svg+xml,image/png,image/jpeg,image/webp" hidden />
+<input type="file" id="cdf" accept=".html,.htm,.zip,text/html,application/zip" hidden />
 <script src="../js/cb-brushes.js?v=2"></script><script src="../js/cb-brushlab.js"></script><script src="../js/cb-pattern.js"></script><script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js?v=4"></script><script src="../calendar/templates.js"></script><script src="../js/cb-assets.js"></script><script src="../js/cb-motion-kits.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
@@ -171,6 +172,7 @@ async function openClient() {
   if (want && tmpls[want] && !openClient.done) { openClient.done = 1; T = clone(tmpls[want]); WS = true; }
   setTimeout(() => document.documentElement.classList.remove("opening"), 60); // the editor is up (or the design wasn't found): show the page
   paintList(); const first = Object.values(tmpls).find((t) => t.clientId === cid && !t.target && !t.draft); if (!T) T = first ? clone(first) : null; paintEd();
+  const cdl = new URLSearchParams(location.search).get("claude"); if (cdl && !openClient.cd) { openClient.cd = 1; claudeDesignFromLink(cdl); }
 }
 const clone = (t) => { const c = JSON.parse(JSON.stringify({ ...t, bgImg: undefined })); c.bgImg = t.bgImg; (c.boxes || []).forEach((b, i) => { const s = (t.boxes || [])[i]; if (s && s.sampleImg) Object.defineProperty(b, 'sampleImg', { value: s.sampleImg, writable: true, enumerable: false, configurable: true }); }); return c; };
 function paintVids() {
@@ -349,7 +351,7 @@ function paintEd() {
     <label>What it’s for <span class="note">Shown to the client</span><input type="text" id="t-desc" value="${esc(T.desc || "")}" maxlength="80" placeholder="New arrivals, with a photo" /></label>
     <label>Size <select id="t-size">${SIZES.map(([v, n]) => `<option value="${v}"${v === T.w + "x" + T.h ? " selected" : ""}>${n}</option>`).join("")}</select></label>
     <label>Background design <span class="note">SVG keeps text editable; PNG/JPG work too</span></label>
-    <div class="row"><button class="btn sm" id="t-bg">${T.bg ? "Replace" : "Import"} design</button><button class="btn sm" id="t-fig" title="Bring a Figma frame in as layers, keeping its auto layout">From Figma</button>${T.bg ? `<button class="btn sm del" id="t-bgx">Remove</button>` : ""}</div>${T.bg && /svg/i.test(T.bg) ? `<button class="btn sm" id="t-split" title="Turn each part of the design (devices, stickers, photos…) into its own layer">Break apart into layers</button>` : ""}
+    <div class="row"><button class="btn sm" id="t-bg">${T.bg ? "Replace" : "Import"} design</button><button class="btn sm" id="t-fig" title="Bring a Figma frame in as layers, keeping its auto layout">From Figma</button><button class="btn sm" id="t-cd" title="Bring a Claude Design export (Standalone HTML or .zip) in as layers: text, shapes and pictures you can edit">From Claude Design</button>${T.bg ? `<button class="btn sm del" id="t-bgx">Remove</button>` : ""}</div>${T.bg && /svg/i.test(T.bg) ? `<button class="btn sm" id="t-split" title="Turn each part of the design (devices, stickers, photos…) into its own layer">Break apart into layers</button>` : ""}
     <label>Background color <span class="note">Shows behind and around the design</span> <button type="button" class="btn sm" id="t-fg" aria-pressed="${!!T.fillGrad}" style="margin-left:6px">${T.fillGrad ? "Solid colour" : "Gradient"}</button></label>${T.fillGrad ? '<div id="t-fgui"></div>' : ""}
     <div class="sw">${cs.map((h) => `<button style="background:${esc(h)}" data-fill="${esc(h)}" aria-label="Use ${esc(h)}"></button>`).join("")}<input type="color" id="t-fill" value="${esc(/^#[0-9a-f]{6}$/i.test(T.fill) ? T.fill : "#ffffff")}" aria-label="Custom background color" style="width:40px;height:30px;padding:0;border:2px solid var(--ink)" /></div>
     <label>Client photos sit <select id="t-layer"><option value="under"${T.photoLayer !== "over" ? " selected" : ""}>Behind the design (use a PNG/SVG with see-through spots)</option><option value="over"${T.photoLayer === "over" ? " selected" : ""}>On top of the design</option></select></label>
@@ -381,6 +383,7 @@ function paintEd() {
   $("#t-bg").onclick = () => $("#bgf").click();
   const fg = $("#t-fig"); if (fg) fg.onclick = async () => { const u = await cbAsk("Paste the link to a Figma frame (Share, then Copy link). It comes in as layers: text stays editable and auto layout comes across.", { placeholder: "https://www.figma.com/design/…", ok: "Import" }); if (!u) return; fg.disabled = true; try { await cbFigmaImport(u.trim()); paintEd(); } catch (x) { $("#st").textContent = ""; await cbAlert("Figma: " + x.message); } fg.disabled = false; };
   const bx = $("#t-bgx"); if (bx) bx.onclick = () => { T.bg = ""; T.bgImg = null; mark(); paintEd(); };
+  const cdb = $("#t-cd"); if (cdb) cdb.onclick = () => $("#cdf").click();
   const sp = $("#t-split"); if (sp) sp.onclick = async () => { if (!(await cbConfirm("Break the design into separate layers? Each part becomes a layer you can move, swap or delete. You can undo with ⌘Z before saving.", { ok: "Break apart" }))) return;
     sp.disabled = true; try { await cbBreakApart(); paintEd(); } catch (x) { await cbAlert(x.message); sp.disabled = false; } };
   ed.querySelectorAll("[data-add]").forEach((x) => x.onclick = () => {
@@ -966,6 +969,16 @@ function paintProps() {
   $("#rm").onclick = () => { T.boxes = T.boxes.filter((q) => q !== b); sel = null; dirty = true; render(); paintProps(); };
 }
 /* Import: an SVG's text layers become editable fields; everything else is the background. */
+/* Claude Design: a Standalone HTML or .zip export comes in as layers (js/cb-claudedesign.js).
+   Sent from Claude Design through Claude Code (scripts/studio.mjs design ...), it opens as ?claude=/calendar/m/... on a new template. */
+$("#cdf").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const b = $("#t-cd"); if (b) b.disabled = true;
+  try { await cbClaudeDesignImport(f); paintEd(); } catch (x) { $("#st").textContent = ""; await cbAlert("Claude Design: " + x.message); } if (b) b.disabled = false; };
+async function claudeDesignFromLink(u) { if (!/^\/calendar\/m\/[\w./%-]+$/.test(u)) return;
+  T = { id: "t" + Date.now().toString(36), clientId: cid, name: "From Claude Design", desc: "", w: 1080, h: 1350, fill: "#ffffff", bg: "", photoLayer: "under", on: true, boxes: [] }; WS = true; paintEd();
+  try { const r = await fetch(u, { credentials: "same-origin" }); if (!r.ok) throw new Error("The sent design couldn't be found (" + r.status + ")."); const bl = await r.blob(), nm = decodeURIComponent(u.split("/").pop());
+    await cbClaudeDesignImport(new File([bl], nm)); const g = Object.values(T.groups || {})[0]; if (g) T.name = g.slice(0, 40); paintEd(); }
+  catch (x) { await cbAlert("Claude Design: " + x.message); }
+  history.replaceState(null, "", location.pathname + "?client=" + encodeURIComponent(cid)); }
 $("#bgf").onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return; $("#st").textContent = "Importing…";
   try {
@@ -1319,7 +1332,7 @@ $("#pkgf").onchange = async (ev) => {
 };
 load().catch((e) => { $("#ed").innerHTML = `<div class="pane empty">${esc(e.message)}</div>`; });
 </script>
-<script src="/js/cb-scrub.js"></script><script src="/js/cb-pdf.js"></script><script src="/js/cb-edtools.js"></script><script src="/js/cb-svgsplit.js"></script><script src="/js/cb-figma.js"></script><script src="/js/cb-procreate.js"></script><script src="../js/cb-mobile.js"></script><script src="/js/cb-quickpost.js"></script>
+<script src="/js/cb-scrub.js"></script><script src="/js/cb-pdf.js"></script><script src="/js/cb-edtools.js"></script><script src="/js/cb-svgsplit.js"></script><script src="/js/cb-figma.js"></script><script src="/js/cb-claudedesign.js"></script><script src="/js/cb-procreate.js"></script><script src="../js/cb-mobile.js"></script><script src="/js/cb-quickpost.js"></script>
 <script src="/js/cb-range.js"></script>
 </body>
 </html>
