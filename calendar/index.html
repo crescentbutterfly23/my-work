@@ -1139,7 +1139,7 @@ function editor(p,fmt0){
     const u=/^https?:|^\//.test(mm.url)?mm.url:mm.url,im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error('Couldn’t load the image'));im.src=u});
     const id='tm'+Date.now().toString(36),t={id,name:(p.title||'Post').slice(0,34)+((p.media||[]).length>1?' · '+(i+1):''),desc:'Edited from a calendar post',w:1080,h:Math.round(1080*im.naturalHeight/im.naturalWidth),fill:'#ffffff',bg:mm.url,photoLayer:'under',boxes:[],on:false,clientId:p.clientId||cur,by:'designer',target:{col:'posts',id:p.id,i,name:p.title||''}};
     const r=await fetch('api/docs/tmpl/'+id,{method:'PUT',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(t)});if(!r.ok)throw new Error('Error '+r.status);
-    location.href='/desk/templates.html?client='+encodeURIComponent(t.clientId)+'&t='+encodeURIComponent(id)}catch(x){b.disabled=false;b.textContent='Edit';_say(x.message)}});
+    location.href='/desk/templates.html?client='+encodeURIComponent(t.clientId)+'&t='+encodeURIComponent(id)+'&split=1'}catch(x){b.disabled=false;b.textContent='Edit';_say(x.message)}});
   const f=$('#e-f');if(f)f.onchange=async()=>{grab();const files=[...f.files];const m=$('#upm');
    for(const [i,file] of files.entries()){m.textContent=`Uploading ${i+1} of ${files.length}…`;
     try{const r=await assets.upload(file);p.media.push({id:r.id,url:r.url||('/_blob/'+r.id),kind:(r.contentType||file.type).startsWith('video')?'video':'image',type:r.contentType||file.type})}
