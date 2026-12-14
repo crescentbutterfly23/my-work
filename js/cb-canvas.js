@@ -378,7 +378,7 @@
 
   /* ---------- pointer: pan, zoom, select, move, resize, sections ---------- */
   let space = false, drag = null;
-  function onDown(e) { if (e.target.closest("#bot,#ted")) return; if (e.button === 1 || space || (e.button === 0 && e.target === vp()) || e.target.id === "world") {
+  function onDown(e) { if (e.target.closest("#bot,#ted,#tools")) return; if (e.button === 1 || space || (e.button === 0 && e.target === vp()) || e.target.id === "world") {
       if (!(e.button === 1 || space)) { select(null, []); }
       drag = { t: "pan", sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y }; vp().classList.add("panning"); vp().setPointerCapture(e.pointerId); return; }
     const w = toWorld(e.clientX, e.clientY), hd = e.target.closest("#ov .hd");
