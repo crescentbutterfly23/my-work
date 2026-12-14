@@ -94,7 +94,7 @@
       let x = SECPAD, y = SECPAD, rowH = 0; if (inS.length) { const last = inS.reduce((m, f) => Math.max(m, LAY.pos[f.key].y + fh(f)), 0); y = last + GAP; }
       for (const f of byName[n].sort((a, b) => (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name))) {
         if (x > SECPAD && x + fw(f) > ROWW) { x = SECPAD; y += rowH + GAP + 18; rowH = 0; }
-        LAY.pos[f.key] = { s: s.id, x, y: y + 18 }; x += fw(f) + GAP; rowH = Math.max(rowH, fw(f) ? fh(f) : 0); }
+        LAY.pos[f.key] = { s: s.id, x, y: y + 8 }; x += fw(f) + GAP; rowH = Math.max(rowH, fw(f) ? fh(f) : 0); }
       fitSec(s); changed = true; }
     // keep the sections apart when one grew over the next
     if (changed) { const S = LAY.sec.slice().sort((a, b) => a.y - b.y); for (let i = 1; i < S.length; i++) { const p = S[i - 1]; if (S[i].auto && S[i].x < p.x + p.w && S[i].y < p.y + p.h + 80) S[i].y = p.y + p.h + 120; } saveLayout(); }
@@ -111,7 +111,7 @@
   const cam = { x: 80, y: 80, z: .5 }; const vp = () => $("#vp");
   function applyCam() { $("#world").style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`; $("#zm").textContent = Math.round(cam.z * 100) + "%";
     const inv = 1 / cam.z; for (const e of $$(".sec .sh,.fr .fl")) e.style.transform = `scale(${inv})`; for (const e of $$(".fr .mo")) e.style.transform = `scale(${inv})`;
-    for (const f of FR) if (f.el) { f.el.querySelector(".fl").style.maxWidth = fw(f) * cam.z - (f.el.querySelector(".mo") ? 150 : 0) + "px"; }
+    for (const f of FR) if (f.el) { f.el.querySelector(".fl").style.maxWidth = Math.max(40, fw(f) * cam.z - (f.el.querySelector(".mo") ? 150 : 0)) + "px"; }
     paintSel(); clearTimeout(applyCam.t); applyCam.t = setTimeout(() => FR.forEach((f) => f.el && needRes(f) && draw(f)), 180); }
   const toWorld = (cx, cy) => { const r = vp().getBoundingClientRect(); return { x: (cx - r.left - cam.x) / cam.z, y: (cy - r.top - cam.y) / cam.z }; };
   function zoomAt(z, cx, cy) { const r = vp().getBoundingClientRect(); cx = cx == null ? r.left + r.width / 2 : cx; cy = cy == null ? r.top + r.height / 2 : cy; const w = toWorld(cx, cy);
@@ -286,7 +286,7 @@
     const kindName = { tmpl: f.T && f.T.target && f.T.target.col === "posts" ? "Calendar post graphic" : f.T && f.T.carousel ? "Carousel slide" : "Template", post: "Calendar post picture", vproj: "Video project", asset: "Brand asset", comp: "Main component" }[f.kind];
     const ws = f.kind === "tmpl" ? `<button type="button" class="b hot" id="pWs">Open in Workshop</button>` : f.kind === "vproj" ? `<a class="b hot" href="../calendar/video.html?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(f.id)}">Open video editor</a>` : f.kind === "post" ? `<button type="button" class="b hot" id="pSplit">Make editable layers</button>` : "";
     if (!sel.ids.length) { let h = `<div class="grp"><h3>${esc(kindName)}</h3><label>Name<input type="text" id="pNm" value="${esc(f.name)}"${f.kind === "tmpl" || f.kind === "comp" ? "" : " disabled"}></label><p class="note">${Math.round(f.w)} × ${Math.round(f.h)}</p><div class="rw">${ws}</div></div>`;
-      if (f.kind === "tmpl" || f.kind === "comp") { const T = f.T; h += `<div class="grp"><h3>Fill</h3><div class="rw"><input type="color" id="pFill" value="${hex(T.fill)}" aria-label="Frame colour"><div class="swl">${(brand().colors || []).map((c) => `<span class="sw" style="background:${esc(c.hex)}" data-fc="${esc(c.hex)}" title="${esc(c.name || c.hex)}"></span>`).join("")}</div></div></div>`;
+      if (f.kind === "tmpl" || f.kind === "comp") { const T = f.T; if (f.kind === "tmpl") h += `<div class="grp"><h3>Fill</h3><div class="rw"><input type="color" id="pFill" value="${hex(T.fill)}" aria-label="Frame colour"><div class="swl">${(brand().colors || []).map((c) => `<span class="sw" style="background:${esc(c.hex)}" data-fc="${esc(c.hex)}" title="${esc(c.name || c.hex)}"></span>`).join("")}</div></div></div>`;
         if (f.kind === "tmpl" && (T.versions || []).length) h += `<div class="grp"><h3>Version</h3><select id="pVer"><option value="">Main design</option>${T.versions.map((v) => `<option value="${esc(v.id)}"${T.version === v.id ? " selected" : ""}>${esc(v.name || v.id)}</option>`).join("")}</select></div>`;
         if (f.kind === "tmpl" && (T.vars || []).length) h += `<div class="grp"><h3>Variables</h3>${T.vars.filter((v) => v.key).map((v, i) => `<label>${esc(v.label || v.key)} <span class="note">{${esc(v.key)}}</span><input type="text" data-var="${i}" value="${esc(v.def || "")}"></label>`).join("")}</div>`;
         if (f.kind === "comp") { const n = Object.values(tmpls).filter((t) => t && t.clientId === cid).reduce((m, t) => m + instancesIn(t, f.id).length, 0); h += `<div class="grp"><h3>Instances</h3><p class="note">${n} cop${n === 1 ? "y" : "ies"} in this brand’s designs. Edit the layers here and every copy updates, keeping its own text, colour or picture.</p><button type="button" class="b del" id="pCdel">Delete component</button></div>`; } }
@@ -332,7 +332,7 @@
     const secs = LAY.sec.slice().sort((a, b) => a.y - b.y || a.x - b.x), loose = FR.filter((f) => !(LAY.pos[f.key] && LAY.pos[f.key].s));
     const frameRow = (f) => { let r = `<div class="row l1${f.key === sel.f && !sel.ids.length ? " on" : ""}${f.kind === "comp" ? " cmp" : ""}" data-tf="${esc(f.key)}">${f.kind === "comp" ? IC.comp : f.kind === "vproj" ? IC.video : f.kind === "asset" ? IC.img : IC.frame}<span>${esc(f.name)}</span></div>`;
       if (f0 === f && f.T) { const seen = new Set(); for (const b of f.T.boxes.slice().reverse()) { const g = b.group; if (g && seen.has(g)) continue; if (g) seen.add(g); const ids = g ? f.T.boxes.filter((q) => q.group === g).map((q) => q.id) : [b.id];
-          const nm = g ? (f.T.groups || {})[g] || "Group" : b.label || b.type, ic = b.comp ? IC.inst : g ? IC.grp : b.type === "text" ? IC.text : b.type === "image" || b.type === "photo" || b.type === "device" ? IC.img : IC.shape;
+          const cn = b.comp && (comps().find((c) => c.id === b.comp) || {}).name, nm = cn || (g ? (f.T.groups || {})[g] || "Group" : b.label || b.type), ic = b.comp ? IC.inst : g ? IC.grp : b.type === "text" ? IC.text : b.type === "image" || b.type === "photo" || b.type === "device" ? IC.img : IC.shape;
           r += `<div class="row l2${b.comp ? " cmp" : ""}${ids.every((i) => sel.ids.includes(i)) && sel.ids.length ? " on" : ""}" data-tl="${esc(ids.join(","))}">${ic}<span>${esc(nm)}</span></div>`; } } return r; };
     for (const s of secs) { const inS = FR.filter((f) => LAY.pos[f.key] && LAY.pos[f.key].s === s.id).sort((a, b) => LAY.pos[a.key].y - LAY.pos[b.key].y || LAY.pos[a.key].x - LAY.pos[b.key].x);
       h += `<div class="row${selSec === s.id ? " on" : ""}" data-ts="${esc(s.id)}">${IC.sec}<b style="font-weight:600">${esc(s.name)}</b><small class="note">&nbsp;${inS.length}</small></div>` + (s.col ? "" : inS.map(frameRow).join("")); }
@@ -424,7 +424,7 @@
       saveLayout(); return; }
     if (d.t === "mv" && d.moved) touched(d.f);
     if (d.t === "rz") touched(d.f); }
-  function onDbl(e) { const fe = e.target.closest(".fr"); if (!fe) return; const f = FK[fe.dataset.k]; if (!f.T) { if (f.kind === "vproj") location.href = `../calendar/video.html?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(f.id)}`; return; }
+  function onDbl(e) { const el = document.elementFromPoint(e.clientX, e.clientY), fe = el && el.closest(".fr"); if (!fe) return; const f = FK[fe.dataset.k]; if (!f.T) { if (f.kind === "vproj") location.href = `../calendar/video.html?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(f.id)}`; return; }
     const w = toWorld(e.clientX, e.clientY), b = hit(f, w.x, w.y); if (!b) return;
     if (b.type === "text" && (sel.ids.length === 1 && sel.ids[0] === b.id || !b.group)) { select(f.key, [b.id]); textEdit(f, b); return; }
     deep = true; select(f.key, [b.id]); }
