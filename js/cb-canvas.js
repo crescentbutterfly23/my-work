@@ -175,7 +175,7 @@
   const unitOf = (f, b) => { if (deep) return [b.id]; const g = b.group; if (g) return boxesOf(f).filter((q) => q.group === g).map((q) => q.id); return [b.id]; };
   function hit(f, wx, wy) { const p = wpos(f), u = (wx - p.x) / fw(f), v = (wy - p.y) / fh(f); const B = boxesOf(f);
     for (let i = B.length - 1; i >= 0; i--) { const b = B[i]; if (b.hidden || b.lock) continue; if (u >= b.x && u <= b.x + b.w && v >= b.y && v <= b.y + b.h) return b; } return null; }
-  function select(fk, ids, secId) { sel = { f: fk, ids: ids || [] }; selSec = secId || null; if (!ids || !ids.length) deep = false;
+  function select(fk, ids, secId) { selStyle = null; sel = { f: fk, ids: ids || [] }; selSec = secId || null; if (!ids || !ids.length) deep = false;
     $$(".fr.on").forEach((e) => e.classList.remove("on")); $$(".sec.on").forEach((e) => e.classList.remove("on"));
     if (fk && FK[fk] && FK[fk].el) FK[fk].el.classList.add("on"); if (secId && secOf(secId) && secOf(secId).el) secOf(secId).el.classList.add("on");
     paintSel(); paintProps(); paintTree(); if (mode === "asset" && fk) { const i = seq().findIndex((f) => f.key === fk); if (i >= 0 && i !== ai) { ai = i; focusAsset(); } } }
@@ -248,8 +248,65 @@
     for (const q of f.T.boxes) if (q.comp === C.id && (ids.includes(q.id) || (B[0].group && q.group === B[0].group))) { delete q.ovr; delete q.ovrLook; }
     await rebuildIn(f.T, C, C, ids); touched(f); select(f.key, f.T.boxes.filter((q) => q.comp === C.id && (!B[0].group || q.group === B[0].group)).map((q) => q.id)); say("Overrides reset"); }
 
+  /* ---------- shared styles (brand.styles): colour, text, button, background ----------
+     A layer links with o.sty[k] = { id, v }: v is what the style gave it. When a style changes, every link whose layer
+     still holds v takes the new values; a layer changed by hand (here or in the Workshop) no longer matches and is left alone. */
+  const STY = () => brand().styles || [], styOf = (id) => STY().find((x) => x.id === id);
+  const TXT = ["font", "size", "weight", "lh", "ls", "italic", "upper"], KINDN = { color: "Colour", text: "Text", button: "Button", bg: "Background" };
+  const def = (o) => { const n = {}; for (const k of Object.keys(o)) if (o[k] != null && o[k] !== "") n[k] = o[k]; return n; };
+  function valsFor(st, o, k) { if (k === "fill" || k === "color" || k === "stroke") return { [k]: st.hex };
+    if (k === "text") { const n = {}; for (const p of TXT) if (st[p] != null && st[p] !== "") n[p] = st[p]; return n; }
+    if (k === "button") return o.type === "text" ? def({ color: st.color, font: st.font, size: st.size, weight: st.weight }) : def({ fill: st.fill, r: st.r, stroke: st.stroke, sw: st.sw });
+    if (k === "frame") return def({ fill: st.fill, bg: st.img }); return {}; }
+  const snapV = (o, keys) => { const v = {}; for (const p of keys) v[p] = o[p] == null ? null : o[p]; return v; };
+  const sameV = (o, v) => Object.keys(v).every((p) => (o[p] == null ? null : o[p]) === v[p]);
+  function link(o, k, st) { const pt = valsFor(st, o, k); Object.assign(o, pt); if (k === "fill" || k === "color" || k === "stroke") delete o[k + "Grad"]; if (k === "frame") { delete o.fillGrad; if (pt.bg) o.bgImg = null; }
+    o.sty = { ...(o.sty || {}), [k]: { id: st.id, v: snapV(o, Object.keys(pt)) } }; }
+  function unlinkKeys(o, keys) { if (!o.sty) return; for (const k of Object.keys(o.sty)) if (Object.keys(o.sty[k].v || {}).some((p) => keys.includes(p))) delete o.sty[k]; if (!Object.keys(o.sty).length) delete o.sty; }
+  const styUses = (id) => { let n = 0; for (const f of FR) if (f.T) for (const o of [f.T, ...(f.T.boxes || [])]) if (o.sty) for (const k of Object.keys(o.sty)) if (o.sty[k].id === id) n++; return n; };
+  let styT = 0; function styleChanged(st) { clearTimeout(styT); styT = setTimeout(async () => { say("Updating everything that uses “" + st.name + "”…");
+    try { await saveBrand({ styles: STY() }); let n = 0;
+      for (const f of FR) { if (!f.T) continue; let ch = false;
+        for (const o of [f.T, ...(f.T.boxes || [])]) { if (!o.sty) continue; for (const k of Object.keys(o.sty)) { const rf = o.sty[k]; if (rf.id !== st.id) continue;
+          if (sameV(o, rf.v)) { link(o, k, st); ch = true; } else { delete o.sty[k]; ch = true; } } if (o.sty && !Object.keys(o.sty).length) delete o.sty; }
+        if (ch) { if (f.T.bg && !f.T.bgImg) f.T.bgImg = await loadImg(f.T.bg); touched(f, true); n++; } }
+      await flush(); say(`“${st.name}” updated in ${n} frame${n === 1 ? "" : "s"}`); paintAssets(); } catch (x) { say("Couldn’t save the style: " + x.message); } }, 700); }
+  async function newStyle(kind, from) { const br = brand(), bc = (br.colors || []).map((c) => c.hex).filter(Boolean), n = STY().filter((x) => x.kind === kind).length + 1;
+    const st = { id: "s" + uid(), kind, name: KINDN[kind] + " " + n, ...(kind === "color" ? { hex: bc[0] || "#ba132f" } : kind === "text" ? { font: "head", size: 64, weight: 700 } : kind === "button" ? { fill: bc[0] || "#ba132f", color: "#ffffff", r: .3, font: "body", size: 40, weight: 700 } : { fill: bc[bc.length - 1] || "#f4ece2" }), ...(from || {}) };
+    br.styles = STY().concat(st); await saveBrand({ styles: br.styles }); return st; }
+  async function stylesFromKit() { const br = brand(), cs = (br.colors || []).filter((c) => c && c.hex), have = new Set(STY().filter((x) => x.kind === "color").map((x) => x.hex.toLowerCase())), add = [];
+    cs.forEach((c, i) => { if (!have.has(c.hex.toLowerCase())) add.push({ id: "s" + uid(), kind: "color", name: c.name || "Colour " + (i + 1), hex: c.hex }); });
+    if (!STY().some((x) => x.kind === "text")) add.push({ id: "s" + uid(), kind: "text", name: "Heading", font: "head", size: 96, weight: 800, lh: 1.05 }, { id: "s" + uid(), kind: "text", name: "Body", font: "body", size: 36, weight: 400, lh: 1.35 });
+    if (!STY().some((x) => x.kind === "button")) add.push({ id: "s" + uid(), kind: "button", name: "Primary button", fill: (cs[0] || {}).hex || "#ba132f", color: "#ffffff", r: .3, font: "body", size: 40, weight: 700 });
+    br.styles = STY().concat(add); await saveBrand({ styles: br.styles }); paintAssets(); say(add.length + " styles made from the brand kit"); }
+  let selStyle = null;
+  function paintStyle(st) { const P = $("#rp"), sw = (brand().colors || []).map((c) => `<span class="sw" style="background:${esc(c.hex)}" data-sk="${esc(c.hex)}" title="${esc(c.name || c.hex)}"></span>`).join(""), col = (k, l) => `<label>${l}<div class="rw"><input type="color" data-sv="${k}" value="${hex(st[k])}"><div class="swl" data-for="${k}">${sw}</div></div></label>`;
+    const num = (k, l, step) => `<label>${l}<input type="number" step="${step || 1}" data-sv="${k}" value="${st[k] == null ? "" : esc(st[k])}"></label>`, fnt = `<label>Font<select data-sv="font">${[["head", "Brand heading"], ["body", "Brand body"]].map(([v, n]) => `<option value="${v}"${st.font === v ? " selected" : ""}>${n}</option>`).join("")}${st.font && st.font !== "head" && st.font !== "body" ? `<option selected>${esc(st.font)}</option>` : ""}</select></label>`;
+    let body = st.kind === "color" ? col("hex", "Colour") : st.kind === "text" ? fnt + `<div class="g4">${num("size", "Size")}${num("weight", "Weight", 100)}${num("lh", "Line height", .05)}${num("ls", "Letter spacing", .01)}</div>`
+      : st.kind === "button" ? col("fill", "Fill") + col("color", "Label colour") + `<div class="g4">${num("r", "Roundness 0–1", .05)}${num("sw", "Border")}</div>` + fnt + `<div class="g4">${num("size", "Size")}${num("weight", "Weight", 100)}</div>`
+      : col("fill", "Colour") + `<label>Picture <span class="note">optional</span><div class="rw"><button type="button" class="b" id="sImg">${st.img ? "Replace" : "Add"} picture</button>${st.img ? `<button type="button" class="b" id="sImgX">Remove</button>` : ""}<input type="file" id="sImgF" accept="image/*" hidden></div></label>`;
+    P.innerHTML = `<div class="grp"><h3>${KINDN[st.kind]} style</h3><label>Name<input type="text" id="sNm" value="${esc(st.name)}"></label>${body}<p class="note">Used by ${styUses(st.id)} layer${styUses(st.id) === 1 ? "" : "s"} or frames. Changes reach every one of them.</p><button type="button" class="b del" id="sDel">Delete style</button></div>`;
+    const up = () => { paintAssets(); styleChanged(st); };
+    $("#sNm", P).onchange = (e) => { st.name = e.target.value.trim() || st.name; up(); };
+    $$("[data-sv]", P).forEach((x) => x[x.type === "color" ? "oninput" : "onchange"] = () => { const k = x.dataset.sv; st[k] = x.type === "number" ? (x.value === "" ? undefined : +x.value) : x.value; up(); });
+    $$("[data-sk]", P).forEach((x) => x.onclick = () => { const k = x.parentElement.dataset.for; st[k] = x.dataset.sk; paintStyle(st); up(); });
+    const im = $("#sImg", P); if (im) { im.onclick = () => $("#sImgF", P).click(); $("#sImgF", P).onchange = async (e) => { const fl = e.target.files[0]; if (!fl) return; const u = await upload(fl); st.img = u.url; paintStyle(st); up(); }; }
+    const ix = $("#sImgX", P); if (ix) ix.onclick = () => { delete st.img; paintStyle(st); up(); };
+    $("#sDel", P).onclick = async () => { if (!(await (window.cbConfirm ? cbConfirm(`Delete “${st.name}”? Layers using it keep how they look now.`, { ok: "Delete", danger: true }) : confirm("Delete?")))) return;
+      for (const f of FR) if (f.T) { let ch = false; for (const o of [f.T, ...(f.T.boxes || [])]) if (o.sty) for (const k of Object.keys(o.sty)) if (o.sty[k].id === st.id) { delete o.sty[k]; ch = true; } if (ch) touched(f, true); }
+      brand().styles = STY().filter((x) => x.id !== st.id); await saveBrand({ styles: brand().styles }); selStyle = null; paintProps(); paintAssets(); }; }
+  // the style picker for one property of a layer or frame
+  const pick = (o, k, kind, label) => { const L = STY().filter((x) => x.kind === kind), cur = o.sty && o.sty[k] && o.sty[k].id;
+    return `<label>${label}<div class="rw"><select data-pick="${k}" data-kind="${kind}" style="flex:1"><option value="">None</option>${L.map((x) => `<option value="${esc(x.id)}"${x.id === cur ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select><button type="button" class="b" data-mk="${k}" data-kind="${kind}" title="Save what this has now as a new style">New</button></div></label>`; };
+  function wirePicks(f, o) { const P = $("#rp");
+    $$("[data-pick]", P).forEach((x) => x.onchange = () => { before(f); const k = x.dataset.pick; if (x.value) link(o, k, styOf(x.value)); else { if (o.sty) delete o.sty[k]; if (o.sty && !Object.keys(o.sty).length) delete o.sty; }
+      if (k === "frame" && o.bg && !o.bgImg) loadImg(o.bg).then((im) => { o.bgImg = im; draw(f); }); touched(f); paintProps(); });
+    $$("[data-mk]", P).forEach((x) => x.onclick = async () => { const k = x.dataset.mk, kind = x.dataset.kind, from = kind === "color" ? { hex: hex(o[k]) } : kind === "text" ? def(snapV(o, TXT)) : kind === "bg" ? def({ fill: o.fill, img: o.bg }) : o.type === "text" ? def({ color: o.color, font: o.font, size: o.size, weight: o.weight }) : def({ fill: o.fill, r: o.r, stroke: o.stroke, sw: o.sw });
+      const nm = await (window.cbAsk ? cbAsk("Name this style", { value: KINDN[kind] + " " + (STY().filter((y) => y.kind === kind).length + 1), ok: "Save" }) : Promise.resolve(prompt("Name", "Style"))); if (!nm) return;
+      const st = await newStyle(kind, { ...from, name: nm.trim() }); before(f); link(o, k, st); touched(f); paintProps(); paintAssets(); }); }
+
   /* ---------- editing a layer ---------- */
-  function edit(f, b, patch, kind) { before(f); Object.assign(b, patch); if (f.kind === "tmpl" && b.comp) { if (kind === "text") b.ovr = true; if (kind === "look") b.ovrLook = true; } touched(f); paintProps(); }
+  function edit(f, b, patch, kind) { before(f); unlinkKeys(b, Object.keys(patch)); Object.assign(b, patch); if (f.kind === "tmpl" && b.comp) { if (kind === "text") b.ovr = true; if (kind === "look") b.ovrLook = true; } touched(f); paintProps(); }
   const nb = (f, type, extra) => { const W = f.T.w || 1080, H = f.T.h || 1350, n = f.T.boxes.filter((q) => q.type === type).length + 1; return { id: uid(), type, pin: true, ...extra(W, H, n) }; };
   async function addLayer(kind, file) { if (RO()) return; let f = selF(); if (!f || (f.kind !== "tmpl" && f.kind !== "comp")) { say("Select a template, post or component frame first"); return; }
     const br = brand(), bc = (br.colors || []).map((c) => c.hex).filter(Boolean); let b;
@@ -276,7 +333,7 @@
 
   /* ---------- properties panel ---------- */
   const hex = (c) => /^#[0-9a-f]{6}$/i.test(c || "") ? c : /^#[0-9a-f]{3}$/i.test(c || "") ? "#" + c.slice(1).replace(/./g, "$&$&") : "#000000";
-  function paintProps() { const P = $("#rp"), f = selF();
+  function paintProps() { const P = $("#rp"), f = selF(); if (selStyle && styOf(selStyle)) { paintStyle(styOf(selStyle)); return; }
     if (!f && selSec) { const s = secOf(selSec); if (!s) return; P.innerHTML = `<div class="grp"><h3>Section</h3><label>Name<input type="text" id="pSn" value="${esc(s.name)}"></label><div class="rw"><button type="button" class="b" id="pSc">${s.col ? "Expand" : "Collapse"}</button><button type="button" class="b" id="pSf">Fit to contents</button><button type="button" class="b del" id="pSd">Delete section</button></div><p class="note">Frames in a deleted section stay on the canvas.</p></div>`;
       $("#pSn").onchange = (e) => { s.name = e.target.value.trim() || s.name; s.auto = 0; s.el.querySelector(".sn").textContent = s.name; saveLayout(); paintTree(); };
       $("#pSc").onclick = () => { s.col = !s.col; rebuild(); select(null, [], s.id); }; $("#pSf").onclick = () => { s.w = s.h = 0; fitSec(s); if (!s.w) { s.w = 400; s.h = 300; } place(); saveLayout(); };
@@ -286,11 +343,11 @@
     const kindName = { tmpl: f.T && f.T.target && f.T.target.col === "posts" ? "Calendar post graphic" : f.T && f.T.carousel ? "Carousel slide" : "Template", post: "Calendar post picture", vproj: "Video project", asset: "Brand asset", comp: "Main component" }[f.kind];
     const ws = f.kind === "tmpl" ? `<button type="button" class="b hot" id="pWs">Open in Workshop</button>` : f.kind === "vproj" ? `<a class="b hot" href="../calendar/video.html?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(f.id)}">Open video editor</a>` : f.kind === "post" ? `<button type="button" class="b hot" id="pSplit">Make editable layers</button>` : "";
     if (!sel.ids.length) { let h = `<div class="grp"><h3>${esc(kindName)}</h3><label>Name<input type="text" id="pNm" value="${esc(f.name)}"${f.kind === "tmpl" || f.kind === "comp" ? "" : " disabled"}></label><p class="note">${Math.round(f.w)} × ${Math.round(f.h)}</p><div class="rw">${ws}</div></div>`;
-      if (f.kind === "tmpl" || f.kind === "comp") { const T = f.T; if (f.kind === "tmpl") h += `<div class="grp"><h3>Fill</h3><div class="rw"><input type="color" id="pFill" value="${hex(T.fill)}" aria-label="Frame colour"><div class="swl">${(brand().colors || []).map((c) => `<span class="sw" style="background:${esc(c.hex)}" data-fc="${esc(c.hex)}" title="${esc(c.name || c.hex)}"></span>`).join("")}</div></div></div>`;
+      if (f.kind === "tmpl" || f.kind === "comp") { const T = f.T; if (f.kind === "tmpl") h += `<div class="grp"><h3>Fill</h3><div class="rw"><input type="color" id="pFill" value="${hex(T.fill)}" aria-label="Frame colour">${pick(T, "frame", "bg", "Background style")}<div class="swl">${(brand().colors || []).map((c) => `<span class="sw" style="background:${esc(c.hex)}" data-fc="${esc(c.hex)}" title="${esc(c.name || c.hex)}"></span>`).join("")}</div></div></div>`;
         if (f.kind === "tmpl" && (T.versions || []).length) h += `<div class="grp"><h3>Version</h3><select id="pVer"><option value="">Main design</option>${T.versions.map((v) => `<option value="${esc(v.id)}"${T.version === v.id ? " selected" : ""}>${esc(v.name || v.id)}</option>`).join("")}</select></div>`;
         if (f.kind === "tmpl" && (T.vars || []).length) h += `<div class="grp"><h3>Variables</h3>${T.vars.filter((v) => v.key).map((v, i) => `<label>${esc(v.label || v.key)} <span class="note">{${esc(v.key)}}</span><input type="text" data-var="${i}" value="${esc(v.def || "")}"></label>`).join("")}</div>`;
         if (f.kind === "comp") { const n = Object.values(tmpls).filter((t) => t && t.clientId === cid).reduce((m, t) => m + instancesIn(t, f.id).length, 0); h += `<div class="grp"><h3>Instances</h3><p class="note">${n} cop${n === 1 ? "y" : "ies"} in this brand’s designs. Edit the layers here and every copy updates, keeping its own text, colour or picture.</p><button type="button" class="b del" id="pCdel">Delete component</button></div>`; } }
-      P.innerHTML = h; wireFrame(f); return; }
+      P.innerHTML = h; wireFrame(f); if (f.T) wirePicks(f, f.T); return; }
     const B = f.T.boxes.filter((q) => sel.ids.includes(q.id)), b = B[0], one = B.length === 1, W = f.T.w || 1080, H = f.T.h || 1350;
     let h = "";
     if (b.comp && f.kind === "tmpl") { const C = comps().find((c) => c.id === b.comp), ov = B.some((q) => q.ovr || q.ovrLook);
@@ -299,15 +356,17 @@
       <label>Opacity<input type="number" id="pOp" min="0" max="100" value="${Math.round((b.opacity == null ? 1 : b.opacity) * 100)}"></label></div>`;
     if (one && b.type === "text") h += `<div class="grp"><h3>Text</h3><textarea id="pTx" rows="3">${esc(b.fixed ? b.ph || "" : b.sample || b.ph || "")}</textarea><div class="g4"><label>Size<input type="number" id="pTs" value="${Math.round(b.size || 48)}"></label><label>Weight<select id="pTw">${[300, 400, 500, 600, 700, 800, 900].map((w) => `<option${(b.weight || 400) == w ? " selected" : ""}>${w}</option>`).join("")}</select></label></div></div>`;
     const ck = one && (b.type === "text" ? "color" : b.type === "shape" ? (b.fill && b.fill !== "none" ? "fill" : "stroke") : null);
-    if (ck) h += `<div class="grp"><h3>Colour</h3><div class="rw"><input type="color" id="pCol" value="${hex(b[ck])}" aria-label="Colour"><div class="swl">${(brand().colors || []).map((c) => `<span class="sw" style="background:${esc(c.hex)}" data-bc="${esc(c.hex)}" title="${esc(c.name || c.hex)}"></span>`).join("")}</div></div></div>`;
+    if (one && b.type === "text") h += `<div class="grp"><h3>Styles</h3>${pick(b, "text", "text", "Text style")}${pick(b, "button", "button", "Button style")}</div>`;
+    else if (one && b.type === "shape") h += `<div class="grp"><h3>Styles</h3>${pick(b, "button", "button", "Button style")}</div>`;
+    if (ck) h += `<div class="grp"><h3>Colour</h3>${pick(b, ck, "color", "Colour style")}<div class="rw"><input type="color" id="pCol" value="${hex(b[ck])}" aria-label="Colour"><div class="swl">${(brand().colors || []).map((c) => `<span class="sw" style="background:${esc(c.hex)}" data-bc="${esc(c.hex)}" title="${esc(c.name || c.hex)}"></span>`).join("")}</div></div></div>`;
     if (one && (b.type === "image" || b.type === "device")) h += `<div class="grp"><h3>Picture</h3><button type="button" class="b" id="pPic">Replace picture</button><input type="file" id="pPicF" accept="image/*" hidden><p class="note">Or drag one from Assets onto the layer.</p></div>`;
     h += `<div class="grp"><div class="rw">${f.kind === "tmpl" && !B.some((q) => q.comp) ? `<button type="button" class="b pur" id="pMk">Create component</button>` : ""}<button type="button" class="b del" id="pDel">Delete</button></div>${f.kind === "tmpl" ? `<button type="button" class="b full" id="pWs">More tools in Workshop</button><p class="note">Brushes, patterns, devices, effects, motion and data merge.</p>` : ""}</div>`;
-    P.innerHTML = h; wireLayer(f, B); }
+    P.innerHTML = h; wireLayer(f, B); if (one) wirePicks(f, b); }
   function wireFrame(f) { const P = $("#rp"), on = (s, ev, fn) => { const e = $(s, P); if (e) e[ev] = fn; };
     on("#pWs", "onclick", () => openWorkshop(f)); on("#pSplit", "onclick", () => splitPost(f));
     on("#pNm", "onchange", (e) => { const v = e.target.value.trim(); if (!v) return; f.name = v; f.el.querySelector(".nm").textContent = v; if (f.kind === "comp") { const C = comps().find((c) => c.id === f.id); if (C) { C.name = v; saveBrand({ components: comps() }).then(paintAssets); } } else { before(f); f.T.name = v; touched(f); } paintTree(); });
-    on("#pFill", "oninput", (e) => { before(f); f.T.fill = e.target.value; delete f.T.fillGrad; touched(f); });
-    $$("[data-fc]", P).forEach((x) => x.onclick = () => { before(f); f.T.fill = x.dataset.fc; delete f.T.fillGrad; touched(f); paintProps(); });
+    on("#pFill", "oninput", (e) => { before(f); unlinkKeys(f.T, ["fill"]); f.T.fill = e.target.value; delete f.T.fillGrad; touched(f); });
+    $$("[data-fc]", P).forEach((x) => x.onclick = () => { before(f); unlinkKeys(f.T, ["fill"]); f.T.fill = x.dataset.fc; delete f.T.fillGrad; touched(f); paintProps(); });
     on("#pVer", "onchange", (e) => { before(f); if (e.target.value) f.T.version = e.target.value; else delete f.T.version; touched(f); });
     $$("[data-var]", P).forEach((x) => x.onchange = () => { before(f); f.T.vars[+x.dataset.var].def = x.value; touched(f); });
     on("#pCdel", "onclick", async () => { if (!(await (window.cbConfirm ? cbConfirm("Delete this component? Its copies stay as plain layers.", { ok: "Delete", danger: true }) : confirm("Delete?")))) return;
@@ -342,11 +401,17 @@
     $$("[data-tl]", P).forEach((x) => x.onclick = () => select(sel.f, x.dataset.tl.split(","))); }
   function paintAssets() { if (lt !== "assets") return; const P = $("#lpb"), br = brand(), C = comps(), files = (br.files || []).filter((f) => f && f.url && (/^image/.test(f.type || "") || /\.(png|jpe?g|gif|webp|svg)(\?|$)/i.test(f.url)));
     const studio = cid !== STUDIO ? ((brands[STUDIO] || {}).components || []) : [];
-    P.innerHTML = `<div class="grp"><h3>Components</h3>${C.length ? `<div class="cl">${C.map((c) => `<div class="cc" draggable="true" data-cc="${esc(c.id)}" title="Drag onto a frame, or click to place in the selected frame"><canvas data-cv="${esc(c.id)}"></canvas><b>${esc(c.name)}</b></div>`).join("")}</div>` : `<p class="note">Select layers in a frame and press <b>Create component</b>. It lands here and in the Components section.</p>`}</div>
+    const S = STY(), chip = (x) => `<div class="row stc${selStyle === x.id ? " on" : ""}" data-st="${esc(x.id)}">${x.kind === "color" || x.kind === "bg" ? `<span class="sw" style="width:16px;height:16px;background:${esc(x.hex || x.fill)}"></span>` : x.kind === "button" ? `<span class="sw" style="width:22px;height:14px;border-radius:4px;background:${esc(x.fill)}"></span>` : `<b style="font:${x.weight || 400} 13px serif;width:16px;text-align:center">Aa</b>`}<span>${esc(x.name)}</span></div>`;
+    P.innerHTML = `<div class="grp"><h3>Styles</h3>${S.length ? ["color", "text", "button", "bg"].map((k) => S.some((x) => x.kind === k) ? `<div class="note" style="margin-top:2px">${KINDN[k]}</div><div class="tree" style="padding:0">${S.filter((x) => x.kind === k).map(chip).join("")}</div>` : "").join("") : `<p class="note">Styles are shared colours, text, buttons and backgrounds. Change one and every frame using it updates.</p><button type="button" class="b" id="stKit">Make styles from the brand kit</button>`}
+      <div class="rw">${["color", "text", "button", "bg"].map((k) => `<button type="button" class="b" data-ns="${k}">+ ${KINDN[k]}</button>`).join("")}</div></div>
+      <div class="grp"><h3>Components</h3>${C.length ? `<div class="cl">${C.map((c) => `<div class="cc" draggable="true" data-cc="${esc(c.id)}" title="Drag onto a frame, or click to place in the selected frame"><canvas data-cv="${esc(c.id)}"></canvas><b>${esc(c.name)}</b></div>`).join("")}</div>` : `<p class="note">Select layers in a frame and press <b>Create component</b>. It lands here and in the Components section.</p>`}</div>
       ${studio.length ? `<div class="grp"><h3>From your studio</h3><p class="note">Copied in as plain layers.</p><div class="cl">${studio.map((c) => `<div class="cc" draggable="true" data-sc="${esc(c.id)}"><b>${esc(c.name)}</b></div>`).join("")}</div></div>` : ""}
       <div class="grp"><h3>Colours</h3><div class="swl">${(br.colors || []).map((c) => `<span class="sw" style="background:${esc(c.hex)}" data-ac="${esc(c.hex)}" title="${esc((c.name ? c.name + " " : "") + c.hex)}"></span>`).join("") || '<span class="note">Add colours on the Clients page.</span>'}</div><p class="note">Click to colour the selected layer.</p></div>
       <div class="grp"><h3>Pictures</h3>${files.length ? `<div class="cl">${files.map((f) => `<div class="cc" draggable="true" data-af="${esc(f.url)}" data-an="${esc(f.name || "")}"><img src="${esc(/^(https?:|\/)/.test(f.url) ? f.url : "../calendar/" + f.url)}" alt="" loading="lazy"><b>${esc(f.name || "Picture")}</b></div>`).join("")}</div>` : `<p class="note">Upload in the <a href="assets.html?c=${encodeURIComponent(cid)}">Asset library</a>.</p>`}</div>`;
     for (const c of C) { const cv = $(`[data-cv="${CSS.escape(c.id)}"]`, P); if (!cv) continue; const T = compT(c); cbPrepTemplate(T, loadImg).then(() => { try { cbRenderCustom(OFF, { ...T, preview: 1 }, br, {}, {}, logoImg); const s = Math.min(200 / T.w, 200 / T.h); cv.width = 200; cv.height = 200; cv.getContext("2d").drawImage(OFF, (200 - T.w * s) / 2, (200 - T.h * s) / 2, T.w * s, T.h * s); } catch (e) {} }); }
+    $$("[data-st]", P).forEach((x) => x.onclick = () => { select(null, []); selStyle = x.dataset.st; paintProps(); paintAssets(); });
+    $$("[data-ns]", P).forEach((x) => x.onclick = async () => { const st = await newStyle(x.dataset.ns); select(null, []); selStyle = st.id; paintProps(); paintAssets(); });
+    const kb = $("#stKit", P); if (kb) kb.onclick = () => stylesFromKit().catch((e) => say(e.message));
     $$("[data-cc]", P).forEach((x) => { x.ondragstart = (e) => e.dataTransfer.setData("text/cb-comp", x.dataset.cc); x.onclick = () => placeInstance(x.dataset.cc, selF()); });
     $$("[data-sc]", P).forEach((x) => { x.ondragstart = (e) => e.dataTransfer.setData("text/cb-scomp", x.dataset.sc); x.onclick = () => placeStudio(x.dataset.sc, selF()); });
     $$("[data-af]", P).forEach((x) => { x.ondragstart = (e) => { e.dataTransfer.setData("text/cb-img", x.dataset.af); e.dataTransfer.setData("text/cb-imgname", x.dataset.an); }; x.onclick = () => addAssetImage(x.dataset.af, x.dataset.an, selF()); });
