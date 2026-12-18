@@ -1000,6 +1000,42 @@ async function igSnapshots(env) { // once a day, refresh the saved Instagram num
   const h = new Date().getUTCHours(), m = new Date().getUTCMinutes(); if (h !== 9 || m >= 5) return;
   const { results } = await env.DB.prepare("SELECT client_id FROM connections WHERE platform='meta'").all();
   for (const r of results) await metaStats(env, r.client_id).catch(() => {});
+  await liveDaily(env).catch((e) => console.log('live slides failed', e && e.message));
+}
+
+/* ---------- Live slides ----------
+   A media item with live.html (a full 1080×1350 page with {{followers}} in it) is redrawn with the account's
+   real numbers: once a day while the post waits, and again right before it goes out (or its post-by-hand reminder).
+   If the numbers can't be read or the browser is off, the last image stays, so the post never goes out broken. */
+async function liveNumbers(env, clientId, fresh) {
+  if (fresh) { try { const t = await metaTarget(env, clientId);
+    if (t && t.igId) { const a = await graph('/' + t.igId, { fields: 'followers_count', access_token: t.token }, 'GET', t.base || GRAPH); if (a.followers_count != null) return { followers: a.followers_count }; } } catch (e) {} }
+  const s = await getDoc(env, 'igstats/' + clientId), a = s && s.data && s.data.account;
+  return a && a.followers_count != null ? { followers: a.followers_count } : null;
+}
+async function refreshLive(env, p, fresh) {
+  const live = (p.media || []).filter((m) => m && m.live && m.live.html); if (!live.length || !env.BROWSER) return false;
+  const n = await liveNumbers(env, p.clientId, fresh); if (!n) return false;
+  let changed = false, browser;
+  try {
+    for (const m of live) {
+      if (m.live.last && Object.keys(n).every((k) => m.live.last[k] === n[k])) continue;
+      browser = browser || await puppeteer.launch(env.BROWSER); const pg = await browser.newPage();
+      await pg.setViewport({ width: m.live.w || 1080, height: m.live.h || 1350 });
+      const html = m.live.html.replace(/\{\{(\w+)\}\}/g, (all, k) => n[k] != null ? Number(n[k]).toLocaleString('en-US') : all);
+      await pg.setContent(html, { waitUntil: 'networkidle0', timeout: 30000 }); await pg.evaluate(() => document.fonts.ready);
+      const shot = await pg.screenshot({ type: 'jpeg', quality: 90 }); await pg.close();
+      const k = hex(crypto.getRandomValues(new Uint8Array(16))) + '.jpg'; await putMedia(env, k, 'image/jpeg', shot);
+      m.url = '/calendar/m/' + k; m.type = 'image/jpeg'; m.kind = 'image'; m.live.last = n; m.live.at = new Date().toISOString(); changed = true;
+    }
+  } catch (e) { console.log('live slide failed', e && e.message); }
+  finally { try { browser && await browser.close(); } catch (e) {} }
+  return changed;
+}
+async function liveDaily(env) {
+  const t = new Date().toISOString(), to = new Date(Date.now() + 90 * 864e5).toISOString();
+  const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='posts' AND deleted=0 AND json_extract(data,'$.status') != 'Published' AND json_extract(data,'$.dueAt') > ? AND json_extract(data,'$.dueAt') < ? AND instr(data, '\"live\"') > 0 LIMIT 10").bind(t, to).all();
+  for (const r of results) { const p = JSON.parse(r.data); if (await refreshLive(env, p, false)) await putDoc(env, r.path, p); }
 }
 
 /* ---------- Google Drive backup (the studio's own Drive) ----------
@@ -1223,6 +1259,7 @@ async function stickerReminders(env) {
     // with auto-posting on, wait 10 min after the due time so the automatic attempt has run first
     if (autoOn && !needsHand(p) && Date.parse(p.dueAt) > t - 10 * 6e4) continue;
     const ks = (p.platforms || []).filter((k) => !pub[k] && !told.includes(k) && hand(k)); if (!ks.length) continue;
+    const relive = !told.length && !Object.keys(pub).length && await refreshLive(env, p, true); // today's numbers on live slides, saved with the reminder below
     const link = env.PUBLIC_ORIGIN + '/calendar/post-it.html?post=' + encodeURIComponent(p.id) + '&p=' + ks.join(','), self = c.data.selfPost !== false;
     const kind = p.fmt === 'story' ? 'Story' : p.fmt === 'reel' || (p.media || []).some((m) => m && m.kind === 'video') ? 'Reel' : 'post';
     const stk = ks.includes('instagram') && needsSticker(p), song = needsAudio(p), where = ks.map((k) => NAME[k] || k).join(', ');
@@ -1233,6 +1270,7 @@ async function stickerReminders(env) {
       await putDoc(env, 'msgs/' + id, { clientId: p.clientId, from: 'designer', byName: 'Studio (automatic)', by: 'auto', channel: 'web', at: t.toISOString(), text }); }
     notify(env, [...owners(env), ...(self ? (c.data.logins || []) : [])]);
     const fresh = await getDoc(env, r.path); const q = fresh ? fresh.data : p; // don't undo what auto-posting just saved
+    if (relive) q.media = p.media;
     q.manual = { ...(q.manual || {}), notifiedAt: t.toISOString(), by: self ? 'client' : 'designer', platforms: [...new Set([...told, ...ks])] }; await putDoc(env, r.path, q);
   }
 }
@@ -1276,6 +1314,7 @@ async function autopost(env) {
     // Story/IG-only posts can still go out without Buffer; Buffer is only needed for channels without a direct connection.
     const map = (c.data.buffer && c.data.buffer.map) || {};
     p.published = p.published || {}; p.autoErrors = p.autoErrors || {};
+    if (!Object.keys(p.published).length && await refreshLive(env, p, true)) await putDoc(env, r.path, p); // today's numbers on live slides
     let ok = 0, bad = 0;
     for (const k of p.platforms || []) {
       if (p.published[k] || p.autoErrors[k]) continue;
