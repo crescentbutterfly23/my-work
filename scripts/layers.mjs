@@ -2,7 +2,8 @@
 /* Give a post's slides editable layers in the Workshop (so "Edit post" opens layers, not a flat picture).
    Each slide's source HTML (1080×1350 page) goes through the Workshop's own Claude Design importer
    (js/cb-claudedesign.js) in a headless browser, is saved as a hidden Workshop design for that post,
-   and the post's media item is linked to it (media[i].design).
+   and the post's media item is linked to it (media[i].design). A carousel's slides share one file:
+   it opens with every slide as a page, and Save to post updates them all.
 
    node scripts/layers.mjs <postId> <slide1.html> [<slide2.html> …]     slide N → media[N-1]
    node scripts/layers.mjs <postId> 3=<slide.html>                      only media[2]
@@ -51,7 +52,8 @@ try {
       await cbClaudeDesignImport(new File([h], 'slide.html', { type: 'text/html' })); return { w: T.w, h: T.h, fill: T.fill, boxes: T.boxes, layouts: T.layouts || {}, groups: T.groups || {} }; }, html);
     const id = 'tm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     await put('tmpl/' + id, { id, name: (p.title || 'Post').slice(0, 34) + ' · ' + (s.i + 1), desc: 'Made by Claude for a calendar post', ...lay, bg, photoLayer: 'under',
-      on: false, clientId: p.clientId, by: 'designer', target: { col: 'posts', id: postId, i: s.i, name: p.title || '' } });
+      on: false, clientId: p.clientId, by: 'designer', target: { col: 'posts', id: postId, i: s.i, name: p.title || '' },
+      ...((p.media || []).length > 1 ? { carousel: { group: 'post-' + postId, name: p.title || 'Carousel', slide: s.i } } : {}) }); // one file, one page per slide
     p.media[s.i] = { ...p.media[s.i], design: id };
     console.log(`media ${s.i + 1}: ${lay.boxes.length} layers → ${id}`);
   }

@@ -356,6 +356,11 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
 .hdl{display:grid;gap:4px;font-size:12.5px;font-weight:600;margin:0}.hdl>span{display:flex;align-items:center;gap:6px;opacity:.8}.hdl input{width:100%}
 .pinw{display:grid;gap:8px;margin:6px 0}.pinim{position:relative;cursor:crosshair;border-radius:10px;overflow:hidden}.pinim img{display:block;width:100%;height:auto}.pin{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#ba132f;color:#fff;font:700 13px/26px system-ui;text-align:center;box-shadow:0 2px 6px #0006;border:2px solid #fff}.pin.st{position:static;transform:none;display:inline-block;flex:none;width:22px;height:22px;line-height:18px;font-size:11px}.pinr{display:flex;gap:6px;align-items:center;margin:4px 0}.pinr input{flex:1}
 .fbr{margin:4px 0 0 10px;padding-left:8px;border-left:3px solid #ba132f;font-size:13px}.lnk{background:none;border:0;color:#ba132f;font-weight:700;cursor:pointer;padding:4px 0}.pinvid{position:relative}.pinvid video{display:block;width:100%;max-height:60vh;background:#000}.pinvid .ov{position:absolute;inset:0;cursor:crosshair;background:#ba132f22;display:none}.pinvid.on .ov{display:block}
+/* audience: business owners = coral, designers = ink blue */
+.audf{display:flex;gap:4px;flex-wrap:wrap}.audf button{font:600 13px Inter,system-ui,sans-serif;border:2px solid #14100f;background:#fff;padding:6px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.audf button[aria-pressed=true]{background:#14100f;color:#fff}
+.audk{display:inline-block;width:12px;height:12px;border:2px solid #14100f}.audk.business{background:#f05a6e}.audk.designers{background:#3b5bdb}
+.mpc.aud-business{box-shadow:inset 5px 0 0 #f05a6e}.mpc.aud-designers{box-shadow:inset 5px 0 0 #3b5bdb}
+tr.aud-business>td:first-child{box-shadow:inset 5px 0 0 #f05a6e}tr.aud-designers>td:first-child{box-shadow:inset 5px 0 0 #3b5bdb}
 </style>
 <script src="/js/cb-sketch.js"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -385,6 +390,7 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
     <div class="tblw"><div class="tools">
       <input id="q" type="search" placeholder="Search posts" aria-label="Search posts">
       <select id="fs" aria-label="Filter by status"><option value="">All statuses</option></select>
+      <div class="audf" role="group" aria-label="Audience"><button type="button" data-aud="" aria-pressed="true">Everyone</button><button type="button" data-aud="business" aria-pressed="false"><i class="audk business"></i>Business owners</button><button type="button" data-aud="designers" aria-pressed="false"><i class="audk designers"></i>Designers</button></div>
       <div class="lay" role="group" aria-label="Layout"><button data-lay="month">Month</button><button data-lay="list">List</button></div>
     </div>
     <div class="mon" id="mon" hidden></div>
@@ -440,7 +446,7 @@ let locked='';
 // a company login can see several brands; it switches between them (the company itself shows only when it has no brands, or has posts of its own)
 function myBrands(){const kids=clients.filter(c=>c.parent&&clients.some(x=>x.id===c.parent));if(!kids.length)return clients;return clients.filter(c=>kids.includes(c)||allPosts.some(p=>p.clientId===c.id))}
 function pick(id,user){if(!clients.some(c=>c.id===id))return;cur=id;detail=null;try{localStorage.setItem('cc.client',id)}catch(e){}if(isDes&&location.hash!=='#'+id){try{history.replaceState(null,'','#'+id)}catch(e){location.hash=id}}scope();render()}
-let plat='instagram',detail=null,db=null,assets=null,mcp=null,me='',live=false,q='',fs='';
+let plat='instagram',detail=null,db=null,assets=null,mcp=null,me='',live=false,q='',fs='',fa='';
 let isDes=true,asClient=false,myId=null,user=null,desk=null,view=innerWidth<900?'feed':'table',names={};
 const des=()=>isDes&&!asClient;
 const LINK=()=>window.CB_CLOUD?location.origin+'/calendar/home.html':location.origin+location.pathname+'?client';
@@ -464,7 +470,7 @@ const pilColor=p=>PILC[Math.max(0,S.pillars.indexOf(p))%PILC.length];
 const handle=k=>S.handles[k]||(S.client||'yourbrand').toLowerCase().replace(/[^a-z0-9_.]/g,'');
 
 /* ---------- table ---------- */
-function rows(){return posts.filter(p=>(!q||((p.title||'')+' '+(p.caption||'')).toLowerCase().includes(q))&&(!fs||p.status===fs)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))}
+function rows(){return posts.filter(p=>(!q||((p.title||'')+' '+(p.caption||'')).toLowerCase().includes(q))&&(!fs||p.status===fs)&&(!fa||p.audience===fa)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))}
 /* ---------- missed posts ---------- */
 // a post whose time has passed but didn't go out on all its platforms
 const isMissed=p=>{if(!p||!p.date||!['Approved','Scheduled','For review','Changes requested','Draft','Design','Write'].includes(p.status))return false;const t=Date.parse(p.dueAt||p.date);if(!t||t>Date.now()-60*60e3)return false;const ks=(p.platforms||[]).filter(k=>PL[k]);return !ks.length||ks.some(k=>!(p.published||{})[k]&&!(k==='instagram'&&p.manual))};
@@ -487,7 +493,7 @@ function renderTable(){
  // one tidy row per post: thumbnail, title with a one-line caption, status, when, platforms, pillar, client notes, edit
  const ED='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',FB='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
  const thumb=p=>{const m=(p.media||[])[0],u=m&&safeUrl(m.kind==='video'?(m.poster||''):m.url);return u?`<span class="tth"><img src="${esc(u)}" alt="" loading="lazy">${m.kind==='video'?'<i class="tv"></i>':''}${(p.media||[]).length>1?'<i class="tc"></i>':''}</span>`:`<span class="tth" style="background:${pilColor(p.pillar)}"></span>`};
- $('#tb').innerHTML=r.map(p=>{const fb=p.feedback||[],f=fb.slice(-1)[0];return `<tr data-id="${esc(p.id)}" tabindex="0" class="${detail===p.id?'sel':''}"><td class="nm"><div class="pn">${thumb(p)}<div class="pt"><b>${esc(p.title||'Untitled')}${isStory(p)?'<span class="ftag">Story</span>':''}${recTag(p)}</b>${p.pillar?`<span class="pp"><i style="background:${pilColor(p.pillar)}"></i>${esc(p.pillar)}</span>`:''}${p.audience?`<span class="pp">${p.audience==='designers'?'For designers':'For business owners'}</span>`:''}</div></div></td><td>${pchip(p)}</td><td class="dt">${fmtS(p.date)}${cdh(p)}</td><td><div class="pbs">${(p.platforms||[]).filter(k=>PL[k]).map(pb).join('')}</div></td><td class="fbc">${f?`<span class="fbi" title="${esc(f.by?f.by+': ':'')}${esc(f.text)}">${FB}${fb.length}</span>`:''}</td>${des()?`<td class="edc"><button class="rowed" data-rowedit="${esc(p.id)}" aria-label="Edit ${esc(p.title||'post')}" title="Edit">${ED}</button></td>`:''}</tr>`}).join('');
+ $('#tb').innerHTML=r.map(p=>{const fb=p.feedback||[],f=fb.slice(-1)[0];return `<tr data-id="${esc(p.id)}" tabindex="0" class="${detail===p.id?'sel':''}${p.audience?' aud-'+esc(p.audience):''}"><td class="nm"><div class="pn">${thumb(p)}<div class="pt"><b>${esc(p.title||'Untitled')}${isStory(p)?'<span class="ftag">Story</span>':''}${recTag(p)}</b>${p.pillar?`<span class="pp"><i style="background:${pilColor(p.pillar)}"></i>${esc(p.pillar)}</span>`:''}</div></div></td><td>${pchip(p)}</td><td class="dt">${fmtS(p.date)}${cdh(p)}</td><td><div class="pbs">${(p.platforms||[]).filter(k=>PL[k]).map(pb).join('')}</div></td><td class="fbc">${f?`<span class="fbi" title="${esc(f.by?f.by+': ':'')}${esc(f.text)}">${FB}${fb.length}</span>`:''}</td>${des()?`<td class="edc"><button class="rowed" data-rowedit="${esc(p.id)}" aria-label="Edit ${esc(p.title||'post')}" title="Edit">${ED}</button></td>`:''}</tr>`}).join('');
  $('#emp').hidden=posts.length>0;
 }
 /* ---------- phone ---------- */
@@ -959,7 +965,7 @@ function render(){
 let lay=(()=>{try{return localStorage.getItem('cc.lay')||'month'}catch(e){return 'month'}})(),mAt=new Date(),mPick='';mAt.setDate(1);
 const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function mCard(p){const m=(p.media||[])[0],u=m&&safeUrl(m.kind==='video'?(m.poster||''):m.url),t=p.date&&p.date.length>10?new Date(p.date).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'';
- return `<button class="mpc${detail===p.id?' sel':''}" data-mid="${esc(p.id)}" ${des()?'draggable="true"':''} title="${esc(p.title||'Untitled')}"><span class="tth" style="background:${pilColor(p.pillar)}">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:''}</span><span><b>${needsRec(p)?CAMI:''}${esc(p.title||'Untitled')}</b><span class="pl">${esc([t,isStory(p)?'Story':'',(p.platforms||[]).filter(k=>PL[k]).map(k=>PL[k].n).join(', ')].filter(Boolean).join(' · '))}</span>${pchip(p)}</span></button>`}
+ return `<button class="mpc${detail===p.id?' sel':''}${p.audience?' aud-'+esc(p.audience):''}" data-mid="${esc(p.id)}" ${des()?'draggable="true"':''} title="${esc(p.title||'Untitled')}"><span class="tth" style="background:${pilColor(p.pillar)}">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:''}</span><span><b>${needsRec(p)?CAMI:''}${esc(p.title||'Untitled')}</b><span class="pl">${esc([t,isStory(p)?'Story':'',(p.platforms||[]).filter(k=>PL[k]).map(k=>PL[k].n).join(', ')].filter(Boolean).join(' · '))}</span>${pchip(p)}</span></button>`}
 function renderMonth(){const M=$('#mon');if(!M)return;if(mWig&&!renderMonth.inW){renderMonth.inW=1;try{renderMonth()}finally{renderMonth.inW=0}mWiggle(true);return}
  document.querySelectorAll('[data-lay]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lay===lay));M.hidden=lay!=='month';const tb=document.querySelector('.tbl');if(tb)tb.hidden=lay==='month';if(lay!=='month')return;
  const r=rows(),by={},und=[];r.forEach(p=>{if(!p.date)und.push(p);else(by[p.date.slice(0,10)]=by[p.date.slice(0,10)]||[]).push(p)});Object.values(by).forEach(a=>a.sort((x,y)=>(x.date||'').localeCompare(y.date||'')));
@@ -1301,6 +1307,7 @@ function settings(){
 /* ---------- events ---------- */
 $('#fs').innerHTML+=Object.keys(ST).map(s=>`<option>${s}</option>`).join('');
 $('#q').oninput=e=>{q=e.target.value.toLowerCase();renderTable();renderMonth()};
+document.querySelectorAll('.audf [data-aud]').forEach(b=>b.onclick=()=>{fa=b.dataset.aud;document.querySelectorAll('.audf [data-aud]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#fs').onchange({target:$('#fs')})});
 $('#fs').onchange=e=>{fs=e.target.value;renderTable();renderMonth()};
 $('#newBtn').onclick=()=>cur?editor(null):addClient();
 $('#setBtn').onclick=settings;

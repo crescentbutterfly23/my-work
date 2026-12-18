@@ -1094,7 +1094,17 @@ async function saveToTarget() {
     const put = (path, d) => api("docs/" + path, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) });
     if (tg.col === "posts") {
       const media = [...(cur.media || [])], m = { id: up.id || String(Date.now()), url: up.url, kind: "image", type: "image/jpeg", design: T.id };
-      if (tg.i != null && tg.i < media.length) media[tg.i] = m; else media.push(m);
+      if (tg.i != null && tg.i < media.length) media[tg.i] = { ...media[tg.i], ...m, live: undefined }; // your edits win over an auto-updating slide else media.push(m);
+      // a carousel opened as one file: every page goes back to its own slide of the post
+      const g = T.carousel && T.carousel.group;
+      if (g) { const pg = Object.values(tmpls).filter((x) => x.id !== T.id && x.carousel && x.carousel.group === g && x.target && x.target.col === "posts" && x.target.id === tg.id && x.target.i != null);
+        for (let n = 0; n < pg.length; n++) { const q = pg[n]; if ((media[q.target.i] || {}).live) continue; // an auto-updating slide keeps its own picture
+          $("#st").textContent = `Saving slide ${n + 2} of ${pg.length + 1}…`;
+          if (q.bg && !q.bgImg) { try { q.bgImg = await loadImg(q.bg); } catch (x) {} }
+          const c2 = document.createElement("canvas"); cbRenderCustom(c2, { ...q, preview: 0 }, brand(), {}, {}, logoImg);
+          const bl = await new Promise((r) => c2.toBlob(r, "image/jpeg", 0.92)), u2 = await api("upload?client=" + encodeURIComponent(cid) + "&kind=posts&name=" + encodeURIComponent((q.name || "slide") + ".jpg"), { method: "POST", headers: { "content-type": "image/jpeg" }, body: bl });
+          const mm = { id: u2.id || String(Date.now() + n), url: u2.url, kind: "image", type: "image/jpeg", design: q.id };
+          if (q.target.i < media.length) media[q.target.i] = { ...media[q.target.i], ...mm }; else media.push(mm); } }
       if (how === "over") await put("posts/" + tg.id, { ...cur, media, updated: new Date().toISOString() });
       else { const nid = "p" + Date.now().toString(36); await put("posts/" + nid, { ...cur, id: nid, media, title: (cur.title || "Post") + " (copy)", status: "Draft", published: {}, autoErrors: {}, feedback: [], updated: new Date().toISOString() }); T.target = { ...tg, id: nid }; dirty = true; await save(); }
     } else {
