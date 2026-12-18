@@ -1069,6 +1069,14 @@ function metaFor(p, svc) {
    so when one is due the person who posts gets a message with the image and the sticker text ready. */
 const STK_NAME = { link: 'link', question: 'question', poll: 'poll', countdown: 'countdown', tag: 'mention' };
 const hasSticker = p => !!(p && p.stk && p.stk.type && p.stk.type !== 'none');
+// A Story whose own text asks for a sticker or a reshare (even with no sticker picked) can't go out through the API either
+const handText = p => [p.caption, p.graphicText, p.script, p.plan && p.plan.brief].filter(Boolean).join(' ');
+const needsSticker = p => hasSticker(p) || !!(p && p.fmt === 'story' && /sticker|reshare|\[poll|\[question/i.test(handText(p)));
+// A sound to add from the app's music library (e.g. "Try 'Chan Chan'…"); "…or none" means it's optional, so the post can still go out by itself
+const musicText = p => (p && (p.music || (p.plan && p.plan.music))) || '';
+const needsAudio = p => { const m = musicText(p).trim(); return !!m && !/\bor none\b|\bno (music|audio|sound)\b|already (in|on) the (video|clip)/i.test(m); };
+const needsHand = p => needsSticker(p) || needsAudio(p);
+const stkGuess = p => { if (hasSticker(p)) return STK_NAME[p.stk.type] || 'sticker'; const t = [p.caption, p.graphicText, p.plan && p.plan.brief].filter(Boolean).join(' '), m = t.match(/\b(poll|question|countdown|link)\b(?= sticker| box|:)|\[(poll|question|countdown|link)\b/i) || t.match(/\b(poll|countdown)\b/i); return m ? (m[1] || m[2]).toLowerCase() : 'sticker'; };
 /* ---------- Business Hub trial: on while hub is ticked and hubTrial (YYYY-MM-DD, last day) hasn't passed ---------- */
 const isoDay = (d = new Date()) => d.toISOString().slice(0, 10);
 /* ---------- Cres's saved answers: matched by keywords before any AI is used ----------
@@ -1202,15 +1210,17 @@ async function trialReminders(env) { // 3 days before the end and on the day it 
 async function stickerReminders(env) {
   if (!env.PUBLIC_ORIGIN) return; await init(env);
   const t = new Date(), from = new Date(t - 12 * 36e5).toISOString();
-  const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='posts' AND deleted=0 AND json_extract(data,'$.status')='Approved' AND json_extract(data,'$.dueAt') <= ? AND json_extract(data,'$.dueAt') >= ? AND json_extract(data,'$.stk.type') IS NOT NULL AND json_extract(data,'$.stk.type') != 'none' AND json_extract(data,'$.manual') IS NULL LIMIT 20").bind(t.toISOString(), from).all();
+  const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='posts' AND deleted=0 AND json_extract(data,'$.status')='Approved' AND json_extract(data,'$.dueAt') <= ? AND json_extract(data,'$.dueAt') >= ? AND ((json_extract(data,'$.stk.type') IS NOT NULL AND json_extract(data,'$.stk.type') != 'none') OR json_extract(data,'$.fmt') = 'story' OR json_extract(data,'$.music') IS NOT NULL OR json_extract(data,'$.plan.music') IS NOT NULL) AND json_extract(data,'$.manual') IS NULL LIMIT 40").bind(t.toISOString(), from).all();
   for (const r of results) {
-    const p = JSON.parse(r.data); if (!(p.platforms || []).includes('instagram') || (p.published || {}).instagram) continue;
+    const p = JSON.parse(r.data); if (!needsHand(p) || !(p.platforms || []).includes('instagram') || (p.published || {}).instagram) continue;
     const c = await getDoc(env, 'clients/' + p.clientId); if (!c) continue;
-    const link = env.PUBLIC_ORIGIN + '/calendar/post-it.html?post=' + encodeURIComponent(p.id), what = STK_NAME[p.stk.type] || 'sticker';
+    const link = env.PUBLIC_ORIGIN + '/calendar/post-it.html?post=' + encodeURIComponent(p.id), what = stkGuess(p);
     const self = c.data.selfPost !== false;
     if (self) { const id = 'm' + Date.now().toString(36) + hex(crypto.getRandomValues(new Uint8Array(3)));
       await putDoc(env, 'msgs/' + id, { clientId: p.clientId, from: 'designer', byName: 'Studio (automatic)', by: 'auto', channel: 'web', at: t.toISOString(),
-        text: `It's time to post your Story "${p.title || 'Story'}". It has a ${what} sticker, and Instagram only lets you add those in its own app, so this one is posted by hand (about 20 seconds). Open this, tap Share to Instagram, then add the sticker: ${link}` }); }
+        text: (() => { const kind = p.fmt === 'story' ? 'Story' : p.fmt === 'reel' || (p.media || []).some((m) => m && m.kind === 'video') ? 'Reel' : 'post', stk = needsSticker(p), song = needsAudio(p);
+          const add = [stk && `the ${what} sticker`, song && `the song (${musicText(p).trim().slice(0, 160)})`].filter(Boolean).join(' and ');
+          return `It's time to post your ${kind} "${p.title || kind}". It needs ${add}, and Instagram only lets you add ${stk && song ? 'those' : 'that'} in its own app, so this one is posted by hand. Open this, tap Share to Instagram, add ${add}, then post: ${link}`; })() }); }
     notify(env, [...owners(env), ...(self ? (c.data.logins || []) : [])]);
     p.manual = { notifiedAt: t.toISOString(), by: self ? 'client' : 'designer' }; await putDoc(env, r.path, p);
   }
@@ -1257,7 +1267,7 @@ async function autopost(env) {
     let ok = 0, bad = 0;
     for (const k of p.platforms || []) {
       if (p.published[k] || p.autoErrors[k]) continue;
-      if (k === 'instagram' && hasSticker(p)) continue; // posted by hand in Instagram (see stickerReminders)
+      if ((k === 'instagram' && needsSticker(p)) || needsAudio(p)) continue; // posted by hand in the app: stickers and library songs can't be added by the API (see stickerReminders)
       try { // straight to Instagram / Facebook when this client has connected them
         const direct = await postDirect(env, env.PUBLIC_ORIGIN, p.clientId, k, p);
         if (direct) { p.published[k] = { at: new Date().toISOString(), mode: 'direct', id: direct }; ok++;
