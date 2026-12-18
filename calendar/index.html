@@ -359,8 +359,8 @@ body.app header{padding-top:40px;-webkit-app-region:drag;app-region:drag}body.ap
 /* audience: business owners = coral, designers = ink blue */
 .audf{display:flex;gap:4px;flex-wrap:wrap}.audf button{font:600 13px Inter,system-ui,sans-serif;border:2px solid #14100f;background:#fff;padding:6px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.audf button[aria-pressed=true]{background:#14100f;color:#fff}
 .audk{display:inline-block;width:12px;height:12px;border:2px solid #14100f}.audk.business{background:#f05a6e}.audk.designers{background:#3b5bdb}
-.mpc.aud-business{box-shadow:inset 5px 0 0 #f05a6e}.mpc.aud-designers{box-shadow:inset 5px 0 0 #3b5bdb}
-tr.aud-business>td:first-child{box-shadow:inset 5px 0 0 #f05a6e}tr.aud-designers>td:first-child{box-shadow:inset 5px 0 0 #3b5bdb}
+.mpc.aud-business,#mon .mday .mpc.aud-business{box-shadow:3px 3px 0 #f05a6e;border-color:#f05a6e}.mpc.aud-designers,#mon .mday .mpc.aud-designers{box-shadow:3px 3px 0 #3b5bdb;border-color:#3b5bdb}
+tr.aud-business>td:first-child{box-shadow:inset 5px 0 0 #f05a6e}tr.aud-designers>td:first-child{box-shadow:inset 5px 0 0 #3b5bdb}tr.aud-business>td:first-child,tr.aud-designers>td:first-child{padding-left:12px}
 </style>
 <script src="/js/cb-sketch.js"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
