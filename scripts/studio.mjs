@@ -17,6 +17,13 @@
                 "platforms": ["instagram"], "fmt": "post|story|reel",
                 "media": ["./clip.mp4", "/calendar/m/…"] }  local paths in media are uploaded first. */
 import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+
+// Behind a proxy (Claude cloud sessions), Node's fetch must be told to use it, or the Network secret never gets added.
+if ((process.env.HTTPS_PROXY || process.env.https_proxy) && !process.env.NODE_USE_ENV_PROXY) {
+  const r = spawnSync(process.execPath, ['--no-warnings', ...process.execArgv, ...process.argv.slice(1)], { stdio: 'inherit', env: { ...process.env, NODE_USE_ENV_PROXY: '1' } });
+  process.exit(r.status ?? 1);
+}
 import { basename, extname, resolve, dirname } from 'node:path';
 
 const KEY = process.env.STUDIO_API_KEY, ORIGIN = (process.env.STUDIO_ORIGIN || 'https://my-work.crescentbutterfly23.workers.dev').replace(/\/$/, '');
