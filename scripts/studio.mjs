@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Upload straight to the Studio (Cloudflare), never through GitHub.
-   Needs STUDIO_API_KEY in the environment (the same value saved with `wrangler secret put STUDIO_API_KEY`).
+   Needs the Studio key: either STUDIO_API_KEY in the environment (the same value saved with `wrangler secret put STUDIO_API_KEY`),
+   or, in a Claude cloud environment, a Network secret for the Studio host with header x-studio-key (the key never reaches the session).
    Optional STUDIO_ORIGIN (default: the workers.dev address).
 
    node scripts/studio.mjs me                          check the key works
@@ -19,12 +20,13 @@ import { readFile } from 'node:fs/promises';
 import { basename, extname, resolve, dirname } from 'node:path';
 
 const KEY = process.env.STUDIO_API_KEY, ORIGIN = (process.env.STUDIO_ORIGIN || 'https://my-work.crescentbutterfly23.workers.dev').replace(/\/$/, '');
-if (!KEY) { console.error('Set STUDIO_API_KEY first (see scripts/studio.mjs).'); process.exit(1); }
+// No local key: requests go out without the header and a Network secret adds it on the way (Claude cloud environments).
 const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.m4v': 'video/mp4', '.webm': 'video/webm', '.pdf': 'application/pdf', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4' };
 
 async function api(path, opt = {}) {
-  const r = await fetch(ORIGIN + '/calendar/api/' + path, { ...opt, headers: { 'x-studio-key': KEY, ...(opt.headers || {}) } });
+  const r = await fetch(ORIGIN + '/calendar/api/' + path, { ...opt, headers: { ...(KEY ? { 'x-studio-key': KEY } : {}), ...(opt.headers || {}) } });
   const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = { raw: t.slice(0, 300) }; }
+  if (r.status === 401 && !KEY) throw new Error('401: no Studio key. Set STUDIO_API_KEY, or add a Network secret for this host with header x-studio-key.');
   if (!r.ok) throw new Error(`${r.status} ${d.error || d.raw || ''}`.trim());
   return d;
 }
