@@ -1210,19 +1210,30 @@ async function trialReminders(env) { // 3 days before the end and on the day it 
 async function stickerReminders(env) {
   if (!env.PUBLIC_ORIGIN) return; await init(env);
   const t = new Date(), from = new Date(t - 12 * 36e5).toISOString();
-  const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='posts' AND deleted=0 AND json_extract(data,'$.status')='Approved' AND json_extract(data,'$.dueAt') <= ? AND json_extract(data,'$.dueAt') >= ? AND ((json_extract(data,'$.stk.type') IS NOT NULL AND json_extract(data,'$.stk.type') != 'none') OR json_extract(data,'$.fmt') = 'story' OR json_extract(data,'$.music') IS NOT NULL OR json_extract(data,'$.plan.music') IS NOT NULL) AND json_extract(data,'$.manual') IS NULL LIMIT 40").bind(t.toISOString(), from).all();
+  // Every platform a due post still has to be posted on by hand gets one reminder: stickers/songs (any platform),
+  // auto-posting off for this client, or an automatic attempt that failed (account not connected, API error).
+  const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='posts' AND deleted=0 AND json_extract(data,'$.status') = 'Approved' AND json_extract(data,'$.dueAt') <= ? AND json_extract(data,'$.dueAt') >= ? LIMIT 60").bind(t.toISOString(), from).all();
+  const NAME = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', linkedin: 'LinkedIn', threads: 'Threads', pinterest: 'Pinterest', youtube: 'YouTube', x: 'X', twitter: 'X', bluesky: 'Bluesky' };
+  const auto = env.AUTO_POST === 'on', cache = {};
   for (const r of results) {
-    const p = JSON.parse(r.data); if (!needsHand(p) || !(p.platforms || []).includes('instagram') || (p.published || {}).instagram) continue;
-    const c = await getDoc(env, 'clients/' + p.clientId); if (!c) continue;
-    const link = env.PUBLIC_ORIGIN + '/calendar/post-it.html?post=' + encodeURIComponent(p.id), what = stkGuess(p);
-    const self = c.data.selfPost !== false;
+    const p = JSON.parse(r.data), pub = p.published || {}, errs = p.autoErrors || {}, man = p.manual || {};
+    const c = cache[p.clientId] = cache[p.clientId] || await getDoc(env, 'clients/' + p.clientId); if (!c) continue;
+    const autoOn = auto && !!c.data.autopost, told = man.platforms || (man.notifiedAt ? ['instagram'] : []);
+    const hand = (k) => !autoOn || errs[k] || needsAudio(p) || (k === 'instagram' && needsSticker(p));
+    // with auto-posting on, wait 10 min after the due time so the automatic attempt has run first
+    if (autoOn && !needsHand(p) && Date.parse(p.dueAt) > t - 10 * 6e4) continue;
+    const ks = (p.platforms || []).filter((k) => !pub[k] && !told.includes(k) && hand(k)); if (!ks.length) continue;
+    const link = env.PUBLIC_ORIGIN + '/calendar/post-it.html?post=' + encodeURIComponent(p.id) + '&p=' + ks.join(','), self = c.data.selfPost !== false;
+    const kind = p.fmt === 'story' ? 'Story' : p.fmt === 'reel' || (p.media || []).some((m) => m && m.kind === 'video') ? 'Reel' : 'post';
+    const stk = ks.includes('instagram') && needsSticker(p), song = needsAudio(p), where = ks.map((k) => NAME[k] || k).join(', ');
+    const add = [stk && `the ${stkGuess(p)} sticker (Instagram)`, song && `the song from the app's music library (${musicText(p).trim().slice(0, 160)})`].filter(Boolean).join(' and ');
+    const why = add ? `It needs ${add}, which can only be added in the app.` : ks.some((k) => errs[k]) ? `It couldn't go out automatically (${ks.filter((k) => errs[k]).map((k) => `${NAME[k] || k}: ${String(errs[k].msg || '').slice(0, 120)}`).join('; ')}).` : `Automatic posting is off, so it's posted by hand.`;
+    const text = `Time to post your ${kind} "${p.title || kind}" on ${where}. ${why} Open this to download the media and copy the caption${ks.includes('instagram') ? ' (or tap Share to Instagram)' : ''}, post it, then tap "I posted it" for each platform: ${link}`;
     if (self) { const id = 'm' + Date.now().toString(36) + hex(crypto.getRandomValues(new Uint8Array(3)));
-      await putDoc(env, 'msgs/' + id, { clientId: p.clientId, from: 'designer', byName: 'Studio (automatic)', by: 'auto', channel: 'web', at: t.toISOString(),
-        text: (() => { const kind = p.fmt === 'story' ? 'Story' : p.fmt === 'reel' || (p.media || []).some((m) => m && m.kind === 'video') ? 'Reel' : 'post', stk = needsSticker(p), song = needsAudio(p);
-          const add = [stk && `the ${what} sticker`, song && `the song (${musicText(p).trim().slice(0, 160)})`].filter(Boolean).join(' and ');
-          return `It's time to post your ${kind} "${p.title || kind}". It needs ${add}, and Instagram only lets you add ${stk && song ? 'those' : 'that'} in its own app, so this one is posted by hand. Open this, tap Share to Instagram, add ${add}, then post: ${link}`; })() }); }
+      await putDoc(env, 'msgs/' + id, { clientId: p.clientId, from: 'designer', byName: 'Studio (automatic)', by: 'auto', channel: 'web', at: t.toISOString(), text }); }
     notify(env, [...owners(env), ...(self ? (c.data.logins || []) : [])]);
-    p.manual = { notifiedAt: t.toISOString(), by: self ? 'client' : 'designer' }; await putDoc(env, r.path, p);
+    const fresh = await getDoc(env, r.path); const q = fresh ? fresh.data : p; // don't undo what auto-posting just saved
+    q.manual = { ...(q.manual || {}), notifiedAt: t.toISOString(), by: self ? 'client' : 'designer', platforms: [...new Set([...told, ...ks])] }; await putDoc(env, r.path, q);
   }
 }
 
@@ -1236,6 +1247,7 @@ async function autoReschedule(env) {
   for (const r of results) {
     const p = JSON.parse(r.data), ks = p.platforms || [];
     if (ks.length && ks.every((k) => (p.published || {})[k])) continue;
+    if (p.manual && p.manual.notifiedAt) continue; // waiting on someone to post it by hand: don't move it out from under the reminder
     const c = cache[p.clientId] = cache[p.clientId] || await getDoc(env, 'clients/' + p.clientId);
     if (!c || !c.data.autoResched) continue;
     const off = Date.parse(p.dueAt) - Date.parse((p.date || '').slice(0, 16) + ':00Z'); // client's time zone offset, from the post itself
@@ -2595,7 +2607,9 @@ The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
       }
       { const pm = path.match(/^\/api\/posts\/([\w-]+)\/posted$/); if (pm && req.method === 'POST') { // a Story with a sticker, posted by hand in Instagram
         const cur = await getDoc(env, 'posts/' + pm[1]); if (!cur || !canUseClient(me, cur.client_id || cur.data.clientId)) return err(403, 'Not your post');
-        const p = cur.data; p.published = { ...(p.published || {}), instagram: { at: new Date().toISOString(), mode: 'manual', by: me.email } }; p.status = 'Published'; p.manual = { ...(p.manual || {}), postedAt: new Date().toISOString() };
+        const p = cur.data, k = url.searchParams.get('platform') || 'instagram'; if (!(p.platforms || ['instagram']).includes(k)) return err(400, 'This post is not planned for ' + k);
+        p.published = { ...(p.published || {}), [k]: { at: new Date().toISOString(), mode: 'manual', by: me.email } };
+        if ((p.platforms || [k]).every((x) => p.published[x])) p.status = 'Published'; p.manual = { ...(p.manual || {}), postedAt: new Date().toISOString() };
         await putDoc(env, 'posts/' + pm[1], p); return json({ ok: true }); } }
       if (path === '/api/connect/meta/start') { if (!me.designer && Array.isArray(me.areas)) return err(403, 'Only the main person on your team can connect accounts'); return metaStart(env, me, url); }
       if (path === '/api/connect/meta/callback' || path === '/api/connect/ig/callback') return metaCallback(env, me, url);
@@ -2680,9 +2694,9 @@ The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
   // Every 5 minutes. On the Free plan each run gets a small CPU budget, so only the time-critical jobs run every time;
   // the rest take turns (each still runs every 15 minutes) so one run never does all 8 at once.
   async scheduled(e, env, ctx) { env.__ctx = ctx; const log = n => x => console.log(n + ' failed', x && x.message);
-    ctx.waitUntil(autopost(env).catch(log('autopost'))); ctx.waitUntil(commentDms(env).catch(log('comment DMs')));
+    ctx.waitUntil(autopost(env).catch(log('autopost')).then(() => stickerReminders(env)).catch(log('post-by-hand reminders'))); ctx.waitUntil(commentDms(env).catch(log('comment DMs')));
     const turn = Math.floor((e && e.scheduledTime || Date.now()) / 300000) % 3;
-    if (turn === 0) { ctx.waitUntil(autoReschedule(env).catch(log('reschedule'))); ctx.waitUntil(stickerReminders(env).catch(log('sticker reminders'))); ctx.waitUntil(nasSync(env).catch(log('NAS sync')).then(() => nasWatch(env)).catch(log('NAS watch'))); }
+    if (turn === 0) { ctx.waitUntil(autoReschedule(env).catch(log('reschedule'))); ctx.waitUntil(nasSync(env).catch(log('NAS sync')).then(() => nasWatch(env)).catch(log('NAS watch'))); }
     else if (turn === 1) { ctx.waitUntil(automations(env).catch(log('automations'))); ctx.waitUntil(boardRules(env).catch(log('board rules'))); ctx.waitUntil(taskFollowups(env).catch(log('task follow-ups'))); ctx.waitUntil(igRefresh(env).catch(log('ig refresh'))); }
     else { ctx.waitUntil(trialReminders(env).catch(log('trial reminders'))); ctx.waitUntil(igSnapshots(env).catch(log('ig snapshots'))); ctx.waitUntil(mediaCleanup(env).catch(log('cleanup'))); } }
 };
