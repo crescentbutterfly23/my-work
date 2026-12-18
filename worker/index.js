@@ -206,7 +206,7 @@ function whoami(req, env) {
 /* Studio key: lets Claude (scripts/studio.mjs) upload files and save draft posts, insights and plans
    straight into the Studio, so client content never goes through the public GitHub repo.
    Set it once with: wrangler secret put STUDIO_API_KEY. No key set = this door stays shut. */
-const API_COLS = new Set(['posts', 'pnotes', 'insights', 'strategy', 'cplan', 'htag', 'vproj']);
+const API_COLS = new Set(['posts', 'pnotes', 'insights', 'strategy', 'cplan', 'htag', 'vproj', 'tmpl']); // tmpl: editable Workshop layers for a post's slides
 async function apiKeyOk(req, env) {
   const k = req.headers.get('x-studio-key') || '', want = env.STUDIO_API_KEY || '';
   if (!k || want.length < 32) return false;
