@@ -1239,6 +1239,8 @@ async function wsOwnBrand(env) { // the studio's own client record (same name as
   const r = await env.DB.prepare("SELECT path FROM docs WHERE col='clients' AND deleted=0 AND lower(json_extract(data,'$.client'))='crescent butterfly' LIMIT 1").first().catch(() => null);
   return r ? r.path.split('/')[1] : '';
 }
+// A site file's bytes, from Cloudflare or the TerraMaster (big files and "TerraMaster only" clients live there)
+async function wsBytes(env, u) { const r = await serveMedia(env, String(u).split('/').pop()); return r && r.ok ? r.arrayBuffer() : null; }
 async function wsCall(env, brand, p, init = {}) {
   if (!env.WORKSHOP || !env.WORKSHOP_KEY) return null;
   const h = new Headers(init.headers || {}); h.set('x-server-key', env.WORKSHOP_KEY); h.set('x-workshop-library', brand ? wsLib(brand) : 'studio');
@@ -1260,14 +1262,14 @@ async function wsSyncBrand(env, brand) {
   const fonts = (b.fonts || []).map((f, i) => ({ id: 'desk-f' + i, role: String(f.use || (i ? 'Body' : 'Headline')).slice(0, 60), family: String(f.name || f.family || f).trim(), style: 'Regular' })).filter((f) => f.family);
   let logos = [];
   const lf = (b.files || []).find((f) => f.logo) || (b.logo && { url: b.logo, name: 'Logo' });
-  if (lf && /^\/calendar\/m\//.test(lf.url || '')) { try { const k = lf.url.split('/').pop(), parts = await mediaParts(env, k);
-    if (parts.length) { const buf = new Blob(parts.map((p) => p.data)); const a = await wsCall(env, brand, 'assets', { method: 'POST', headers: { 'x-file-name': encodeURIComponent(lf.name || 'Logo') }, body: buf }); if (a && a.id) logos = [a.id]; } } catch (e) {} }
+  if (lf && /^\/calendar\/m\//.test(lf.url || '')) { try { const buf = await wsBytes(env, lf.url);
+    if (buf) { const a = await wsCall(env, brand, 'assets', { method: 'POST', headers: { 'x-file-name': encodeURIComponent(lf.name || 'Logo') }, body: buf }); if (a && a.id) logos = [a.id]; } } catch (e) {} }
   // the brand kit's files (photos, logos, client uploads) not yet sent: sent once, remembered in wssync/<brand>
-  try { const sd = await getDoc(env, 'wssync/' + brand), done = new Set((sd && sd.data.urls) || []), add = [];
+  try { const sd = await getDoc(env, 'wssync2/' + brand), done = new Set((sd && sd.data.urls) || []), add = [];
     for (const f of (b.files || []).filter((f) => /^\/calendar\/m\//.test(f.url || '') && !done.has(f.url)).slice(0, 20)) {
-      const parts = await mediaParts(env, f.url.split('/').pop()); if (!parts.length) { add.push(f.url); continue; }
-      if (await wsPushUpload(env, brand, f.name || 'Brand file', f.type || 'image/jpeg', new Blob(parts.map((p) => p.data)))) add.push(f.url); }
-    if (add.length) await putDoc(env, 'wssync/' + brand, { urls: [...done, ...add] });
+      const buf = await wsBytes(env, f.url); if (!buf) continue; // on the TerraMaster while it's offline: tried again next time
+      if (await wsPushUpload(env, brand, f.name || 'Brand file', f.type || 'image/jpeg', buf)) add.push(f.url); }
+    if (add.length) await putDoc(env, 'wssync2/' + brand, { urls: [...done, ...add] });
   } catch (e) { console.log('workshop file sync failed', e.message); }
   // what the Workshop added itself (not from the desk) stays
   const cur = ((await wsCall(env, brand, 'library')) || {}).brand || { colors: [], fonts: [], logos: [] }, own = (l) => (l || []).filter((x) => !String(x.id).startsWith('desk-'));
