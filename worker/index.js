@@ -222,14 +222,14 @@ async function whoami1(req, env) {
   // a company can own several brands: brand clients point at it with "parent"; the company login reaches all of them
   const withBrands = async (m) => { const results = await clientRows();
     m.brands = results.filter((r) => { try { return JSON.parse(r.data).parent === m.clientId; } catch (e) { return false; } }).map((r) => r.path.split('/')[1]); m.ids = [m.clientId, ...m.brands]; return m; };
-  if (dz && dz.owner) { const t = await testAs(req, env); if (t) { const tr = (await clientRows()).find((x) => x.path === 'clients/' + t); let hub = false, hubTrial = null; try { const td = JSON.parse(tr.data); hub = hubOn(td); hubTrial = hub && td.hubTrial || null; } catch (e) {} return withBrands({ email, designer: false, testing: true, clientId: t, by: email, hub, hubTrial }); } }
+  if (dz && dz.owner) { const t = await testAs(req, env); if (t) { const tr = (await clientRows()).find((x) => x.path === 'clients/' + t); let hub = false, hubTrial = null, workshop = false; try { const td = JSON.parse(tr.data); hub = hubOn(td); hubTrial = hub && td.hubTrial || null; workshop = !!td.workshop; } catch (e) {} return withBrands({ email, designer: false, testing: true, clientId: t, by: email, hub, hubTrial, workshop }); } }
   if (dz && dz.clients) { const results = await clientRows(); const sc = new Set(dz.clients);
     for (const r of results) { try { if (sc.has(JSON.parse(r.data).parent)) sc.add(r.path.split('/')[1]); } catch (e) {} } // a company's brands come with it
     return { email, designer: true, owner: false, name: dz.name, clientId: null, scope: [...sc] }; }
   if (dz) return { email, designer: true, owner: dz.owner, name: dz.name, clientId: null };
   const results = await clientRows();
   for (const r of results) { let d; try { d = JSON.parse(r.data); } catch (e) { continue; } /* one damaged client row shouldn't lock every client out */ if ((d.logins || []).map(lc).includes(email)) { const pr = d.parent && results.find((x) => x.path === 'clients/' + d.parent); let hd = d; if (pr) { try { hd = JSON.parse(pr.data); } catch (e) {} } const hub = hubOn(hd), hubTrial = hub && hd.hubTrial || null;
-    return withBrands({ email, designer: false, ...teamOf(d, email), clientId: pr ? d.parent : r.path.split('/')[1], hub, hubTrial }); } }
+    return withBrands({ email, designer: false, ...teamOf(d, email), clientId: pr ? d.parent : r.path.split('/')[1], hub, hubTrial, workshop: !!hd.workshop }); } }
   return { email, designer: false, clientId: null };
 }
 
@@ -1185,6 +1185,33 @@ async function cresFind(env, me, cid, q) {
   return [...hits.values()].sort((a, b) => b.score - a.score).slice(0, 8).map(({ score, ...x }) => x);
 }
 const cresLearnTable = (env) => env.DB.prepare('CREATE TABLE IF NOT EXISTS cres_learn (id TEXT PRIMARY KEY, at INTEGER, who TEXT, cid TEXT, q TEXT, a TEXT, lang TEXT)').run();
+/* The Workshop: runs on the TerraMaster (nas/workshop/INSTALL.md), reached through the tunnel (VPC service WORKSHOP).
+   The designer works in the studio library; a client with the Workshop add-on (clients/<id>.workshop) only in their own.
+   The app's own files never change under their hashed names, so they're cached at Cloudflare and only files come from the NAS. */
+async function workshopRoute(req, env, url, ctx) {
+  if (url.pathname === '/workshop') return Response.redirect(url.origin + '/workshop/' + url.search, 301);
+  const page = (t, s) => new Response(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workshop</title><link rel="stylesheet" href="/desk/studio.css"></head><body style="display:grid;place-items:center;min-height:100vh;padding:24px;text-align:center"><p style="max-width:420px">${t}</p></body></html>`, { status: s, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  await init(env);
+  const me = await whoami(req, env);
+  if (!me) return req.method === 'GET' && !url.pathname.startsWith('/workshop/api/') ? Response.redirect(url.origin + '/signin?to=' + encodeURIComponent(url.pathname + url.search), 302) : new Response('', { status: 401 });
+  if (!me.designer && !(me.clientId && me.workshop)) return page('The Workshop is an add-on. Ask your designer about adding it to your plan.', 403);
+  if (!env.WORKSHOP || !env.WORKSHOP_KEY) return page('The Workshop isn’t connected yet.', 503);
+  if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.get('origin') !== url.origin) return new Response('', { status: 403 }); // only the Workshop's own page may change files
+  const lib = me.designer ? 'studio' : String(me.clientId).toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 64);
+  const asset = req.method === 'GET' && /^\/workshop\/assets\/[\w.-]+$/.test(url.pathname);
+  const cache = caches.default, ck = new Request(url.origin + url.pathname);
+  if (asset) { const hit = await cache.match(ck); if (hit) return hit; }
+  const h = new Headers();
+  for (const k of ['content-type', 'content-length', 'accept', 'accept-encoding', 'range', 'if-none-match']) { const v = req.headers.get(k); if (v) h.set(k, v); }
+  h.set('x-server-key', env.WORKSHOP_KEY); h.set('x-workshop-library', lib);
+  let r;
+  try { r = await env.WORKSHOP.fetch('http://workshop' + url.pathname + url.search, { method: req.method, headers: h, body: req.method === 'GET' || req.method === 'HEAD' ? undefined : req.body, redirect: 'manual' }); }
+  catch (e) { return page('The Workshop can’t be reached right now. Check that the TerraMaster is on.', 502); }
+  const out = new Response(r.body, r); out.headers.set('x-content-type-options', 'nosniff');
+  if (asset && r.status === 200) ctx.waitUntil(cache.put(ck, out.clone()));
+  return out;
+}
+
 function hubOn(d) { return !!(d && d.hub) && !(d.hubTrial && /^\d{4}-\d{2}-\d{2}$/.test(d.hubTrial) && d.hubTrial < isoDay()); }
 async function trialReminders(env) { // 3 days before the end and on the day it ends: a message in their Messages, a push to them and to the studio
   await init(env); const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0 AND json_extract(data,'$.hub')=1 AND json_extract(data,'$.hubTrial') IS NOT NULL").all();
@@ -2045,6 +2072,7 @@ const APP = {
       if (!wp) { const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='pubpages' AND deleted=0").all(); return new Response(JSON.stringify(results.map(r => { const d = JSON.parse(r.data); return { id: r.path.split('/')[1], url: '/work/' + r.path.split('/')[1], title: d.title || '' }; })), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*' } }); }
       const d = await getDoc(env, 'pubpages/' + wp[1]); if (!d || !d.data.html) return env.ASSETS.fetch(req);
       return new Response(d.data.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', 'x-content-type-options': 'nosniff' } }); } // public beta application (studio.html) // public project-brief form (start.html), no sign-in
+    if (url.pathname === '/workshop' || url.pathname.startsWith('/workshop/')) return workshopRoute(req, env, url, ctx);
     if (DESK_PAGES.includes(url.pathname) || url.pathname.startsWith('/desk/')) return desk(req, env, url);
     if (TOOL_PAGES.includes(url.pathname)) return withBar(req, env, await env.ASSETS.fetch(req));
     if (!url.pathname.startsWith('/calendar/')) {

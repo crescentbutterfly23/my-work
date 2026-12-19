@@ -16,7 +16,7 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": ["/calendar", "/calendar/*", "/admin", "/admin.html", "/project-edit", "/project-edit.html", "/desk", "/desk/*", "/p/*", "/w", "/signin", "/signin/*", "/signout", "/circle", "/circle/*", "/l/*",
+    "run_worker_first": ["/calendar", "/calendar/*", "/admin", "/admin.html", "/project-edit", "/project-edit.html", "/desk", "/desk/*", "/p/*", "/w", "/workshop", "/workshop/*", "/signin", "/signin/*", "/signout", "/circle", "/circle/*", "/l/*",
       "/mockups", "/mockups/", "/mockups/index.html",
       "/assets/projects/typography-tool", "/assets/projects/typography-tool.html",
       "/assets/projects/mold-box-studio", "/assets/projects/mold-box-studio.html",
@@ -31,7 +31,9 @@
   "migrations": [{ "tag": "v1-catalog-rooms", "new_sqlite_classes": ["CatalogRoom"] }],
   // Private link to the studio's TerraMaster NAS through the Cloudflare Tunnel (Workers VPC).
   // Service ID of the VPC Service "studio-store" (not a secret). Secret it uses: SERVER_KEY.
-  "vpc_services": [{ "binding": "SERVER", "service_id": "01a248ad-1e6f-7ad3-8218-1bb8470ce4e5" }],
+  // WORKSHOP: the Workshop on the same NAS (nas/workshop/INSTALL.md), VPC Service "workshop". Secret it uses: WORKSHOP_KEY.
+  "vpc_services": [{ "binding": "SERVER", "service_id": "01a248ad-1e6f-7ad3-8218-1bb8470ce4e5" },
+    { "binding": "WORKSHOP", "service_id": "01a28b9c-cdb7-7621-ab90-864720e534a7" }],
   // Checks every 5 minutes for approved calendar posts that are due (only when AUTO_POST is "on").
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
