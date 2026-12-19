@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brand guide templates · Studio</title>
+<link rel="stylesheet" href="desk.css">
+<style>
+.wrap{max-width:860px;margin:0 auto;padding:40px 24px}
+table{width:100%;border-collapse:collapse;margin-top:18px}td{padding:10px 6px;border-bottom:1px solid #0002;vertical-align:middle}
+.sw i{display:inline-block;width:16px;height:16px;border-radius:4px;margin-right:3px;border:1px solid #0002}
+.ok{color:#2c7a3f;font-weight:600}#log{white-space:pre-wrap;font:12px ui-monospace,monospace;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Brand guide templates</h1>
+  <p>Puts a ready-to-fill <b>Brand guide</b> design file in each brand’s Workshop library (folder “Brand”): cover, logo, colours, typography, voice, and do’s &amp; don’ts. It starts from whatever the brand already has (name, logo, colours, fonts) and leaves clear placeholders for the rest, so you can finish it yourself in the Workshop. Brands that already have one are left alone.</p>
+  <button class="btn hot" id="all" disabled>Looking…</button>
+  <table id="list"></table>
+  <div id="log"></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const log = (t) => { $("#log").textContent += t + "\n"; };
+const W = async (method, p, brand, body, headers = {}) => {
+  const r = await fetch("/workshop/api/" + p, { method, headers: { "x-workshop-brand": brand || "", ...(body && !(body instanceof Blob) ? { "content-type": "application/json" } : {}), ...headers }, body: body instanceof Blob ? body : body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error((await r.text()).slice(0, 160) || "Workshop error " + r.status);
+  return r.json();
+};
+let n = 0; const id = () => "g" + Date.now().toString(36) + (n++).toString(36);
+const hex = (c) => { c = String(c || "#000").trim(); if (/^#[0-9a-f]{3}$/i.test(c)) c = "#" + c.slice(1).split("").map((x) => x + x).join("");
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(c); return m ? { r: parseInt(m[1], 16) / 255, g: parseInt(m[2], 16) / 255, b: parseInt(m[3], 16) / 255, a: 1 } : { r: 0, g: 0, b: 0, a: 1 }; };
+const solid = (c) => [{ type: "SOLID", color: hex(c) }];
+const dark = (c) => { const { r, g, b } = hex(c); return r * 299 + g * 587 + b * 114 < 500; };
+const child = { layoutSizingHorizontal: "FIXED", layoutSizingVertical: "FIXED", layoutPositioning: "AUTO" };
+const base = (name, x, y, w, h) => ({ id: id(), name, x, y, width: w, height: h, visible: true, locked: false, opacity: 1, child: { ...child } });
+const rect = (name, x, y, w, h, fill, r = 0, stroke) => ({ ...base(name, x, y, w, h), type: "RECTANGLE", fills: solid(fill), strokes: stroke ? solid(stroke) : [], strokeWeight: 2, cornerRadius: r });
+// every text box is a normal Workshop text layer: double-click it on the canvas, or edit it in the layers panel
+const text = (name, chars, x, y, w, h, o = {}) => ({ ...base(name, x, y, w, h), type: "TEXT", characters: chars, textAutoResize: "NONE",
+  style: { fontFamily: o.font || "Inter", fontStyle: o.style || "Regular", fontSize: o.size || 32, lineHeight: "AUTO", letterSpacing: 0, paragraphSpacing: 0,
+    textAlignHorizontal: o.align || "LEFT", textAlignVertical: "TOP", textCase: "ORIGINAL", fills: solid(o.color || "#14100f") } });
+const image = (name, x, y, w, h, assetId) => ({ ...base(name, x, y, w, h), type: "IMAGE", assetId: assetId || "", fit: "FIT" });
+
+const BW = 1920, BH = 1080, PAD = 120;
+function boards(k, logoId) {
+  const head = k.head || "Archivo Black", body = k.body || "Inter", ink = "#14100f", paper = "#ffffff";
+  const cols = (k.colors.length ? k.colors : [{ name: "Primary", hex: "#d9d9d9" }, { name: "Secondary", hex: "#bdbdbd" }, { name: "Accent", hex: "#9e9e9e" }, { name: "Light", hex: "#f2f2f2" }, { name: "Dark", hex: "#333333" }]).slice(0, 6);
+  const main = k.colors[0] ? k.colors[0].hex : ink;
+  const H = (t, o = {}) => text("Title", t, PAD, PAD, BW - PAD * 2, 140, { font: head, style: "Regular", size: 96, ...o });
+  const P = (name, t, y, h = 200, o = {}) => text(name, t, PAD, y, BW - PAD * 2, h, { font: body, size: 34, ...o });
+  const frame = (name, fill, kids, i) => ({ ...base(name, i * (BW + 160), 0, BW, BH), type: "FRAME", fills: solid(fill), children: kids, strokes: [], strokeWeight: 1, cornerRadius: 0, clipsContent: true });
+  const fg = dark(main) ? "#ffffff" : ink;
+  const list = [
+    ["Cover", main, [image("Logo", PAD, 300, 520, 300, logoId), text("Brand name", k.name, PAD, 640, BW - PAD * 2, 180, { font: head, size: 140, color: fg }),
+      text("Tagline", k.tagline || "Write the brand’s one-line promise here", PAD, 830, BW - PAD * 2, 80, { font: body, size: 40, color: fg })]],
+    ["Logo", paper, [H("Logo"), rect("Logo on light", PAD, 320, 780, 520, "#f6f6f5", 24), image("Logo (light)", PAD + 140, 420, 500, 320, logoId),
+      rect("Logo on dark", PAD + 900, 320, 780, 520, ink, 24), image("Logo (dark)", PAD + 1040, 420, 500, 320, logoId),
+      P("Logo rules", "Clear space: keep at least the height of the mark around it. Minimum size: 24 px tall on screen. Never stretch, recolour or add effects.", 880, 120, { size: 28 })]],
+    ["Colours", paper, [H("Colours"), ...cols.flatMap((c, i) => { const w = Math.floor((BW - PAD * 2 - (cols.length - 1) * 30) / cols.length), x = PAD + i * (w + 30);
+      return [rect("Swatch " + (i + 1), x, 320, w, 460, c.hex, 24, "#00000022"), text("Colour name " + (i + 1), c.name || "Colour name", x, 810, w, 50, { font: body, style: "SemiBold", size: 30 }),
+        text("Colour code " + (i + 1), (c.hex || "#HEX").toUpperCase(), x, 860, w, 44, { font: body, size: 26, color: "#555555" })]; }),
+      ...(k.colors.length ? [] : [P("Note", "Placeholder colours: click each swatch and set the real colour, then type its name and code underneath.", 940, 60, { size: 24, color: "#888888" })])]],
+    ["Typography", paper, [H("Typography"), text("Headline font name", head, PAD, 300, 820, 60, { font: body, style: "SemiBold", size: 30, color: "#555555" }),
+      text("Headline sample", "Aa Bb Cc 123", PAD, 370, 820, 220, { font: head, size: 150 }), text("Headline use", "Headlines, titles and short statements.", PAD, 610, 820, 60, { font: body, size: 28 }),
+      text("Body font name", body, PAD + 940, 300, 740, 60, { font: body, style: "SemiBold", size: 30, color: "#555555" }),
+      text("Body sample", "The quick brown fox jumps over the lazy dog. Use this for paragraphs, captions and details.", PAD + 940, 370, 740, 300, { font: body, size: 44 }),
+      text("Body use", "Body text, captions and buttons.", PAD + 940, 610, 740, 60, { font: body, size: 28 })]],
+    ["Voice & tone", paper, [H("Voice & tone"), P("Three words", "Three words that describe the brand: word · word · word", 320, 90, { size: 48, font: head }),
+      P("How we sound", "How the brand sounds: who it talks to, how formal it is, and words it always or never uses.", 470, 260),
+      P("Example line", "Example line in the brand’s voice goes here.", 760, 120, { size: 44, color: main === ink ? "#555555" : main })]],
+    ["Do & don’t", paper, [H("Do & don’t"), rect("Do panel", PAD, 300, 790, 640, "#eef7ef", 24), text("Do list", "Do\n\n• Use the brand colours\n• Keep plenty of space around the logo\n• Stick to the two brand fonts", PAD + 50, 340, 690, 560, { font: body, size: 36 }),
+      rect("Don’t panel", PAD + 890, 300, 790, 640, "#fbeeee", 24), text("Don’t list", "Don’t\n\n• Stretch or recolour the logo\n• Add extra fonts\n• Put text on busy photos", PAD + 940, 340, 690, 560, { font: body, size: 36 })]],
+  ];
+  return list.map(([name, fill, kids], i) => frame(name, fill, kids, i));
+}
+
+let clients = {}, brands = {}, has = {};
+async function makeGuide(cid) {
+  const c = clients[cid] || {}, b = brands[cid] || {}, g = b.guide || {}, fonts = b.fonts || [];
+  const fam = (f) => f && (f.family || f.name || (typeof f === "string" ? f : ""));
+  const logoUrl = ((g.logos || [])[0] || {}).url || b.logo || ((b.files || []).find((f) => /logo/i.test((f.cat || "") + " " + (f.name || ""))) || {}).url || "";
+  const k = { name: c.client || "Brand", tagline: g.tagline || "", colors: (b.colors || []).filter((x) => x && x.hex), head: fam(fonts[0]), body: fam(fonts[1]) };
+  let logoId = "";
+  if (logoUrl) try { const r = await fetch(/^(https?:|data:|\/)/.test(logoUrl) ? logoUrl : "/calendar/" + logoUrl); const bl = await r.blob(); const ext = (bl.type.split("/")[1] || "png").replace("svg+xml", "svg").replace("jpeg", "jpg");
+    logoId = (await W("POST", "assets", cid, bl, { "x-file-name": encodeURIComponent("Logo." + ext) })).id; } catch (e) { log(k.name + ": logo not added (" + e.message + "), there's an empty logo box to fill"); }
+  const lib = await W("GET", "library", cid), fo = (lib.folders || []).find((f) => f.name === "Brand");
+  const folderId = fo ? fo.id : (await W("POST", "folders", cid, { name: "Brand" })).folder.id;
+  const meta = await W("POST", "files", cid, { kind: "design", name: "Brand guide", folderId });
+  const doc = await W("GET", "files/" + meta.id, cid);
+  doc.pages[0].children = boards(k, logoId); doc.description = "Brand guide template: edit any text on the canvas or in the layers panel.";
+  await W("PUT", "files/" + meta.id, cid, doc);
+  has[cid] = true; log(k.name + ": brand guide added to the Workshop (folder Brand)");
+}
+
+function draw() {
+  const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)), miss = ids.filter((i) => has[i] === false);
+  $("#list").innerHTML = ids.map((i) => `<tr><td><b>${esc(clients[i].client)}</b></td><td class="sw">${((brands[i] || {}).colors || []).map((c) => `<i style="background:${esc(c.hex)}"></i>`).join("")}</td>
+    <td>${has[i] ? '<span class="ok">Has a brand guide ✓</span>' : has[i] === false ? `<button class="btn sm" data-c="${esc(i)}">Add brand guide</button>` : "couldn’t check"}</td></tr>`).join("");
+  $("#all").disabled = !miss.length; $("#all").textContent = miss.length ? "Add to all " + miss.length + " brands without one" : "Every brand has one";
+}
+document.addEventListener("click", async (e) => {
+  const one = e.target.closest("[data-c]"), all = e.target.closest("#all"); if (!one && !all) return;
+  const todo = one ? [one.dataset.c] : Object.keys(has).filter((i) => has[i] === false); e.target.disabled = true;
+  for (const c of todo) try { await makeGuide(c); } catch (er) { log((clients[c] || {}).client + ": " + er.message); }
+  draw();
+});
+(async () => {
+  try {
+    const r = await fetch("../calendar/api/docs?since=0&col=clients,brand"); if (!r.ok) throw new Error("Sign in again.");
+    for (const d of (await r.json()).docs) { if (!d.data) continue; const [c, k] = d.path.split("/"); if (c === "clients") clients[k] = d.data; if (c === "brand") brands[k] = d.data; }
+    await Promise.all(Object.keys(clients).map(async (cid) => { try { const lib = await W("GET", "library", cid);
+      has[cid] = (lib.files || []).some((f) => f.status === "active" && /^brand guide$/i.test(f.name)); } catch (e) { has[cid] = null; } }));
+    draw();
+  } catch (e) { $("#list").innerHTML = `<tr><td>${esc(e.message)}</td></tr>`; }
+})();
+</script>
+</body>
+</html>
