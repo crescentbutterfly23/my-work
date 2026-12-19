@@ -1232,6 +1232,48 @@ const cresLearnTable = (env) => env.DB.prepare('CREATE TABLE IF NOT EXISTS cres_
 /* The Workshop: runs on the TerraMaster (nas/workshop/INSTALL.md), reached through the tunnel (VPC service WORKSHOP).
    The designer works in the studio library; a client with the Workshop add-on (clients/<id>.workshop) only in their own.
    The app's own files never change under their hashed names, so they're cached at Cloudflare and only files come from the NAS. */
+// ── The Workshop, kept connected to the rest of the studio ──
+// Every library is a brand: a client's id, or the studio's own client record. These send things straight to it.
+const wsLib = (id) => String(id).toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 64);
+async function wsOwnBrand(env) { // the studio's own client record (same name as the studio)
+  const r = await env.DB.prepare("SELECT path FROM docs WHERE col='clients' AND deleted=0 AND lower(json_extract(data,'$.client'))='crescent butterfly' LIMIT 1").first().catch(() => null);
+  return r ? r.path.split('/')[1] : '';
+}
+async function wsCall(env, brand, p, init = {}) {
+  if (!env.WORKSHOP || !env.WORKSHOP_KEY) return null;
+  const h = new Headers(init.headers || {}); h.set('x-server-key', env.WORKSHOP_KEY); h.set('x-workshop-library', brand ? wsLib(brand) : 'studio');
+  const r = await env.WORKSHOP.fetch('http://workshop/workshop/api/' + p, { ...init, headers: h });
+  return r.ok ? r.json().catch(() => ({})) : null;
+}
+// A file uploaded anywhere on the site: into that brand's Workshop (pictures, video, audio, PDFs go to Assets; fonts to Fonts)
+async function wsPushUpload(env, brand, name, type, buf) {
+  if (!brand) brand = await wsOwnBrand(env);
+  const font = /^font\/|woff|ttf|otf/i.test(type) || /\.(woff2?|ttf|otf)$/i.test(name);
+  if (!font && !/^(image|video|audio)\/|application\/pdf/.test(type)) return;
+  return wsCall(env, brand, font ? 'fonts/add' : 'assets', { method: 'POST', headers: { 'x-file-name': encodeURIComponent(name) }, body: buf });
+}
+// The desk brand kit → the Workshop's: colours, fonts (headline first) and the logo. Run when that brand's Workshop opens.
+async function wsSyncBrand(env, brand) {
+  const bd = await getDoc(env, 'brand/' + brand); if (!bd) return;
+  const b = bd.data || {}, rgba = (x) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(x || '').trim()); if (!m) return null; const n = parseInt(m[1], 16); return { r: (n >> 16 & 255) / 255, g: (n >> 8 & 255) / 255, b: (n & 255) / 255, a: 1 }; };
+  const colors = (b.colors || []).map((c, i) => ({ id: 'desk-c' + i, name: String(c.name || c.hex || 'Colour'), color: rgba(c.hex) })).filter((c) => c.color);
+  const fonts = (b.fonts || []).map((f, i) => ({ id: 'desk-f' + i, role: String(f.use || (i ? 'Body' : 'Headline')).slice(0, 60), family: String(f.name || f.family || f).trim(), style: 'Regular' })).filter((f) => f.family);
+  let logos = [];
+  const lf = (b.files || []).find((f) => f.logo) || (b.logo && { url: b.logo, name: 'Logo' });
+  if (lf && /^\/calendar\/m\//.test(lf.url || '')) { try { const k = lf.url.split('/').pop(), parts = await mediaParts(env, k);
+    if (parts.length) { const buf = new Blob(parts.map((p) => p.data)); const a = await wsCall(env, brand, 'assets', { method: 'POST', headers: { 'x-file-name': encodeURIComponent(lf.name || 'Logo') }, body: buf }); if (a && a.id) logos = [a.id]; } } catch (e) {} }
+  // the brand kit's files (photos, logos, client uploads) not yet sent: sent once, remembered in wssync/<brand>
+  try { const sd = await getDoc(env, 'wssync/' + brand), done = new Set((sd && sd.data.urls) || []), add = [];
+    for (const f of (b.files || []).filter((f) => /^\/calendar\/m\//.test(f.url || '') && !done.has(f.url)).slice(0, 20)) {
+      const parts = await mediaParts(env, f.url.split('/').pop()); if (!parts.length) { add.push(f.url); continue; }
+      if (await wsPushUpload(env, brand, f.name || 'Brand file', f.type || 'image/jpeg', new Blob(parts.map((p) => p.data)))) add.push(f.url); }
+    if (add.length) await putDoc(env, 'wssync/' + brand, { urls: [...done, ...add] });
+  } catch (e) { console.log('workshop file sync failed', e.message); }
+  // what the Workshop added itself (not from the desk) stays
+  const cur = ((await wsCall(env, brand, 'library')) || {}).brand || { colors: [], fonts: [], logos: [] }, own = (l) => (l || []).filter((x) => !String(x.id).startsWith('desk-'));
+  await wsCall(env, brand, 'brand', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ colors: [...colors, ...own(cur.colors)], fonts: [...fonts, ...own(cur.fonts)], logos: [...new Set([...logos, ...(cur.logos || [])])] }) });
+}
+
 async function workshopRoute(req, env, url, ctx) {
   if (url.pathname === '/workshop') return Response.redirect(url.origin + '/workshop/' + url.search, 301);
   const page = (t, s) => new Response(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workshop</title><link rel="stylesheet" href="/desk/studio.css"></head><body style="display:grid;place-items:center;min-height:100vh;padding:24px;text-align:center"><p style="max-width:420px">${t}</p></body></html>`, { status: s, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
@@ -1259,6 +1301,7 @@ async function workshopRoute(req, env, url, ctx) {
   if (own && !open) open = own.id;
   if (me.designer && url.pathname === '/workshop/_brands') return new Response(JSON.stringify({ current: open || '', brands: own ? await myBrands() : [{ id: '', name: 'Crescent Butterfly' }, ...(await myBrands())] }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
   const lib = open ? libOf(open) : 'studio';
+  if (open && ctx && req.method === 'GET' && url.pathname === '/workshop/') ctx.waitUntil(wsSyncBrand(env, open).catch((e) => console.log('workshop brand sync failed', e.message))); // the desk's brand kit, fresh each time it opens
   const asset = req.method === 'GET' && /^\/workshop\/assets\/[\w.-]+$/.test(url.pathname);
   const cache = caches.default, ck = new Request(url.origin + url.pathname);
   if (asset) { const hit = await cache.match(ck); if (hit) return hit; }
@@ -2699,6 +2742,8 @@ The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
             if (!(b.files || []).some((f) => f.url === u)) { b.files = (b.files || []).concat({ name: decodeURIComponent(url.searchParams.get('name') || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 80) || (kindQ === 'site' ? 'Website photo' : 'From client'), url: u, type, cat: kindQ === 'site' ? 'Website' : 'From client', from: kindQ === 'site' ? 'builder' : 'client', at: new Date().toISOString() }); await putDoc(env, 'brand/' + forClient, b); }
           } catch (e) { console.log('brand asset add failed', e.message); } }
         if (forClient && ctx && !hubF && !url.searchParams.get('nodrive')) ctx.waitUntil(driveBackup(env, forClient, DRIVE_SUB(url.searchParams.get('kind')), decodeURIComponent(url.searchParams.get('name') || key), type, buf).catch(e => console.log('drive backup failed', e.message)));
+        // …and into that brand's Workshop (the studio's own, when it's for no client)
+        if (ctx && !hubF) ctx.waitUntil(wsPushUpload(env, forClient || '', decodeURIComponent(url.searchParams.get('name') || key), type, buf).catch((e) => console.log('workshop push failed', e.message)));
         return json({ id: key, url: '/calendar/m/' + key, contentType: type, onServer });
       }
       { const pm = path.match(/^\/api\/posts\/([\w-]+)\/posted$/); if (pm && req.method === 'POST') { // a Story with a sticker, posted by hand in Instagram
