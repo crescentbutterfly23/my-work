@@ -1253,7 +1253,11 @@ async function workshopRoute(req, env, url, ctx) {
   // x-workshop-brand: the desk's one-time import sends each brand's work straight to that brand's library
   let open = me.designer && req.headers.has('x-workshop-brand') ? String(req.headers.get('x-workshop-brand')) : me.designer ? decodeURIComponent((req.headers.get('cookie') || '').match(/(?:^|;\s*)ws_brand=([^;]*)/)?.[1] || '') : me.clientId;
   if (me.designer && open && !(await myBrands()).some((b) => b.id === open)) open = '';
-  if (me.designer && url.pathname === '/workshop/_brands') return new Response(JSON.stringify({ current: open || '', brands: [{ id: '', name: 'Crescent Butterfly' }, ...(await myBrands())] }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  // The studio has its own client record (same name as the studio): that brand's library is the studio's Workshop,
+  // so the dropdown lists it once, and it's what opens when no other brand is picked.
+  const own = me.designer ? (await myBrands()).find((b) => b.name.trim().toLowerCase() === 'crescent butterfly') : null;
+  if (own && !open) open = own.id;
+  if (me.designer && url.pathname === '/workshop/_brands') return new Response(JSON.stringify({ current: open || '', brands: own ? await myBrands() : [{ id: '', name: 'Crescent Butterfly' }, ...(await myBrands())] }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
   const lib = open ? libOf(open) : 'studio';
   const asset = req.method === 'GET' && /^\/workshop\/assets\/[\w.-]+$/.test(url.pathname);
   const cache = caches.default, ck = new Request(url.origin + url.pathname);
