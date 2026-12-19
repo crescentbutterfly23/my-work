@@ -29,7 +29,7 @@ import crypto from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const ROOT = process.env.DATA_DIR || '/data';
 const KEY = process.env.SERVER_KEY || '';
 const PORT = +(process.env.PORT || 8080);
@@ -98,6 +98,13 @@ const server = http.createServer(async (req, res) => {
       const [, col, id] = parts; if (!safe(col) || !safe(id)) return send(res, 400, { error: 'Bad path' });
       const d = await fs.readFile(docFile(col, id), 'utf8').catch(() => null);
       return d ? send(res, 200, d) : send(res, 404, { error: 'Not found' });
+    }
+    if (req.method === 'GET' && url.pathname === '/media-dir') { // the files in one folder, e.g. ?dir=Mister Damián/Brand (1.5)
+      const dir = safeDir(url.searchParams.get('dir') || ''); if (!dir) return send(res, 400, { error: 'Bad folder' });
+      const names = (await fs.readdir(path.join(ROOT, 'media', dir), { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile() && safe(e.name)).map((e) => e.name);
+      const files = [];
+      for (const key of names) { const m = await fs.readFile(path.join(ROOT, 'media', '.index', key + '.json'), 'utf8').then(JSON.parse).catch(() => null); if (m && m.dir === dir) files.push({ key, type: m.type, size: m.size, at: m.at }); }
+      return send(res, 200, { dir, files });
     }
     if (parts[0] === 'media' && parts.length === 2) {
       const key = safe(parts[1]); if (!key) return send(res, 400, { error: 'Bad key' });

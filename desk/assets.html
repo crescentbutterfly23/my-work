@@ -35,7 +35,7 @@
 <body>
 <div class="wrap">
   <div class="top"><div><h1>Asset library</h1><p>Every logo, icon, graphic and photo for each brand, in categories. Everything here can be placed in the template and video editors. SVGs can be recoloured there.</p></div></div>
-  <div class="bar"><select id="cl" aria-label="Brand"></select><input type="search" id="q" placeholder="Search this brand’s assets" aria-label="Search"><button type="button" class="btn hot" id="mk">✦ Design an asset</button><label class="btn">Upload<input type="file" id="up" accept="image/*,.svg" multiple hidden></label><span class="note" id="st"></span></div>
+  <div class="bar"><select id="cl" aria-label="Brand"></select><input type="search" id="q" placeholder="Search this brand’s assets" aria-label="Search"><button type="button" class="btn hot" id="mk">✦ Design an asset</button><label class="btn">Upload<input type="file" id="up" accept="image/*,.svg" multiple hidden></label><button type="button" class="btn" id="nasBack" title="Add back this brand’s files kept on the TerraMaster">Bring back from TerraMaster</button><span class="note" id="st"></span></div>
   <div class="drag" id="drag">Drop files here to add them to <b id="dcat">Other</b></div>
   <section id="sent" class="sent" hidden></section>
   <div class="lay"><div class="cats" id="cats"></div><div class="grid" id="grid"><p class="note">Loading…</p></div></div>
@@ -114,6 +114,12 @@ async function design(i) { const f = i == null ? null : B().files[i], c = f ? f.
     if (f) { B().files[i].design = id; await saveB(); }
     location.href = "templates.html?client=" + encodeURIComponent(cid) + "&t=" + encodeURIComponent(id); } catch (x) { $("#st").textContent = x.message; } }
 $("#mk").onclick = () => design(null);
+$("#nasBack").onclick = async () => { const st = $("#st"); st.textContent = "Looking on the TerraMaster…";
+  try { const r = await fetch("../calendar/api/brand/restore-nas?client=" + encodeURIComponent(cid), { method: "POST" }), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Couldn’t reach the TerraMaster (" + r.status + ")");
+    const d = await (await fetch("../calendar/api/docs?since=0&col=brand")).json(); for (const x of d.docs) if (x.path === "brand/" + cid && x.data) brands[cid] = x.data;
+    st.textContent = j.added ? j.added + " file" + (j.added > 1 ? "s" : "") + " brought back ✓" : "Nothing missing: every file on the TerraMaster is already here"; cat = "All"; paint();
+  } catch (x) { st.textContent = x.message; } };
 $("#grid").addEventListener("click", (e) => { const b = e.target.closest("[data-ed]"); if (b) design(+b.dataset.ed); });
 $("#up").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) upload(fs, cat); };
 $("#q").oninput = (e) => { q = e.target.value.toLowerCase(); paint(); };

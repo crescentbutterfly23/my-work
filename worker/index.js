@@ -2715,6 +2715,24 @@ The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
       const cl = path.match(/^\/api\/cres\/learn\/(\w+)$/);
       if (cl && req.method === 'DELETE') { if (!me.designer || me.scope) return err(403, 'Only the studio can review Cres');
         await cresLearnTable(env); await env.DB.prepare('DELETE FROM cres_learn WHERE id=?').bind(cl[1]).run(); return json({ ok: true }); }
+      // Bring a brand's files back from the TerraMaster: every file the server keeps in "<Client>/Brand" (and "<Client>/Cinfo")
+      // that the brand record no longer lists is added back to it. Studio only. Needs studio-store 1.5+.
+      if (path === '/api/brand/restore-nas' && req.method === 'POST') {
+        if (!me.designer || me.scope) return err(403, 'Only the studio can do this');
+        const cid = url.searchParams.get('client') || ''; const cd = await getDoc(env, 'clients/' + cid); if (!cd) return err(404, 'No such client');
+        const nm = String(cd.data.client || '').normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/^[ .]+|[ .]+$/g, '').replace(/\s+/g, ' ').slice(0, 60);
+        const bd = await getDoc(env, 'brand/' + cid), b = bd ? bd.data : { colors: [], fonts: [] }, have = new Set((b.files || []).map((f) => f.url)), add = [];
+        for (const kind of ['Brand', 'Cinfo']) {
+          let r; try { r = await nas(env, '/media-dir?dir=' + encodeURIComponent(nm + '/' + kind)); } catch (e) { return err(503, 'The TerraMaster isn’t reachable right now'); }
+          if (r.status === 404) return err(501, 'The TerraMaster needs the studio-store update (1.5) first');
+          if (!r.ok) return err(502, 'The TerraMaster said ' + r.status);
+          for (const f of ((await r.json()).files || [])) { const u = '/calendar/m/' + f.key; if (have.has(u)) continue; have.add(u);
+            if (!/^image\/|^font\/|\.(otf|ttf|woff2?|svg)$/i.test((f.type || '') + ' ' + f.key)) continue;
+            add.push({ name: 'Brand file ' + f.key.slice(0, 6), url: u, type: f.type || '', cat: 'Restored', at: f.at || new Date().toISOString() }); }
+        }
+        if (add.length) { b.files = (b.files || []).concat(add); await putDoc(env, 'brand/' + cid, b); }
+        return json({ ok: true, added: add.length });
+      }
       if (path === '/api/upload' && req.method === 'POST') {
         if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
         const type = req.headers.get('content-type') || 'application/octet-stream';
