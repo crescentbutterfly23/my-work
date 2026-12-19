@@ -32,7 +32,7 @@ h2{font:600 18px/1.3 Inter,system-ui,sans-serif;margin:0 0 12px}
 .tpl canvas{width:100%;height:auto;border-radius:10px;display:block}
 .tpl b{font-size:15px}.tpl small{color:var(--mute);display:block;font-size:13px;line-height:1.35}
 .work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:28px;align-items:start}
-@media(max-width:860px){.work{grid-template-columns:minmax(0,1fr)}.pv{order:-1}}
+@media(max-width:860px){.work{grid-template-columns:minmax(0,1fr)}.pv{position:relative;order:-1}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
 label.l{display:flex;justify-content:space-between;font-weight:600;margin:14px 0 6px}label.l:first-of-type{margin-top:0}
 label.l small{color:var(--mute);font-weight:500}
@@ -148,6 +148,18 @@ function pick(t){
    <div class="pv">${t.carousel?t.carousel.map((_,i)=>`<canvas id="${i?'cv'+i:'cv'}" aria-label="Slide ${i+1} preview" role="img"${i?' style="margin-top:12px"':''}></canvas>`).join(''):'<canvas id="cv" aria-label="Preview of your post" role="img"></canvas>'}<p>Colors, fonts and logo come from your brand.</p></div></div>`;
   document.querySelectorAll('[data-f]').forEach(i=>i.oninput=()=>{F[i.dataset.f]=i.value;$('#c-'+i.dataset.f).textContent=i.value.length+' / '+i.maxLength;draw()});
   $('#cap').oninput=e=>$('#c-cap').textContent=e.target.value.length+' / 2200';
+  // type straight on the preview: click a text box on the picture and edit it there; the field on the left stays in sync
+  document.querySelectorAll('.pv canvas').forEach((cv,ci)=>{const tt=T.carousel?T.carousel[ci]:T.custom;if(!tt)return;cv.style.cursor='text';cv.title='Click any text on the picture to type in it';
+    cv.onclick=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+      const b=(tt.boxes||[]).filter(q=>q.type==='text'&&!q.fixed&&!q.hidden).reverse().find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h);if(!b)return;
+      const k=T.carousel?ci+':'+b.id:b.id,f=document.getElementById('f-'+k);if(!f)return;
+      document.querySelectorAll('.cved').forEach(z=>z.remove());const ta=document.createElement('textarea');ta.className='cved';ta.value=f.value;ta.maxLength=f.maxLength;ta.placeholder=f.placeholder;ta.setAttribute('aria-label','Edit text');
+      const pr=cv.offsetParent||document.body;pr.style.position=pr.style.position||'relative';
+      ta.style.cssText=`position:absolute;z-index:20;left:${cv.offsetLeft+b.x*cv.offsetWidth}px;top:${cv.offsetTop+b.y*cv.offsetHeight}px;width:${Math.max(160,b.w*cv.offsetWidth)}px;min-height:${Math.max(44,b.h*cv.offsetHeight)}px;box-sizing:border-box;border:2px solid #ff3d8b;border-radius:6px;background:#fffffff2;color:#14110f;font:500 15px/1.4 Inter,sans-serif;padding:6px;resize:vertical`;
+      cv.parentNode.appendChild(ta);ta.focus();ta.select();
+      ta.oninput=()=>{f.value=ta.value;f.dispatchEvent(new Event('input',{bubbles:true}))};
+      const done=()=>ta.remove();ta.onblur=done;ta.onkeydown=ev=>{if(ev.key==='Escape'||(ev.key==='Enter'&&!ev.shiftKey&&f.tagName==='INPUT')){ev.preventDefault();done()}};
+      f.addEventListener('input',()=>{if(document.activeElement!==ta&&ta.isConnected)ta.value=f.value})}});
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{style=b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
   document.querySelectorAll('[data-ph]').forEach(ph=>ph.onchange=async()=>{const f=ph.files[0],k=ph.dataset.ph;if(!f)return;if(f.size>25*1024*1024){say('That photo is over 25 MB.',1);return}
     const im=await loadImg(URL.createObjectURL(f));photos[k]=im;(window.__phf=window.__phf||{})[k]=f;{const rb=document.querySelector(`[data-rb="${k}"]`);if(rb)rb.hidden=false;}document.querySelector(`[data-phn="${k}"]`).textContent=f.name;document.querySelector(`[data-phv="${k}"]`).innerHTML=`<img src="${im.src}" alt="">`;draw();
