@@ -37,7 +37,7 @@
 #cres form button{border:2px solid #14100f;background:#4f7a2a;color:#fff;border-radius:12px;padding:0 14px;font:700 13px system-ui;cursor:pointer}
 #cres form button:disabled{opacity:.5}
 #cres small{display:block;padding:0 12px 8px;color:#6b6157;font-size:11px}
-@media (max-width:899px){#cres-btn{bottom:84px;width:48px;height:48px}#cres{bottom:84px;height:min(540px,calc(100vh - 100px))}}
+@media (max-width:899px){#cres-btn{bottom:calc(96px + env(safe-area-inset-bottom,0px));right:12px;width:48px;height:48px}#cres{bottom:calc(96px + env(safe-area-inset-bottom,0px));height:min(540px,calc(100dvh - 130px))}}
 @media print{#cres-btn,#cres{display:none!important}}`;
   const face = `<cres-avatar state="idle"></cres-avatar>`; // animated Cres (js/cres-avatar.js); his mood follows the chat
   if (!customElements.get("cres-avatar") && !document.querySelector('script[src^="/js/cres-avatar.js"]')) { const s = document.createElement("script"); s.src = "/js/cres-avatar.js?v=10"; document.head.append(s); }
