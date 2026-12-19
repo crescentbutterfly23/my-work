@@ -623,7 +623,13 @@ async function save() {
   try {
     await api("docs/clients/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(clients[cur]) });
     await api("docs/cinfo/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(info[cur]) });
-    await api("docs/brand/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(brandOf(cur)) });
+    // merge into the live brand record: the brand guide, Workshop fields and files added elsewhere must survive an account save
+    { let old = {}; try { const { docs } = await api("docs?since=0&col=brand"); old = ((docs.find((x) => x.path === "brand/" + cur) || {}).data) || {}; } catch (e) { throw new Error("couldn’t read the brand guide, nothing was overwritten"); }
+      const nb = brandOf(cur), seen = new Set((nb.files || []).map((f) => f.url));
+      nb.files = (nb.files || []).concat((old.files || []).filter((f) => f && f.url && !seen.has(f.url)));
+      for (const k of ["colors", "fonts", "templates"]) if (!(nb[k] || []).length && (old[k] || []).length) nb[k] = old[k];
+      if (!nb.website && old.website) nb.website = old.website;
+      await api("docs/brand/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...old, ...nb }) }); }
     dirty = false; st.textContent = "Saved ✓"; renderList(); editing = false; renderDetail();
   } catch (x) { st.textContent = "Couldn’t save: " + x.message; st.className = "status err"; }
 }
