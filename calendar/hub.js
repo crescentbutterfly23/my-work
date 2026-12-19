@@ -15,6 +15,10 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     return cs.filter(h => con(h, '#ffffff') >= 3).sort((a, b) => sat(b) - sat(a))[0] || cs.sort((a, b) => lum(a) - lum(b)).find(h => con(h, '#ffffff') >= 4.5) || '#1a1a1a';
   };
   window.cbApplyHub = (brand, client) => {
+    // the Workshop add-on: a link in the header, before Messages
+    const nv = document.querySelector('header nav');
+    if (nv && client && client.workshop && !nv.querySelector('#navWs')) { const w = document.createElement('a'); w.href = '/workshop/'; w.id = 'navWs'; w.textContent = 'Workshop';
+      nv.insertBefore(w, nv.querySelector('#navMsg') || nv.querySelector('a[href="/signout"]') || null); }
     const a = cbHubAccent(brand), r = document.documentElement.style;
     r.setProperty('--accent', a); r.setProperty('--rose', a);
     r.setProperty('--rose2', `color-mix(in srgb, ${a} 11%, var(--bg))`);
