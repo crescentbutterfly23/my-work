@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Brand guide templates · Studio</title>
-<link rel="stylesheet" href="desk.css">
+
 <style>
 .wrap{max-width:860px;margin:0 auto;padding:40px 24px}
 table{width:100%;border-collapse:collapse;margin-top:18px}td{padding:10px 6px;border-bottom:1px solid #0002;vertical-align:middle}
@@ -75,7 +75,7 @@ function boards(k, logoId) {
   return list.map(([name, fill, kids], i) => frame(name, fill, kids, i));
 }
 
-let clients = {}, brands = {}, has = {};
+let clients = {}, brands = {}, has = {}; const STARTER = {}, FIX = new URLSearchParams(location.search).has("fix");
 async function makeGuide(cid) {
   const c = clients[cid] || {}, b = brands[cid] || {}, g = b.guide || {}, fonts = b.fonts || [];
   const fam = (f) => f && (f.family || f.name || (typeof f === "string" ? f : ""));
@@ -86,9 +86,13 @@ async function makeGuide(cid) {
     logoId = (await W("POST", "assets", cid, bl, { "x-file-name": encodeURIComponent("Logo." + ext) })).id; } catch (e) { log(k.name + ": logo not added (" + e.message + "), there's an empty logo box to fill"); }
   const lib = await W("GET", "library", cid), fo = (lib.folders || []).find((f) => f.name === "Brand");
   const folderId = fo ? fo.id : (await W("POST", "folders", cid, { name: "Brand" })).folder.id;
-  const meta = await W("POST", "files", cid, { kind: "design", name: "Brand guide", folderId });
+  const old = FIX && (lib.files || []).find((f) => f.status === "active" && /^brand guide$/i.test(f.name));
+  const meta = old || await W("POST", "files", cid, { kind: "design", name: "Brand guide", folderId });
   const doc = await W("GET", "files/" + meta.id, cid);
-  doc.pages[0].children = boards(k, logoId); doc.description = "Brand guide template: edit any text on the canvas or in the layers panel.";
+  // every board takes the Workshop's own starter-board settings (layout etc.), or the editor can't open it
+  const start = STARTER[cid] || (old ? STARTER[""] : doc.pages[0].children[0]) || {}; if (!old) STARTER[cid] = STARTER[""] = start;
+  const { id: _i, name: _n, children: _c, x: _x, y: _y, width: _w, height: _h, fills: _f, ...rest } = start;
+  doc.pages[0].children = boards(k, logoId).map((b) => ({ ...rest, ...b })); doc.description = "Brand guide template: edit any text on the canvas or in the layers panel.";
   await W("PUT", "files/" + meta.id, cid, doc);
   has[cid] = true; log(k.name + ": brand guide added to the Workshop (folder Brand)");
 }
@@ -110,7 +114,7 @@ document.addEventListener("click", async (e) => {
     const r = await fetch("../calendar/api/docs?since=0&col=clients,brand"); if (!r.ok) throw new Error("Sign in again.");
     for (const d of (await r.json()).docs) { if (!d.data) continue; const [c, k] = d.path.split("/"); if (c === "clients") clients[k] = d.data; if (c === "brand") brands[k] = d.data; }
     await Promise.all(Object.keys(clients).map(async (cid) => { try { const lib = await W("GET", "library", cid);
-      has[cid] = (lib.files || []).some((f) => f.status === "active" && /^brand guide$/i.test(f.name)); } catch (e) { has[cid] = null; } }));
+      has[cid] = FIX ? false : (lib.files || []).some((f) => f.status === "active" && /^brand guide$/i.test(f.name)); } catch (e) { has[cid] = null; } }));
     draw();
   } catch (e) { $("#list").innerHTML = `<tr><td>${esc(e.message)}</td></tr>`; }
 })();
