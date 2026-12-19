@@ -1026,6 +1026,13 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   for (const r of d.docs) { if (!r.data) continue; const [c, id] = r.path.split("/");
     if (c === "sites") sites[id] = r.data; else if (c === "brand") brands[id] = r.data; else if (c === "clients") clients[id] = r.data; else if (c === "cinfo") infos[id] = r.data; else if (c === "products") products[id] = r.data; else if (c === "wblocks") mine[id] = r.data; else if (c === "company") company[id] = r.data; else if (c === "webds") wds[id] = r.data; else if (c === "sreview") reviews[id] = r.data; }
   revSince = d.now || 0;
+  if (new URLSearchParams(location.search).get("toWorkshop") && parent !== window) { // the desk's one-time import (desk/to-workshop.html): every site, as its published page, into its brand's Workshop library
+    const say = (m) => parent.postMessage({ toWorkshop: "sites", ...m }, location.origin), W = async (p, b, brand) => { const r = await fetch("/workshop/api/" + p, { method: "POST", headers: { "content-type": "application/json", "x-workshop-brand": brand || "" }, body: JSON.stringify(b) }); if (!r.ok) throw new Error((await r.text()).slice(0, 200) || "Error " + r.status); return r.json(); };
+    const list = Object.values(sites).filter((s) => s.role !== "header" && (s.blocks || []).length), folders = {}; let done = 0, failed = [];
+    for (const s of list) { try { const b = s.clientId || ""; folders[b] = folders[b] || (await W("folders", { name: "Web builder sites" }, b)).id;
+        await W("web/new", { html: exportHtml(s), name: s.name || "Site page", folderId: folders[b] }, b); } catch (e) { failed.push((s.name || s.id) + ": " + e.message); }
+      say({ done: ++done, total: list.length }); }
+    say({ finished: true, failed }); return; }
   $$("[data-dev]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.dev === dev)));
   const want = new URLSearchParams(location.search).get("client");
   let last = ""; try { last = localStorage.getItem("cb-wb-last") || ""; } catch (e) {}

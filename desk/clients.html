@@ -398,8 +398,10 @@ function renderDetail() {
   $("#addFont").onclick = () => { grab(); D.fonts.push({ name: "", use: "" }); renderDetail(); mark(); };
   $("#addLink").onclick = () => { grab(); D.links.push({ name: "", url: "" }); renderDetail(); mark(); };
   $("#f-hub").addEventListener("change", (e) => { $("#trialBox").style.display = e.target.checked ? "" : "none"; });
-  d.querySelectorAll("[data-trial]").forEach((b) => b.onclick = () => { const n = b.dataset.trial; $("#f-trial").value = n ? new Date(Date.now() + (n - 1) * 864e5).toISOString().slice(0, 10) : ""; mark(); });
-  $("#f-trial").addEventListener("change", mark);
+  // the buttons show which one is in effect: no date = paid (no end)
+  const trialOn = () => { const v = $("#f-trial").value; d.querySelectorAll("[data-trial]").forEach((b) => { const on = b.dataset.trial ? v === new Date(Date.now() + (b.dataset.trial - 1) * 864e5).toISOString().slice(0, 10) : !v; b.setAttribute("aria-pressed", String(on)); b.style.background = on ? "#14100f" : ""; b.style.color = on ? "#fff" : ""; }); };
+  d.querySelectorAll("[data-trial]").forEach((b) => b.onclick = () => { const n = b.dataset.trial; $("#f-trial").value = n ? new Date(Date.now() + (n - 1) * 864e5).toISOString().slice(0, 10) : ""; trialOn(); mark(); });
+  $("#f-trial").addEventListener("change", () => { trialOn(); mark(); }); trialOn();
   $("#f-tools").addEventListener("change", (e) => { $("#toolsBox").style.display = e.target.checked ? "" : "none"; });
   $("#addTool").onclick = () => { const d = document.createElement("div"); d.className = "row tl"; d.style.cssText = "gap:6px;margin-top:6px"; d.innerHTML = '<input class="tl-n" placeholder="Name" /><input class="tl-u" placeholder="https://" /><button type="button" class="btn sm tl-x" aria-label="Remove tool">Remove</button>'; $("#toolRows").appendChild(d); d.querySelector("input").focus(); mark(); };
   $("#toolRows").addEventListener("click", (e) => { const x = e.target.closest(".tl-x"); if (x) { x.closest(".tl").remove(); mark(); } });
