@@ -99,20 +99,28 @@ async function templateDoc(t, brand, brandKit, warn) {
 }
 
 async function bringTemplates(tmpl, brands) {
-  const list = tmpl.filter((t) => t.kind !== "asset" && (t.boxes || []).length); let d = 0; prog("tmpl", 0, list.length);
-  for (const t of list) {
-    const brand = t.clientId || "", warn = (m) => log("  " + m);
+  // carousel slides (same carousel.group) become one design file: one board per slide, side by side in slide order
+  const list = tmpl.filter((t) => t.kind !== "asset" && (t.boxes || []).length), sets = [], byGroup = {};
+  for (const t of list) { const g = t.carousel && t.carousel.group; if (!g) { sets.push([t]); continue; } const k = (t.clientId || "") + "|" + g; if (!byGroup[k]) sets.push(byGroup[k] = []); byGroup[k].push(t); }
+  for (const set of sets) set.sort((a, b) => ((a.carousel || {}).slide ?? 0) - ((b.carousel || {}).slide ?? 0));
+  let d = 0; prog("tmpl", 0, list.length);
+  for (const set of sets) {
+    const first = set[0], brand = first.clientId || "", warn = (m) => log("  " + m), name = set.length > 1 ? (first.carousel.name || first.name || "Carousel") : (first.name || "Template");
     try {
-      const { W_, H_, fills, kids } = await templateDoc(t, brand, brands[brand] || {}, warn);
-      const meta = await W("POST", "files", brand, { kind: "design", name: t.name || "Template", folderId: await folder(brand, "Desk templates") });
-      const doc = await W("GET", "files/" + meta.id, brand);
-      const board = doc.pages[0].children[0] || (doc.pages[0].children[0] = { id: id(), type: "FRAME", x: 0, y: 0, visible: true, locked: false, opacity: 1, child: { ...child }, strokes: [], strokeWeight: 1, cornerRadius: 0, clipsContent: true, children: [] });
-      Object.assign(board, { name: t.name || "Template", width: W_, height: H_, fills, children: kids });
-      if (t.desc) doc.description = t.desc;
+      const meta = await W("POST", "files", brand, { kind: "design", name, folderId: await folder(brand, "Desk templates") });
+      const doc = await W("GET", "files/" + meta.id, brand), boards = []; let x = 0;
+      for (const t of set) {
+        const { W_, H_, fills, kids } = await templateDoc(t, brand, brands[brand] || {}, warn);
+        boards.push({ id: id(), type: "FRAME", name: t.name || "Slide", x, y: 0, width: W_, height: H_, fills, children: kids, visible: true, locked: false, opacity: 1, child: { ...child }, strokes: [], strokeWeight: 1, cornerRadius: 0, clipsContent: true });
+        x += W_ + 120; prog("tmpl", ++d, list.length);
+      }
+      const keep = doc.pages[0].children[0]; if (keep && keep.type === "FRAME") Object.assign(boards[0], { ...keep, ...boards[0], id: keep.id }); // reuse the starter board's own settings
+      doc.pages[0].children = boards;
+      if (first.desc) doc.description = first.desc;
       await W("PUT", "files/" + meta.id, brand, doc);
-    } catch (e) { log("Template “" + (t.name || t.id) + "”: " + e.message); }
-    prog("tmpl", ++d, list.length);
+    } catch (e) { log("Template “" + name + "”: " + e.message); d += 0; }
   }
+  prog("tmpl", list.length, list.length);
 }
 
 const ASPECT = (w, h) => { const r = w / h; return r > 1.4 ? "16:9" : r > 0.95 ? "1:1" : r > 0.7 ? "4:5" : "9:16"; };
