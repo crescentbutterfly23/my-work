@@ -478,15 +478,17 @@ const isMissed=p=>{if(!p||!p.date||!['Approved','Scheduled','For review','Change
 function nextSlot(p){const pad=n=>String(n).padStart(2,'0'),own=(p.date||'').slice(11,16)||'10:00',story=isStory(p);
  const best=((S.bestTimes||[]).length?S.bestTimes:[own]).slice(0,3),taken=new Set(posts.filter(x=>x.id!==p.id&&x.date&&isStory(x)===story&&x.status!=='Idea').map(x=>x.date.slice(0,10)));
  const d=new Date();if(d.getHours()>=20)d.setDate(d.getDate()+1);
- for(let i=0;i<21;i++){const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;if(!taken.has(k)){for(const t of best){const c=k+'T'+t;if(Date.parse(c)>Date.now()+30*60e3)return c}}d.setDate(d.getDate()+1)}
+ const d0=new Date(d);for(let i=0;i<21;i++){const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;if(!taken.has(k)){for(const t of best){const c=k+'T'+t;if(Date.parse(c)>Date.now()+30*60e3)return c}}d.setDate(d.getDate()+1)}
+ // every nearby day is busy: take the next good time anyway (two posts that day is better than none)
+ for(let i=0;i<3;i++){const k=`${d0.getFullYear()}-${pad(d0.getMonth()+1)}-${pad(d0.getDate())}`;for(const t of best){const c=k+'T'+t;if(Date.parse(c)>Date.now()+30*60e3)return c}d0.setDate(d0.getDate()+1)}
  return null}
 const whenTxt=v=>new Date(v).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 function renderMissed(){const b=$('#missed');if(!b)return;const ms=des()?posts.filter(isMissed).sort((a,b)=>String(a.date).localeCompare(String(b.date))):[];b.hidden=!ms.length;if(!ms.length){b.innerHTML='';return}
  b.innerHTML=`<div class="msh"><b>⚠ ${ms.length} post${ms.length>1?'s':''} missed ${ms.length>1?'their':'its'} time</b>${ms.length>1?'<button data-mall>Reschedule all</button>':''}</div>`+ms.map((p,i)=>{const n=nextSlot(p);return `<div class="msr${i>1&&!window.msOpen?' msx':''}" data-mid2="${esc(p.id)}"><span><b>${esc(p.title||'Untitled')}</b><small>Was ${esc(whenTxt(p.dueAt||p.date))} · ${pchip(p)}</small></span><span class="msa">${n?`<button class="pri" data-mre="${esc(n)}">Move to ${esc(whenTxt(n))}</button>`:''}<button data-mopen>Open</button></span></div>`}).join('')+(ms.length>2?`<button class="msmore" data-msmore aria-expanded="${!!window.msOpen}">${window.msOpen?'Show fewer':'Show all '+ms.length}</button>`:'')}
 document.addEventListener('click',e=>{const bx=e.target.closest('#missed');if(!bx)return;
- if(e.target.closest('[data-mall]')){posts.filter(isMissed).forEach(p=>{const n=nextSlot(p);if(n){p.rescheduled={from:p.date,at:new Date().toISOString(),by:'designer'};p.date=n;savePost(p)}});return}
+ if(e.target.closest('[data-mall]')){let done=0;posts.filter(isMissed).forEach(p=>{const n=nextSlot(p);if(n){p.rescheduled={from:p.dueAt||p.date,at:new Date().toISOString(),by:'designer'};p.date=n;p.dueAt=new Date(n).toISOString();savePost(p);done++}});renderMissed();flash(done?done+' post'+(done>1?'s':'')+' moved':'No free time found in the next 3 weeks');return}
  const r=e.target.closest('[data-mid2]');if(!r)return;const p=posts.find(x=>x.id===r.dataset.mid2);if(!p)return;
- const mv=e.target.closest('[data-mre]');if(mv){p.rescheduled={from:p.date,at:new Date().toISOString(),by:'designer'};p.date=mv.dataset.mre;savePost(p);return}
+ const mv=e.target.closest('[data-mre]');if(mv){p.rescheduled={from:p.dueAt||p.date,at:new Date().toISOString(),by:'designer'};p.date=mv.dataset.mre;p.dueAt=new Date(mv.dataset.mre).toISOString();savePost(p);renderMissed();return}
  if(e.target.closest('[data-mopen]')){detail=p.id;if(innerWidth<900)view='feed';render();editor(p)}});
 function renderTable(){
  const r=rows();
