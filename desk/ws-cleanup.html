@@ -83,10 +83,18 @@ $("#go").onclick = async () => {
     if (!up.ok) throw new Error("The backup couldn’t be saved (" + up.status + "), so nothing was moved");
     const u = await up.json(); log("Backup saved: " + (u.url || "uploaded") + "  (" + Math.round(blob.size / 1024) + " KB)");
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Workshop clean-up backup.zip"; a.click(); // also a copy on this computer
-    // 2. move to Trash
+    // 2. move to Trash. The Workshop's own "Move to Trash" call isn't documented, so try the likely ones once and keep the one that works
+    let how = null;
+    const gone = async (p) => { const lib = await W("GET", "library", p.brand); const f = (lib.files || []).find((x) => x.id === p.file.id); return !f || f.status !== "active"; };
+    const ways = [["POST", (id) => "files/" + id + "/trash"], ["PATCH", (id) => "files/" + id, { status: "trashed" }], ["PUT", (id) => "files/" + id + "/trash"], ["POST", () => "trash", null, (id) => ({ ids: [id] })], ["PATCH", (id) => "files/" + id, { trashed: true }]];
+    const trash = async (p) => {
+      if (how) return W(how[0], how[1](p.file.id), p.brand, how[3] ? how[3](p.file.id) : how[2]);
+      for (const w of ways) { try { await W(w[0], w[1](p.file.id), p.brand, w[3] ? w[3](p.file.id) : w[2]); if (await gone(p)) { how = w; log("Trash works via " + w[0] + " " + w[1]("ID")); return; } } catch (e) {} }
+      throw new Error("the Workshop didn't accept any trash call; use its ⋯ menu");
+    };
     n = 0; let bad = 0;
     for (const p of plan) { b.textContent = `Moving ${++n} of ${plan.length}…`;
-      try { await W("DELETE", "files/" + p.file.id, p.brand); } catch (e) { bad++; log(p.brandName + " · " + p.file.name + ": " + e.message); } }
+      try { await trash(p); } catch (e) { bad++; log(p.brandName + " · " + p.file.name + ": " + e.message); } }
     b.textContent = bad ? `Done, ${bad} couldn’t move` : "Done";
     log(`Moved ${plan.length - bad} files to Trash. They stay restorable from the Workshop’s Trash.`);
   } catch (e) { log(e.message); b.disabled = false; b.textContent = "Try again"; }
