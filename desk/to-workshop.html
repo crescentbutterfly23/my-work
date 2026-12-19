@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bring desk work into the Workshop · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root{--paper:#f4ece2;--ink:#14100f;--ink-2:#6b5f57;--crimson:#ba132f;--line:rgba(20,16,15,.18)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:48px 24px}
+h1{font:400 44px/1 "Archivo Black",sans-serif;text-transform:uppercase;margin:0 0 12px}
+p{color:var(--ink-2);margin:0 0 18px}
+.btn{font:700 13px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.04em;background:var(--crimson);color:#fff;border:2px solid var(--ink);padding:12px 18px;box-shadow:4px 4px 0 var(--ink);cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:grid;grid-template-columns:150px 1fr 90px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.bar{height:10px;border:1.5px solid var(--ink);background:#fff}.bar i{display:block;height:100%;width:0;background:var(--crimson);transition:width .2s}
+.n{font:13px "Space Mono",monospace;text-align:right}
+#log{margin-top:20px;font:12px/1.6 "Space Mono",monospace;color:var(--ink-2);white-space:pre-wrap}
+iframe{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Into the Workshop</h1>
+  <p>Copies the desk’s templates, video projects and Web builder sites into the Workshop, each into its own brand’s library. The desk keeps its copies, nothing here is changed. Run it once: running it again makes second copies.</p>
+  <button class="btn" id="go">Bring them in</button>
+  <div style="margin-top:24px">
+    <div class="row"><b>Templates</b><div class="bar"><i id="b-tmpl"></i></div><span class="n" id="n-tmpl">–</span></div>
+    <div class="row"><b>Videos</b><div class="bar"><i id="b-vid"></i></div><span class="n" id="n-vid">–</span></div>
+    <div class="row"><b>Sites</b><div class="bar"><i id="b-sites"></i></div><span class="n" id="n-sites">–</span></div>
+  </div>
+  <div id="log"></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const log = (t) => { $("#log").textContent += t + "\n"; };
+const prog = (k, d, n) => { $("#b-" + k).style.width = (n ? (100 * d / n) : 100) + "%"; $("#n-" + k).textContent = d + " / " + n; };
+const api = async (p) => { const r = await fetch("../calendar/api/" + p); if (!r.ok) throw new Error("Couldn’t read the desk (" + r.status + ")"); return r.json(); };
+
+// The Workshop, in one brand's library ('' = the studio's own)
+const W = async (method, p, brand, body, headers = {}) => {
+  const r = await fetch("/workshop/api/" + p, { method, headers: { "x-workshop-brand": brand || "", ...(body && !(body instanceof Blob) ? { "content-type": "application/json" } : {}), ...headers }, body: body instanceof Blob ? body : body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error((await r.text()).slice(0, 160) || "Workshop error " + r.status);
+  return r.json();
+};
+const folders = {};
+const folder = async (brand, name) => folders[brand + "|" + name] ||= (await W("POST", "folders", brand, { name })).id;
+const assets = {};
+const asset = (brand, url, name) => assets[brand + "|" + url] ||= (async () => {
+  const r = await fetch(url); if (!r.ok) throw new Error("missing picture " + url.slice(0, 60));
+  const b = await r.blob(); const ext = (b.type.split("/")[1] || "png").replace("svg+xml", "svg").replace("jpeg", "jpg");
+  return W("POST", "assets", brand, b, { "x-file-name": encodeURIComponent((name || "Desk picture").replace(/\.[a-z0-9]+$/i, "") + "." + ext) });
+})();
+
+// ── helpers for layers ──
+let n = 0; const id = () => "n" + Date.now().toString(36) + (n++).toString(36);
+const hex = (c, a = 1) => { c = String(c || "#000").trim(); if (/^#([0-9a-f]{3})$/i.test(c)) c = "#" + c.slice(1).split("").map((x) => x + x).join("");
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})?$/i.exec(c); if (!m) return { r: 0, g: 0, b: 0, a: c === "none" || c === "transparent" ? 0 : a };
+  return { r: parseInt(m[1], 16) / 255, g: parseInt(m[2], 16) / 255, b: parseInt(m[3], 16) / 255, a: m[4] ? parseInt(m[4], 16) / 255 * a : a }; };
+const solid = (c) => (c && c !== "none" && c !== "transparent") ? [{ type: "SOLID", color: hex(c) }] : [];
+const child = { layoutSizingHorizontal: "FIXED", layoutSizingVertical: "FIXED", layoutPositioning: "AUTO" };
+const baseOf = (b, W_, H_, name) => ({ id: id(), name: String(name || b.label || b.type || "Layer").slice(0, 60), x: Math.round(b.x * W_), y: Math.round(b.y * H_), width: Math.max(1, Math.round(b.w * W_)), height: Math.max(1, Math.round(b.h * H_)), visible: true, locked: !!b.lock, opacity: b.opacity ?? 1, child: { ...child }, ...(b.rot ? { rotation: b.rot } : {}) });
+const shapeNode = (b, W_, H_, type, extra = {}) => ({ ...baseOf(b, W_, H_), type, fills: solid(b.fill ?? "#d9d9d9"), strokes: b.sw ? solid(b.stroke) : [], strokeWeight: b.sw || 1, cornerRadius: b.r || 0, ...extra });
+const vector = (b, W_, H_, d) => ({ ...baseOf(b, W_, H_), type: "VECTOR", path: d, fills: b.closed === false ? [] : solid(b.fill ?? "#d9d9d9"), strokes: b.sw || b.closed === false ? solid(b.stroke || b.fill || "#14100f") : [], strokeWeight: b.sw || 1 });
+const STYLE = { 100: "Thin", 200: "ExtraLight", 300: "Light", 400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black" };
+const fontOf = (f, brand) => f === "head" ? (brand.headFont || "Archivo Black") : f === "body" ? (brand.bodyFont || "Inter") : (f || "Inter");
+const textNode = (b, W_, H_, brand) => { const size = +b.size || 32, w = STYLE[Math.round((+b.weight || 400) / 100) * 100] || "Regular";
+  return { ...baseOf(b, W_, H_, b.label), type: "TEXT", characters: String(b.sample ?? b.ph ?? b.label ?? ""), textAutoResize: "NONE",
+    style: { fontFamily: fontOf(b.font, brand), fontStyle: b.italic ? (w === "Regular" ? "Italic" : w + " Italic") : w, fontSize: size,
+      lineHeight: b.lhPx ? +b.lhPx : b.lh ? (+b.lh < 5 ? Math.round(+b.lh * size) : +b.lh) : "AUTO", letterSpacing: b.ls ? (Math.abs(+b.ls) < 2 ? +b.ls * size : +b.ls) : 0, paragraphSpacing: 0,
+      textAlignHorizontal: ({ center: "CENTER", right: "RIGHT", justify: "JUSTIFIED" })[b.align] || "LEFT", textAlignVertical: ({ middle: "CENTER", center: "CENTER", bottom: "BOTTOM" })[b.valign] || "TOP",
+      textCase: ({ upper: "UPPER", lower: "LOWER", title: "TITLE" })[b.case] || "ORIGINAL", fills: solid(b.color || "#14100f") } }; };
+const star = (b, W_, H_) => { const k = Math.max(3, +b.sides || 5), inn = +b.inner || 0.45, w = b.w * W_, h = b.h * H_, pts = [];
+  for (let i = 0; i < k * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / k, r = i % 2 ? inn : 1; pts.push([w / 2 + Math.cos(a) * r * w / 2, h / 2 + Math.sin(a) * r * h / 2]); }
+  return "M" + pts.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join(" L") + " Z"; };
+const pathD = (b, W_, H_) => { const w = b.w * W_, h = b.h * H_, rings = (b.paths && b.paths.length ? b.paths : [b.pts || []]).filter((r) => r.length > 1);
+  return rings.map((r) => "M" + r.map(([x, y]) => (x * w).toFixed(1) + " " + (y * h).toFixed(1)).join(" L") + (b.closed === false ? "" : " Z")).join(" "); };
+
+async function templateDoc(t, brand, brandKit, warn) {
+  const W_ = +t.w || 1080, H_ = +t.h || 1350, kids = [];
+  const img = async (b, url, name, fit = "FILL") => { try { const a = await asset(brand, url, name); return { ...baseOf(b, W_, H_, name), type: "IMAGE", assetId: a.id, fit }; } catch (e) { warn(t.name + ": " + e.message); return null; } };
+  if (t.bg && typeof t.bg === "string" && /^(\/|https?:|data:)/.test(t.bg)) { const l = await img({ x: 0, y: 0, w: 1, h: 1, pin: true }, t.bg, "Background"); if (l) kids.push(l); }
+  for (const b of t.boxes || []) {
+    let l = null;
+    if (b.type === "text") l = textNode(b, W_, H_, brandKit);
+    else if (b.type === "shape") l = b.shape === "ellipse" ? shapeNode(b, W_, H_, "ELLIPSE") : b.shape === "star" ? vector(b, W_, H_, star(b, W_, H_)) : b.shape === "path" || b.shape === "line" && (b.pts || []).length ? vector(b, W_, H_, pathD(b, W_, H_)) : shapeNode(b, W_, H_, "RECTANGLE");
+    else if (b.type === "photo") l = b.samplePhoto ? await img(b, b.samplePhoto, b.label || "Photo") : { ...baseOf(b, W_, H_, b.label || "Photo"), type: "IMAGE", assetId: "", fit: "FILL" };
+    else if (b.type === "logo") { const u = brandKit.logo; l = u ? await img(b, u, "Logo", "FIT") : { ...baseOf(b, W_, H_, "Logo"), type: "IMAGE", assetId: "", fit: "FIT" }; }
+    else if (b.url) l = await img(b, b.url, b.label || "Picture", b.fit === "contain" ? "FIT" : "FILL");
+    else if (b.type === "igsticker") l = shapeNode({ ...b, fill: "#ffffff", r: 18 }, W_, H_, "RECTANGLE");
+    if (l) kids.push(l);
+  }
+  return { W_, H_, fills: solid(t.fill || "#ffffff"), kids };
+}
+
+async function bringTemplates(tmpl, brands) {
+  const list = tmpl.filter((t) => t.kind !== "asset" && (t.boxes || []).length); let d = 0; prog("tmpl", 0, list.length);
+  for (const t of list) {
+    const brand = t.clientId || "", warn = (m) => log("  " + m);
+    try {
+      const { W_, H_, fills, kids } = await templateDoc(t, brand, brands[brand] || {}, warn);
+      const meta = await W("POST", "files", brand, { kind: "design", name: t.name || "Template", folderId: await folder(brand, "Desk templates") });
+      const doc = await W("GET", "files/" + meta.id, brand);
+      const board = doc.pages[0].children[0] || (doc.pages[0].children[0] = { id: id(), type: "FRAME", x: 0, y: 0, visible: true, locked: false, opacity: 1, child: { ...child }, strokes: [], strokeWeight: 1, cornerRadius: 0, clipsContent: true, children: [] });
+      Object.assign(board, { name: t.name || "Template", width: W_, height: H_, fills, children: kids });
+      if (t.desc) doc.description = t.desc;
+      await W("PUT", "files/" + meta.id, brand, doc);
+    } catch (e) { log("Template “" + (t.name || t.id) + "”: " + e.message); }
+    prog("tmpl", ++d, list.length);
+  }
+}
+
+const ASPECT = (w, h) => { const r = w / h; return r > 1.4 ? "16:9" : r > 0.95 ? "1:1" : r > 0.7 ? "4:5" : "9:16"; };
+async function bringVideos(vproj, brands) {
+  let d = 0; prog("vid", 0, vproj.length);
+  for (const v of vproj) {
+    const brand = v.clientId || "";
+    try {
+      const meta = await W("POST", "files", brand, { kind: "video", name: v.name || "Video", folderId: await folder(brand, "Desk videos") });
+      const doc = await W("GET", "files/" + meta.id, brand), info = doc.video || {};
+      const clips = []; let t = 0;
+      for (const c of v.clips || []) {
+        const dur = Math.max(0.2, +c.dur || 3);
+        if (c.kind === "color") clips.push({ id: id(), name: c.name || "Colour", track: "t_media", kind: "shape", start: t, duration: dur, box: { x: 0, y: 0, w: 100, h: 100 }, style: { bg: c.color || "#111111" } });
+        else if (c.url) { let src = c.url; try { src = (await asset(brand, c.url, c.name)).id; } catch (e) { log("  " + (v.name || "Video") + ": " + e.message); }
+          clips.push({ id: id(), name: c.name || "Clip", track: "t_media", kind: c.kind === "video" ? "video" : "image", start: t, duration: dur, box: { x: 0, y: 0, w: 100, h: 100 }, src, ...(c.in != null ? { mediaStart: +c.in } : {}), ...(c.vol != null ? { volume: +c.vol } : {}) }); }
+        t += dur;
+      }
+      for (const L of v.layers || []) {
+        if (L.type !== "text" && !L.text) continue;
+        const start = +L.start || 0, end = +L.end || t || 3;
+        clips.push({ id: id(), name: String(L.text || "Title").slice(0, 40), track: "t_text", kind: "text", start, duration: Math.max(0.2, end - start), text: String(L.text || ""),
+          box: { x: 6, y: Math.max(0, Math.min(90, (+L.y || 0.5) * 100 - 8)), w: 88, h: 16 },
+          style: { font: fontOf(L.font, brands[brand] || {}), weight: +L.weight || 700, size: +L.size || 72, align: L.align || "center", valign: "middle", color: L.color || "#ffffff", ...(L.bg && L.bg !== "none" ? { bg: L.bg } : {}) },
+          in: ({ pop: "zoom", fade: "fade", up: "up", slide: "left" })[L.anim] || "fade", out: ({ fade: "fade", pop: "zoom", down: "down" })[L.outAnim] || "fade" });
+      }
+      doc.video = { ...info, aspect: ASPECT(+v.w || 1080, +v.h || 1920), duration: Math.max(1, t, ...clips.map((c) => c.start + c.duration)), clips };
+      await W("PUT", "files/" + meta.id, brand, doc);
+    } catch (e) { log("Video “" + (v.name || v.id) + "”: " + e.message); }
+    prog("vid", ++d, vproj.length);
+  }
+}
+
+function bringSites() {
+  return new Promise((done) => {
+    const f = document.createElement("iframe"); f.src = "builder.html?toWorkshop=1"; document.body.append(f);
+    addEventListener("message", (e) => { if (e.origin !== location.origin || e.data?.toWorkshop !== "sites") return;
+      if (e.data.total != null) prog("sites", e.data.done, e.data.total);
+      if (e.data.finished) { (e.data.failed || []).forEach((m) => log("Site " + m)); if (!e.data.total) prog("sites", 0, 0); done(); } });
+  });
+}
+
+$("#go").onclick = async () => {
+  if (!confirm("Copy all desk templates, videos and sites into the Workshop now?")) return;
+  $("#go").disabled = true; $("#go").textContent = "Bringing them in…";
+  try {
+    const d = await api("docs?since=0"), by = (c) => d.docs.filter((r) => r.path.startsWith(c + "/") && r.data).map((r) => r.data);
+    const brands = { "": {} };
+    for (const r of d.docs) { if (!r.data) continue; const [c, k] = r.path.split("/");
+      if (c === "brand") { const b = r.data, fonts = b.fonts || [], logo = (b.logos || [])[0] || (b.files || []).find((f) => /logo/i.test(f.cat || f.name || ""));
+        brands[k] = { ...(brands[k] || {}), headFont: (fonts[0] && (fonts[0].family || fonts[0].name || fonts[0])) || undefined, bodyFont: (fonts[1] && (fonts[1].family || fonts[1].name || fonts[1])) || undefined, logo: b.logo || (logo && (logo.url || logo)) || undefined }; } }
+    await bringTemplates(by("tmpl"), brands);
+    await bringVideos(by("vproj"), brands);
+    await bringSites();
+    $("#go").textContent = "Done"; log("Finished. Open the Workshop: each brand’s work is in its folders “Desk templates”, “Desk videos” and “Web builder sites”.");
+  } catch (e) { log(e.message); $("#go").disabled = false; $("#go").textContent = "Try again"; }
+};
+</script>
+</body>
+</html>
