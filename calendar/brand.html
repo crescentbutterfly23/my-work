@@ -92,7 +92,7 @@ function toast(t){const e=document.createElement('div');e.className='toast';e.te
   const d=await api('api/docs?since=0&col=brand,clients');let b,c;for(const r of d.docs){if(r.path==='brand/'+cid)b=r.data;if(r.path==='clients/'+cid)c=r.data}
   if(!c){$('#main').innerHTML='<p>No client picked.</p>';return}
   b=b||{colors:[],fonts:[],files:[]};const nm=b.name||c.client;document.title='Brand guide';cbApplyHub(b,c);
-  await cbLoadBrandFonts(b,((b.guide||{}).type||[]).map(t=>t.name));
+  await Promise.race([cbLoadBrandFonts(b,((b.guide||{}).type||[]).map(t=>t.name)).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]); // never let slow fonts keep the page on Loading…
   const P=cbPalette(b,'bold'),fonts=(b.fonts||[]).filter(f=>f.name),head=(fonts[0]||{}).name;
   const files=(b.files||[]).length?b.files:(b.logo?[{name:'Logo',url:b.logo,type:'image/png',logo:true}]:[]);
   let LG=[];const imgs=files.filter(f=>/^image\//.test(f.type)||/\.svg$/i.test(f.name)),fontFiles=files.filter(f=>/\.(otf|ttf|woff2?)$/i.test(f.name));
@@ -107,7 +107,7 @@ function toast(t){const e=document.createElement('div');e.className='toast';e.te
    ${fontFiles.length?`<p class="noprint">${fontFiles.map(f=>`<a class="btn" href="${esc(f.url)}" download="${esc(f.name)}">Download ${esc(f.name)}</a>`).join(' ')}</p>`:''}</section>`:''}
   ${!imgs.length&&!(b.colors||[]).length&&!fonts.length?'<p class="note">Your designer is still putting your brand guide together.</p>':''}`;
   wire(b,nm,fonts.map(f=>f.name));
-})();
+})().catch(e=>{const m=document.getElementById('main');if(m)m.innerHTML='<p class="note">The brand guide couldn’t load: '+String(e&&e.message||e).replace(/</g,'&lt;')+'. Try reloading the page.</p>'});
 function wire(b,nm,fontNames){
   document.addEventListener('click',async e=>{const x=e.target.closest('[data-copy]');if(x){try{await navigator.clipboard.writeText(x.dataset.copy);toast('Copied '+x.dataset.copy)}catch(err){}}});
   $('#pdf').onclick=()=>makeDeck(b,nm);
