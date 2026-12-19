@@ -1293,7 +1293,8 @@ async function workshopRoute(req, env, url, ctx) {
     .map((r) => { let d = {}; try { d = JSON.parse(r.data); } catch (e) {} return { id: r.path.split('/')[1], name: String(d.client || d.name || r.path.split('/')[1]) }; })
     .filter((b) => !me.scope || me.scope.includes(b.id)).sort((a, b) => a.name.localeCompare(b.name)));
   if (me.designer && url.pathname === '/workshop/_brand') { const id = url.searchParams.get('id') || '', ok = !id || (await myBrands()).some((b) => b.id === id);
-    return new Response(null, { status: 302, headers: { location: '/workshop/', 'set-cookie': `ws_brand=${ok ? encodeURIComponent(id) : ''}; Path=/workshop; HttpOnly; Secure; SameSite=Lax; Max-Age=${ok && id ? 31536000 : 0}` } }); }
+    const file = (url.searchParams.get('file') || '').replace(/[^\w-]/g, ''); // straight into a file (the Web builder's "Edit in Workshop")
+    return new Response(null, { status: 302, headers: { location: '/workshop/' + (file ? '#/file/' + file : ''), 'set-cookie': `ws_brand=${ok ? encodeURIComponent(id) : ''}; Path=/workshop; HttpOnly; Secure; SameSite=Lax; Max-Age=${ok && id ? 31536000 : 0}` } }); }
   // x-workshop-brand: the desk's one-time import sends each brand's work straight to that brand's library
   let open = me.designer && req.headers.has('x-workshop-brand') ? String(req.headers.get('x-workshop-brand')) : me.designer ? decodeURIComponent((req.headers.get('cookie') || '').match(/(?:^|;\s*)ws_brand=([^;]*)/)?.[1] || '') : me.clientId;
   if (me.designer && open && !(await myBrands()).some((b) => b.id === open)) open = '';
