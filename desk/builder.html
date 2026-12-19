@@ -183,6 +183,7 @@ html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{bac
     <button class="ib" id="vLive" title="Open the live page" aria-label="Open the live page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></button>
     <button class="ib" id="vQr" title="Share: QR code and link" aria-label="Share with a QR code"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></button>
     <button class="ib" id="vVer" title="Saved versions" aria-label="Saved versions"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 14h8M8 17h5"/></svg></button>
+    <button class="ib" id="toWs" title="Edit this page in the Workshop (opens in a new tab)" aria-label="Edit in the Workshop"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></button>
     <button class="ib" id="exp" title="Export code" aria-label="Export code"><svg viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg></button>
     </span>
     <button class="wbtn" id="revOpen" hidden>Client feedback</button>
@@ -998,6 +999,41 @@ $("#impGo").onclick = async (e) => {
 // keep the element markers your style changes point at; drop the rest so the code stays clean
 const exportHtml = (s = site) => { const used = new Set(Object.entries({ ...(s.styles || {}), ...(s.role !== "header" && headerOf(s.clientId) ? headerOf(s.clientId).styles || {} : {}) }).filter(([, v]) => Object.values(v).some((x) => x && Object.keys(x).length)).map(([k]) => isGroup(k) ? (/data-e="([^"]+)"/.exec(k) || [])[1] : k)); let h = pageDoc(s, false).replace(/ data-e="([^"]*)"/g, (m, id) => used.has(id) ? m : ""); if (/data-cb-chat=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-chat.js" defer><\/script>\n</body>`); const rec = (s.logic || []).filter((r) => !r.off && r.on && (r.steps || []).length); if (rec.length) h = h.replace("</body>", `<script type="application/json" id="cb-logic">${JSON.stringify({ client: norm(s.clientId), recipes: rec }).replace(/</g, "\\u003c")}<\/script>\n</body>`);
   if (rec.length || /\sdata-cb(-anim|-on|-ix|-form)?=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-site.js" defer><\/script>\n</body>`); return h; };
+/* ---------- the Workshop: edit a page there, bring it back here ---------- */
+// The page list (sorting, naming, which pages a site has) stays here; the Workshop's web editor does the deeper editing.
+$("#toWs").onclick = async () => { if (!site) return; const b = $("#toWs"); b.disabled = true;
+  const brand = norm(site.clientId) || studioId(), H = { "x-workshop-brand": brand, "content-type": "application/json" };
+  const W = async (p, o = {}) => { const r = await fetch("/workshop/api/" + p, { ...o, headers: { ...H, ...(o.headers || {}) } }); if (!r.ok) throw new Error((await r.text()).slice(0, 160) || "The Workshop didn’t answer"); return r.json(); };
+  try { let id = site.ws && site.ws.brand === brand ? site.ws.id : null, doc = null;
+    if (id) { try { doc = await W("files/" + id); } catch (e) { id = null; } } // deleted there: make a new one
+    const html = exportHtml(site);
+    if (!id) { const m = await W("web/new", { method: "POST", body: JSON.stringify({ html, name: site.name || "Page" }) }); id = m.id; doc = await W("files/" + id); }
+    else if (String(site.updated || "") > String(site.ws.at || "")) doc.web.master = html; // changed here since: the Workshop starts from this version
+    doc.web.builderSite = site.id; doc.web.source = "web-builder";
+    await W("files/" + id, { method: "PUT", body: JSON.stringify(doc) });
+    site.ws = { id, brand, at: new Date().toISOString() }; await savePage(site);
+    window.open("/workshop/_brand?id=" + encodeURIComponent(brand) + "&file=" + encodeURIComponent(id), "_blank");
+  } catch (e) { await cbAlert("Couldn’t open it in the Workshop: " + e.message); }
+  b.disabled = false; };
+// Sent back from the Workshop (its "Send to Web builder" button): that page's sections are replaced by the Workshop's version.
+async function fromWorkshop(sid, html) { const s = sites[sid]; if (!s) return cbAlert("That page isn’t in the Web builder any more.");
+  open(sid); snap();
+  const d = new DOMParser().parseFromString(html, "text/html");
+  // pictures came embedded: they're uploaded like any other site photo, so the page stays light
+  for (const im of d.querySelectorAll('img[src^="data:"], source[srcset^="data:"]')) { try { const u = im.getAttribute("src") || im.getAttribute("srcset"), blob = await (await fetch(u)).blob();
+    const r = await api("upload?kind=site&client=" + encodeURIComponent(norm(s.clientId)) + "&name=" + encodeURIComponent((im.getAttribute("alt") || "Website photo").slice(0, 60)), { method: "POST", headers: { "content-type": blob.type }, body: blob });
+    im.setAttribute(im.hasAttribute("src") ? "src" : "srcset", r.url); } catch (e) {} }
+  const css = [...d.querySelectorAll("style")].map((x) => x.textContent).join("\n"), blocks = [];
+  for (const n of [...d.body.children]) { if (n.tagName === "SCRIPT") continue;
+    if (n.tagName === "HEADER" || n.getAttribute("role") === "banner") { if (s.blocks.some((x) => x.shared === "header")) { blocks.push(s.blocks.find((x) => x.shared === "header")); continue; } }
+    const b = mkBlock(n.outerHTML, (n.id || n.getAttribute("aria-label") || String(n.className || "").split(" ")[0] || n.tagName.toLowerCase()).slice(0, 40)); if (b) blocks.push(b); }
+  if (!blocks.length) return cbAlert("Nothing came back from the Workshop.");
+  if (css) blocks.find((x) => !x.shared).css = css; // the Workshop's styles travel with the page
+  s.blocks = blocks; s.styles = {}; s.updated = new Date().toISOString(); if (s.ws) s.ws.at = s.updated;
+  paint(); dirty("From the Workshop"); }
+{ const sid = new URLSearchParams(location.search).get("fromWorkshop");
+  if (sid && window.opener) { addEventListener("message", (e) => { if (e.origin === location.origin && e.data && e.data.cbWsReturn && e.data.cbWsReturn.site === sid) fromWorkshop(sid, e.data.cbWsReturn.html); });
+    document.addEventListener("cb-builder-loaded", () => window.opener.postMessage({ cbBuilderReady: sid }, location.origin), { once: true }); } }
 $("#exp").onclick = () => { if (!site) return; const h = exportHtml(); $("#expT").value = h; $("#dExp").showModal(); };
 $("#expCp").onclick = async () => { const ta = $("#expT"); try { await navigator.clipboard.writeText(ta.value); $("#expCp").textContent = "Copied"; } catch (x) { ta.select(); document.execCommand("copy"); $("#expCp").textContent = "Copied"; } setTimeout(() => $("#expCp").textContent = "Copy code", 1800); };
 $("#expDl").onclick = () => { const b = new Blob([$("#expT").value], { type: "text/html" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = (site.name || "page").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".html"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
@@ -1026,6 +1062,7 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   for (const r of d.docs) { if (!r.data) continue; const [c, id] = r.path.split("/");
     if (c === "sites") sites[id] = r.data; else if (c === "brand") brands[id] = r.data; else if (c === "clients") clients[id] = r.data; else if (c === "cinfo") infos[id] = r.data; else if (c === "products") products[id] = r.data; else if (c === "wblocks") mine[id] = r.data; else if (c === "company") company[id] = r.data; else if (c === "webds") wds[id] = r.data; else if (c === "sreview") reviews[id] = r.data; }
   revSince = d.now || 0;
+  setTimeout(() => document.dispatchEvent(new Event("cb-builder-loaded")), 0); // the Workshop waits for this before sending a page back
   if (new URLSearchParams(location.search).get("toWorkshop") && parent !== window) { // the desk's one-time import (desk/to-workshop.html): every site, as its published page, into its brand's Workshop library
     const say = (m) => parent.postMessage({ toWorkshop: "sites", ...m }, location.origin), W = async (p, b, brand) => { const r = await fetch("/workshop/api/" + p, { method: "POST", headers: { "content-type": "application/json", "x-workshop-brand": brand || "" }, body: JSON.stringify(b) }); if (!r.ok) throw new Error((await r.text()).slice(0, 200) || "Error " + r.status); return r.json(); };
     const list = Object.values(sites).filter((s) => s.role !== "header" && (s.blocks || []).length), folders = {}; let done = 0, failed = [];
