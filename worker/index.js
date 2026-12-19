@@ -1266,6 +1266,13 @@ async function workshopRoute(req, env, url, ctx) {
   if (open) { try { const c = await getDoc(env, 'clients/' + open); brandName = String((c && (c.data.client || c.data.name)) || open); } catch (e) {} }
   h.set('x-workshop-name', encodeURIComponent(brandName.slice(0, 80)));
   if (me.designer) h.set('x-workshop-skin', 'studio'); // the designer keeps the studio's look in every brand
+  else if (open) { try { // a client's Workshop takes their brand's accent, picked the way their portal picks it (calendar/hub.js cbHubAccent)
+    const bd = await getDoc(env, 'brand/' + open), cs = ((bd && bd.data.colors) || []).map((c) => String(c.hex || '')).filter((x) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(x)).map((x) => x.length === 4 ? '#' + x.slice(1).replace(/./g, '$&$&') : x);
+    const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), lum = (x) => rgb(x).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+    const con = (x) => 1.05 / (lum(x) + .05), sat = (x) => Math.max(...rgb(x)) - Math.min(...rgb(x));
+    const acc = cs.filter((x) => con(x) >= 3).sort((a, b) => sat(b) - sat(a))[0] || [...cs].sort((a, b) => lum(a) - lum(b)).find((x) => con(x) >= 4.5);
+    if (acc) h.set('x-workshop-accent', acc);
+  } catch (e) {} }
   let r;
   try { r = await env.WORKSHOP.fetch('http://workshop' + url.pathname + url.search, { method: req.method, headers: h, body: req.method === 'GET' || req.method === 'HEAD' ? undefined : req.body, redirect: 'manual' }); }
   catch (e) { return page('The Workshop can’t be reached right now. Check that the TerraMaster is on.', 502); }
