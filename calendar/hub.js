@@ -18,7 +18,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     // the Workshop add-on: a link in the header, before Messages
     const nv = document.querySelector('header nav');
     if (nv && client && client.workshop && !nv.querySelector('#navWs')) { const w = document.createElement('a'); w.href = '/workshop/'; w.target = '_blank'; w.rel = 'noopener'; w.id = 'navWs'; // always its own tab w.textContent = 'Workshop';
-      nv.insertBefore(w, nv.querySelector('#navMsg') || nv.querySelector('a[href="/signout"]') || null); }
+      const ref = nv.querySelector(':scope > #navMsg') || nv.querySelector(':scope > a[href="/signout"]'); nv.insertBefore(w, ref || null); } // only a direct child can be the anchor (the menu may have grouped links into dropdowns)
     const a = cbHubAccent(brand), r = document.documentElement.style;
     r.setProperty('--accent', a); r.setProperty('--rose', a);
     r.setProperty('--rose2', `color-mix(in srgb, ${a} 11%, var(--bg))`);
