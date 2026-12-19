@@ -1001,19 +1001,19 @@ const exportHtml = (s = site) => { const used = new Set(Object.entries({ ...(s.s
   if (rec.length || /\sdata-cb(-anim|-on|-ix|-form)?=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-site.js" defer><\/script>\n</body>`); return h; };
 /* ---------- the Workshop: edit a page there, bring it back here ---------- */
 // The page list (sorting, naming, which pages a site has) stays here; the Workshop's web editor does the deeper editing.
-$("#toWs").onclick = async () => { if (!site) return; const b = $("#toWs"); b.disabled = true;
+$("#toWs").onclick = async () => { const pg = site; if (!pg) return; const b = $("#toWs"); b.disabled = true;
   const tab = window.open("about:blank", "_blank"); // opened on the click itself, or the browser blocks it; filled in below
   if (tab) tab.document.write("<p style=\"font:16px system-ui;padding:40px\">Opening in the Workshop…</p>");
-  const brand = norm(site.clientId) || studioId(), H = { "x-workshop-brand": brand, "content-type": "application/json" };
+  const brand = norm(pg.clientId) || studioId(), H = { "x-workshop-brand": brand, "content-type": "application/json" };
   const W = async (p, o = {}) => { const r = await fetch("/workshop/api/" + p, { ...o, headers: { ...H, ...(o.headers || {}) } }); if (!r.ok) throw new Error((await r.text()).slice(0, 160) || "The Workshop didn’t answer"); return r.json(); };
-  try { let id = site.ws && site.ws.brand === brand ? site.ws.id : null, doc = null;
+  try { let id = pg.ws && pg.ws.brand === brand ? pg.ws.id : null, doc = null;
     if (id) { try { doc = await W("files/" + id); } catch (e) { id = null; } } // deleted there: make a new one
-    const html = exportHtml(site);
-    if (!id) { const m = await W("web/new", { method: "POST", body: JSON.stringify({ html, name: site.name || "Page" }) }); id = m.id; doc = await W("files/" + id); }
-    else if (String(site.updated || "") > String(site.ws.at || "")) doc.web.master = html; // changed here since: the Workshop starts from this version
-    doc.web.builderSite = site.id; doc.web.source = "web-builder";
+    const html = exportHtml(pg);
+    if (!id) { const m = await W("web/new", { method: "POST", body: JSON.stringify({ html, name: pg.name || "Page" }) }); id = m.id; doc = await W("files/" + id); }
+    else if (String(pg.updated || "") > String(pg.ws.at || "")) doc.web.master = html; // changed here since: the Workshop starts from this version
+    doc.web.builderSite = pg.id; doc.web.source = "web-builder";
     await W("files/" + id, { method: "PUT", body: JSON.stringify(doc) });
-    site.ws = { id, brand, at: new Date().toISOString() }; await savePage(site);
+    pg.ws = { id, brand, at: new Date().toISOString() }; await savePage(pg);
     const to = "/workshop/_brand?id=" + encodeURIComponent(brand) + "&file=" + encodeURIComponent(id); if (tab) tab.location.href = to; else location.href = to;
   } catch (e) { if (tab) tab.close(); await cbAlert("Couldn’t open it in the Workshop: " + e.message); }
   b.disabled = false; };
