@@ -20,3 +20,5 @@ assets/projects/Velum/04_Guidelines/AnaLopez_Manual_de_Marca_ES.pdf
 # Claude Code working copies and settings: never upload
 .claude/
 .claude/**
+# Workshop notes: never part of the site
+docs/WORKSHOP-MERGE.md

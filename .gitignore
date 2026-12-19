@@ -10,3 +10,5 @@ desktop.ini
 node_modules/
 .wrangler/
 .dev.vars
+nas/workshop/
+docs/WORKSHOP-MERGE.md
