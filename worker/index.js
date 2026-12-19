@@ -1241,13 +1241,30 @@ async function workshopRoute(req, env, url, ctx) {
   if (!me.designer && !(me.clientId && me.workshop)) return page('The Workshop is an add-on. Ask your designer about adding it to your plan.', 403);
   if (!env.WORKSHOP || !env.WORKSHOP_KEY) return page('The Workshop isn’t connected yet.', 503);
   if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.get('origin') !== url.origin) return new Response('', { status: 403 }); // only the Workshop's own page may change files
-  const lib = me.designer ? 'studio' : String(me.clientId).toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 64);
+  const libOf = (id) => String(id).toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 64);
+  // The designer can open any of their brands' libraries (a dropdown at the top of the hub); the choice is kept in a cookie.
+  // A client only ever opens their own.
+  let brands = null;
+  const myBrands = async () => brands || (brands = (await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all()).results
+    .map((r) => { let d = {}; try { d = JSON.parse(r.data); } catch (e) {} return { id: r.path.split('/')[1], name: String(d.client || d.name || r.path.split('/')[1]) }; })
+    .filter((b) => !me.scope || me.scope.includes(b.id)).sort((a, b) => a.name.localeCompare(b.name)));
+  if (me.designer && url.pathname === '/workshop/_brand') { const id = url.searchParams.get('id') || '', ok = !id || (await myBrands()).some((b) => b.id === id);
+    return new Response(null, { status: 302, headers: { location: '/workshop/', 'set-cookie': `ws_brand=${ok ? encodeURIComponent(id) : ''}; Path=/workshop; HttpOnly; Secure; SameSite=Lax; Max-Age=${ok && id ? 31536000 : 0}` } }); }
+  let open = me.designer ? decodeURIComponent((req.headers.get('cookie') || '').match(/(?:^|;\s*)ws_brand=([^;]*)/)?.[1] || '') : me.clientId;
+  if (me.designer && open && !(await myBrands()).some((b) => b.id === open)) open = '';
+  if (me.designer && url.pathname === '/workshop/_brands') return new Response(JSON.stringify({ current: open || '', brands: [{ id: '', name: 'Crescent Butterfly' }, ...(await myBrands())] }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  const lib = open ? libOf(open) : 'studio';
   const asset = req.method === 'GET' && /^\/workshop\/assets\/[\w.-]+$/.test(url.pathname);
   const cache = caches.default, ck = new Request(url.origin + url.pathname);
   if (asset) { const hit = await cache.match(ck); if (hit) return hit; }
   const h = new Headers();
   for (const k of ['content-type', 'content-length', 'accept', 'accept-encoding', 'range', 'if-none-match']) { const v = req.headers.get(k); if (v) h.set(k, v); }
   h.set('x-server-key', env.WORKSHOP_KEY); h.set('x-workshop-library', lib);
+  // the brand shown at the top of the Workshop: the studio, or the client who has it open
+  let brandName = 'Crescent Butterfly';
+  if (open) { try { const c = await getDoc(env, 'clients/' + open); brandName = String((c && (c.data.client || c.data.name)) || open); } catch (e) {} }
+  h.set('x-workshop-name', encodeURIComponent(brandName.slice(0, 80)));
+  if (me.designer) h.set('x-workshop-skin', 'studio'); // the designer keeps the studio's look in every brand
   let r;
   try { r = await env.WORKSHOP.fetch('http://workshop' + url.pathname + url.search, { method: req.method, headers: h, body: req.method === 'GET' || req.method === 'HEAD' ? undefined : req.body, redirect: 'manual' }); }
   catch (e) { return page('The Workshop can’t be reached right now. Check that the TerraMaster is on.', 502); }

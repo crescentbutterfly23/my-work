@@ -127,10 +127,22 @@ html.tws.pc-r .wsslides{max-width:calc(100vw - 420px)!important}
 </style>
 </head>
 <body>
+<!-- The Workshop (on the studio's NAS) opens here. The templates view below stays one click away while the two merge,
+     and links that open a particular design (?t=, ?split, ?claude, ?client) go straight to it. -->
+<style>
+html.ws-new body{overflow:hidden}html.ws-new .wrap,html.ws-new .opening-msg{display:none!important}
+#ws-new{display:none;position:relative;height:100vh;height:100dvh}html.ws-new #ws-new{display:block}
+#ws-new iframe{width:100%;height:100%;border:0;display:block;background:var(--paper)}
+#ws-classic{position:absolute;right:14px;bottom:14px;z-index:2}
+#ws-back{margin-left:auto}
+@media (max-width:760px){#ws-new{height:calc(100dvh - 84px - env(safe-area-inset-bottom))}}
+</style>
+<script>(() => { const q = new URLSearchParams(location.search); if (!["t", "split", "claude", "client", "classic"].some((k) => q.has(k))) document.documentElement.classList.add("ws-new"); })();</script>
+<div id="ws-new"><iframe title="Workshop" src="/workshop/" allow="clipboard-read; clipboard-write; fullscreen"></iframe><a class="btn sm" id="ws-classic" href="?classic=1">Templates view</a></div>
 <script>if(new URLSearchParams(location.search).get("t")){document.documentElement.classList.add("opening");setTimeout(()=>document.documentElement.classList.remove("opening"),8000)}</script>
 <div class="opening-msg">Opening the design…</div>
 <div class="wrap">
-  <div class="top"><div><h1>Workshop</h1><p>Where things get made. Finished templates your clients fill in, and drafts: posts without a date, template sketches and new assets that aren’t ready for the library yet.</p></div><a class="btn" href="/workshop/" style="align-self:center">Open the Workshop tools</a></div>
+  <div class="top"><div><h1>Workshop</h1><p>Where things get made. Finished templates your clients fill in, and drafts: posts without a date, template sketches and new assets that aren’t ready for the library yet.</p></div><a class="btn" href="/desk/templates.html" style="align-self:center">Back to the Workshop</a></div>
   <div class="bar"><label for="cl" class="st">Client</label><select id="cl"></select><button class="btn sm" id="libBtn">Import client package</button><input type="file" id="pkgf" multiple accept=".json,application/json" hidden /><span class="note" id="cnote"></span></div>
   <div class="pane" id="lib" hidden style="margin-bottom:18px"></div>
   <div class="seg" role="tablist" aria-label="Template kind" style="width:max-content;margin-bottom:12px"><button type="button" role="tab" data-kind="img" aria-pressed="true" style="padding:0 14px">Graphics</button><button type="button" role="tab" data-kind="vid" aria-pressed="false" style="padding:0 14px">Videos</button><button type="button" role="tab" data-kind="dft" aria-pressed="false" style="padding:0 14px">Drafts</button><button type="button" role="tab" data-kind="mk" aria-pressed="false" style="padding:0 14px">Mockups</button></div>
