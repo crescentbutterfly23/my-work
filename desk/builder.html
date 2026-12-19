@@ -1002,6 +1002,8 @@ const exportHtml = (s = site) => { const used = new Set(Object.entries({ ...(s.s
 /* ---------- the Workshop: edit a page there, bring it back here ---------- */
 // The page list (sorting, naming, which pages a site has) stays here; the Workshop's web editor does the deeper editing.
 $("#toWs").onclick = async () => { if (!site) return; const b = $("#toWs"); b.disabled = true;
+  const tab = window.open("about:blank", "_blank"); // opened on the click itself, or the browser blocks it; filled in below
+  if (tab) tab.document.write("<p style=\"font:16px system-ui;padding:40px\">Opening in the Workshop…</p>");
   const brand = norm(site.clientId) || studioId(), H = { "x-workshop-brand": brand, "content-type": "application/json" };
   const W = async (p, o = {}) => { const r = await fetch("/workshop/api/" + p, { ...o, headers: { ...H, ...(o.headers || {}) } }); if (!r.ok) throw new Error((await r.text()).slice(0, 160) || "The Workshop didn’t answer"); return r.json(); };
   try { let id = site.ws && site.ws.brand === brand ? site.ws.id : null, doc = null;
@@ -1012,8 +1014,8 @@ $("#toWs").onclick = async () => { if (!site) return; const b = $("#toWs"); b.di
     doc.web.builderSite = site.id; doc.web.source = "web-builder";
     await W("files/" + id, { method: "PUT", body: JSON.stringify(doc) });
     site.ws = { id, brand, at: new Date().toISOString() }; await savePage(site);
-    window.open("/workshop/_brand?id=" + encodeURIComponent(brand) + "&file=" + encodeURIComponent(id), "_blank");
-  } catch (e) { await cbAlert("Couldn’t open it in the Workshop: " + e.message); }
+    const to = "/workshop/_brand?id=" + encodeURIComponent(brand) + "&file=" + encodeURIComponent(id); if (tab) tab.location.href = to; else location.href = to;
+  } catch (e) { if (tab) tab.close(); await cbAlert("Couldn’t open it in the Workshop: " + e.message); }
   b.disabled = false; };
 // Sent back from the Workshop (its "Send to Web builder" button): that page's sections are replaced by the Workshop's version.
 async function fromWorkshop(sid, html) { const s = sites[sid]; if (!s) return cbAlert("That page isn’t in the Web builder any more.");
