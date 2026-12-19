@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Workshop clean-up · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root{--paper:#f4ece2;--ink:#14100f;--ink-2:#6b5f57;--crimson:#ba132f;--line:rgba(20,16,15,.18)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:48px 24px}
+h1{font:400 44px/1 "Archivo Black",sans-serif;text-transform:uppercase;margin:0 0 12px}
+h2{font:700 14px "Space Mono",monospace;text-transform:uppercase;margin:28px 0 8px}
+p{color:var(--ink-2);margin:0 0 18px}
+.btn{font:700 13px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.04em;background:var(--crimson);color:#fff;border:2px solid var(--ink);padding:12px 18px;box-shadow:4px 4px 0 var(--ink);cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+table{width:100%;border-collapse:collapse;font-size:13px}td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.w{font:12px "Space Mono",monospace;color:var(--ink-2);white-space:nowrap}
+.keep{color:#1d6b3a}.go{color:var(--crimson)}
+#log{margin-top:20px;font:12px/1.6 "Space Mono",monospace;color:var(--ink-2);white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Workshop clean-up</h1>
+  <p>Finds the copies the desk imports left twice in the Workshop and moves the old ones to Trash, keeping the newest import of each. Before anything moves, every file is saved in a backup zip in the studio’s Documents (and copied to the TerraMaster). Nothing changes until you press the button.</p>
+  <button class="btn" id="go" disabled>Looking…</button>
+  <div id="plan"></div>
+  <div id="log"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const log = (m) => { $("#log").textContent += m + "\n"; };
+const W = async (method, p, brand, body) => { const r = await fetch("/workshop/api/" + p, { method, headers: { "x-workshop-brand": brand || "", ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined }); if (!r.ok) throw new Error((await r.text()).slice(0, 160) || "Workshop error " + r.status); return r.json().catch(() => ({})); };
+const IMPORT_DAY = "2026-12-19T14:00:00Z"; // this morning's fixed imports started after this; last night's broken ones before it
+const KINDS = ["Desk templates", "Desk videos", "Web builder sites"];
+let plan = []; // { brand, brandName, file, why }
+
+(async () => {
+  try {
+    const d = await (await fetch("../calendar/api/docs?since=0&col=clients,tmpl")).json();
+    const brands = [], slides = {};
+    for (const r of d.docs) { if (!r.data) continue; const [c, id] = r.path.split("/");
+      if (c === "clients") brands.push({ id, name: r.data.client || id });
+      if (c === "tmpl" && r.data.carousel && r.data.carousel.group) (slides[r.data.clientId || ""] ||= new Set()).add(r.data.name); }
+    let out = "";
+    for (const b of brands.sort((x, y) => x.name.localeCompare(y.name))) {
+      let lib; try { lib = await W("GET", "library", b.id); } catch (e) { log(b.name + ": " + e.message); continue; }
+      const folders = (lib.folders || []).filter((f) => KINDS.includes(f.name));
+      const isNew = (f) => f.createdAt >= IMPORT_DAY, files = (lib.files || []).filter((f) => f.status === "active");
+      const firstNewTemplates = folders.filter((f) => f.name === "Desk templates" && isNew(f)).sort((a, c) => a.createdAt.localeCompare(c.createdAt))[0];
+      const mine = [];
+      for (const f of files) {
+        const fo = folders.find((x) => x.id === f.folderId); if (!fo) continue;
+        const edited = new Date(f.updatedAt) - new Date(f.createdAt) > 5 * 60e3; // you changed it after the import: keep it
+        let why = null;
+        if (!isNew(fo)) why = "last night’s copy (" + fo.name + ")";
+        else if (firstNewTemplates && fo.id === firstNewTemplates.id && (slides[b.id] || new Set()).has(f.name)) why = "single carousel slide (now inside its carousel file)";
+        if (why && edited) { mine.push(`<tr><td class="keep">keep</td><td>${esc(f.name)}</td><td class="w">edited after import, left alone</td></tr>`); continue; }
+        if (why) { plan.push({ brand: b.id, brandName: b.name, file: f, why }); mine.push(`<tr><td class="go">to Trash</td><td>${esc(f.name)}</td><td class="w">${esc(why)}</td></tr>`); }
+      }
+      if (mine.length) out += `<h2>${esc(b.name)} · ${plan.filter((x) => x.brand === b.id).length} to Trash</h2><table>${mine.join("")}</table>`;
+    }
+    $("#plan").innerHTML = out || "<p>Nothing to clean up.</p>";
+    $("#go").textContent = plan.length ? `Back up and move ${plan.length} files to Trash` : "Nothing to do"; $("#go").disabled = !plan.length;
+  } catch (e) { log(e.message); $("#go").textContent = "Couldn’t look"; }
+})();
+
+$("#go").onclick = async () => {
+  if (!confirm(`Save a backup zip, then move ${plan.length} Workshop files to Trash?`)) return;
+  const b = $("#go"); b.disabled = true;
+  try {
+    // 1. backup: every file's full document, by brand and folder
+    const zip = new JSZip(); let n = 0;
+    for (const p of plan) { b.textContent = `Backing up ${++n} of ${plan.length}…`;
+      const doc = await W("GET", "files/" + p.file.id, p.brand);
+      zip.file(`${p.brandName}/${p.why.startsWith("last") ? "Last night" : "Carousel slides"}/${p.file.name.replace(/[\/\\:*?"<>|]/g, "-")} ${p.file.id}.json`, JSON.stringify(doc)); }
+    zip.file("README.txt", "Workshop files moved to Trash by the clean-up on " + new Date().toISOString() + ".\nEach .json is the full Workshop document.\n");
+    const blob = await zip.generateAsync({ type: "blob" }), own = (await (await fetch("../calendar/api/me")).json()).clientId || "";
+    const up = await fetch("../calendar/api/upload?nodrive=1&kind=backup&name=" + encodeURIComponent("Workshop clean-up backup.zip") + (own ? "&client=" + encodeURIComponent(own) : ""), { method: "POST", headers: { "content-type": "application/zip" }, body: blob });
+    if (!up.ok) throw new Error("The backup couldn’t be saved (" + up.status + "), so nothing was moved");
+    const u = await up.json(); log("Backup saved: " + (u.url || "uploaded") + "  (" + Math.round(blob.size / 1024) + " KB)");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Workshop clean-up backup.zip"; a.click(); // also a copy on this computer
+    // 2. move to Trash
+    n = 0; let bad = 0;
+    for (const p of plan) { b.textContent = `Moving ${++n} of ${plan.length}…`;
+      try { await W("DELETE", "files/" + p.file.id, p.brand); } catch (e) { bad++; log(p.brandName + " · " + p.file.name + ": " + e.message); } }
+    b.textContent = bad ? `Done, ${bad} couldn’t move` : "Done";
+    log(`Moved ${plan.length - bad} files to Trash. They stay restorable from the Workshop’s Trash.`);
+  } catch (e) { log(e.message); b.disabled = false; b.textContent = "Try again"; }
+};
+</script>
+</body>
+</html>
