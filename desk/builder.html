@@ -998,7 +998,10 @@ $("#impGo").onclick = async (e) => {
 /* ---------- export ---------- */
 // keep the element markers your style changes point at; drop the rest so the code stays clean
 const exportHtml = (s = site) => { const used = new Set(Object.entries({ ...(s.styles || {}), ...(s.role !== "header" && headerOf(s.clientId) ? headerOf(s.clientId).styles || {} : {}) }).filter(([, v]) => Object.values(v).some((x) => x && Object.keys(x).length)).map(([k]) => isGroup(k) ? (/data-e="([^"]+)"/.exec(k) || [])[1] : k)); let h = pageDoc(s, false).replace(/ data-e="([^"]*)"/g, (m, id) => used.has(id) ? m : ""); if (/data-cb-chat=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-chat.js" defer><\/script>\n</body>`); const rec = (s.logic || []).filter((r) => !r.off && r.on && (r.steps || []).length); if (rec.length) h = h.replace("</body>", `<script type="application/json" id="cb-logic">${JSON.stringify({ client: norm(s.clientId), recipes: rec }).replace(/</g, "\\u003c")}<\/script>\n</body>`);
-  if (rec.length || /\sdata-cb(-anim|-on|-ix|-form)?=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-site.js" defer><\/script>\n</body>`); return h; };
+  if (rec.length || /\sdata-cb(-anim|-on|-ix|-form)?=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-site.js" defer><\/script>\n</body>`);
+  // the page is shown elsewhere too (the Workshop): its stylesheets, fonts and pictures must not depend on where it's opened from
+  if (s.raw) { const abs = s.portfolio ? location.origin + "/" : s.base ? new URL(s.base, location.href).href : ""; if (abs) h = /<base\b/i.test(h) ? h.replace(/<base href="\/">/, `<base href="${esc(abs)}">`) : h.replace(/<head>/i, `<head><base href="${esc(abs)}">`); }
+  return h; };
 /* ---------- the Workshop: edit a page there, bring it back here ---------- */
 // The page list (sorting, naming, which pages a site has) stays here; the Workshop's web editor does the deeper editing.
 $("#toWs").onclick = async () => { const pg = site; if (!pg) return; const b = $("#toWs"); b.disabled = true;
