@@ -90,7 +90,10 @@ async function makeGuide(cid) {
   const meta = old || await W("POST", "files", cid, { kind: "design", name: "Brand guide", folderId });
   const doc = await W("GET", "files/" + meta.id, cid);
   // every board takes the Workshop's own starter-board settings (layout etc.), or the editor can't open it
-  const start = STARTER[cid] || (old ? STARTER[""] : doc.pages[0].children[0]) || {}; if (!old) STARTER[cid] = STARTER[""] = start;
+  let start = old ? null : doc.pages[0].children[0];
+  if (!start) { const other = (lib.files || []).find((f) => f.status === "active" && f.kind === "design" && f.id !== meta.id);
+    if (other) try { start = (await W("GET", "files/" + other.id, cid)).pages[0].children[0]; } catch (e) {} }
+  if (!start || start.type !== "FRAME") throw new Error("couldn't read the Workshop's board settings, nothing changed");
   const { id: _i, name: _n, children: _c, x: _x, y: _y, width: _w, height: _h, fills: _f, ...rest } = start;
   doc.pages[0].children = boards(k, logoId).map((b) => ({ ...rest, ...b })); doc.description = "Brand guide template: edit any text on the canvas or in the layers panel.";
   await W("PUT", "files/" + meta.id, cid, doc);
