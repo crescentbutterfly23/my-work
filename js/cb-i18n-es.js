@@ -2,6 +2,7 @@
    Keys are the English text exactly as it shows on the page (spaces collapsed). */
 cbI18n.add({
   // header, nav, shared
+  'Video lessons': 'Lecciones de video',
   'Dashboard': 'Panel', 'Your dashboard': 'Tu panel', 'Make a post': 'Crear publicación', 'Content calendar': 'Calendario de contenido', 'Content Calendar': 'Calendario de contenido',
   'Brand guide': 'Guía de marca', 'Products': 'Productos', 'Products & services': 'Productos y servicios', 'Events': 'Eventos', 'Catalogs': 'Catálogos', 'Documents': 'Documentos',
   'Messages': 'Mensajes', 'Sign out': 'Cerrar sesión', 'Settings': 'Ajustes', 'Send files': 'Enviar archivos', 'Home': 'Inicio', 'More': 'Más', 'Main': 'Principal', 'Posts': 'Publicaciones',
