@@ -5,6 +5,7 @@ import { connect } from 'cloudflare:sockets';
 import { circleRoute, circleAdmin, studioMail, mailReady, useMailer } from './circle.js';
 import { linkRoute, linkPreview, linkStats, cleanLinks, linkHandleOk, handleTaken } from './links.js';
 import { formRoute, formsApi } from './forms.js';
+import { academyRoute, academyTick } from './academy.js';
 // Crescent Butterfly — my-work site on Cloudflare.
 // The public site is plain static files (served without this Worker).
 // This Worker only runs for /calendar/: it serves the calendar app, keeps data and uploads in D1, checks every
@@ -14,7 +15,7 @@ import { formRoute, formsApi } from './forms.js';
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261222f'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261222g'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -2174,6 +2175,7 @@ export class CatalogRoom {
     this.bcast({ t: 'saved', at: data.updated }); }
 }
 
+const ACADEMY_H = { getDoc, putDoc, metaTarget, graph, mine, inScope, GRAPH }; // what worker/academy.js uses from here
 const APP = {
   async fetch(req, env, ctx) {
     env.__ctx = ctx;
@@ -2269,6 +2271,7 @@ const APP = {
         const r2 = new Request(url.origin + '/room?id=' + lv[1], { headers: { upgrade: 'websocket', 'x-cb-user': JSON.stringify({ email: me.email, name: me.name || (me.designer ? '' : me.email) }) } });
         return env.ROOMS.get(env.ROOMS.idFromName('catalog:' + lv[1])).fetch(r2); } }
       if (path === '/api/forms' || path.startsWith('/api/forms/')) return await formsApi(req, env, url, me, path.slice(10), FORM_H); // checks who may see which form itself
+      if (path.startsWith('/api/academy/')) return await academyRoute(req, env, url, me, ACADEMY_H); // Video Academy + Script Lab: checks roles and assigned clients itself
       if (me.scope && path.startsWith('/api/')) { // designers assigned to some clients: only the tools for those clients
         const OK = ['/api/me', '/api/docs', '/api/upload', '/api/captions', '/api/figma', '/api/push/key', '/api/push/sub', '/api/brand/pdf', '/api/strategy/pdf', '/api/drive/session', '/api/drive/original', '/api/storage', '/api/unread', '/api/activity', '/api/export', '/api/links/stats', '/api/links/preview'];
         if (!OK.includes(path) && !path.startsWith('/api/docs/') && !path.startsWith('/api/site/')) return err(403, 'Only the studio owner can use this');
@@ -2868,6 +2871,6 @@ The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
     const turn = Math.floor((e && e.scheduledTime || Date.now()) / 300000) % 3;
     if (turn === 0) { ctx.waitUntil(autoReschedule(env).catch(log('reschedule'))); ctx.waitUntil(nasSync(env).catch(log('NAS sync')).then(() => nasWatch(env)).catch(log('NAS watch'))); }
     else if (turn === 1) { ctx.waitUntil(automations(env).catch(log('automations'))); ctx.waitUntil(boardRules(env).catch(log('board rules'))); ctx.waitUntil(taskFollowups(env).catch(log('task follow-ups'))); ctx.waitUntil(igRefresh(env).catch(log('ig refresh'))); }
-    else { ctx.waitUntil(trialReminders(env).catch(log('trial reminders'))); ctx.waitUntil(igSnapshots(env).catch(log('ig snapshots'))); ctx.waitUntil(mediaCleanup(env).catch(log('cleanup'))); } }
+    else { ctx.waitUntil(trialReminders(env).catch(log('trial reminders'))); ctx.waitUntil(igSnapshots(env).catch(log('ig snapshots'))); ctx.waitUntil(mediaCleanup(env).catch(log('cleanup'))); ctx.waitUntil(init(env).then(() => academyTick(env, ACADEMY_H)).catch(log('reel numbers'))); } }
 };
 export default APP;

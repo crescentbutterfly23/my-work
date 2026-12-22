@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Video academy · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="studio.css" />
+<link rel="stylesheet" href="../calendar/academy.css?v=1" />
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#fffaf5;--mute:#6b5f57;--accent:#ba132f}
+#ac,.ac-dlg{--line:#d8cfc4}#ac{max-width:1080px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>Video academy</h1><p>Scripts, reel reviews, one-change tests and lessons, for you, the team and every client.</p></div></div>
+  <div id="ac"></div>
+</div>
+<script src="../calendar/academy-core.js?v=1"></script>
+<script src="../calendar/academy.js?v=1"></script>
+<script>cbAcademy({ el: document.getElementById("ac"), side: "studio", client: new URLSearchParams(location.search).get("client") || "" });</script>
+</body>
+</html>
