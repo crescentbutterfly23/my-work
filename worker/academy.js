@@ -97,13 +97,37 @@ async function syncClient(env, H, cid) {
     return await done(denied ? 'no-permission' : failed && !rows.length ? 'error: ' + failed.slice(0, 200) : 'ok', rows.length);
   } catch (e) { return done('error: ' + String(e.message || e).slice(0, 200)); }
 }
-/* Cron, every 15 minutes: the one client waiting longest (each about once a day), then its copy for the studio server. */
+/* Cron, every 15 minutes: either one client's reel numbers (the one waiting longest, each about once a day) or the copies for the
+   studio server, never both, because all the jobs of a run share the free plan's 50 database queries. When both are waiting they take turns. */
 export async function academyTick(env, H) {
   if (new Date().getUTCHours() === 9) return; // the daily Instagram snapshot and clean-up run in this hour
   await init(env);
-  const r = await one(env, "SELECT c.client_id FROM connections c LEFT JOIN ac_sync s ON s.client_id=c.client_id WHERE c.platform='meta' AND (s.at IS NULL OR s.at < ?) ORDER BY COALESCE(s.at, 0) LIMIT 1", now() - 20 * 36e5);
-  if (r) await syncClient(env, H, r.client_id);
-  await backup(env, H);
+  const r = await one(env, `SELECT (SELECT note FROM ac_sync WHERE client_id='_turn') AS last, (SELECT c.client_id FROM connections c LEFT JOIN ac_sync s ON s.client_id=c.client_id
+    WHERE c.platform='meta' AND (s.at IS NULL OR s.at < ?) ORDER BY COALESCE(s.at, 0) LIMIT 1) AS due`, now() - 20 * 36e5), wait = await toCopy(env);
+  if (!r.due && !wait.length) return;
+  const sync = r.due && (!wait.length || r.last !== 'sync');
+  await mark(env, '_turn', now(), sync ? 'sync' : 'copy'); // written first, so a job that fails can't hold up the other one
+  if (sync) await syncClient(env, H, r.due); else for (const c of wait.slice(0, COPIES)) await copyOne(env, H, c).catch((e) => { console.log('academy copy failed', c, e.message); return mark(env, '_copy:' + c, now() - OVERLAP, 'failed'); }); // still waiting, but behind the others
+}
+/* The studio server copies the docs table, not these ones. So each client, and the studio itself, gets one designer-only doc, which goes along with the rest.
+   ac_sync remembers per owner ('_copy:<id>') when its copy was made and how many rows it held. An owner is waiting if something changed since, or rows were
+   removed. The one copied longest ago goes first, so a busy client can't keep the others waiting. */
+const COPIES = 2, OVERLAP = 5000; // a change saved within 5 s of a copy is copied once more rather than risk missing it
+const mark = (env, id, at, note) => run(env, 'INSERT INTO ac_sync (client_id, at, note) VALUES (?,?,?) ON CONFLICT(client_id) DO UPDATE SET at=excluded.at, note=excluded.note', id, at, note);
+async function toCopy(env) {
+  const [a, b, z] = await env.DB.batch([ // D1 allows five SELECTs in one UNION
+    env.DB.prepare(`SELECT c, MAX(t) AS t, SUM(n) AS n FROM (SELECT client_id AS c, updated AS t, 1 AS n FROM ac_scripts UNION ALL SELECT client_id, updated, 1 FROM ac_tests UNION ALL SELECT client_id, at, 1 FROM ac_assign
+      UNION ALL SELECT substr(client_id, 7), 0, 0 FROM ac_sync WHERE substr(client_id, 1, 6)='_copy:' AND client_id != '_copy:_studio') GROUP BY c`),
+    env.DB.prepare("SELECT '_studio' AS c, MAX(t) AS t, COUNT(*) AS n FROM (SELECT updated AS t FROM ac_lessons UNION ALL SELECT updated FROM ac_play UNION ALL SELECT at FROM ac_progress)"),
+    env.DB.prepare("SELECT substr(client_id, 7) AS c, at, note FROM ac_sync WHERE substr(client_id, 1, 6)='_copy:'"),
+  ]), made = Object.fromEntries(z.results.map((r) => [r.c, r]));
+  return [...a.results, ...b.results].map((r) => ({ ...r, ...(made[r.c] || {}) })).filter((r) => (r.at == null ? r.n > 0 : r.t >= r.at || String(r.n) !== r.note)).sort((x, y) => (x.at || 0) - (y.at || 0) || (x.c < y.c ? -1 : 1)).map((r) => r.c);
+}
+async function copyOne(env, H, c) {
+  const start = now(), names = c === '_studio' ? ['lessons', 'play', 'progress'] : ['scripts', 'tests', 'assign'];
+  const got = await env.DB.batch(names.map((t) => (c === '_studio' ? env.DB.prepare(`SELECT * FROM ac_${t}`) : env.DB.prepare(`SELECT * FROM ac_${t} WHERE client_id=?`).bind(c))));
+  await H.putDoc(env, 'acadcopy/' + c, { clientId: c === '_studio' ? '' : c, ...Object.fromEntries(names.map((t, i) => [t, got[i].results])) });
+  await mark(env, '_copy:' + c, start - OVERLAP, String(got.reduce((n, x) => n + x.results.length, 0)));
 }
 /* Delete my data: everything here that belongs to one client, and their copy in docs. Answers true if there was something to remove,
    so api/erase can use one request for this and carry on in the next. The studio's own copy is written again without them. */
@@ -111,23 +135,10 @@ export async function academyErase(env, H, cid) {
   await init(env);
   const T = ['ac_scripts', 'ac_reels', 'ac_tests', 'ac_assign', 'ac_progress', 'ac_play', 'ac_sync'], [had, copy] = [await one(env, `SELECT ${T.map((t) => `(SELECT COUNT(*) FROM ${t} WHERE client_id=?1)`).join(' + ')} AS n`, cid), await H.getDoc(env, 'acadcopy/' + cid)];
   if (!(had && had.n) && !copy) return false;
-  await env.DB.batch(T.map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE client_id=?`).bind(cid)));
+  await env.DB.batch([...T.map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE client_id=?`).bind(cid)), env.DB.prepare('DELETE FROM ac_sync WHERE client_id=?').bind('_copy:' + cid)]);
   if (copy) await H.delDoc(env, 'acadcopy/' + cid);
   await copyOne(env, H, '_studio');
   return true;
-}
-/* The studio server copies the docs table, not these ones. So each owner with changes gets one designer-only doc, which goes along with the rest. */
-async function copyOne(env, H, c) {
-  const d = c === '_studio' ? { lessons: await all(env, 'SELECT * FROM ac_lessons'), play: await all(env, 'SELECT * FROM ac_play'), progress: await all(env, 'SELECT * FROM ac_progress') }
-    : { scripts: await all(env, 'SELECT * FROM ac_scripts WHERE client_id=?', c), tests: await all(env, 'SELECT * FROM ac_tests WHERE client_id=?', c), assign: await all(env, 'SELECT * FROM ac_assign WHERE client_id=?', c) };
-  await H.putDoc(env, 'acadcopy/' + c, { clientId: c === '_studio' ? '' : c, ...d });
-}
-async function backup(env, H) {
-  const last = ((await one(env, "SELECT at FROM ac_sync WHERE client_id='_copy'")) || {}).at || 0, start = now();
-  const ch = [...await all(env, 'SELECT client_id AS c FROM ac_scripts WHERE updated>?1 UNION SELECT client_id FROM ac_tests WHERE updated>?1 UNION SELECT client_id FROM ac_assign WHERE at>?1', last), // D1 allows five SELECTs in one UNION
-    ...await all(env, "SELECT '_studio' AS c FROM ac_lessons WHERE updated>?1 UNION SELECT '_studio' FROM ac_play WHERE updated>?1 UNION SELECT '_studio' FROM ac_progress WHERE at>?1", last)];
-  for (const { c } of ch) await copyOne(env, H, c);
-  if (ch.length) await run(env, "INSERT INTO ac_sync (client_id, at, note) VALUES ('_copy', ?, '') ON CONFLICT(client_id) DO UPDATE SET at=excluded.at", start);
 }
 
 /* ---------- requests ----------
