@@ -1106,7 +1106,7 @@ async function saveToTarget() {
     const put = (path, d) => api("docs/" + path, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) });
     if (tg.col === "posts") {
       const media = [...(cur.media || [])], m = { id: up.id || String(Date.now()), url: up.url, kind: "image", type: "image/jpeg", design: T.id };
-      if (tg.i != null && tg.i < media.length) media[tg.i] = { ...media[tg.i], ...m, live: undefined }; // your edits win over an auto-updating slide else media.push(m);
+      if (tg.i != null && tg.i < media.length) media[tg.i] = { ...media[tg.i], ...m, live: undefined }; else media.push(m); // your edits win over an auto-updating slide
       // a carousel opened as one file: every page goes back to its own slide of the post
       const g = T.carousel && T.carousel.group;
       if (g) { const pg = Object.values(tmpls).filter((x) => x.id !== T.id && x.carousel && x.carousel.group === g && x.target && x.target.col === "posts" && x.target.id === tg.id && x.target.i != null);

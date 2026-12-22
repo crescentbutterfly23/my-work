@@ -66,7 +66,7 @@
       if (L.length > 1) { const x0 = Math.min(...L.map((q) => q.x)), x1 = Math.max(...L.map((q) => q.x + q.w)), y0 = Math.min(...L.map((q) => q.y)), y1 = Math.max(...L.map((q) => q.y + q.h)); L.forEach((q) => { if (ax === "y") q.y = y0 + y1 - q.y - q.h; else q.x = x0 + x1 - q.x - q.w; }); }
       L.forEach((q) => { q[k] = !q[k] || undefined; if (q.rot) q.rot = (360 - q.rot) % 360 || undefined; }); changed(); },
     // even out the spaces between every unlocked layer, left→right (or top→bottom when they stack)
-    distribute() { const L = T.boxes.filter((b) => !b.lock && !(b.w >= .95 && b.h >= .95)); // full-bleed backgrounds stay put if (L.length < 3) return;
+    distribute() { const L = T.boxes.filter((b) => !b.lock && !(b.w >= .95 && b.h >= .95)); if (L.length < 3) return; // full-bleed backgrounds stay put
       const sx = Math.max(...L.map((b) => b.x)) - Math.min(...L.map((b) => b.x)), sy = Math.max(...L.map((b) => b.y)) - Math.min(...L.map((b) => b.y)), ax = sx >= sy ? "x" : "y", sz = ax === "x" ? "w" : "h";
       const s = [...L].sort((a, b) => a[ax] - b[ax]), a0 = s[0][ax], a1 = s[s.length - 1][ax] + s[s.length - 1][sz], gap = (a1 - a0 - s.reduce((t, b) => t + b[sz], 0)) / (s.length - 1);
       let p = a0; for (const b of s) { b[ax] = p; p += b[sz] + gap; } changed(); },
@@ -121,7 +121,8 @@
       if (k === "v" && $q("#pen")) { e.preventDefault(); penMode(false); return; }
       if (e.key === "?" || (k === "/" && e.shiftKey)) { e.preventDefault(); act.keys(); return; }
       if (k === "h" && sel) { e.preventDefault(); act.flip("x"); return; } }
-    if (e.altKey && !m && sel && /^arrow/.test(k)) { e.preventDefault(); const st2 = e.shiftKey ? 10 : 1; act.dup(0); act.nudge(k === "arrowleft" ? -st2 : k === "arrowright" ? st2 : 0, k === "arrowup" ? -st2 : k === "arrowdown" ? st2 : 0); return; } // Alt+arrow: nudge a copy if (m && k === "c") { act.copy(); return; } if (m && k === "v") { e.preventDefault(); act.paste(); return; }
+    if (e.altKey && !m && sel && /^arrow/.test(k)) { e.preventDefault(); const st2 = e.shiftKey ? 10 : 1; act.dup(0); act.nudge(k === "arrowleft" ? -st2 : k === "arrowright" ? st2 : 0, k === "arrowup" ? -st2 : k === "arrowdown" ? st2 : 0); return; } // Alt+arrow: nudge a copy
+    if (m && k === "c") { act.copy(); return; } if (m && k === "v") { e.preventDefault(); act.paste(); return; }
     if (m && e.key === "]") { e.preventDefault(); act.order(e.shiftKey ? "front" : 1); return; } if (m && e.key === "[") { e.preventDefault(); act.order(e.shiftKey ? "back" : -1); return; }
     if (!sel) return;
     if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); act.del(); return; }

@@ -45,7 +45,8 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? String(d.clientId || id.split('--')[0]) || null : null) : col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' || col === 'restrict' || col === 'links' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' || col === 'sreview' || col === 'dpins' || col === 'catalog' || col === 'forms' || col === 'fresp' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? String(d.clientId || id.split('--')[0]) || null : null) : col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' || col === 'restrict' || col === 'links' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' || col === 'sreview' || col === 'dpins' || col === 'catalog' || col === 'forms' || col === 'fresp' ? String(d.clientId || '') : HUB_COLS.has(col) ? id.split('--')[0] : null;
+const HUB_COLS = new Set(['hfiles', 'hboards']); // Business Hub docs are named <client>--<folder or board>, so the name says whose they are
 async function getDoc(env, path) { const s = await serverRead(env, path); if (s !== undefined) return s; const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -272,7 +273,7 @@ const ID_COLS = new Set(['clients', 'cinfo', 'brand', 'company', 'insights', 're
 const docClient = (path, d) => { const [col, id] = String(path).split('/'); if (ID_COLS.has(col)) return id; d = d || {}; return String(d.clientId || d.cid || (col === 'strategy' ? id.split('--')[0] : '') || '') || null; };
 const inScope = (me, cid) => !me.scope || (!!cid && me.scope.includes(String(cid)));
 const scopedSees = (me, r) => { if (r.path === 'settings/brushes' || r.path === 'settings/patterns' || r.path === 'settings/team') return true; let d = null; try { d = JSON.parse(r.data); } catch (e) {} return inScope(me, docClient(r.path, d)); };
-const visible = (me, row) => (me.designer && me.scope) ? scopedSees(me, row) : me.designer || (me.clientId && areaOk(me, row.col) && (row.client_id === me.clientId || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles' && row.col !== 'tcols' && (row.col !== 'hfiles' || (() => { try { return folderOk(me, typeof row.data === 'string' ? JSON.parse(row.data) : row.data); } catch (e) { return false; } })())); // dfiles = the studio's private files kept in a client's folder
+const visible = (me, row) => (me.designer && me.scope) ? scopedSees(me, row) : me.designer || (me.clientId && areaOk(me, row.col) && (row.client_id === me.clientId || (HUB_COLS.has(row.col) && String(row.path).startsWith(row.col + '/' + me.clientId + '--')) || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles' && row.col !== 'tcols' && (row.col !== 'hfiles' || (() => { try { return folderOk(me, typeof row.data === 'string' ? JSON.parse(row.data) : row.data); } catch (e) { return false; } })())); // dfiles = the studio's private files kept in a client's folder
 // group chats (mtopics): members = the client's people in it (none listed = everyone on the team who has Messages); studio:false = the client's team only, the studio doesn't see it
 const chatOut = (me, t) => !!t && (me.designer ? t.studio === false : Array.isArray(t.members) && t.members.length > 0 && !t.members.map(lc).includes(lc(me.email || '')));
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
@@ -365,6 +366,7 @@ async function write(env, me, path, body, req) {
     if (!me.hub) return err(403, 'Files are part of the Business Hub add-on. Ask your designer about it.');
     if (!id.startsWith(me.clientId + '--')) return err(403, 'Not yours');
     const cur = await getDoc(env, path); if (cur && !folderOk(me, cur.data)) return err(403, 'Only the main person on your team can change this folder');
+    if (cur && body.first) return err(409, 'This folder already exists. Reload the page to see it.'); // a first-visit starter folder never replaces a real one
     const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
     const area = HUB_AREAS.has(body.area) ? body.area : 'files';
     if (!folderOk(me, { area }) || (cur && cur.data.area !== area && !isMain(me))) return err(403, 'Only the main person on your team can change who opens a folder');
@@ -377,6 +379,7 @@ async function write(env, me, path, body, req) {
     if (!me.hub) return err(403, 'Boards are part of the Business Hub add-on. Ask your designer about it.');
     if (!id.startsWith(me.clientId + '--')) return err(403, 'Not yours');
     const cur = await getDoc(env, path), d = cleanBoard(body, me);
+    if (cur && body.first) return err(409, 'This board already exists. Reload the page to see it.'); // same for the starter boards
     const r = json({ updated: await putDoc(env, path, { ...d, ...(cur && cur.data.fired ? { fired: cur.data.fired } : {}) }) });
     if (!me.testing) { const p = boardStatusRules(env, me.clientId, path, cur ? cur.data : null, d).catch((e) => console.log('board automation failed', e.message)); if (env.__ctx) env.__ctx.waitUntil(p); else await p; }
     return r;

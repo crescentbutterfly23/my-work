@@ -39,7 +39,7 @@ button.warn{color:var(--danger);border-color:var(--danger)}
 .actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .actions select{padding:5px 8px;border:1px solid var(--line-strong);border-radius:8px;background:var(--panel);max-width:220px}
 .tools{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
-.group{display:flex;align-items:center;gap:4px}
+.group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .group .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-right:2px}
 .group button{padding:3px 8px;font-size:12.5px}
 .fbar{display:flex;gap:6px;align-items:stretch}
@@ -157,7 +157,7 @@ table.grid{border-collapse:separate;border-spacing:0;table-layout:fixed;font-var
 <style>.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}</style>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="/js/tabla.js?v=1"></script>
-<script src="hub.js?v=351"></script>
+<script src="hub.js?v=352"></script>
 <script>
 /* Spreadsheets in the Business Hub: a sheet is an .xlsx file in the client's Files (on the studio server).
    ?folder=<id> picks where it saves; &item=<id> opens one that's already there. */
