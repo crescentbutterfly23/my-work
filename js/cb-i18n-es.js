@@ -325,5 +325,7 @@ cbI18n.add({
   'Colour card': 'Tarjeta de color', 'Shape': 'Forma', 'Image': 'Imagen', 'Brand assets': 'Recursos de marca', 'Select': 'Seleccionar', 'Razor': 'Cortar', 'Snap': 'Ajustar', 'Marker': 'Marcador', 'Timeline tool': 'Herramienta de la línea de tiempo',
   'Animations and transitions (A)': 'Animaciones y transiciones (A)', 'Timeline zoom': 'Zoom de la línea de tiempo',
   // spreadsheet dialogs
-  'Spreadsheet name': 'Nombre de la hoja de cálculo', "Discard the changes you haven't saved?": '¿Descartar los cambios que no has guardado?', 'Discard': 'Descartar'
+  'Spreadsheet name': 'Nombre de la hoja de cálculo', "Discard the changes you haven't saved?": '¿Descartar los cambios que no has guardado?', 'Discard': 'Descartar',
+  // link page
+  'One page with all your links, for the link in your Instagram, Facebook and TikTok profiles. It starts with your brand colours and fonts; change anything you like.': 'Una página con todos tus enlaces, para el enlace de tus perfiles de Instagram, Facebook y TikTok. Empieza con los colores y las fuentes de tu marca; cambia lo que quieras.'
 });
