@@ -15,6 +15,8 @@
 //   GET  /docs/<col>/<id>
 //   PUT  /media/<key>?dir=<Client>/<Kind>   body = the file, content-type header = its type
 //   GET  /media/<key>            HEAD works too
+//   GET  /media/<key>/sum        { size, sha256, md5 } of the file as it is on the disk (1.6)
+//   DELETE /media/<key>          removes one file; answers its md5. Also 200 when it isn't here (1.6)
 //   Mockup Builder (1.2): the studio's mockup PSDs live only here, in /data/mockups/library/<id>.psd
 //   PUT  /mockups/<id>/part/<n>  one piece (up to 60 MB), header x-sha256 = the piece's fingerprint
 //   POST /mockups/<id>/done      { parts, size }: joins the pieces, answers the whole file's sha256
@@ -29,7 +31,7 @@ import crypto from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 const ROOT = process.env.DATA_DIR || '/data';
 const KEY = process.env.SERVER_KEY || '';
 const PORT = +(process.env.PORT || 8080);
@@ -55,6 +57,9 @@ async function writeAtomic(file, data) { // never leaves a half-written file beh
   const tmp = file + '.' + crypto.randomBytes(6).toString('hex') + '.tmp';
   await fs.writeFile(tmp, data); await fs.rename(tmp, file); lastWrite = new Date().toISOString();
 }
+const sums = async (file) => { const a = crypto.createHash('sha256'), b = crypto.createHash('md5'); let size = 0; for await (const c of createReadStream(file)) { a.update(c); b.update(c); size += c.length; } return { size, sha256: a.digest('hex'), md5: b.digest('hex') }; };
+async function dropEmpty(dir) { // a folder left empty goes, and the ones above it
+  for (let d = dir; d && d !== '.'; d = path.dirname(d)) if (await fs.rmdir(path.join(ROOT, 'media', d)).then(() => false, () => true)) break; }
 const docFile = (col, id) => path.join(ROOT, 'docs', col, id + '.json');
 
 async function putDocs(list) {
@@ -106,6 +111,12 @@ const server = http.createServer(async (req, res) => {
       for (const key of names) { const m = await fs.readFile(path.join(ROOT, 'media', '.index', key + '.json'), 'utf8').then(JSON.parse).catch(() => null); if (m && m.dir === dir) files.push({ key, type: m.type, size: m.size, at: m.at }); }
       return send(res, 200, { dir, files });
     }
+    if (req.method === 'GET' && parts[0] === 'media' && parts[2] === 'sum' && parts.length === 3) { // (1.6)
+      const key = safe(parts[1]); if (!key) return send(res, 400, { error: 'Bad key' });
+      const meta = await fs.readFile(path.join(ROOT, 'media', '.index', key + '.json'), 'utf8').then(JSON.parse).catch(() => null);
+      const s = meta && await sums(path.join(ROOT, 'media', meta.dir, key)).catch(() => null);
+      return s ? send(res, 200, s) : send(res, 404, { error: 'Not found', code: 'no-file' });
+    }
     if (parts[0] === 'media' && parts.length === 2) {
       const key = safe(parts[1]); if (!key) return send(res, 400, { error: 'Bad key' });
       const idx = path.join(ROOT, 'media', '.index', key + '.json');
@@ -116,9 +127,16 @@ const server = http.createServer(async (req, res) => {
         await writeAtomic(idx, JSON.stringify({ dir, type: req.headers['content-type'] || 'application/octet-stream', size: buf.length, at: new Date().toISOString() }));
         // moved to a new folder, or left over from version 1.0 (all in one folder): remove the old copy
         if (old && old.dir !== dir) { await fs.rm(path.join(ROOT, 'media', old.dir, key), { force: true }); // and its folders, if now empty
-          for (let d = old.dir; d && d !== '.'; d = path.dirname(d)) { if (await fs.rmdir(path.join(ROOT, 'media', d)).then(() => false, () => true)) break; } }
+          await dropEmpty(old.dir); }
         await fs.rm(path.join(ROOT, 'media', key), { force: true }); await fs.rm(path.join(ROOT, 'media', key + '.meta.json'), { force: true });
         return send(res, 200, { ok: true, size: buf.length, dir });
+      }
+      if (req.method === 'DELETE') { // one file only, by its exact name (1.6)
+        const meta = await fs.readFile(idx, 'utf8').then(JSON.parse).catch((e) => { if (e.code === 'ENOENT') return null; throw e; }); if (!meta) return send(res, 200, { ok: true, existed: false });
+        if (!safeDir(meta.dir)) return send(res, 409, { error: 'Bad folder' });
+        const file = path.join(ROOT, 'media', meta.dir, key), s = await sums(file).catch((e) => { if (e.code === 'ENOENT') return {}; throw e; });
+        await fs.rm(file, { force: true }); await fs.rm(idx, { force: true }); await dropEmpty(meta.dir); lastWrite = new Date().toISOString();
+        return send(res, 200, { ok: true, existed: true, ...s });
       }
       if (req.method === 'GET' || req.method === 'HEAD') {
         const meta = await fs.readFile(idx, 'utf8').then(JSON.parse).catch(() => null);

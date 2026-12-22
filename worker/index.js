@@ -5,6 +5,8 @@ import { connect } from 'cloudflare:sockets';
 import { circleRoute, circleAdmin, studioMail, mailReady, useMailer } from './circle.js';
 import { linkRoute, linkPreview, linkStats, cleanLinks, linkHandleOk, handleTaken } from './links.js';
 import { formRoute, formsApi } from './forms.js';
+import { academyRoute, academyTick, academyErase } from './academy.js';
+import { storageRoute, eraseRecords, eraseCollect, eraseStep, eraseContinue, driveNote } from './storage.js';
 // Crescent Butterfly — my-work site on Cloudflare.
 // The public site is plain static files (served without this Worker).
 // This Worker only runs for /calendar/: it serves the calendar app, keeps data and uploads in D1, checks every
@@ -14,7 +16,7 @@ import { formRoute, formsApi } from './forms.js';
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261222f'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261222g'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -901,7 +903,7 @@ async function mediaCleanup(env, force) {
       if (await env.DB.prepare("SELECT 1 FROM docs WHERE deleted=0 AND col != 'posts' AND instr(data, ?) > 0 LIMIT 1").bind('/calendar/m/' + k).first()) continue; // still in a video project, template, message…
       if (!conn) { out.waiting++; out.waitingBytes += row.size || 0; continue; }
       const parts = await mediaParts(env, k); const buf = new Uint8Array(row.size); let o = 0; for (const r of parts) { const d = new Uint8Array(r.data); buf.set(d, o); o += d.length; }
-      try { if (!(await driveBackup(env, p.clientId, 'Published videos', (p.title || 'video').replace(/[^\w -]+/g, '').slice(0, 60) + '-' + k, row.type || 'video/mp4', buf.buffer))) throw new Error('Drive is not connected'); } catch (e) { console.log('cleanup: drive copy failed, keeping', k, e.message); continue; }
+      try { if (!(await driveBackup(env, p.clientId, 'Published videos', (p.title || 'video').replace(/[^\w -]+/g, '').slice(0, 60) + '-' + k, row.type || 'video/mp4', buf.buffer, k))) throw new Error('Drive is not connected'); } catch (e) { console.log('cleanup: drive copy failed, keeping', k, e.message); continue; }
       await env.DB.prepare('DELETE FROM media WHERE key=?').bind(k).run(); out.moved++; out.bytes += row.size || 0;
       p.media = (p.media || []).filter(x => x !== v); p.archivedMedia = [...(p.archivedMedia || []), { name: v.name || k, kind: 'video', size: row.size, at: new Date().toISOString(), where: 'Google Drive · Published videos' }]; }
     if (vids.some(v => !p.media.includes(v))) await putDoc(env, path, p); }
@@ -1085,13 +1087,15 @@ async function driveSession(env, clientId, sub, name, type, size, origin) {
   const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,webViewLink', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json', 'x-upload-content-type': type, ...(size ? { 'x-upload-content-length': String(size) } : {}), origin }, body: JSON.stringify({ name: new Date().toISOString().slice(0, 10) + ' ' + name, parents: [folder] }) });
   const loc = r.headers.get('location'); if (!loc) throw new Error('Google Drive didn’t accept the upload (' + r.status + ')'); return { upload: loc };
 }
-async function driveBackup(env, clientId, sub, name, type, buf) {
+const STORE_H = { nas: (...a) => nas(...a), getDoc, putDoc, delDoc, getConn, driveToken, json, err, dbSize: (env) => dbSize(env), dbLimit: () => DB_LIMIT }; // what worker/storage.js needs from here
+async function driveBackup(env, clientId, sub, name, type, buf, key) { // key = the upload it's a copy of, noted so "Delete my data" can remove the copy too
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return;
   const c = await getConn(env, '_studio', 'gdrive'); if (!c) return;
   const tok = await driveToken(env, c), folder = await driveFolderFor(env, c, tok, clientId, sub);
   const init = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json', 'x-upload-content-type': type }, body: JSON.stringify({ name: new Date().toISOString().slice(0, 10) + ' ' + name, parents: [folder] }) });
   const loc = init.headers.get('location'); if (!loc) throw new Error('Drive upload didn’t start (' + init.status + ')');
   const up = await fetch(loc, { method: 'PUT', headers: { 'content-type': type }, body: buf }); if (!up.ok) throw new Error('Drive upload failed (' + up.status + ')');
+  if (key) { try { await driveNote(env, (await up.json()).id, key, clientId); } catch (e) { console.log('drive copy not noted', e.message); } }
   return true;
 }
 
@@ -1917,9 +1921,12 @@ async function nasWatch(env) {
   const up = w.hist.length ? Math.round(w.hist.filter((x) => x[1]).length / w.hist.length * 1000) / 10 : null;
   const full = h.totalBytes ? 1 - (h.freeBytes || 0) / h.totalBytes : 0;
   if (full >= 0.9 && !w.fullWarned) { w.fullWarned = Date.now(); await alert('The studio server is almost full', [`The TerraMaster is ${Math.round(full * 100)}% full. Free some space or add a drive soon.`]); } else if (full < 0.85) delete w.fullWarned;
+  // up, but nothing copied for a day: the backup isn't running
+  const ls = await env.DB.prepare("SELECT v FROM nas_state WHERE k='last_sync'").first(), lastCopy = ls ? JSON.parse(ls.v).at || 0 : 0, stale = !!(h.ok && lastCopy && Date.now() - lastCopy > 864e5);
+  if (stale && !w.copyWarned) { w.copyWarned = Date.now(); await alert('The studio server’s backup copy has stopped', ['The TerraMaster is on, but no backup copy has finished for more than a day.', 'Your data is safe on Cloudflare. Ask Claude to look at the copy.']); } else if (h.ok && !stale) delete w.copyWarned;
   await env.DB.batch([
     env.DB.prepare("INSERT OR REPLACE INTO nas_state (k, v) VALUES ('watch', ?)").bind(JSON.stringify(w)),
-    env.DB.prepare("UPDATE nas_state SET v=? WHERE k='health'").bind(JSON.stringify({ ...h, down: !!w.down, downSince: w.downSince || null, fails: w.fails, uptime7: up, checks7: w.hist.length, lastOutage: w.lastOutage || null })),
+    env.DB.prepare("UPDATE nas_state SET v=? WHERE k='health'").bind(JSON.stringify({ ...h, down: !!w.down, downSince: w.downSince || null, fails: w.fails, copyStale: stale, uptime7: up, checks7: w.hist.length, lastOutage: w.lastOutage || null })),
   ]);
 }
 /* ---------- Business Hub boards (hboards/<client>--<board>) ---------- */
@@ -2174,6 +2181,7 @@ export class CatalogRoom {
     this.bcast({ t: 'saved', at: data.updated }); }
 }
 
+const ACADEMY_H = { getDoc, putDoc, delDoc, metaTarget, graph, mine, inScope, GRAPH }; // what worker/academy.js uses from here
 const APP = {
   async fetch(req, env, ctx) {
     env.__ctx = ctx;
@@ -2269,6 +2277,7 @@ const APP = {
         const r2 = new Request(url.origin + '/room?id=' + lv[1], { headers: { upgrade: 'websocket', 'x-cb-user': JSON.stringify({ email: me.email, name: me.name || (me.designer ? '' : me.email) }) } });
         return env.ROOMS.get(env.ROOMS.idFromName('catalog:' + lv[1])).fetch(r2); } }
       if (path === '/api/forms' || path.startsWith('/api/forms/')) return await formsApi(req, env, url, me, path.slice(10), FORM_H); // checks who may see which form itself
+      if (path.startsWith('/api/academy/')) return await academyRoute(req, env, url, me, ACADEMY_H); // Video Academy + Script Lab: checks roles and assigned clients itself
       if (me.scope && path.startsWith('/api/')) { // designers assigned to some clients: only the tools for those clients
         const OK = ['/api/me', '/api/docs', '/api/upload', '/api/captions', '/api/figma', '/api/push/key', '/api/push/sub', '/api/brand/pdf', '/api/strategy/pdf', '/api/drive/session', '/api/drive/original', '/api/storage', '/api/unread', '/api/activity', '/api/export', '/api/links/stats', '/api/links/preview'];
         if (!OK.includes(path) && !path.startsWith('/api/docs/') && !path.startsWith('/api/site/')) return err(403, 'Only the studio owner can use this');
@@ -2532,14 +2541,18 @@ const APP = {
           return err(400, 'Unknown'); }
         if (!me.owner) return err(403, 'Only the studio owner can confirm a deletion');
         if (act === 'decline') { delete d.erase; await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
+        if (act === 'files') return json({ ok: true, files: await eraseStep(env, STORE_H, cid) }); // their uploaded files, a few at a time (worker/storage.js); only works once the records are gone
         if (act !== 'confirm' || !d.erase || d.erase.status !== 'asked') return err(400, 'There’s no deletion request to confirm');
+        if (await academyErase(env, ACADEMY_H, cid)) return json({ ok: true, more: true, removed: d.erase.docs || 0 }); // their Video Academy data first, in a request of its own
+        const nFiles = await eraseCollect(env, cid); // note which files their records point to, before the records go
         // everything filed under this client goes; the client record stays as a short note (who, when) so the studio knows it was done, with no sign-ins left
-        const { results } = await env.DB.prepare('SELECT path FROM docs WHERE deleted=0 AND client_id=? AND col != ?').bind(cid, 'clients').all();
-        for (const r of results) await delDoc(env, r.path);
+        const paths = await eraseRecords(env, cid), docsGone = (d.erase.docs || 0) + Math.min(paths.length, 15);
+        for (const p of paths.slice(0, 15)) await delDoc(env, p); // 15 per request (the free plan allows 50 database queries); the page asks again until there are none left
+        if (paths.length > 15) { await putDoc(env, 'clients/' + cid, { ...d, erase: { ...d.erase, docs: docsGone } }); return json({ ok: true, more: true, removed: docsGone }); }
         for (const p of ['cinfo/' + cid, 'brand/' + cid, 'company/' + cid, 'insights/' + cid, 'restrict/' + cid, 'webconn/' + cid, 'wlogic/' + cid, 'webds/' + cid]) if (await getDoc(env, p)) await delDoc(env, p);
         await env.DB.prepare('DELETE FROM connections WHERE client_id=?').bind(cid).run(); await init(env); await env.DB.prepare('DELETE FROM activity WHERE client_id=?').bind(cid).run();
-        await putDoc(env, 'clients/' + cid, { client: d.client || cid, logins: [], people: {}, erased: { at: new Date().toISOString(), asked: d.erase.at, by: me.email, docs: results.length }, archived: true });
-        return json({ ok: true, removed: results.length }); }
+        await putDoc(env, 'clients/' + cid, { client: d.client || cid, logins: [], people: {}, erased: { at: new Date().toISOString(), asked: d.erase.at, by: me.email, docs: docsGone, files: { left: nFiles, done: false } }, archived: true });
+        return json({ ok: true, removed: docsGone, files: nFiles }); }
       if (path.startsWith('/api/team/') && req.method === 'POST') { // client teams: the client asks, the studio approves
         const b = await req.json().catch(() => ({})), to = lc(b.email || ''), areas = Array.isArray(b.areas) ? b.areas.filter((a) => AREAS[a]) : null, nm = String(b.name || '').trim().slice(0, 80), act = path.slice(10);
         const cid = me.designer ? String(b.cid || '') : me.clientId; if (!cid) return err(400, 'No client');
@@ -2590,6 +2603,7 @@ const APP = {
           const seen = new Set(); for (const m of String(r.data).matchAll(/(?:\/calendar\/|["'(])m\/([A-Za-z0-9][\w.-]{5,120})/g)) { const k = m[1]; if (seen.has(k)) continue; seen.add(k); refs++;
             if (have.has(k)) continue; if (only.has(k)) { onServer++; continue; } if (missing.length < 500) missing.push({ key: k, path: r.path, col: r.col, clientId: cid, client: names[cid] || '' }); } }
         return json({ docs: docsR.results.length, refs, files: have.size, onServer, missing, more: missing.length >= 500 }); }
+      if (path.startsWith('/api/storage/')) return storageRoute(req, env, me, path, STORE_H); // the Storage page: report, rules, clean-up (worker/storage.js, owner only)
       if (path === '/api/storage' && req.method === 'GET') { // how full the free-plan database is (500 MB per database)
         if (!me.designer) return err(403, 'Designer only');
         const { results } = await env.DB.prepare("SELECT CASE WHEN type LIKE 'video/%' THEN 'videos' WHEN type LIKE 'image/%' THEN 'images' ELSE 'other' END k, COUNT(*) n, SUM(size) b FROM media WHERE part=0 GROUP BY k").all();
@@ -2770,7 +2784,7 @@ The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
           try { const bd = await getDoc(env, 'brand/' + forClient), b = bd ? bd.data : { colors: [], fonts: [] }, u = '/calendar/m/' + key;
             if (!(b.files || []).some((f) => f.url === u)) { b.files = (b.files || []).concat({ name: decodeURIComponent(url.searchParams.get('name') || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 80) || (kindQ === 'site' ? 'Website photo' : 'From client'), url: u, type, cat: kindQ === 'site' ? 'Website' : 'From client', from: kindQ === 'site' ? 'builder' : 'client', at: new Date().toISOString() }); await putDoc(env, 'brand/' + forClient, b); }
           } catch (e) { console.log('brand asset add failed', e.message); } }
-        if (forClient && ctx && !hubF && !url.searchParams.get('nodrive')) ctx.waitUntil(driveBackup(env, forClient, DRIVE_SUB(url.searchParams.get('kind')), decodeURIComponent(url.searchParams.get('name') || key), type, buf).catch(e => console.log('drive backup failed', e.message)));
+        if (forClient && ctx && !hubF && !url.searchParams.get('nodrive')) ctx.waitUntil(driveBackup(env, forClient, DRIVE_SUB(url.searchParams.get('kind')), decodeURIComponent(url.searchParams.get('name') || key), type, buf, key).catch(e => console.log('drive backup failed', e.message)));
         // …and into that brand's Workshop (the studio's own, when it's for no client)
         if (ctx && !hubF) ctx.waitUntil(wsPushUpload(env, forClient || '', decodeURIComponent(url.searchParams.get('name') || key), type, buf).catch((e) => console.log('workshop push failed', e.message)));
         return json({ id: key, url: '/calendar/m/' + key, contentType: type, onServer });
@@ -2868,6 +2882,6 @@ The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
     const turn = Math.floor((e && e.scheduledTime || Date.now()) / 300000) % 3;
     if (turn === 0) { ctx.waitUntil(autoReschedule(env).catch(log('reschedule'))); ctx.waitUntil(nasSync(env).catch(log('NAS sync')).then(() => nasWatch(env)).catch(log('NAS watch'))); }
     else if (turn === 1) { ctx.waitUntil(automations(env).catch(log('automations'))); ctx.waitUntil(boardRules(env).catch(log('board rules'))); ctx.waitUntil(taskFollowups(env).catch(log('task follow-ups'))); ctx.waitUntil(igRefresh(env).catch(log('ig refresh'))); }
-    else { ctx.waitUntil(trialReminders(env).catch(log('trial reminders'))); ctx.waitUntil(igSnapshots(env).catch(log('ig snapshots'))); ctx.waitUntil(mediaCleanup(env).catch(log('cleanup'))); } }
+    else { ctx.waitUntil(trialReminders(env).catch(log('trial reminders'))); ctx.waitUntil(igSnapshots(env).catch(log('ig snapshots'))); ctx.waitUntil(mediaCleanup(env).catch(log('cleanup')).then(() => init(env)).then(() => eraseContinue(env, STORE_H)).catch(log('erased files'))); ctx.waitUntil(init(env).then(() => academyTick(env, ACADEMY_H)).catch(log('reel numbers'))); } }
 };
 export default APP;
