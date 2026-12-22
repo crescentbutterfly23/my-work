@@ -37,7 +37,7 @@ export function cleanLinks(body, id) {
 const rgb = (h) => { const m = h.replace('#', ''), n = parseInt(m.length === 3 ? m.replace(/./g, '$&$&') : m, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const lum = (h) => { const [r, g, b] = rgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-function palette(brand, theme) {
+export function palette(brand, theme) {
   const cs = ((brand && brand.colors) || []).map((c) => c && c.hex).filter((h) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h || ''));
   if (!cs.length) cs.push('#2b1b26', '#e2505f', '#fdf6f2');
   const byL = cs.slice().sort((a, b) => lum(a) - lum(b)), dark = lum(byL[0]) < 0.2 ? byL[0] : '#1d1a1b', light = lum(byL[byL.length - 1]) > 0.6 ? byL[byL.length - 1] : '#ffffff';
@@ -48,7 +48,7 @@ function palette(brand, theme) {
   const btnInk = [dark, light, '#000000', '#ffffff'].sort((a, b) => contrast(b, btn) - contrast(a, btn))[0];
   return { bg, ink, btn, btnInk };
 }
-function fonts(brand) {
+export function fonts(brand) {
   const f = ((brand && brand.fonts) || []).filter((x) => x && x.name).map((x) => ({ ...x, name: String(x.name).replace(/[^\w \-]/g, '').slice(0, 60) })).filter((x) => x.name);
   const head = (f.find((x) => /head|title|display/i.test(x.use || '')) || f[0] || {}).name || '';
   const body = (f.find((x) => /body|text|copy/i.test(x.use || '')) || f[1] || f[0] || {}).name || '';

@@ -3,6 +3,7 @@ import puppeteer from '@cloudflare/puppeteer';
 import { connect } from 'cloudflare:sockets';
 import { circleRoute, circleAdmin, studioMail, mailReady, useMailer } from './circle.js';
 import { linkRoute, linkPreview, linkStats, cleanLinks, linkHandleOk, handleTaken } from './links.js';
+import { formRoute, formsApi } from './forms.js';
 // Crescent Butterfly — my-work site on Cloudflare.
 // The public site is plain static files (served without this Worker).
 // This Worker only runs for /calendar/: it serves the calendar app, keeps data and uploads in D1, checks every
@@ -12,7 +13,7 @@ import { linkRoute, linkPreview, linkStats, cleanLinks, linkHandleOk, handleTake
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261214a'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20261222f'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -41,7 +42,7 @@ async function init(env) {
   ]);
   ready = true;
 }
-const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? String(d.clientId || id.split('--')[0]) || null : null) : col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' || col === 'restrict' || col === 'links' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' || col === 'sreview' || col === 'dpins' || col === 'catalog' ? String(d.clientId || '') : null;
+const clientOf = (col, id, d) => col === 'strategy' ? (d.shared ? String(d.clientId || id.split('--')[0]) || null : null) : col === 'clients' || col === 'insights' || col === 'brand' || col === 'company' || col === 'restrict' || col === 'links' ? id : col === 'contracts' ? (d.status === 'sent' || d.status === 'signed' ? id : null) : col === 'invoices' ? (d.status && d.status !== 'draft' ? String(d.clientId || '') || null : null) : col === 'vproj' ? (d.template ? String(d.clientId || '') : null) : col === 'posts' || col === 'pnotes' || col === 'products' || col === 'events' || col === 'inbox' || col === 'tmpl' || col === 'msgs' || col === 'mread' || col === 'chats' || col === 'mtopics' || col === 'feedback' || col === 'mreact' || col === 'autos' || col === 'sreview' || col === 'dpins' || col === 'catalog' || col === 'forms' || col === 'fresp' ? String(d.clientId || '') : null;
 async function getDoc(env, path) { const s = await serverRead(env, path); if (s !== undefined) return s; const r = await env.DB.prepare('SELECT data, client_id, deleted FROM docs WHERE path=?').bind(path).first(); return r && !r.deleted ? { data: JSON.parse(r.data), client_id: r.client_id } : null; }
 async function putDoc(env, path, data) {
   const [col, id] = path.split('/'); const t = now();
@@ -1703,7 +1704,8 @@ const dbSize = async (env) => { const p = await env.DB.prepare('SELECT 1').run()
    and at most one brief a minute (and 10 a day) from the same connection. */
 const CIRCLE_H = { getDoc, putDoc, nas, notifyOwners: (env) => notify(env, owners(env)) };
 const BRIEF_ORIGINS = ['https://my-work.crescentbutterfly23.workers.dev', 'https://crescentbutterfly23.github.io'];
-async function brief(req, env) {
+const FORM_H = { init, getDoc, putDoc, delDoc, publicUrl, gmailSend, mailReady, putOnServer, inScope, mine, areaOk, siteOrigins: BRIEF_ORIGINS, notify: (env) => notify(env, owners(env)) }; // worker/forms.js
+async function brief(req, env) { // start.html now sends through the form "start" (worker/forms.js); this stays for copies of the old page
   const origin = req.headers.get('origin') || '', cors = { 'access-control-allow-origin': BRIEF_ORIGINS.includes(origin) ? origin : BRIEF_ORIGINS[0], 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' };
   const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...cors } });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
@@ -2181,6 +2183,7 @@ const APP = {
     if (url.pathname.startsWith('/p/')) return servePub(req, env, url.pathname.slice(3));
     if (url.pathname === '/w') { await init(env); return widgetFeed(req, env, url, APP); } // Home/Lock Screen widgets (Scripting app), token in ?t=
     if (url.pathname.startsWith('/l/')) return linkRoute(req, env, url, ctx, { init, getDoc, publicUrl }); // link pages (link in bio), no sign-in
+    if (url.pathname.startsWith('/f/')) return formRoute(req, env, url, ctx, FORM_H); // Form Builder forms, no sign-in
     if (url.pathname === '/chat') return chat(req, env, url); // website support chat, no sign-in
     if (url.pathname === '/form') return siteForm(req, env); // web builder forms, no sign-in
     if (url.pathname === '/feed') return siteFeed(req, env, url, ctx); // live lists on client sites, no sign-in
@@ -2264,6 +2267,7 @@ const APP = {
         if ((req.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return err(426, 'Live editing needs a WebSocket');
         const r2 = new Request(url.origin + '/room?id=' + lv[1], { headers: { upgrade: 'websocket', 'x-cb-user': JSON.stringify({ email: me.email, name: me.name || (me.designer ? '' : me.email) }) } });
         return env.ROOMS.get(env.ROOMS.idFromName('catalog:' + lv[1])).fetch(r2); } }
+      if (path === '/api/forms' || path.startsWith('/api/forms/')) return await formsApi(req, env, url, me, path.slice(10), FORM_H); // checks who may see which form itself
       if (me.scope && path.startsWith('/api/')) { // designers assigned to some clients: only the tools for those clients
         const OK = ['/api/me', '/api/docs', '/api/upload', '/api/captions', '/api/figma', '/api/push/key', '/api/push/sub', '/api/brand/pdf', '/api/strategy/pdf', '/api/drive/session', '/api/drive/original', '/api/storage', '/api/unread', '/api/activity', '/api/export', '/api/links/stats', '/api/links/preview'];
         if (!OK.includes(path) && !path.startsWith('/api/docs/') && !path.startsWith('/api/site/')) return err(403, 'Only the studio owner can use this');
@@ -2429,6 +2433,7 @@ const APP = {
         const ba = await q('beta');
         if (own) { for (const a of ba) if (a.status === 'new') items.push({ id: a.id, kind: 'beta', at: a.at, client: a.name + (a.business ? ' · ' + a.business : ''), topic: a.program === 'circle' ? 'Butterfly Circle founding list' : a.program === 'glowup' ? 'Glow Up Plan request' : 'Beta application', text: (a.goal || (a.needs || []).join(', ')).slice(0, 140), link: '/desk/messages.html#' + encodeURIComponent(JSON.stringify({ k: 'beta', id: a.id })) });
           for (const b of br) if (!b.seen && !b.archived) items.push({ id: b.id, kind: 'brief', at: b.at, client: b.name, topic: 'New request', text: (b.services || b.message || '').slice(0, 140), link: '/desk/messages.html#' + encodeURIComponent(JSON.stringify({ k: 'brief', id: b.id })) });
+          for (const r of await q('fresp')) if (!r.seen) items.push({ id: r.id, kind: 'form', at: r.at, client: nm[r.clientId] || 'Studio', topic: 'Form: ' + r.formName, text: (r.answers || []).filter((a) => a.a && a.t !== 'consent').map((a) => String(a.a)).join(' · ').slice(0, 140), link: '/desk/forms.html#' + r.form + '/responses' });
           for (const f of fb) if (!f.status || f.status === 'new') items.push({ id: f.id, kind: 'feedback', at: f.at, client: nm[f.clientId] || '', topic: f.type === 'bug' ? 'Bug report' : 'Feedback', text: (f.text || '').slice(0, 140), link: '/desk/messages.html#' + encodeURIComponent(JSON.stringify({ k: 'feedback' })) });
           for (const c of ch) if (c.unread) { const l = (c.msgs || []).slice(-1)[0] || {}; items.push({ id: c.id + '@' + l.at, kind: 'chat', at: l.at, client: nm[c.clientId] || '', topic: 'Website chat', text: (l.text || '').slice(0, 140), link: '/desk/messages.html#' + encodeURIComponent(JSON.stringify({ k: 'web', cid: c.clientId })) }); } }
         items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -2466,7 +2471,7 @@ const APP = {
         const results = (await serverList(env, cols, since)) || (await env.DB.prepare('SELECT path, col, client_id, data, updated, deleted FROM docs WHERE updated > ?' + (since ? '' : ' AND deleted = 0') + (cols.length ? ' AND col IN (' + cols.map(() => '?').join(',') + ')' : '')).bind(since, ...cols).all()).results; /* Server B: from the studio server when these collections are switched on and it's up */
         let tops = null; if (results.some((r) => ['msgs', 'mtopics', 'mreact', 'tnotes'].includes(r.col))) { tops = {}; for (const r of (await env.DB.prepare("SELECT path, data FROM docs WHERE col='mtopics' AND deleted=0").all()).results) { try { tops[r.path] = JSON.parse(r.data); } catch (e) {} } } // group chats a person isn't in go out as removed
         const outOfChat = (r, d) => { if (!tops || !d) return false; if (r.col === 'mtopics') return chatOut(me, d); const tp = r.col === 'mreact' ? null : d.topic; return !!tp && chatOut(me, tops['mtopics/' + d.clientId + '-' + tp]); };
-        return json({ now: now(), docs: results.filter(r => visible(me, r) && r.path !== 'settings/_vapid' && r.col !== 'pushsubs' && r.col !== 'webconn' && r.col !== 'wlogic' && r.col !== 'wver').map(r => { let d = r.deleted ? null : typeof r.data === 'string' ? JSON.parse(r.data) : r.data; if (d && !me.designer && r.col === 'posts' && !clientSeesPost(d)) d = null; // sent as removed, so it also disappears if moved back to Draft
+        return json({ now: now(), docs: results.filter(r => visible(me, r) && r.path !== 'settings/_vapid' && r.col !== 'pushsubs' && r.col !== 'webconn' && r.col !== 'wlogic' && r.col !== 'wver' && r.col !== 'forms' && r.col !== 'fresp').map(r => { let d = r.deleted ? null : typeof r.data === 'string' ? JSON.parse(r.data) : r.data; if (d && !me.designer && r.col === 'posts' && !clientSeesPost(d)) d = null; // sent as removed, so it also disappears if moved back to Draft
         if (d && outOfChat(r, d)) d = null;
         if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'mtopics') { const { step, stepAt, stepName, stepNo, stepOf, fu, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
       }

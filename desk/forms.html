@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Forms · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="studio.css" />
+<style>
+select,input[type=text],input[type=email],input[type=number],textarea{background:#fff;border:2px solid var(--ink);padding:9px 11px;width:100%;min-width:0;font:15px/1.4 Inter,system-ui,sans-serif}textarea{resize:vertical}
+.fl{display:grid;gap:4px;font-size:13px;font-weight:600}.fl .note{font-weight:400}.chk{display:flex;gap:9px;align-items:center;font-size:14px;font-weight:500;cursor:pointer}.chk input{width:19px;height:19px;flex:none;accent-color:var(--crimson)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.bar .sp{flex:1}.bar select{width:auto;min-width:190px}
+.forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.fc{display:grid;gap:8px;align-content:start;background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:16px;text-decoration:none;color:inherit}.fc:hover{transform:translate(-1px,-1px)}.fc b{font-size:17px;line-height:1.25;overflow-wrap:anywhere}.fc span{font-size:14px;color:var(--ink-2)}
+.pill{display:inline-block;width:max-content;font:700 11px "Space Mono",monospace;text-transform:uppercase;padding:4px 8px;border:2px solid var(--ink)}.pill.on{background:#d8efdc}.pill.new{background:var(--blush)}
+.tabs{display:flex;flex-wrap:wrap;border-bottom:3px solid var(--ink);margin-bottom:18px}.tabs a{padding:11px 16px;font:700 12.5px "Space Mono",monospace;text-transform:uppercase;text-decoration:none}.tabs a[aria-current]{background:var(--ink);color:var(--paper)}
+.ed{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.85fr);gap:22px;align-items:start}.ed>div{display:grid;gap:12px;min-width:0}
+.pv{position:sticky;top:20px;border:3px solid var(--ink);max-height:calc(100vh - 40px);overflow:auto}.pvh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:var(--ink);color:var(--paper);font:700 11.5px "Space Mono",monospace;text-transform:uppercase;position:sticky;top:0;z-index:1}.pvh button{all:unset;cursor:pointer;text-decoration:underline;padding:4px}.pvh button:focus-visible{outline:3px solid var(--blush)}.pvb{padding:26px 22px}
+.pvb h2{font-size:26px;font-weight:700;line-height:1.15;font-family:var(--pvh,inherit);letter-spacing:0;text-transform:none;color:inherit;margin-bottom:8px}.pvb .in{white-space:pre-line;margin-bottom:24px;opacity:.86}
+.qc{background:#fff;border:2px solid var(--ink)}.qc>summary{display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer;list-style:none}.qc>summary::-webkit-details-marker{display:none}.qc[open]>summary{background:var(--paper-2)}.qc .no{font:700 12px "Space Mono",monospace;color:var(--ink-2);min-width:22px}.qc .tx{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}.qc .tx small{display:block;font-weight:400;color:var(--ink-2)}
+.qc .in{display:grid;gap:12px;padding:14px}.qc.join{margin-left:24px}
+.ib{width:36px;height:36px;display:grid;place-items:center;border:2px solid var(--ink);background:#fff;cursor:pointer;flex:none}.ib:disabled{opacity:.3;cursor:default}.ib svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.jr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.3fr) 36px;gap:6px;align-items:center}.jr select,.jr input{padding:7px 8px;font-size:14px}.jl{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.add{display:flex;flex-wrap:wrap;gap:8px}
+.code{font:13px/1.5 "Space Mono",monospace;min-height:92px;overflow-wrap:anywhere}.box{background:#fff;border:3px solid var(--ink);padding:18px;display:grid;gap:12px;margin-bottom:18px;max-width:820px}.box h2{font-size:19px}
+.rs{background:#fff;border:2px solid var(--ink);padding:14px 16px;margin-bottom:12px;max-width:820px}.rs header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-weight:600}.rs dl{display:grid;grid-template-columns:minmax(110px,.4fr) minmax(0,1fr);gap:6px 16px;font-size:15px}.rs dt{color:var(--ink-2)}.rs dd{white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{padding:26px;border:2px dashed var(--line);text-align:center;color:var(--ink-2)}#msg{font-size:14px;font-weight:600}#msg.bad{color:var(--crimson)}
+.dlg{border:3px solid var(--ink);padding:0;margin:auto;width:min(460px,92vw);box-shadow:6px 6px 0 var(--ink);background:#fff}.dlg form{display:grid;gap:14px;padding:22px}.dlg::backdrop{background:rgba(20,16,15,.45)}.dlg h2{font-size:22px}
+@media(max-width:960px){.ed{grid-template-columns:minmax(0,1fr)}.pv{position:static;max-height:none}}
+@media(max-width:560px){.rs dl{grid-template-columns:1fr;gap:0}.rs dd{margin-bottom:10px}.jr{grid-template-columns:1fr 36px}.jr>*{grid-column:1}.jr .ib{grid-column:2;grid-row:1}.qc.join{margin-left:10px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="note">Loading…</p></div>
+<dialog class="dlg" id="dNew" aria-labelledby="dNewH"><form method="dialog"><h2 id="dNewH">New form</h2>
+  <label class="fl">Name<input type="text" id="nName" maxlength="100" required placeholder="Event sign-up"></label>
+  <label class="fl">For<select id="nClient"></select></label>
+  <label class="fl">Start with<select id="nTpl"><option value="contact">Contact form</option><option value="event">Event sign-up</option><option value="feedback">Feedback</option><option value="blank">Nothing, I’ll add the questions</option></select></label>
+  <label class="fl">Language<select id="nLang"><option value="en">English</option><option value="es">Español</option></select></label>
+  <div class="bar" style="margin:0"><button class="btn hot" type="submit" value="ok">Make it</button><button class="btn" type="submit" value="" formnovalidate>Cancel</button></div></form></dialog>
+<script src="/js/cb-dialog.js"></script>
+<script src="/js/cb-form.js?v=1"></script>
+<script>
+const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const API = "/calendar/api/", R = cbForm.rules;
+const api = async (p, o) => { const r = await fetch(API + p, { credentials: "same-origin", cache: "no-store", ...(o || {}), ...(o && o.body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(o.body) } : {}) }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || "Something went wrong. Try again."), { status: r.status, n: j.n }); return j; };
+const NAMES = { short: "Short answer", long: "Long answer", email: "Email", phone: "Phone", choice: "Pick one", multi: "Pick several", dropdown: "Dropdown", rating: "Rating", date: "Date", file: "File upload", consent: "Agreement box", heading: "Heading and text" };
+const I = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`, UP = I('<path d="M12 19V5M6 11l6-6 6 6"/>'), DN = I('<path d="M12 5v14M6 13l6 6 6-6"/>'), X = I('<path d="M6 6l12 12M18 6L6 18"/>');
+const when = (d) => d ? new Date(d).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+const TPL = {
+  blank: () => [],
+  contact: (es) => es ? [{ id: "name", type: "short", label: "Tu nombre", required: true }, { id: "email", type: "email", label: "Correo", required: true }, { id: "phone", type: "phone", label: "Teléfono" }, { id: "message", type: "long", label: "¿En qué te ayudamos?", required: true }] : [{ id: "name", type: "short", label: "Your name", required: true }, { id: "email", type: "email", label: "Email", required: true }, { id: "phone", type: "phone", label: "Phone" }, { id: "message", type: "long", label: "How can we help?", required: true }],
+  event: (es) => es ? [{ id: "name", type: "short", label: "Tu nombre", required: true }, { id: "email", type: "email", label: "Correo", required: true }, { id: "come", type: "choice", label: "¿Vienes?", required: true, options: ["Sí", "No"], jumps: [{ op: "is", v: "No", to: "end" }] }, { id: "guests", type: "dropdown", label: "¿Cuántas personas?", options: ["1", "2", "3", "4", "5 o más"] }, { id: "notes", type: "long", label: "¿Algo que debamos saber?", help: "Alergias, accesibilidad o preguntas." }] : [{ id: "name", type: "short", label: "Your name", required: true }, { id: "email", type: "email", label: "Email", required: true }, { id: "come", type: "choice", label: "Are you coming?", required: true, options: ["Yes", "No"], jumps: [{ op: "is", v: "No", to: "end" }] }, { id: "guests", type: "dropdown", label: "How many people?", options: ["1", "2", "3", "4", "5 or more"] }, { id: "notes", type: "long", label: "Anything we should know?", help: "Allergies, accessibility or questions." }],
+  feedback: (es) => es ? [{ id: "score", type: "rating", label: "¿Cómo fue tu experiencia?", required: true, scale: 5, low: "Mala", high: "Excelente" }, { id: "liked", type: "long", label: "¿Qué te gustó?" }, { id: "better", type: "long", label: "¿Qué podemos mejorar?" }] : [{ id: "score", type: "rating", label: "How was your experience?", required: true, scale: 5, low: "Poor", high: "Excellent" }, { id: "liked", type: "long", label: "What did you like?" }, { id: "better", type: "long", label: "What could be better?" }] };
+
+let me = {}, clients = {}, list = [], form = null, theme = null, dirty = false, openQ = "", pvT = 0, pvN = 0;
+const cname = (id) => id ? (clients[id] || {}).client || "Client" : "The studio";
+const TABS = [["questions", "Questions"], ["design", "Look and words"], ["share", "Share"], ["responses", "Responses"]];
+const route = () => { const [id, tab] = decodeURIComponent(location.hash.slice(1)).split("/"); return { id: id || "", tab: TABS.some((t) => t[0] === tab) ? tab : "questions" }; };
+const link = () => location.origin + "/f/" + form.id;
+const canEdit = () => form && (form.id !== "start" || me.owner);
+function note(t, bad) { const m = $("#msg"); if (m) { m.textContent = t; m.classList.toggle("bad", !!bad); } }
+function touch(repaint) { dirty = true; note("Not saved yet"); const s = $("#save"); if (s) s.disabled = false; if (repaint) paint(); else preview(); }
+addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------- the list ---------- */
+async function showList() {
+  form = null; list = (await api("forms")).forms.sort((a, b) => (b.id === "start") - (a.id === "start") || b.updated - a.updated); const only = sessionStorage.getItem("cb-forms-client") || "";
+  const has = [...new Set(list.map((f) => f.clientId))], rows = list.filter((f) => !only || (only === "-" ? !f.clientId : f.clientId === only));
+  $("#app").innerHTML = `<div class="top"><div><h1>Forms</h1><p>Make a form, share its link or put it on a website, and read the answers here.</p></div><button class="btn hot" id="new">New form</button></div>
+    ${has.length > 1 ? `<div class="bar"><label class="fl">Show<select id="only"><option value="">Every form</option>${has.map((c) => `<option value="${esc(c || "-")}"${only === (c || "-") ? " selected" : ""}>${esc(cname(c))}</option>`).join("")}</select></label></div>` : ""}
+    <div class="forms">${rows.map((f) => `<a class="fc" href="#${esc(f.id)}${f.n ? "/responses" : ""}"><span class="pill${f.open ? " on" : ""}" style="color:inherit">${f.open ? "Open" : "Closed"}</span><b>${esc(f.name)}</b><span>${esc(cname(f.clientId))} · ${f.questions} question${f.questions === 1 ? "" : "s"}</span><span>${f.n} response${f.n === 1 ? "" : "s"}${f.last ? " · last " + esc(when(f.last)) : ""}</span>${f.fresh ? `<span class="pill new" style="color:inherit">${f.fresh} new</span>` : ""}</a>`).join("") || '<p class="empty">No forms here yet.</p>'}</div>`;
+  if ($("#only")) $("#only").onchange = (e) => { sessionStorage.setItem("cb-forms-client", e.target.value); showList(); };
+  $("#new").onclick = () => { $("#nClient").innerHTML = (me.scope ? "" : '<option value="">The studio</option>') + Object.keys(clients).sort((a, b) => cname(a).localeCompare(cname(b))).map((c) => `<option value="${esc(c)}"${c === only ? " selected" : ""}>${esc(cname(c))}</option>`).join(""); $("#nName").value = ""; $("#dNew").returnValue = ""; $("#dNew").showModal(); };
+}
+$("#dNew").addEventListener("close", async () => { if ($("#dNew").returnValue !== "ok") return; const es = $("#nLang").value === "es", name = $("#nName").value.trim() || "New form";
+  try { const f = await api("forms", { method: "POST", body: { name, title: name, clientId: $("#nClient").value, lang: es ? "es" : "en", fields: TPL[$("#nTpl").value](es) } }); location.hash = f.id; } catch (e) { cbAlert(e.message); } });
+
+/* ---------- one form ---------- */
+async function showForm(id) {
+  if (!form || form.id !== id) { const f = await api("forms/" + id); theme = f.theme_; delete f.theme_; form = f; dirty = false; openQ = ""; }
+  paint();
+}
+function paint() {
+  const { tab } = route(), ed = canEdit(), y = scrollY;
+  $("#app").innerHTML = `<div class="bar"><a class="btn sm" href="#">All forms</a><span class="sp"></span><span id="msg" role="status"></span>${ed ? `<label class="chk"><input type="checkbox" id="open"${form.open ? " checked" : ""}> Open for answers</label><button class="btn hot" id="save"${dirty ? "" : " disabled"}>Save</button>` : ""}</div>
+    <div class="top" style="margin-bottom:14px"><div><h1 style="font-size:clamp(28px,4vw,44px)">${esc(form.name)}</h1><p>${esc(cname(form.clientId))}${form.id === "start" ? ". This is the project brief on your website." + (ed ? "" : " Only the studio owner can change it.") : ""}</p></div></div>
+    <nav class="tabs" aria-label="Form">${TABS.map(([k, l]) => `<a href="#${esc(form.id)}/${k}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav><div id="tab"></div>`;
+  if (dirty) note("Not saved yet");
+  if (ed) { $("#save").onclick = save; $("#open").onchange = (e) => { form.open = e.target.checked; touch(); }; }
+  ({ questions, design, share, responses })[tab](); if (!ed && tab !== "responses" && tab !== "share") $$("#tab input,#tab select,#tab textarea,#tab .ed>div:first-child button").forEach((x) => { x.disabled = true; });
+  scrollTo(0, y);
+}
+async function save() { const b = $("#save"); if (b) b.disabled = true; note("Saving…");
+  try { const f = await api("forms/" + form.id, { method: "PUT", body: { ...form, base: form.updated } }); const { auto } = form; form = { ...f, auto }; dirty = false; if (canEdit()) paint(); note("Saved"); return true; }
+  catch (e) { if (b) b.disabled = false; note(e.message, true); return false; } }
+
+const PV = () => `<div class="pv" id="pv"><div class="pvh"><span>Preview</span><button type="button" id="pvR">Start over</button></div><div class="pvb"><h2 id="pvT"></h2><p class="in" id="pvI"></p><div id="pvF"></div></div></div>`;
+function preview() { clearTimeout(pvT); pvT = setTimeout(async () => { if (!$("#pv")) return; const n = ++pvN;
+    if (!theme) { try { const t = await api(`forms/theme?client=${encodeURIComponent(form.clientId || "")}&theme=${form.theme}`); if (n !== pvN) return; theme = t; } catch (e) { return; } }
+    const pv = $("#pv"); if (!pv) return; pv.style.background = theme.bg; pv.style.color = theme.ink; pv.style.setProperty("--pvh", theme.head ? `"${theme.head}",system-ui,sans-serif` : "inherit"); $("#pvT").textContent = form.title; $("#pvT").hidden = !form.title; $("#pvI").textContent = form.intro; $("#pvI").hidden = !form.intro;
+    $("#pvR").onclick = preview; const h = document.createElement("div"); $("#pvF").replaceChildren(h); cbForm.mount(h, { ...form, theme }, { preview: true }); }, 180); }
+
+/* ---------- questions ---------- */
+const newId = (t) => { let i; do i = t[0] + Math.random().toString(36).slice(2, 7); while (form.fields.some((f) => f.id === i)); return i; };
+const locked = (f) => form.id === "start" && (f.id === "name" || f.id === "email");
+function questions() {
+  const F = form.fields; let no = 0;
+  $("#tab").innerHTML = `<div class="ed"><div><div id="ql" style="display:grid;gap:8px">${F.map((f, i) => { if (f.type !== "heading") no++; return `<details class="qc${f.join && form.look === "steps" ? " join" : ""}" data-i="${i}"${openQ === f.id ? " open" : ""}><summary><span class="no">${f.type === "heading" ? "" : no}</span><span class="tx">${esc(f.label)}<small>${NAMES[f.type]}${f.required ? " · required" : ""}${(f.jumps || []).length ? " · skips ahead" : ""}</small></span></summary><div class="in"></div></details>`; }).join("") || '<p class="empty">Add your first question below.</p>'}</div>
+    <h2 style="font-size:16px;margin-top:8px">Add a question</h2><div class="add">${R.TYPES.map((t) => `<button type="button" class="btn sm" data-add="${t}">${NAMES[t]}</button>`).join("")}</div></div>${PV()}</div>`;
+  $$("[data-add]").forEach((b) => b.onclick = () => { const t = b.dataset.add, es = form.lang === "es", f = { id: newId(t), type: t, label: { heading: es ? "Un título" : "A heading", consent: es ? "Acepto que me contacten." : "I agree to be contacted." }[t] || (es ? "Nueva pregunta" : "New question") };
+    if (["choice", "multi", "dropdown"].includes(t)) f.options = es ? ["Opción 1", "Opción 2"] : ["Option 1", "Option 2"]; if (t === "rating") f.scale = 5; if (t === "file") { f.files = 1; f.mb = 10; } if (t === "consent") f.required = true;
+    form.fields.push(f); openQ = f.id; touch(true); const L = $(`[data-i="${form.fields.length - 1}"] [data-k=label]`); if (L) { L.focus(); L.select(); } });
+  $$(".qc").forEach((d) => { const i = +d.dataset.i; if (d.open) one(d, i); d.addEventListener("toggle", () => { if (d.open) { openQ = F[i].id; one(d, i); } else if (openQ === F[i].id) openQ = ""; }); });
+  preview();
+}
+function one(d, i) {
+  const box = $(".in", d), F = form.fields, f = F[i]; if (box.firstChild) return; const lk = locked(f), txt = (k, l, o = "") => `<label class="fl">${l}<input type="text" data-k="${k}" value="${esc(f[k])}" ${o}></label>`, chk = (k, l, dis) => `<label class="chk"><input type="checkbox" data-c="${k}"${f[k] ? " checked" : ""}${dis ? " disabled" : ""}> ${l}</label>`;
+  box.innerHTML = `${lk ? '<p class="note">The brief always needs this question, so it can’t be removed. You can change its words.</p>' : ""}
+    ${f.type === "consent" ? `<label class="fl">Words next to the box<textarea data-k="label" rows="3">${esc(f.label)}</textarea></label>` : txt("label", f.type === "heading" ? "Heading" : "Question", 'maxlength="240"')}
+    <label class="fl">Help text<textarea data-k="help" rows="2">${esc(f.help)}</textarea><span class="note">Make a link like this: [words](https://address)</span></label>
+    ${["choice", "multi", "dropdown"].includes(f.type) ? `<label class="fl">Answers, one per line<textarea data-opts rows="${Math.max(3, f.options.length + 1)}">${esc(f.options.join("\n"))}</textarea></label>` : ""}
+    ${f.type === "rating" ? `<div class="two"><label class="fl">From 1 to<select data-n="scale">${[3, 4, 5, 7, 10].map((n) => `<option${n === f.scale ? " selected" : ""}>${n}</option>`).join("")}</select></label>${txt("low", "Word under 1")}${txt("high", "Word under the top")}</div>` : ""}
+    ${f.type === "file" ? `<div class="two"><label class="fl">How many files<input type="number" data-n="files" min="1" max="5" value="${f.files}"></label><label class="fl">Biggest file, in MB<input type="number" data-n="mb" min="1" max="25" value="${f.mb}"></label></div><p class="note">Files go to the studio server. If it’s offline, people can still send the form and you’ll see which file is missing.</p>` : ""}
+    ${R.LIMIT[f.type] ? `<div class="two">${txt("placeholder", "Example inside the box")}<label class="fl">Character limit<input type="number" data-n="max" min="1" max="${R.LIMIT[f.type]}" placeholder="${R.LIMIT[f.type]}" value="${f.max || ""}"></label></div>` : ""}
+    ${f.type === "heading" ? "" : chk("required", "An answer is required", lk)}${["choice", "multi"].includes(f.type) ? chk("pills", "Show the answers side by side") : ""}${i && form.look === "steps" ? chk("join", "Show on the same screen as the question above") : ""}
+    ${f.type !== "heading" && f.type !== "file" && i < F.length - 1 ? `<div class="jl"><b>Skip ahead</b><div data-j style="display:grid;gap:8px"></div><button type="button" class="btn sm" data-aj style="justify-self:start">Add a rule</button></div>` : ""}
+    <div class="bar" style="margin:0"><button type="button" class="ib" data-up aria-label="Move up"${i ? "" : " disabled"}>${UP}</button><button type="button" class="ib" data-dn aria-label="Move down"${i < F.length - 1 ? "" : " disabled"}>${DN}</button><button type="button" class="btn sm" data-dup>Copy</button><span class="sp"></span>${lk ? "" : '<button type="button" class="btn sm del" data-rm>Delete</button>'}</div>`;
+  const head = () => { $("summary .tx", d).firstChild.textContent = f.label; };
+  $$("[data-k]", box).forEach((x) => x.oninput = () => { f[x.dataset.k] = x.value; head(); touch(); });
+  $$("[data-n]", box).forEach((x) => x.onchange = () => { const n = +x.value; if (n) f[x.dataset.n] = n; else delete f[x.dataset.n]; touch(); if (x.dataset.n === "scale") jumps(); });
+  $$("[data-c]", box).forEach((x) => x.onchange = () => { f[x.dataset.c] = x.checked; touch(x.dataset.c !== "pills"); });
+  const o = $("[data-opts]", box); if (o) { o.oninput = () => { const next = o.value.split("\n").map((s) => s.trim()).filter(Boolean); if (next.length === f.options.length) for (const j of f.jumps || []) { const k = f.options.indexOf(j.v); if (k >= 0) j.v = next[k]; } f.options = next; touch(); jumps(); }; } // a rule follows an answer when its words change
+  $("[data-up]", box).onclick = () => move(i, i - 1); $("[data-dn]", box).onclick = () => move(i, i + 1);
+  $("[data-dup]", box).onclick = () => { const c = JSON.parse(JSON.stringify(f)); c.id = newId(f.type); F.splice(i + 1, 0, c); openQ = c.id; touch(true); };
+  const rm = $("[data-rm]", box); if (rm) rm.onclick = async () => { const used = F.filter((x) => (x.jumps || []).some((j) => j.to === f.id)); if (used.length && !(await cbConfirm(`A “skip ahead” rule goes to this question. Delete both?`, { ok: "Delete", danger: true }))) return; F.splice(F.indexOf(f), 1); for (const x of used) x.jumps = x.jumps.filter((j) => j.to !== f.id); openQ = ""; touch(true); };
+  const jb = $("[data-j]", box); if (jb) $("[data-aj]", box).onclick = () => { (f.jumps = f.jumps || []).push({ op: "is", v: f.type === "consent" ? "true" : (f.options || [])[0] || (f.type === "rating" ? "1" : ""), to: "end" }); if (!f.options && f.type !== "rating") Object.assign(f.jumps[f.jumps.length - 1], { op: "filled" }); touch(); jumps(); };
+  function jumps() { if (!jb) return; const later = F.slice(i + 1), pick = !!f.options, ops = pick ? [["is", "is"], ["not", "is not"], ["filled", "is anything"], ["empty", "is skipped"]] : f.type === "rating" ? [["is", "is"], ["min", "is at least"], ["max", "is at most"], ["empty", "is skipped"]] : [["filled", "is filled in"], ["empty", "is skipped"]];
+    jb.innerHTML = (f.jumps || []).map((j, n) => `<div class="jr" data-n="${n}"><select data-op aria-label="If the answer">${ops.map(([k, l]) => `<option value="${k}"${j.op === k ? " selected" : ""}>If it ${l}</option>`).join("")}</select>${["filled", "empty"].includes(j.op) ? "<span></span>" : `<select data-v aria-label="Answer">${(pick ? f.options : Array.from({ length: f.scale || 5 }, (_, k) => String(k + 1))).map((v) => `<option${v === j.v ? " selected" : ""}>${esc(v)}</option>`).join("")}</select>`}<select data-to aria-label="Skip to">${later.map((x) => `<option value="${esc(x.id)}"${j.to === x.id ? " selected" : ""}>skip to: ${esc(x.label.slice(0, 50))}</option>`).join("")}<option value="end"${j.to === "end" ? " selected" : ""}>finish the form</option></select><button type="button" class="ib" data-x aria-label="Remove this rule">${X}</button></div>`).join("") || '<p class="note">People see every question in order. Add a rule to skip some of them depending on this answer.</p>';
+    $$(".jr", jb).forEach((r) => { const j = f.jumps[+r.dataset.n], read = () => { j.op = $("[data-op]", r).value; const v = $("[data-v]", r); if (["filled", "empty"].includes(j.op)) delete j.v; else j.v = v ? v.value : (f.options || ["1"])[0]; j.to = $("[data-to]", r).value; }; $$("select", r).forEach((s) => s.onchange = () => { read(); touch(); jumps(); }); const v = $("[data-v]", r); if (v) j.v = v.value; $("[data-x]", r).onclick = () => { f.jumps.splice(+r.dataset.n, 1); touch(); jumps(); }; }); }
+  jumps();
+}
+async function move(a, b) { const F = form.fields, [f] = F.splice(a, 1); F.splice(b, 0, f); if (b === 0) delete f.join; if (F[0]) delete F[0].join; const at = (id) => F.findIndex((x) => x.id === id); let lost = 0;
+  F.forEach((x, i) => { if (!x.jumps) return; const n = x.jumps.length; x.jumps = x.jumps.filter((j) => j.to === "end" || at(j.to) > i); lost += n - x.jumps.length; }); openQ = f.id; touch(true); if (lost) cbAlert("A “skip ahead” rule was removed, because rules can only go to a later question."); }
+
+/* ---------- look and words ---------- */
+function design() {
+  const t = (k, l, ph = "", n = "") => `<label class="fl">${l}<input type="text" data-f="${k}" value="${esc(form[k])}" placeholder="${esc(ph)}">${n ? `<span class="note">${n}</span>` : ""}</label>`, a = (k, l, r, n = "") => `<label class="fl">${l}<textarea data-f="${k}" rows="${r}">${esc(form[k])}</textarea>${n ? `<span class="note">${n}</span>` : ""}</label>`, s = (k, l, o) => `<label class="fl">${l}<select data-f="${k}">${o.map(([v, x]) => `<option value="${esc(v)}"${form[k] === v ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`, st = form.id === "start";
+  $("#tab").innerHTML = `<div class="ed"><div><div class="pane" style="display:grid;gap:14px">${t("name", "Name in the Studio")}
+    ${st ? "" : s("clientId", "For", [...(me.scope ? [] : [["", "The studio"]]), ...Object.keys(clients).sort((x, y) => cname(x).localeCompare(cname(y))).map((c) => [c, cname(c)])])}
+    <div class="two">${s("look", "How it shows", [["page", "All questions on one page"], ["steps", "One question at a time"]])}${s("theme", "Colors, from the brand kit", [["light", "Light background"], ["brand", "Brand color background"], ["dark", "Dark background"]])}${s("lang", "Language", [["en", "English"], ["es", "Español"]])}</div>
+    ${t("title", "Title")}${a("intro", "Text under the title", 3)}${t("button", "Send button", form.lang === "es" ? "Enviar" : "Send")}</div>
+    <div class="pane" style="display:grid;gap:14px"><h2 style="font-size:17px">After sending</h2>${t("doneTitle", "Thank-you title", form.lang === "es" ? "¡Gracias!" : "Thank you!")}${a("doneText", "Thank-you text", 3, "Write {name} to use the person’s first name.")}${t("doneUrl", "Then go to this page (optional)", "https://")}</div>
+    <div class="pane" style="display:grid;gap:14px">${a("closedText", "What people read when the form is closed", 2)}${t("emailTo", "Email each response to (optional)", "name@business.com", "The studio always gets a notification. Add an address here to also send the answers by email.")}</div></div>${PV()}</div>`;
+  $$("[data-f]").forEach((x) => x[x.tagName === "SELECT" ? "onchange" : "oninput"] = () => { form[x.dataset.f] = x.value; if (x.dataset.f === "clientId" || x.dataset.f === "theme") theme = null; touch(); }); preview();
+}
+
+/* ---------- share ---------- */
+function share() {
+  const embed = `<div data-cb-formid="${form.id}"><a href="${link()}">${form.title || form.name}</a></div>\n<script src="${location.origin}/js/cb-form.js" defer><\/script>`, frame = `<iframe src="${link()}?embed" title="${(form.title || form.name).replace(/"/g, "&quot;")}" style="width:100%;height:760px;border:0"></iframe>`, ed = canEdit();
+  $("#tab").innerHTML = `${form.open ? "" : '<div class="box" style="background:var(--blush)"><b>This form is closed. Tick “Open for answers” and save before you share it.</b></div>'}
+    <section class="box"><h2>Link</h2><input type="text" readonly value="${esc(link())}" aria-label="Link to the form"><div class="add"><button class="btn sm" data-cp="${esc(link())}">Copy link</button><a class="btn sm" href="${esc(link())}" target="_blank" rel="noopener">Open the form</a></div></section>
+    <section class="box"><h2>On a website</h2><p class="note">In the Web builder, add the “Form” block and pick this form. For any other website, paste this code where the form should go:</p><textarea class="code" readonly aria-label="Embed code">${esc(embed)}</textarea><div class="add"><button class="btn sm" data-cp="${esc(embed)}">Copy code</button></div>
+      <details><summary style="cursor:pointer;font-weight:600">The website doesn’t allow code like that?</summary><p class="note" style="margin:8px 0">Use this version instead. It shows the form in a frame.</p><textarea class="code" readonly aria-label="Frame code">${esc(frame)}</textarea><button class="btn sm" style="margin-top:10px" data-cp="${esc(frame)}">Copy frame code</button></details></section>
+    <section class="box"><h2>Allowed websites</h2><p class="note">The form only works on your own site and on the websites listed here, one per line.${(form.auto || []).length ? ` Already allowed from the Web builder: <b>${esc(form.auto.join(", "))}</b>.` : ""}</p><textarea id="sites" rows="4" placeholder="example.com" aria-label="Allowed websites"${ed ? "" : " disabled"}>${esc((form.sites || []).join("\n"))}</textarea><p class="note">Wix and Squarespace show pasted code from an address of their own. If the form says it isn’t allowed there, add that address too.</p></section>
+    ${ed ? `<section class="box"><h2>${form.id === "start" ? "Start over" : "Copy or delete"}</h2><div class="add">${form.id === "start" ? '<button class="btn sm del" id="del">Go back to the original questions</button>' : '<button class="btn sm" id="copy">Copy this form</button><button class="btn sm del" id="del">Delete this form</button>'}</div></section>` : ""}`;
+  $$("[data-cp]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); const t = b.textContent; b.textContent = "Copied"; setTimeout(() => { b.textContent = t; }, 1500); } catch (e) { cbAlert("Select the text and copy it by hand."); } });
+  $("#sites").oninput = (e) => { form.sites = e.target.value.split(/[\s,]+/).filter(Boolean); touch(); };
+  if ($("#copy")) $("#copy").onclick = async () => { const f = await api("forms", { method: "POST", body: { ...form, name: form.name + " copy" } }).catch((e) => cbAlert(e.message)); if (f && f.id) go(f.id); };
+  if ($("#del")) $("#del").onclick = async () => { const st = form.id === "start"; if (!(await cbConfirm(st ? "Go back to the original questions? Your changes to the brief’s questions are removed. The briefs people sent stay." : `Delete “${form.name}”? Its link and website copies stop working.`, { ok: st ? "Go back" : "Delete", danger: true }))) return;
+    const run = async (q = "") => { await api("forms/" + form.id + q, { method: "DELETE" }); dirty = false; const id = form.id; form = null; if (st) { await showForm(id); } else location.hash = ""; };
+    try { await run(); } catch (e) { if (e.status === 409 && e.n) { if (await cbConfirm(`This form has ${e.n} response${e.n === 1 ? "" : "s"}. Deleting it also deletes them, and that can’t be undone. Download the CSV first if you need them.`, { ok: "Delete everything", danger: true })) run("?responses=" + e.n).catch((x) => cbAlert(x.message)); } else cbAlert(e.message); } };
+}
+
+/* ---------- responses ---------- */
+const file = (x) => x.failed ? `${esc(x.name)} (didn’t upload, ask them for it)` : `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`;
+const ans = (a) => a.files ? a.files.map(file).join("<br>") : a.t === "email" ? `<a href="mailto:${esc(a.a)}">${esc(a.a)}</a>` : a.t === "consent" ? "Yes" : esc(Array.isArray(a.a) ? a.a.join(", ") : a.a);
+async function responses(before = "", keep = "") {
+  const box = $("#tab"), id = form.id, ed = canEdit(); if (!before) box.innerHTML = '<p class="note">Loading…</p>';
+  let r; try { r = await api(`forms/${id}/responses?before=${encodeURIComponent(before)}`); } catch (e) { box.innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; } if (!form || form.id !== id || route().tab !== "responses") return;
+  if (!before && !r.responses.length) { box.innerHTML = '<p class="empty">No responses yet. They show up here as people send the form.</p>'; return; }
+  const html = r.responses.map((x) => `<article class="rs" data-id="${esc(x.id)}"><header><span>${esc(when(x.at))}${x.seen ? "" : ' <span class="pill new">New</span>'}</span>${ed ? '<button class="btn sm del" data-del>Delete</button>' : ""}</header><dl>${x.answers.map((a) => `<dt>${esc(a.q)}</dt><dd>${ans(a)}</dd>`).join("")}</dl>${x.page ? `<p class="note" style="margin-top:8px">Sent from ${esc(x.page)}</p>` : ""}</article>`).join("");
+  if (!before) box.innerHTML = `<div class="bar"><a class="btn sm" href="${API}forms/${esc(id)}/csv" download>Download CSV</a>${id === "start" ? '<span class="note">These are the project briefs. Archive or reply to them in Messages.</span>' : ""}</div><div id="rl"></div><button class="btn sm" id="moreR" hidden>Show older ones</button>`;
+  $("#rl").insertAdjacentHTML("beforeend", html); const m = $("#moreR"); m.hidden = !r.more; m.onclick = () => responses(r.responses[r.responses.length - 1].id);
+  $$("[data-del]", box).forEach((b) => b.onclick = async () => { const a = b.closest("article"); if (!(await cbConfirm("Delete this response? This can’t be undone.", { ok: "Delete", danger: true }))) return; try { await api(`forms/${id}/responses/${a.dataset.id}`, { method: "DELETE" }); a.remove(); } catch (e) { cbAlert(e.message); } });
+  const fresh = r.responses.filter((x) => !x.seen).map((x) => x.id); if (fresh.length && id !== "start") api(`forms/${id}/seen`, { method: "POST", body: { ids: fresh } }).catch(() => {}); // a brief stays "new" until it's marked read on Today or opened in Messages
+}
+
+/* ---------- moving around ---------- */
+let last = location.hash, skip = false;
+function go(id) { dirty = false; form = null; location.hash = id; }
+addEventListener("hashchange", async () => { if (skip) { skip = false; return; } const { id } = route();
+  if (dirty && form && id !== form.id) { const to = location.hash; skip = true; location.hash = last; if (!(await cbConfirm("Leave without saving your changes?", { ok: "Leave", danger: true }))) return; dirty = false; form = null; last = to; location.hash = to; return; } last = location.hash; draw(); });
+async function draw() { const { id } = route(); try { if (id) await showForm(id); else await showList(); } catch (e) { $("#app").innerHTML = `<p class="empty">${esc(e.message)} <a href="#">See all forms</a></p>`; } }
+(async () => { try { me = await api("me"); const d = await api("docs?since=0&col=clients"); for (const r of d.docs) if (r.data && !r.data.erased) clients[r.path.split("/")[1]] = r.data; await draw(); } catch (e) { $("#app").innerHTML = `<p class="empty">Couldn’t load your forms. ${esc(e.message)}</p>`; } })();
+</script>
+</body>
+</html>
