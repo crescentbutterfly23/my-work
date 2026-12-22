@@ -17,7 +17,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
   window.cbApplyHub = (brand, client) => {
     // the Workshop add-on: a link in the header, before Messages
     const nv = document.querySelector('header nav');
-    if (nv && client && client.workshop && !nv.querySelector('#navWs')) { const w = document.createElement('a'); w.href = '/workshop/'; w.target = '_blank'; w.rel = 'noopener'; w.id = 'navWs'; // always its own tab w.textContent = 'Workshop';
+    if (nv && client && client.workshop && !nv.querySelector('#navWs')) { const w = document.createElement('a'); w.href = '/workshop/'; w.target = '_blank'; w.rel = 'noopener'; w.id = 'navWs'; w.textContent = 'Workshop'; // always its own tab
       const ref = nv.querySelector(':scope > #navMsg') || nv.querySelector(':scope > a[href="/signout"]'); nv.insertBefore(w, ref || null); } // only a direct child can be the anchor (the menu may have grouped links into dropdowns)
     const a = cbHubAccent(brand), r = document.documentElement.style;
     r.setProperty('--accent', a); r.setProperty('--rose', a);
@@ -138,7 +138,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
 .cbn-m .cbfb-n{display:block;padding:9px 12px;border-radius:9px}
 .cbn-sub{display:flex;gap:6px;flex-wrap:wrap;max-width:1080px;margin:14px auto 0;padding:0 clamp(16px,4vw,40px);width:100%;box-sizing:border-box}.cbn-sub a{font:600 14px Inter,system-ui,sans-serif;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line,#e6e6e4);text-decoration:none;color:inherit}.cbn-sub a[aria-current]{background:var(--ink,#161616);color:var(--bg,#fff);border-color:var(--ink,#161616)}
 .cbn .s{display:none}
-@media(max-width:600px){header:has(nav.cbn){flex-wrap:wrap;row-gap:6px}header nav.cbn{margin-left:0;width:100%;justify-content:space-between;gap:0}header nav.cbn>a,.cbn-dd>summary{padding:6px 7px;font-size:13.5px}.cbn .l{display:none}.cbn .s{display:inline}.cbn-dd>summary svg.ch{display:none}header:has(nav.cbn){padding-inline:10px}}
+@media(max-width:600px){header:has(nav.cbn){flex-wrap:wrap;row-gap:6px}header nav.cbn{margin-left:0;width:100%;flex-wrap:wrap;justify-content:flex-start;gap:2px 0;position:relative}.cbn-dd{position:static}.cbn-dd .cbn-m,.cbn-dd:not(.r) .cbn-m{left:0;right:0;min-width:0}header nav.cbn>a,.cbn-dd>summary{padding:6px 7px;font-size:13.5px}.cbn .l{display:none}.cbn .s{display:inline}.cbn-dd>summary svg.ch{display:none}header:has(nav.cbn){padding-inline:10px}}
 .cbn-m .cbfb-n{display:flex!important;gap:8px;align-items:center}`;
   const CHEV = '<svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const file = (a) => { const h = a.getAttribute('href') || ''; if (/logout/.test(h)) return 'logout'; const f = h.split('?')[0].split('#')[0].replace(/^.*\//, ''); return f === '' || f === '.' ? 'index' : f.replace('.html', ''); };

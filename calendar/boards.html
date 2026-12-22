@@ -21,7 +21,7 @@ header nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}header nav a{fon
 .preview{background:var(--ink);color:var(--bg);padding:8px clamp(16px,4vw,40px);font-size:14px}
 main{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,40px) 48px}
 .fx{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;margin-top:22px}
-@media(max-width:760px){.fx{grid-template-columns:1fr}.side{position:static}}
+@media(max-width:760px){.fx{grid-template-columns:minmax(0,1fr)}.side{position:static}}
 .side{border:1px solid var(--line);border-radius:16px;padding:10px;align-self:start;position:sticky;top:12px;background:var(--panel)}
 .side h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:8px 8px 6px}
 .side button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:9px;align-items:center;width:100%;padding:8px 10px;border-radius:10px;font-weight:600;font-size:14px}
@@ -90,7 +90,7 @@ details.om{position:relative;display:inline-block}details.om>summary{list-style:
 </main>
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" hidden role="status"></div>
-<script src="hub.js?v=351"></script>
+<script src="hub.js?v=352"></script>
 <script>
 /* Business Hub Boards: one doc per board (hboards/<client>--<board>) holding its columns, groups, rows and automations.
    Columns are typed: status (colored labels), person (the client's team), date, text, number. Table view plus a kanban view by status.
@@ -277,7 +277,7 @@ function wire() {
   if (!hub) { $("#gate").innerHTML = `<div style="max-width:560px;margin:50px auto;text-align:center"><h2>${tx("Los tableros son parte del Business Hub", "Boards are part of the Business Hub")}</h2><p class="note">${tx("Un espacio de trabajo para tu negocio: archivos, hojas de cálculo, tableros con recordatorios y más. Pregúntale a tu diseñadora.", "A workspace for your business: files, spreadsheets, boards with reminders and more. Ask your designer about it.")}</p></div>`; return; }
   team = (cl.logins || []).map((e) => String(e).toLowerCase()).map((e) => ({ email: e, name: ((cl.people || {})[e] || {}).name || "" }));
   for (const [p, v] of Object.entries(docs)) if (p.startsWith("hboards/" + cid + "--")) { const id = p.split("--").slice(1).join("--"); boards[id] = { id, columns: [], groups: [], rows: [], autos: [], ...v }; }
-  if (!Object.keys(boards).length && !me.designer) for (const k of ["orders", "events", "tasks"]) { const id = k; boards[id] = { id, ...TEMPLATES[k]() }; try { await save(id, true); } catch (x) {} } // first visit: the starter boards, which are only a template
+  if (!Object.keys(boards).length && !me.designer) for (const k of ["orders", "events", "tasks"]) { const id = k; boards[id] = { id, ...TEMPLATES[k]() }; try { await putB(id, { ...boards[id], first: true }); } catch (x) {} } // first visit: the starter boards, which are only a template
   for (const id of Object.keys(boards)) if (ensureAsg(boards[id]) && !me.designer) { try { await save(id, true); } catch (x) {} }
   $("#fx").hidden = false; wire();
   const h = decodeURIComponent(location.hash.slice(1)); cur = boards[h] ? h : Object.keys(boards)[0] || ""; paint();

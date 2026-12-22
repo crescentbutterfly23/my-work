@@ -95,7 +95,7 @@ dialog{border:0;border-radius:16px;padding:0;background:var(--bg);color:var(--in
 <div class="ctx" id="ctx" role="menu" hidden></div>
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" hidden role="status"></div>
-<script src="hub.js?v=351"></script>
+<script src="hub.js?v=352"></script>
 <script>
 /* Business Hub Files: folders are docs (hfiles/<client>--<folder>) listing the files in them; the files themselves are uploaded to the studio server
    under the client's folder (Client/Files/<folder path>). Items the studio already made (agreement, invoices, strategy, catalogs, mockups, brand files)
@@ -274,7 +274,7 @@ function wire() {
   const hub = me.designer ? !!(docs["clients/" + cid] || {}).hub : !!me.hub;
   if (!hub) { $("#gate").innerHTML = `<div style="max-width:560px;margin:50px auto;text-align:center"><h2>${tx("Archivos es parte del Business Hub", "Files is part of the Business Hub")}</h2><p class="note">${tx("Un espacio de trabajo para tu negocio: archivos, hojas de cálculo y pronto chat de equipo, ventas y finanzas. Pregúntale a tu diseñadora.", "A workspace for your business: files, spreadsheets, and soon team chat, sales and financials. Ask your designer about it.")}</p><p><a class="btn" href="documents.html${me.designer ? "?client=" + encodeURIComponent(cid) : ""}">${tx("Ir a Documentos", "Go to Documents")}</a></p></div>`; return; }
   const gone = new Set(); for (const [p, v] of Object.entries(docs)) if (p.startsWith("hfiles/" + cid + "--")) if (v.removed) gone.add(p.split("--").slice(1).join("--")); else folders[p.split("--").slice(1).join("--")] = { id: p.split("--").slice(1).join("--"), ...v };
-  if (owner()) { for (const [id, name, area] of STARTER) if (!folders[id] && !gone.has(id)) { try { await saveFolder({ id, name, parent: "", area, items: [], starter: id }); } catch (x) { folders[id] = { id, name, parent: "", area, items: [], starter: id }; } } } // first visit: the starter folders
+  if (owner()) { for (const [id, name, area] of STARTER) if (!folders[id] && !gone.has(id)) { try { await putF(id, { name, parent: "", area, items: [], starter: id, first: true }); folders[id] = { id, name, parent: "", area, items: [], starter: id }; } catch (x) { folders[id] = { id, name, parent: "", area, items: [], starter: id }; } } } // first visit: the starter folders
   if ((docs["clients/" + cid] || {}).tools) folders.tools = { id: "tools", name: tx("Tus herramientas", "Your tools"), parent: "", area: "files", items: [], starter: "tools", virtual: true }; // Custom tools add-on: listed from the client record, nothing saved here
   $("#fx").hidden = false; wire();
   const h = decodeURIComponent(location.hash.slice(1)); cur = folders[h] ? h : ""; paint();

@@ -225,7 +225,7 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
   <div class="acts"><button class="btn hot" id="xgo" value="go">Export</button><button class="btn" value="cancel">Cancel</button></div>
 </form></dialog>
 
-<script src="/js/vendor/ag-psd.js"></script>
+<script src="/js/cb-dialog.js?v=2"></script><script src="/js/vendor/ag-psd.js"></script>
 <script src="/js/cb-psdcolor.js"></script><script src="/js/cb-psdfx.js"></script><script src="/js/cb-fontfile.js"></script>
 <script src="/js/cb-assets.js"></script>
 <script src="/js/cb-brushes.js"></script><script src="/js/cb-grad.js"></script><script src="/calendar/templates.js"></script>
@@ -276,8 +276,8 @@ function paint() {
   document.querySelectorAll("[data-open]").forEach((b) => b.onclick = async () => { await openMockup(MOCKS.find((m) => m.id === b.dataset.open)); lockJob(); });
   document.querySelectorAll("[data-drop]").forEach((b) => b.onclick = () => addToDrop(MOCKS.find((m) => m.id === b.dataset.drop), b));
   document.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
-    const m = MOCKS.find((x) => x.id === b.dataset.del); if (!confirm(`Delete “${m.name}” from the studio server? This can’t be undone. The original link is lost with it.`)) return;
-    const r = await fetch(API + "/" + m.id, { method: "DELETE" }); const j = await r.json().catch(() => ({})); if (!r.ok) return alert(j.error || "Couldn’t delete"); load(); });
+    const m = MOCKS.find((x) => x.id === b.dataset.del); if (!await cbConfirm(`Delete “${m.name}” from the studio server? This can’t be undone. The original link is lost with it.`, { ok: "Delete", danger: true })) return;
+    const r = await fetch(API + "/" + m.id, { method: "DELETE" }); const j = await r.json().catch(() => ({})); if (!r.ok) return await cbAlert(j.error || "Couldn’t delete"); load(); });
 }
 
 /* ---------- upload: pieces straight to the server ---------- */
@@ -288,23 +288,23 @@ const sha = async (buf) => [...new Uint8Array(await crypto.subtle.digest("SHA-25
 let uploading = false, MODE = "upload", ATTACH = null;
 /* a studio-made mockup goes into a Butterfly Circle Drop as a members-only draft post; members download the PSD from the studio server */
 async function addToDrop(m, btn) { const d = new Date(), def = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
-  const mo = prompt(`Which month’s Drop should “${m.name}” go in? (YYYY-MM)`, def); if (mo === null) return; if (!/^\d{4}-\d{2}$/.test(mo.trim())) return alert("Use the form YYYY-MM, for example " + def);
+  const mo = await cbAsk(`Which month’s Drop should “${m.name}” go in? (YYYY-MM)`, { value: def }); if (mo === null) return; if (!/^\d{4}-\d{2}$/.test(mo.trim())) return await cbAlert("Use the form YYYY-MM, for example " + def);
   btn.disabled = true; btn.textContent = "Adding…";
   try { let image; if (m.thumb) { const bl = await (await fetch(m.thumb)).blob(); if (bl.size < 1.3e6) image = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(bl); }); }
     const r = await fetch("/desk/api/circle/drops", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: m.name, tag: "template", month: mo.trim(), membersOnly: true, mockupId: m.id, image,
       body: `A mockup made by the studio for members. Download the PSD below.${m.info ? `\n\n${m.info.width}×${m.info.height}px PSD.` : ""}` }) });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Couldn’t add it");
-    btn.textContent = "Added to Drop"; alert("Added to the " + mo.trim() + " Drop as a members-only post. You can edit its words in Butterfly Circle."); }
-  catch (e) { btn.disabled = false; btn.textContent = "Add to Drop"; alert(e.message); } }
+    btn.textContent = "Added to Drop"; await cbAlert("Added to the " + mo.trim() + " Drop as a members-only post. You can edit its words in Butterfly Circle."); }
+  catch (e) { btn.disabled = false; btn.textContent = "Add to Drop"; await cbAlert(e.message); } }
 async function sendLicense(id) { // the optional license file goes to the studio server next to the PSD
-  const f = $("#flicf").files[0]; if (!f) return; if (f.size > 60e6) return alert("License files up to 60 MB.");
+  const f = $("#flicf").files[0]; if (!f) return; if (f.size > 60e6) return await cbAlert("License files up to 60 MB.");
   try { const r = await fetch(`${API}/${id}/license`, { method: "PUT", headers: { "content-type": f.type || "application/octet-stream", "x-name": encodeURIComponent(f.name) }, body: f });
-    if (!r.ok) alert("The mockup was saved, but the license file didn’t upload: " + ((await r.json().catch(() => ({}))).error || r.status) + ". You can add it later."); }
-  catch (e) { alert("The mockup was saved, but the license file didn’t upload. You can add it later."); } }
+    if (!r.ok) await cbAlert("The mockup was saved, but the license file didn’t upload: " + ((await r.json().catch(() => ({}))).error || r.status) + ". You can add it later."); }
+  catch (e) { await cbAlert("The mockup was saved, but the license file didn’t upload. You can add it later."); } }
 async function thumbOf(file) { // a small preview from an image the designer picks
   const img = await createImageBitmap(file), k = Math.min(1, 520 / Math.max(img.width, img.height)), c = document.createElement("canvas");
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.8); }
-$("#fcancel").onclick = (e) => { if (uploading && !confirm("Stop this upload?")) { e.preventDefault(); return; } uploading = false; location.href = "/mockups/"; };
+$("#fcancel").onclick = async (e) => { e.preventDefault(); if (uploading && !await cbConfirm("Stop this upload?", { ok: "Stop upload", cancel: "Keep uploading" })) return; uploading = false; location.href = "/mockups/"; };
 $("#fm").onsubmit = async (e) => {
   if (e.submitter && e.submitter.value === "cancel") return;
   e.preventDefault(); const files = [...$("#ffile").files], f = files[0];
@@ -312,14 +312,14 @@ $("#fm").onsubmit = async (e) => {
   const details = { name: $("#fname").value.trim(), original: own ? "" : $("#forig").value.trim(), license: $("#flic").value.trim(), category: $("#fcat").value, ...(own ? { own: true, maker: $("#fmaker").value.trim() } : {}) };
   $("#prog").hidden = false; const setP = (p, t) => { $("#prog b").style.width = Math.round(p * 100) + "%"; $("#ptxt").textContent = t; };
   if (!f) { // Add mockup without its PSD yet: saved to the library by its link
-    if (MODE !== "add") { if (ATTACH && $("#flicf").files[0]) { await sendLicense(ATTACH); return closeEd(); } return alert("Choose the PSD file"); }
+    if (MODE !== "add") { if (ATTACH && $("#flicf").files[0]) { await sendLicense(ATTACH); return closeEd(); } return await cbAlert("Choose the PSD file"); }
     $("#fgo").disabled = true; setP(0.5, "Adding to the library…");
     const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...details, linkOnly: true }) }); const m = await r.json().catch(() => ({}));
     if (!r.ok) { $("#fgo").disabled = false; return setP(0, m.error || "Couldn’t add it"); }
     await sendLicense(m.id); const pv = $("#fprev").files[0]; if (pv) { try { await fetch(API + "/" + m.id, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ thumb: await thumbOf(pv) }) }); } catch (er) {} }
     return closeEd();
   }
-  if (!/\.(psd|psb)$/i.test(f.name)) return alert("Choose a .psd or .psb file");
+  if (!/\.(psd|psb)$/i.test(f.name)) return await cbAlert("Choose a .psd or .psb file");
   const count = Math.max(1, Math.ceil(f.size / PIECE));
   $("#fgo").disabled = true; setP(0, "Starting…"); uploading = true;
   let r = ATTACH ? await fetch(`${API}/${ATTACH}/start`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ file: f.name, size: f.size, parts: count }) })
@@ -488,12 +488,12 @@ const E = { m: null, psd: null, sel: null, s: 1, zoom: 1, px: 0, py: 0, open: ne
 const pagesOf = (m) => [{ id: m.id, name: m.pageName || (m.file || "").replace(/\.(psd|psb)$/i, "") || "Page 1", status: m.status, size: m.size, info: m.info }, ...(m.pages || []).filter((p) => p.status === "ready")];
 function paintPages() { const m = E.m, ps = pagesOf(m), sel = $("#epage");
   sel.hidden = ps.length < 2; sel.innerHTML = ps.map((p, i) => `<option value="${p.id}"${p.id === E.pageId ? " selected" : ""}>${i + 1}. ${esc(p.name || "Page " + (i + 1))}</option>`).join(""); }
-$("#epage").onchange = async (e) => { const to = e.target.value; if (E.dirty && !confirm("Switch page without saving your changes?")) { e.target.value = E.pageId; return; } E.dirty = false; E.job = null; history.replaceState(null, "", "?open=" + E.m.id + (to !== E.m.id ? "&page=" + to : "")); await openMockup(E.m, to); lockJob(); };
+$("#epage").onchange = async (e) => { const to = e.target.value; if (E.dirty && !await cbConfirm("Switch page without saving your changes?", { ok: "Switch page", cancel: "Keep editing" })) { e.target.value = E.pageId; return; } E.dirty = false; E.job = null; history.replaceState(null, "", "?open=" + E.m.id + (to !== E.m.id ? "&page=" + to : "")); await openMockup(E.m, to); lockJob(); };
 $("#eaddf").onchange = async () => { const fs = [...$("#eaddf").files].filter((f) => /\.(psd|psb)$/i.test(f.name)); $("#eaddf").value = ""; if (!fs.length || !E.m) return;
   uploading = true; const say = (p, t) => $("#esave").textContent = t + (p < 1 ? ` ${Math.round(p * 100)}%` : ""); let last = null;
   for (const g of fs) { const c2 = Math.max(1, Math.ceil(g.size / PIECE));
     const pr = await fetch(`${API}/${E.m.id}/pages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ file: g.name, size: g.size, parts: c2 }) }); const pg = await pr.json().catch(() => ({}));
-    if (!pr.ok) { alert(pg.error || "Couldn’t add the page"); break; }
+    if (!pr.ok) { await cbAlert(pg.error || "Couldn’t add the page"); break; }
     if (await sendFile(E.m.id, pg.id, g, c2, say, g.name + ": ")) { last = pg.id; try { await saveCheck(E.m, await readFile(g), pg.id); } catch (er) {} } }
   uploading = false; const r2 = await fetch(API); const j2 = await r2.json().catch(() => ({})); MOCKS = j2.mockups || MOCKS; E.m = MOCKS.find((x) => x.id === E.m.id) || E.m; paintPages(); saveState();
   if (last) $("#esave").textContent = "Page added"; };
@@ -501,7 +501,7 @@ async function openMockup(m, pageId) {
   E.pageId = pageId || m.id; const pg = pagesOf(m).find((p) => p.id === E.pageId) || pagesOf(m)[0]; E.pageId = pg.id;
   E.m = m; E.psd = null; E.sel = null; $("#ed").hidden = false; document.documentElement.classList.add("mk-editing"); $("#ename").textContent = m.name; document.body.style.overflow = "hidden";
   $("#cv").hidden = true; $("#smsg").hidden = false; $("#smsg").textContent = "Opening from the studio server…"; $("#layers").innerHTML = ""; $("#props").innerHTML = ""; finfo();
-  if (TOUCH && pg.size > 300e6 && !confirm(`This page is ${mb(pg.size)}. Opening it on an iPad or phone may run out of memory. Open anyway?`)) return closeEd();
+  if (TOUCH && pg.size > 300e6 && !await cbConfirm(`This page is ${mb(pg.size)}. Opening it on an iPad or phone may run out of memory. Open anyway?`)) return closeEd();
   paintPages();
   try { E.psd = await fetchPsd(m, (p) => $("#smsg").textContent = `Opening from the studio server… ${Math.round(p * 100)}%`, E.pageId); }
   catch (er) { $("#smsg").textContent = er.message + ". If the server is offline, use the Original link on the card."; return; }
@@ -532,7 +532,7 @@ async function redo() { if (H.busy || !H.fut.length) return; const s = H.fut.pop
 $("#eundo").onclick = undo; $("#eredo").onclick = redo;
 addEventListener("keydown", (e) => { if (!E.psd || $("#ed").hidden || !(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== "z") return; if (e.target.closest && e.target.closest("input:not([type=range]):not([type=color]),textarea,select,[contenteditable]")) return; if (document.querySelector("dialog[open]")) return;
   e.preventDefault(); e.shiftKey ? redo() : undo(); });
-function closeEd() { if (E.dirty && !confirm("Leave without saving your changes?")) return; E.dirty = false; location.href = "/mockups/"; }
+async function closeEd() { if (E.dirty && !await cbConfirm("Leave without saving your changes?", { ok: "Leave", cancel: "Keep editing" })) return; E.dirty = false; location.href = "/mockups/"; }
 $("#eclose").onclick = closeEd;
 function redraw() { if (!E.psd) return; clearTimeout(E.sharp); E.sharp = 0; const t = performance.now(); E.comp = render(E.psd, E.s); paintCv(); E.took = performance.now() - t; }
 /* While something is being dragged or typed: a big PSD draws smaller, so it keeps up, and sharpens once things stop */
@@ -557,7 +557,7 @@ $("#zcmyk").onclick = async () => { E.cmyk = !E.cmyk; const z = $("#zcmyk"); z.s
   if (E.cmyk) await printSpace(); else z.title = "Preview how the colours print (CMYK)"; paintCv(); finfo(); };
 async function pickProfile(f) { // an .icc chosen on this computer, or null to go back to the estimate
   try { let b = null; if (f) { b = new Uint8Array(await f.arrayBuffer()); PRINT.sp = cbPsdColor.space(b); } else PRINT.sp = cbPsdColor.space(); PRINT.bytes = b; await kv((s) => b ? s.put(b, "cmyk") : s.delete("cmyk"), "readwrite").catch(() => {}); }
-  catch (e) { return alert("Couldn’t use that profile: " + e.message); }
+  catch (e) { return await cbAlert("Couldn’t use that profile: " + e.message); }
   if (E.psd && E.psd._cm && !E.psd._own) { const was = JSON.stringify(recipe()); resetLayers(); E.psd._cm = PRINT.sp; walk(E.psd.children, (l) => { if (l._ink) { l.canvas = l._rawCv = fromInk(l._ink, PRINT.sp); delete l._orig; delete l._th; } }); await applyRecipe(JSON.parse(was)); redraw(); layers(); props(); } else paintCv();
   finfo(); }
 function selQuad(l) { // where the chosen layer is: a smart object's corners, or the box around a layer or group
@@ -706,12 +706,12 @@ async function thumbs(d) { // small pictures of the templates, drawn when their 
   for (const b of d.querySelectorAll("[data-t]:not(.ok)")) { b.classList.add("ok"); try { const cv = await tmplCanvas(E.client, b.dataset.t), k = Math.min(1, 240 / Math.max(cv.width, cv.height)), sm = canvasOf(Math.round(cv.width * k), Math.round(cv.height * k));
     sm.getContext("2d").drawImage(cv, 0, 0, sm.width, sm.height); b.style.backgroundImage = `url('${sm.toDataURL("image/jpeg", .8)}')`; } catch (e) { b.title += " (couldn’t draw)"; } } }
 function hookUp() { const i = $("#aup"); if (!i) return; i.onchange = async () => { const f = i.files[0]; i.value = ""; if (!f || !E.client) return;
-  if (f.size > 20e6) return alert("Images up to 20 MB. Save a smaller PNG or JPEG of the design.");
+  if (f.size > 20e6) return await cbAlert("Images up to 20 MB. Save a smaller PNG or JPEG of the design.");
   $("#esave").textContent = "Uploading design…";
   try { const type = f.type || (/\.svg$/i.test(f.name) ? "image/svg+xml" : "application/octet-stream");
     const r = await fetch("/calendar/api/upload?client=" + encodeURIComponent(E.client) + "&nodrive=1", { method: "POST", headers: { "content-type": type }, body: f }); const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.url) throw new Error(j.error || "Upload failed"); await placeAsset(j.url); }
-  catch (e) { alert("Couldn’t upload: " + e.message); } saveState(); }; }
+  catch (e) { await cbAlert("Couldn’t upload: " + e.message); } saveState(); }; }
 function curved(pl) { // is the smart object really bent? A "custom" warp with an even grid is flat.
   const w = pl.warp; if (!w || !w.style || w.style === "none") return false;
   if (w.style !== "custom") return !!w.value;
@@ -721,9 +721,9 @@ function curved(pl) { // is the smart object really bent? A "custom" warp with a
 const smartOf = () => { const l = E.sel; if (l && l.placedLayer) return l; let f = null; walk(E.psd.children, (x) => { if (!f && x.placedLayer) f = x; }); return f; };
 async function placeAsset(url, name) {
   if (!E.psd) return; const l = smartOf();
-  if (!l) return alert("This mockup has no smart object to put a design in.");
+  if (!l) return await cbAlert("This mockup has no smart object to put a design in.");
   $("#esave").textContent = "Placing…";
-  try { await putIn(l, url, (l._place && l._place.fit) || "contain", name ? { name } : {}); } catch (e) { saveState(); return alert("Couldn’t load that design: " + (e && e.message || "it may have been deleted")); }
+  try { await putIn(l, url, (l._place && l._place.fit) || "contain", name ? { name } : {}); } catch (e) { saveState(); return await cbAlert("Couldn’t load that design: " + (e && e.message || "it may have been deleted")); }
   E.sel = l; E.dirty = true; redraw(); layers(); props(); saveState();
   if (matchMedia("(max-width:640px)").matches) tab("props");
 }
@@ -874,12 +874,12 @@ async function applyRecipe(r) {
 }
 function saveState() { if (E.dirty) histPush(); if ($("#eshare")) $("#eshare").disabled = !E.job || E.dirty || !E.docImage; $("#esave").textContent = E.job ? (E.dirty ? "Not saved" : "Saved") : E.dirty ? "Not saved" : ""; }
 $("#esv").onclick = async () => {
-  if (!E.psd) return; if (!E.client) { alert("Choose the brand this mockup is for first."); $("#ebrand").focus(); return; }
-  const name = E.job ? E.job.name : prompt("Name this version", `${E.m.name} for ${(CLIENTS.find((c) => c.id === E.client) || {}).name || "client"}`); if (!name) return;
+  if (!E.psd) return; if (!E.client) { await cbAlert("Choose the brand this mockup is for first."); $("#ebrand").focus(); return; }
+  const name = E.job ? E.job.name : await cbAsk("Name this version", { value: `${E.m.name} for ${(CLIENTS.find((c) => c.id === E.client) || {}).name || "client"}`, ok: "Save" }); if (!name) return;
   $("#esave").textContent = "Saving…";
   const t = render(E.psd, Math.min(1, 520 / Math.max(E.psd.width, E.psd.height))), th = canvasOf(t.width, t.height), g = th.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, th.width, th.height); g.drawImage(t, 0, 0);
   const r = await fetch(API + "/jobs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: E.job && E.job.id, mockupId: E.m.id, page: E.pageId !== E.m.id ? E.pageId : "", clientId: E.client, name, recipe: recipe(), thumb: th.toDataURL("image/jpeg", 0.8) }) });
-  const j = await r.json().catch(() => ({})); if (!r.ok) { $("#esave").textContent = ""; return alert(j.error || "Couldn’t save"); }
+  const j = await r.json().catch(() => ({})); if (!r.ok) { $("#esave").textContent = ""; return await cbAlert(j.error || "Couldn’t save"); }
   E.job = j; E.verIdx = null; E.dirty = false; saveState(); paintVersions(); lockJob(); $("#ename").textContent = j.name; history.replaceState(null, "", "?job=" + j.id);
   await toDocuments(j);
 };
@@ -952,12 +952,12 @@ async function relink() { const u = SO.p.url; $("#soback").hidden = true; $("#so
   if (typeof u === "object") { delete TCV[u.cid + "/" + u.tmpl]; delete BR[u.cid]; } else { delete imgCache[u]; RELINKED.add(u); if (E.client) delete BR[E.client]; }
   if (typeof u !== "object" && E.client) { const d = await brandFull(E.client), list = window.cbAssets && d ? cbAssets(d.brand || {}) : [];
     if (!list.some((a) => a.url === u) && SO.p.name) { const m = list.find((a) => a.name === SO.p.name); if (m) SO.p.url = m.url; } }
-  try { SO.img = await srcOf(SO.p.url); soDraw(); if (typeof u !== "object" || u.cid === E.client) paintAssets(); } catch (e) { alert("Couldn’t load the latest version: " + (e.message || "")); }
+  try { SO.img = await srcOf(SO.p.url); soDraw(); if (typeof u !== "object" || u.cid === E.client) paintAssets(); } catch (e) { await cbAlert("Couldn’t load the latest version: " + (e.message || "")); }
   $("#sorel").textContent = "Relink"; }
 $("#sorel").onclick = relink; $("#sorel2").onclick = relink;
 
 /* ---------- share: the client gets their own copy of the picture, in Messages and Documents ---------- */
-$("#eshare").onclick = () => { if (!E.job || E.dirty) return alert("Save first, so the client gets the latest version.");
+$("#eshare").onclick = () => { if (!E.job || E.dirty) return cbAlert("Save first, so the client gets the latest version.");
   const c = CLIENTS.find((x) => x.id === E.job.clientId), n = (E.job.shares || []).length + 1;
   $("#shwho").textContent = `To ${c ? c.name : "the client"}${n > 1 ? ` · this will be version ${n}` : ""}`;
   $("#shtxt").value = n > 1 ? `Here’s the updated mockup for ${E.job.name} (version ${n}). Let me know what you think!` : `Here’s the mockup for ${E.job.name}. This is how it will look. Let me know what you think!`;
@@ -987,14 +987,14 @@ function openDetails(m) { DM = m; $("#dname").value = m.name || ""; $("#dorig").
   $("#dlfrm").hidden = !m.licenseFile; $("#dlfnew").closest("label").hidden = !SERVER.ok; paintDPages(); $("#ddlg").showModal(); }
 function paintDPages() { const m = DM, ps = [{ id: m.id, name: m.pageName || (m.file || "").replace(/\.(psd|psb)$/i, "") || "Page 1", first: true }, ...(m.pages || [])];
   $("#dpages").innerHTML = m.status === "linked" ? `<span class="note">No PSD uploaded yet.</span>` : ps.map((p, i) => `<span class="acts" style="flex-wrap:nowrap"><input data-pn="${p.id}" value="${esc(p.name || "Page " + (i + 1))}" aria-label="Name of page ${i + 1}" style="flex:1;min-width:0;font:15px Inter,system-ui,sans-serif;padding:7px 9px;border:1.5px solid #d8cfc4;border-radius:10px">${p.first ? "" : `<button type="button" class="btn sm del" data-pd="${p.id}" aria-label="Delete page ${i + 1}">Delete</button>`}</span>`).join("");
-  $("#dpages").querySelectorAll("[data-pd]").forEach((b) => b.onclick = async () => { if (!confirm("Delete this page and its PSD from the studio server? Saved versions made on it stop opening.")) return;
+  $("#dpages").querySelectorAll("[data-pd]").forEach((b) => b.onclick = async () => { if (!await cbConfirm("Delete this page and its PSD from the studio server? Saved versions made on it stop opening.", { ok: "Delete", danger: true })) return;
     b.disabled = true; const r = await fetch(`${API}/${DM.id}/pages/${b.dataset.pd}`, { method: "DELETE" }); if (!r.ok) { b.disabled = false; $("#dmsg").textContent = (await r.json().catch(() => ({}))).error || "Couldn’t delete"; return; }
     DM.pages = DM.pages.filter((x) => x.id !== b.dataset.pd); paintDPages(); }); }
 $("#dlfnew").onchange = async () => { const f = $("#dlfnew").files[0]; $("#dlfnew").value = ""; if (!f) return; $("#dmsg").textContent = "Uploading the license file…";
   const r = await fetch(`${API}/${DM.id}/license`, { method: "PUT", headers: { "content-type": f.type || "application/octet-stream", "x-name": encodeURIComponent(f.name) }, body: f }); const j = await r.json().catch(() => ({}));
   if (!r.ok) { $("#dmsg").textContent = j.error || "Couldn’t upload"; return; } openDetails(j); $("#dmsg").textContent = "License file saved"; };
-$("#dlfrm").onclick = async () => { if (!confirm("Remove the license file from this mockup?")) return; const r = await fetch(`${API}/${DM.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ licenseFile: null }) }); if (r.ok) openDetails(await r.json()); };
-$("#ddel").onclick = async () => { if (!confirm(`Delete “${DM.name}” and its PSD${(DM.pages || []).length ? "s" : ""} from the studio server? This can’t be undone.`)) return;
+$("#dlfrm").onclick = async () => { if (!await cbConfirm("Remove the license file from this mockup?", { ok: "Remove", danger: true })) return; const r = await fetch(`${API}/${DM.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ licenseFile: null }) }); if (r.ok) openDetails(await r.json()); };
+$("#ddel").onclick = async () => { if (!await cbConfirm(`Delete “${DM.name}” and its PSD${(DM.pages || []).length ? "s" : ""} from the studio server? This can’t be undone.`, { ok: "Delete", danger: true })) return;
   const r = await fetch(`${API}/${DM.id}`, { method: "DELETE" }); const j = await r.json().catch(() => ({})); if (!r.ok) { $("#dmsg").textContent = j.error || "Couldn’t delete"; return; } $("#ddlg").close(); closeEd(); };
 $("#ddlg").addEventListener("cancel", () => closeEd());
 $("#dfm").onsubmit = async (e) => { if (e.submitter && e.submitter.value === "cancel") { $("#ddlg").close(); return closeEd(); } e.preventDefault(); $("#dmsg").textContent = "Saving…";
@@ -1008,7 +1008,7 @@ function paintVersions() { const j = E.job, sel = $("#ever"); const vs = (j && j
   sel.hidden = !vs.length; if (!vs.length) return;
   sel.innerHTML = `<option value="">Latest version</option>` + vs.map((v, i) => ({ v, i })).reverse().map(({ v, i }) => `<option value="${i}">Version ${i + 1} · ${esc(new Date(v.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}</option>`).join("");
   sel.value = E.verIdx ?? ""; }
-$("#ever").onchange = (e) => { if (E.dirty && !confirm("Open another version without saving your changes?")) { e.target.value = E.verIdx ?? ""; return; } E.dirty = false;
+$("#ever").onchange = async (e) => { if (E.dirty && !await cbConfirm("Open another version without saving your changes?", { ok: "Open it", cancel: "Keep editing" })) { e.target.value = E.verIdx ?? ""; return; } E.dirty = false;
   const q = new URLSearchParams(location.search); if (e.target.value === "") q.delete("v"); else q.set("v", e.target.value); location.search = q.toString(); };
 
 /* ---------- a real PSD on request: the master's layers with this version's changes and the placed designs ---------- */
@@ -1028,7 +1028,7 @@ $("#epsd").onclick = async () => { if (!E.psd) return; const btn = $("#epsd"); b
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([buf], { type: "image/vnd.adobe.photoshop" })); a.download = ((E.job && E.job.name) || E.m.name || "mockup").replace(/[^\p{L}\p{N} ._-]/gu, "").slice(0, 80) + ".psd"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     $("#esave").textContent = "PSD downloaded"; }
-  catch (e) { $("#esave").textContent = ""; alert("Couldn’t build the PSD: " + (e.message || e)); }
+  catch (e) { $("#esave").textContent = ""; await cbAlert("Couldn’t build the PSD: " + (e.message || e)); }
   btn.disabled = false; };
 
 /* ---------- being edited by: one designer at a time ---------- */
@@ -1048,14 +1048,14 @@ $("#eexp").onclick = () => { if (!E.psd) return; const n = pagesOf(E.m).length; 
 $("#xfmt").onchange = () => $("#xql").hidden = $("#xfmt").value !== "jpeg";
 /* one file at full size from what's open now */
 const exportNow = (fmt, name) => new Promise((done) => { let c = render(E.psd, 1); if (fmt === "jpeg") { const x = canvasOf(c.width, c.height), g = x.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, x.width, x.height); g.drawImage(c, 0, 0); c = x; } // JPEG has no transparency: white behind
-  c.toBlob((b) => { if (!b) { alert("Couldn’t make the file"); return done(false); } const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name.replace(/[^\p{L}\p{N} ._-]/gu, "") + (fmt === "png" ? ".png" : ".jpg"); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); done(true); },
+  c.toBlob((b) => { if (!b) { cbAlert("Couldn’t make the file"); return done(false); } const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name.replace(/[^\p{L}\p{N} ._-]/gu, "") + (fmt === "png" ? ".png" : ".jpg"); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); done(true); },
     fmt === "png" ? "image/png" : "image/jpeg", fmt === "jpeg" ? $("#xq").value / 100 : undefined); });
 $("#xdlg").addEventListener("close", async () => {
   if ($("#xdlg").returnValue !== "go" || !E.psd) return;
   const fmt = $("#xfmt").value, px = E.psd.width * E.psd.height;
-  if (TOUCH && px > 16.7e6) return alert("This mockup is too large to export at full size on this device (iPad and iPhone limit images to about 16 million pixels). Export it from a laptop.");
+  if (TOUCH && px > 16.7e6) return await cbAlert("This mockup is too large to export at full size on this device (iPad and iPhone limit images to about 16 million pixels). Export it from a laptop.");
   if (!$("#xall").checked || pagesOf(E.m).length < 2) return exportNow(fmt, E.m.name || "mockup");
-  if (E.dirty) return alert("Save your changes first, then export all pages (each page is opened in turn).");
+  if (E.dirty) return await cbAlert("Save your changes first, then export all pages (each page is opened in turn).");
   const ps = pagesOf(E.m), back = { job: E.job, page: E.pageId }; let jobs = [];
   try { const r = await fetch(API + "/jobs"); if (r.ok) jobs = (await r.json()).jobs || []; } catch (e) {}
   const latest = (pid) => jobs.filter((j) => j.mockupId === E.m.id && (j.page || E.m.id) === pid && (j.clientId || "") === (E.client || "")).sort((a, b) => String(b.updated || b.at || "").localeCompare(String(a.updated || a.at || "")))[0];
@@ -1073,12 +1073,12 @@ $("#xdlg").addEventListener("close", async () => {
   await load();
   loadBrands();
   if (q.get("job")) { const r = await fetch(API + "/jobs/" + q.get("job")); let j = await r.json().catch(() => ({}));
-    const m = r.ok && MOCKS.find((x) => x.id === j.mockupId); if (!m || m.status !== "ready") { alert("That saved version’s mockup isn’t on the studio server."); return closeEd(); }
+    const m = r.ok && MOCKS.find((x) => x.id === j.mockupId); if (!m || m.status !== "ready") { await cbAlert("That saved version’s mockup isn’t on the studio server."); return closeEd(); }
     E.verIdx = q.get("v") != null && j.versions && j.versions[+q.get("v")] ? +q.get("v") : null; if (E.verIdx != null) j = { ...j, recipe: j.versions[E.verIdx].recipe };
     E.job = j; E.client = j.clientId || ""; E.docImage = j.docImage || ""; $("#ebrand").value = E.client; paintAssets(); paintVersions(); lockJob(); await openMockup(m, j.page || m.id); $("#ename").textContent = j.name + (E.verIdx != null ? ` · version ${E.verIdx + 1} (Save makes it the latest)` : "");
     $("#eshare").disabled = !j.docImage; if (q.get("share") && j.docImage) $("#eshare").click(); return; }
-  if (q.get("open")) { const m = MOCKS.find((x) => x.id === q.get("open")); if (m && m.status === "ready") { await openMockup(m, q.get("page") || m.id); lockJob(); return; } alert(m ? "This upload didn’t finish. Upload the PSD again from the Mockup Library." : "That mockup isn’t on the studio server."); return closeEd(); }
-  if (q.get("details")) { const m = MOCKS.find((x) => x.id === q.get("details")); if (!m) { alert("That mockup isn’t in the library."); return closeEd(); } openDetails(m); return; }
+  if (q.get("open")) { const m = MOCKS.find((x) => x.id === q.get("open")); if (m && m.status === "ready") { await openMockup(m, q.get("page") || m.id); lockJob(); return; } await cbAlert(m ? "This upload didn’t finish. Upload the PSD again from the Mockup Library." : "That mockup isn’t on the studio server."); return closeEd(); }
+  if (q.get("details")) { const m = MOCKS.find((x) => x.id === q.get("details")); if (!m) { await cbAlert("That mockup isn’t in the library."); return closeEd(); } openDetails(m); return; }
   if (q.get("add")) { // Add mockup: a new library entry, with or without its PSD
     MODE = "add"; $("#up").onclick(); $("#ftitle").textContent = "Add a mockup"; $("#fownL").hidden = false;
     $("#fown").onchange = () => { const o = $("#fown").checked; $("#forigL").hidden = o; $("#forig").required = !o; $("#fmakerL").hidden = !o; $("#flic").placeholder = o ? "Made by Crescent Butterfly: owned by the studio" : "e.g. Free for commercial use, credit required"; }; $("#fprevL").hidden = false; $("#fgo").textContent = "Add mockup";
@@ -1086,17 +1086,17 @@ $("#xdlg").addEventListener("close", async () => {
     $("#ffile").disabled = !SERVER.ok; $("#flicf").disabled = !SERVER.ok; $("#dlg").addEventListener("cancel", () => closeEd()); return;
   }
   if (q.get("attach")) { // upload the PSD for a mockup that was added by link
-    const m = MOCKS.find((x) => x.id === q.get("attach")); if (!m) { alert("That mockup isn’t in the library."); return closeEd(); }
-    if (!SERVER.ok) { alert("The studio server is offline, so PSDs can’t be uploaded right now."); return closeEd(); }
+    const m = MOCKS.find((x) => x.id === q.get("attach")); if (!m) { await cbAlert("That mockup isn’t in the library."); return closeEd(); }
+    if (!SERVER.ok) { await cbAlert("The studio server is offline, so PSDs can’t be uploaded right now."); return closeEd(); }
     ATTACH = m.id; $("#up").onclick(); $("#ftitle").textContent = "Upload the PSD"; $("#ffile").required = true;
     $("#fname").value = m.name; $("#forig").value = m.original; $("#flic").value = m.license || ""; ["#fname", "#forig", "#flic"].forEach((x) => $(x).readOnly = true);
     if (m.category) { if (![...$("#fcat").options].some((o) => o.value === m.category)) $("#fcat").insertAdjacentHTML("beforeend", `<option>${esc(m.category)}</option>`); $("#fcat").value = m.category; }
     $("#dlg").addEventListener("cancel", () => closeEd()); return;
   }
   if (q.get("upload")) {
-    if (!SERVER.ok) { alert("The studio server is offline, so PSDs can’t be uploaded right now."); return closeEd(); }
+    if (!SERVER.ok) { await cbAlert("The studio server is offline, so PSDs can’t be uploaded right now."); return closeEd(); }
     $("#up").onclick(); $("#ffile").required = true; $("#fname").value = q.get("name") || ""; $("#forig").value = q.get("original") || ""; $("#flic").value = q.get("license") || "";
-    const c = q.get("category"); if (c) { if (![...$("#fcat").options].some((o) => o.value === c)) $("#fcat").insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`); $("#fcat").value = c; }
+    const c = q.get("category"); if (c) { if (![...$("#fcat").options].some((o) => o.value === c)) $("#fcat").insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`, { ok: "Delete", danger: true }); $("#fcat").value = c; }
     if (q.get("original")) { $("#forig").readOnly = true; $("#forig").title = "Linked to its Mockup Library entry"; }
     $("#dlg").addEventListener("cancel", () => closeEd());
     return;
