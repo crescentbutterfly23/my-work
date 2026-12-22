@@ -148,6 +148,8 @@ html.pbm .pbpanel [hidden],.pbmore[hidden],.pbscrim[hidden]{display:none!importa
 <script src="/calendar/templates.js"></script>
 <script src="/js/cb-assets.js"></script>
 <script src="/js/cb-croprect.js"></script>
+<script src="/js/cb-book.js?v=1"></script>
+<script src="/js/cb-svgtext.js?v=1"></script>
 <script src="/js/cb-bgremove.js?v=4"></script>
 <script>
 {
@@ -201,7 +203,7 @@ const slotMap = () => { const m = new Map(); let n = 0; C.pages.forEach((pg) => 
 /* ---------- render ---------- */
 const FONTS_LOADED = new Set();
 const useFont = (f) => { if (!f || FONTS_LOADED.has(f) || /^(system-ui|serif|sans-serif|Georgia|Arial|Helvetica|Times)/i.test(f)) return; FONTS_LOADED.add(f);
-  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(f).replace(/%20/g, "+") + ":ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap"; document.head.append(l); };
+  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(f).replace(/%20/g, "+") + ":ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap"; document.head.append(l); return l; };
 const fontsOf = () => { const s = new Set(); const walk = (L) => L.forEach((e) => { if (e.font) s.add(e.font); richFonts(e.text).forEach((f) => s.add(f)); if (e.card) walk(e.card.els); }); C.pages.forEach((p) => walk(p.els)); return [...s]; };
 const cleanSvg = (t) => String(t || "").replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "").replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "").replace(/(href\s*=\s*["'])\s*javascript:[^"']*/gi, "$1#");
 function elHTML(e, ctx, edit) { const h = elInner(e, ctx, edit); if (!h || !ctx.links || !e.link) return h;
@@ -232,7 +234,7 @@ function elInner(e, ctx, edit) {
   if (e.type === "line") return `<div class="el"${dat} style="${box}"><div style="position:absolute;left:0;right:0;top:50%;border-top:${e.sw || 1}pt solid ${esc(e.stroke || "#14100f")};translate:0 -50%"></div></div>`;
   if (e.type === "svg") return `<div class="el"${dat} style="${box}">${cleanSvg(e.svg).replace(/<svg\b/, '<svg width="100%" height="100%" preserveAspectRatio="none" style="display:block;overflow:visible"')}</div>`;
   if (e.type === "toc") { const L = e.items && e.items.length ? e.items : tocEntries(); const row = (x) => `<div style="display:flex;align-items:baseline;gap:6pt;margin-bottom:${e.gap ?? 8}pt"><span>${rich(fill(x.t, ctx))}</span><span style="flex:1;border-bottom:${e.dots === false ? 0 : 1}pt dotted ${esc(e.color || "#14100f")};opacity:.5;transform:translateY(-3pt)"></span><span style="font-variant-numeric:tabular-nums">${x.n}</span></div>`;
-    return `<div class="el"${dat} style="${box}font-family:'${esc(e.font || "Inter")}',sans-serif;font-size:${e.size || 12}pt;font-weight:${e.weight || 400};color:${esc(e.color || "#14100f")};line-height:1.25;overflow:hidden">${e.title ? `<div style="font-size:${(e.size || 12) * 2}pt;font-weight:700;margin-bottom:${(e.size || 12)}pt">${esc(fill(e.title, ctx))}</div>` : ""}${L.length ? L.map((x) => ctx.links ? `<a href="#page-${x.n}" style="color:inherit;text-decoration:none;display:block">${row(x)}</a>` : row(x)).join("") : edit ? `<p style="opacity:.5;font-size:10pt">Name your pages (Design tab, with nothing selected) to list them here, or add product spots and it lists their categories.</p>` : ""}</div>`; }
+    return `<div class="el"${dat} style="${box}font-family:'${esc(e.font || "Inter")}',sans-serif;font-size:${e.size || 12}pt;font-weight:${e.weight || 400};color:${esc(e.color || "#14100f")};line-height:1.25;overflow:hidden">${e.title ? `<div style="font-size:${(e.size || 12) * 2}pt;font-weight:700;margin-bottom:${(e.size || 12)}pt">${esc(fill(e.title, ctx))}</div>` : ""}${L.length ? L.map((x) => ctx.links ? `<a href="#page-${x.n + (hasCover() ? 1 : 0)}" style="color:inherit;text-decoration:none;display:block">${row(x)}</a>` : row(x)).join("") : edit ? `<p style="opacity:.5;font-size:10pt">Name your pages (Design tab, with nothing selected) to list them here, or add product spots and it lists their categories.</p>` : ""}</div>`; }
   if (e.type === "grid") { const cells = gridCells(e), start = ctx.slots.get(e.id) || 0;
     const cw = cells[0].w, ch = cells[0].h, sx = cw / (e.card.w || cw), sy = ch / (e.card.h || ch);
     return `<div class="el"${dat} style="${box}">` + cells.map((c, i) => { const key = C.picks[start + i], prod = key ? byKey(key) : null, editing = edit && card && card.gid === e.id && i === 0;
@@ -241,22 +243,21 @@ function elInner(e, ctx, edit) {
       const tag = ctx.links && prod && !e.card.els.some((k) => k.link) && /^https:\/\//.test(prod.link || "") ? ["a", ` href="${esc(prod.link)}"`] : ["div", ""];
       return `<${tag[0]}${tag[1]} style="position:absolute;display:block;color:inherit;text-decoration:none;left:${c.x}pt;top:${c.y}pt;width:${c.w}pt;height:${c.h}pt;${!prod && edit ? "opacity:.55;" : ""}">${e.card.els.map((k) => elHTML({ ...k, x: k.x * sx, y: k.y * sy, w: k.w * sx, h: k.h * sy }, cctx, editing)).join("")}${edit && !prod ? `<span class="badge" style="right:4pt;top:4pt;background:#fff;color:#14100f;border:1px solid #ccc">Spot ${start + i + 1}</span>` : ""}</${tag[0]}>`; }).join("") + `</div>`; }
   return ""; }
-function tocEntries() { const named = C.pages.map((p, i) => p.title ? { t: p.title, n: i + 1 } : null).filter(Boolean); if (named.length) return named;
-  const out = [], m = slotMap(); C.pages.forEach((pg, i) => pageGrids(pg).forEach((g) => { const k = C.picks[m.get(g.id)], pr = k && byKey(k), c = pr && pr.category; if (c && !out.some((x) => x.t === c)) out.push({ t: c, n: i + 1 }); })); return out; }
+function tocEntries() { const named = C.pages.map((p, i) => p.title && !p.cover ? { t: p.title, n: i + (hasCover() ? 0 : 1) } : null).filter(Boolean); if (named.length) return named;
+  const out = [], m = slotMap(); C.pages.forEach((pg, i) => pageGrids(pg).forEach((g) => { const k = C.picks[m.get(g.id)], pr = k && byKey(k), c = pr && pr.category; if (c && !out.some((x) => x.t === c)) out.push({ t: c, n: i + (hasCover() ? 0 : 1) }); })); return out; }
 /* styled words inside a text: [b]bold[/b] [i]italic[/i] [u]underline[/u] [c=#hex]colour[/c] [s=18]size in pt[/s] [f=Font]font[/f] */
 const rich = (t) => esc(t).replace(/\[(\/?)(b|i|u)\]/g, (m, sl, k) => `<${sl}${k === "b" ? "strong" : k === "i" ? "em" : "u"}>`)
   .replace(/\[c=(#[0-9a-fA-F]{3,8})\]/g, '<span style="color:$1">').replace(/\[s=(\d{1,3}(?:\.\d+)?)\]/g, '<span style="font-size:$1pt">').replace(/\[f=([\w\s-]{1,40})\]/g, "<span style=\"font-family:'$1',sans-serif\">").replace(/\[\/(c|s|f)\]/g, "</span>");
 const richFonts = (t) => [...String(t || "").matchAll(/\[f=([\w\s-]{1,40})\]/g)].map((m) => m[1]);
 /* ---------- cover: one wide page (back · spine · front) whose spine width comes from the paper and the page count ---------- */
-const STOCKS = [["Uncoated text 50 lb (74 gsm)", .0040], ["Uncoated text 60 lb (89 gsm)", .0045], ["Uncoated text 70 lb (104 gsm)", .0052], ["Uncoated text 80 lb (118 gsm)", .0060], ["Gloss text 80 lb (118 gsm)", .0036], ["Gloss text 100 lb (148 gsm)", .0045], ["Matte / silk text 80 lb (118 gsm)", .0040], ["Matte / silk text 100 lb (148 gsm)", .0050]];
-const COVERS = [["Cover 80 lb (216 gsm)", .0090], ["Cover 100 lb (270 gsm)", .0110], ["Cover 120 lb (325 gsm)", .0140], ["Same paper as the inside", -1]];
+const { STOCKS, COVERS } = cbBook; // paper and spine math: js/cb-book.js
 const isCover = (i) => !!(C && C.pages[i] && C.pages[i].cover), hasCover = () => !!(C && C.pages.some((p) => p.cover)), inner = () => C.pages.length - (hasCover() ? 1 : 0);
-function spineW() { const cv = C.cover || {}; if (cv.bind === "saddle") return 0; const cal = cv.cal || .0045, cc = cv.ccal == null ? .009 : cv.ccal < 0 ? cal : cv.ccal; // inches per sheet; 2 pages per sheet, plus the cover wrapping both sides
-  return Math.round((Math.ceil(inner() / 2) * cal + 2 * cc) * 72 * 100) / 100; }
+const book = () => cbBook.check(C.cover, inner()), spineW = () => cbBook.spine(C.cover, inner());
+const pgName = (i) => isCover(i) ? "Cover" : "Page " + (i + (hasCover() ? 0 : 1)); // the cover has no page number
 const TW = (i = P) => isCover(i) ? 2 * C.w + spineW() : C.w;
 const pageW = (i = P) => TW(i) + 2 * C.bleed, pageH = () => C.h + 2 * C.bleed;
 function pageHTML(i, edit, links) { const pg = C.pages[i], slots = slotMap(), ctx = { page: i + (hasCover() ? 0 : 1), pages: inner(), slots, sample: false, links };
-  return `<div style="position:absolute;inset:0;background:${esc(pg.bg || "#fff")}"></div><div style="position:absolute;left:${C.bleed}pt;top:${C.bleed}pt;width:${TW(i)}pt;height:${C.h}pt;overflow:visible">${pg.els.map((e) => elHTML(e, ctx, edit)).join("")}</div>`; }
+  return `<div style="position:absolute;inset:0;background:${esc(pg.bg || "#fff")}"></div><div style="position:absolute;left:${C.bleed}pt;top:${C.bleed}pt;width:${TW(i)}pt;height:${C.h}pt;overflow:visible">${(pg.cover && !book().design ? pg.els.filter((e) => edit || !e.spine).map((e) => e.spine ? { ...e, op: .25 } : e) : pg.els).map((e) => elHTML(e, ctx, edit)).join("")}</div>`; } // a spine too thin to design prints without its words
 
 /* ---------- history ---------- */
 const snap = () => JSON.stringify({ C, P });
@@ -273,7 +274,8 @@ const origin = () => { if (!card) return { x: 0, y: 0 }; const g = findEl(card.g
 /* ---------- drawing ---------- */
 function fitScale() { const z = $("#zoom").value, wr = $("#wrap"); if (z !== "fit") return +z * 96 / 72; return Math.max(.15, Math.min((wr.clientWidth - 80) / (pageW() * 96 / 72), (wr.clientHeight - 80) / (pageH() * 96 / 72))) * 96 / 72; }
 function draw() { if (!C) return empty(); { const ci = C.pages.findIndex((p) => p.cover); if (ci > 0) { const cp = C.pages.splice(ci, 1)[0]; C.pages.unshift(cp); P = P === ci ? 0 : P < ci ? P + 1 : P; } } // the cover always stays first
-  { const cp = C.pages.find((p) => p.cover); if (cp) { const sp = spineW(), was = C.cover.sp == null ? sp : C.cover.sp; if (sp !== was) cp.els.forEach((x) => { if (x.x >= C.w + was / 2) x.x += sp - was; }); C.cover.sp = sp; } } // the front-cover pieces move when the spine grows or shrinks
+  { const cp = C.pages.find((p) => p.cover); if (cp) { const sp = spineW(), was = C.cover.sp == null ? sp : C.cover.sp; if (sp !== was) cbBook.shift(cp.els, C.w, was, sp); C.cover.sp = sp; // the front moves, the spine stays centred
+      const ok = book().design; cp.els.forEach((x) => { const on = ok ? cbBook.onSpine(x, C.w, sp) : x.spine && Math.abs(x.x + x.w / 2 - C.w - sp / 2) <= 18; if (on) x.spine = 1; else delete x.spine; }); } } // remembered, so it comes back when the book is thick enough again
   scale = fitScale(); const st = $("#stage"), pv = $("#prev").checked, W = pageW(), H = pageH();
   st.style.width = W * scale + "px"; st.style.height = H * scale + "px";
   st.innerHTML = `<div class="page" id="pageEl" data-noi18n style="width:${W}pt;height:${H}pt;transform:scale(${scale * 72 / 96});transform-origin:0 0">${pageHTML(P, !pv)}${pv ? "" : `<div class="guides"><div class="gtrim" style="left:${C.bleed}pt;top:${C.bleed}pt;width:${TW()}pt;height:${C.h}pt"></div>${isCover(P) ? coverGuides() : `<div class="gsafe" style="left:${C.bleed + C.margin}pt;top:${C.bleed + C.margin}pt;width:${C.w - 2 * C.margin}pt;height:${C.h - 2 * C.margin}pt"></div>`}</div><div id="ov" style="position:absolute;left:${C.bleed}pt;top:${C.bleed}pt;width:${TW()}pt;height:${C.h}pt;pointer-events:none"></div>`}</div>`;
@@ -281,7 +283,7 @@ function draw() { if (!C) return empty(); { const ci = C.pages.findIndex((p) => 
 function coverGuides() { const b = C.bleed, m = C.margin, sp = spineW(), fx = b + C.w + sp, lab = (x, w, t) => `<div style="position:absolute;left:${x}pt;top:${b + 4}pt;width:${w}pt;text-align:center;font:600 9pt Inter,sans-serif;color:#d0485f;opacity:.8">${t}</div>`;
   return `<div class="gsafe" style="left:${b + m}pt;top:${b + m}pt;width:${C.w - 2 * m}pt;height:${C.h - 2 * m}pt"></div><div class="gsafe" style="left:${fx + m}pt;top:${b + m}pt;width:${C.w - 2 * m}pt;height:${C.h - 2 * m}pt"></div>`
     + `<div style="position:absolute;left:${b + C.w}pt;top:0;bottom:0;width:${sp}pt;border-left:1px dashed #d0485f;border-right:1px dashed #d0485f;background:rgba(208,72,95,.06)"></div>`
-    + lab(b, C.w, "Back cover") + (sp >= 14 ? lab(b + C.w, sp, "Spine") : "") + lab(fx, C.w, "Front cover"); }
+    + lab(b, C.w, "Back cover") + (sp >= 28 ? lab(b + C.w, sp, "Spine") : "") + lab(fx, C.w, "Front cover"); }
 function drawSel() { const ov = $("#ov"); if (!ov) return; const o = origin(); let h = "";
   if (card) { const g = findEl(card.gid), c = gridCells(g)[0]; h += `<div class="cardedit" style="left:${g.x + c.x}pt;top:${g.y + c.y}pt;width:${c.w}pt;height:${c.h}pt"></div><span class="badge" style="left:${g.x}pt;top:${g.y - 16}pt;background:#ff2f9a">Editing the product card · Esc to finish</span>`; }
   for (const e of selEls()) { const x = o.x + e.x, y = o.y + e.y;
@@ -290,7 +292,7 @@ function drawSel() { const ov = $("#ov"); if (!ov) return; const o = origin(); l
   ov.innerHTML = h; drawPeers(); if (LIVE && WS && WS.readyState === 1 && C) WS.send(JSON.stringify({ t: "cur", p: C.pages[P] && C.pages[P].id, sel })); }
 function drawPages() { const m = slotMap(), W = innerWidth <= 760 ? 70 : 150;
   $("#pages").innerHTML = C.pages.map((pg, i) => { const s = W / pageW(i), g = pageGrids(pg).reduce((n, x) => n + gridCells(x).length, 0);
-    return `<button class="pg" draggable="true" data-p="${i}" aria-current="${i === P}" aria-label="Page ${i + 1}"><div class="th" data-noi18n style="width:${W}px;height:${pageH() * s}px"><div style="width:${pageW(i)}pt;height:${pageH()}pt;transform:scale(${s * 72 / 96});transform-origin:0 0;position:absolute">${pageHTML(i, false)}</div></div><small><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pg.cover ? "Cover" : i + (hasCover() ? 0 : 1)}${pg.title ? " · " + esc(pg.title) : ""}</span><span>${g ? g + " product" + (g > 1 ? "s" : "") : ""}</span></small></button>`; }).join("")
+    return `<button class="pg" draggable="true" data-p="${i}" aria-current="${i === P}" aria-label="${pgName(i)}"><div class="th" data-noi18n style="width:${W}px;height:${pageH() * s}px"><div style="width:${pageW(i)}pt;height:${pageH()}pt;transform:scale(${s * 72 / 96});transform-origin:0 0;position:absolute">${pageHTML(i, false)}</div></div><small><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pg.cover ? "Cover" : i + (hasCover() ? 0 : 1)}${pg.title ? " · " + esc(pg.title) : ""}</span><span>${g ? g + " product" + (g > 1 ? "s" : "") : ""}</span></small></button>`; }).join("")
     + `<div class="row" style="margin-top:4px"><button class="b sm" id="addPg">+ Page</button><button class="b sm" id="dupPg">Duplicate</button></div>`;
   let dragP = null; const clr = () => $$(".pg").forEach((x) => x.classList.remove("dropB", "dropA"));
   $$(".pg").forEach((b) => { b.ondragstart = (e) => { dragP = +b.dataset.p; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "page"); b.classList.add("dragging"); };
@@ -301,14 +303,14 @@ function drawPages() { const m = slotMap(), W = innerWidth <= 760 ? 70 : 150;
   $("#addPg").onclick = () => change("Page added", () => { C.pages.splice(P + 1, 0, { id: uid("pg"), bg: "#ffffff", els: [] }); P++; sel = []; });
   $("#dupPg").onclick = dupPage; }
 const dupPage = () => change("Page duplicated", () => { const n = clone(C.pages[P]); n.id = uid("pg"); const re = (L) => L.forEach((e) => { e.id = uid("e"); if (e.card) re(e.card.els); }); re(n.els); C.pages.splice(P + 1, 0, n); P++; sel = []; });
-async function renamePage() { const n = await cbAsk(`Name page ${P + 1}. The name shows in the pages list and in the Contents.`, { value: C.pages[P].title || "", placeholder: "e.g. Limpieza", ok: "Save" }); if (n == null) return; change("Page renamed", () => C.pages[P].title = n.trim()); }
+async function renamePage() { const n = await cbAsk(`Name ${isCover(P) ? "the cover" : "page " + (P + (hasCover() ? 0 : 1))}. The name shows in the pages list and in the Contents.`, { value: C.pages[P].title || "", placeholder: "e.g. Limpieza", ok: "Save" }); if (n == null) return; change("Page renamed", () => C.pages[P].title = n.trim()); }
 /* move a page; its products travel with it (picks fill spots in page order, so each page's share is moved too) */
 function reorderPage(from, to) { if (from === to || to < 0 || to >= C.pages.length) return; change("Page moved", () => {
   let n = 0; const share = C.pages.map((pg) => { const c = pageGrids(pg).reduce((k, g) => k + gridCells(g).length, 0), a = C.picks.slice(n, n + c); n += c; return a; }), rest = C.picks.slice(n);
   const [pg] = C.pages.splice(from, 1), [sh] = share.splice(from, 1); C.pages.splice(to, 0, pg); share.splice(to, 0, sh);
   C.picks = share.flat().concat(rest); P = to; }); }
 const movePage = (d) => reorderPage(P, P + d);
-async function delPage() { if (C.pages.length < 2) return cbAlert("A catalog needs at least one page."); if (C.pages[P].els.length && !(await cbConfirm(`Delete page ${P + 1} and everything on it?`))) return; change("Page deleted", () => { C.pages.splice(P, 1); P = Math.max(0, P - 1); sel = []; card = null; }); }
+async function delPage() { if (C.pages.length < 2) return cbAlert("A catalog needs at least one page."); if (C.pages[P].els.length && !(await cbConfirm(isCover(P) ? "Remove the cover and everything on it?" : `Delete page ${P + (hasCover() ? 0 : 1)} and everything on it?`))) return; change("Page deleted", () => { if (isCover(P)) moveLinks(-1); C.pages.splice(P, 1); P = Math.max(0, P - 1); sel = []; card = null; }); }
 async function setPageCount(n) { n = Math.max(1, Math.min(500, Math.round(n) || 1)); if (n === C.pages.length) return;
   if (n < C.pages.length) { const lost = C.pages.slice(n).filter((p) => p.els.length).length; if (lost && !(await cbConfirm(`That removes the last ${C.pages.length - n} pages, ${lost} of them with designs on them. Continue?`))) return draw(); }
   change("Page count set", () => { while (C.pages.length < n) C.pages.push({ id: uid("pg"), bg: "#ffffff", els: [] }); C.pages.length = n; P = Math.min(P, n - 1); sel = []; card = null; }); }
@@ -331,7 +333,7 @@ function drawProps() { const p = $("#props");
 function paneDesign() { const el = $("#pane"), S = selEls(), e = S[0];
   const add = `<div class="addsec"><h3>Add</h3><div class="row">${[["text", "Text"], ["image", "Photo"], ["rect", "Box"], ["ellipse", "Circle"], ["line", "Line"]].map(([k, n]) => `<button class="b sm" data-add="${k}">${n}</button>`).join("")}${card ? "" : `<button class="b sm hot" data-add="grid">Product spots</button><button class="b sm hot" data-add="spot">Spotlight</button><button class="b sm" data-add="toc">Contents</button>`}<button class="b sm" id="libBtn" aria-expanded="${!!LIBOPEN}">Asset library</button><button class="b sm" id="wlBtn" aria-expanded="${!!WLOPEN}">From Workshop</button></div><div id="alib"${LIBOPEN ? "" : " hidden"}></div><div id="wlib"${WLOPEN ? "" : " hidden"}></div>
     ${card ? `<p class="note">You’re designing the product card. Use the field buttons on a text or photo to show each product’s name, price, photo… Every spot uses this design.</p><button class="b sm" id="doneCard">Done editing card</button>` : `<div class="row"><button class="b sm" id="svgBtn">Import SVG pages</button>${ME.designer ? `<button class="b sm" id="figBtn">Import from Figma</button>` : ""}</div>`}</div>`;
-  if (!e) { el.innerHTML = add + (card ? "" : `<h3>Page ${P + 1}</h3><label class="fl">Name in the contents<input id="ptitle" value="${esc(C.pages[P].title || "")}" placeholder="e.g. Cleaning, Hair care"></label><label class="fl">Background${colorRow("pbg", C.pages[P].bg || "#ffffff")}</label><p class="note">Red line: where the paper is cut. Blue dashes: keep words inside. Fill colour and photos past the red line, to the page edge, so nothing white shows after cutting.</p><p class="note">Tip: double-click a set of product spots to design its card.</p>`); bindDesign(); return; }
+  if (!e) { el.innerHTML = add + (card ? "" : `<h3>${pgName(P)}</h3><label class="fl">Name in the contents<input id="ptitle" value="${esc(C.pages[P].title || "")}" placeholder="e.g. Cleaning, Hair care"></label><label class="fl">Background${colorRow("pbg", C.pages[P].bg || "#ffffff")}</label><p class="note">Red line: where the paper is cut. Blue dashes: keep words inside. Fill colour and photos past the red line, to the page edge, so nothing white shows after cutting.</p><p class="note">Tip: double-click a set of product spots to design its card.</p>`); bindDesign(); return; }
   const seg = (k, opts, cur) => `<div class="seg" role="group" aria-label="${k}">${opts.map(([v, ic, n]) => `<button type="button" data-seg="${k}" data-v="${v}" aria-pressed="${String(cur) === String(v)}" title="${n}" aria-label="${n}">${ic}</button>`).join("")}</div>`;
   const num = (k, lab, v, st = 1) => `<label class="fl">${lab}<input type="number" step="${st}" data-n="${k}" value="${v}"></label>`;
   let h = add + `<h3>${S.length > 1 ? S.length + " selected" : ({ toc: "Contents", text: "Text", image: "Photo", rect: "Box", ellipse: "Circle", line: "Line", svg: "Vector art", grid: "Product spots", tmpl: "Linked template" })[e.type]}</h3>`;
@@ -356,18 +358,18 @@ function paneDesign() { const el = $("#pane"), S = selEls(), e = S[0];
   if (e.type === "grid") { const m = slotMap(), a = m.get(e.id) + 1, b = a + gridCells(e).length - 1; h += `<div class="r3">${num("cols", "Across", e.cols)}${num("rows", "Down", e.rows)}${num("gap", "Gap (pt)", e.gap || 0)}</div><p class="note">Spots ${a}–${b} of ${m.total}. Products fill spots in order, page by page (choose them in Showcase).</p><button class="b sm hot" id="editCard">Design the product card</button>`; }
   if (S.length === 1 && e.type !== "grid") { const L = e.link || "", kind = !L ? "" : /^#?page[-:]/i.test(L) ? "page" : L === "{{link}}" ? "prod" : "url";
     h += `<h3>Link (online PDF)</h3><label class="fl">When someone clicks this<select id="lk"><option value="">Nothing</option><option value="url"${kind === "url" ? " selected" : ""}>Open a web address, email or phone</option><option value="page"${kind === "page" ? " selected" : ""}>Go to a page in this catalog</option>${card ? `<option value="prod"${kind === "prod" ? " selected" : ""}>Open the product’s own link</option>` : ""}</select></label>
-      ${kind === "url" ? `<input id="lkv" value="${esc(L)}" placeholder="https://…, name@email.com or tel:+1…" aria-label="Link address">` : ""}${kind === "page" ? `<select id="lkp" aria-label="Page">${C.pages.map((_, i) => `<option value="${i + 1}"${+L.replace(/\D/g, "") === i + 1 ? " selected" : ""}>Page ${i + 1}</option>`).join("")}</select>` : ""}`; }
+      ${kind === "url" ? `<input id="lkv" value="${esc(L)}" placeholder="https://…, name@email.com or tel:+1…" aria-label="Link address">` : ""}${kind === "page" ? `<select id="lkp" aria-label="Page">${C.pages.map((_, i) => `<option value="${i + 1}"${+L.replace(/\D/g, "") === i + 1 ? " selected" : ""}>${pgName(i)}</option>`).join("")}</select>` : ""}`; }
   if (S.length) h += `<h3>Arrange</h3><label class="fl">${S.length > 1 ? "Align to each other" : card ? "Align in the card" : "Align on the page"}</label><div class="r2"><div class="seg" role="group" aria-label="Align horizontally">${[["l", SI.al, "Align left edges"], ["c", SI.ac, "Align centres"], ["r", SI.ar, "Align right edges"]].map(([k, ic, n]) => `<button type="button" data-al="${k}" title="${n}" aria-label="${n}">${ic}</button>`).join("")}</div><div class="seg" role="group" aria-label="Align vertically">${[["t", SI.at, "Align tops"], ["m", SI.am, "Align middles"], ["b", SI.ab, "Align bottoms"]].map(([k, ic, n]) => `<button type="button" data-al="${k}" title="${n}" aria-label="${n}">${ic}</button>`).join("")}</div></div>
     <label class="fl">Order</label><div class="seg" role="group" aria-label="Order">${[["top", SI.zt, "Bring to front"], ["1", SI.zu, "Bring forward"], ["-1", SI.zd, "Send backward"], ["bottom", SI.zb, "Send to back"]].map(([k, ic, n]) => `<button type="button" data-z="${k}" title="${n}" aria-label="${n}">${ic}</button>`).join("")}</div>
     <div class="row" style="margin-top:8px"><button class="b sm" id="dupEl">Duplicate</button><button class="b sm" id="delEl" style="color:var(--crimson)">Delete</button></div>`;
   el.innerHTML = h; bindDesign(); }
 function bindDesign() { const el = $("#pane"), S = selEls(), e = S[0];
   $$("[data-add]", el).forEach((b) => b.onclick = () => addEl(b.dataset.add));
-  const tE = $("#tEdit"); if (tE) tE.onclick = () => change("", () => { e.items = tocEntries().map((x) => ({ ...x })); if (!e.items.length) e.items = [{ t: "Section", n: Math.min(2, C.pages.length) }]; });
-  const tA = $("#tAdd"); if (tA) tA.onclick = () => change("", () => e.items.push({ t: "Section", n: C.pages.length }));
+  const tE = $("#tEdit"); if (tE) tE.onclick = () => change("", () => { e.items = tocEntries().map((x) => ({ ...x })); if (!e.items.length) e.items = [{ t: "Section", n: Math.min(2, inner()) }]; });
+  const tA = $("#tAdd"); if (tA) tA.onclick = () => change("", () => e.items.push({ t: "Section", n: inner() }));
   const tU = $("#tAuto"); if (tU) tU.onclick = () => change("", () => delete e.items);
   $$("[data-ti]", el).forEach((f) => f.onchange = () => change("", () => e.items[+f.dataset.ti].t = f.value));
-  $$("[data-tn]", el).forEach((f) => f.onchange = () => change("", () => e.items[+f.dataset.tn].n = Math.max(1, Math.min(C.pages.length, Math.round(+f.value) || 1))));
+  $$("[data-tn]", el).forEach((f) => f.onchange = () => change("", () => e.items[+f.dataset.tn].n = Math.max(1, Math.min(inner(), Math.round(+f.value) || 1))));
   $$("[data-tx]", el).forEach((b) => b.onclick = () => change("", () => e.items.splice(+b.dataset.tx, 1)));
   const tx0 = $("#txt"); let RB = null; if (tx0 && S.length === 1) { RB = richBox(toRich(tx0.value), 90); RB.id = "txtRich"; RB.setAttribute("aria-label", "Words"); tx0.hidden = true; tx0.after(RB);
     RB.oninput = () => { tx0.value = fromRich(RB); tx0.dispatchEvent(new Event("input", { bubbles: true })); }; }
@@ -389,9 +391,10 @@ function bindDesign() { const el = $("#pane"), S = selEls(), e = S[0];
       const seen = new Set(); return files.filter((x) => x.url && !x.video && !seen.has(x.url) && seen.add(x.url)); };
     const bar = document.createElement("div"); bar.className = "libup"; bar.innerHTML = `<label class="b sm">+ Upload to library<input type="file" accept="image/*,.svg" multiple hidden></label><span class="note">or drop files here</span>`;
     const host = document.createElement("div"); al.innerHTML = ""; al.append(bar, host);
-    const addFiles = async (fs) => { fs = [...fs].filter((f) => /^image\//.test(f.type) || /\.svg$/i.test(f.name)); if (!fs.length) return; const b = brands[cid] = brands[cid] || {}; let n = 0;
-      for (const f of fs) { say(`Uploading ${++n} of ${fs.length}…`); try { const r = await api("upload?client=" + encodeURIComponent(cid) + "&kind=images&name=" + encodeURIComponent(f.name), { method: "POST", headers: { "content-type": f.type || "image/png" }, body: f }); b.files = (b.files || []).concat({ name: f.name.replace(/\.\w+$/, ""), url: r.url, type: f.type || "image/png" }); } catch (x) { say("Upload failed: " + x.message); return; } }
-      try { await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }); say(fs.length + " added to the library ✓"); relinkWanted(); } catch (x) { say("Couldn’t save the library: " + x.message); } drawProps(); };
+    const addFiles = async (fs) => { fs = [...fs].filter((f) => /^image\//.test(f.type) || /\.svg$/i.test(f.name)); if (!fs.length) return; const b = brands[cid] = brands[cid] || {}; let n = 0, ok = 0, wait = false; const bad = [];
+      for (const f of fs) { say(`Uploading ${++n} of ${fs.length}…`); try { const r = await sendFile(f, f.name); ok++; wait = wait || r.waiting; b.files = (b.files || []).concat({ name: f.name.replace(/\.\w+$/, ""), url: r.url, type: f.type || "image/png" }); } catch (x) { bad.push(x.message); } }
+      if (bad.length) cbAlert("Upload failed: " + [...new Set(bad)].join(" ")); if (!ok) { say("Upload failed"); return; } // one file failing doesn't lose the others
+      try { await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }); say(ok + " added to the library ✓"); if (wait) cbAlert(WAITING); relinkWanted(); } catch (x) { say("Couldn’t save the library: " + x.message); } drawProps(); };
     bar.querySelector("input").onchange = (ev) => addFiles(ev.target.files);
     al.ondragover = (ev) => { if ([...ev.dataTransfer.types].includes("Files")) { ev.preventDefault(); al.classList.add("drop"); } }; al.ondragleave = () => al.classList.remove("drop");
     al.ondrop = (ev) => { if (!ev.dataTransfer.files.length) return; ev.preventDefault(); al.classList.remove("drop"); addFiles(ev.dataTransfer.files); };
@@ -405,7 +408,7 @@ function bindDesign() { const el = $("#pane"), S = selEls(), e = S[0];
       change("Linked from the Workshop", () => { const e = { id: uid("e"), type: "tmpl", tref: t.id, x: m, y: m, w, h }; list().push(e); sel = [e.id]; }); });
     $$("[data-wa]", wl).forEach((b) => b.onclick = () => { const a = D[+b.dataset.wa]; if (a) pickAsset({ ...a, svg: /svg/i.test(a.type || "") || /\.svg/i.test(a.url) }); }); }
   const et = $("#embedT"); if (et) et.onclick = async () => { const t = tmpls[e.tref]; if (!t) return; et.disabled = true; say("Breaking it into pieces…");
-    try { const cv = await tCanvas(t, true), blob = await new Promise((r) => cv.toBlob(r, "image/png")), r = await api("upload?client=" + encodeURIComponent(cid) + "&kind=images&name=" + encodeURIComponent((t.name || "template") + "-background.png"), { method: "POST", headers: { "content-type": "image/png" }, body: blob });
+    try { const cv = await tCanvas(t, true), blob = await new Promise((r) => cv.toBlob(r, "image/png")), r = await sendFile(blob, (t.name || "template") + "-background.png");
       const k = e.w / (t.w || 1080), F = bFonts(), map = (f) => f === "head" ? F[0] || "Inter" : f === "body" ? F[1] || F[0] || "Inter" : f || F[1] || "Inter";
       const parts = [{ id: uid("e"), type: "image", x: e.x, y: e.y, w: e.w, h: e.h, src: r.url, fit: "fill", rot: e.rot, op: e.op }].concat((t.boxes || []).filter((b) => b.type === "text" && !b.hidden).map((b) => ({ id: uid("e"), type: "text", x: e.x + b.x * e.w, y: e.y + b.y * e.h, w: b.w * e.w, h: b.h * e.h,
         text: String(b.sample ?? b.text ?? b.ph ?? ""), font: map(b.font), size: Math.max(4, Math.round((b.size || 48) * k * 10) / 10), weight: b.weight || (b.font === "head" ? 700 : 400), italic: !!b.italic, color: b.color || "#14100f", align: b.align || "left", lh: b.lh || 1.2, ...(b.upper ? { case: "upper" } : {}) })));
@@ -435,7 +438,7 @@ function bindDesign() { const el = $("#pane"), S = selEls(), e = S[0];
     change("Cropped", () => { const full = K.w > .999 && K.h > .999, ar = (K.w * K.nw) / (K.h * K.nh); if (full) delete e.crop; else e.crop = { x: K.x, y: K.y, w: K.w, h: K.h }; e.h = e.w / ar; }); };
   const iu = $("#imUncrop"); if (iu) iu.onclick = () => change("Uncropped", () => { delete S[0].crop; });
   const ir = $("#imRb"); if (ir) ir.onclick = async () => { const e = S[0], out = await cbRemoveBg(e.src, "photo"); if (!out) return; say("Uploading…");
-    try { const r = await api("upload?client=" + encodeURIComponent(cid) + "&kind=images&name=" + encodeURIComponent(out.name), { method: "POST", headers: { "content-type": "image/png" }, body: out }); change("Background removed", () => { e.srcOrig = e.srcOrig || e.src; e.src = r.url; }); } catch (x) { say("Upload failed: " + x.message); } };
+    try { const r = await sendFile(out, out.name); change("Background removed", () => { e.srcOrig = e.srcOrig || e.src; e.src = r.url; }); } catch (x) { say("Upload failed: " + x.message); } };
   $$("[data-z]", el).forEach((b) => b.onclick = () => change("Reordered", () => { const L = list(), z = b.dataset.z, SS = z === "1" || z === "bottom" ? [...S].sort((a, c) => L.indexOf(c) - L.indexOf(a)) : [...S].sort((a, c) => L.indexOf(a) - L.indexOf(c)); SS.forEach((x) => { const i = L.indexOf(x); L.splice(i, 1); if (z === "top") L.push(x); else if (z === "bottom") L.unshift(x); else L.splice(Math.max(0, Math.min(L.length, i + +z)), 0, x); }); }));
   const du = $("#dupEl"); if (du) du.onclick = dupSel; const de = $("#delEl"); if (de) de.onclick = delSel;
   $$("[data-al]", el).forEach((b) => b.onclick = () => change("Aligned", () => align(b.dataset.al))); }
@@ -621,7 +624,7 @@ $("#csvIn").onchange = async (ev) => { const f = ev.target.files[0]; ev.target.v
 /* ---------- Setup: size, bleed, page count ---------- */
 function paneDoc() { const el = $("#pane"), cur = SIZES.findIndex(([, w, h]) => Math.abs(w - C.w) < 1 && Math.abs(h - C.h) < 1);
   el.innerHTML = `<label class="fl">Name<input id="dn" value="${esc(C.name)}"></label>${ME.designer ? `<label class="row" style="font-weight:600;font-size:13px"><input type="checkbox" id="shareCat"${C.hideClient ? "" : " checked"}> Show in the client’s Documents</label><p class="note">On by default. Clients see it under Documents → Catalogs after you save.</p><div class="row"><button class="b sm" id="cLink">Copy link for the client</button></div><p class="note">The link opens this catalog straight in the client’s Page Builder, ready to edit. You can both work on it at the same time.</p>` : ""}
-    <label class="fl">Number of pages<input type="number" id="pc" min="1" max="500" value="${inner()}"></label>${hasCover() ? `<p class="note">Inside pages, not counting the cover.</p>` : ""}${inner() % 4 && inner() > 4 ? `<p class="note">Stapled (saddle-stitched) books need a multiple of 4 pages. ${Math.ceil(inner() / 4) * 4} would work.</p>` : ""}
+    <label class="fl">Number of pages<input type="number" id="pc" min="1" max="500" value="${inner()}"></label>${hasCover() ? `<p class="note">Inside pages, not counting the cover.</p>` : ""}${inner() % 4 && inner() > 4 && !(hasCover() && (C.cover || {}).bind !== "saddle") ? `<p class="note">Stapled (saddle-stitched) books need a multiple of 4 pages. ${Math.ceil(inner() / 4) * 4} would work.</p>` : ""}
     <label class="fl">Page size<select id="psz">${sizeOpts(cur)}<option value="c"${cur < 0 ? " selected" : ""}>Custom</option></select></label>
     <div class="r2"><label class="fl">Width (${unit()})<input type="number" step=".01" id="pw" value="${toU(C.w)}"></label><label class="fl">Height (${unit()})<input type="number" step=".01" id="ph" value="${toU(C.h)}"></label></div>
     <div class="r2"><label class="fl">Bleed (${unit()})<input type="number" step=".01" id="pb" value="${toU(C.bleed)}"></label><label class="fl">Safe margin (${unit()})<input type="number" step=".01" id="pm" value="${toU(C.margin)}"></label></div>
@@ -639,34 +642,59 @@ function paneDoc() { const el = $("#pane"), cur = SIZES.findIndex(([, w, h]) => 
   $("#dupCat").onclick = () => { const n = clone(C); n.id = uid("k"); n.name = C.name + " copy"; cats[n.id] = n; openCat(n.id, true); dirty = true; save(); };
   if ($("#delCat")) $("#delCat").onclick = async () => { if (!(await cbConfirm(`Delete “${C.name}”? This can’t be undone.`))) return; try { await api("docs/catalog/" + C.id, { method: "DELETE" }); } catch (e) {} delete cats[C.id]; C = null; dirty = false; pickList(); }; }
 document.addEventListener("change", (e) => { if (e.target && e.target.id === "shareCat" && C) change(e.target.checked ? "Shown in the client’s Documents" : "Hidden from the client’s Documents", () => { if (e.target.checked) delete C.hideClient; else C.hideClient = true; }); });
+/* links that jump to a page count every page, cover included: keep them on the same page when the cover comes or goes */
+function moveLinks(d) { const walk = (L) => L.forEach((e) => { const m = /^#?page[-:](\d+)$/i.exec(e.link || ""); if (m) e.link = "#page-" + Math.max(1, +m[1] + d); if (e.card) walk(e.card.els); }); C.pages.forEach((p) => walk(p.els)); }
+function spineNote() { const b = book(), n = inner(), w = `${toU(b.w)} ${unit()}`, hid = C.pages.some((p) => p.cover && p.els.some((e) => e.spine)), out = [];
+  if (b.saddle) { out.push("<b>Stapled books fold, so there is no spine.</b>"); if (b.tooThickToStaple) out.push(`${n} pages is a lot to staple. Most print shops stop around ${cbBook.MAX_STAPLE}, so a glued spine may suit this one.`); }
+  else { out.push(`<b>Spine: ${w}</b> <span>for ${n} inside pages.</span>`);
+    if (b.tooThinToGlue) out.push("This book is too thin to glue. Choose stapled, or add pages.");
+    if (!b.design) { const need = cbBook.pagesForDesign(C.cover); out.push("Too thin for words or art on the spine, so let the cover colour run across it."); if (need) out.push(`You can design the spine from ${need} inside pages on this paper.`); } }
+  if (hid && !b.design) out.push("What you had on the spine is faded here and left out of the PDF. It comes back when the spine is wide enough.");
+  return out.map((t) => `<p class="note">${t}</p>`).join(""); }
+function addSpineTitle() { const sp = spineW(), size = Math.max(5, Math.min(24, Math.floor((sp - 4) / 1.2 * 2) / 2)), w = C.h - 2 * C.margin, h = size * 1.2;
+  change("Spine title added", () => { P = C.pages.findIndex((p) => p.cover); card = null; const e = { id: uid("e"), type: "text", x: C.w + sp / 2 - w / 2, y: C.h / 2 - h / 2, w, h, rot: 90, text: C.name || "Title", font: bFonts()[0] || "Inter", size, weight: 700, align: "center", va: "middle", spine: 1 }; C.pages[P].els.push(e); sel = [e.id]; TAB = "design"; }); }
 function coverPane() { const el = $("#cvPane"); if (!el) return; const cv = C.cover || {}, on = hasCover(), sp = spineW(), ci = STOCKS.findIndex((x) => x[1] === cv.cal), cc = COVERS.findIndex((x) => x[1] === (cv.ccal == null ? .009 : cv.ccal));
   el.innerHTML = `<h3>Cover</h3><label class="row"><input type="checkbox" id="cvOn"${on ? " checked" : ""}> Front cover, back cover and spine (books, magazines)</label>` + (!on ? `<p class="note">Adds a cover page laid out as one wide spread: back, spine, front. The spine width is worked out from the paper and the number of pages.</p>` : `
     <label class="fl">Binding<select id="cvBind"><option value="perfect"${cv.bind !== "saddle" ? " selected" : ""}>Glued spine (perfect bound)</option><option value="saddle"${cv.bind === "saddle" ? " selected" : ""}>Stapled (saddle stitch, no spine)</option></select></label>
     ${cv.bind === "saddle" ? "" : `<label class="fl">Inside paper<select id="cvStock">${STOCKS.map(([n, c], i) => `<option value="${i}"${i === ci ? " selected" : ""}>${n}</option>`).join("")}<option value="c"${ci < 0 ? " selected" : ""}>Other (thickness from the print shop)</option></select></label>
     ${ci < 0 ? `<label class="fl">Sheet thickness (inches, e.g. 0.0045)<input type="number" step=".0001" min=".001" max=".05" id="cvCal" value="${cv.cal || .0045}"></label>` : ""}
     <label class="fl">Cover paper<select id="cvCov">${COVERS.map(([n], i) => `<option value="${i}"${i === cc ? " selected" : ""}>${n}</option>`).join("")}</select></label>`}
-    <p class="note"><b>Spine: ${toU(sp)} ${unit()}</b>${cv.bind === "saddle" ? "" : ` for ${inner()} inside pages`}. Cover spread: ${toU(2 * C.w + sp)} × ${toU(C.h)} ${unit()} plus bleed. It updates when you add or remove pages. Papers vary, so check the spine with your print shop before printing.</p>
-    <div class="row"><button class="b sm" id="cvGo">Edit the cover</button></div>`);
-  $("#cvOn").onchange = async (e) => { if (e.target.checked) { change("Cover added", () => { C.cover = C.cover || { bind: "perfect", cal: .0045, ccal: .009 }; C.pages.unshift({ id: uid("pg"), cover: true, bg: "#ffffff", els: [] }); P = 0; sel = []; }); return; }
+    ${spineNote()}
+    <p class="note">Cover spread: ${toU(2 * C.w + sp)} × ${toU(C.h)} ${unit()} plus bleed. It updates when you add or remove pages. Papers vary, so check the spine with your print shop before printing.</p>
+    <div class="row"><button class="b sm" id="cvGo">Edit the cover</button>${book().design ? `<button class="b sm" id="cvTitle">Add a spine title</button>` : ""}</div>`);
+  if ($("#cvTitle")) $("#cvTitle").onclick = addSpineTitle;
+  $("#cvOn").onchange = async (e) => { if (e.target.checked) { change("Cover added", () => { moveLinks(1); C.cover = C.cover || { bind: "perfect", cal: .0045, ccal: .009 }; C.pages.unshift({ id: uid("pg"), cover: true, bg: "#ffffff", els: [] }); P = 0; sel = []; }); return; }
     const ix = C.pages.findIndex((p) => p.cover); if (ix < 0) return; if (C.pages[ix].els.length && !(await cbConfirm("Remove the cover and everything on it?", { ok: "Remove cover" }))) { e.target.checked = true; return; }
-    change("Cover removed", () => { C.pages.splice(ix, 1); P = Math.max(0, Math.min(P - (P > ix ? 1 : 0), C.pages.length - 1)); sel = []; }); };
+    change("Cover removed", () => { moveLinks(-1); C.pages.splice(ix, 1); P = Math.max(0, Math.min(P - (P > ix ? 1 : 0), C.pages.length - 1)); sel = []; }); };
   const set = (label, fn) => change(label, () => { C.cover = { ...(C.cover || {}) }; fn(C.cover); });
   if ($("#cvBind")) $("#cvBind").onchange = (e) => set("Binding changed", (c) => c.bind = e.target.value);
   if ($("#cvStock")) $("#cvStock").onchange = (e) => set("Paper changed", (c) => c.cal = e.target.value === "c" ? (c.cal || .0045) + 1e-6 : STOCKS[+e.target.value][1]);
   if ($("#cvCal")) $("#cvCal").onchange = (e) => set("Paper changed", (c) => c.cal = Math.max(.001, Math.min(.05, +e.target.value || .0045)));
   if ($("#cvCov")) $("#cvCov").onchange = (e) => set("Cover paper changed", (c) => c.ccal = COVERS[+e.target.value][1]);
   if ($("#cvGo")) $("#cvGo").onclick = () => { P = C.pages.findIndex((p) => p.cover); sel = []; draw(); }; }
-function resize(w, h) { if (!(w > 36 && h > 36)) return draw(); const sx = w / C.w, sy = h / C.h; change("Page size changed", () => { const sc = (L) => L.forEach((e) => { e.x *= sx; e.w *= sx; e.y *= sy; e.h *= sy; }); C.pages.forEach((p) => sc(p.els)); C.w = w; C.h = h; }); }
+function resize(w, h) { if (!(w > 36 && h > 36)) return draw(); const sx = w / C.w, sy = h / C.h; change("Page size changed", () => { const sc = (L) => L.forEach((e) => { e.x *= sx; e.w *= sx; e.y *= sy; e.h *= sy; }); C.pages.forEach((p) => p.cover ? cbBook.rescale(p.els, C.w, spineW(), sx, sy) : sc(p.els)); C.w = w; C.h = h; }); }
 
 /* ---------- uploads ---------- */
+/* One way in for every file. From 8 MB up the app keeps it on the studio server instead of the database; if the server is
+   offline the file waits online and moves over by itself, and the designer is told. */
+const BIG = 8 * 1024 * 1024;
+async function sendFile(file, name, extra = "") { const mb = file.size / 1048576, max = ME.designer ? 50 : 25;
+  if (mb > max) throw new Error(`“${name}” is ${Math.ceil(mb)} MB and the limit is ${max} MB. Export a smaller version and try again.`);
+  let r; try { r = await fetch(API + "upload?client=" + encodeURIComponent(cid) + "&kind=images" + extra + "&name=" + encodeURIComponent(name), { method: "POST", headers: { "content-type": file.type || (/\.svg$/i.test(name) ? "image/svg+xml" : "image/png") }, body: file }); }
+  catch (x) { throw new Error("The connection dropped before the file finished. Check your internet and try again."); }
+  if (!r.ok) { let m = ""; try { m = (await r.json()).error; } catch (e) {}
+    if (r.status === 507 && ME.designer && file.size >= BIG) m = "The studio server is offline, and there isn’t enough room online to hold a file this big until it’s back. Try again once the server is on."; // big files only need room online when the server didn't answer
+    throw new Error(m || "Error " + r.status); }
+  const out = await r.json(); if (ME.designer && file.size >= BIG && out.onServer === false) out.waiting = true; return out; }
+const WAITING = "Uploaded. The studio server is offline, so the file is kept online for now and moves over when it’s back.";
 $("#imgIn").onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return; say("Uploading…");
-  try { const r = await api("upload?client=" + encodeURIComponent(cid) + "&kind=images&name=" + encodeURIComponent(f.name), { method: "POST", headers: { "content-type": f.type }, body: f }); change("Photo added", () => selEls().forEach((e) => e.src = r.url)); } catch (x) { say("Upload failed: " + x.message); } };
+  try { const r = await sendFile(f, f.name); change("Photo added", () => selEls().forEach((e) => e.src = r.url)); if (r.waiting) cbAlert(WAITING); } catch (x) { say("Upload failed"); cbAlert("Upload failed: " + x.message); } }; // a window, because the live status line is overwritten within a second
 
 /* ---------- SVG import: each file (or Figma frame) becomes a page, broken into pieces you can edit ---------- */
 function svgToEls(txt) { const doc = new DOMParser().parseFromString(cleanSvg(txt), "image/svg+xml"), root = doc.documentElement; if (root.nodeName !== "svg") throw new Error("That isn’t an SVG file.");
   const vb = (root.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number), W = vb.length === 4 ? vb[2] : parseFloat(root.getAttribute("width")) || 600, H = vb.length === 4 ? vb[3] : parseFloat(root.getAttribute("height")) || 800, vx = vb.length === 4 ? vb[0] : 0, vy = vb.length === 4 ? vb[1] : 0;
   const host = document.createElement("div"); host.style.cssText = `position:fixed;left:-99999px;top:0;width:${W}px;height:${H}px`; const s = document.importNode(root, true); s.setAttribute("width", W); s.setAttribute("height", H); host.append(s); document.body.append(host);
-  const defs = [...s.querySelectorAll("defs, style")].map((d) => d.outerHTML).join(""), withBleed = C.bleed && Math.abs(W / H - pageW() / pageH()) < Math.abs(W / H - TW() / C.h), BW = withBleed ? pageW() : TW(), BH = withBleed ? pageH() : C.h, k = Math.max(W / BW, H / BH), fx = (BW - W / k) / 2 - (withBleed ? C.bleed : 0), fy = (BH - H / k) / 2 - (withBleed ? C.bleed : 0), out = [];
+  const defs = [...s.querySelectorAll("defs, style")].map((d) => d.outerHTML).join(""), withBleed = C.bleed && Math.abs(W / H - (C.w + 2 * C.bleed) / pageH()) < Math.abs(W / H - C.w / C.h), BW = withBleed ? C.w + 2 * C.bleed : C.w, BH = withBleed ? pageH() : C.h, k = Math.max(W / BW, H / BH), fx = (BW - W / k) / 2 - (withBleed ? C.bleed : 0), fy = (BH - H / k) / 2 - (withBleed ? C.bleed : 0), out = [];
   const sr = s.getBoundingClientRect(), toV = (r) => ({ x: (r.left - sr.left) * W / sr.width, y: (r.top - sr.top) * H / sr.height, w: r.width * W / sr.width, h: r.height * H / sr.height });
   const SKIP = /^(defs|style|title|desc|metadata|clipPath|mask|pattern|linearGradient|radialGradient|filter|symbol)$/i, kids = (n) => [...n.children].filter((c) => !SKIP.test(c.nodeName));
   // open groups so each shape, word and photo is its own piece; groups with masks, filters or see-through stay whole (opening them would change the look)
@@ -674,11 +702,20 @@ function svgToEls(txt) { const doc = new DOMParser().parseFromString(cleanSvg(tx
   const items = []; const walk = (n, wrap, depth) => { for (const c of kids(n)) { if ((c.nodeName === "g" || c.nodeName === "a" || c.nodeName === "switch") && kids(c).length && (depth === 0 && kids(n).length === 1 || !keepWhole(c)) && depth < 12) walk(c, c.getAttribute("transform") ? [...wrap, c.getAttribute("transform")] : wrap, depth + 1); else items.push([c, wrap]); } };
   walk(s, [], 0); let L = items.length > 400 ? kids(s).map((c) => [c, []]) : items; if (L.length > 400) L = [[s, []]];
   const patImg = (n) => { const f = (n.getAttribute("fill") || "").match(/url\(#([^)]+)\)/); if (!f) return ""; const pt = s.querySelector("#" + CSS.escape(f[1])); if (!pt || pt.nodeName !== "pattern") return ""; let im = pt.querySelector("image"); const u = pt.querySelector("use"); if (!im && u) { const id = (u.getAttribute("href") || u.getAttribute("xlink:href") || "").slice(1); im = id && s.querySelector("#" + CSS.escape(id)); } return im && im.nodeName === "image" ? im.getAttribute("href") || im.getAttribute("xlink:href") || "" : ""; };
-  for (const [n, wrap] of L) { let r; try { r = toV(n.getBoundingClientRect()); } catch (e) { continue; } if (!(r.w > .2 || r.h > .2)) continue;
-    const box = { id: uid("e"), x: r.x / k + fx, y: r.y / k + fy, w: Math.max(1, r.w / k), h: Math.max(1, r.h / k) };
+  // a turned photo or line of text is straightened to measure it, then turned back with the piece's own Rotate
+  const turnOf = (n) => { try { const m = n.getScreenCTM(), a = Math.atan2(m.b, m.a) * 180 / Math.PI; if (Math.abs(a) < .5 || m.a * m.d - m.b * m.c <= 0) return 0;
+    const q = n.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, M = DOMMatrix.fromMatrix(n.parentNode.getScreenCTM()).inverse().multiply(new DOMMatrix().translate(x, y).rotate(-a).translate(-x, -y)).multiply(DOMMatrix.fromMatrix(m));
+    n.style.transform = ""; n.setAttribute("transform", `matrix(${[M.a, M.b, M.c, M.d, M.e, M.f].join(" ")})`); return +a.toFixed(2); } catch (e) { return 0; } };
+  // a photo cropped by a mask shape: the visible part, and how much of the photo it shows
+  const cropOf = (n, r) => { let c = { ...r }, round = false; for (let g = n.parentNode; g && g !== s.parentNode; g = g.parentNode) { const id = (/url\(["']?#([^"')]+)/.exec(getComputedStyle(g).clipPath) || [])[1], cp = id && s.querySelector("#" + CSS.escape(id)); if (!cp || cp.children.length !== 1 || cp.getAttribute("clipPathUnits") === "objectBoundingBox") continue;
+      const k2 = cp.children[0].cloneNode(true); g.append(k2); const q = toV(k2.getBoundingClientRect()); k2.remove(); const x = Math.max(c.x, q.x), y = Math.max(c.y, q.y), w = Math.min(c.x + c.w, q.x + q.w) - x, h = Math.min(c.y + c.h, q.y + q.h) - y; if (!(w > 0 && h > 0)) continue;
+      if (/^(circle|ellipse)$/.test(cp.children[0].nodeName)) round = true; c = { x, y, w, h }; }
+    if (c.w > r.w * .99 && c.h > r.h * .99) return null; return { x: c.x / k + fx, y: c.y / k + fy, w: c.w / k, h: c.h / k, crop: { x: (c.x - r.x) / r.w, y: (c.y - r.y) / r.h, w: c.w / r.w, h: c.h / r.h }, ...(round ? { r: Math.max(c.w, c.h) / k / 2 } : {}) }; };
+  for (const [n, wrap] of L) { const isT = n.nodeName === "text" && n.textContent.trim(), rot = isT || n.nodeName === "image" || /^(rect|path)$/.test(n.nodeName) && patImg(n) ? turnOf(n) : 0; let r; try { r = toV(n.getBoundingClientRect()); } catch (e) { continue; } if (!(r.w > .2 || r.h > .2)) continue;
+    const box = { id: uid("e"), x: r.x / k + fx, y: r.y / k + fy, w: Math.max(1, r.w / k), h: Math.max(1, r.h / k), ...(rot ? { rot } : {}) };
     const cs = getComputedStyle(n);
-    if (n.nodeName === "text" && n.textContent.trim()) { const t = svgText(n, cs, toV, k, fx, fy); if (t) { out.push(t); continue; } }
-    if (n.nodeName === "image") { const src = n.getAttribute("href") || n.getAttribute("xlink:href") || ""; if (src) { out.push({ ...box, type: "image", src, fit: n.getAttribute("preserveAspectRatio") === "none" ? "fill" : "cover" }); continue; } } // placed photos, even when moved or scaled
+    if (isT) { const t = svgText(n, cs, toV, k, fx, fy); if (t) { if (rot) { t.rot = rot; t._mid = [box.x + box.w / 2, box.y + box.h / 2]; } out.push(t); continue; } }
+    if (n.nodeName === "image") { const src = n.getAttribute("href") || n.getAttribute("xlink:href") || ""; if (src) { const ar = n.getAttribute("preserveAspectRatio") || ""; out.push({ ...box, type: "image", src, fit: /none/.test(ar) ? "fill" : /slice/.test(ar) ? "cover" : "contain", ...(rot ? {} : cropOf(n, r)) }); continue; } } // placed photos, even when moved or scaled
     { const src = /^(rect|path)$/.test(n.nodeName) ? patImg(n) : ""; if (src) { out.push({ ...box, type: "image", src, fit: "cover", r: n.nodeName === "rect" ? (parseFloat(n.getAttribute("rx")) || 0) / k : 0 }); continue; } } // Figma photo fills
     if (n === s) { out.push({ ...box, type: "svg", svg: txt.length < 4e6 ? cleanSvg(txt) : "" }); continue; }
     let inner = n.outerHTML; for (const t of wrap.slice().reverse()) inner = `<g transform="${esc(t)}">${inner}</g>`;
@@ -692,8 +729,8 @@ function svgText(n, cs, toV, k, fx, fy) { const fs0 = parseFloat(cs.fontSize) ||
   if (n.querySelector("tspan")) { const tw = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), T = []; while (tw.nextNode()) T.push(tw.currentNode); // words loose between tspans get a tspan of their own
     for (const t of T) if (t.textContent.trim() && (t.parentNode === n || t.parentNode.querySelector("tspan"))) { const w = document.createElementNS("http://www.w3.org/2000/svg", "tspan"); t.replaceWith(w); w.append(t); } }
   const leaves = [...n.querySelectorAll("tspan")].filter((t) => !t.querySelector("tspan") && t.textContent.trim());
-  const segs = (leaves.length ? leaves : [n]).map((t) => { let r; try { r = toV(t.getBoundingClientRect()); } catch (x) { return null; } const c = getComputedStyle(t);
-    return { t: t.textContent.replace(/\s+/g, " "), x0: r.x / k + fx, y0: r.y / k + fy, x1: (r.x + r.w) / k + fx, y1: (r.y + r.h) / k + fy, fs: (parseFloat(c.fontSize) || fs0) / k, font: (c.fontFamily || "Inter").split(",")[0].replace(/["']/g, "").trim(), weight: c.fontWeight === "bold" ? 700 : +c.fontWeight || 400, italic: c.fontStyle === "italic", color: c.fill && c.fill.startsWith("rgb") ? rgbHex(c.fill) : "#14100f", ls: parseFloat(c.letterSpacing) }; }).filter((x) => x && x.x1 > x.x0);
+  const segs = (leaves.length ? leaves : [n]).map((t) => { let r; try { r = toV(t.getBoundingClientRect()); } catch (x) { return null; } const c = getComputedStyle(t), ff = cbSvgText.font(c.fontFamily);
+    return { t: t.textContent.replace(/\s+/g, " "), x0: r.x / k + fx, y0: r.y / k + fy, x1: (r.x + r.w) / k + fx, y1: (r.y + r.h) / k + fy, fs: (parseFloat(c.fontSize) || fs0) / k, font: ff.family, weight: ff.weight && +c.fontWeight === 400 ? ff.weight : +c.fontWeight || 400, italic: c.fontStyle === "italic" || !!ff.italic, color: c.fill && c.fill.startsWith("rgb") ? rgbHex(c.fill) : "#14100f", ls: parseFloat(c.letterSpacing) }; }).filter((x) => x && x.x1 > x.x0);
   if (!segs.length) return null;
   const cnt = new Map(); for (const g of segs) { const key = [g.font, g.weight, g.italic, g.color, g.fs.toFixed(2)].join("|"); cnt.set(key, (cnt.get(key) || 0) + g.t.length); }
   const baseKey = [...cnt].sort((a, b) => b[1] - a[1])[0][0], base = segs.find((g) => [g.font, g.weight, g.italic, g.color, g.fs.toFixed(2)].join("|") === baseKey);
@@ -706,46 +743,61 @@ function svgText(n, cs, toV, k, fx, fy) { const fs0 = parseFloat(cs.fontSize) ||
   const anchor = { middle: "center", end: "right" }[cs.textAnchor] || ""; const ls = base.ls;
   return { type: "text", font: base.font, size: +base.fs.toFixed(2), weight: base.weight, italic: base.italic, color: base.color, anchor, ls: isNaN(ls) ? 0 : Math.round(ls / (base.fs * k) * 1000), _lines: L }; }
 /* join text lines into paragraphs, then size each box around its lines */
-function mergeTexts(out) { const R = [], same = (a, b) => a.font === b.font && a.weight === b.weight && a.italic === b.italic && a.color === b.color && Math.abs(a.size - b.size) < a.size * .03;
-  const alignOf = (A, B) => { const tol = Math.max(1.5, A.size * .6), a = A._lines, l = a[a.length - 1], m = B._lines[0]; if (A.anchor || B.anchor) return A.anchor === B.anchor ? A.anchor || "left" : "";
-    if (Math.abs(l.x0 - m.x0) < tol) return "left"; if (Math.abs((l.x0 + l.x1) - (m.x0 + m.x1)) / 2 < tol) return "center"; if (Math.abs(l.x1 - m.x1) < tol) return "right"; return ""; };
+function mergeTexts(out) { const R = [], same = (a, b) => !a.rot && !b.rot && a.font === b.font && a.weight === b.weight && a.italic === b.italic && a.color === b.color && Math.abs(a.size - b.size) < a.size * .03;
+  const EDGE = { left: (l) => l.x0, center: (l) => (l.x0 + l.x1) / 2, right: (l) => l.x1 }, off = (L, k) => { const v = L.map(EDGE[k]); return Math.max(...v) - Math.min(...v); };
+  // every alignment the lines still agree on, so two lines of the same length don't settle it too early
+  const fits = (L, size) => { const tol = Math.max(1.5, size * .6); return Object.keys(EDGE).filter((k) => off(L, k) < tol); };
   for (const e of out) { const A = R[R.length - 1];
-    if (e.type === "text" && A && A.type === "text" && same(A, e)) { const last = A._lines[A._lines.length - 1], gap = e._lines[0].y0 - last.y1, al = alignOf(A, e);
-      if (al && gap > -A.size * .3 && gap < A.size * 1.3 && (!A._al || A._al === al)) { A._lines = A._lines.concat(e._lines); A._al = al; continue; } }
+    if (e.type === "text" && A && A.type === "text" && same(A, e) && A.anchor === e.anchor) { const L = A._lines.concat(e._lines), gap = e._lines[0].y0 - A._lines[A._lines.length - 1].y1;
+      if (gap > -A.size * .3 && gap < A.size * 1.3 && (A.anchor ? fits(L, A.size).includes(A.anchor) : fits(L, A.size).length)) { A._lines = L; continue; } }
     R.push(e); }
-  return R.map((e) => { if (e.type !== "text") return e; const L = e._lines, x0 = Math.min(...L.map((l) => l.x0)), x1 = Math.max(...L.map((l) => l.x1)), y0 = Math.min(...L.map((l) => l.y0)), y1 = Math.max(...L.map((l) => l.y1));
-    let align = e.anchor || e._al || "left"; if (!e.anchor && !e._al && L.length > 1) { const sp = (f) => Math.max(...L.map(f)) - Math.min(...L.map(f)), tol = e.size * .6; align = sp((l) => l.x0) < tol ? "left" : sp((l) => (l.x0 + l.x1) / 2) < tol ? "center" : sp((l) => l.x1) < tol ? "right" : "left"; }
-    const lh = L.length > 1 ? Math.max(.8, Math.min(3, ((L[L.length - 1].y0 - L[0].y0) / (L.length - 1)) / e.size)) : 1.2, w = x1 - x0, W = w * 1.06 + 2, h = (y1 - y0) + Math.max(0, lh - 1.2) * e.size;
-    const n = { ...e, id: uid("e"), x: align === "center" ? x0 - (W - w) / 2 : align === "right" ? x0 - (W - w) : x0, y: y0 - Math.max(0, lh - 1.2) * e.size / 2, w: W, h: h * 1.1, text: L.map((l) => l.t).join("\n"), align, lh: +lh.toFixed(2) };
-    delete n._lines; delete n._al; delete n.anchor; return n; }); }
+  return R.map((e) => { if (e.type !== "text") return e; const L = e._lines, x0 = Math.min(...L.map((l) => l.x0)), x1 = Math.max(...L.map((l) => l.x1));
+    let align = e.anchor || "left"; if (!e.anchor && L.length > 1) { const f = fits(L, e.size), best = f.sort((a, b) => off(L, a) - off(L, b))[0]; if (best && !(f.includes("left") && off(L, "left") <= off(L, best) + e.size * .03)) align = best; }
+    const g = cbSvgText.paragraph(L), lh = L.length > 1 ? Math.max(.8, Math.min(3, g.step / e.size)) : 1.2, w = x1 - x0, W = g.flows ? w * 1.004 + 1 : w * 1.06 + 2, line = lh * e.size; if (g.justify && !e.anchor && align === "left") align = "justify";
+    const n = { ...e, id: uid("e"), x: align === "center" ? x0 - (W - w) / 2 : align === "right" ? x0 - (W - w) : x0, y: L[0].y0 - (line - (L[0].y1 - L[0].y0)) / 2, w: W, h: (L[L.length - 1].y0 - L[0].y0 + line) * 1.02, text: g.text, align, lh: +lh.toFixed(3) };
+    if (e.rot) { const [px, py] = e._mid, a = e.rot * Math.PI / 180, dx = n.x + n.w / 2 - px, dy = n.y + n.h / 2 - py; n.x = px + dx * Math.cos(a) - dy * Math.sin(a) - n.w / 2; n.y = py + dx * Math.sin(a) + dy * Math.cos(a) - n.h / 2; }
+    delete n._lines; delete n._mid; delete n.anchor; return n; }); }
 /* photos in an imported design: pictures stored inside the SVG are uploaded (so the catalog stays small enough to save),
    and linked photos (Illustrator "Link") are found in the client's brand assets by file name */
-const nameKey = (u) => decodeURIComponent(String(u || "").split(/[?#]/)[0].split(/[\\/]/).pop() || "").replace(/\.[a-z0-9]{2,5}$/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-const assetFor = (u) => { const k = nameKey(u); if (!k) return null; return (brand().files || []).find((f) => f && f.url && (nameKey(f.name) === k || nameKey(f.url) === k)) || null; };
-const isLinked = (u) => u && !/^(data:|https?:|\/|blob:)/i.test(u);
-async function resolveImages(pages, label) { const up = new Map(), missing = new Set(); let n = 0;
-  const upload = async (d) => { if (up.has(d)) return up.get(d); const p = (async () => { const b = await (await fetch(d)).blob(); say(`Uploading photo ${++n}…`); const r = await api("upload?client=" + encodeURIComponent(cid) + "&kind=images&nodrive=1&name=" + encodeURIComponent((label || "design") + "-photo-" + n), { method: "POST", headers: { "content-type": b.type || "image/png" }, body: b }); return r.url; })(); up.set(d, p); return p; };
+const { nameKey, fileName, isLinked } = cbSvgText;
+/* the client's library, its linked brands' libraries, then product photos: the same places the Asset library panel shows */
+function assetFor(u) { const k = nameKey(u), exact = fileName(u).toLowerCase(); if (!k) return null;
+  const ids = [cid, ...Object.keys(clients).filter((x) => (clients[x] || {}).parent === cid), (clients[cid] || {}).parent].filter((x) => x && brands[x]);
+  const L = ids.flatMap((id) => cbAssets(brands[id])).filter((f) => !f.video).concat(Object.values(products).filter((p) => p.clientId === cid && !p.archived).flatMap((p) => p.photos || [])).filter((f) => f && f.url);
+  const f = L.find((x) => fileName(x.name).toLowerCase() === exact) || L.find((x) => nameKey(x.name) === k || nameKey(x.url) === k); return f ? { ...f, url: photoUrl(f.url) } : null; }
+const HREF = /((?:xlink:)?href=")([^"#][^"]*)"/g, unesc = (t) => t.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+const linkArt = (svg, miss) => svg.replace(HREF, (m, a, u) => { if (!isLinked(unesc(u))) return m; const f = assetFor(unesc(u)); if (f) return a + esc(f.url) + '"'; if (miss) miss(fileName(unesc(u))); return m; });
+async function resolveImages(pages, label) { const up = new Map(), missing = new Set(), failed = []; let n = 0;
+  const upload = (d) => { if (!up.has(d)) up.set(d, (async () => { const b = await (await fetch(d)).blob(); say(`Uploading photo ${++n}…`); return (await sendFile(b, (label || "design") + "-photo-" + n, "&nodrive=1")).url; })()); return up.get(d); };
+  // a photo that couldn't upload is left out, not stored inside the catalog: a few of those make it too big to save
+  const store = async (d) => { try { return await upload(d); } catch (x) { if (d.length < 2e5) return d; failed.push(x.message); return ""; } };
   for (const pg of pages) for (const e of pg.els) {
-    if (e.type === "image") { if (/^data:image\//i.test(e.src)) { try { e.src = await upload(e.src); } catch (x) { say("A photo couldn’t upload: " + x.message); } } else if (isLinked(e.src)) { const f = assetFor(e.src); if (f) e.src = f.url; else { e.want = decodeURIComponent(e.src.split(/[\\/]/).pop()); e.src = ""; missing.add(e.want); } } }
-    if (e.type === "svg" && e.svg) { const parts = []; e.svg.replace(/(href=")(data:image\/[^"]+)"/g, (m, a, d) => { parts.push(d); return m; }); for (const d of parts) { try { const u = await upload(d); e.svg = e.svg.split(d).join(u); } catch (x) {} }
-      e.svg = e.svg.replace(/((?:xlink:)?href=")([^"#][^"]*)"/g, (m, a, u) => { if (!isLinked(u)) return m; const f = assetFor(u); if (f) return a + esc(f.url) + '"'; missing.add(decodeURIComponent(u.split(/[\\/]/).pop())); return m; }); } }
-  return [...missing]; }
-/* photos still missing get filled in as soon as a file with the same name lands in the asset library */
-function relinkWanted() { if (!C) return 0; let n = 0; for (const pg of C.pages) for (const e of pg.els) if (e.type === "image" && e.want && !e.src) { const f = assetFor(e.want); if (f) { e.src = f.url; delete e.want; n++; } } if (n) { dirty = true; draw(); say(n + " missing photo" + (n > 1 ? "s" : "") + " found in the library · not saved"); } return n; }
-async function importSvgs(items) { if (!items.length) return; say("Reading the design…"); const made = [];
+    if (e.type === "image") { if (/^data:image\//i.test(e.src)) e.src = await store(e.src); else if (isLinked(e.src)) { const f = assetFor(e.src); if (f) e.src = f.url; else { e.want = fileName(e.src); e.src = ""; missing.add(e.want); } } }
+    if (e.type === "svg" && e.svg) { const parts = new Set(); e.svg.replace(/href="(data:image\/[^"]+)"/g, (m, d) => { parts.add(d); return m; }); for (const d of parts) { const u = await store(d); e.svg = e.svg.split(d).join(u); }
+      e.svg = linkArt(e.svg, (x) => missing.add(x)); } }
+  return { missing: [...missing], failed }; }
+/* photos still missing get filled in as soon as a file with the same name is in the asset library */
+function relinkWanted() { if (!C) return 0; let n = 0; for (const pg of C.pages) for (const e of pg.els) { if (e.type === "image" && e.want && !e.src) { const f = assetFor(e.want); if (f) { e.src = f.url; delete e.want; n++; } }
+    if (e.type === "svg" && e.svg && /href="/.test(e.svg)) { const t = linkArt(e.svg); if (t !== e.svg) { e.svg = t; n++; } } }
+  if (n) { dirty = true; draw(); say(n + " missing photo" + (n > 1 ? "s" : "") + " found in the library · not saved"); } return n; }
+/* load the design's fonts first: line widths, and so alignment and paragraphs, are measured with them */
+async function readyFonts(svgs) { const fams = new Set(); for (const t of svgs) for (const m of t.matchAll(/font-family\s*[:=]\s*(?:"([^"]+)"|'([^']+)'|([^;}"]+))/g)) fams.add(cbSvgText.font((m[1] || m[2] || m[3] || "").replace(/&(quot|apos);/g, "")).family);
+  const wait = [...fams].slice(0, 12).map(async (f) => { const l = useFont(f); if (l) await new Promise((r) => { l.onload = l.onerror = r; }); await Promise.all(["400", "700"].map((w) => document.fonts.load(`${w} 16px "${f}"`))); });
+  await Promise.race([Promise.allSettled(wait), new Promise((r) => setTimeout(r, 5000))]); }
+async function importSvgs(items) { if (!items.length) return; say("Reading the design…"); await readyFonts(items.map((x) => String(x.svg || ""))); const made = [];
   for (const it of items) { try { made.push({ id: uid("pg"), bg: "#ffffff", els: svgToEls(it.svg), name: it.name }); } catch (x) { cbAlert(`${it.name}: ${x.message}`); } }
   if (!made.length) return say("");
-  let missing = []; try { missing = await resolveImages(made, (items[0] && items[0].name || "design").replace(/\.svg$/i, "")); } catch (x) {}
-  const blank = C.pages.length === 1 && !C.pages[0].els.length;
+  let missing = [], failed = []; try { ({ missing, failed } = await resolveImages(made, (items[0] && items[0].name || "design").replace(/\.svg$/i, ""))); } catch (x) { failed.push(x.message); }
+  const blank = C.pages.length === 1 && !C.pages[0].els.length && !C.pages[0].cover;
     change(`${made.length} page${made.length > 1 ? "s" : ""} imported`, () => { if (blank) C.pages = made; else C.pages.splice(P + 1, 0, ...made); P = blank ? 0 : P + 1; sel = []; card = null; });
-  say(`${made.length} page${made.length > 1 ? "s" : ""} imported. Each piece can be moved, resized or deleted; text came in as editable text. Turn any area into Product spots from the Design tab.`); if (missing.length) cbAlert(`${missing.length} linked photo${missing.length > 1 ? "s weren’t" : " wasn’t"} in this client’s brand assets: ${missing.slice(0, 12).join(", ")}${missing.length > 12 ? "…" : ""}. Their boxes are kept empty. Upload files with the same names to the Asset library and they drop into place.`); }
+  say(`${made.length} page${made.length > 1 ? "s" : ""} imported. Each piece can be moved, resized or deleted; text came in as editable text. Turn any area into Product spots from the Design tab.`); if (failed.length) await cbAlert(`${failed.length} photo${failed.length > 1 ? "s" : ""} in the design couldn’t upload, so ${failed.length > 1 ? "their boxes are" : "its box is"} empty: ${[...new Set(failed)].slice(0, 3).join(" ")}`); if (missing.length) cbAlert(`${missing.length} linked photo${missing.length > 1 ? "s weren’t" : " wasn’t"} in this client’s brand assets: ${missing.slice(0, 12).join(", ")}${missing.length > 12 ? "…" : ""}. Their boxes are kept empty. Upload files with the same names to the Asset library and they drop into place.`); }
 $("#svgIn").onchange = async (ev) => { const fs = [...ev.target.files]; ev.target.value = ""; importSvgs(await Promise.all(fs.map(async (f) => ({ name: f.name, svg: await f.text() })))); };
 async function figma() { const u = await cbAsk("Paste the Figma link to the file, or to one frame (Share → Copy link). Each frame comes in as a page.", { placeholder: "https://www.figma.com/design/…", ok: "Import" }); if (!u) return; say("Asking Figma…");
   try { const r = await api("figma?as=svg&url=" + encodeURIComponent(u.trim())); if (!r.frames.length) return say("No frames found on that Figma page."); await importSvgs(r.frames.map((f) => ({ name: f.name, svg: f.svg }))); }
   catch (x) { say(""); cbAlert(/FIGMA_TOKEN|isn’t connected/.test(x.message) ? "Figma isn’t connected yet. In Figma: Settings → Security → Personal access tokens → Generate (read access to files). Then in Cloudflare: Workers → my-work → Settings → Variables and secrets → add a secret named FIGMA_TOKEN with that token. Meanwhile, you can export frames from Figma as SVG (Export → SVG, untick Outline text) and use Import SVG pages." : "Figma: " + x.message); } }
 
 /* ---------- print / PDF ---------- */
-async function printIt() { if (!C) return; await Promise.all(tLinked().map((id) => tRender(id))); const d0 = document.createElement("dialog"); d0.className = "pdfd"; d0.innerHTML = `<h2 style="margin:0 0 6px;font-size:20px">Make the PDF</h2><p class="note" style="margin-bottom:12px">The catalog stays editable here. Make a new PDF whenever you change it.</p><div class="pdfo"><button class="b" data-m="print"><b>For printing</b><small>Extra colour past the edge (bleed)${C.marks ? " and crop marks" : ""}, for the print shop</small></button><button class="b" data-m="web"><b>For online</b><small>Trimmed pages for email, your website or socials. Links you set work: open websites, jump to pages, tap a product to open it</small></button>${hasCover() ? `<button class="b" data-m="cover"><b>Cover for printing</b><small>Back, spine (${toU(spineW())} ${unit()}) and front as one spread with bleed, in its own file. Print shops want the cover separate</small></button>` : ""}</div><p class="note" style="margin:14px 0 0">The PDF file downloads straight to your computer.</p><div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="b" data-m="">Cancel</button></div>`;
+async function printIt() { if (!C) return; await Promise.all(tLinked().map((id) => tRender(id))); const d0 = document.createElement("dialog"); d0.className = "pdfd"; d0.innerHTML = `<h2 style="margin:0 0 6px;font-size:20px">Make the PDF</h2><p class="note" style="margin-bottom:12px">The catalog stays editable here. Make a new PDF whenever you change it.</p><div class="pdfo"><button class="b" data-m="print"><b>For printing</b><small>Extra colour past the edge (bleed)${C.marks ? " and crop marks" : ""}, for the print shop</small></button><button class="b" data-m="web"><b>For online</b><small>Trimmed pages for email, your website or socials. Links you set work: open websites, jump to pages, tap a product to open it</small></button>${hasCover() ? `<button class="b" data-m="cover"><b>Cover for printing</b><small>${book().saddle ? "Back and front" : `Back, spine (${toU(spineW())} ${unit()}) and front`} as one spread with bleed, in its own file. Print shops want the cover separate</small></button>` : ""}</div><p class="note" style="margin:14px 0 0">The PDF file downloads straight to your computer.</p><div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="b" data-m="">Cancel</button></div>`;
   document.body.append(d0); d0.showModal(); const mode = await new Promise((r) => { d0.onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) r(b.dataset.m); }; d0.oncancel = () => r(""); }); d0.remove(); if (!mode) return;
   const web = mode === "web", cov = mode === "cover", ci = C.pages.findIndex((p) => p.cover), sp = spineW(), all = C.pages.map((_, i) => ({ i, off: 0 })), inside = all.filter((x) => x.i !== ci);
   const sheets = web ? (ci < 0 ? all : [{ i: ci, off: C.w + sp }, ...inside, { i: ci, off: 0 }]) : cov ? [{ i: ci, off: 0 }] : inside; // online: front cover first, back cover last
@@ -773,7 +825,7 @@ function pickList(keep) { const mine = Object.values(cats).filter((c) => c.clien
   $("#cat").innerHTML = `<option value="">${mine.length ? "Open a catalog…" : "No catalogs yet"}</option>` + mine.map((c) => `<option value="${esc(c.id)}"${C && C.id === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("");
   if (!keep && !C) { if (mine.length) openCat(mine[0].id); else draw(); } }
 function openCat(id, fresh) { const c = cats[id]; if (!c) return; C = clone(c); C.pages = C.pages && C.pages.length ? C.pages : [{ id: uid("pg"), els: [] }]; C.picks = C.picks || []; C.vars = C.vars || []; C.rows = C.rows || [];
-  P = 0; sel = []; card = null; hist = []; fut = []; dirty = !!fresh; fontsOf().forEach(useFont); history.replaceState(null, "", `?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(id)}`); pickList(true); if (fresh) liveClose(); else liveConnect(id); draw(); }
+  P = 0; sel = []; card = null; hist = []; fut = []; dirty = !!fresh; fontsOf().forEach(useFont); history.replaceState(null, "", `?client=${encodeURIComponent(cid)}&id=${encodeURIComponent(id)}`); pickList(true); if (fresh) liveClose(); else liveConnect(id); draw(); relinkWanted(); }
 function empty() { $("#stage").innerHTML = ""; $("#pages").innerHTML = ""; $("#props").innerHTML = "";
   $("#stage").innerHTML = `<div class="empty" style="position:fixed;inset:60px 0 0 0;pointer-events:none"><div style="pointer-events:auto"><h2 style="font:400 28px 'Archivo Black';text-transform:uppercase;margin:0">Make a print catalog</h2><p class="note" style="font-size:14px">1. Choose the size and how many pages. 2. Design the pages and drop in product spots. 3. Choose which products show, and in what order. 4. Make the PDF, for print or online. It stays editable here.</p><div class="row" style="justify-content:center"><button class="b hot" id="e1">Start a catalog</button><button class="b" id="e2">Start from SVG pages</button><button class="b" id="e3">Start from Figma</button></div></div></div>`;
   $("#e1").onclick = newCat; $("#e2").onclick = async () => { if (await newCat()) $("#svgIn").click(); }; $("#e3").onclick = async () => { if (await newCat()) figma(); }; }
@@ -900,7 +952,7 @@ addEventListener("beforeunload", (e) => { if (dirty && !(LIVE && WS && WS.readyS
   let last = ""; const watch = () => setTimeout(() => { const k = sel.join(); if (k && k !== last && (cur === "add" || panel.hidden)) go("edit", true); last = k; }, 30);
   $("#wrap").addEventListener("pointerup", watch); panel.addEventListener("click", (e) => { if (e.target.closest("[data-add],[data-wt],[data-wa],.cba-g button,.agrid button")) watch(); if (e.target.closest(".pg")) refit(); });
   addEventListener("resize", refit); go("add", true); })();
-window.__cat = { get C() { return C; }, draw, svgToEls, slotMap };
+window.__cat = { get C() { return C; }, draw, svgToEls, slotMap, importSvgs, pageHTML, tocEntries, sendFile };
 }
 </script>
 </body>

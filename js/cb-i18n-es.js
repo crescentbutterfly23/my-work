@@ -213,6 +213,32 @@ cbI18n.add({
   'Trimmed pages for email, your website or socials. Links you set work: open websites, jump to pages, tap a product to open it': 'Páginas recortadas para correo, tu web o redes. Los enlaces funcionan: abren webs, saltan a páginas y al tocar un producto se abre',
   '‹ Dashboard': '‹ Panel', 'Color code': 'Código de color'
 });
+/* page builder: book covers, big uploads, SVG import */
+cbI18n.add({
+  'Cover': 'Portada', 'Front cover, back cover and spine (books, magazines)': 'Portada, contraportada y lomo (libros, revistas)', 'Front cover': 'Portada', 'Back cover': 'Contraportada', 'Spine': 'Lomo',
+  'Adds a cover page laid out as one wide spread: back, spine, front. The spine width is worked out from the paper and the number of pages.': 'Añade una portada en una sola hoja ancha: contraportada, lomo y portada. El ancho del lomo se calcula con el papel y el número de páginas.',
+  'Binding': 'Encuadernación', 'Glued spine (perfect bound)': 'Lomo pegado (encuadernación rústica)', 'Stapled (saddle stitch, no spine)': 'Con grapas (cosido a caballete, sin lomo)', 'Inside paper': 'Papel interior', 'Cover paper': 'Papel de la portada',
+  'Other (thickness from the print shop)': 'Otro (grosor que indique la imprenta)', 'Sheet thickness (inches, e.g. 0.0045)': 'Grosor de la hoja (pulgadas, p. ej. 0.0045)', 'Same paper as the inside': 'El mismo papel del interior', 'Edit the cover': 'Editar la portada', 'Add a spine title': 'Añadir título al lomo',
+  'Inside pages, not counting the cover.': 'Páginas interiores, sin contar la portada.', 'Stapled books fold, so there is no spine.': 'Los libros con grapas se doblan, así que no tienen lomo.',
+  'This book is too thin to glue. Choose stapled, or add pages.': 'Este libro es muy delgado para pegarlo. Elige grapas o añade páginas.', 'Too thin for words or art on the spine, so let the cover colour run across it.': 'El lomo es muy delgado para texto o arte; deja que el color de la portada lo cubra.',
+  'What you had on the spine is faded here and left out of the PDF. It comes back when the spine is wide enough.': 'Lo que tenías en el lomo se ve atenuado aquí y no sale en el PDF. Vuelve cuando el lomo sea lo bastante ancho.',
+  'Cover added': 'Portada añadida', 'Cover removed': 'Portada quitada', 'Binding changed': 'Encuadernación cambiada', 'Paper changed': 'Papel cambiado', 'Cover paper changed': 'Papel de portada cambiado', 'Spine title added': 'Título del lomo añadido',
+  'Remove the cover and everything on it?': '¿Quitar la portada y todo lo que tiene?', 'Remove cover': 'Quitar portada', 'Cover for printing': 'Portada para imprimir', 'Upload failed': 'No se pudo subir', 'Reading the design…': 'Leyendo el diseño…',
+  'The connection dropped before the file finished. Check your internet and try again.': 'La conexión se cortó antes de terminar. Revisa tu internet e inténtalo de nuevo.', 'Import SVG pages': 'Importar páginas SVG'
+}, [
+  [/^Spine: (.+)$/, 'Lomo: $1'], [/^for (\d+) inside pages\.$/, 'para $1 páginas interiores.'],
+  [/^You can design the spine from (\d+) inside pages on this paper\.$/, 'Con este papel puedes diseñar el lomo a partir de $1 páginas interiores.'],
+  [/^(\d+) pages is a lot to staple\. Most print shops stop around (\d+), so a glued spine may suit this one\.$/, '$1 páginas son muchas para grapar. Casi todas las imprentas llegan a unas $2, así que un lomo pegado puede convenir más.'],
+  [/^Cover spread: (.+) plus bleed\. It updates when you add or remove pages\. Papers vary, so check the spine with your print shop before printing\.$/, 'Portada extendida: $1 más sangrado. Se actualiza al añadir o quitar páginas. Los papeles varían; confirma el lomo con tu imprenta antes de imprimir.'],
+  [/^Stapled \(saddle-stitched\) books need a multiple of 4 pages\. (\d+) would work\.$/, 'Los libros con grapas necesitan un múltiplo de 4 páginas. $1 funcionaría.'],
+  [/^Back, spine \((.+)\) and front as one spread with bleed, in its own file\. Print shops want the cover separate$/, 'Contraportada, lomo ($1) y portada en una sola hoja con sangrado, en su propio archivo. Las imprentas piden la portada aparte'],
+  [/^Back and front as one spread with bleed, in its own file\. Print shops want the cover separate$/, 'Contraportada y portada en una sola hoja con sangrado, en su propio archivo. Las imprentas piden la portada aparte'],
+  [/^(Upload failed: )?“(.+)” is (\d+) MB and the limit is (\d+) MB\. Export a smaller version and try again\.$/, '“$2” pesa $3 MB y el límite es $4 MB. Exporta una versión más pequeña e inténtalo de nuevo.'],
+  [/^(\d+) linked photos? (?:weren’t|wasn’t) in this client’s brand assets: (.+)\. Their boxes are kept empty\. Upload files with the same names to the Asset library and they drop into place\.$/, 'Fotos que faltan en la biblioteca ($1): $2. Sus espacios quedan vacíos. Sube archivos con el mismo nombre a la Biblioteca de recursos y se colocan solos.'],
+  [/^(\d+) photos? in the design couldn’t upload, so (?:their boxes are|its box is) empty: (.+)$/, 'No se pudieron subir algunas fotos del diseño ($1) y sus espacios quedan vacíos: $2'],
+  [/^(\d+) pages? imported\. Each piece can be moved, resized or deleted; text came in as editable text\. Turn any area into Product spots from the Design tab\.$/, 'Páginas importadas: $1. Puedes mover, cambiar de tamaño o borrar cada pieza; el texto se puede editar.']
+]);
+
 /* video maker (the parts clients use) */
 cbI18n.add({
   'Fill in the words and add your clips, then export': 'Escribe el texto y añade tus clips, luego exporta', 'Export video': 'Exportar video', 'Exporting': 'Exportando', 'Your video is ready': 'Tu video está listo', 'This video is ready as it is. Tap Export video.': 'Este video ya está listo. Toca Exportar video.',
