@@ -1,4 +1,5 @@
 import { STUDIO_PDFS, studioPdf } from './studio-pdfs.js';
+import { cbCheckFile } from '../js/cb-filetype.mjs';
 import puppeteer from '@cloudflare/puppeteer';
 import { connect } from 'cloudflare:sockets';
 import { circleRoute, circleAdmin, studioMail, mailReady, useMailer } from './circle.js';
@@ -2736,10 +2737,11 @@ The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
       }
       if (path === '/api/upload' && req.method === 'POST') {
         if (!me.designer && !me.clientId) return err(403, 'Not linked to a client');
-        const type = req.headers.get('content-type') || 'application/octet-stream';
-        const ext = ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'video/quicktime': '.mov', 'image/svg+xml': '.svg', 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/aac': '.aac', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/wave': '.wav', 'audio/ogg': '.ogg', 'audio/webm': '.webm', 'application/pdf': '.pdf', 'image/heic': '.heic', 'application/zip': '.zip', 'text/plain': '.txt', 'text/csv': '.csv', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx', 'application/postscript': '.ai', 'font/woff2': '.woff2', 'font/woff': '.woff' })[type] || '';
+        if (+req.headers.get('content-length') > MAX_UPLOAD) return err(413, 'That file is over 50 MB. Export a smaller version and try again.');
+        const buf = await req.arrayBuffer(), real = cbCheckFile({ bytes: new Uint8Array(buf), name: url.searchParams.get('name') || '', type: req.headers.get('content-type') || '' }); // what the file really is, not what it's called (js/cb-filetype.mjs)
+        if (!real.ok) return err(415, real.error);
+        const type = real.type, ext = real.ext || ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'video/quicktime': '.mov', 'image/svg+xml': '.svg', 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/aac': '.aac', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/wave': '.wav', 'audio/ogg': '.ogg', 'audio/webm': '.webm', 'application/pdf': '.pdf', 'image/heic': '.heic', 'application/zip': '.zip', 'text/plain': '.txt', 'text/csv': '.csv', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx', 'application/postscript': '.ai', 'font/woff2': '.woff2', 'font/woff': '.woff' })[type] || '';
         const key = hex(crypto.getRandomValues(new Uint8Array(16))) + ext;
-        const buf = await req.arrayBuffer();
         if (buf.byteLength > MAX_UPLOAD) return err(413, 'That file is over 50 MB. Export a smaller version and try again.');
         const hubF = url.searchParams.get('kind') === 'files'; // Business Hub files: always on the studio server under the client's folder, never Drive or brand assets
         if (hubF && !me.designer && !me.hub) return err(403, 'Files are part of the Business Hub add-on.');
@@ -2748,13 +2750,13 @@ The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
         let onServer = false;
         // "Keep files on the TerraMaster only" (a switch per client): everything for that client goes to the studio server
         const nasOnlyC = forC ? !!(((await getDoc(env, 'clients/' + forC)) || {}).data || {}).nasOnly : false;
-        if (buf.byteLength >= BIG_FILE || hubF || nasOnlyC) { let who = 'Studio'; if (forC) { const c = await getDoc(env, 'clients/' + forC); who = String((c && c.data.client) || forC).normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/^[ .]+|[ .]+$/g, '').replace(/\s+/g, ' ').slice(0, 60) || 'Client'; }
+        if (buf.byteLength >= BIG_FILE || hubF || nasOnlyC || real.original || url.searchParams.get('server')) { /* design originals (.ai, .eps, .indd, .psd) always go to the studio server, whatever their size */ let who = 'Studio'; if (forC) { const c = await getDoc(env, 'clients/' + forC); who = String((c && c.data.client) || forC).normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/^[ .]+|[ .]+$/g, '').replace(/\s+/g, ' ').slice(0, 60) || 'Client'; }
           const sub = hubF ? ['Files', ...String(url.searchParams.get('folder') || '').normalize('NFC').split('/').map((x) => x.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/^[ .]+|[ .]+$/g, '').slice(0, 60)).filter(Boolean).slice(0, 8)].join('/') : DRIVE_SUB(url.searchParams.get('kind'));
           onServer = await putOnServer(env, key, type, buf, who + '/' + sub); }
         const used = onServer ? 0 : await dbSize(env);
         if (!onServer && used + buf.byteLength * 1.05 > UPLOAD_STOP) return err(507, me.designer ? `Storage is nearly full (${Math.round(used / 1e6)} of ${DB_LIMIT / 1e6} MB). Uploads are paused at ${UPLOAD_STOP / 1e6} MB so posts and messages can still save. Free up space by deleting media from posts that are already published.` : 'Storage is full right now. Your designer has been told; please send the file in Messages later or share a link.');
         if (!onServer) await putMedia(env, key, type, buf);
-        if (!onServer && nasOnlyC) await env.DB.prepare('INSERT OR REPLACE INTO nas_move (key, at) VALUES (?, ?)').bind(key, now()).run(); // server offline: moved over (and removed here) at the next sync
+        if (!onServer && (nasOnlyC || real.original)) await env.DB.prepare('INSERT OR REPLACE INTO nas_move (key, at) VALUES (?, ?)').bind(key, now()).run(); // server offline: moved over (and removed here) at the next sync
         // Client uploads and template-made graphics are also backed up to the studio's Google Drive.
         const forClient = me.designer ? url.searchParams.get('client') : (mine(me, url.searchParams.get('client')) ? url.searchParams.get('client') : me.clientId);
         // Photos and videos added in the Page Builder, and anything the client uploads themselves, also go into that client's brand assets.

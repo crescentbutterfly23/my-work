@@ -1,6 +1,7 @@
 # Not part of the public site
 worker/
 nas/
+tests/
 node_modules/
 .git/
 .github/
