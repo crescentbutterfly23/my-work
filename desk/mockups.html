@@ -226,6 +226,7 @@ label.f input,label.f select,label.f textarea{font:15px Inter,system-ui,sans-ser
 </form></dialog>
 
 <script src="/js/vendor/ag-psd.js"></script>
+<script src="/js/cb-psdcolor.js"></script><script src="/js/cb-psdfx.js"></script><script src="/js/cb-fontfile.js"></script>
 <script src="/js/cb-assets.js"></script>
 <script src="/js/cb-brushes.js"></script><script src="/js/cb-grad.js"></script><script src="/calendar/templates.js"></script>
 <script>
@@ -272,7 +273,7 @@ function paint() {
         ${m.own && ready ? `<button class="btn sm" data-drop="${m.id}" title="Offer this PSD to Butterfly Circle members in a monthly Drop">Add to Drop</button>` : ""}
         <button class="btn sm del" data-del="${m.id}" aria-label="Delete ${esc(m.name)}">${IC.del}</button>
       </div></div></article>`; }).join("");
-  document.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => openMockup(MOCKS.find((m) => m.id === b.dataset.open)));
+  document.querySelectorAll("[data-open]").forEach((b) => b.onclick = async () => { await openMockup(MOCKS.find((m) => m.id === b.dataset.open)); lockJob(); });
   document.querySelectorAll("[data-drop]").forEach((b) => b.onclick = () => addToDrop(MOCKS.find((m) => m.id === b.dataset.drop), b));
   document.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
     const m = MOCKS.find((x) => x.id === b.dataset.del); if (!confirm(`Delete “${m.name}” from the studio server? This can’t be undone. The original link is lost with it.`)) return;
@@ -337,7 +338,7 @@ $("#fm").onsubmit = async (e) => {
   uploading = false;
   { const r2 = await fetch(API); const j2 = await r2.json().catch(() => ({})); MOCKS = j2.mockups || MOCKS; done = MOCKS.find((x) => x.id === m.id) || done; }
   setP(1, "Uploaded."); await sendLicense(done.id);
-  $("#dlg").close(); openMockup(done);
+  $("#dlg").close(); await openMockup(done); lockJob();
 };
 
 async function sendFile(id, page, f, count, setP, lbl) { // pieces of one PSD, each checked, then joined on the server
@@ -359,12 +360,34 @@ async function sendFile(id, page, f, count, setP, lbl) { // pieces of one PSD, e
 }
 
 /* ---------- reading a PSD ---------- */
-async function readFile(f) { return agPsd.readPsd(await f.arrayBuffer(), { skipThumbnail: true }); }
+async function readFile(f) { return readAny(await f.arrayBuffer()); }
+async function readAny(buf) { // CMYK files keep their ink; everything else is read as RGB
+  if (new DataView(buf).getUint16(24) !== 4) return agPsd.readPsd(buf, { skipThumbnail: true });
+  const psd = agPsd.readPsd(buf, { skipThumbnail: true, useRawData: true }), own = (psd.imageResources || {}).iccProfile;
+  psd._cm = null; if (own && own.length) try { psd._cm = cbPsdColor.space(own); psd._own = true; } catch (e) {} if (!psd._cm) psd._cm = await printSpace();
+  walk(psd.children, (l) => { const p = inkOf(l); if (p) { l._ink = p; l.canvas = l._rawCv = fromInk(p, psd._cm); } for (const [k, f] of [["mask", "getLayerMaskCanvas"], ["realMask", "getLayerRealMaskCanvas"]]) if (l[k]) { const c = agPsd[f](l); if (c) l[k].canvas = c; } });
+  const flat = cbPsdColor.compositePlanes(psd.rawCompositeData, psd); // the flattened picture saved in the file
+  if (flat) { const c = canvasOf(psd.width, psd.height), g = c.getContext("2d"), D = g.createImageData(c.width, c.height); psd._cm.planesToRgb(flat.cmy, flat.k, D.data); g.putImageData(D, 0, 0); psd.canvas = c; } else try { psd.canvas = agPsd.getCompositeCanvas(psd); } catch (e) {}
+  delete psd.rawCompositeData; return psd; }
+/* a CMYK layer as two pictures, both upside down like Photoshop stores them (255 = no ink): C, M, Y in one and K in the other.
+   Browsers then blend each ink the same way Photoshop does, and the profile turns the result into screen colour at the end. */
+function inkOf(l) { const r = l.rawData; if (!r || r.colorMode !== 4 || !(l.right > l.left) || !(l.bottom > l.top)) return null; const box = { left: l.left, top: l.top, right: l.right, bottom: l.bottom }, of = (id) => r.channels.find((c) => c.id === id), a = of(-1);
+  return { cmy: agPsd.getLayerCanvas({ ...box, rawData: { ...r, colorMode: 3, channels: [of(0), of(1), of(2), a].filter(Boolean) } }), k: agPsd.getLayerCanvas({ ...box, rawData: { ...r, colorMode: 1, channels: [of(3) && { ...of(3), id: 0 }, a].filter(Boolean) } }) }; }
+const pxOf = (c) => c.getContext("2d").getImageData(0, 0, c.width, c.height);
+function fromInk(p, cm) { const D = pxOf(p.cmy); cm.planesToRgb(D.data, pxOf(p.k).data, D.data); const c = canvasOf(p.cmy.width, p.cmy.height); c.getContext("2d").putImageData(D, 0, 0); INK.set(c, { cm, ...p }); return c; }
+const INK = new WeakMap();
+function toInk(c, cm) { let p = INK.get(c); if (p && p.cm === cm) return p; const S = pxOf(c), a = canvasOf(c.width, c.height), b = canvasOf(c.width, c.height), A = a.getContext("2d"), B = b.getContext("2d"), K = B.createImageData(c.width, c.height); // a design, recolour or new text goes into ink through the profile
+  cm.rgbToPlanes(S.data, S.data, K.data); A.putImageData(S, 0, 0); B.putImageData(K, 0, 0); p = { cm, cmy: a, k: b }; INK.set(c, p); return p; }
+
+/* the print profile for files that don't bring one: an .icc chosen on this computer (kept in this browser only, never uploaded), or the estimate */
+const PRINT = { sp: null, name: "" };
+const kv = (fn, mode) => new Promise((ok, no) => { const q = indexedDB.open("cb-mockups", 1); q.onupgradeneeded = () => q.result.createObjectStore("kv"); q.onerror = () => no(q.error); q.onsuccess = () => { const t = q.result.transaction("kv", mode || "readonly"), x = fn(t.objectStore("kv")); t.oncomplete = () => { q.result.close(); ok(x.result); }; t.onerror = () => no(t.error); }; });
+async function printSpace() { if (PRINT.sp) return PRINT.sp; try { const b = await kv((s) => s.get("cmyk")); if (b) { PRINT.sp = cbPsdColor.space(new Uint8Array(b)); PRINT.bytes = new Uint8Array(b); } } catch (e) {} return PRINT.sp ||= cbPsdColor.space(); }
 async function fetchPsd(m, onp, page) {
   const r = await fetch(`${API}/${m.id}/file${page && page !== m.id ? "?page=" + page : ""}`); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t open the file");
   const total = +r.headers.get("content-length") || m.size || 0, rd = r.body.getReader(), buf = new Uint8Array(total); let got = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; buf.set(value, got); got += value.length; onp && onp(got / (total || 1)); }
-  return agPsd.readPsd(buf.buffer, { skipThumbnail: true });
+  return readAny(buf.buffer);
 }
 const MODES = ["Bitmap", "Grayscale", "Indexed", "RGB", "CMYK", "", "", "Multichannel", "Duotone", "Lab"];
 function walk(list, fn) { for (const l of list || []) { fn(l); if (l.children) walk(l.children, fn); } }
@@ -390,7 +413,7 @@ const SOFT = { "linear burn": (b, s) => Math.max(0, b + s - 1), "subtract": (b, 
   "linear light": (b, s) => Math.min(1, Math.max(0, b + 2 * s - 1)), "pin light": (b, s) => s <= .5 ? Math.min(b, 2 * s) : Math.max(b, 2 * s - 1), "hard mix": (b, s) => b + s >= 1 ? 1 : 0 };
 function softBlend(ctx, buf, mode, alpha) { // draws buf onto ctx with a blend mode Canvas doesn't have
   const W = ctx.canvas.width, H = ctx.canvas.height, D = ctx.getImageData(0, 0, W, H), S = buf.getContext("2d").getImageData(0, 0, W, H), d = D.data, sp = S.data, f = SOFT[mode];
-  for (let i = 0; i < d.length; i += 4) { let as = sp[i + 3] / 255 * alpha; if (!as) continue; if (mode === "dissolve") { if (Math.random() >= as) continue; as = 1; }
+  for (let i = 0; i < d.length; i += 4) { let as = sp[i + 3] / 255 * alpha; if (!as) continue; if (mode === "dissolve") { if (((Math.imul(i / 4 + 1, 2654435761) ^ Math.imul(i / 4 + 1, 1597334677) >>> 7) >>> 0) / 4294967296 >= as) continue; as = 1; }
     const ab = d[i + 3] / 255, ao = as + ab * (1 - as); let B;
     if (mode === "darker color" || mode === "lighter color") { const sl = sp[i] * .3 + sp[i + 1] * .59 + sp[i + 2] * .11, bl = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11, useS = mode === "darker color" ? sl < bl : sl > bl; B = [0, 1, 2].map((k) => (useS ? sp : d)[i + k] / 255); }
     else B = f ? [0, 1, 2].map((k) => f(d[i + k] / 255, sp[i + k] / 255)) : [0, 1, 2].map((k) => sp[i + k] / 255);
@@ -398,51 +421,28 @@ function softBlend(ctx, buf, mode, alpha) { // draws buf onto ctx with a blend m
     d[i + 3] = Math.round(ao * 255); }
   ctx.putImageData(D, 0, 0);
 }
-/* Adjustment layers: levels, curves, brightness/contrast, hue/saturation, applied to everything below them */
-function curveLUT(pts) { const P = (pts || []).map((p) => [p.input, p.output]).sort((a, b) => a[0] - b[0]); if (P.length < 2) return null; const L = new Uint8ClampedArray(256);
-  for (let x = 0; x < 256; x++) { let j = 1; while (j < P.length - 1 && P[j][0] < x) j++; const [x0, y0] = P[j - 1], [x1, y1] = P[j]; L[x] = x <= x0 ? y0 : x >= x1 ? y1 : y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return L; }
-function levelsLUT(v) { if (!v) return null; const si = v.shadowInput ?? 0, hi = v.highlightInput ?? 255, so = v.shadowOutput ?? 0, ho = v.highlightOutput ?? 255, g = v.midtoneInput ?? 1, L = new Uint8ClampedArray(256);
-  for (let x = 0; x < 256; x++) { const q = Math.min(1, Math.max(0, (x - si) / Math.max(1, hi - si))); L[x] = so + (ho - so) * Math.pow(q, 1 / (g || 1)); } return L; }
-function adjustPixels(a, d) {
-  const t = a.type; let all = null, ch = [null, null, null];
-  if (t === "levels") { all = levelsLUT(a.rgb); ch = [levelsLUT(a.red), levelsLUT(a.green), levelsLUT(a.blue)]; }
-  else if (t === "curves") { all = curveLUT(a.rgb); ch = [curveLUT(a.red), curveLUT(a.green), curveLUT(a.blue)]; }
-  else if (t === "brightness/contrast") { const br = a.brightness || 0, ct = (a.contrast || 0) / 100, k = ct > 0 ? 1 / Math.max(.01, 1 - ct) : 1 + ct; all = new Uint8ClampedArray(256); for (let x = 0; x < 256; x++) all[x] = (x + br - 128) * k + 128; }
-  if (all || ch.some(Boolean)) { for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) { let v = d[i + k]; if (ch[k]) v = ch[k][v]; if (all) v = all[v]; d[i + k] = v; } return true; }
-  if (t === "hue/saturation" && a.master) { const h = (a.master.hue || 0) / 360, sa = (a.master.saturation || 0) / 100, li = (a.master.lightness || 0) / 100;
-    for (let i = 0; i < d.length; i += 4) { const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b); let H = 0, S = 0, L = (mx + mn) / 2;
-      if (mx !== mn) { const e = mx - mn; S = L > .5 ? e / (2 - mx - mn) : e / (mx + mn); H = mx === r ? (g - b) / e + (g < b ? 6 : 0) : mx === g ? (b - r) / e + 2 : (r - g) / e + 4; H /= 6; }
-      H = (H + h + 1) % 1; S = Math.min(1, Math.max(0, sa > 0 ? S + (1 - S) * sa : S * (1 + sa))); L = li > 0 ? L + (1 - L) * li : L * (1 + li);
-      const q = L < .5 ? L * (1 + S) : L + S - L * S, p = 2 * L - q, hu = (tt) => { tt = (tt + 1) % 1; return tt < 1 / 6 ? p + (q - p) * 6 * tt : tt < .5 ? q : tt < 2 / 3 ? p + (q - p) * (2 / 3 - tt) * 6 : p; };
-      d[i] = hu(H + 1 / 3) * 255; d[i + 1] = hu(H) * 255; d[i + 2] = hu(H - 1 / 3) * 255; } return true; }
-  return false;
-}
-function drawAdjustment(ctx, l, s, W, H) {
-  const src = ctx.canvas, c = canvasOf(W, H), x = c.getContext("2d"); x.drawImage(src, 0, 0); const D = x.getImageData(0, 0, W, H); if (!adjustPixels(l.adjustment, D.data)) return; x.putImageData(D, 0, 0);
-  // the layer's mask decides where it applies
-  if (l.mask && l.mask.canvas && !l.mask.disabled) { const mc = canvasOf(W, H), mx = mc.getContext("2d"), dv = l.mask.defaultColor ?? 255; if (dv) { mx.fillStyle = `rgba(0,0,0,${dv / 255})`; mx.fillRect(0, 0, W, H); }
-    const ml = (l.mask.left || 0) * s, mt = (l.mask.top || 0) * s, mw = l.mask.canvas.width * s, mh = l.mask.canvas.height * s; mx.clearRect(ml, mt, mw, mh); mx.drawImage(maskAlpha(l), ml, mt, mw, mh);
-    x.globalCompositeOperation = "destination-in"; x.drawImage(mc, 0, 0); }
-  ctx.save(); ctx.globalAlpha *= (l.opacity ?? 1); ctx.drawImage(c, 0, 0); ctx.restore();
-}
-/* Layer effects: drop shadow (under), color overlay (on the pixels), stroke (outside, centre or inside) */
-const rgbOf = (c, o = 1) => c ? `rgba(${Math.round(c.r ?? 0)},${Math.round(c.g ?? 0)},${Math.round(c.b ?? 0)},${o})` : `rgba(0,0,0,${o})`;
-const on = (list) => (list || []).filter((e) => e && e.enabled !== false);
-function withEffects(ctx, l, buf, s, W, H, draw) {
-  const fx = l.effects; if (!fx || fx.disabled) return draw(buf);
-  for (const o of on(fx.solidFill)) { const x = buf.getContext("2d"); x.save(); x.globalCompositeOperation = "source-atop"; x.fillStyle = rgbOf(o.color, o.opacity ?? 1); x.fillRect(0, 0, W, H); x.restore(); }
-  for (const d of on(fx.dropShadow)) { const an = (d.useGlobalLight !== false && E.psd && E.psd.globalAngle != null ? E.psd.globalAngle : d.angle ?? 120) * Math.PI / 180, dist = ((d.distance && d.distance.value) || 0) * s, sz = ((d.size && d.size.value) || 0) * s;
-    const sh = canvasOf(W, H), x = sh.getContext("2d"); x.drawImage(buf, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = rgbOf(d.color, 1); x.fillRect(0, 0, W, H);
-    ctx.save(); ctx.globalAlpha *= (d.opacity ?? .75) * (l.opacity ?? 1); ctx.globalCompositeOperation = BLEND[d.blendMode || "multiply"] || "multiply"; if (sz) ctx.filter = `blur(${sz / 2}px)`; ctx.drawImage(sh, -Math.cos(an) * dist, Math.sin(an) * dist); ctx.restore(); }
-  for (const st of on(fx.stroke)) { const w = Math.max(1, ((st.size && st.size.value) || 3) * s), pos = st.position || "outside", ring = canvasOf(W, H), x = ring.getContext("2d"), n = Math.max(12, Math.ceil(w * 2));
-    const solid = canvasOf(W, H), sx = solid.getContext("2d"); sx.drawImage(buf, 0, 0); sx.globalCompositeOperation = "source-in"; sx.fillStyle = rgbOf(st.color, 1); sx.fillRect(0, 0, W, H);
-    const R = pos === "center" ? w / 2 : w; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; x.drawImage(solid, Math.cos(a) * R, Math.sin(a) * R); } x.drawImage(solid, 0, 0);
-    if (pos === "inside") { const inv = canvasOf(W, H), ix = inv.getContext("2d"); ix.fillStyle = "#000"; ix.fillRect(0, 0, W, H); ix.globalCompositeOperation = "destination-out"; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; ix.drawImage(buf, Math.cos(a) * w, Math.sin(a) * w); }
-      const inner = canvasOf(W, H), nx = inner.getContext("2d"); nx.drawImage(solid, 0, 0); nx.globalCompositeOperation = "destination-in"; nx.drawImage(inv, 0, 0); draw(buf); ctx.save(); ctx.globalAlpha *= (st.opacity ?? 1) * (l.opacity ?? 1); ctx.drawImage(inner, 0, 0); ctx.restore(); return; }
-    if (pos === "outside") { x.globalCompositeOperation = "destination-out"; x.drawImage(buf, 0, 0); }
-    ctx.save(); ctx.globalAlpha *= (st.opacity ?? 1) * (l.opacity ?? 1); ctx.drawImage(ring, 0, 0); ctx.restore(); }
-  draw(buf);
-}
+/* What's being drawn now: the file, its CMYK space (or null) and, for CMYK, which ink picture ("cmy" or "k") */
+let CUR = { psd: null, cm: null, plane: null };
+const pix = (c) => CUR.cm ? toInk(c, CUR.cm)[CUR.plane] : c;
+const rgbOf = (c) => cbPsdColor.colorRGB(c, CUR.cm);
+const ENV = { rgbOf, canvasOf: (w, h) => canvasOf(w, h), blend: (...a) => blend(...a), get plane() { return CUR.plane; }, get angle() { return (CUR.psd.imageResources || {}).globalAngle; }, get altitude() { return (CUR.psd.imageResources || {}).globalAltitude; },
+  ink(rgb, c) { if (!CUR.cm) return rgb; const v = c && "c" in c ? [c.c, c.m, c.y, c.k || 0] : CUR.cm.ink(...rgb); return CUR.plane === "k" ? [255 - v[3], 255 - v[3], 255 - v[3]] : [255 - v[0], 255 - v[1], 255 - v[2]]; },
+  pattern(id) { const c = patternOf(CUR.psd, id); return c && pix(c); } };
+function patternOf(psd, id) { const p = (psd.patterns || []).find((x) => x.id === id); if (!p || !p.data || !p.bounds.w || !p.bounds.h) return null; if (!p._cv) { const c = canvasOf(p.bounds.w, p.bounds.h); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(p.data), c.width, c.height), 0, 0); Object.defineProperty(p, "_cv", { value: c, enumerable: false }); } return p._cv; }
+function blend(ctx, c, mode, alpha, x = 0, y = 0) { // puts a picture on the page with any Photoshop blend mode
+  if (mode && !NATIVE.has(mode)) { const f = canvasOf(ctx.canvas.width, ctx.canvas.height); f.getContext("2d").drawImage(c, x, y); return softBlend(ctx, f, mode, ctx.globalAlpha * alpha); }
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.globalCompositeOperation = BLEND[mode || "normal"] || "source-over"; ctx.drawImage(c, x, y); ctx.restore(); }
+function atop(ctx, c, mode, alpha) { // the same, but only where something is already drawn, with its edges kept
+  if (!mode || mode === "normal" || mode === "pass through") { ctx.save(); ctx.globalAlpha *= alpha; ctx.globalCompositeOperation = "source-atop"; ctx.drawImage(c, 0, 0); ctx.restore(); return; }
+  const was = canvasOf(ctx.canvas.width, ctx.canvas.height); was.getContext("2d").drawImage(ctx.canvas, 0, 0); blend(ctx, c, mode, alpha); ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "destination-in"; ctx.drawImage(was, 0, 0); ctx.restore(); }
+/* Adjustment layers change everything below them. at: one picture (RGB) or two (the ink pictures of a CMYK file, which some adjustments need together) */
+function adjustNow(at, W, H, s) { const l = at[0].l, D = at.map((a) => a.ctx.getImageData(0, 0, W, H));
+  if (!(CUR.cm ? cbPsdFx.adjustInk(l.adjustment, D[0].data, D[1].data, CUR.cm, rgbOf) : cbPsdFx.adjust(l.adjustment, D[0].data, rgbOf))) return;
+  at.forEach(({ ctx }, i) => { const c = canvasOf(W, H), x = c.getContext("2d"); x.putImageData(D[i], 0, 0); cutMask(x, l, s, W, H); atop(ctx, c, l.blendMode, (l.opacity ?? 1) * (l.fillOpacity ?? 1)); }); }
+function cutMask(x, l, s, W, H) { // the layer's mask decides where it shows
+  if (!l.mask || !l.mask.canvas || l.mask.disabled) return; const mc = canvasOf(W, H), mx = mc.getContext("2d"), dv = l.mask.defaultColor ?? 255; if (dv) { mx.fillStyle = `rgba(0,0,0,${dv / 255})`; mx.fillRect(0, 0, W, H); }
+  const ml = (l.mask.left || 0) * s, mt = (l.mask.top || 0) * s, mw = l.mask.canvas.width * s, mh = l.mask.canvas.height * s; mx.clearRect(ml, mt, mw, mh); mx.drawImage(maskAlpha(l), ml, mt, mw, mh);
+  x.save(); x.globalCompositeOperation = "destination-in"; x.drawImage(mc, 0, 0); x.restore(); }
 const NATIVE = new Set(["normal", "pass through", "darken", "multiply", "color burn", "lighten", "screen", "color dodge", "linear dodge", "overlay", "soft light", "hard light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"]);
 const BLEND_LIST = ["normal", "darken", "multiply", "color burn", "linear burn", "darker color", "lighten", "screen", "color dodge", "linear dodge", "lighter color", "overlay", "soft light", "hard light", "vivid light", "linear light", "pin light", "hard mix", "difference", "exclusion", "subtract", "divide", "hue", "saturation", "color", "luminosity"];
 const maskCache = new WeakMap();
@@ -453,42 +453,42 @@ function maskAlpha(l) { // a layer mask turned into transparency, worked out onc
   maskCache.set(l, c); return c;
 }
 function canvasOf(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
-function drawOne(ctx, l, s, W, H) { // one layer (or group) into a full-size buffer, with its mask; blend and opacity are applied by the caller
+/* These pause (yield) at each adjustment layer, so render() can adjust both ink pictures of a CMYK file together */
+function* drawOne(l, s, W, H) { // one layer (or group) into a full-size buffer, with its mask; blend and opacity are applied by the caller
   const buf = canvasOf(W, H), bx = buf.getContext("2d");
-  if (l.children) { drawList(bx, l.children, s, W, H); }
-  else if (l.canvas) bx.drawImage(l.canvas, (l.left || 0) * s, (l.top || 0) * s, l.canvas.width * s, l.canvas.height * s);
-  if (l.mask && l.mask.canvas && !l.mask.disabled) {
-    const mc = canvasOf(W, H), mx = mc.getContext("2d"); const dv = l.mask.defaultColor ?? 255;
-    if (dv) { mx.fillStyle = `rgba(0,0,0,${dv / 255})`; mx.fillRect(0, 0, W, H); }
-    const ml = (l.mask.left || 0) * s, mt = (l.mask.top || 0) * s, mw = l.mask.canvas.width * s, mh = l.mask.canvas.height * s;
-    mx.clearRect(ml, mt, mw, mh); mx.drawImage(maskAlpha(l), ml, mt, mw, mh);
-    bx.globalCompositeOperation = "destination-in"; bx.drawImage(mc, 0, 0); bx.globalCompositeOperation = "source-over";
-  }
-  return buf;
+  if (l.children) yield* drawList(bx, l.children, s, W, H);
+  else if (l.canvas) bx.drawImage(pix(l.canvas), (l.left || 0) * s, (l.top || 0) * s, l.canvas.width * s, l.canvas.height * s);
+  cutMask(bx, l, s, W, H); return buf;
 }
-function drawList(ctx, list, s, W, H) { // children run bottom to top; layers marked "clipping" clip to the layer below them
+function* drawList(ctx, list, s, W, H) { // children run bottom to top; layers marked "clipping" clip to the layer below them
   for (let i = 0; i < list.length; i++) {
     const l = list[i]; if (l.clipping) continue; // drawn with its base
     const clips = []; for (let j = i + 1; j < list.length && list[j].clipping; j++) clips.push(list[j]);
     if (l.hidden) continue;
-    if (l.adjustment) { drawAdjustment(ctx, l, s, W, H); continue; }
+    if (l.adjustment) { yield { ctx, l }; continue; }
     if (l.children && (l.blendMode || "pass through") === "pass through" && !clips.length && !(l.mask && l.mask.canvas)) { // pass-through groups act like their layers sit right here
-      ctx.save(); ctx.globalAlpha *= (l.opacity ?? 1); drawList(ctx, l.children, s, W, H); ctx.restore(); continue; }
-    const buf = drawOne(ctx, l, s, W, H);
-    if (clips.length) { const bx = buf.getContext("2d"); for (const c of clips) { if (c.hidden) continue; bx.save(); bx.globalAlpha = (c.opacity ?? 1) * (c.fillOpacity ?? 1); bx.globalCompositeOperation = "source-atop"; bx.drawImage(drawOne(bx, c, s, W, H), 0, 0); bx.restore(); } }
-    const bm = l.blendMode || "normal", al = (l.opacity ?? 1) * (l.children ? 1 : (l.fillOpacity ?? 1));
-    withEffects(ctx, l, buf, s, W, H, (b) => { if (!NATIVE.has(bm) && bm !== "pass through") { softBlend(ctx, b, bm, ctx.globalAlpha * al); return; }
-      ctx.save(); ctx.globalAlpha *= al; ctx.globalCompositeOperation = BLEND[bm] || "source-over"; ctx.drawImage(b, 0, 0); ctx.restore(); });
+      ctx.save(); ctx.globalAlpha *= (l.opacity ?? 1); yield* drawList(ctx, l.children, s, W, H); ctx.restore(); continue; }
+    const buf = yield* drawOne(l, s, W, H), bx = buf.getContext("2d");
+    for (const c of clips) { if (c.hidden) continue; if (c.adjustment) yield { ctx: bx, l: c }; else atop(bx, yield* drawOne(c, s, W, H), c.blendMode, (c.opacity ?? 1) * (c.fillOpacity ?? 1)); }
+    const fill = l.children ? 1 : l.fillOpacity ?? 1, bm = l.blendMode === "pass through" ? "normal" : l.blendMode;
+    cbPsdFx.paint(ctx, l, buf, s, W, H, ENV, (b) => blend(ctx, b, bm, (l.opacity ?? 1) * fill), fill);
   }
 }
-function render(psd, s) { const W = Math.max(1, Math.round(psd.width * s)), H = Math.max(1, Math.round(psd.height * s)), c = canvasOf(W, H); drawList(c.getContext("2d"), psd.children || [], s, W, H); return c; }
+function renderInk(psd, s) { // a CMYK file: both ink pictures, drawn side by side
+  const W = Math.max(1, Math.round(psd.width * s)), H = Math.max(1, Math.round(psd.height * s)), out = { cmy: canvasOf(W, H), k: canvasOf(W, H) }, P = ["cmy", "k"], G = P.map((p) => drawList(out[p].getContext("2d", { willReadFrequently: true }), psd.children || [], s, W, H));
+  for (;;) { const at = G.map((g, i) => { CUR = { psd, cm: psd._cm, plane: P[i] }; return g.next(); }); if (at[0].done) return out; adjustNow(at.map((a) => a.value), W, H, s); } }
+const inkOn = (psd) => !!(psd && psd._cm && !psd._rgb);
+function render(psd, s) {
+  if (inkOn(psd)) { const p = renderInk(psd, s), D = pxOf(p.cmy); psd._cm.planesToRgb(D.data, pxOf(p.k).data, D.data); p.cmy.getContext("2d").putImageData(D, 0, 0); return p.cmy; }
+  const W = Math.max(1, Math.round(psd.width * s)), H = Math.max(1, Math.round(psd.height * s)), c = canvasOf(W, H); CUR = { psd, cm: null, plane: null };
+  for (const at of drawList(c.getContext("2d"), psd.children || [], s, W, H)) adjustNow([at], W, H, s); return c; }
 
 /* ---------- the editor ---------- */
 const E = { m: null, psd: null, sel: null, s: 1, zoom: 1, px: 0, py: 0, open: new WeakSet(), job: null, client: "", dirty: false };
 const pagesOf = (m) => [{ id: m.id, name: m.pageName || (m.file || "").replace(/\.(psd|psb)$/i, "") || "Page 1", status: m.status, size: m.size, info: m.info }, ...(m.pages || []).filter((p) => p.status === "ready")];
 function paintPages() { const m = E.m, ps = pagesOf(m), sel = $("#epage");
   sel.hidden = ps.length < 2; sel.innerHTML = ps.map((p, i) => `<option value="${p.id}"${p.id === E.pageId ? " selected" : ""}>${i + 1}. ${esc(p.name || "Page " + (i + 1))}</option>`).join(""); }
-$("#epage").onchange = async (e) => { const to = e.target.value; if (E.dirty && !confirm("Switch page without saving your changes?")) { e.target.value = E.pageId; return; } E.dirty = false; E.job = null; history.replaceState(null, "", "?open=" + E.m.id + (to !== E.m.id ? "&page=" + to : "")); await openMockup(E.m, to); };
+$("#epage").onchange = async (e) => { const to = e.target.value; if (E.dirty && !confirm("Switch page without saving your changes?")) { e.target.value = E.pageId; return; } E.dirty = false; E.job = null; history.replaceState(null, "", "?open=" + E.m.id + (to !== E.m.id ? "&page=" + to : "")); await openMockup(E.m, to); lockJob(); };
 $("#eaddf").onchange = async () => { const fs = [...$("#eaddf").files].filter((f) => /\.(psd|psb)$/i.test(f.name)); $("#eaddf").value = ""; if (!fs.length || !E.m) return;
   uploading = true; const say = (p, t) => $("#esave").textContent = t + (p < 1 ? ` ${Math.round(p * 100)}%` : ""); let last = null;
   for (const g of fs) { const c2 = Math.max(1, Math.ceil(g.size / PIECE));
@@ -505,7 +505,7 @@ async function openMockup(m, pageId) {
   paintPages();
   try { E.psd = await fetchPsd(m, (p) => $("#smsg").textContent = `Opening from the studio server… ${Math.round(p * 100)}%`, E.pageId); }
   catch (er) { $("#smsg").textContent = er.message + ". If the server is offline, use the Original link on the card."; return; }
-  E.s = Math.min(1, PREVIEW_MAX / Math.max(E.psd.width, E.psd.height));
+  E.s = Math.min(1, PREVIEW_MAX / (E.psd._cm ? 2 : 1) / Math.max(E.psd.width, E.psd.height)); // CMYK draws two pictures, so its preview is lighter
   walk(E.psd.children, (l) => { if (l.children && l.opened === true) E.open.add(l); });
   keys(E.psd.children, ""); E.dirty = false;
   const openTo = (list, trail) => { for (const l of list || []) { if (l.placedLayer) trail.forEach((g) => E.open.add(g)); if (l.children) openTo(l.children, [...trail, l]); } }; openTo(E.psd.children, []);
@@ -521,11 +521,12 @@ function histReset() { H.past = E.psd ? [JSON.stringify(recipe())] : []; H.fut =
 function histPush() { if (!E.psd || H.busy || !H.past.length) return; const s = JSON.stringify(recipe()); if (s === H.past[H.past.length - 1]) return;
   const now = Date.now(); if (now - H.at < 600 && H.past.length > 1) H.past[H.past.length - 1] = s; else H.past.push(s); // a slider drag or quick nudges count as one step
   H.at = now; if (H.past.length > 100) H.past.splice(1, 1); H.fut = []; undoBtns(); }
-async function restore(s) { H.busy = true; undoBtns(); $("#esave").textContent = "Undoing…";
-  try { const idx = (l) => +String(l._k).split(".").pop(), sortKids = (L) => L.sort((a, b) => idx(a) - idx(b));
+function resetLayers() { const idx = (l) => +String(l._k).split(".").pop(), sortKids = (L) => L.sort((a, b) => idx(a) - idx(b));
     walk(E.psd.children, (l) => { if (l._place) unplace(l); if (l._tint) untint(l); unxf(l); untext(l); const o = l._o; if (!o) return; l.hidden = o.h; l.opacity = o.o; if (o.b) l.blendMode = o.b; else delete l.blendMode; l.left = o.x; l.top = o.y; if (l.children) sortKids(l.children); });
-    sortKids(E.psd.children); await applyRecipe(JSON.parse(s)); }
-  finally { H.busy = false; H.at = 0; E.dirty = true; redraw(); layers(); props(); saveState(); undoBtns(); } }
+    sortKids(E.psd.children); }
+async function restore(s) { H.busy = true; undoBtns(); $("#esave").textContent = "Undoing…";
+  try { resetLayers(); await applyRecipe(JSON.parse(s)); }
+  finally { H.busy = false; H.at = 0; E.dirty = true; redraw(); layers(); props(); finfo(); saveState(); undoBtns(); } }
 async function undo() { if (H.busy || H.past.length < 2) return; H.fut.push(H.past.pop()); await restore(H.past[H.past.length - 1]); }
 async function redo() { if (H.busy || !H.fut.length) return; const s = H.fut.pop(); H.past.push(s); await restore(s); }
 $("#eundo").onclick = undo; $("#eredo").onclick = redo;
@@ -533,30 +534,32 @@ addEventListener("keydown", (e) => { if (!E.psd || $("#ed").hidden || !(e.metaKe
   e.preventDefault(); e.shiftKey ? redo() : undo(); });
 function closeEd() { if (E.dirty && !confirm("Leave without saving your changes?")) return; E.dirty = false; location.href = "/mockups/"; }
 $("#eclose").onclick = closeEd;
-function redraw() { if (!E.psd) return; E.comp = render(E.psd, E.s); paintCv(); }
+function redraw() { if (!E.psd) return; clearTimeout(E.sharp); E.sharp = 0; const t = performance.now(); E.comp = render(E.psd, E.s); paintCv(); E.took = performance.now() - t; }
+/* While something is being dragged or typed: a big PSD draws smaller, so it keeps up, and sharpens once things stop */
+function redrawLive() { if (!E.psd) return; const k = Math.max(.2, Math.min(1, Math.sqrt(40 / (E.took || 1)))); if (k > .8) return redraw();
+  const c = canvasOf(Math.max(1, Math.round(E.psd.width * E.s)), Math.max(1, Math.round(E.psd.height * E.s))); c.getContext("2d").drawImage(render(E.psd, E.s * k), 0, 0, c.width, c.height); E.comp = c; paintCv();
+  clearTimeout(E.sharp); E.sharp = setTimeout(sharpen, 300); }
+function sharpen() { if (E.held) E.sharp = setTimeout(sharpen, 300); else if (E.sharp) redraw(); }
 function paintCv() { const c = E.comp, cv = $("#cv"); if (!c) return; if (cv.width !== c.width || cv.height !== c.height) { cv.width = c.width; cv.height = c.height; }
   const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(c, 0, 0); const q = selQuad(E.sel);
   if (q) { const s = E.s, lw = Math.max(1.5, 2.5 / (E.zoom || 1)); g.save(); g.beginPath(); q.forEach((p, i) => i ? g.lineTo(p[0] * s, p[1] * s) : g.moveTo(p[0] * s, p[1] * s)); g.closePath();
     g.lineWidth = lw * 2.2; g.strokeStyle = "rgba(255,255,255,.9)"; g.stroke(); g.setLineDash([lw * 5, lw * 3]); g.lineWidth = lw; g.strokeStyle = "#ba132f"; g.stroke(); g.restore();
     const hs = handles(); if (hs) { g.save(); const r = 6 / (E.zoom || 1); for (const h of hs) { g.beginPath(); if (h.k === "rot") { g.moveTo(h.x0 * s, h.y0 * s); g.lineTo(h.x * s, h.y * s); g.strokeStyle = "#ba132f"; g.lineWidth = lw; g.stroke(); g.beginPath(); g.arc(h.x * s, h.y * s, r, 0, 7); } else g.rect(h.x * s - r, h.y * s - r, r * 2, r * 2);
         g.fillStyle = "#fff"; g.fill(); g.lineWidth = lw; g.strokeStyle = "#ba132f"; g.stroke(); } g.restore(); } }
-  if (E.cmyk) proof(g, cv); place(); }
+  if (E.cmyk && !inkOn(E.psd) && PRINT.sp) proof(g, cv); place(); }
 const canXf = (l) => l && !l.children && l.canvas && !l.locked && !l._place && !l.placedLayer && !l.adjustment;
 function handles() { const l = E.sel; if (!canXf(l)) return null; const q = selQuad(l); if (!q) return null; const [[x0, y0], , [x1, y1]] = q, mx = (x0 + x1) / 2, up = 28 / ((E.zoom || 1) * E.s);
   return [{ k: "nw", x: x0, y: y0 }, { k: "ne", x: x1, y: y0 }, { k: "se", x: x1, y: y1 }, { k: "sw", x: x0, y: y1 }, { k: "rot", x: mx, y: y0 - up, x0: mx, y0 }]; }
-/* CMYK preview: an on-screen estimate of print colour, for the view only (exports are untouched). Very saturated, bright RGB colours,
-   which print can't reach (greens, cyans and blues most of all), are pulled in, ink is limited to 300%, and paper white is a touch darker. */
-function proof(g, cv) { const d = g.getImageData(0, 0, cv.width, cv.height), a = d.data; let out = 0, n = 0;
-  for (let i = 0; i < a.length; i += 4) { if (!a[i + 3]) continue; n++; const r = a[i] / 255, gg = a[i + 1] / 255, b = a[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
-    const hue = mx === mn ? 0 : mx === r ? ((gg - b) / (mx - mn) + 6) % 6 : mx === gg ? (b - r) / (mx - mn) + 2 : (r - gg) / (mx - mn) + 4, chroma = mx - mn;
-    const lim = hue > 1.5 && hue < 4.5 ? .62 : .8, over = Math.max(0, chroma - lim); if (over > .05) out++;
-    const lum = .299 * r + .587 * gg + .114 * b, f = over ? (chroma - over * .7) / chroma : 1; let R = lum + (r - lum) * f, G = lum + (gg - lum) * f, B = lum + (b - lum) * f;
-    const k = 1 - Math.max(R, G, B); let c = k < 1 ? (1 - R - k) / (1 - k) : 0, m = k < 1 ? (1 - G - k) / (1 - k) : 0, y = k < 1 ? (1 - B - k) / (1 - k) : 0;
-    if (c + m + y + k > 3) { const s = (3 - k) / (c + m + y); c *= s; m *= s; y *= s; }
-    const K = k + (1 - k) * .04; a[i] = 255 * (1 - c) * (1 - K); a[i + 1] = 255 * (1 - m) * (1 - K); a[i + 2] = 255 * (1 - y) * (1 - K); }
-  g.putImageData(d, 0, 0); E.cmykOut = n ? Math.round(out / n * 100) : 0; const z = $("#zcmyk"); if (z) z.title = `CMYK preview on: about ${E.cmykOut}% of the picture is brighter than print can show`; }
-$("#zcmyk").onclick = () => { E.cmyk = !E.cmyk; const z = $("#zcmyk"); z.setAttribute("aria-pressed", E.cmyk); z.style.background = E.cmyk ? "#ba132f" : ""; z.style.color = E.cmyk ? "#fff" : "";
-  if (!E.cmyk) z.title = "Preview how the colours print (CMYK)"; paintCv(); };
+/* CMYK preview for RGB files: the colours sent to ink and back through the print profile (view only; exports are untouched) */
+function proof(g, cv) { const d = g.getImageData(0, 0, cv.width, cv.height), off = PRINT.sp.proof(d.data); g.putImageData(d, 0, 0); E.cmykOut = Math.round(off * 100);
+  $("#zcmyk").title = `CMYK preview on (${PRINT.sp.name}): print can’t closely match about ${E.cmykOut}% of the picture`; }
+$("#zcmyk").onclick = async () => { E.cmyk = !E.cmyk; const z = $("#zcmyk"); z.setAttribute("aria-pressed", E.cmyk); z.style.background = E.cmyk ? "#ba132f" : ""; z.style.color = E.cmyk ? "#fff" : "";
+  if (E.cmyk) await printSpace(); else z.title = "Preview how the colours print (CMYK)"; paintCv(); finfo(); };
+async function pickProfile(f) { // an .icc chosen on this computer, or null to go back to the estimate
+  try { let b = null; if (f) { b = new Uint8Array(await f.arrayBuffer()); PRINT.sp = cbPsdColor.space(b); } else PRINT.sp = cbPsdColor.space(); PRINT.bytes = b; await kv((s) => b ? s.put(b, "cmyk") : s.delete("cmyk"), "readwrite").catch(() => {}); }
+  catch (e) { return alert("Couldn’t use that profile: " + e.message); }
+  if (E.psd && E.psd._cm && !E.psd._own) { const was = JSON.stringify(recipe()); resetLayers(); E.psd._cm = PRINT.sp; walk(E.psd.children, (l) => { if (l._ink) { l.canvas = l._rawCv = fromInk(l._ink, PRINT.sp); delete l._orig; delete l._th; } }); await applyRecipe(JSON.parse(was)); redraw(); layers(); props(); } else paintCv();
+  finfo(); }
 function selQuad(l) { // where the chosen layer is: a smart object's corners, or the box around a layer or group
   if (!l) return null; if (l.placedLayer) return soOutline(l);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -571,7 +574,7 @@ $("#stage").addEventListener("wheel", (e) => { e.preventDefault(); const r = $("
 { // drag: moves the chosen layer; with nothing chosen (or two fingers) it pans
   const pts = new Map(); let mode = null, start = null;
   const st = $("#stage");
-  st.addEventListener("pointerdown", (e) => { if (!E.psd || e.target.closest(".zoom")) return; st.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  st.addEventListener("pointerdown", (e) => { if (!E.psd || e.target.closest(".zoom")) return; st.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); E.held = true;
     if (pts.size === 1) { const l = E.sel; mode = l && !l.children && l.canvas && !l.locked && !l._place ? "move" : "pan"; start = { x: e.clientX, y: e.clientY, px: E.px, py: E.py, left: l && l.left, top: l && l.top };
       const hs = handles(); if (hs) { const r = st.getBoundingClientRect(), doc = (cx, cy) => [((cx - r.left - E.px) / E.zoom) / E.s, ((cy - r.top - E.py) / E.zoom) / E.s], [dx, dy] = doc(e.clientX, e.clientY), tol = 12 / (E.zoom * E.s);
         const h = hs.find((h) => Math.abs(h.x - dx) <= tol && Math.abs(h.y - dy) <= tol);
@@ -582,13 +585,13 @@ $("#stage").addEventListener("wheel", (e) => { e.preventDefault(); const r = $("
     else if (mode === "move") { const k = 1 / (E.zoom * E.s); E.sel.left = Math.round(start.left + (e.clientX - start.x) * k); E.sel.top = Math.round(start.top + (e.clientY - start.y) * k); schedule(); }
     else if (mode === "scale" || mode === "rot") { const [dx, dy] = start.doc(e.clientX, e.clientY), c = start.c; let sc = start.xf.s, rot = start.xf.r;
       if (mode === "scale") sc = start.xf.s * Math.hypot(dx - c[0], dy - c[1]) / start.d0; else { rot = start.xf.r + (Math.atan2(dy - c[1], dx - c[0]) - start.a0) * 180 / Math.PI; if (e.shiftKey) rot = Math.round(rot / 15) * 15; }
-      E.pend = [sc, rot]; if (!E.xraf) E.xraf = requestAnimationFrame(() => { E.xraf = 0; if (E.pend) { setXf(E.sel, ...E.pend); E.pend = null; redraw(); } }); }
+      E.pend = [sc, rot]; if (!E.xraf) E.xraf = requestAnimationFrame(() => { E.xraf = 0; if (E.pend) { setXf(E.sel, ...E.pend); E.pend = null; redrawLive(); } }); }
     else if (mode === "pinch" && pts.size === 2) { const [a, b] = [...pts.values()], r = st.getBoundingClientRect(), f = Math.hypot(a.x - b.x, a.y - b.y) / start.d;
       const cx = start.cx - r.left, cy = start.cy - r.top; E.zoom = start.zoom * f; E.px = cx - (cx - start.px) * f + ((a.x + b.x) / 2 - start.cx); E.py = cy - (cy - start.py) * f + ((a.y + b.y) / 2 - start.cy); place(); } });
-  const up = (e) => { pts.delete(e.pointerId); if (!pts.size) { if (mode === "move" || mode === "scale" || mode === "rot") { if (E.pend) { setXf(E.sel, ...E.pend); E.pend = null; redraw(); } E.dirty = true; saveState(); props(); } mode = null; } };
+  const up = (e) => { pts.delete(e.pointerId); E.held = pts.size > 0; if (!pts.size) { if (mode === "move" || mode === "scale" || mode === "rot") { if (E.pend) { setXf(E.sel, ...E.pend); E.pend = null; redrawLive(); } E.dirty = true; saveState(); props(); } mode = null; } };
   st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
 }
-let raf = 0; const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
+let raf = 0; const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redrawLive(); }); };
 
 const kind = (l) => l.children ? "group" : l.placedLayer ? "smart" : l.text ? "text" : l.adjustment ? "adj" : "px";
 const KNAME = { group: "Group", smart: "Smart object", text: "Text", adj: "Adjustment", px: "Layer" };
@@ -612,13 +615,13 @@ function thumbOfL(l) { // a small picture of the layer, like Photoshop's layer t
 function parentOf(l, list = E.psd.children) { for (const x of list || []) { if (x === l) return list; if (x.children) { const p = parentOf(l, x.children); if (p) return p; } } return null; }
 function props() {
   const l = E.sel; if (!l) { $("#props").innerHTML = `<p class="note" style="color:#cbbdb2">Choose a layer.</p>`; return; }
-  const k = kind(l), bm = l.blendMode || (l.children ? "pass through" : "normal"), notDrawn = !NATIVE.has(bm);
-  const fxOther = l.effects && Object.keys(l.effects).filter((x) => !["disabled", "scale", "dropShadow", "stroke", "solidFill"].includes(x) && (Array.isArray(l.effects[x]) ? l.effects[x].length : l.effects[x]));
-  const flags = [notDrawn && bm === "dissolve" && `“Dissolve” is drawn with a random grain, so it changes slightly each time.`,
-    fxOther && fxOther.length && `Drop shadow, stroke and color overlay are drawn; ${fxOther.join(", ")} aren’t yet.`, k === "adj" && !["levels", "curves", "brightness/contrast", "hue/saturation"].includes(l.adjustment.type) && `This adjustment (${esc(l.adjustment.type)}) isn’t drawn yet. Levels, curves, brightness/contrast and hue/saturation are.`,
+  const k = kind(l), bm = l.blendMode || (l.children ? "pass through" : "normal");
+  const fxOther = cbPsdFx.missing(l, (id) => !!patternOf(E.psd, id));
+  const flags = [bm === "dissolve" && `“Dissolve” is drawn with a fine grain that won’t match Photoshop’s dot for dot.`,
+    fxOther.length && `Not drawn yet on this layer: ${fxOther.join(", ")}.`, k === "adj" && !cbPsdFx.draws(l.adjustment) && (l.adjustment.type === "color lookup" ? "This Color Lookup isn’t drawn: only lookups with a .cube table are." : `This adjustment (${l.adjustment.type}) isn’t drawn yet.`),
     k === "smart" && presetWarp(l.placedLayer) && `This smart object uses a preset warp (${esc(l.placedLayer.warp.style)}). The design follows its corners and perspective, but not that curve yet.`,
     k === "smart" && (() => { const c = soCheck(l); return c !== null && c < 85 ? `The shape here only matches ${c}% of where Photoshop placed this smart object, so the design may not line up. Please send this mockup to the studio to check.` : ""; })(),
-    k === "text" && l._txt != null && `Drawn in ${txStyle(l).fam}${document.fonts && !document.fonts.check(`16px "${txStyle(l).fam}"`) ? " (not installed here, so a similar font is used)" : ""}.`].filter(Boolean);
+    k === "text" && l._txt != null && fontNote(l)].filter(Boolean);
   $("#props").innerHTML = `<div><b style="color:#fff">${esc(l.name || "Layer")}</b><div class="note" style="color:#cbbdb2">${KNAME[k]}${l.canvas ? ` · ${l.canvas.width}×${l.canvas.height}px at ${l.left || 0}, ${l.top || 0}` : ""}${k === "smart" ? ` · design ${l.placedLayer.width || "?"}×${l.placedLayer.height || "?"}px${l.placedLayer.nonAffineTransform ? " · perspective" : ""}${l.placedLayer.warp && l.placedLayer.warp.style === "custom" && curved(l.placedLayer) ? " · warped" : ""}${soCheck(l) !== null ? ` · shape match ${soCheck(l)}%` : ""}` : ""}</div></div>
     ${l.canvas && !l.children && k !== "smart" ? `<label>Color${brandSw()}<span class="row2" style="align-items:center"><input type="color" id="tint" value="${l._tint || curColor(l)}"> ${l._tint ? `<button class="btn sm" id="untint">Original color</button>` : `<span class="note" style="color:#cbbdb2">Recolors this layer, keeps its shape and texture</span>`}</span></label>` : ""}
     ${k === "text" ? `<label>Text<textarea id="txt" rows="3">${esc(l._txt ?? (l.text.text || ""))}</textarea></label>${l._txt != null ? `<button class="btn sm" id="untxt">Original text</button>` : ""}` : ""}
@@ -628,8 +631,9 @@ function props() {
     <div class="row2"><button class="btn sm" id="lup">Move up</button><button class="btn sm" id="ldn">Move down</button></div>
     ${l.canvas && !l.children && !l._place ? `<p class="note" style="color:#cbbdb2">Drag on the canvas to move this layer.</p>` : ""}
     ${flags.map((f) => `<div class="flag">${esc(f)}</div>`).join("")}`;
-  if ($("#txt")) $("#txt").oninput = (e) => { setText(l, e.target.value); E.dirty = true; saveState(); schedule(); };
-  if ($("#untxt")) $("#untxt").onclick = () => { const t = l._tint, xf = l._xf; untext(l); if (t) tint(l, t); if (xf) setXf(l, xf.s, xf.r); E.dirty = true; saveState(); redraw(); props(); };
+  if ($("#txt")) $("#txt").oninput = async (e) => { const v = e.target.value; l._want = v; if (!l._font || l._font.key !== fontKey(l)) { await studioFont(l); if (l._want !== v) return; } setText(l, v); E.dirty = true; saveState(); schedule(); };
+  if ($("#txt")) $("#txt").onchange = () => props();
+  if ($("#untxt")) $("#untxt").onclick = () => { l._want = null; const t = l._tint, xf = l._xf; untext(l); if (t) tint(l, t); if (xf) setXf(l, xf.s, xf.r); E.dirty = true; saveState(); redraw(); props(); };
   if ($("#sfit")) $("#sfit").onchange = async (e) => { await putIn(l, l._place.url, e.target.value, { x: 0, y: 0, s: 1, r: 0 }); E.dirty = true; saveState(); redraw(); };
   if ($("#soopen")) $("#soopen").onclick = () => openSO(l);
   if ($("#somini")) { $("#somini").onclick = () => openSO(l); miniSO(l, $("#somini canvas")); }
@@ -645,7 +649,12 @@ function props() {
 }
 function finfo() { const m = E.m; if (!m) return; const i = E.psd ? infoOf(E.psd) : m.info;
   $("#finfo").innerHTML = `${i ? `${i.width}×${i.height}px · ${esc(i.mode)} ${i.bits}-bit<br>${i.layers} layers · ${i.smart} smart object${i.smart === 1 ? "" : "s"}<br>` : ""}${mb(m.size || 0)}<br>
-    <b>License:</b> ${esc(m.license || "Not filled in")}${m.licenseFile ? ` · <a href="${API}/${m.id}/license" target="_blank" rel="noopener">License file</a>` : ""}<br>${m.original ? `<a href="${esc(m.original)}" target="_blank" rel="noopener">Original download page</a>` : ""}${E.psd && E.s < 1 ? `<br>Showing a lighter preview (${Math.round(E.s * 100)}%). Exports use full size.` : ""}${i && i.mode === "CMYK" ? `<br>CMYK file: shown in RGB on screen.` : ""}`; }
+    <b>License:</b> ${esc(m.license || "Not filled in")}${m.licenseFile ? ` · <a href="${API}/${m.id}/license" target="_blank" rel="noopener">License file</a>` : ""}<br>${m.original ? `<a href="${esc(m.original)}" target="_blank" rel="noopener">Original download page</a>` : ""}${E.psd && E.s < 1 ? `<br>Showing a lighter preview (${Math.round(E.s * 100)}%). Exports use full size.` : ""}${printInfo()}`;
+  $("#zcmyk").hidden = inkOn(E.psd); if ($("#pficc")) $("#pficc").onchange = (e) => { const f = e.target.files[0]; if (f) pickProfile(f); }; if ($("#pfest")) $("#pfest").onclick = () => pickProfile(null);
+  if ($("#torgb")) $("#torgb").onclick = () => { E.psd._rgb = !E.psd._rgb; E.dirty = true; saveState(); redraw(); finfo(); }; }
+function printInfo() { const p = E.psd, cm = p && p._cm; if (!p || (!cm && !E.cmyk)) return ""; const sp = cm || PRINT.sp, own = p._own, btn = (id, t) => `<button class="btn sm" id="${id}">${t}</button>`;
+  return `<br><b>Print profile:</b> ${esc(sp.name)}${own ? " (from this PSD)" : sp.builtin ? " (an estimate: this file has no profile)" : " (chosen on this computer)"}${cm ? `<br>${inkOn(p) ? "CMYK file: kept as ink, shown on screen through the profile." : "Converted to RGB. The master PSD on the server stays CMYK."}` : ""}
+    <span class="row2" style="margin-top:6px">${cm ? btn("torgb", inkOn(p) ? "Convert to RGB" : "Back to CMYK") : ""}${own ? "" : `<label class="btn sm" style="cursor:pointer" title="Use your printer’s ICC profile. It stays in this browser.">Choose profile<input type="file" id="pficc" accept=".icc,.icm" hidden></label>${sp.builtin ? "" : btn("pfest", "Use the estimate")}`}</span>`; }
 const tab = (t) => { const e = $("#ed"); e.classList.toggle("tab-props", t === "props"); e.classList.toggle("tab-assets", t === "assets"); $("#tl").setAttribute("aria-pressed", t === "layers"); $("#tp").setAttribute("aria-pressed", t === "props"); $("#ta").setAttribute("aria-pressed", t === "assets"); };
 $("#ta").onclick = () => tab("assets");
 $("#tl").onclick = () => tab("layers"); $("#tp").onclick = () => tab("props");
@@ -658,7 +667,9 @@ async function loadBrands() {
   $("#ebrand").innerHTML = `<option value="">Choose a brand…</option>` + CLIENTS.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
   if (E.client) $("#ebrand").value = E.client; paintAssets();
 }
-$("#ebrand").onchange = (e) => { E.client = e.target.value; E.dirty = true; saveState(); paintAssets(); };
+$("#ebrand").onchange = async (e) => { E.client = e.target.value; E.dirty = true; saveState(); paintAssets(); lockJob();
+  const cid = E.client, tx = []; if (E.psd) walk(E.psd.children, (l) => { if (l._txt != null) tx.push(l); }); if (!tx.length) return; // retyped words switch to this brand's fonts
+  for (const l of tx) { await studioFont(l); if (E.client !== cid) return; setText(l, l._txt); } redraw(); props(); };
 const BR = {}; // brand in full + its Workshop templates, per client
 async function brandFull(cid) { if (!cid) return null; if (BR[cid]) return BR[cid];
   const r = await fetch(API + "/brands/" + encodeURIComponent(cid)); if (!r.ok) return null; const d = await r.json();
@@ -813,13 +824,26 @@ function setXf(l, sc, rot) { const base = l._base || (l._base = l._tintFrom || l
   l.left = Math.round(cx - W / 2); l.top = Math.round(cy - Hh / 2); l._xf = { s: +sc.toFixed(4), r: +rot.toFixed(2) }; delete l._th;
   if (sc === 1 && rot === 0) { delete l._xf; if (l._tint) { l._tintFrom = base; tint(l, l._tint); } else l.canvas = base; return; }
   if (l._tint) { l._tintFrom = X; tint(l, l._tint); } else l.canvas = X; }
+/* The font a text layer needs, from the brand's font files on the studio server (matched by the name inside the file), then Google Fonts,
+   then whatever this computer has. l._font.from says which one was used. */
+const FONTS = {};
+const fontKey = (l) => (E.client || "") + "|" + txStyle(l).ps;
+async function studioFont(l) { const key = fontKey(l), S = txStyle(l); return l._font = await (FONTS[key] ||= (async () => {
+    try { const d = E.client && await brandFull(E.client), files = ((d && d.brand && d.brand.files) || []).filter((f) => f && f.url);
+      const hit = files.length && await cbFontFile.findFont(files, S.ps, async (u) => { const r = await fetch(/^(https?:|\/)/.test(u) ? u : "/calendar/" + u); return r.ok ? r.arrayBuffer() : null; });
+      if (hit) { const fam = "studio " + S.ps, f = new FontFace(fam, hit.buf, hit.variable ? { weight: "100 900" } : {}); await f.load(); document.fonts.add(f); return { key, from: "studio", fam, w: hit.variable ? cbFontFile.weightOf(S.ps) : 400, file: hit.file.name }; } } catch (e) {}
+    const has = () => [...document.fonts].some((f) => f.family.replace(/["']/g, "") === S.fam);
+    try { if (!has() && window.cbLoadBrandFonts) await Promise.race([cbLoadBrandFonts({ fonts: [{ name: S.fam }] }), new Promise((ok) => setTimeout(ok, 6000))]); } catch (e) {}
+    return { key, from: has() ? "google" : installed(S.fam) ? "computer" : "none" }; })()); }
+function installed(fam) { const g = canvasOf(1, 1).getContext("2d"), w = (f) => { g.font = `72px ${f}`; return g.measureText("mmmwwwiiillQ&").width; }; return ["monospace", "serif"].some((b) => w(`"${fam}", ${b}`) !== w(b)); }
+function fontNote(l) { const S = txStyle(l), f = l._font; if (!f) return ""; return f.from === "studio" ? `Drawn in ${S.ps}, from the brand’s files on the studio server (${f.file}).` : f.from === "google" ? `Drawn in ${S.fam} from Google Fonts.` : f.from === "computer" ? `Drawn in ${S.fam} from this computer.` : `${S.ps} isn’t in ${E.client ? "this brand’s files" : "a brand’s files (no brand is chosen)"}, so a similar font is used. Add the .ttf or .otf to the brand’s files to match it.`; }
 /* text layers: retype the words; drawn with the layer's font, size, colour and alignment (the browser's version of the font if it is installed, else a close fallback) */
-function txStyle(l) { const t = l.text || {}, st = t.style || {}, ps = (t.paragraphStyle || {}), tr = t.transform || [1, 0, 0, 1], k = Math.hypot(tr[0], tr[1]) || 1;
+function txStyle(l) { const t = l.text || {}, st = { ...(((t.styleRuns || [])[0] || {}).style || {}), ...(t.style || {}) }, ps = { ...(((t.paragraphStyleRuns || [])[0] || {}).style || {}), ...(t.paragraphStyle || {}) }, tr = t.transform || [1, 0, 0, 1], k = Math.hypot(tr[0], tr[1]) || 1;
   const fn = (st.font && st.font.name) || "Helvetica", w = /black|heavy/i.test(fn) ? 900 : /extrabold/i.test(fn) ? 800 : /semibold|demi/i.test(fn) ? 600 : /bold/i.test(fn) ? 700 : /medium/i.test(fn) ? 500 : /light/i.test(fn) ? 300 : 400;
-  const fam = fn.split("-")[0].replace(/([a-z])([A-Z])/g, "$1 $2"), c = st.fillColor || { r: 0, g: 0, b: 0 }, hx = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
-  return { size: (st.fontSize || 24) * k, w, it: /italic|oblique/i.test(fn), fam, color: "#" + hx(c.r) + hx(c.g) + hx(c.b), lead: st.leading ? st.leading * k : 0, align: ps.justification || "left", track: (st.tracking || 0) / 1000 }; }
+  const fam = fn.split("-")[0].replace(/([a-z])([A-Z])/g, "$1 $2"), rg = cbPsdColor.colorRGB(st.fillColor || { r: 0, g: 0, b: 0 }, E.psd && E.psd._cm), c = { r: rg[0], g: rg[1], b: rg[2] }, hx = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+  return { ps: fn, size: (st.fontSize || 24) * k, w, it: /italic|oblique/i.test(fn), fam, color: "#" + hx(c.r) + hx(c.g) + hx(c.b), lead: st.leading ? st.leading * k : 0, align: ps.justification || "left", track: (st.tracking || 0) / 1000 }; }
 function setText(l, str) { if (!l.text) return; if (!l._txOrig) l._txOrig = { canvas: l._base || l._tintFrom || l.canvas, left: l.left || 0, top: l.top || 0 };
-  const o = l._txOrig, S = txStyle(l), font = `${S.it ? "italic " : ""}${S.w} ${S.size}px "${S.fam}", "${S.fam.split(" ")[0]}", system-ui, sans-serif`, lines = String(str).split(/\r\n|\r|\n/);
+  const o = l._txOrig, S = txStyle(l), F = l._font && l._font.from === "studio" ? l._font : null, font = F ? `${F.w} ${S.size}px "${F.fam}", system-ui, sans-serif` : `${S.it ? "italic " : ""}${S.w} ${S.size}px "${S.fam}", "${S.fam.split(" ")[0]}", system-ui, sans-serif`, lines = String(str).split(/\r\n|\r|\n/);
   const m = canvasOf(1, 1).getContext("2d"); m.font = font; if ("letterSpacing" in m) m.letterSpacing = S.track * S.size + "px";
   const lh = S.lead || S.size * 1.2, ws = lines.map((x) => m.measureText(x).width), W = Math.max(o.canvas.width, Math.ceil(Math.max(1, ...ws)) + 4), Hh = Math.ceil(lh * lines.length + S.size * .3);
   const X = canvasOf(W, Hh), g = X.getContext("2d"); g.font = font; if ("letterSpacing" in g) g.letterSpacing = S.track * S.size + "px"; g.fillStyle = S.color; g.textBaseline = "alphabetic";
@@ -834,7 +858,7 @@ function unplace(l) { if (!l._orig) return; delete l._th; l.canvas = l._orig.can
 /* ---------- saving: a small recipe of what changed, pointing at the master PSD ---------- */
 function keys(list, pre) { (list || []).forEach((l, i) => { l._k = pre + i; l._o = { h: !!l.hidden, o: l.opacity ?? 1, b: l.blendMode || "", x: l.left || 0, y: l.top || 0 }; if (l.children) keys(l.children, l._k + "."); }); }
 function recipe() {
-  const r = { layers: {}, placed: {}, order: {} };
+  const r = { layers: {}, placed: {}, order: {} }; if (E.psd._rgb) r.rgb = true;
   const visit = (list, pk) => { const ord = list.map((l) => l._k); if (ord.some((k, i) => k !== (pk ? pk + "." : "") + i)) r.order[pk || "root"] = ord;
     for (const l of list) { const o = l._o, c = {}; if (!!l.hidden !== o.h) c.h = !!l.hidden; if ((l.opacity ?? 1) !== o.o) c.o = l.opacity; if ((l.blendMode || "") !== o.b) c.b = l.blendMode; if (l._tint) c.t = l._tint; if (l._xf) { c.sc = l._xf.s; c.r = l._xf.r; } if (l._txt != null) c.tx = l._txt;
       if (!l._place && ((l.left || 0) !== o.x || (l.top || 0) !== o.y)) { c.x = l.left; c.y = l.top; } if (Object.keys(c).length) r.layers[l._k] = c;
@@ -842,9 +866,10 @@ function recipe() {
   visit(E.psd.children, ""); return r;
 }
 async function applyRecipe(r) {
+  if (E.psd._cm) E.psd._rgb = !!r.rgb;
   const all = {}; walk(E.psd.children, (l) => all[l._k] = l);
   for (const [pk, ord] of Object.entries(r.order || {})) { const par = pk === "root" ? E.psd.children : (all[pk] || {}).children; if (!par) continue; const by = Object.fromEntries(par.map((l) => [l._k, l])); const nl = ord.map((k) => by[k]).filter(Boolean); if (nl.length === par.length) par.splice(0, par.length, ...nl); }
-  for (const [k, c] of Object.entries(r.layers || {})) { const l = all[k]; if (!l) continue; if ("h" in c) l.hidden = c.h; if ("o" in c) l.opacity = c.o; if ("b" in c) l.blendMode = c.b; if (c.tx != null && l.text) setText(l, c.tx); if (c.t && l.canvas) tint(l, c.t); if (("sc" in c || "r" in c) && l.canvas) setXf(l, c.sc ?? 1, c.r ?? 0); if ("x" in c) { l.left = c.x; l.top = c.y; } }
+  for (const [k, c] of Object.entries(r.layers || {})) { const l = all[k]; if (!l) continue; if ("h" in c) l.hidden = c.h; if ("o" in c) l.opacity = c.o; if ("b" in c) l.blendMode = c.b; if (c.tx != null && l.text) { await studioFont(l); setText(l, c.tx); } if (c.t && l.canvas) tint(l, c.t); if (("sc" in c || "r" in c) && l.canvas) setXf(l, c.sc ?? 1, c.r ?? 0); if ("x" in c) { l.left = c.x; l.top = c.y; } }
   for (const [k, p] of Object.entries(r.placed || {})) { const l = all[k]; if (l && l.placedLayer) await putIn(l, p.url, p.fit, p).catch(() => {}); }
 }
 function saveState() { if (E.dirty) histPush(); if ($("#eshare")) $("#eshare").disabled = !E.job || E.dirty || !E.docImage; $("#esave").textContent = E.job ? (E.dirty ? "Not saved" : "Saved") : E.dirty ? "Not saved" : ""; }
@@ -989,10 +1014,18 @@ $("#ever").onchange = (e) => { if (E.dirty && !confirm("Open another version wit
 /* ---------- a real PSD on request: the master's layers with this version's changes and the placed designs ---------- */
 $("#epsd").onclick = async () => { if (!E.psd) return; const btn = $("#epsd"); btn.disabled = true; $("#esave").textContent = "Building the PSD…";
   try { await new Promise((r) => setTimeout(r, 30)); // let the label paint first: big files take a few seconds
-    const copy = (list) => (list || []).map((l) => { const o = { name: l.name || "Layer", hidden: !!l.hidden, opacity: l.opacity ?? 1, blendMode: l.blendMode || "normal", left: l.left || 0, top: l.top || 0 };
-      if (l.children) { o.children = copy(l.children); o.opened = false; } else if (l.canvas) o.canvas = l.canvas; return o; }); // placed designs are already drawn into their layer's canvas
-    const doc = { width: E.psd.width, height: E.psd.height, children: copy(E.psd.children), canvas: render(E.psd, 1) };
-    const buf = agPsd.writePsd(doc, { generateThumbnail: false }), a = document.createElement("a");
+    const ink = inkOn(E.psd), pg = E.psd, src = pg.imageResources || {}, flat = ink ? renderInk(pg, 1) : null;
+    const rawOf = (l) => { const p = toInk(l.canvas, pg._cm), a = pxOf(p.cmy).data, k = pxOf(p.k).data, n = a.length / 4, one = (d, o) => { const u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = d[i * 4 + o]; return u; }, ch = (id, data) => ({ id, compression: 0, data }), m = l.mask && l.mask.canvas; // our own ink, through the file's profile
+      const c = [ch(-1, one(a, 3)), ch(0, one(a, 0)), ch(1, one(a, 1)), ch(2, one(a, 2)), ch(3, one(k, 0))]; if (m) { const d = pxOf(m).data, u = new Uint8Array(d.length / 4); for (let i = 0; i < u.length; i++) u[i] = d[i * 4]; c.push(ch(-2, u)); } return { colorMode: 4, bitsPerChannel: 8, large: false, channels: c }; };
+    const copy = (list, plain) => (list || []).map((l) => { const o = { name: l.name || "Layer", hidden: !!l.hidden, opacity: l.opacity ?? 1, blendMode: l.blendMode || "normal", left: l.left || 0, top: l.top || 0, clipping: !!l.clipping, fillOpacity: l.fillOpacity ?? 1 };
+      if (l.mask && l.mask.canvas) o.mask = l.mask; if (!plain) { if (l.effects) o.effects = l.effects; if (l.adjustment) o.adjustment = l.adjustment; }
+      if (l.children) { o.children = copy(l.children, plain); o.opened = false; } else if (l.canvas) { // placed designs are already drawn into their layer's canvas
+        if (ink) { const same = l.canvas === l._rawCv && l.rawData && !l.rawData.large && l.rawData.bitsPerChannel === 8; o.rawData = same ? l.rawData : rawOf(l); o.right = o.left + l.canvas.width; o.bottom = o.top + l.canvas.height; if (same && l.realMask) o.realMask = l.realMask; } else o.canvas = l.canvas; } return o; });
+    const res = {}; for (const k of ["globalAngle", "globalAltitude", "resolutionInfo"]) if (src[k] !== undefined) res[k] = src[k]; if (ink) { const icc = pg._own ? src.iccProfile : PRINT.bytes; if (icc) res.iccProfile = icc; }
+    const make = (plain) => agPsd.writePsd({ width: pg.width, height: pg.height, ...(ink ? { colorMode: 4 } : {}), imageResources: res, ...(pg.patterns && !plain ? { patterns: pg.patterns } : {}), children: copy(pg.children, plain), canvas: ink ? flat.cmy : render(pg, 1) }, { generateThumbnail: false });
+    let buf; try { buf = make(false); } catch (e) { console.warn("PSD without live effects:", e); buf = make(true); } // an effect the writer doesn't know shouldn't stop the file
+    if (ink) buf = cbPsdColor.setComposite(new Uint8Array(buf), pg.width, pg.height, pxOf(flat.cmy).data, pxOf(flat.k).data);
+    const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([buf], { type: "image/vnd.adobe.photoshop" })); a.download = ((E.job && E.job.name) || E.m.name || "mockup").replace(/[^\p{L}\p{N} ._-]/gu, "").slice(0, 80) + ".psd"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     $("#esave").textContent = "PSD downloaded"; }
   catch (e) { $("#esave").textContent = ""; alert("Couldn’t build the PSD: " + (e.message || e)); }
@@ -1000,10 +1033,15 @@ $("#epsd").onclick = async () => { if (!E.psd) return; const btn = $("#epsd"); b
 
 /* ---------- being edited by: one designer at a time ---------- */
 document.addEventListener("click", (e) => { if (e.target.id === "etake") lockJob(true); });
-async function lockJob(take) { if (!E.job) return true; try { const r = await fetch(`${API}/jobs/${E.job.id}/lock`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(take ? { take: true } : {}) }); const j = await r.json();
-  if (j.lockedBy) { $("#elock").hidden = false; $("#elock").querySelector("span").textContent = `${j.name || j.lockedBy} is editing this mockup right now. Saving here could replace their changes.`; return false; } $("#elock").hidden = true; return true; } catch (e) { return true; } }
-setInterval(() => { if (E.job && !document.hidden && $("#elock").hidden) lockJob(); }, 60000);
-addEventListener("pagehide", () => { if (E.job) navigator.sendBeacon && navigator.sendBeacon(`${API}/jobs/${E.job.id}/lock`, new Blob([JSON.stringify({ release: true })], { type: "application/json" })); });
+/* a new mockup has no saved version to lock yet, so the lock is on "this page of this mockup, for this brand" until its first save */
+let LOCK = "";
+async function lockKey() { if (E.job) return E.job.id; if (!E.psd || !E.m) return ""; return (await sha(new TextEncoder().encode(["new", E.m.id, E.pageId, E.client].join("|")))).slice(0, 16); }
+const unlock = (id) => { if (id && navigator.sendBeacon) navigator.sendBeacon(`${API}/jobs/${id}/lock`, new Blob([JSON.stringify({ release: true })], { type: "application/json" })); };
+async function lockJob(take) { const id = await lockKey(), fresh = !E.job; if (LOCK && LOCK !== id) { unlock(LOCK); LOCK = ""; $("#elock").hidden = true; } if (!id) return true; LOCK = id;
+  try { const r = await fetch(`${API}/jobs/${id}/lock`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(take ? { take: true } : {}) }); const j = await r.json(); if (LOCK !== id) return true;
+    if (j.lockedBy) { $("#elock").hidden = false; $("#elock").querySelector("span").textContent = fresh ? `${j.name || j.lockedBy} is already making a new version of this mockup${E.client ? " for this brand" : ""}. Yours would be saved as a separate one.` : `${j.name || j.lockedBy} is editing this mockup right now. Saving here could replace their changes.`; return false; } $("#elock").hidden = true; return true; } catch (e) { return true; } }
+setInterval(() => { if ((E.job || E.psd) && !E.batch && !document.hidden && $("#elock").hidden) lockJob(); }, 60000);
+addEventListener("pagehide", () => unlock(LOCK));
 
 /* ---------- export (full size) ---------- */
 $("#eexp").onclick = () => { if (!E.psd) return; const n = pagesOf(E.m).length; $("#xallL").hidden = n < 2; $("#xallN").textContent = n; $("#xall").checked = false; $("#xdlg").showModal(); };
@@ -1021,12 +1059,12 @@ $("#xdlg").addEventListener("close", async () => {
   const ps = pagesOf(E.m), back = { job: E.job, page: E.pageId }; let jobs = [];
   try { const r = await fetch(API + "/jobs"); if (r.ok) jobs = (await r.json()).jobs || []; } catch (e) {}
   const latest = (pid) => jobs.filter((j) => j.mockupId === E.m.id && (j.page || E.m.id) === pid && (j.clientId || "") === (E.client || "")).sort((a, b) => String(b.updated || b.at || "").localeCompare(String(a.updated || a.at || "")))[0];
-  let n = 0;
+  let n = 0; E.batch = true;
   try { for (const [i, p] of ps.entries()) { $("#esave").textContent = `Exporting page ${i + 1} of ${ps.length}…`;
       if (p.id !== E.pageId || i > 0) { let j = p.id === back.page ? back.job : latest(p.id); if (j && !j.recipe) { try { const r = await fetch(`${API}/jobs/${j.id}`); if (r.ok) j = await r.json(); } catch (e) {} }
         E.job = j || null; await openMockup(E.m, p.id); if (!E.psd) continue; }
       if (await exportNow(fmt, `${E.m.name || "mockup"} - ${i + 1} ${p.name || ""}`.trim())) n++; await new Promise((r) => setTimeout(r, 400)); } }
-  finally { E.job = back.job; await openMockup(E.m, back.page); $("#esave").textContent = `Exported ${n} of ${ps.length} pages`; }
+  finally { E.batch = false; E.job = back.job; await openMockup(E.m, back.page); $("#esave").textContent = `Exported ${n} of ${ps.length} pages`; }
 });
 
 /* Opened from the Mockup Library: ?open=<id> edits an uploaded mockup, ?upload=1 (with the library entry's details) uploads its PSD. */
@@ -1039,7 +1077,7 @@ $("#xdlg").addEventListener("close", async () => {
     E.verIdx = q.get("v") != null && j.versions && j.versions[+q.get("v")] ? +q.get("v") : null; if (E.verIdx != null) j = { ...j, recipe: j.versions[E.verIdx].recipe };
     E.job = j; E.client = j.clientId || ""; E.docImage = j.docImage || ""; $("#ebrand").value = E.client; paintAssets(); paintVersions(); lockJob(); await openMockup(m, j.page || m.id); $("#ename").textContent = j.name + (E.verIdx != null ? ` · version ${E.verIdx + 1} (Save makes it the latest)` : "");
     $("#eshare").disabled = !j.docImage; if (q.get("share") && j.docImage) $("#eshare").click(); return; }
-  if (q.get("open")) { const m = MOCKS.find((x) => x.id === q.get("open")); if (m && m.status === "ready") return openMockup(m, q.get("page") || m.id); alert(m ? "This upload didn’t finish. Upload the PSD again from the Mockup Library." : "That mockup isn’t on the studio server."); return closeEd(); }
+  if (q.get("open")) { const m = MOCKS.find((x) => x.id === q.get("open")); if (m && m.status === "ready") { await openMockup(m, q.get("page") || m.id); lockJob(); return; } alert(m ? "This upload didn’t finish. Upload the PSD again from the Mockup Library." : "That mockup isn’t on the studio server."); return closeEd(); }
   if (q.get("details")) { const m = MOCKS.find((x) => x.id === q.get("details")); if (!m) { alert("That mockup isn’t in the library."); return closeEd(); } openDetails(m); return; }
   if (q.get("add")) { // Add mockup: a new library entry, with or without its PSD
     MODE = "add"; $("#up").onclick(); $("#ftitle").textContent = "Add a mockup"; $("#fownL").hidden = false;
