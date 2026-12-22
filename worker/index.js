@@ -1,3 +1,4 @@
+import { STUDIO_PDFS, studioPdf } from './studio-pdfs.js';
 import puppeteer from '@cloudflare/puppeteer';
 import { connect } from 'cloudflare:sockets';
 import { circleRoute, circleAdmin, studioMail, mailReady, useMailer } from './circle.js';
@@ -2213,8 +2214,8 @@ const APP = {
     if (TOOL_PAGES.includes(url.pathname)) return withBar(req, env, await env.ASSETS.fetch(req));
     if (!url.pathname.startsWith('/calendar/')) {
       const r = await env.ASSETS.fetch(req); // the public site
-      // Files too big for Cloudflare (over 25 MB) still live on GitHub Pages.
-      if (r.status === 404 && /\.pdf$/i.test(url.pathname)) return Response.redirect('https://crescentbutterfly23.github.io/my-work' + url.pathname, 302);
+      // PDFs too big for Cloudflare (over 25 MB) are on the TerraMaster, for the studio only (studio-pdfs.js).
+      if (r.status === 404 && STUDIO_PDFS.has(url.pathname)) { await init(env); return studioPdf(req, url, await whoami(req, env), (path, i) => nas(env, path, i)); }
       if (url.pathname.startsWith('/data/') && r.ok) { const h = new Headers(r.headers); h.set('access-control-allow-origin', '*'); return new Response(r.body, { status: r.status, headers: h }); } // public data, readable by the builder's live preview
       return r;
     }
