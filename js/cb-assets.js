@@ -2,15 +2,17 @@
    Files live on the brand doc as b.files = [{ name, url, type, cat }]. Logos and photos on the brand
    guide show up too (read only here; edit them on the brand page). SVGs can be recoloured. */
 (function () {
-  const CATS = ["Logos", "Icons", "Graphics", "Patterns", "Photos", "Mockups", "Videos", "Website", "From client", "Other"];
+  const CATS = ["Logos", "Icons", "Graphics", "Patterns", "Photos", "Mockups", "Videos", "Website", "From client", "Design files", "Fonts", "Other"];
   const isVid = (f) => /^video\//.test(f.type || "") || /\.(mp4|mov|m4v|webm)$/i.test(f.name || f.url || "");
   const isImg = (f) => /^image\//.test(f.type || "") || /\.(png|jpe?g|webp|svg|gif|avif)$/i.test(f.name || f.url || "");
   const isSvg = (a) => /svg/i.test(a.type || "") || /\.svg(\?|$)/i.test(a.name || "") || /\.svg(\?|$)/i.test(a.url || "");
   const guess = (f) => /logo|wordmark|monogram|isotipo/i.test(f.name || "") ? "Logos" : /icon/i.test(f.name || "") ? "Icons" : /pattern|texture/i.test(f.name || "") ? "Patterns" : /mock/i.test(f.name || "") ? "Mockups" : isSvg(f) ? "Graphics" : "Photos";
-  function cbAssets(b) {
+  // files kept for download: Illustrator, InDesign, EPS, Photoshop, PDF, fonts. Only the Asset library page asks for them ({ docs: true })
+  const docOf = (f) => (/\.(ai|ait|eps|indd|idml|psd|psb|pdf|otf|ttf|woff2?)$/i.exec(f.name || "") || /\.(ai|eps|indd|idml|psd|pdf|otf|ttf|woff2?)(?:\?|$)/i.exec(f.url || "") || [])[1];
+  function cbAssets(b, o) {
     b = b || {}; const g = b.guide || {}, out = [], seen = new Set();
     const hid = new Set(b.hidden || []), add = (a) => { if (!a.url || seen.has(a.url) || (a.from === "guide" && hid.has(a.url))) return; seen.add(a.url); a.svg = isSvg(a); out.push(a); };
-    (b.files || []).forEach((f, i) => { if (isVid(f)) add({ url: f.url, name: f.name, type: f.type, cat: "Videos", video: true, from: "file", i }); else if (isImg(f)) add({ url: f.url, name: f.name, type: f.type, cat: CATS.includes(f.cat) ? f.cat : guess(f), from: "file", i }); });
+    (b.files || []).forEach((f, i) => { if (isVid(f)) add({ url: f.url, name: f.name, type: f.type, cat: "Videos", video: true, from: "file", i }); else if (isImg(f)) add({ url: f.url, name: f.name, type: f.type, cat: CATS.includes(f.cat) ? f.cat : guess(f), from: "file", i }); else if (o && o.docs && docOf(f)) { const x = docOf(f).toUpperCase(), font = /^(OTF|TTF|WOFF2?)$/.test(x); add({ url: f.url, name: f.name, type: f.type, doc: x, noPdf: !!f.noPdf, parts: f.parts, cat: CATS.includes(f.cat) ? f.cat : font ? "Fonts" : "Design files", from: "file", i }); } });
     (g.logos || []).forEach((l) => add({ url: l.url, name: l.name || "Logo", cat: "Logos", from: "guide" }));
     add({ url: b.logo, name: "Logo", cat: "Logos", from: "guide" });
     ((g.photo || {}).samples || []).forEach((u, i) => add({ url: u, name: "Photo " + (i + 1), cat: "Photos", from: "guide" }));
