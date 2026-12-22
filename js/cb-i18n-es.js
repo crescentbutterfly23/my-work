@@ -256,3 +256,45 @@ cbI18n.add({ 'Show finished steps': 'Ver pasos terminados' }, [
   [/^Hi, (.+)$/, 'Hola, $1'], [/^Show finished steps \((\d+)\)$/, 'Ver pasos terminados ($1)'],
   [/^([^·]+?) · (.+)$/, (m, a, b) => { const t = cbI18n.t(a); return t === a ? m : t + ' · ' + b; }]
 ]);
+/* Sweep of Dec 22: words on newer client screens (link page, sheets, files, boards, video, chats). */
+cbI18n.add({
+  'Edit text': 'Editar texto', 'Assets': 'Recursos', 'Upload': 'Subir', 'Search your assets': 'Buscar en tus recursos', 'Drop files here to add them to': 'Suelta archivos aquí para añadirlos a',
+  'Your logos, icons, graphics and product photos in one place. Upload files here and your designer can use them in posts and catalogs.': 'Tus logos, íconos, gráficos y fotos de productos en un solo lugar. Sube archivos aquí y tu diseñadora podrá usarlos en publicaciones y catálogos.',
+  'Boards': 'Tableros', 'New board': 'Nuevo tablero', 'Track orders, events and tasks in one place, and let the board send the reminders.': 'Sigue pedidos, eventos y tareas en un solo lugar, y deja que el tablero envíe los recordatorios.',
+  'Loading your business…': 'Cargando tu negocio…', 'Page Builder': 'Creador de páginas', 'Client link': 'Enlace para el cliente', 'Undo (⌘Z)': 'Deshacer (⌘Z)', 'Redo (⇧⌘Z)': 'Rehacer (⇧⌘Z)',
+  'Copy a link that opens this catalog for the client to edit': 'Copiar un enlace que abre este catálogo para editarlo',
+  'Print and online catalogs of your products and services. Open one to edit it or make a PDF.': 'Catálogos impresos y en línea de tus productos y servicios. Abre uno para editarlo o hacer un PDF.',
+  'Your agreement, invoices, catalogs and strategy, in folders.': 'Tu contrato, facturas, catálogos y estrategia, en carpetas.',
+  'Everything for your business in one place, kept on your studio’s own server.': 'Todo para tu negocio en un solo lugar, guardado en el servidor propio de tu estudio.',
+  'Folders': 'Carpetas', 'New folder': 'Nueva carpeta', 'New sheet': 'Nueva hoja', 'Folder path': 'Ruta de la carpeta', 'Search all files': 'Buscar en todos los archivos', 'Grid view': 'Vista de cuadrícula', 'List view': 'Vista de lista',
+  'Everyone': 'Todos', 'Business owners': 'Dueños de negocio', 'Designers': 'Diseñadoras', 'Client notes': 'Notas del cliente', 'to plan the first one': 'para planear la primera', 'Publishing connection': 'Conexión para publicar',
+  'Search posts': 'Buscar publicaciones', 'Audience': 'Audiencia', 'Platform feed': 'Feed de la plataforma', 'Sections': 'Secciones', 'Install desktop app': 'Instalar app de escritorio',
+  // link page
+  'Link page': 'Página de enlaces', 'Address': 'Dirección', 'Lowercase letters, numbers and dashes. Changing it later breaks links you already shared.': 'Minúsculas, números y guiones. Si la cambias después, los enlaces que ya compartiste dejarán de funcionar.',
+  'Published: anyone with the link can see it': 'Publicada: cualquiera con el enlace puede verla', 'Profile': 'Perfil', 'Upload a photo': 'Subir una foto', 'Use my logo': 'Usar mi logo', 'Short bio': 'Biografía corta', 'up to 300 characters': 'hasta 300 caracteres',
+  'Links': 'Enlaces', 'Add a link': 'Añadir un enlace', 'Contact and social': 'Contacto y redes', 'WhatsApp': 'WhatsApp', 'Call': 'Llamar', 'TikTok': 'TikTok', 'Featured': 'Destacado', 'Next events': 'Próximos eventos', 'Latest posts': 'Últimas publicaciones',
+  'Butterfly Circle join link': 'Enlace para unirse a Butterfly Circle', 'Only what you’ve published shows: active products, upcoming events, published posts.': 'Solo se muestra lo publicado: productos activos, próximos eventos y publicaciones.',
+  'Buttons': 'Botones', 'Cards': 'Tarjetas', 'Colours': 'Colores', 'Brand colour': 'Color de marca', 'Button shape': 'Forma de los botones', 'Round': 'Redondos', 'Soft corners': 'Esquinas suaves', 'Square': 'Cuadrados',
+  'Heading font': 'Fuente de títulos', 'any Google font': 'cualquier fuente de Google', 'Text font': 'Fuente del texto', 'Your own colours': 'Tus propios colores', 'leave off to follow your brand kit': 'déjalo apagado para seguir tu kit de marca',
+  'Centred': 'Centrado', 'Left': 'Izquierda', 'Background photo': 'Foto de fondo', 'Want something fully your own? Your designer can build your link page in the web builder.': '¿Quieres algo totalmente tuyo? Tu diseñadora puede crear tu página de enlaces en el creador web.',
+  'Open the page': 'Abrir la página', 'Copy the link': 'Copiar el enlace', 'QR code': 'Código QR', 'Download PNG': 'Descargar PNG', 'Download SVG': 'Descargar SVG', 'Clicks': 'Clics',
+  'Last 7 days': 'Últimos 7 días', 'Last 30 days': 'Últimos 30 días', 'Last 90 days': 'Últimos 90 días', 'Counted here, without cookies or trackers.': 'Contados aquí, sin cookies ni rastreadores.',
+  'Page address': 'Dirección de la página', 'page name': 'nombre de la página', 'From your brand kit': 'De tu kit de marca', 'Period': 'Periodo',
+  // chats
+  '+ New chat': '+ Nuevo chat', 'New chat': 'Nuevo chat', 'Chat name': 'Nombre del chat', 'Who’s in it': 'Quién está', 'Start chat': 'Iniciar chat', 'Chats': 'Chats', 'Conversation': 'Conversación', 'e.g. Launch plan, New menu': 'p. ej. Plan de lanzamiento, Nuevo menú',
+  'Post it by hand': 'Publícalo a mano', 'What to do': 'Qué hacer', 'Your changes': 'Tus cambios', 'Tap the page where your comment goes': 'Toca la página donde va tu comentario',
+  // spreadsheets
+  'Spreadsheets': 'Hojas de cálculo', '‹ Documents': '‹ Documentos', 'Folder': 'Carpeta', 'Save to Files': 'Guardar en Archivos', 'Import .xlsx / .csv': 'Importar .xlsx / .csv', 'Download .xlsx': 'Descargar .xlsx', 'Download .csv': 'Descargar .csv', 'Dismiss': 'Descartar',
+  'Rows': 'Filas', '+ Above': '+ Arriba', '+ Below': '+ Abajo', 'Columns': 'Columnas', '+ Left': '+ Izquierda', '+ Right': '+ Derecha', 'Cells': 'Celdas', 'Checkbox': 'Casilla', 'Dropdown': 'Lista desplegable', 'Merge': 'Combinar', 'Unmerge': 'Separar',
+  'Freeze': 'Fijar', 'Header to here': 'Encabezado hasta aquí', 'Footer rows': 'Filas de pie', 'Columns to here': 'Columnas hasta aquí', 'Unfreeze': 'Soltar', 'Open link': 'Abrir enlace', 'Dropdown options, separated by commas:': 'Opciones de la lista, separadas por comas:',
+  'Apply': 'Aplicar', 'Remove dropdown': 'Quitar lista', 'Paper': 'Papel', 'Legal': 'Oficio', 'Fit automatically': 'Ajustar automáticamente', 'Portrait': 'Vertical', 'Landscape': 'Horizontal', 'Sheets': 'Hojas', 'This sheet': 'Esta hoja', 'All sheets': 'Todas las hojas',
+  'Skip empty rows': 'Omitir filas vacías', 'Repeat header on every page': 'Repetir encabezado en cada página', '+ Sheet': '+ Hoja', 'Delete sheet': 'Eliminar hoja', 'Drop an .xlsx or .csv file to open it': 'Suelta un archivo .xlsx o .csv para abrirlo',
+  'Click to rename': 'Haz clic para cambiar el nombre', 'Save in folder': 'Guardar en carpeta', 'Save to your Files (Ctrl+S)': 'Guardar en tus Archivos (Ctrl+S)', 'Import an .xlsx or .csv file': 'Importar un archivo .xlsx o .csv', 'Download the whole workbook': 'Descargar todo el libro',
+  'Download the current sheet as CSV': 'Descargar la hoja actual como CSV', 'Download as a PDF': 'Descargar como PDF', 'Undo (Ctrl+Z)': 'Deshacer (Ctrl+Z)', 'Redo (Ctrl+Y)': 'Rehacer (Ctrl+Y)', 'Turn selected cells into checkboxes': 'Convertir las celdas elegidas en casillas',
+  'Add a dropdown list to selected cells': 'Añadir una lista desplegable a las celdas elegidas', 'Join the selected cells into one, centered': 'Unir las celdas elegidas en una, centrada', 'Split merged cells back apart': 'Separar las celdas combinadas', 'Bold (Ctrl+B)': 'Negrita (Ctrl+B)',
+  'Pin every row from the top down to the selected cell, like a header': 'Fijar las filas desde arriba hasta la celda elegida, como encabezado', 'Pin the selected row(s) to the bottom while scrolling, like a totals row': 'Fijar las filas elegidas abajo al desplazarte, como una fila de totales',
+  'Pin every column up to the selected cell': 'Fijar las columnas hasta la celda elegida', 'Cell contents or formula': 'Contenido o fórmula de la celda', 'Pending, Ordered, Received': 'Pendiente, Pedido, Recibido', 'Spreadsheet grid': 'Cuadrícula de la hoja', 'Add sheet': 'Añadir hoja', 'Delete current sheet': 'Eliminar la hoja actual',
+  // video
+  'Colour card': 'Tarjeta de color', 'Shape': 'Forma', 'Image': 'Imagen', 'Brand assets': 'Recursos de marca', 'Select': 'Seleccionar', 'Razor': 'Cortar', 'Snap': 'Ajustar', 'Marker': 'Marcador', 'Timeline tool': 'Herramienta de la línea de tiempo',
+  'Animations and transitions (A)': 'Animaciones y transiciones (A)', 'Timeline zoom': 'Zoom de la línea de tiempo'
+});
