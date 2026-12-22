@@ -1,6 +1,6 @@
 # Crescent Butterfly
 
-**→ [crescentbutterfly23.github.io/my-work](https://crescentbutterfly23.github.io/my-work/)**
+**→ [my-work.crescentbutterfly23.workers.dev](https://my-work.crescentbutterfly23.workers.dev/)**
 
 The website for **Crescent Butterfly Graphic Design** — Natalie Cruz Serrat.
 Static site, no build step, deployed on GitHub Pages.
