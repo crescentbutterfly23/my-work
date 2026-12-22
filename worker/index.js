@@ -5,7 +5,7 @@ import { connect } from 'cloudflare:sockets';
 import { circleRoute, circleAdmin, studioMail, mailReady, useMailer } from './circle.js';
 import { linkRoute, linkPreview, linkStats, cleanLinks, linkHandleOk, handleTaken } from './links.js';
 import { formRoute, formsApi } from './forms.js';
-import { academyRoute, academyTick } from './academy.js';
+import { academyRoute, academyTick, academyErase } from './academy.js';
 import { storageRoute, eraseRecords, eraseCollect, eraseStep, eraseContinue, driveNote } from './storage.js';
 // Crescent Butterfly — my-work site on Cloudflare.
 // The public site is plain static files (served without this Worker).
@@ -2181,7 +2181,7 @@ export class CatalogRoom {
     this.bcast({ t: 'saved', at: data.updated }); }
 }
 
-const ACADEMY_H = { getDoc, putDoc, metaTarget, graph, mine, inScope, GRAPH }; // what worker/academy.js uses from here
+const ACADEMY_H = { getDoc, putDoc, delDoc, metaTarget, graph, mine, inScope, GRAPH }; // what worker/academy.js uses from here
 const APP = {
   async fetch(req, env, ctx) {
     env.__ctx = ctx;
@@ -2543,6 +2543,7 @@ const APP = {
         if (act === 'decline') { delete d.erase; await putDoc(env, 'clients/' + cid, d); return json({ ok: true }); }
         if (act === 'files') return json({ ok: true, files: await eraseStep(env, STORE_H, cid) }); // their uploaded files, a few at a time (worker/storage.js); only works once the records are gone
         if (act !== 'confirm' || !d.erase || d.erase.status !== 'asked') return err(400, 'There’s no deletion request to confirm');
+        if (await academyErase(env, ACADEMY_H, cid)) return json({ ok: true, more: true, removed: d.erase.docs || 0 }); // their Video Academy data first, in a request of its own
         const nFiles = await eraseCollect(env, cid); // note which files their records point to, before the records go
         // everything filed under this client goes; the client record stays as a short note (who, when) so the studio knows it was done, with no sign-ins left
         const paths = await eraseRecords(env, cid), docsGone = (d.erase.docs || 0) + Math.min(paths.length, 15);

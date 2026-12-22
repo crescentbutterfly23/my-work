@@ -127,7 +127,7 @@ export async function eraseStep(env, H, cid, max = 3) { await tables(env);
 
 /* the cron carries on with whatever is unfinished: files the page didn't get to, or a server that was off */
 export async function eraseContinue(env, H) { await tables(env); const { results } = await env.DB.prepare("SELECT path FROM docs WHERE col='clients' AND deleted=0 AND json_extract(data,'$.erased.files.done')=0 ORDER BY updated LIMIT 1").all();
-  if (!results[0]) return { idle: true }; return eraseStep(env, H, results[0].path.slice(8)); }
+  if (!results[0]) return { idle: true }; return eraseStep(env, H, results[0].path.slice(8), 1); } // one file: other jobs share this run's 50 queries
 
 // a kept file's md5, so its Drive copy can be recognised and kept as well
 async function keptMd5(env, H, key) { if (key.startsWith('drive:') || !env.GOOGLE_CLIENT_ID) return ''; const s = await serverSum(env, H, key); if (s.md5) return s.md5; const b = await cloudBytes(env, key); return b ? digest('MD5', b) : ''; }
