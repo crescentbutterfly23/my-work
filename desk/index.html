@@ -182,6 +182,7 @@ section{margin-bottom:44px;scroll-margin-top:20px}
       <div class="two" style="margin-top:16px">
         <div class="panel"><h3>From clients</h3><div id="fromcl"><p class="empty">Loading…</p></div></div>
         <div class="panel" id="briefsP" hidden><h3>New project briefs</h3><div id="briefs"></div></div>
+        <div class="panel" id="formsP" hidden><h3>New form responses</h3><div id="formsN"></div></div>
         <div class="panel"><h3>Clients</h3><div class="mini" id="clientgrid"><p class="empty">Loading…</p></div></div>
       </div>
     </section>
@@ -226,7 +227,7 @@ fetch("../calendar/api/docs?since=0", { credentials: "same-origin", cache: "no-s
     $("#briefsP").hidden = false; $("#briefsP h3").textContent = fresh.length ? `New project briefs (${fresh.length})` : "Project briefs";
     const line = (k, v) => v && v !== "—" ? `<div><small>${k}</small> ${esc(v)}</div>` : "";
     $("#briefs").innerHTML = (fresh.length ? fresh : briefs.slice(0, 3)).slice(0, 8).map((b) => `<details class="brief"${b.seen ? "" : " open"}><summary><b>${esc(b.name)}</b><span>${esc(new Date(b.at).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}${b.seen ? "" : ' · <em>new</em>'}</span></summary>
-      ${line("Wants", b.services)}${line("Stage", b.stage)}${line("Timeline", b.timeline)}${line("Budget", b.budget)}${b.message && b.message !== "—" ? `<p>${esc(b.message)}</p>` : ""}
+      ${line("Wants", b.services)}${line("Stage", b.stage)}${line("Timeline", b.timeline)}${line("Budget", b.budget)}${b.message && b.message !== "—" ? `<p>${esc(b.message)}</p>` : ""}${(b.extra || []).map((x) => line(esc(x.q), x.a)).join("")}
       <div class="bact"><a class="btn sm hot" href="mailto:${esc(b.email)}?subject=${encodeURIComponent("Your project brief — Crescent Butterfly")}">Reply to ${esc(b.email)}</a>${b.seen ? "" : `<button class="btn sm" data-seen="${esc(b.id)}">Mark read</button>`}</div></details>`).join("");
     document.querySelectorAll("[data-seen]").forEach((x) => x.onclick = async () => { const b = briefs.find((y) => y.id === x.dataset.seen); x.disabled = true;
       try { await fetch("../calendar/api/docs/briefs/" + b.id, { method: "PUT", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...b, id: undefined, seen: true }) }); x.closest("details").open = false; x.remove(); } catch (e) { x.disabled = false; } });
@@ -270,6 +271,10 @@ fetch("../calendar/api/docs?since=0", { credentials: "same-origin", cache: "no-s
 }).catch(() => {
   $("#upnext").innerHTML = $("#needs").innerHTML = $("#clientgrid").innerHTML = $("#fromcl").innerHTML = '<p class="empty">Couldn\'t reach the calendar. Reload, or open the calendar to sign in again.</p>';
 });
+
+/* answers from the Form Builder nobody has opened yet */
+fetch("../calendar/api/forms/new", { credentials: "same-origin", cache: "no-store" }).then((r) => r.ok ? r.json() : { responses: [] }).then(({ responses: R }) => { if (!R.length) return; $("#formsP").hidden = false; $("#formsP h3").textContent = `New form responses (${R.length === 20 ? "20 or more" : R.length})`;
+  $("#formsN").innerHTML = R.slice(0, 8).map((r) => `<a class="row" href="forms.html#${encodeURIComponent(r.form)}/responses"><span class="tx"><b>${esc(r.formName)}</b><span>${esc(new Date(r.at).toLocaleDateString(undefined, { month: "short", day: "numeric" }))} · ${esc((r.answers || []).filter((a) => a.a && a.t !== "consent").map((a) => String(a.a)).join(" · ").slice(0, 80))}</span></span></a>`).join(""); }).catch(() => {});
 
 /* highlight the section you're on */
 const links = [...document.querySelectorAll(".nav a")];

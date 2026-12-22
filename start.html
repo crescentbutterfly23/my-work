@@ -17,36 +17,16 @@
       padding: 4rem 5vw 6rem;
       min-height: calc(100dvh - 68px - 120px);
     }
-    .progress { display: flex; gap: 0.5rem; margin: 2.2rem 0 2.6rem; }
-    .progress i {
-      flex: 1; height: 4px; border-radius: 2px; background: var(--rose);
-      transition: background 0.3s;
+    /* the questions are the form "start" (Studio → Forms); these make it look like the rest of the site */
+    #quiz {
+      margin-top: 2.2rem;
+      --cbf-bg: var(--paper, #f4ece2); --cbf-ink: var(--maroon); --cbf-btn: var(--crimson); --cbf-btn-ink: #fff;
+      --cbf-field: #fff; --cbf-line: var(--rose-deep); --cbf-err: var(--crimson);
+      --cbf-choice-radius: 999px; --cbf-head: "Archivo Black", Impact, sans-serif; --cbf-step-weight: 400; --cbf-step-case: uppercase; --cbf-step-tracking: -0.03em; --cbf-step-line: 1;
+      --cbf-label-weight: 400; --cbf-bar: var(--rose); --cbf-bar-on: var(--coral); --cbf-step-size: clamp(1.6rem, 3.5vw, 2.4rem);
     }
-    .progress i.done { background: var(--coral); }
     .qcard h2 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 300; margin-bottom: 0.5rem; }
-    .qcard .sub { font-weight: 300; color: var(--ink-soft); margin-bottom: 2rem; }
-    .choices { display: flex; flex-wrap: wrap; gap: 0.8rem; }
-    .choices button {
-      font-family: inherit; font-size: 0.95rem; font-weight: 300;
-      padding: 0.9rem 1.6rem; border-radius: 999px;
-      border: 1.5px solid var(--rose-deep); background: #fff; color: var(--maroon);
-      cursor: pointer; transition: all 0.2s var(--ease-out);
-    }
-    .choices button:hover { border-color: var(--crimson); color: var(--crimson); transform: translateY(-2px); }
-    .choices button.picked { background: var(--crimson); border-color: var(--crimson); color: #fff; }
-    .qcard textarea, .qcard input {
-      width: 100%; font-family: inherit; font-size: 1rem; font-weight: 300;
-      padding: 0.85rem 1rem; border: 1.5px solid var(--rose); border-radius: 12px;
-      background: #fff; color: var(--maroon);
-    }
-    .qcard textarea:focus, .qcard input:focus { outline: 2px solid var(--coral); border-color: transparent; }
-    .qcard label { display: block; font-size: 0.8rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-soft); margin: 1.2rem 0 0.4rem; }
-    .qnav { display: flex; gap: 1rem; margin-top: 2.6rem; align-items: center; }
-    .qnav .back {
-      background: none; border: 0; color: var(--crimson); font-family: inherit;
-      font-size: 0.85rem; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
-    }
-    .qmsg { margin-top: 1rem; color: var(--crimson); font-size: 0.9rem; }
+    .qcard .sub { font-weight: 300; color: var(--ink-soft); }
     .done-card { text-align: center; padding-top: 3rem; }
     .done-card .done-icon { display: block; width: 104px; margin: 0 auto 1.5rem; }
     .done-card h2 { font-size: clamp(2rem, 4.5vw, 3rem); margin-bottom: 1rem; }
@@ -72,8 +52,14 @@
 
 <div class="quiz-wrap">
   <span class="eyebrow">Start a project</span>
-  <div class="progress" id="progress" aria-hidden="true"></div>
-  <div id="quiz"></div>
+  <div id="quiz" data-cb-formid="start" data-style="page">
+    <div class="qcard"><p class="sub">Loading the questions…</p></div>
+    <div class="qcard" data-cb-form-fallback hidden>
+      <h2>The form isn’t loading.</h2>
+      <p class="sub">Sorry about that. Please email me about your project at <a href="mailto:crescentbutterfly23@gmail.com">crescentbutterfly23@gmail.com</a> instead.</p>
+    </div>
+    <noscript><p class="sub">Turn on JavaScript to see the questions, or email me about your project at <a href="mailto:crescentbutterfly23@gmail.com">crescentbutterfly23@gmail.com</a>.</p></noscript>
+  </div>
 </div>
 
 <footer class="site">
@@ -84,155 +70,16 @@
 
 <script src="shared.js"></script>
 <script>
-const answers = { services: [], stage: "", timeline: "", budget: "", message: "", name: "", email: "" };
-
-const steps = [
-  {
-    key: "services", multi: true,
-    q: "What are we making?",
-    sub: "Pick everything that applies. Not sure is a perfectly good answer.",
-    options: ["Brand identity", "Print design", "Digital & social", "Not sure yet"],
-  },
-  {
-    key: "stage",
-    q: "Where is your brand today?",
-    sub: "So I know whether we're building, growing or refreshing.",
-    options: ["Brand new, starting from zero", "Has a logo, needs a real system", "Established, wants a refresh", "Just this one project"],
-  },
-  {
-    key: "timeline",
-    q: "When do you need it?",
-    sub: "Honest timelines make better work.",
-    options: ["As soon as possible", "Within a month", "One to three months", "Flexible, quality first"],
-  },
-  {
-    key: "budget",
-    q: "What's the budget neighborhood?",
-    sub: "A range is enough. It shapes what I recommend, never the care it gets.",
-    options: ["Under $500", "$500 to $1,500", "$1,500 to $5,000", "Let's talk about it"],
-  },
-  { key: "message", type: "text", q: "Tell me the story.", sub: "What are you building, who is it for, and what should people feel when they see it?" },
-  { key: "contact", type: "contact", q: "Where do I reply?", sub: "I answer every inquiry personally, usually within two days." },
-];
-
-let step = 0;
-const quiz = document.getElementById("quiz");
-const progress = document.getElementById("progress");
-progress.innerHTML = steps.map(() => "<i></i>").join("");
-
-function renderStep() {
-  progress.querySelectorAll("i").forEach((el, i) => el.classList.toggle("done", i <= step));
-  const st = steps[step];
-  const back = step > 0 ? `<button class="back" type="button" id="backBtn">&larr; Back</button>` : "";
-  let body = "";
-  if (st.type === "text") {
-    body = `<textarea id="field" aria-label="${st.q.replace(/"/g, "&quot;")}" rows="6" maxlength="3000" placeholder="Write as much or as little as you like…">${answers.message}</textarea>
-      <div class="qnav"><button class="btn" id="nextBtn">Continue</button>${back}</div>`;
-  } else if (st.type === "contact") {
-    body = `
-      <label for="name">Your name *</label><input id="name" maxlength="120" value="${answers.name.replace(/"/g, "&quot;")}" />
-      <label for="email">Email *</label><input id="email" type="email" maxlength="160" value="${answers.email.replace(/"/g, "&quot;")}" />
-      <label class="agree" style="display:flex;gap:.5rem;align-items:flex-start;text-transform:none;letter-spacing:0;font-size:.95rem"><input id="ok" type="checkbox" style="width:auto;margin-top:.25rem" ${answers.ok ? "checked" : ""}> <span>You can email me about this project. My details are used only to reply, as the <a href="privacy.html#website">privacy policy</a> explains.</span></label>
-      <p class="qmsg" id="qmsg" aria-live="polite"></p>
-      <div class="qnav"><button class="btn" id="nextBtn">Send it flying</button>${back}</div>`;
-  } else {
-    body = `<div class="choices">${st.options
-      .map((o) => {
-        const picked = st.multi ? answers.services.includes(o) : answers[st.key] === o;
-        return `<button type="button" data-o="${o.replace(/"/g, "&quot;")}" class="${picked ? "picked" : ""}">${o}</button>`;
-      })
-      .join("")}</div>
-      <p class="qmsg" id="qmsg" aria-live="polite"></p>
-      <div class="qnav">${st.multi ? `<button class="btn" id="nextBtn">Continue</button>` : ""}${back}</div>`;
-  }
-  quiz.innerHTML = `<div class="qcard reveal in"><h2>${st.q}</h2><p class="sub">${st.sub}</p>${body}</div>`;
-
-  quiz.querySelectorAll(".choices button").forEach((b) =>
-    b.addEventListener("click", () => {
-      const o = b.dataset.o;
-      if (st.multi) {
-        const arr = answers.services;
-        arr.includes(o) ? arr.splice(arr.indexOf(o), 1) : arr.push(o);
-        b.classList.toggle("picked");
-      } else {
-        answers[st.key] = o;
-        next();
-      }
-    })
-  );
-  const nextBtn = document.getElementById("nextBtn");
-  if (nextBtn) nextBtn.addEventListener("click", next);
-  const backBtn = document.getElementById("backBtn");
-  if (backBtn) backBtn.addEventListener("click", () => { step--; renderStep(); });
-}
-
-async function next() {
-  const st = steps[step];
-  const msg = document.getElementById("qmsg");
-  if (st.multi && !answers.services.length) {
-    msg.textContent = "Pick at least one, or choose Not sure yet.";
-    return;
-  }
-  if (st.type === "text") answers.message = document.getElementById("field").value.trim();
-  if (st.type === "contact") {
-    answers.name = document.getElementById("name").value.trim();
-    answers.email = document.getElementById("email").value.trim();
-    if (!answers.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(answers.email)) {
-      msg.textContent = "I need a name and a working email to reply.";
-      return;
-    }
-    answers.ok = document.getElementById("ok").checked;
-    if (!answers.ok) { msg.textContent = "Please tick the box so I can email you back."; return; }
-    // Briefs go to the studio's own server and show up in the Studio (Today page).
-    // On the GitHub Pages copy of the site, the same server is called by its full address.
-    const BRIEF_URL = /workers\.dev$/.test(location.hostname) ? "/brief" : "https://my-work.crescentbutterfly23.workers.dev/brief";
-    const STUDIO_EMAIL = "crescentbutterfly23@gmail.com";
-
-    quiz.innerHTML = `<div class="qcard reveal in"><h2>Sending your brief…</h2><p class="sub">One moment.</p></div>`;
-    progress.style.display = "none";
-
-    let ok = true;
-    try {
-      const res = await fetch(BRIEF_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: answers.name,
-          email: answers.email,
-          services: answers.services.join(", ") || "—",
-          stage: answers.stage || "—",
-          timeline: answers.timeline || "—",
-          budget: answers.budget || "—",
-          message: answers.message || "—",
-          consent: true,
-          _gotcha: "", // honeypot: real visitors leave this empty; bots that fill it are silently dropped
-        }),
-      });
-      ok = res.ok;
-    } catch (e) {
-      ok = false;
-    }
-
-    quiz.innerHTML = ok
-      ? `<div class="done-card reveal in">
-          <span class="icon done-icon"><svg class="ic"><use href="#ic-bloom" /></svg></span>
-          <h2>Sent.</h2>
-          <p>Thanks, ${answers.name.split(" ")[0]} — your brief just landed in my inbox. I answer every
-             inquiry personally, usually within two days.</p>
-          <p style="margin-top:1.4rem"><a class="btn ghost" href="work.html">Browse the work meanwhile</a></p>
-        </div>`
-      : `<div class="done-card reveal in">
-          <span class="icon done-icon"><svg class="ic"><use href="#ic-butterfly" /></svg></span>
-          <h2>That didn't go through.</h2>
-          <p>Sorry about that — please email your brief directly to
-             <a href="mailto:${STUDIO_EMAIL}" style="color:inherit;text-decoration:underline">${STUDIO_EMAIL}</a> instead.</p>
-        </div>`;
-    return;
-  }
-  step++;
-  renderStep();
-}
-renderStep();
+// The questions, the checks and sending are all in js/cb-form.js and worker/forms.js. Edit them in the Studio → Forms.
+// On the GitHub Pages copy of the site, the form comes from the studio's own server by its full address.
+{ const s = document.createElement("script"); s.src = (/github\.io$/.test(location.hostname) ? "https://my-work.crescentbutterfly23.workers.dev" : "") + "/js/cb-form.js?v=1"; s.onerror = () => { const q = document.getElementById("quiz"); [...q.children].forEach((x) => { x.hidden = !x.hasAttribute("data-cb-form-fallback"); }); }; document.body.append(s); }
+document.getElementById("quiz").addEventListener("cbform:sent", (e) => {
+  e.preventDefault(); // our own thank-you card, with the bloom; the words come from the form
+  const card = document.createElement("div"); card.className = "done-card reveal in";
+  card.innerHTML = '<span class="icon done-icon"><svg class="ic"><use href="#ic-bloom" /></svg></span><h2 tabindex="-1"></h2><p></p><p style="margin-top:1.4rem"><a class="btn ghost" href="work.html">Browse the work meanwhile</a></p>';
+  card.querySelector("h2").textContent = e.detail.title; card.querySelector("p").textContent = e.detail.text;
+  document.getElementById("quiz").replaceWith(card); card.querySelector("h2").focus();
+});
 </script>
 </body>
 </html>

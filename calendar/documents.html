@@ -57,6 +57,7 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--accent)
 .fi:hover,.fi:focus-visible{background:var(--rose2);border-color:var(--line)}
 .fi svg{width:56px;height:56px}.fi .fo{color:light-dark(#c9a24a,#d8b25c)}.fi .fd{color:var(--mute)}
 .fi b{font-size:14px;font-weight:600;overflow-wrap:anywhere}.fi small{color:var(--mute);font-size:12.5px}
+.resp{border-top:1px solid var(--line);padding:14px 0}.resp dl{display:grid;grid-template-columns:minmax(110px,.4fr) minmax(0,1fr);gap:4px 16px;margin:8px 0 0}.resp dt{color:var(--mute)}.resp dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:600px){.resp dl{grid-template-columns:1fr}.resp dd{margin-bottom:8px}}
 .fempty{border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mute)}
 </style>
 </head>
@@ -73,6 +74,7 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--accent)
   <section class="card" id="st" hidden></section>
   <section class="card" id="ct" hidden></section>
   <section class="card" id="mk" hidden></section>
+  <section class="card" id="fr" hidden></section>
   <section class="card" id="ag"></section>
   <section class="card" id="iv"></section>
 </main>
@@ -192,12 +194,24 @@ function folders() {
     F.push({ id: "invoices", name: tx("Facturas", "Invoices"), items: of("invoices/", (p, v) => v.clientId === cid && v.status && v.status !== "draft").sort((a, b) => String(b.issued).localeCompare(String(a.issued))).map((v) => ({ id: v.id, name: tx("Factura", "Invoice") + " " + (v.number || ""), meta: (fmtD(v.issued) || "") + (v.status === "paid" ? " · " + tx("Pagada", "Paid") : v.status === "void" ? "" : " · " + tx("Por pagar", "Due")) })) }); }
   F.push({ id: "strategy", name: tx("Estrategia", "Strategy"), items: of("strategy/", (p, v) => v.shared && v.kind !== "mockup" && (v.clientId || p.slice(9).split("--")[0]) === cid && (v.url || v.html)).sort((a, b) => sD(b).localeCompare(sD(a))).map((v) => ({ id: v.id, name: tx("Estrategia", "Strategy") + " " + (fmtD(sD(v)) || v.name || ""), href: v.url && /^\/|^https:/.test(v.url) ? v.url : "strategy.html?id=" + encodeURIComponent(v.id), ext: 1 })) });
   F.push({ id: "mockups", name: "Mockups", items: of("strategy/", (p, v) => v.kind === "mockup" && v.shared && !v.hiddenClient && (v.clientId || p.slice(9).split("--")[0]) === cid && v.image).map((v) => ({ id: v.id })), section: "mk" });
+  if (forms.length) F.push({ id: "forms", name: tx("Formularios", "Forms"), items: forms.map((f) => ({ id: f.id, name: f.name, meta: f.n + " " + (f.n === 1 ? tx("respuesta", "response") : tx("respuestas", "responses")) })) });
   F.push({ id: "catalogs", name: tx("Catálogos", "Catalogs"), items: of("catalog/", (p, v) => v.clientId === cid && !v.hideClient).sort((a, b) => String(b.updated || "").localeCompare(String(a.updated || ""))).map((v) => ({ id: v.id, name: v.name || tx("Catálogo", "Catalog"), meta: (v.pages || []).length + " " + tx("páginas", "pages"), href: "catalog.html?" + q + "id=" + encodeURIComponent(v.id) })) });
   return F;
 }
+/* what people answered in this client's forms (made by the studio in the Form Builder) */
+let forms = [];
+async function paintResponses(id, before = "") {
+  const el = $("#fr"), get = async (p) => { const r = await fetch("api/forms/" + encodeURIComponent(id) + p); if (!r.ok) throw 0; return r.json(); }; el.hidden = false; if (!before) el.innerHTML = `<p class="note">${tx("Cargando…", "Loading…")}</p>`;
+  let r; try { r = await get("/responses?before=" + encodeURIComponent(before)); } catch (e) { el.innerHTML = `<p class="note">${tx("No se pudieron cargar las respuestas. Inténtalo de nuevo.", "Couldn’t load the responses. Try again.")}</p>`; return; }
+  if (new URLSearchParams(location.hash.slice(1)).get("o") !== id) return;
+  const val = (a) => a.files ? a.files.map((x) => x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : `${esc(x.name)} (${tx("no se subió", "didn’t upload")})`).join("<br>") : a.t === "consent" ? tx("Sí", "Yes") : a.t === "email" ? `<a href="mailto:${esc(a.a)}">${esc(a.a)}</a>` : esc(Array.isArray(a.a) ? a.a.join(", ") : a.a);
+  const rows = r.responses.map((x) => `<article class="resp" data-noi18n><b>${esc(new Date(x.at).toLocaleString(ES ? "es" : "en", { dateStyle: "medium", timeStyle: "short" }))}</b><dl>${x.answers.map((a) => `<dt>${esc(a.q)}</dt><dd>${val(a)}</dd>`).join("")}</dl></article>`).join("");
+  if (!before) el.innerHTML = `<div class="ch"><h2 data-noi18n>${esc(r.form.name)}</h2>${r.responses.length ? `<a class="btn" href="api/forms/${encodeURIComponent(id)}/csv" download>${tx("Descargar CSV", "Download CSV")}</a>` : ""}</div><div id="frl"></div><button class="btn" id="frm" hidden>${tx("Ver anteriores", "Show older ones")}</button>`;
+  $("#frl").insertAdjacentHTML("beforeend", rows || `<p class="note">${tx("Todavía no hay respuestas.", "No responses yet.")}</p>`); $("#frm").hidden = !r.more; $("#frm").onclick = () => paintResponses(id, r.responses[r.responses.length - 1].id);
+}
 function route() {
   const h = new URLSearchParams(location.hash.slice(1)), F = folders(), f = F.find((x) => x.id === h.get("f")), o = h.get("o");
-  ["st", "ct", "mk", "ag", "iv"].forEach((id) => { $("#" + id).hidden = true; });
+  ["st", "ct", "mk", "ag", "iv", "fr"].forEach((id) => { $("#" + id).hidden = true; });
   const cr = (parts) => `<nav class="crumb" aria-label="${tx("Ubicación", "Location")}">${parts.map(([t, hh], i) => i < parts.length - 1 ? `<a href="${hh}">${esc(t)}</a><i aria-hidden="true">›</i>` : `<span aria-current="page">${esc(t)}</span>`).join("")}</nav>`;
   const hub = !!(docs["clients/" + cid] || {}).hub, qq = me && me.designer ? "?client=" + encodeURIComponent(cid) : "";
   const add = hub ? `<a class="btn pri" href="drive.html${qq}">+ ${tx("Añadir documento", "Add a document")}</a>` : "";
@@ -211,6 +225,7 @@ function route() {
   const it = f.items.find((x) => x.id === o);
   $("#fv").innerHTML = `<div class="fvbar">${cr([root, [f.name, "#f=" + f.id], [it ? it.name : "", ""]])}</div>`;
   if (f.id === "agreement") { $("#ag").hidden = false; }
+  if (f.id === "forms") paintResponses(o);
   if (f.id === "invoices") { paintInvoices(o); $("#iv").hidden = false; const b = $("#ivb"); if (b) b.onclick = () => { location.hash = "f=invoices"; }; }
   scrollTo(0, 0);
 }
@@ -218,6 +233,7 @@ addEventListener("hashchange", route);
 async function load() {
   const d = await (await fetch("api/docs?since=0&col=clients,brand,company,contracts,invoices,strategy,catalog")).json(); docs = {};
   for (const r of d.docs) if (r.data) docs[r.path] = r.data;
+  forms = await fetch("api/forms?client=" + encodeURIComponent(cid)).then((r) => r.ok ? r.json() : { forms: [] }).then((j) => j.forms, () => []);
   paintCompany(); paintStrategy(); paintMockups(); paintCatalogs();
   if (me && !me.designer && Array.isArray(me.areas)) { // teammates: billing and the agreement stay with the main person
     $("#ag").innerHTML = `<h2>${tx("Acuerdo y facturas", "Agreement and invoices")}</h2><p class="note">${tx("Solo la persona principal de tu equipo ve el acuerdo de servicio y las facturas.", "Only the main person on your team sees the service agreement and invoices.")}</p>`; $("#iv").hidden = true; return; }
