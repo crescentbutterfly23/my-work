@@ -64,6 +64,10 @@ Then do Part 1 of the Server 3 card (create the VPC Service) and comment the Ser
 - Don't paste SERVER_KEY or the tunnel token into chat or Trello. Hide them in screenshots.
 - Don't add a `ports:` line. The tunnel reaches studio-store privately; a port would open it to your home network.
 
+## Updating to 1.6 (deleting and comparing files)
+Same steps as 1.2 below; the logs should then say `studio-store 1.6.0`.
+Until this is done, "Delete my data" and the Storage page can't remove files: they wait and say the server needs this update.
+
 ## Updating to 1.3 (Mockup Builder license files)
 Same steps as 1.2 below; the logs should then say `studio-store 1.3.0`.
 
@@ -74,3 +78,13 @@ Version 1.2 adds the mockup PSD storage in the **studio** shared folder under `m
 3. Open **Container Manager → Containers**, click **studio-store**, then **Restart**.
 4. Check the logs say `studio-store 1.2.0`.
 Nothing else changes: same key, same tunnel, no new ports.
+
+## Checking the server against Cloudflare (copy-compare)
+`copy-compare.mjs` runs on your Mac and checks that every record and file on Cloudflare is also on the TerraMaster, by checksum.
+It never deletes anything. Don't run it with `--copy` until you've read a report without it.
+The database can't be used while it's being exported, so pick a quiet time.
+1. Export the Cloudflare database to a private folder, outside this repository: `npx wrangler d1 export my-work --remote --output ~/Desktop/studio-check/cloudflare.sql`
+2. Turn it into a database file: `sqlite3 ~/Desktop/studio-check/cloudflare.sqlite < ~/Desktop/studio-check/cloudflare.sql`
+3. In Finder, connect to the **studio** shared folder (Go → Connect to Server).
+4. `node nas/studio-store/copy-compare.mjs --from ~/Desktop/studio-check/cloudflare.sqlite --to /Volumes/studio --report ~/Desktop/studio-check/report`
+5. Read `report.md`. Then delete the exported files: they hold every client's data and the app's sign-in keys.

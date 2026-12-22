@@ -1,0 +1,201 @@
+// Storage tools: who uses each uploaded file, the Storage page's report and rules, and removing an erased client's files.
+// The one rule everything here follows: a file is only ever deleted when nothing in the database points to it any more.
+// That is looked up again right before each deletion, and if the lookup can't finish, nothing is deleted.
+// index.js passes its own helpers in as H (nas, getDoc, putDoc, delDoc, getConn, driveToken, dbSize, limits).
+import { STUDIO_PDFS } from './studio-pdfs.js';
+
+const DAY = 864e5, now = () => Date.now();
+const PINNED = new Set(STUDIO_PDFS.values()); // files the site's own code opens by name: never unused, never deleted
+const HEX = /^[0-9a-f]{32}/;
+export const LIMITS = { r2: 10e9, kv: 1e9, warnAt: 0.8 }; // free plan; the database limit comes from index.js
+export const RULES = { cloud: 'all', recentDays: 30, videosToServer: false, videoMB: 4, unusedDays: 30, versionDays: 90 };
+export const cleanRules = (b) => { b = b && typeof b === 'object' ? b : {}; const n = (v, d, lo, hi) => Math.min(hi, Math.max(lo, Math.round(+v) || d));
+  return { cloud: b.cloud === 'recent' ? 'recent' : 'all', recentDays: n(b.recentDays, 30, 7, 3650), videosToServer: b.videosToServer === true, videoMB: n(b.videoMB, 4, 1, 50), unusedDays: n(b.unusedDays, 30, 7, 3650), versionDays: n(b.versionDays, 90, 7, 3650) }; };
+
+let made = false;
+async function tables(env) { if (made) return;
+  await env.DB.batch([
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS erase_files (cid TEXT NOT NULL, key TEXT NOT NULL, state TEXT NOT NULL, why TEXT, md5 TEXT, at INTEGER NOT NULL, PRIMARY KEY (cid, key))"),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS drive_files (id TEXT PRIMARY KEY, key TEXT NOT NULL, client_id TEXT, at INTEGER NOT NULL)'), // which Drive copy belongs to which upload
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS media_sum (key TEXT PRIMARY KEY, sha TEXT NOT NULL)'),
+  ]); made = true; }
+export async function driveNote(env, id, key, cid) { if (!id || !key) return; await tables(env); await env.DB.prepare('INSERT OR REPLACE INTO drive_files (id, key, client_id, at) VALUES (?,?,?,?)').bind(id, key, cid || null, now()).run(); }
+
+/* ---------- which files does a text point to ---------- */
+// Upload names are 32 hex characters plus an ending. Any 32 hex characters count, wherever they are, so an odd way of
+// writing a link makes a file look used rather than unused. Signed public links (/p/<base64>.<signature>) are opened up too.
+export function hexesIn(text) { const out = new Set(); let t = String(text || '');
+  for (const m of t.matchAll(/\/p(?:\/|%2f|\\u002f)([\w-]{8,400})\.[0-9a-f]{40}/gi)) { try { t += '\n' + atob(m[1].replace(/-/g, '+').replace(/_/g, '/')); } catch (e) {} }
+  t = t.replace(/%2f|\\u002f/gi, '/');
+  for (const m of t.matchAll(/[0-9a-f]{32,}/g)) { const s = m[0]; for (let i = 0; i + 32 <= s.length && i < 4096; i++) out.add(s.slice(i, i + 32)); }
+  return out; }
+const stem = (key) => (HEX.test(key) ? key.slice(0, 32) : null);
+const driveIds = (text) => [...String(text || '').matchAll(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?[^"\s]*id=)([\w-]{20,80})/g)].map((m) => m[1]);
+
+/* every live record, and every other table's text, handed to fn one at a time. Throws if any part can't be read. */
+async function eachText(env, fn) {
+  for (let last = ''; ;) { const { results } = await env.DB.prepare('SELECT path, col, client_id, data FROM docs WHERE deleted=0 AND path > ? ORDER BY path LIMIT 500').bind(last).all();
+    for (const r of results) fn(r); if (results.length < 500) break; last = results[results.length - 1].path; }
+  const SKIP = /^(docs|media|media_sum|erase_files|drive_files|nas_\w+|sqlite_.*|_cf_.*|d1_.*)$/, cols = {}; // file bookkeeping, not uses
+  for (const r of (await env.DB.prepare("SELECT m.name t, p.name c, p.type ty FROM sqlite_master m, pragma_table_info(m.name) p WHERE m.type='table' AND m.name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND m.name NOT LIKE 'sqlite\\_%' ESCAPE '\\'").all()).results)
+    if (!SKIP.test(r.t) && !/BLOB|INT|REAL/i.test(r.ty || '')) (cols[r.t] = cols[r.t] || []).push(r.c);
+  const q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
+  const sel = Object.entries(cols).map(([t, cs]) => `SELECT '${t.replace(/'/g, "''")}' t, ${cs.map((c) => `coalesce(${q(c)},'')`).join("||' '||")} x FROM ${q(t)}`);
+  for (let i = 0; i < sel.length; i += 5) for (const r of (await env.DB.prepare(sel.slice(i, i + 5).join(' UNION ALL ')).all()).results) fn({ path: r.t + '/', col: r.t, client_id: null, data: r.x, table: true });
+}
+
+const ID_PRE = /^(strategy|hfiles|hboards|cplan)$/;
+/* whose record is it: the client it's filed under, or the client its id or contents name. null = the studio */
+export function ownerOf(r, clients) { if (r.table) return null; const id = String(r.path).slice(r.path.indexOf('/') + 1); if (r.col === 'clients') return id; let d = {}; try { d = JSON.parse(r.data) || {}; } catch (e) {}
+  for (const x of [r.client_id, d.clientId, d.cid]) if (x) return String(x);
+  if (clients.has(id)) return id; const p = id.split('--')[0]; return ID_PRE.test(r.col) && p ? p : null; }
+
+/* files = keys to look for. Answers Map key -> [{ path, col, owner }] for the ones something still uses */
+async function usesOf(env, keys, clients) {
+  const by = new Map(), odd = [], out = new Map();
+  for (const k of keys) { const s = stem(k); if (s) by.set(s, (by.get(s) || []).concat(k)); else odd.push([k, k.replace(/^drive:/, '')]); }
+  const stats = { docs: 0, docBytes: 0 }, versions = [];
+  await eachText(env, (r) => { if (!r.table) { stats.docs++; stats.docBytes += r.data.length; if (r.col === 'wver') versions.push(r); }
+    const hit = new Set(); for (const h of hexesIn(r.data)) for (const k of by.get(h) || []) hit.add(k); for (const [k, n] of odd) if (r.data.includes(n)) hit.add(k);
+    if (!hit.size) return; const owner = ownerOf(r, clients); let draft = /^(tmpl|vproj|wver|mjobs)$/.test(r.col); if (r.col === 'posts') { try { draft = /^(Idea|Write|Design|Draft)$/.test(JSON.parse(r.data).status || 'Idea'); } catch (e) {} }
+    for (const k of hit) { if (!out.has(k)) out.set(k, []); out.get(k).push({ path: r.table ? '' : r.path, col: r.col, owner, draft }); } });
+  return { uses: out, stats, versions };
+}
+async function clientNames(env) { const m = new Map(); for (const r of (await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all()).results) { let n = ''; try { n = JSON.parse(r.data).client; } catch (e) {} m.set(r.path.slice(8), n || r.path.slice(8)); } return m; }
+
+/* one last look at a single file, straight from the database, just before it goes */
+async function stillUsed(env, key) { if (PINNED.has(key)) return true; const n = stem(key) || key.replace(/^drive:/, ''); return !!(await env.DB.prepare('SELECT 1 x FROM docs WHERE deleted=0 AND instr(data, ?) > 0 LIMIT 1').bind(n).first()); }
+
+const digest = async (alg, buf) => [...new Uint8Array(await crypto.subtle.digest(alg, buf))].map((b) => b.toString(16).padStart(2, '0')).join('');
+async function cloudBytes(env, key) { const parts = []; for (let i = 0; ; i++) { const r = await env.DB.prepare('SELECT size, data FROM media WHERE key=? AND part=?').bind(key, i).first(); if (!r) break; parts.push({ size: r.size, d: new Uint8Array(r.data) }); }
+  if (!parts.length) return null; const n = parts.reduce((a, p) => a + p.d.length, 0); if (n !== parts[0].size) return null; // a part is missing: treat it as unreadable
+  const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p.d, o); o += p.d.length; } return out; }
+const hasServer = (env) => !!(env.SERVER && env.SERVER_KEY);
+async function serverSum(env, H, key) { if (!hasServer(env)) return { off: true }; let r; try { r = await H.nas(env, '/media/' + encodeURIComponent(key) + '/sum'); } catch (e) { return { off: true }; }
+  if (r.ok) return r.json(); const j = await r.json().catch(() => ({})); return r.status === 404 && j.code === 'no-file' ? { none: true } : { old: r.status === 404, off: r.status !== 404 }; }
+
+/* delete one file everywhere the app keeps it: the studio server first, then Cloudflare. Answers { gone } or { wait, why } */
+async function removeFile(env, H, key) {
+  if (await stillUsed(env, key)) return { used: true };
+  let md5 = ''; const row = await env.DB.prepare('SELECT size FROM media WHERE key=? AND part=0').bind(key).first();
+  if (hasServer(env)) { let r; try { r = await H.nas(env, '/media/' + encodeURIComponent(key), { method: 'DELETE' }); } catch (e) { return { wait: true, why: 'server-off' }; }
+    if (!r.ok) return { wait: true, why: r.status === 404 ? 'server-old' : 'server-off' }; // 1.6 answers 200 even when it has no such file; a 404 is a version without deleting
+    md5 = (await r.json().catch(() => ({}))).md5 || ''; }
+  else if (await env.DB.prepare('SELECT 1 x FROM nas_media WHERE key=?1 UNION SELECT 1 FROM nas_only WHERE key=?1').bind(key).first()) return { wait: true, why: 'server-off' };
+  if (!md5 && row) { const b = await cloudBytes(env, key); if (b) md5 = await digest('MD5', b); }
+  await env.DB.batch(['media', 'nas_media', 'nas_only', 'nas_move', 'media_sum'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE key=?`).bind(key)));
+  return { gone: true, md5 };
+}
+
+/* ---------- Delete my data: the files ----------
+   1. eraseCollect runs before the client's records go: it writes down every file those records point to.
+   2. eraseStep runs after, a few files at a time (from the page, then every 15 minutes until done). A file goes only if no
+      record left anywhere uses it. The rest are kept and listed on the client's record. */
+export async function eraseCollect(env, cid) { await tables(env); const clients = await clientNames(env), keys = new Set();
+  const known = (await env.DB.prepare('SELECT key FROM media WHERE part=0 UNION SELECT key FROM nas_only UNION SELECT key FROM nas_media').all()).results.map((r) => r.key), by = new Map(), odd = [];
+  for (const k of known) { const s = stem(k); if (s) by.set(s, (by.get(s) || []).concat(k)); else odd.push(k); }
+  await eachText(env, (r) => { if (ownerOf(r, clients) !== cid) return; for (const h of hexesIn(r.data)) for (const k of by.get(h) || []) keys.add(k); for (const k of odd) if (r.data.includes(k)) keys.add(k); for (const d of driveIds(r.data)) keys.add('drive:' + d); });
+  for (const r of (await env.DB.prepare('SELECT id, key FROM drive_files WHERE client_id=?').bind(cid).all()).results) keys.add(r.key); // uploaded for them, even if nothing uses it now or only the Drive copy is left
+  await env.DB.prepare("INSERT INTO erase_files (cid, key, state, at) SELECT ?1, value, 'todo', ?2 FROM json_each(?3) WHERE true ON CONFLICT(cid, key) DO UPDATE SET state='todo', at=excluded.at").bind(cid, now(), JSON.stringify([...keys])).run();
+  return keys.size; }
+
+const WHAT = { tmpl: 'a template', posts: 'a post', brand: 'a brand kit', products: 'a product', catalog: 'a catalog', strategy: 'a document', dfiles: 'the studio’s private files', cinfo: 'private client notes', vproj: 'a video project', sites: 'a website', pubpages: 'a published page', wver: 'a saved website version', invoices: 'an invoice', contracts: 'an agreement', msgs: 'a message', mjobs: 'a mockup' };
+const whereOf = (L, names, cid) => [...new Set(L.map((u) => (WHAT[u.col] || u.col) + (u.owner === cid ? ' (studio record of this client)' : u.owner ? ' · ' + (names.get(u.owner) || u.owner) : ' · Studio')))].slice(0, 4).join(', ');
+
+// The records that go when the studio confirms. Business Hub folders and boards aren't filed by client_id, so they're found by their address.
+export const eraseRecords = async (env, cid) => (await env.DB.prepare("SELECT path FROM docs WHERE deleted=0 AND ((client_id=?1 AND col != 'clients') OR (col IN ('hfiles','hboards') AND substr(path, instr(path,'/')+1, length(?1)+2) = ?1 || '--')) ORDER BY path").bind(cid).all()).results.map((r) => r.path);
+
+// 3 files a time: the free plan allows 50 database queries per run
+export async function eraseStep(env, H, cid, max = 3) { await tables(env);
+  const c = await H.getDoc(env, 'clients/' + cid); if (!c || !c.data.erased) return { error: 'This client’s data hasn’t been erased' }; // never before the records are gone
+  const names = await clientNames(env), { results: todo } = await env.DB.prepare("SELECT key FROM erase_files WHERE cid=? AND state IN ('todo','wait') ORDER BY state, at LIMIT ?").bind(cid, max).all();
+  if (todo.length) { const { uses } = await usesOf(env, todo.map((t) => t.key), names);
+    const set = (key, state, why, md5) => env.DB.prepare('UPDATE erase_files SET state=?, why=?, md5=?, at=? WHERE cid=? AND key=?').bind(state, why || '', md5 || '', now(), cid, key).run();
+    for (const { key } of todo) { const u = uses.get(key);
+      if (PINNED.has(key)) { await set(key, 'kept', 'the studio’s website'); continue; }
+      if (u) { await set(key, 'kept', whereOf(u, names, cid), await keptMd5(env, H, key)); continue; }
+      if (key.startsWith('drive:')) { const r = await driveDelete(env, H, key.slice(6)); await set(key, r === true ? 'gone' : r === 'wait' ? 'wait' : 'left', r === true ? '' : r === 'wait' ? 'drive-off' : 'in Google Drive'); continue; }
+      const r = await removeFile(env, H, key); await set(key, r.gone ? 'gone' : r.used ? 'kept' : 'wait', r.used ? 'a record saved just now' : r.why, r.used ? await keptMd5(env, H, key) : r.md5); } }
+  const n = {}; for (const r of (await env.DB.prepare('SELECT state, COUNT(*) n FROM erase_files WHERE cid=? GROUP BY state').bind(cid).all()).results) n[r.state] = r.n;
+  let drive = (c.data.erased.files || {}).drive || null; if (!n.todo && !n.wait && (!drive || drive.waiting)) drive = await eraseDrive(env, H, cid, c.data.client || cid, names, drive);
+  const kept = (await env.DB.prepare("SELECT key, why FROM erase_files WHERE cid=? AND state='kept' LIMIT 200").bind(cid).all()).results, why = (await env.DB.prepare("SELECT why FROM erase_files WHERE cid=? AND state='wait' LIMIT 1").bind(cid).first() || {}).why || '';
+  if (drive && n.left && !drive.links) drive = { ...drive, left: (drive.left || 0) + n.left, links: n.left };
+  const files = { removed: n.gone || 0, left: (n.todo || 0) + (n.wait || 0), waiting: !n.todo && n.wait ? why : '', kept, keptCount: n.kept || 0, drive, done: !n.todo && !n.wait && !(drive && drive.waiting), at: new Date().toISOString() };
+  const cur = await H.getDoc(env, 'clients/' + cid); await H.putDoc(env, 'clients/' + cid, { ...cur.data, erased: { ...cur.data.erased, files } });
+  if (files.done) await env.DB.prepare("DELETE FROM erase_files WHERE cid=? AND state='gone'").bind(cid).run();
+  return files; }
+
+/* the cron carries on with whatever is unfinished: files the page didn't get to, or a server that was off */
+export async function eraseContinue(env, H) { await tables(env); const { results } = await env.DB.prepare("SELECT path FROM docs WHERE col='clients' AND deleted=0 AND json_extract(data,'$.erased.files.done')=0 ORDER BY updated LIMIT 1").all();
+  if (!results[0]) return { idle: true }; return eraseStep(env, H, results[0].path.slice(8)); }
+
+// a kept file's md5, so its Drive copy can be recognised and kept as well
+async function keptMd5(env, H, key) { if (key.startsWith('drive:') || !env.GOOGLE_CLIENT_ID) return ''; const s = await serverSum(env, H, key); if (s.md5) return s.md5; const b = await cloudBytes(env, key); return b ? digest('MD5', b) : ''; }
+async function driveOn(env, H) { if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return null; const c = await H.getConn(env, '_studio', 'gdrive'); return c ? { c, tok: await H.driveToken(env, c) } : null; }
+async function driveDelete(env, H, id, d) { try { d = d || await driveOn(env, H); if (!d) return 'left'; const r = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id), { method: 'DELETE', headers: { authorization: 'Bearer ' + d.tok } });
+  return r.ok ? true : r.status === 404 || r.status === 403 ? 'left' : 'wait'; } catch (e) { return 'wait'; } }
+/* The Drive copies. One goes only when it's known to be the copy of a file just removed: written down at upload time, or the
+   same content (md5) as a removed file. Same content as a kept file, or no match: it stays and is counted for a check by hand. */
+async function eraseDrive(env, H, cid, name, names, before) { let d; try { d = await driveOn(env, H); } catch (e) { return { waiting: true }; } if (!d) return { off: true };
+  const cname = String(name).replace(/[\/\\]/g, '-'), folders = Object.entries(d.c.info.folders || {}).filter(([k]) => k.startsWith(cname + '/')).map(([, id]) => id); if (!folders.length) return { removed: 0, left: 0 };
+  const twin = [...names].some(([id, n]) => id !== cid && String(n).replace(/[\/\\]/g, '-') === cname); // two clients with one name share a Drive folder
+  const gone = new Set(), goneMd5 = new Set(), keptMd5 = new Set(); let blind = twin;
+  for (const r of (await env.DB.prepare('SELECT key, state, md5 FROM erase_files WHERE cid=?').bind(cid).all()).results) { if (r.key.startsWith('drive:')) continue;
+    if (r.state === 'gone') { gone.add(r.key); if (r.md5) goneMd5.add(r.md5); }
+    else if (r.state === 'kept') { if (r.md5) keptMd5.add(r.md5); else blind = true; } } // can't compare with a kept file: match by record only
+  const noted = new Map((await env.DB.prepare('SELECT id, key FROM drive_files WHERE client_id=?').bind(cid).all()).results.map((r) => [r.id, r.key])), done = [], out = { removed: (before && before.removed) || 0, left: 0, folder: 'https://drive.google.com/drive/folders/' + folders[0] };
+  try { for (const f of folders) for (let page = ''; ;) {
+      const r = await fetch('https://www.googleapis.com/drive/v3/files?pageSize=1000&fields=nextPageToken,files(id,md5Checksum,mimeType)&q=' + encodeURIComponent(`'${f}' in parents and trashed=false`) + (page ? '&pageToken=' + page : ''), { headers: { authorization: 'Bearer ' + d.tok } }); if (!r.ok) return { ...out, waiting: true };
+      const j = await r.json(); for (const x of j.files || []) { const m = x.md5Checksum || '', k = noted.get(x.id), ok = k ? gone.has(k) && !keptMd5.has(m) : !blind && !!m && goneMd5.has(m) && !keptMd5.has(m);
+        if (ok && done.length >= 15) return { ...out, waiting: true, more: true }; // the rest next time
+        const res = ok ? await driveDelete(env, H, x.id, d) : 'left'; if (res === true) { out.removed++; done.push(x.id); } else if (res === 'wait') return { ...out, waiting: true }; else out.left++; }
+      page = j.nextPageToken || ''; if (!page) break; } } catch (e) { return { ...out, waiting: true }; }
+  finally { if (done.length) await env.DB.prepare('DELETE FROM drive_files WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(done)).run(); }
+  return out; }
+
+/* ---------- the Storage page ---------- */
+const kindOf = (t, u) => (u.length && u.every((x) => x.draft) ? 'drafts' : /^image\//.test(t) ? 'photos' : /^video\//.test(t) ? 'videos' : /pdf|text|word|sheet|presentation|zip|postscript|document/.test(t) ? 'documents' : 'other');
+async function filesOf(env) { const F = new Map();
+  for (const r of (await env.DB.prepare('SELECT m.key, m.type, m.size, n.at FROM media m LEFT JOIN nas_media n ON n.key=m.key WHERE m.part=0').all()).results) F.set(r.key, { key: r.key, type: r.type || '', size: r.size || 0, cloud: true, server: r.at != null, at: r.at || 0 });
+  for (const r of (await env.DB.prepare('SELECT key, type, size, at FROM nas_only').all()).results) { const f = F.get(r.key); if (f) f.server = true; else F.set(r.key, { key: r.key, type: r.type || '', size: r.size || 0, cloud: false, server: true, at: r.at || 0 }); }
+  return F; }
+const offloads = (f, R) => f.cloud && f.server && f.at > 0 && ((R.cloud === 'recent' && f.at < now() - R.recentDays * DAY) || (R.videosToServer && /^video\//.test(f.type) && f.size >= R.videoMB * 1e6));
+const unusedNow = (f, u, R) => !u && !PINNED.has(f.key) && f.at > 0 && f.at < now() - R.unusedDays * DAY; // no upload date known: not listed
+const oldVersions = (V, R) => { const by = {}; for (const r of V) { let d; try { d = JSON.parse(r.data); } catch (e) { continue; } if (d.siteId && d.at) (by[d.siteId] = by[d.siteId] || []).push({ id: r.path.slice(5), name: d.name || '', at: d.at, size: r.data.length }); }
+  return Object.values(by).flatMap((L) => L.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(3)).filter((v) => Date.parse(v.at) < now() - R.versionDays * DAY); }; // the newest 3 of each page always stay
+
+async function report(env, H) { const [F, names, rd, h] = [await filesOf(env), await clientNames(env), await H.getDoc(env, 'settings/storage'), await env.DB.prepare("SELECT v FROM nas_state WHERE k='health'").first()];
+  const R = cleanRules(rd && rd.data), { uses, stats, versions } = await usesOf(env, F.keys(), names), rows = {}, unused = [], move = [], same = {};
+  const brief = (f) => { const u = uses.get(f.key) || []; return { key: f.key, type: f.type, size: f.size, at: f.at, cloud: f.cloud, server: f.server, where: u.length ? whereOf(u, names) : PINNED.has(f.key) ? 'the studio’s website' : '', canDelete: unusedNow(f, uses.get(f.key), R) }; };
+  for (const f of F.values()) { const u = uses.get(f.key) || [], own = [...new Set(u.map((x) => x.owner || ''))], id = !u.length ? '_unused' : own.length > 1 ? '_shared' : own[0] || '_studio';
+    const r = rows[id] = rows[id] || { id, name: { _unused: 'Not used anywhere', _shared: 'Shared by more than one', _studio: 'Studio' }[id] || names.get(id) || id, files: 0, server: 0, cloud: 0, kinds: {} }, k = kindOf(f.type, u);
+    r.files++; if (f.cloud) r.cloud += f.size; if (f.server) { r.server += f.size; r.kinds[k] = (r.kinds[k] || 0) + f.size; }
+    if (unusedNow(f, uses.get(f.key), R)) unused.push(brief(f)); if (offloads(f, R)) move.push(brief(f)); if (f.size) (same[f.size + '|' + f.type] = same[f.size + '|' + f.type] || []).push(f); }
+  const health = h ? JSON.parse(h.v) : null, big = (a, b) => b.size - a.size, dup = Object.values(same).filter((L) => L.length > 1).sort((a, b) => b[0].size * (b.length - 1) - a[0].size * (a.length - 1));
+  return { rules: R, warnAt: LIMITS.warnAt, db: { used: await H.dbSize(env), limit: H.dbLimit(), docs: stats.docs, docBytes: stats.docBytes }, r2: { used: 0, limit: LIMITS.r2 }, kv: { used: 0, limit: LIMITS.kv },
+    server: health && { ok: !!health.ok, free: health.freeBytes, total: health.totalBytes, version: health.version || '', canDelete: verOk(health.version) }, clients: Object.values(rows).sort((a, b) => b.server + b.cloud - a.server - a.cloud),
+    unused: unused.sort(big).slice(0, 300), unusedCount: unused.length, move: move.sort(big).slice(0, 300), moveCount: move.length, moveBytes: move.reduce((a, f) => a + f.size, 0), same: dup.slice(0, 60).map((L) => L.slice(0, 10).map(brief)), versions: oldVersions(versions, R).slice(0, 300) }; }
+export const verOk = (v) => { const [a, b] = String(v || '0').split('.').map(Number); return a > 1 || (a === 1 && b >= 6); };
+
+export async function storageRoute(req, env, me, path, H) {
+  if (!me.owner) return H.err(403, 'Only the studio owner can do this'); await tables(env);
+  if (path === '/api/storage/report' && req.method === 'GET') return H.json(await report(env, H));
+  if (req.method !== 'POST') return H.err(405, 'Not allowed'); const b = await req.json().catch(() => ({})), rd = await H.getDoc(env, 'settings/storage'), R = cleanRules(rd && rd.data);
+  if (path === '/api/storage/rules') { const r = cleanRules(b); await H.putDoc(env, 'settings/storage', r); return H.json({ rules: r }); } // saving a rule only changes what the page suggests
+  const keys = [...new Set((Array.isArray(b.keys) ? b.keys : []).map(String).filter((k) => /^[\w.-]{6,200}$/.test(k)))].slice(0, 3); // a few per request: 50 database queries is the free plan's limit
+  if (path === '/api/storage/sums') { const out = {}; // fingerprints, to tell real duplicates from files that only have the same size
+    for (const k of keys) { const c = await env.DB.prepare('SELECT sha FROM media_sum WHERE key=?').bind(k).first(); if (c) { out[k] = c.sha; continue; }
+      const d = await cloudBytes(env, k), s = d ? { sha256: await digest('SHA-256', d) } : await serverSum(env, H, k); if (s.sha256) { out[k] = s.sha256; await env.DB.prepare('INSERT OR REPLACE INTO media_sum (key, sha) VALUES (?,?)').bind(k, s.sha256).run(); } }
+    return H.json({ sums: out }); }
+  if (b.confirm !== true) return H.err(400, 'Confirm first');
+  if (path === '/api/storage/delete') { const F = await filesOf(env), { uses } = await usesOf(env, keys, await clientNames(env)), out = []; // checked again here, whatever the page says
+    for (const k of keys) { const f = F.get(k); if (!f || !unusedNow(f, uses.get(k), R)) { out.push({ key: k, kept: 'in use or too new' }); continue; } const r = await removeFile(env, H, k); out.push(r.gone ? { key: k, gone: true } : { key: k, kept: r.used ? 'in use' : r.why }); }
+    return H.json({ files: out }); }
+  if (path === '/api/storage/move') { const F = await filesOf(env), out = []; // Cloudflare's copy goes only once the server's copy has the same fingerprint
+    for (const k of keys) { const f = F.get(k); if (!f || !offloads(f, R)) { out.push({ key: k, kept: 'not in your rules' }); continue; }
+      const s = await serverSum(env, H, k), d = s.sha256 ? await cloudBytes(env, k) : null; if (!d || (await digest('SHA-256', d)) !== s.sha256) { out.push({ key: k, kept: s.old ? 'server-old' : s.off ? 'server-off' : 'the server’s copy doesn’t match' }); continue; }
+      await env.DB.batch([env.DB.prepare('INSERT OR REPLACE INTO nas_only (key, type, size, at) VALUES (?,?,?,?)').bind(k, f.type, f.size, f.at), env.DB.prepare('DELETE FROM media WHERE key=?').bind(k)]); out.push({ key: k, gone: true }); }
+    return H.json({ files: out }); }
+  if (path === '/api/storage/versions') { const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='wver' AND deleted=0").all(), ok = new Set(oldVersions(results, R).map((v) => v.id)); let n = 0;
+    for (const id of (Array.isArray(b.ids) ? b.ids : []).map(String).slice(0, 10)) if (ok.has(id)) { await H.delDoc(env, 'wver/' + id); n++; } return H.json({ removed: n }); }
+  return H.err(404, 'Not found'); }
