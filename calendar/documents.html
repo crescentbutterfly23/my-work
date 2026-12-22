@@ -127,8 +127,8 @@ function paintMockups() { // mockups the studio sent; each one is yours to keep 
       <div style="padding:8px 10px;display:grid;gap:4px"><b style="font-size:14px;overflow-wrap:anywhere">${esc(v.name || "Mockup")}</b>
         <small style="color:#6b5f57">${esc(fmtD(String(v.at || "").slice(0, 10)))}${v.version > 1 ? " · " + tx("versión", "version") + " " + v.version : ""} ${newest[v.mockupJob || v.id] === v.id && v.version > 1 ? `<span class="pill ok">${tx("Nueva versión", "New version")}</span>` : ""}</small>
         <span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn" href="${esc(v.image)}" download>${tx("Descargar", "Download")}</a><button type="button" class="btn" data-mkx="${esc(v.id)}">${tx("Quitar", "Remove")}</button></span></div></div>`).join("")}</div>`;
-  el.querySelectorAll("[data-mkx]").forEach((b) => b.onclick = async () => { if (!confirm(tx("¿Quitar este mockup de tus documentos?", "Remove this mockup from your documents?"))) return;
-    b.disabled = true; const id = b.dataset.mkx; try { await put("strategy/" + id, { hiddenClient: true }); docs["strategy/" + id] = { ...docs["strategy/" + id], hiddenClient: true }; paintMockups(); } catch (x) { b.disabled = false; alert(x.message); } });
+  el.querySelectorAll("[data-mkx]").forEach((b) => b.onclick = async () => { if (!(await cbConfirm(tx("¿Quitar este mockup de tus documentos?", "Remove this mockup from your documents?"), { ok: tx("Quitar", "Remove"), cancel: tx("Cancelar", "Cancel"), danger: true }))) return;
+    b.disabled = true; const id = b.dataset.mkx; try { await put("strategy/" + id, { hiddenClient: true }); docs["strategy/" + id] = { ...docs["strategy/" + id], hiddenClient: true }; paintMockups(); } catch (x) { b.disabled = false; cbAlert(x.message); } });
 }
 function paintAgreement() {
   const k = docs["contracts/" + cid], el = $("#ag");

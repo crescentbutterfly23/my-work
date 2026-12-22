@@ -14,7 +14,7 @@
     if (!styled) { const s = document.createElement('style'); s.textContent = css; document.head.append(s); styled = true; }
     return new Promise((done) => {
       const url = URL.createObjectURL(file), img = new Image();
-      img.onerror = () => { URL.revokeObjectURL(url); alert('That file couldn’t be opened as a picture.'); done(null); };
+      img.onerror = () => { URL.revokeObjectURL(url); (window.cbAlert || alert)('That file couldn’t be opened as a picture.'); done(null); };
       img.onload = () => {
         const W = spec.w, H = spec.h, PW = Math.min(860, window.innerWidth - 64), k = PW / W, PH = Math.round(H * k);
         const ov = document.createElement('div'); ov.className = 'cbc'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', spec.title);
