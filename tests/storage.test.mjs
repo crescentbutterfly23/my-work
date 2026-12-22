@@ -1,0 +1,119 @@
+// Runs worker/storage.js on a local database and the real studio-store on this computer, with made-up data only.
+//   npm run test:storage
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { compare } from '../nas/studio-store/copy-compare.mjs';
+import { STUDIO_PDFS } from '../worker/studio-pdfs.js';
+
+const ROOT = path.resolve(import.meta.dirname, '..'), KEY = 'k'.repeat(40), SP = 18231, WP = 18232, W = `http://127.0.0.1:${WP}`;
+let tmp, storeProc, workerProc, n = 0;
+const run = (args, env) => { const p = spawn(process.execPath, args, { cwd: tmp, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'], detached: true }); p.log = ''; for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { p.log += d; }); return p; };
+const until = async (fn, p) => { for (let i = 0; i < 240; i++) { try { if (await fn()) return; } catch (e) {} await new Promise((r) => setTimeout(r, 250)); } throw new Error('did not start: ' + p.log.slice(-1500)); };
+const stop = async (p) => { if (!p) return; try { process.kill(-p.pid, 'SIGTERM'); } catch (e) {} await new Promise((r) => setTimeout(r, 400)); };
+const startStore = async () => { await fs.mkdir(path.join(tmp, 'nas'), { recursive: true }); storeProc = run([path.join(ROOT, 'nas/studio-store/server.mjs')], { SERVER_KEY: KEY, PORT: String(SP), DATA_DIR: path.join(tmp, 'nas') }); await until(async () => (await store('/health')).ok, storeProc); };
+const store = (p, i = {}) => fetch(`http://127.0.0.1:${SP}${p}`, { ...i, headers: { 'x-server-key': KEY, ...(i.headers || {}) } });
+const post = async (p, body) => { const r = await fetch(W + p, { method: 'POST', body: JSON.stringify(body) }), t = await r.text(); let d; try { d = JSON.parse(t); } catch (e) { throw new Error(p + ' ' + r.status + ': ' + t.slice(0, 400)); } assert.notEqual(r.status, 500, t); return Array.isArray(d) ? d : { status: r.status, ...d }; };
+const seed = (ops) => post('/sql', ops), sql = async (q, ...b) => (await seed([[q, ...b]]))[0];
+const api = async (p, body) => (body ? post('/api/storage/' + p, body) : (async () => { const r = await fetch(W + '/api/storage/' + p); return { status: r.status, ...(await r.json()) }; })());
+const doc = (p, d, cid = null) => ['INSERT OR REPLACE INTO docs (path,col,client_id,data,updated,deleted) VALUES (?,?,?,?,?,0)', p, p.split('/')[0], cid, JSON.stringify(d), Date.now()];
+const OLD = Date.now() - 90 * 864e5, name = (ext) => crypto.createHash('md5').update('file' + ++n).digest('hex') + ext, md5 = (t) => crypto.createHash('md5').update(t).digest('hex');
+// a file on Cloudflare and the server (or, with only, just the server)
+async function file(text, { ext = '.jpg', type = 'image/jpeg', only = false, at = OLD } = {}) { const k = name(ext), b = Buffer.from(text);
+  assert.equal((await store(`/media/${k}?dir=One/Posts`, { method: 'PUT', body: b, headers: { 'content-type': type } })).status, 200);
+  await seed([only ? ['INSERT INTO nas_only (key,type,size,at) VALUES (?,?,?,?)', k, type, b.length, at] : ['INSERT INTO media (key,part,type,size,data) VALUES (?,0,?,?,unhex(?))', k, type, b.length, b.toString('hex')], ['INSERT OR REPLACE INTO nas_media (key,at) VALUES (?,?)', k, at]]); return k; }
+const inCloud = async (k) => (await sql('SELECT 1 x FROM media WHERE key=? UNION SELECT 1 FROM nas_only WHERE key=?', k, k)).length > 0, onServer = async (k) => { const r = await store('/media/' + k); await r.arrayBuffer(); return r.status === 200; };
+const there = async (k, m) => { assert.ok(await inCloud(k), m + ': gone from the app'); assert.ok(await onServer(k), m + ': gone from the server'); };
+const gone = async (k, m) => { assert.ok(!(await inCloud(k)), m + ': still in the app'); assert.ok(!(await onServer(k)), m + ': still on the server'); };
+const url = (k) => '/calendar/m/' + k, b64 = (s) => Buffer.from(s).toString('base64url');
+const confirmErase = (cid) => post('/confirm', { cid }), step = (cid) => post('/step', { cid });
+const finish = async (cid) => { for (let i = 0; i < 30; i++) { const f = await step(cid); if (f.error || f.done || f.waiting) return f; } throw new Error('never finished'); };
+
+before(async () => { tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'storage-test-'));
+  let w = ROOT; while (!(await fs.stat(path.join(w, 'node_modules/wrangler')).catch(() => 0))) { if (w === path.dirname(w)) throw new Error('npm install first'); w = path.dirname(w); }
+  await fs.writeFile(path.join(tmp, 'entry.js'), `import * as S from ${JSON.stringify(path.join(ROOT, 'worker/storage.js'))};
+let drive = [];
+globalThis.fetch = async (u, i = {}) => { const x = new URL(String(u)); // a pretend Google Drive; nothing leaves this computer
+  if (i.method === 'DELETE') { const id = x.pathname.split('/').pop(), had = drive.some((f) => f.id === id); drive = drive.filter((f) => f.id !== id); return new Response(null, { status: had ? 204 : 404 }); }
+  const f = (x.searchParams.get('q') || '').split("'")[1]; return Response.json({ files: drive.filter((d) => d.folder === f) }); };
+const json = (d, s = 200) => Response.json(d, { status: s });
+const getDoc = async (env, p) => { const r = await env.DB.prepare('SELECT data, client_id FROM docs WHERE path=? AND deleted=0').bind(p).first(); return r && { data: JSON.parse(r.data), client_id: r.client_id }; };
+const putDoc = (env, p, d) => env.DB.prepare('INSERT INTO docs (path,col,client_id,data,updated,deleted) VALUES (?1,?2,?3,?4,?5,0) ON CONFLICT(path) DO UPDATE SET data=?4, updated=?5, deleted=0').bind(p, p.split('/')[0], p.startsWith('clients/') ? p.slice(8) : null, JSON.stringify(d), Date.now()).run();
+const delDoc = (env, p) => env.DB.prepare("UPDATE docs SET deleted=1, data='{}', updated=? WHERE path=?").bind(Date.now(), p).run();
+const H = { nas: (env, p, i = {}) => env.SERVER.fetch('http://studio-store' + p, { ...i, headers: { ...(i.headers || {}), 'x-server-key': env.SERVER_KEY } }), getDoc, putDoc, delDoc, json, err: (s, m) => json({ error: m }, s), dbSize: async () => 450e6, dbLimit: () => 500e6,
+  getConn: async () => ({ info: { folders: { 'One/Uploads': 'f1', 'Two/Uploads': 'f2' } }, secret: {} }), driveToken: async () => 't' };
+export default { async fetch(req, env) { const p = new URL(req.url).pathname, b = req.method === 'POST' && !p.startsWith('/api/') ? await req.json() : null;
+  try { if (p === '/sql') { const out = []; for (const [q, ...a] of b) out.push((await env.DB.prepare(q).bind(...a).all()).results); return json(out); }
+    if (p === '/drive') { if (b) drive = b; return json(drive); }
+    if (p === '/confirm') { const files = await S.eraseCollect(env, b.cid), L = await S.eraseRecords(env, b.cid); for (const x of [...L, 'brand/' + b.cid]) await delDoc(env, x); const c = await getDoc(env, 'clients/' + b.cid); await putDoc(env, 'clients/' + b.cid, { client: c.data.client, erased: { files: { done: false } } }); return json({ files, records: L.length }); }
+    if (p === '/step') return json(await S.eraseStep(env, H, b.cid)); if (p === '/continue') return json(await S.eraseContinue(env, H));
+    if (p.startsWith('/api/storage/')) return S.storageRoute(req, env, { owner: req.headers.get('x-not-owner') !== '1' }, p, H); return json({ ok: true }); } catch (e) { return json({ error: e.stack }, 500); } } };`);
+  // the store is reached through a service binding, as in production
+  await fs.writeFile(path.join(tmp, 'mf.mjs'), `import { createRequire } from 'node:module'; import { build } from ${JSON.stringify(path.join(w, 'node_modules/esbuild/lib/main.js'))};
+const { Miniflare, convertV4MiniflareOptions } = createRequire(${JSON.stringify(path.join(w, 'node_modules/wrangler/package.json'))})('miniflare');
+const o = await build({ entryPoints: ['entry.js'], bundle: true, format: 'esm', write: false });
+const opts = { modules: true, script: o.outputFiles[0].text, compatibilityDate: '2026-10-01', host: '127.0.0.1', port: ${WP}, d1Databases: ['DB'], bindings: { SERVER_KEY: '${KEY}', GOOGLE_CLIENT_ID: 'g', GOOGLE_CLIENT_SECRET: 'g' },
+  serviceBindings: { SERVER: async (r) => { const u = new URL(r.url); return fetch('http://127.0.0.1:${SP}' + u.pathname + u.search, { method: r.method, headers: { 'x-server-key': r.headers.get('x-server-key') } }); } } };
+new Miniflare(convertV4MiniflareOptions ? convertV4MiniflareOptions(opts) : opts);`);
+  await startStore(); workerProc = run([path.join(tmp, 'mf.mjs')], {}); await until(async () => (await fetch(W + '/')).status === 200, workerProc);
+  await seed(['docs (path TEXT PRIMARY KEY, col TEXT NOT NULL, client_id TEXT, data TEXT NOT NULL, updated INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)', 'media (key TEXT NOT NULL, part INTEGER NOT NULL, type TEXT, size INTEGER, data BLOB NOT NULL, PRIMARY KEY (key, part))', 'nas_media (key TEXT PRIMARY KEY, at INTEGER NOT NULL)', 'nas_only (key TEXT PRIMARY KEY, type TEXT, size INTEGER, at INTEGER NOT NULL)', 'nas_move (key TEXT PRIMARY KEY, at INTEGER NOT NULL)', 'nas_state (k TEXT PRIMARY KEY, v TEXT NOT NULL)', 'circle_posts (id TEXT PRIMARY KEY, title TEXT, body TEXT)', 't1 (a TEXT)', 't2 (a TEXT)', 't3 (a TEXT)', 't4 (a TEXT)', 't5 (a TEXT)', 't6 (a TEXT)'].map((t) => ['CREATE TABLE ' + t])); await api('report'); });
+after(async () => { await stop(workerProc); await stop(storeProc); if (tmp) await fs.rm(tmp, { recursive: true, force: true }); });
+
+test('erase: a file goes only when nothing else uses it', async () => {
+  const K = {}; for (const k of ['own', 'hub', 'tmpl', 'brand', 'signed', 'escaped', 'circle', 'priv', 'stranger', 'dup']) K[k] = await file('bytes of ' + k, { only: k === 'hub' });
+  K.twin = await file('bytes of dup'); // same content as dup, but a template uses this one
+  await seed([doc('clients/one', { client: 'One' }, 'one'), doc('clients/two', { client: 'Two' }, 'two'),
+    doc('posts/p1', { clientId: 'one', media: ['own', 'tmpl', 'brand', 'signed', 'escaped', 'circle', 'priv', 'dup'].map((k) => ({ url: url(K[k]) })) }, 'one'),
+    doc('hfiles/one--docs', { clientId: 'one', items: [{ url: url(K.hub) }] }), doc('hfiles/one2--docs', { clientId: 'one2', items: [{ url: url(K.stranger) }] }),
+    doc('tmpl/t1', { layers: [{ src: url(K.tmpl) }, { src: url(K.twin) }] }), doc('brand/two', { files: [{ url: url(K.brand) }] }, 'two'),
+    doc('pubpages/x', { html: `<img src="/p/${b64('m/' + K.signed)}.${'a'.repeat(40)}.jpg">` }), doc('sites/s', { html: 'x?u=%2fcalendar%2fm%2f' + K.escaped }), doc('dfiles/d1', { clientId: 'one', url: url(K.priv) }),
+    ["INSERT INTO circle_posts (id, body) VALUES ('c1', ?)", 'see ' + url(K.circle)],
+    ['INSERT INTO drive_files (id,key,client_id,at) VALUES (?,?,?,0)', 'd-own', K.own, 'one'], ['INSERT INTO drive_files (id,key,client_id,at) VALUES (?,?,?,0)', 'd-tmpl', K.tmpl, 'one']]);
+  await post('/drive', [['d-own', 'x'], ['d-tmpl', 'y'], ['d-hub', md5('bytes of hub')], ['d-brand', md5('bytes of brand')], ['d-unknown', md5('?')]].map(([id, m]) => ({ id, folder: 'f1', md5Checksum: m })).concat({ id: 'd-two', folder: 'f2', md5Checksum: md5('bytes of hub') }));
+  assert.match((await step('one')).error, /hasn’t been erased/); await there(K.own, 'before confirming');
+  assert.equal((await confirmErase('one')).records, 2); const f = await finish('one'); assert.ok(f.done, JSON.stringify(f));
+  for (const k of ['own', 'hub', 'dup']) await gone(K[k], k); for (const k of ['tmpl', 'brand', 'signed', 'escaped', 'circle', 'priv', 'stranger', 'twin']) await there(K[k], k);
+  assert.equal(f.removed, 3); assert.deepEqual(f.kept.map((x) => x.key).sort(), ['tmpl', 'brand', 'signed', 'escaped', 'circle', 'priv'].map((k) => K[k]).sort()); assert.match(f.kept.find((x) => x.key === K.brand).why, /a brand kit · Two/);
+  assert.deepEqual((await (await fetch(W + '/drive')).json()).map((x) => x.id).sort(), ['d-brand', 'd-tmpl', 'd-two', 'd-unknown']); assert.equal(f.drive.removed, 2); assert.equal(f.drive.left, 3); });
+
+test('erase: a server that is off only makes it wait, and it carries on later', async () => {
+  const k = await file('waiting file'); await seed([doc('clients/three', { client: 'Three' }, 'three'), doc('posts/g', { clientId: 'three', media: [{ url: url(k) }] }, 'three')]);
+  await stop(storeProc); await confirmErase('three'); const f = await finish('three'); assert.equal(f.waiting, 'server-off'); assert.ok(!f.done); assert.ok(await inCloud(k));
+  await startStore(); await there(k, 'after waiting'); assert.ok((await post('/continue', {})).done); await gone(k, 'after carrying on'); });
+
+test('storage page: only old, unused files can be deleted', async () => {
+  const used = await file('used one'), unused = await file('unused one'), fresh = await file('fresh one', { at: Date.now() }), a = await file('same same'), b = await file('same same'), c = await file('else else'), pdf = [...STUDIO_PDFS.values()][0];
+  await seed([doc('clients/four', { client: 'Four' }, 'four'), doc('posts/d1', { clientId: 'four', status: 'Approved', media: [{ url: url(used) }, { url: url(a) }] }, 'four'), ['INSERT INTO nas_only (key,type,size,at) VALUES (?,?,?,?)', pdf, 'application/pdf', 5, OLD]]);
+  const r = await api('report'), U = r.unused.map((x) => x.key); assert.equal(r.status, 200, JSON.stringify(r)); assert.ok(U.includes(unused) && U.includes(b)); for (const k of [used, fresh, a, pdf]) assert.ok(!U.includes(k), k);
+  assert.equal(r.clients.find((x) => x.id === 'four').kinds.photos, 17); assert.ok(r.db.used / r.db.limit >= r.warnAt);
+  const s = (await api('sums', { keys: [a, b, c] })).sums; assert.equal(s[a], s[b]); assert.ok(s[c] && s[a] !== s[c]);
+  assert.equal((await fetch(W + '/api/storage/report', { headers: { 'x-not-owner': '1' } })).status, 403);
+  assert.equal((await api('delete', { keys: [unused] })).status, 400); await there(unused, 'without confirming');
+  const d = [...(await api('delete', { keys: [used, unused, fresh], confirm: true })).files, ...(await api('delete', { keys: [pdf, b, a], confirm: true })).files]; assert.deepEqual(d.filter((x) => x.gone).map((x) => x.key).sort(), [unused, b].sort());
+  await gone(unused, 'unused'); await gone(b, 'copy'); for (const k of [used, fresh, a]) await there(k, k); });
+
+test('rules: Cloudflare’s copy goes only when the server’s copy is identical', async () => {
+  const o = { ext: '.mp4', type: 'video/mp4' }, good = await file('a video', o), bad = await file('b video', o); await store(`/media/${bad}?dir=One/Posts`, { method: 'PUT', body: 'damaged', headers: { 'content-type': 'video/mp4' } });
+  assert.ok((await api('move', { keys: [good], confirm: true })).files[0].kept); await api('rules', { cloud: 'recent', recentDays: 30 });
+  const r = await api('move', { keys: [good, bad], confirm: true }); assert.ok(r.files[0].gone, JSON.stringify(r)); assert.match(r.files[1].kept, /match/);
+  const left = async (k) => (await sql('SELECT COUNT(*) n FROM media WHERE key=?', k))[0].n; assert.equal(await left(bad), 1); assert.equal(await left(good), 0); assert.equal(await (await store('/media/' + good)).text(), 'a video'); });
+
+test('rules: the newest 3 versions of a page always stay', async () => {
+  await seed([1, 2, 3, 4, 5].map((i) => doc('wver/s-' + i, { siteId: 's', at: new Date(OLD - i * 864e5 * 10).toISOString() }))); assert.deepEqual((await api('report')).versions.map((v) => v.id).sort(), ['s-4', 's-5']);
+  assert.equal((await api('versions', { ids: ['s-1', 's-4'], confirm: true })).removed, 1); });
+
+test('copy-compare: reports every kind of difference, copies only what is missing', async () => {
+  const f = path.join(tmp, 'c.sqlite'), to = path.join(tmp, 'studio'), db = new DatabaseSync(f); db.exec('CREATE TABLE docs (path TEXT, col TEXT, client_id TEXT, data TEXT, updated INT, deleted INT); CREATE TABLE media (key TEXT, part INT, type TEXT, size INT, data BLOB); CREATE TABLE nas_only (key TEXT, type TEXT, size INT, at INT)');
+  const D = (p, d, u = 5, x = 0) => db.prepare('INSERT INTO docs VALUES (?,?,?,?,?,?)').run(p, p.split('/')[0], null, JSON.stringify(d), u, x), M = (k, part, size, b) => db.prepare('INSERT INTO media VALUES (?,?,?,?,?)').run(k, part, 'image/jpeg', size, Buffer.from(b)), put = async (p, b) => { await fs.mkdir(path.dirname(path.join(to, p)), { recursive: true }); await fs.writeFile(path.join(to, p), b); };
+  D('posts/ok', { a: 1, b: 2 }); D('posts/missing', { a: 1 }); D('posts/diff', { a: 1 }); D('posts/newer', { a: 1 }); D('posts/del', {}, 9, 1); D('settings/_vapid', { priv: 'x' }); M('okfile.jpg', 0, 6, 'abc'); M('okfile.jpg', 1, 6, 'def'); M('missing.jpg', 0, 3, 'new'); M('changed.jpg', 0, 3, 'one'); M('short.jpg', 0, 9, 'one'); db.prepare('INSERT INTO nas_only VALUES (?,?,?,?)').run('lost.mp4', 'video/mp4', 4, 1); db.close();
+  for (const [k, d, u] of [['ok', { b: 2, a: 1 }, 5], ['diff', { a: 2 }, 5], ['newer', { a: 3 }, 8], ['del', {}, 1], ['extra', {}, 1]]) await put(`docs/posts/${k}.json`, JSON.stringify({ data: d, updated: u }));
+  for (const [k, b] of [['okfile.jpg', 'abcdef'], ['changed.jpg', 'two']]) { await put('media/A/Posts/' + k, b); await put(`media/.index/${k}.json`, JSON.stringify({ dir: 'A/Posts' })); }
+  const snap = async () => { const o = {}; for (const e of await fs.readdir(to, { recursive: true, withFileTypes: true })) if (e.isFile()) o[path.join(e.parentPath, e.name)] = await fs.readFile(path.join(e.parentPath, e.name), 'utf8'); return o; }, was = await snap();
+  const r = await compare(f, to), got = Object.fromEntries(r.problems.map((p) => [p.name, p.what])); assert.deepEqual(await snap(), was, 'comparing changed something');
+  assert.deepEqual(got, { 'posts/missing': 'missing on the server', 'posts/diff': 'different', 'posts/newer': 'newer on the server', 'posts/del': 'deleted on Cloudflare, still on the server', 'posts/extra': 'only on the server', 'missing.jpg': 'missing on the server', 'changed.jpg': 'different', 'short.jpg': 'incomplete on Cloudflare', 'lost.mp4': 'only copy is missing on the server' }); assert.equal(r.files.same, 1); assert.equal(r.records.same, 1);
+  const c = await compare(f, to, { copy: true }), now = await snap(); assert.equal(c.records.copied, 1); assert.equal(c.files.copied, 1); for (const k of Object.keys(was)) assert.equal(now[k], was[k], 'replaced ' + k); assert.ok(!c.problems.some((p) => /^missing/.test(p.what))); });
