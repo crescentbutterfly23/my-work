@@ -67,9 +67,9 @@ const vector = (b, W_, H_, d) => ({ ...baseOf(b, W_, H_), type: "VECTOR", path: 
 const STYLE = { 100: "Thin", 200: "ExtraLight", 300: "Light", 400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black" };
 const fontOf = (f, brand) => f === "head" ? (brand.headFont || "Archivo Black") : f === "body" ? (brand.bodyFont || "Inter") : (f || "Inter");
 const textNode = (b, W_, H_, brand) => { const size = +b.size || 32, w = STYLE[Math.round((+b.weight || 400) / 100) * 100] || "Regular";
-  return { ...baseOf(b, W_, H_, b.label), type: "TEXT", characters: String(b.sample ?? b.ph ?? b.label ?? "").replace(/\*([^*]*)\*/g, "$1"), // *stars* mark the second style on the desk, not real text textAutoResize: "NONE",
+  return { ...baseOf(b, W_, H_, b.label), type: "TEXT", characters: String(b.sample ?? b.ph ?? b.label ?? "").replace(/\*([^*]*)\*/g, "$1"), textAutoResize: "NONE", // *stars* mark the second style on the desk, not real text
     style: { fontFamily: fontOf(b.font, brand), fontStyle: b.italic ? (w === "Regular" ? "Italic" : w + " Italic") : w, fontSize: size,
-      lineHeight: b.lhPx ? +b.lhPx : b.lh ? (+b.lh < 5 ? Math.round(+b.lh * size) : +b.lh) : "AUTO", letterSpacing: b.ls ? +b.ls / 100 * size : 0, // the desk keeps tracking as % of the font size paragraphSpacing: 0,
+      lineHeight: b.lhPx ? +b.lhPx : b.lh ? (+b.lh < 5 ? Math.round(+b.lh * size) : +b.lh) : "AUTO", letterSpacing: b.ls ? +b.ls / 100 * size : 0, paragraphSpacing: 0, // the desk keeps tracking as % of the font size
       textAlignHorizontal: ({ center: "CENTER", right: "RIGHT", justify: "JUSTIFIED" })[b.align] || "LEFT", textAlignVertical: ({ middle: "CENTER", center: "CENTER", bottom: "BOTTOM" })[b.valign] || "TOP",
       textCase: ({ upper: "UPPER", lower: "LOWER", title: "TITLE" })[b.case] || "ORIGINAL", fills: solid(b.color || "#14100f") } }; };
 const star = (b, W_, H_) => { const k = Math.max(3, +b.sides || 5), inn = +b.inner || 0.45, w = b.w * W_, h = b.h * H_, pts = [];
@@ -114,7 +114,9 @@ async function bringTemplates(tmpl, brands) {
         boards.push({ id: id(), type: "FRAME", name: t.name || "Slide", x, y: 0, width: W_, height: H_, fills, children: kids, visible: true, locked: false, opacity: 1, child: { ...child }, strokes: [], strokeWeight: 1, cornerRadius: 0, clipsContent: true });
         x += W_ + 120; prog("tmpl", ++d, list.length);
       }
-      const keep = doc.pages[0].children[0]; if (keep && keep.type === "FRAME") Object.assign(boards[0], { ...keep, ...boards[0], id: keep.id }); // reuse the starter board's own settings
+      // every board takes the starter board's own settings (auto layout etc.), or the Workshop can't open the file
+      const keep = doc.pages[0].children[0]; if (!keep || keep.type !== "FRAME" || !keep.autoLayout) throw new Error("couldn't read the Workshop's board settings, not imported");
+      const { id: keepId, children: _c, ...rest } = keep; boards.forEach((b, i) => { boards[i] = { ...rest, autoLayout: { ...keep.autoLayout }, ...b }; }); boards[0].id = keepId;
       doc.pages[0].children = boards;
       if (first.desc) doc.description = first.desc;
       await W("PUT", "files/" + meta.id, brand, doc);
