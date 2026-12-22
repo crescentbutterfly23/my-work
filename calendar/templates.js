@@ -38,6 +38,8 @@
   const loaded = {};
   window.cbLoadBrandFonts = async (brand, extra) => {
     const { head, body } = fontsOf(brand);
+    // font files kept in the brand kit (.otf, .ttf, .woff2) are used as they are; the rest come from Google Fonts
+    if (((brand && brand.files) || []).some(f => f && /\.(otf|ttf|woff2?)$/i.test(f.name || '') || f && /\.(otf|ttf|woff2?)$/i.test(f.url || ''))) { const m = await import('/js/cb-fontfiles.mjs').catch(() => null); if (m) for (const f of await m.cbLoadFontFiles(brand)) loaded[f.family] = 1; }
     for (const n of new Set([head, body, ...(extra || [])])) {
       if (loaded[n] || /^(Georgia|Helvetica|Arial)$/.test(n)) continue; loaded[n] = 1;
       // fonts differ in which weights/italics exist: try the widest request first, then narrower ones
@@ -151,7 +153,7 @@
   window.cbFit = fit;
   // gradients from brand colours: {type, angle, stops:[{c,p}]}, angle as in CSS (180 = top to bottom)
   function gradOn(c, g, x, y, w, h) { const S = [...(g.stops || [])].sort((a, b) => a.p - b.p); if (!S.length) return '#000'; let gr;
-    if (g.type === 'radial') gr = c.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, Math.hypot(w, h) / 2);
+    if (g.type === 'radial') { const gx = x + w * (g.cx ?? .5), gy = y + h * (g.cy ?? .5); gr = c.createRadialGradient(gx, gy, 0, gx, gy, Math.hypot(w, h) / 2 * (g.r || 1)); } // cx, cy, r: an off-centre one from an Illustrator file
     else { const a = ((g.angle ?? 180) - 90) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), L = Math.abs(w * dx) + Math.abs(h * dy), cx = x + w / 2, cy = y + h / 2; gr = c.createLinearGradient(cx - dx * L / 2, cy - dy * L / 2, cx + dx * L / 2, cy + dy * L / 2); }
     S.forEach((s) => gr.addColorStop(Math.min(1, Math.max(0, s.p / 100)), s.c)); return gr; }
   /* Instagram stickers (poll, question, link…): a guide for where the sticker goes. They show in the
@@ -187,6 +189,7 @@
     else if (k === 'line') { p.moveTo(x, y + h / 2); p.lineTo(x + w, y + h / 2); }
     else if (k === 'path' && Array.isArray(b.paths) && b.paths.length) { // brush strokes: many small pieces that all wind the same way, so overlaps add up instead of leaving holes
       for (const P of b.paths) { if (!P || P.length < 3) continue; P.forEach((q, i) => i ? p.lineTo(x + q[0] * w, y + q[1] * h) : p.moveTo(x + q[0] * w, y + q[1] * h)); p.closePath(); } }
+    else if (k === 'path' && b.d) p.addPath(new Path2D(b.d), new DOMMatrix([w / 1000, 0, 0, h / 1000, x, y])); // several outlines in one shape (letters, cut-outs): a path drawn on a 1000 x 1000 grid
     else if (k === 'path') { const P = b.pts || [], X = (v) => x + v * w, Y = (v) => y + v * h;
       P.forEach((q, i) => { if (!i) { p.moveTo(X(q.x), Y(q.y)); return; } const o = P[i - 1]; p.bezierCurveTo(X(o.ox ?? o.x), Y(o.oy ?? o.y), X(q.ix ?? q.x), Y(q.iy ?? q.y), X(q.x), Y(q.y)); });
       if (b.closed && P.length > 2) { const o = P[P.length - 1], q = P[0]; p.bezierCurveTo(X(o.ox ?? o.x), Y(o.oy ?? o.y), X(q.ix ?? q.x), Y(q.iy ?? q.y), X(q.x), Y(q.y)); p.closePath(); } }
@@ -204,7 +207,7 @@
           m.font = `${q.italic ? 'italic ' : ''}${wt} ${sz}px "${fam}", Helvetica, sans-serif`; m.textBaseline = 'middle'; m.textAlign = q.align === 'left' ? 'left' : q.align === 'right' ? 'right' : 'center';
           const tx = q.align === 'left' ? bx : q.align === 'right' ? bx + bw : bx + bw / 2, lh = sz * 1.12, y0 = by + bh / 2 - (L.length - 1) * lh / 2;
           L.forEach((t, k) => m.fillText(q.upper || q.case === 'upper' ? t.toUpperCase() : t, tx, y0 + k * lh)); return; }
-        m.fill(cbShapePath({ ...q, closed: true }, P + q.x * W, P + q.y * H, q.w * W, q.h * H)); });
+        m.fill(cbShapePath({ ...q, closed: true }, P + q.x * W, P + q.y * H, q.w * W, q.h * H), q.rule || 'nonzero'); });
       const oc = document.createElement('canvas'); oc.width = CW; oc.height = CH; const o = oc.getContext('2d'); o.drawImage(mk, 0, 0); o.globalCompositeOperation = 'source-in';
       if (b.maskImg && (b.maskImg.naturalWidth || b.maskImg.width)) { const im = b.maskImg, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, z = b.maskZ || 1, sc = Math.max(W / iw, H / ih) * z, dw = iw * sc, dh = ih * sc; o.drawImage(im, P + (W - dw) * (b.maskX != null ? b.maskX : .5), P + (H - dh) * (b.maskY != null ? b.maskY : .5), dw, dh); }
       else { o.fillStyle = b.fillGrad ? gradOn(o, b.fillGrad, P, P, W, H) : (b.fill && b.fill !== 'none' ? b.fill : '#000'); o.fillRect(0, 0, CW, CH); }
@@ -219,11 +222,11 @@
       c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1; c.drawImage(oc, x - P * (w / W), y - P * (h / H), CW * (w / W), CH * (h / H)); c.restore(); return; }
     const p = cbShapePath(b, x, y, w, h), open = b.shape === 'line' || (b.shape === 'path' && !b.closed && !(Array.isArray(b.paths) && b.paths.length));
     c.save(); c.globalAlpha = b.opacity != null ? b.opacity : 1;
-    if (!open && b.fillGrad) { c.fillStyle = gradOn(c, b.fillGrad, x, y, w, h); c.fill(p); } else if (!open && b.fill && b.fill !== 'none') { c.fillStyle = b.fill; c.fill(p); }
+    if (!open && b.fillGrad) { c.fillStyle = gradOn(c, b.fillGrad, x, y, w, h); c.fill(p, b.rule || 'nonzero'); } else if (!open && b.fill && b.fill !== 'none') { c.fillStyle = b.fill; c.fill(p, b.rule || 'nonzero'); }
     // mask: a picture clipped to the shape (cover, moved with maskX/maskY, zoomed with maskZ)
     if (!open && b.maskImg && (b.maskImg.naturalWidth || b.maskImg.width)) { const im = b.maskImg, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, z = b.maskZ || 1, s = Math.max(w / iw, h / ih) * z, dw = iw * s, dh = ih * s;
-      c.save(); c.clip(p); c.drawImage(im, x + (w - dw) * (b.maskX != null ? b.maskX : .5), y + (h - dh) * (b.maskY != null ? b.maskY : .5), dw, dh); c.restore(); }
-    if (b.stroke && b.stroke !== 'none' && (b.sw || 0) > 0) { c.strokeStyle = b.stroke; c.lineWidth = b.sw; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(p); }
+      c.save(); c.clip(p, b.rule || 'nonzero'); c.drawImage(im, x + (w - dw) * (b.maskX != null ? b.maskX : .5), y + (h - dh) * (b.maskY != null ? b.maskY : .5), dw, dh); c.restore(); }
+    if (b.stroke && b.stroke !== 'none' && (b.sw || 0) > 0) { c.strokeStyle = b.stroke; c.lineWidth = b.sw; c.lineJoin = b.join || 'round'; c.lineCap = b.cap || 'round'; if (b.dash) c.setLineDash(b.dash); c.stroke(p); }
     c.restore();
   };
   /* Auto layout: when a field is left empty, the boxes below it (same column) move up to close the gap,
