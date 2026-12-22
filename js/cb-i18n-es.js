@@ -322,5 +322,7 @@ cbI18n.add({
   'Pin every column up to the selected cell': 'Fijar las columnas hasta la celda elegida', 'Cell contents or formula': 'Contenido o fórmula de la celda', 'Pending, Ordered, Received': 'Pendiente, Pedido, Recibido', 'Spreadsheet grid': 'Cuadrícula de la hoja', 'Add sheet': 'Añadir hoja', 'Delete current sheet': 'Eliminar la hoja actual',
   // video
   'Colour card': 'Tarjeta de color', 'Shape': 'Forma', 'Image': 'Imagen', 'Brand assets': 'Recursos de marca', 'Select': 'Seleccionar', 'Razor': 'Cortar', 'Snap': 'Ajustar', 'Marker': 'Marcador', 'Timeline tool': 'Herramienta de la línea de tiempo',
-  'Animations and transitions (A)': 'Animaciones y transiciones (A)', 'Timeline zoom': 'Zoom de la línea de tiempo'
+  'Animations and transitions (A)': 'Animaciones y transiciones (A)', 'Timeline zoom': 'Zoom de la línea de tiempo',
+  // spreadsheet dialogs
+  'Spreadsheet name': 'Nombre de la hoja de cálculo', "Discard the changes you haven't saved?": '¿Descartar los cambios que no has guardado?', 'Discard': 'Descartar'
 });

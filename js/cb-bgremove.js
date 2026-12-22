@@ -15,7 +15,7 @@
     if (!styled) { const s = document.createElement('style'); s.textContent = css; document.head.append(s); styled = true; }
     return new Promise((done) => {
       const url = typeof src === 'string' ? src : URL.createObjectURL(src), img = new Image(); img.crossOrigin = 'anonymous';
-      img.onerror = () => { alert('That picture couldn’t be opened.'); done(null); };
+      img.onerror = () => { (window.cbAlert || alert)('That picture couldn’t be opened.'); done(null); };
       img.onload = () => {
         const k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight)), W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
         const ov = document.createElement('dialog'); ov.className = 'cbr'; ov.setAttribute('aria-label', 'Remove background');
@@ -27,7 +27,7 @@
           <div class="cbr-r" style="justify-content:flex-end"><button type="button" data-x>Cancel</button><button type="button" class="pri" data-ok>Use this</button></div></div>`;
         document.body.append(ov); ov.showModal(); // a real modal, so it sits above other open windows (like the product editor)
         const cv = ov.querySelector('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true });
-        g.drawImage(img, 0, 0, W, H); let orig; try { orig = g.getImageData(0, 0, W, H); } catch (e) { alert('That picture can’t be edited here.'); ov.remove(); done(null); return; }
+        g.drawImage(img, 0, 0, W, H); let orig; try { orig = g.getImageData(0, 0, W, H); } catch (e) { (window.cbAlert || alert)('That picture can’t be edited here.'); ov.remove(); done(null); return; }
         const A = new Uint8ClampedArray(W * H).fill(255), hist = [], tol = () => +ov.querySelector('[data-tol]').value;
         let mode = 'tap';
         const paint = () => { const d = new ImageData(new Uint8ClampedArray(orig.data), W, H), fe = +ov.querySelector('[data-fe]').value, a = fe ? soften(A, fe) : A; for (let i = 0; i < W * H; i++) d.data[i * 4 + 3] = Math.min(d.data[i * 4 + 3], a[i]); g.putImageData(d, 0, 0); };
