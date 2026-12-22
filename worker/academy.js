@@ -105,16 +105,28 @@ export async function academyTick(env, H) {
   if (r) await syncClient(env, H, r.client_id);
   await backup(env, H);
 }
+/* Delete my data: everything here that belongs to one client, and their copy in docs. Answers true if there was something to remove,
+   so api/erase can use one request for this and carry on in the next. The studio's own copy is written again without them. */
+export async function academyErase(env, H, cid) {
+  await init(env);
+  const T = ['ac_scripts', 'ac_reels', 'ac_tests', 'ac_assign', 'ac_progress', 'ac_play', 'ac_sync'], [had, copy] = [await one(env, `SELECT ${T.map((t) => `(SELECT COUNT(*) FROM ${t} WHERE client_id=?1)`).join(' + ')} AS n`, cid), await H.getDoc(env, 'acadcopy/' + cid)];
+  if (!(had && had.n) && !copy) return false;
+  await env.DB.batch(T.map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE client_id=?`).bind(cid)));
+  if (copy) await H.delDoc(env, 'acadcopy/' + cid);
+  await copyOne(env, H, '_studio');
+  return true;
+}
 /* The studio server copies the docs table, not these ones. So each owner with changes gets one designer-only doc, which goes along with the rest. */
+async function copyOne(env, H, c) {
+  const d = c === '_studio' ? { lessons: await all(env, 'SELECT * FROM ac_lessons'), play: await all(env, 'SELECT * FROM ac_play'), progress: await all(env, 'SELECT * FROM ac_progress') }
+    : { scripts: await all(env, 'SELECT * FROM ac_scripts WHERE client_id=?', c), tests: await all(env, 'SELECT * FROM ac_tests WHERE client_id=?', c), assign: await all(env, 'SELECT * FROM ac_assign WHERE client_id=?', c) };
+  await H.putDoc(env, 'acadcopy/' + c, { clientId: c === '_studio' ? '' : c, ...d });
+}
 async function backup(env, H) {
   const last = ((await one(env, "SELECT at FROM ac_sync WHERE client_id='_copy'")) || {}).at || 0, start = now();
   const ch = [...await all(env, 'SELECT client_id AS c FROM ac_scripts WHERE updated>?1 UNION SELECT client_id FROM ac_tests WHERE updated>?1 UNION SELECT client_id FROM ac_assign WHERE at>?1', last), // D1 allows five SELECTs in one UNION
     ...await all(env, "SELECT '_studio' AS c FROM ac_lessons WHERE updated>?1 UNION SELECT '_studio' FROM ac_play WHERE updated>?1 UNION SELECT '_studio' FROM ac_progress WHERE at>?1", last)];
-  for (const { c } of ch) {
-    const d = c === '_studio' ? { lessons: await all(env, 'SELECT * FROM ac_lessons'), play: await all(env, 'SELECT * FROM ac_play'), progress: await all(env, 'SELECT * FROM ac_progress') }
-      : { scripts: await all(env, 'SELECT * FROM ac_scripts WHERE client_id=?', c), tests: await all(env, 'SELECT * FROM ac_tests WHERE client_id=?', c), assign: await all(env, 'SELECT * FROM ac_assign WHERE client_id=?', c) };
-    await H.putDoc(env, 'acadcopy/' + c, { clientId: c === '_studio' ? '' : c, ...d });
-  }
+  for (const { c } of ch) await copyOne(env, H, c);
   if (ch.length) await run(env, "INSERT INTO ac_sync (client_id, at, note) VALUES ('_copy', ?, '') ON CONFLICT(client_id) DO UPDATE SET at=excluded.at", start);
 }
 
