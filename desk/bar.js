@@ -38,6 +38,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     video: I('<rect x="3.5" y="6" width="12" height="12" rx="1.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/>'),
     site: I('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
     out: I('<path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/>'),
+    forms: I('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/><rect x="9" y="15.5" width="6" height="2.5"/>'),
     circle: I('<circle cx="12" cy="12" r="8"/><path d="M12 8c-1.5-2-4-1-4 1 0 2.5 4 4 4 4s4-1.5 4-4c0-2-2.5-3-4-1z"/>'),
     more: I('<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>'),
   };
@@ -55,6 +56,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     web: (p) => /^\/desk\/builder/.test(p),
     team: (p) => p.startsWith("/desk/team"),
     circle: (p) => p.startsWith("/desk/circle"),
+    forms: (p) => p.startsWith("/desk/forms"),
     invoices: (p) => p.startsWith("/desk/invoices") || p.startsWith("/desk/agreement"),
     portfolio: (p) => /^\/(admin|project-edit)/.test(p),
     type: (p) => p.includes("typography-tool"), mold: (p) => p.includes("mold-box-studio"), mockups: (p) => p.startsWith("/mockups") || p.startsWith("/desk/mockups"), cres: (p) => p.startsWith("/desk/cres"), video: (p) => p.startsWith("/desk/video") || p.startsWith("/calendar/video"),
@@ -64,11 +66,11 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
   const GROUPS = [
     [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["tasks", "Task board", "/desk/tasks.html"], ["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"]],
     { k: "social", n: "Social", ic: "calendar", items: [["calendar", "Content calendar", "/calendar/"], ["templates", "Workshop", "/desk/templates.html"], ["canvas", "Brand canvas", "/desk/canvas.html"], ["catalog", "Page Builder", "/calendar/catalog.html"]] },
-    { k: "web", n: "Websites", ic: "web", items: [["portfolio", "Portfolio", "/admin.html"], ["web", "Web builder", "/desk/builder.html"]] },
+    { k: "web", n: "Websites", ic: "web", items: [["portfolio", "Portfolio", "/admin.html"], ["web", "Web builder", "/desk/builder.html"], ["forms", "Forms", "/desk/forms.html"]] },
     { k: "tools", n: "Tools", ic: "tools", items: [["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"], ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["cres", "Cres", "/desk/cres.html"]] },
   ];
   const TABS = [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["calendar", "Social", "/calendar/"], ["messages", "Messages", "/desk/messages.html"]];
-  const MORE = [["portfolio", "Portfolio", "/admin.html"], ["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"], ["templates", "Workshop", "/desk/templates.html"], ["canvas", "Brand canvas", "/desk/canvas.html"], ["catalog", "Page Builder", "/calendar/catalog.html"], ["web", "Web builder", "/desk/builder.html"],
+  const MORE = [["portfolio", "Portfolio", "/admin.html"], ["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"], ["templates", "Workshop", "/desk/templates.html"], ["canvas", "Brand canvas", "/desk/canvas.html"], ["catalog", "Page Builder", "/calendar/catalog.html"], ["web", "Web builder", "/desk/builder.html"], ["forms", "Forms", "/desk/forms.html"],
     ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"], ["cres", "Cres", "/desk/cres.html"]];
   const socialOn = (p) => on.calendar(p) || on.templates(p) || on.canvas(p) || on.video(p);
   const link = ([k, n, h], cls = "") => `<a class="${cls}" href="${h}" data-k="${k}" data-tip="${n}" aria-label="${n}"${on[k](P) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`;
