@@ -155,6 +155,8 @@ section.left{container:cal/inline-size}
 .side{position:sticky;top:12px}
 /* the whole phone fits the screen (no page scroll to see it on iPad); the post scrolls inside it */
 @media(min-width:901px){.side{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}.side .phone{flex:none;height:auto;aspect-ratio:390/800;width:min(100%,calc((100dvh - 96px) * 390 / 800),400px);margin-inline:auto;max-height:none}}
+/* with the client's header at the top, the phone stops below it instead of sliding behind it */
+@media(min-width:901px){:root.hubview .side{top:76px;max-height:calc(100dvh - 88px)}:root.hubview .side .phone{width:min(100%,calc((100dvh - 160px) * 390 / 800),400px)}}:root.hubview .mwbar{top:72px}
 .plats{display:flex;flex-wrap:nowrap;gap:6px;padding-bottom:8px;overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}.plats>*{flex:none}
 .plats button{flex:none;border-radius:999px;padding:6px 12px;min-height:36px;font-size:13.5px;display:flex;gap:6px;align-items:center}
 .plats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
