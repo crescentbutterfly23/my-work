@@ -11,8 +11,8 @@
 <style>
 .kits{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
 .kit{background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);display:grid}
-.kit .lg{height:150px;display:grid;place-items:center;padding:22px;border-bottom:3px solid var(--ink)}
-.kit .lg img{max-width:80%;max-height:100%;object-fit:contain}
+.kit .lg{height:150px;box-sizing:border-box;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:22px;border-bottom:3px solid var(--ink)}
+.kit .lg img{width:80%;height:100%;min-height:0;object-fit:contain}
 .kit .bd{padding:14px;display:grid;gap:10px}
 .kit h2{font-size:22px}
 .kit .tag{color:var(--ink-2);font-size:14px;min-height:20px}
