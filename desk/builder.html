@@ -1218,7 +1218,8 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   const want = new URLSearchParams(location.search).get("client");
   let last = ""; try { last = localStorage.getItem("cb-wb-last") || ""; } catch (e) {}
   const wantRv = reviews[new URLSearchParams(location.search).get("review") || ""];
-  const pick = wantRv && sites[wantRv.siteId] ? sites[wantRv.siteId] : want ? Object.values(sites).find((s) => s.clientId === want) : sites[last] || Object.values(sites)[0];
+  const wantPg = sites[new URLSearchParams(location.search).get("site") || ""]; // a page opened from the recent list
+  const pick = wantRv && sites[wantRv.siteId] ? sites[wantRv.siteId] : wantPg ? wantPg : want ? Object.values(sites).find((s) => s.clientId === want) : sites[last] || Object.values(sites)[0];
   if (pick) open(pick.id); else { if (want) $("#br").value = want; paintPages(); if (want) { $("#br").value = want; } newPage(); }
   $("#st").textContent = "Saved";
   if (wantRv && sites[wantRv.siteId]) setTimeout(() => $("#revOpen").click(), 300);
@@ -1773,7 +1774,7 @@ if (innerWidth > 900) { const back = () => { if (scrollY || scrollX) scrollTo(0,
   mb.onclick = (e) => { e.stopPropagation(); set(!top.classList.contains("more")); }; document.addEventListener("click", (e) => { if (top.classList.contains("more") && !e.target.closest("#wbMore")) setTimeout(() => set(false), 0); }); })();</script>
 <script src="/js/cb-range.js"></script>
 <script src="/js/cb-logic-ui.js?v=2"></script>
-<script src="/js/cb-wsassets.js?v=1"></script>
+<script src="/js/cb-ws.js?v=1"></script><script src="/js/cb-wsassets.js?v=1"></script>
 <script>document.getElementById("tL").onclick = () => window.cbLogic && cbLogic.toggle();</script>
 </body>
 </html>

@@ -13,7 +13,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
    Desktop: a sidebar on the left. Phone: a bottom tab bar, with "More" as a sheet. */
 (function () {
   if (window.__cbBar || window.top !== window) return; window.__cbBar = true;
-  const P = location.pathname;
+  const P = location.pathname, TOOL = /^\/desk\/tool/.test(P) ? new URLSearchParams(location.search).get("t") : ""; // one Workshop tool on its own (desk/tool.html)
   const I = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const IC = {
     today: I('<path d="M4 11l8-6.5L20 11"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'),
@@ -52,28 +52,32 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     brand: (p) => p.startsWith("/desk/brands") || /brand-kit|\/Website\/brand|\/calendar\/brand/.test(p),
     calendar: (p) => p === "/calendar/" || p === "/calendar/index.html",
     academy: (p) => p.startsWith("/desk/academy"),
-    canvas: (p) => p.startsWith("/desk/canvas"),
-    catalog: (p) => p.startsWith("/desk/catalog") || p.startsWith("/calendar/catalog"),
+    canvas: (p) => p.startsWith("/desk/canvas") || TOOL === "design",
+    catalog: (p) => p.startsWith("/desk/catalog") || p.startsWith("/calendar/catalog") || TOOL === "layout",
     templates: (p) => p.startsWith("/desk/templates") || p.startsWith("/calendar/video") || p.startsWith("/desk/video"), // video projects open from Templates → Videos
-    web: (p) => /^\/desk\/builder/.test(p),
+    web: (p) => /^\/desk\/builder/.test(p) || TOOL === "web",
     team: (p) => p.startsWith("/desk/team"),
     circle: (p) => p.startsWith("/desk/circle"),
     forms: (p) => p.startsWith("/desk/forms"),
     invoices: (p) => p.startsWith("/desk/invoices") || p.startsWith("/desk/agreement"),
     portfolio: (p) => /^\/(admin|project-edit)/.test(p),
-    type: (p) => p.includes("typography-tool"), mold: (p) => p.includes("mold-box-studio"), mockups: (p) => p.startsWith("/mockups") || p.startsWith("/desk/mockups"), cres: (p) => p.startsWith("/desk/cres"), video: (p) => p.startsWith("/desk/video") || p.startsWith("/calendar/video"),
+    type: (p) => p.includes("typography-tool"), mold: (p) => p.includes("mold-box-studio"), mockups: (p) => p.startsWith("/mockups") || p.startsWith("/desk/mockups") || TOOL === "mockup", cres: (p) => p.startsWith("/desk/cres"), video: (p) => p.startsWith("/desk/video") || p.startsWith("/calendar/video"),
   };
   // Grouped like the work: clients, social, portfolio, tools.
   // Grouped like the work; the longer groups fold into dropdowns (open by themselves on their own pages).
   const GROUPS = [
     [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["tasks", "Task board", "/desk/tasks.html"], ["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"]],
-    { k: "social", n: "Social", ic: "calendar", items: [["calendar", "Content calendar", "/calendar/"], ["templates", "Workshop", "/desk/templates.html"], ["canvas", "Brand canvas", "/desk/canvas.html"], ["catalog", "Page Builder", "/calendar/catalog.html"], ["academy", "Video academy", "/desk/academy.html"]] },
-    { k: "web", n: "Websites", ic: "web", items: [["portfolio", "Portfolio", "/admin.html"], ["web", "Web builder", "/desk/builder.html"], ["forms", "Forms", "/desk/forms.html"]] },
-    { k: "tools", n: "Tools", ic: "tools", items: [["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"], ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["cres", "Cres", "/desk/cres.html"]] },
+    { k: "social", n: "Social", ic: "calendar", items: [["calendar", "Content calendar", "/calendar/"], ["templates", "Workshop", "/desk/templates.html"], ["canvas", "Design", "/desk/tool.html?t=design"], ["catalog", "Layout", "/desk/tool.html?t=layout"], ["academy", "Video academy", "/desk/academy.html"]] },
+    { k: "web", n: "Websites", ic: "web", items: [["portfolio", "Portfolio", "/admin.html"], ["web", "Web pages", "/desk/tool.html?t=web"], ["forms", "Forms", "/desk/forms.html"]] },
+    { k: "tools", n: "Tools", ic: "tools", items: [["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"], ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/desk/tool.html?t=mockup"], ["cres", "Cres", "/desk/cres.html"]] },
   ];
+  /* Each person arranges the part of the menu below the line: which group a shortcut sits in, its order, and which ones are hidden.
+     Hidden ones are only put away: Customize menu brings them back. Kept on this device and, by person, in settings/menu-… */
+  const FLY = GROUPS.filter((g) => !Array.isArray(g)), ITEM = new Map(FLY.flatMap((g) => g.items.map((x) => [x[0], x]))), HOME = new Map(FLY.flatMap((g) => g.items.map((x) => [x[0], g.k])));
+  const tidy = (m) => { const seen = new Set(), take = (L) => (Array.isArray(L) ? L : []).filter((k) => ITEM.has(k) && !seen.has(k) && seen.add(k)), src = (m && m.groups) || {}, out = { groups: {}, hidden: take(m && m.hidden) }; for (const g of FLY) out.groups[g.k] = take(src[g.k]); for (const [k, g] of HOME) if (!seen.has(k)) out.groups[g].push(k); return out; };
+  let kept = null; try { kept = JSON.parse(localStorage.getItem("cb-menu") || "null"); } catch (e) {} let menu = tidy(kept);
   const TABS = [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["calendar", "Social", "/calendar/"], ["messages", "Messages", "/desk/messages.html"]];
-  const MORE = [["portfolio", "Portfolio", "/admin.html"], ["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"], ["templates", "Workshop", "/desk/templates.html"], ["canvas", "Brand canvas", "/desk/canvas.html"], ["catalog", "Page Builder", "/calendar/catalog.html"], ["web", "Web builder", "/desk/builder.html"], ["forms", "Forms", "/desk/forms.html"],
-    ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/mockups/"], ["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"], ["cres", "Cres", "/desk/cres.html"]];
+  const moreItems = () => [["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"], ...FLY.flatMap((g) => menu.groups[g.k].map((k) => ITEM.get(k)))].filter(([k]) => k !== "calendar");
   const socialOn = (p) => on.calendar(p) || on.templates(p) || on.canvas(p) || on.video(p);
   const link = ([k, n, h], cls = "") => `<a class="${cls}" href="${h}" data-k="${k}" data-tip="${n}" aria-label="${n}"${on[k](P) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`;
 
@@ -97,6 +101,14 @@ html.cb-nav:not(.cb-wide) #cb-side .cb-fb{justify-content:center;padding:11px 0}
 .cb-fm{position:fixed;z-index:2147483003;min-width:210px;background:#1f1a19;border:1px solid rgba(244,236,226,.18);border-radius:12px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.45);display:grid;gap:2px}.cb-fm[hidden]{display:none}
 .cb-fm b{font:700 11px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:rgba(244,236,226,.55);padding:6px 10px 4px}
 #cb-side .cb-fm a{justify-content:flex-start!important;padding:10px 12px!important}#cb-side .cb-fm a>span{display:inline!important}
+#cb-side .cb-flys{display:grid;gap:6px;border-top:1px solid rgba(244,236,226,.12);padding-top:6px}
+#cb-side .cb-flys .grp{padding:0}#cb-side .cb-tune,#cb-sheet .cb-tune{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:10px;color:rgba(244,236,226,.6)}#cb-side .cb-fm .cb-tune{border-top:1px solid rgba(244,236,226,.14);border-radius:0 0 8px 8px;margin-top:4px}#cb-side .cb-tune:hover,#cb-side .cb-tune:focus-visible{background:rgba(244,236,226,.1);color:#fff}#cb-sheet .cb-tune{gap:18px;padding:15px 16px;font-size:17px;font-weight:500;color:#5b5049}#cb-sheet .cb-tune svg{width:24px;height:24px}html.cb-nav:not(.cb-wide) #cb-side .cb-flys>.cb-tune>span{display:none}html.cb-nav:not(.cb-wide) #cb-side .cb-flys>.cb-tune{justify-content:center}
+.cb-arr{border:0;border-radius:16px;padding:0;width:min(460px,calc(100vw - 24px));max-height:min(760px,calc(100dvh - 24px));margin:auto;background:#fff;color:#14100f;font:500 14px/1.4 Inter,system-ui,sans-serif;box-shadow:0 24px 70px rgba(0,0,0,.35)}.cb-arr::backdrop{background:rgba(0,0,0,.45)}.cb-arr *{box-sizing:border-box}
+.cb-arr header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 0}.cb-arr h2{margin:0;font:700 19px/1.2 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0;color:inherit}.cb-arr .x{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;font-size:24px;border-radius:8px}.cb-arr p{margin:6px 20px 4px;color:#5b5049}
+.cb-arr section{padding:10px 14px;border-radius:12px}.cb-arr section.in{background:#f9c4d655}.cb-arr h3{margin:0 6px 6px;font:700 12.5px Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0;color:#5b5049}.cb-arr section[data-g=hidden] .r{background:#f6f3f0}
+.cb-arr .r{display:flex;align-items:center;gap:10px;padding:5px 6px 5px 10px;border:1px solid #e6dfd8;border-radius:10px;margin-bottom:6px;background:#fff;cursor:grab;position:relative}.cb-arr .r.go{opacity:.45}.cb-arr .r.up::before,.cb-arr .r.dn::before{content:"";position:absolute;left:0;right:0;height:3px;border-radius:3px;background:#ba132f}.cb-arr .r.up::before{top:-5px}.cb-arr .r.dn::before{bottom:-5px}.cb-arr .r>span{flex:1;min-width:0;font-weight:600}
+.cb-arr svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.cb-arr .gr{width:8px;height:14px;flex:none;background:radial-gradient(circle,#a39890 1.2px,transparent 1.5px) 0 0/4px 5px}.cb-arr .r button{all:unset;cursor:pointer;width:32px;height:36px;display:grid;place-items:center;border-radius:8px}.cb-arr .r button:hover{background:#f4ece2}.cb-arr .r button:disabled{opacity:.25;cursor:default}.cb-arr select{font:600 13px Inter,system-ui,sans-serif;height:36px;border:1px solid #d8cec6;border-radius:8px;padding:0 26px 0 10px;background-color:#fff;color:inherit;width:auto}
+.cb-arr .e{border:1px dashed #d8cec6;border-radius:10px;padding:11px 12px;color:#7d726b;font-size:13px}.cb-arr footer{position:sticky;bottom:0;background:#fff;border-top:1px solid #eee5dc;display:flex;align-items:center;gap:10px;padding:12px 20px}.cb-arr footer span{flex:1;font-size:12.5px;color:#5b5049;text-align:right}@media(max-width:520px){.cb-arr section{padding:10px 10px}.cb-arr .gr{display:none}.cb-arr .r{gap:8px;padding-right:5px}.cb-arr .r button{min-width:0;width:30px;padding:0}.cb-arr .r select{padding:0 22px 0 8px;background-position:right 5px center;width:106px}}.cb-arr .rs{all:unset;cursor:pointer;font-weight:600;text-decoration:underline;font-size:13px}.cb-arr .ok{all:unset;cursor:pointer;background:#14100f;color:#fff;font-weight:700;border-radius:10px;padding:10px 18px}.cb-arr :focus-visible{outline:2px solid #2f6fed!important;outline-offset:2px}
 #cb-side .grp{display:grid;gap:2px;padding:8px 0;border-top:1px solid rgba(244,236,226,.12)}#cb-side .grp:first-of-type{border-top:0}
 #cb-side a{display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%;gap:12px;padding:10px 12px;border-radius:10px;color:rgba(244,236,226,.78)}
 #cb-side a:hover,#cb-side a:focus-visible{background:rgba(244,236,226,.1);color:#fff;outline:none}
@@ -156,23 +168,19 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const st = document.createElement("style"); st.textContent = css;
   const side = document.createElement("nav"); side.id = "cb-side"; side.setAttribute("aria-label", "Studio");
   side.innerHTML = `<a class="home" href="/desk/" aria-label="Studio home"><img src="/assets/mark_embossed.png" alt=""><b>Studio</b></a>
-    ${(() => { let h = "", plain = []; const flush = () => { if (plain.length) h += `<div class="grp">${plain.map((x) => link(x)).join("")}</div>`; plain = []; };
-      for (const g of GROUPS) { if (Array.isArray(g)) { plain.push(...g); continue; } flush();
-        const cur = g.items.find(([k]) => on[k](P));
-        h += `<div class="grp cb-fly" data-g="${g.k}"><button type="button" class="cb-fb${cur ? " on" : ""}" aria-haspopup="menu" aria-expanded="false" data-tip="${g.n}" aria-label="${g.n}: ${g.items.map((x) => x[1]).join(", ")}">${IC[cur ? cur[0] : g.ic]}<span>${cur ? cur[1] : g.n}</span><i class="tri" aria-hidden="true"></i></button><div class="cb-fm" role="menu" aria-label="${g.n}" hidden><b>${g.n}</b>${g.items.map((x) => link(x)).join("")}</div></div>`; }
-      flush(); return h; })()}
+    <div class="grp">${GROUPS[0].map((x) => link(x)).join("")}</div><div class="cb-flys"></div>
     <div class="foot"><div class="cb-st" hidden title="Storage"><span class="ring" aria-hidden="true"><svg viewBox="0 0 38 38"><circle class="tr" cx="19" cy="19" r="15"/><circle class="fl" cx="19" cy="19" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"/></svg><em></em></span><div class="t"><span>Storage</span><b class="v"></b></div><div class="cb-sb"><i></i></div></div><div class="cb-nas" data-tip="TerraMaster" hidden><div class="t"><span><i class="dot"></i>TerraMaster</span><b class="v"></b></div><div class="cb-sb"><i></i></div><div class="s"></div></div><a href="/" target="_blank" rel="noopener" data-tip="Public site" aria-label="Public site">${IC.site}<span>Public site</span></a><a href="/signout" data-tip="Sign out" aria-label="Sign out">${IC.out}<span>Sign out</span></a>
     <button class="tog" type="button" aria-label="Show page names" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Collapse</span></button></div>`;
   const tabs = document.createElement("nav"); tabs.id = "cb-tabs"; tabs.setAttribute("aria-label", "Studio");
-  const moreOn = MORE.some(([k]) => on[k](P));
+  const moreOn = moreItems().some(([k]) => on[k](P));
   tabs.innerHTML = TABS.map(([k, n, h]) => `<a data-k="${k}" href="${h}"${(k === "calendar" ? socialOn(P) : on[k](P)) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`).join("")
     + `<button type="button" aria-haspopup="dialog" aria-expanded="false"${moreOn ? ' class="on"' : ""}>${IC.more}<span>More</span></button>`;
   const scrim = document.createElement("div"); scrim.id = "cb-scrim";
   const sheet = document.createElement("div"); sheet.id = "cb-sheet"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "More");
-  sheet.innerHTML = `<div class="grab" aria-hidden="true"></div>${MORE.slice(0, 4).map((x) => link(x)).join("")}<hr>${MORE.slice(4).map((x) => link(x)).join("")}<hr>
+  sheet.innerHTML = `<div class="grab" aria-hidden="true"></div><div class="cb-ml"></div><hr>
     <a href="/" target="_blank" rel="noopener">${IC.site}<span>Public site</span></a><a href="/signout">${IC.out}<span>Sign out</span></a><div class="cb-st" hidden><div class="t"><span>Storage</span><b class="v"></b></div><div class="cb-sb"><i></i></div></div><div class="cb-nas" hidden><div class="t"><span><i class="dot"></i>TerraMaster</span><b class="v"></b></div><div class="cb-sb"><i></i></div><div class="s"></div></div>`;
   const moreBtn = tabs.querySelector("button");
-  const setSheet = (o) => { sheet.classList.toggle("open", o); scrim.classList.toggle("open", o); moreBtn.setAttribute("aria-expanded", String(o)); if (o) sheet.querySelector("a").focus(); };
+  const setSheet = (o, quiet) => { if (quiet && !sheet.classList.contains("open")) return; sheet.classList.toggle("open", o); scrim.classList.toggle("open", o); moreBtn.setAttribute("aria-expanded", String(o)); if (o) sheet.querySelector("a").focus(); };
   moreBtn.onclick = () => setSheet(!sheet.classList.contains("open"));
   scrim.onclick = () => setSheet(false);
   addEventListener("keydown", (e) => { if (e.key === "Escape" && sheet.classList.contains("open")) { setSheet(false); moreBtn.focus(); } });
@@ -184,12 +192,40 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const tog = side.querySelector(".tog");
   const setWide = (v) => { wide = v; document.documentElement.classList.toggle("cb-wide", v); tog.setAttribute("aria-expanded", String(v)); tog.setAttribute("aria-label", v ? "Collapse sidebar" : "Show page names"); try { localStorage.setItem("cb-side-wide", v ? "1" : "0"); } catch (e) {} };
   tog.onclick = () => setWide(!wide);
+  const TUNE = I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>');
+  function drawMenu() {
+    side.querySelector(".cb-flys").innerHTML = FLY.map((g) => { const L = menu.groups[g.k].map((k) => ITEM.get(k)); if (!L.length) return ""; const cur = L.find(([k]) => on[k](P));
+      return `<div class="grp cb-fly" data-g="${g.k}"><button type="button" class="cb-fb${cur ? " on" : ""}" aria-haspopup="menu" aria-expanded="false" data-tip="${g.n}" aria-label="${g.n}: ${L.map((x) => x[1]).join(", ")}">${IC[cur ? cur[0] : L.some((x) => x[0] === g.ic) || g.ic === "tools" ? g.ic : L[0][0]]}<span>${cur ? cur[1] : g.n}</span><i class="tri" aria-hidden="true"></i></button><div class="cb-fm" role="menu" aria-label="${g.n}" hidden><b>${g.n}</b>${L.map((x) => link(x)).join("")}<button type="button" class="cb-tune" role="menuitem">${TUNE}<span>Customize menu</span></button></div></div>`; }).join("")
+      || `<button type="button" class="cb-tune" data-tip="Customize menu" aria-label="Customize menu">${TUNE}<span>Customize menu</span></button>`;
+    sheet.querySelector(".cb-ml").innerHTML = moreItems().map((x) => link(x)).join("") + `<button type="button" class="cb-tune">${TUNE}<span>Customize menu</span></button>`;
+    wireFly(); [side, sheet].forEach((r) => r.querySelectorAll(".cb-tune").forEach((b) => b.onclick = (e) => { e.stopPropagation(); closeFly(); setSheet(false, true); arrange(); }));
+  }
   const closeFly = () => side.querySelectorAll(".cb-fm").forEach((m) => { m.hidden = true; m.previousElementSibling.setAttribute("aria-expanded", "false"); });
-  side.querySelectorAll(".cb-fb").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const m = b.nextElementSibling, was = !m.hidden; closeFly(); if (was) return;
+  const wireFly = () => side.querySelectorAll(".cb-fb").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const m = b.nextElementSibling, was = !m.hidden; closeFly(); if (was) return;
     const r = b.getBoundingClientRect(), sr = side.getBoundingClientRect(); m.hidden = false; m.style.left = sr.right + 8 + "px"; m.style.top = Math.max(8, Math.min(r.top - 6, innerHeight - m.offsetHeight - 8)) + "px"; b.setAttribute("aria-expanded", "true"); const f = m.querySelector("a"); if (f && e.detail === 0) f.focus(); });
   document.addEventListener("click", (e) => { if (!e.target.closest(".cb-fm")) closeFly(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { const o = side.querySelector(".cb-fm:not([hidden])"); closeFly(); if (o) o.previousElementSibling.focus(); } });
   side.addEventListener("scroll", closeFly);
+  drawMenu();
+  /* the person's own arrangement, the same on every device they sign in on */
+  let menuId = kept && kept.id || ""; const menuDoc = async () => { if (menuId) return menuId; const m = await (await fetch("/calendar/api/me", { credentials: "same-origin" })).json(); if (!m.email) return ""; const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(m.email).trim().toLowerCase())); return menuId = "menu-" + [...new Uint8Array(h)].slice(0, 8).map((x) => x.toString(16).padStart(2, "0")).join(""); };
+  const keepHere = (at) => { kept = { ...menu, id: menuId, at }; try { localStorage.setItem("cb-menu", JSON.stringify(kept)); } catch (e) {} };
+  (async () => { try { if (sessionStorage.getItem("cb-menu-read")) return; const had = menuId; menuId = ""; const id = await menuDoc(); if (!id) { menuId = had; return; } const d = await (await fetch("/calendar/api/docs?col=settings", { credentials: "same-origin" })).json(), r = ((d.docs || []).find((x) => x.path === "settings/" + id) || {}).data; sessionStorage.setItem("cb-menu-read", "1");
+    if (r && (had !== id || String(r.updated || "") > String((kept || {}).at || ""))) { menu = tidy(r); keepHere(r.updated || ""); drawMenu(); } else if (!r && had && had !== id) { menu = tidy(null); keepHere(""); drawMenu(); } else if (had === id && (kept || {}).at && String(kept.at) > String((r || {}).updated || "")) saveMenu(() => {}); /* the page was left before the last change was sent */ } catch (e) {} })();
+  let menuT; function saveMenu(say) { const at = new Date().toISOString(); keepHere(at); drawMenu(); clearTimeout(menuT); menuT = setTimeout(async () => { try { const id = await menuDoc(); if (!id) throw 0; keepHere(at); const r = await fetch("/calendar/api/docs/settings/" + id, { method: "PUT", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ groups: menu.groups, hidden: menu.hidden, updated: at }) }); if (!r.ok) throw 0; say("Saved for you on every device."); } catch (e) { say("Saved on this device only."); } }, 500); }
+  function arrange() { const d = document.createElement("dialog"); d.className = "cb-arr"; d.setAttribute("aria-label", "Customize menu"); document.body.append(d); let from = null; const at = document.activeElement;
+    const LISTS = [...FLY.map((g) => [g.k, g.n]), ["hidden", "Hidden"]], listOf = (g) => (g === "hidden" ? menu.hidden : menu.groups[g]), say = (t) => { const m = d.querySelector("[role=status]"); if (m) m.textContent = t; };
+    const move = (k, g, i) => { for (const [x] of LISTS) { const L = listOf(x), j = L.indexOf(k); if (j > -1) { L.splice(j, 1); if (x === g && j < i) i--; } } const L = listOf(g); L.splice(i == null ? L.length : Math.max(0, Math.min(i, L.length)), 0, k); };
+    const paint = (focus) => { d.innerHTML = `<header><h2>Customize menu</h2><button type="button" class="x" aria-label="Close">×</button></header><p>Drag a shortcut to move it, or use the arrows and the list beside it. Only your menu changes.</p>${LISTS.map(([g, n]) => `<section data-g="${g}"><h3>${n}</h3>${listOf(g).map((k, i, L) => `<div class="r" draggable="true" data-k="${k}"><i class="gr" aria-hidden="true"></i>${IC[k]}<span>${ITEM.get(k)[1]}</span><button type="button" data-m="-1" aria-label="Move ${ITEM.get(k)[1]} up"${i ? "" : " disabled"}>${I('<path d="M6 15l6-6 6 6"/>')}</button><button type="button" data-m="1" aria-label="Move ${ITEM.get(k)[1]} down"${i < L.length - 1 ? "" : " disabled"}>${I('<path d="M6 9l6 6 6-6"/>')}</button><select aria-label="Where ${ITEM.get(k)[1]} shows">${LISTS.map(([x, m]) => `<option value="${x}"${x === g ? " selected" : ""}>${m}</option>`).join("")}</select></div>`).join("") || `<div class="e">${g === "hidden" ? "Nothing hidden. Drop a shortcut here to put it away." : "Empty, so this group doesn’t show."}</div>`}</section>`).join("")}<footer><button type="button" class="rs">Put back the original menu</button><span role="status"></span><button type="button" class="ok">Done</button></footer>`;
+      if (focus) { const b = d.querySelector(focus); if (b && !b.disabled) b.focus(); else if (b) b.parentElement.querySelector("select").focus(); } };
+    paint(); d.showModal(); d.addEventListener("close", () => { d.remove(); if (at && at.isConnected) at.focus(); });
+    d.onclick = (e) => { if (e.target === d || e.target.closest(".x,.ok")) return d.close(); if (e.target.closest(".rs")) { menu = tidy(null); paint(); return saveMenu(say); } const b = e.target.closest("[data-m]"); if (!b) return; const k = b.closest(".r").dataset.k, g = b.closest("section").dataset.g, i = listOf(g).indexOf(k), s = +b.dataset.m; move(k, g, s > 0 ? i + 2 : i - 1); paint(`[data-k="${k}"] [data-m="${s}"]`); saveMenu(say); };
+    d.onchange = (e) => { const k = e.target.closest(".r").dataset.k; move(k, e.target.value); paint(`[data-k="${k}"] select`); saveMenu(say); };
+    d.ondragstart = (e) => { const r = e.target.closest(".r"); if (!r) return; from = r.dataset.k; e.dataTransfer.setData("text/plain", ITEM.get(from)[1]); e.dataTransfer.effectAllowed = "move"; r.classList.add("go"); };
+    const clear = () => d.querySelectorAll(".up,.dn,.in").forEach((x) => x.classList.remove("up", "dn", "in")), half = (r, e) => { const b = r.getBoundingClientRect(); return e.clientY > b.top + b.height / 2; };
+    d.ondragover = (e) => { const s = from && e.target.closest("section"); if (!s) return; e.preventDefault(); clear(); const r = e.target.closest(".r"); if (r) r.classList.add(half(r, e) ? "dn" : "up"); else s.classList.add("in"); };
+    d.ondrop = (e) => { const s = from && e.target.closest("section"); if (!s) return; e.preventDefault(); const r = e.target.closest(".r"), g = s.dataset.g, k = from; from = null; if (r && r.dataset.k === k) return clear(); move(k, g, r ? listOf(g).indexOf(r.dataset.k) + (half(r, e) ? 1 : 0) : null); paint(); saveMenu(say); };
+    d.ondragend = () => { from = null; clear(); d.querySelectorAll(".go").forEach((x) => x.classList.remove("go")); }; }
   // notifications: new client messages on your tickets, new requests, feedback and website chats
   { const T0 = document.title.replace(/^\(\d+\)\s*/, ""); let seen; try { seen = new Set(JSON.parse(localStorage.getItem("cb-notif-seen") || "null") || []); } catch (e) { seen = new Set(); } const first = !localStorage.getItem("cb-notif-seen");
     const badge = (n) => { document.querySelectorAll('#cb-side a[data-k="messages"], #cb-sheet a[data-k="messages"], #cb-tabs a[data-k="messages"]').forEach((a) => { let b = a.querySelector(".cb-badge"); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement("i"); b.className = "cb-badge"; a.append(b); } b.textContent = n > 99 ? "99+" : n; }); document.title = (n ? `(${n}) ` : "") + T0; };

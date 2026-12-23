@@ -21,10 +21,9 @@
   document.head.append(css);
 
   /* ---------- the brand's Workshop library ---------- */
-  const libs = new Map(), thumbs = new Map(), placed = new Map(), docs = new Map();
+  const libs = new Map(), placed = new Map();
   let kind = "photo", q = "", shown = PAGE, inFile = null, turn = 0;
-  async function ws(p, o = {}) { const { brand, ...r } = o, res = await fetch("/workshop/api/" + p, { ...r, headers: { "x-workshop-brand": brand || brandId(), ...(r.body ? { "content-type": "application/json" } : {}) } });
-    if (!res.ok) { let m = ""; try { m = (await res.json()).error; } catch (e) {} throw new Error(m || (res.status === 401 || res.status === 403 ? "Sign in to the studio again to open the Workshop’s files" : "The Workshop didn’t answer")); } return res; }
+  const { clean, frames, art, raster, thumb } = window.cbWs, ws = (p, o = {}) => window.cbWs.ws(p, { ...o, brand: o.brand || brandId() });
   async function library(brand, again) { const L = libs.get(brand); if (L && !again && Date.now() - L.at < 120000) return L;
     const lib = await (await ws("library", { brand, cache: "no-store" })).json(), fold = new Map((lib.folders || []).map((f) => [f.id, f.name])), items = [], no = (t) => (t || []).some((x) => /^(do not place|no usar|brush tip|mask|practice|poster|web still)$/i.test(x)), piece = (a) => !a.link && /\S · \S/.test(a.name || ""); // left out: brush stamps, masks, and layers pulled out of an imported Photoshop file
     const drawn = new Map((lib.assets || []).filter((a) => a.smart).map((a) => [a.smart.key, a]));
@@ -34,21 +33,10 @@
     for (const f of lib.files || []) { const k = FK[f.kind]; if (!k || f.trashedAt) continue; const d = drawn.get("file:" + f.id);
       items.push({ key: "f:" + f.id, kind: k, id: f.id, file: f, drawn: d && d.smart.version === f.updatedAt ? d : null, name: f.name || "Untitled", at: f.updatedAt || "", find: [f.name, f.kind, fold.get(f.folderId) || ""].join(" ").toLowerCase() }); }
     items.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)); const out = { at: Date.now(), items, brand }; libs.set(brand, out); return out; }
-  const clean = (n) => String(n || "Untitled").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[_]+/g, " ").trim();
   // a camera's or generator's file name says nothing about the picture: leave the description out, so Check this page asks for one
   const altOf = (n) => { const s = clean(n).replace(/-+/g, " ").trim(); return /[a-záéíóúñ]{3}/i.test(s) && !/^(img|dsc|dscn|pxl|image|photo|foto|screenshot|captura|untitled|frame|artboard|chatgpt)\b/i.test(s) && !/\d{5,}|[0-9a-f]{12,}/i.test(s) ? s.slice(0, 120) : ""; };
 
   /* ---------- finished pictures ---------- */
-  let going = 0; const queue = []; const slot = (f) => new Promise((ok, no) => { queue.push([f, ok, no]); pump(); });
-  function pump() { while (going < 3 && queue.length) { const [f, ok, no] = queue.shift(); going++; f().then(ok, no).finally(() => { going--; pump(); }); } }
-  async function frames(it, brand) { const k = brand + it.id + it.file.updatedAt; if (!docs.has(k)) docs.set(k, ws("files/" + it.id, { brand }).then((r) => r.json()).catch((e) => { docs.delete(k); throw e; })); const doc = await docs.get(k), out = [];
-    (doc.pages || []).forEach((p) => (p.children || []).forEach((n) => { if (n.type === "FRAME" && n.visible !== false && !n.master) out.push({ page: p, node: n }); })); return { doc, out }; }
-  // a frame as art with its words turned into outlines, so no font is needed to show it; nothing is saved in the Workshop
-  async function art(it, brand, fid) { const { doc, out } = await frames(it, brand), f = fid ? out.find((x) => x.node.id === fid) : out[0]; if (!f) throw new Error(`“${it.name}” is empty`);
-    const { pages, web, photo, video, ...rest } = doc, r = await (await ws("vector/artwork", { brand, method: "POST", body: JSON.stringify({ doc: { ...rest, pages: [{ ...f.page, children: [] }] }, board: f.node }) })).json();
-    return { svg: r.svg, w: r.width, h: r.height, notes: r.notes || [], name: out.length > 1 && f.node.name ? `${it.name}, ${f.node.name}` : it.name }; }
-  const picOf = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => ok(i)); i.onerror = () => no(new Error("That picture couldn’t be drawn")); i.src = src; });
-  async function raster(svg, w, h, max) { const u = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })); try { const i = await picOf(u), k = Math.min(max / Math.max(w, h), 3), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); return await new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("That picture couldn’t be drawn"))), "image/png")); } finally { URL.revokeObjectURL(u); } }
   // only drawing in a vector: no scripts, no outside links
   function safeSvg(t) { const d = new DOMParser().parseFromString(t, "image/svg+xml"), r = d.documentElement; if (!r || r.nodeName.toLowerCase() !== "svg" || d.querySelector("parsererror")) throw new Error("That vector file couldn’t be read");
     r.querySelectorAll("script,foreignObject,iframe,object,embed").forEach((x) => x.remove());
@@ -60,14 +48,6 @@
   async function withFonts(svg, brand) { if (!/<text[\s>]/i.test(svg)) return { svg, notes: [] }; const want = new Set([...svg.matchAll(/font-family\s*[:=]\s*["']?([^;">]+)/gi)].flatMap((m) => m[1].replace(/&(quot|apos|#39);/g, "").split(",")).map((x) => x.replace(/["']/g, "").trim().toLowerCase()).filter(Boolean)); let faces = "", got = new Set();
     try { const t = await (await ws("fonts.css", { brand })).text(); for (const m of t.matchAll(/@font-face\{font-family:"([^"]+)"[^}]*?url\("\/(?:workshop\/)?api\/([^"]+)"\)[^}]*\}/g)) if (want.has(m[1].toLowerCase())) { faces += m[0].replace(/url\("[^"]+"\)/, `url("${await data64(await (await ws(m[2], { brand })).blob())}")`); got.add(m[1].toLowerCase()); } } catch (e) {}
     return { svg: faces ? svg.replace(/(<svg[^>]*>)/i, (m) => `${m}<style>${faces}</style>`) : svg, notes: got.size ? [] : ["Its words may show in a different font. In the Workshop, turn the words into outlines to keep them exact."] }; }
-
-  async function thumb(it, brand, fid) { const k = [brand, it.key, fid || "", it.at].join("|"); if (thumbs.has(k)) return thumbs.get(k);
-    const p = slot(async () => { let b = null;
-      if (it.asset) b = /^video\//.test(it.asset.mime) ? null : await (await ws(`assets/${it.id}?w=320`, { brand })).blob();
-      else if (it.kind === "pack" || it.kind === "video") b = await (await ws(`files/${it.id}/still`, { brand })).blob();
-      else if (it.drawn && !fid) b = await (await ws(`assets/${it.drawn.id}?w=320`, { brand })).blob();
-      else { const a = await art(it, brand, fid); b = await raster(a.svg, a.w, a.h, 320); }
-      return b ? URL.createObjectURL(b) : ""; }); thumbs.set(k, p); p.catch(() => thumbs.delete(k)); return p; }
 
   /* ---------- the page's own copy ---------- */
   async function upload(blob, name, cid) { const ext = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/svg+xml": ".svg", "image/gif": ".gif", "video/mp4": ".mp4", "video/webm": ".webm", "video/quicktime": ".mov" }[blob.type] || "";
