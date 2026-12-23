@@ -148,20 +148,20 @@
     if (!HS()) { body.append(E("p", { className: "lg-note" }, "Open a page first.")); return; }
     if (L.view === "conn" && L.edit) { body.append(connView()); body.scrollTop = y; return; }
     HS().logic = HS().logic || [];
-    body.append(E("p", { className: "lg-intro" }, "Recipes make this page do things: When something happens, Do these steps. No code. Try them with 👁 Preview, which shows each step as it runs."));
+    body.append(E("p", { className: "lg-intro" }, "Recipes make this page do things: When something happens, Do these steps. No code. Try them with Preview, which shows each step as it runs."));
     HS().logic.forEach((r, i) => body.append(recipeCard(r, i)));
     body.append(E("div", { className: "lg-acts" }, E("button", { type: "button", className: "wbtn hot", on: { click: () => { HS().logic.push({ id: uid("r"), name: "Recipe " + (HS().logic.length + 1), on: { type: "click" }, steps: [] }); save("Recipe"); paint(); } } }, "+ New recipe")));
     const C = Object.entries(L.conns); body.append(E("h3", {}, "Connectors"), E("p", { className: "lg-note" }, "A connector talks to another service (Google Sheets, Airtable, a booking tool, a weather or shop service…). Keys you mark secret stay on the Studio's server."),
       ...C.map(([id, c]) => E("button", { type: "button", className: "lg-cbtn", on: { click: () => { L.edit = { id, c: JSON.parse(JSON.stringify(c)) }; L.test = null; L.view = "conn"; paint(); } } }, E("b", {}, c.name), E("small", {}, (c.method || "GET") + " " + String(c.url || "").replace(/^https?:\/\//, "").slice(0, 46)))),
       E("button", { type: "button", className: "wbtn", on: { click: newConn } }, "+ New connector"), L.err ? E("p", { className: "lg-note" }, L.err) : "");
     body.scrollTop = y; }
-  function open(on) { if (!sheet) { sheet = E("aside", { className: "lg-sheet", "aria-label": "Logic", hidden: true }, E("div", { className: "lg-top" }, E("b", {}, "⚡ Logic"), E("span", { style: "flex:1" }), E("button", { type: "button", className: "wbtn", "aria-label": "Close Logic", on: { click: () => open(false) } }, "Close")), E("div", { className: "lg-body" }));
+  function open(on) { if (!sheet) { sheet = E("aside", { className: "lg-sheet", "aria-label": "Logic", hidden: true }, E("div", { className: "lg-top" }, E("b", {}, "Logic"), E("span", { style: "flex:1" }), E("button", { type: "button", className: "wbtn", "aria-label": "Close Logic", on: { click: () => open(false) } }, "Close")), E("div", { className: "lg-body" }));
       document.body.append(sheet); sheet.addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.querySelector(".lg-menu")) open(false); }); }
     sheet.hidden = !on; document.getElementById("tL") && document.getElementById("tL").setAttribute("aria-pressed", String(!!on)); if (on) { L.view = "list"; paint(); loadConns(); } }
   document.addEventListener("cb-site-open", () => { L.cid = null; if (sheet && !sheet.hidden) { L.view = "list"; paint(); loadConns(); } });
   window.cbLogic = { open, toggle: () => open(!sheet || sheet.hidden), paint };
   const css = document.createElement("style");
-  css.textContent = `.lg-sheet{position:fixed;left:0;top:44px;bottom:0;width:min(540px,100vw);z-index:60;background:var(--n0,#fff);border-right:1px solid var(--n3,#ddd);box-shadow:8px 0 30px rgba(0,0,0,.12);display:flex;flex-direction:column;font:14px/1.4 Inter,system-ui,sans-serif;color:var(--ink,#14100f)}
+  css.textContent = `.lg-sheet{position:fixed;right:0;top:44px;bottom:0;width:min(540px,100vw);z-index:60;background:var(--n0,#fff);border-left:1px solid var(--n3,#ddd);box-shadow:-8px 0 30px rgba(0,0,0,.12);display:flex;flex-direction:column;font:14px/1.4 Inter,system-ui,sans-serif;color:var(--ink,#14100f)}
 .lg-top{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--n3,#ddd)}.lg-body{overflow:auto;padding:14px;display:grid;gap:14px;align-content:start}
 .lg-sheet input,.lg-sheet select{font:13px Inter,system-ui,sans-serif;padding:7px 9px;border:1px solid var(--n3,#ccc);border-radius:7px;background:#fff;color:inherit;min-width:0;width:100%;box-sizing:border-box}
 .lg-intro,.lg-note{margin:0;color:var(--n4,#6b625d);font-size:12.5px}.lg-sheet h3{margin:8px 0 0;font-size:15px}
