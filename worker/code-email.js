@@ -40,14 +40,17 @@ export function codeEmail({ code, minutes, es, name, logo, brand, photo, item, o
   const pop = cs.find((h) => tint(h) >= 70 && contrast(h, bg) >= 3) || on, popOn = lum(pop) > .18 ? '#14110f' : '#ffffff';
   const TAG = { new: ['New', 'Nuevo'], tip: ['Good to know', 'Para saber'], next: ['Your next step up', 'Tu próximo paso'] };
   const title = (x) => esc((x.number != null ? x.number + ' ' : '') + x[L].title), tag = (x) => (TAG[x.tag] || TAG.new)[es ? 1 : 0];
-  const hero = offer || item, more = offer ? item : null;
+  const hero = offer || item, more = offer ? item : null, ink = contrast(bg, '#ffffff') >= 4.5 ? bg : '#14110f';
+  // an email can't copy anything itself, so the button opens copy-code.html; what follows the # never reaches a server
+  const copy = `${SITE}/copy-code#${code}.${L}.${ink.slice(1).toLowerCase()}`;
   const row = (inner, style) => `<tr><td style="${style}">${inner}</td></tr>`;
   const html = `<!DOCTYPE html><html lang="${L}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${es ? 'Tu código' : 'Your code'}</title></head>
 <body style="margin:0;padding:0;background:#f3f0ec"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f0ec"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:${FONT};color:#14110f">
 ${row(logo ? `<img src="${esc(logo)}" alt="${esc(name)}" height="64" style="display:inline-block;height:64px;width:auto;max-width:240px;border:0">` : `<b style="font-size:20px">${esc(name)}</b>`, 'padding:32px 32px 0;text-align:center')}
 ${row(es ? 'Tu código para entrar' : 'Your sign-in code', 'padding:20px 32px 0;text-align:center;font-size:17px;line-height:1.4')}
-${row(code, `padding:6px 20px 4px;text-align:center;font-size:46px;line-height:1.2;font-weight:700;letter-spacing:8px;text-indent:8px;color:${contrast(bg, '#ffffff') >= 4.5 ? bg : '#14110f'}`)}
+${row(code, `padding:6px 20px 4px;text-align:center;font-size:46px;line-height:1.2;font-weight:700;letter-spacing:8px;text-indent:8px;color:${ink};-webkit-user-select:all;user-select:all`)}
+${row(`<a href="${copy}" style="display:inline-block;background:${ink};color:#ffffff;font-size:16px;font-weight:700;line-height:1;padding:16px 28px;border-radius:99px;text-decoration:none">${es ? 'Copiar código' : 'Copy code'}</a>`, 'padding:10px 32px 12px;text-align:center')}
 ${row((minutes ? (es ? `Funciona durante ${minutes} minutos. ` : `It works for ${minutes} minutes. `) : '') + (es ? 'Si no lo pediste, ignora este correo.' : 'If you didn’t ask for it, ignore this email.'), 'padding:4px 32px 32px;text-align:center;font-size:14px;line-height:1.5;color:#5f5953')}
 ${hero && photo ? row(`<img src="${esc(photo)}" alt="" width="520" style="display:block;width:100%;height:auto;border:0">`, `padding:0;background:${bg}`) : ''}
 ${hero ? row(`<span style="display:inline-block;background:${pop};color:${popOn};font-size:13px;font-weight:700;line-height:1;padding:7px 12px;border-radius:99px">${tag(hero)}</span>

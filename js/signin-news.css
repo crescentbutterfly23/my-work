@@ -1,25 +1,5 @@
-/* Sign-in pages: the butterfly on the code field, and the panel of good news beside the form.
+/* Sign-in pages: the panel of good news beside the form.
    Colours come from the page's own button (--sn-accent), so a client's branded sign-in stays in their brand. */
-.cbf{position:absolute;top:0;width:56px;height:43px;margin-top:-12px;pointer-events:none;z-index:1;--open:.6}
-.cbf svg{display:block;width:100%;height:100%;overflow:visible}
-.cbf g{transform-origin:315px 240px;transform:scaleX(var(--open))}
-.cbf .w{fill:color-mix(in oklab,var(--sn-accent,#ba132f) 72%,#fff)}
-.cbf .s{fill:color-mix(in oklab,var(--sn-accent,#ba132f) 26%,#fff)}
-.cbf circle{fill:color-mix(in oklab,var(--sn-accent,#ba132f) 72%,#000)}
-.cbf circle.on{fill:#fff}
-input:read-only~.cbf{display:none}
-@media (prefers-reduced-motion:no-preference){
-  .cbf{animation:cbf-land .7s cubic-bezier(.2,.8,.3,1) both}
-  .cbf g{transition:transform .28s cubic-bezier(.2,.8,.3,1)}
-  .cbf circle{transition:fill .2s}
-  .cbf.busy{translate:0 -8px}.cbf{transition:translate .4s cubic-bezier(.2,.8,.3,1)}
-  .cbf.busy g{animation:cbf-flap .34s ease-in-out infinite alternate}
-  .cbf.no svg{animation:cbf-no .4s ease-in-out}
-}
-@keyframes cbf-land{from{opacity:0;transform:translate(-56px,-54px) rotate(-22deg)}to{opacity:1;transform:none}}
-@keyframes cbf-flap{to{transform:scaleX(.4)}}
-@keyframes cbf-no{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
-
 /* the panel */
 .sn{position:relative;overflow:hidden;background:var(--sn-accent,#ba132f);color:var(--sn-on,#fff);display:flex;flex-direction:column;justify-content:flex-end;text-align:left;isolation:isolate}
 .sn *{box-sizing:border-box}
@@ -68,4 +48,4 @@ body.sn-page>.sn{width:100%;align-self:stretch;padding:40px 24px max(24px,env(sa
   .sn-tag{margin-bottom:12px}
   .sn-nav{margin-top:16px}
 }
-@media print{.sn,.cbf{display:none}}
+@media print{.sn{display:none}}

@@ -98,12 +98,6 @@
     var input = gate.querySelector("input");
     var err = gate.querySelector(".err");
 
-    // the butterfly on the passcode field (looks only)
-    var wings = null, extra = document.createElement("script");
-    extra.src = new URL("signin-news.js?v=1", script.src).href;
-    extra.onload = function () { if (window.cbPerch) wings = window.cbPerch(input); };
-    document.head.appendChild(extra);
-
     form.addEventListener("submit", async function (e) {
       e.preventDefault();
       if (!HASH) { err.textContent = "This preview isn't configured yet."; return; }
@@ -114,7 +108,6 @@
       } else {
         err.textContent = "Wrong passcode.";
         input.value = "";
-        if (wings) { wings.paint(); wings.no(); }
       }
     });
   }
