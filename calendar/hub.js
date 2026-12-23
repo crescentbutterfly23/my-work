@@ -81,6 +81,19 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
   if (!/\/desk\//.test(location.pathname)) document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();
 })();
 
+/* Two things stay at the top while you scroll: the studio's "‹ Studio" bar (when it's there) and the page's header.
+   --cb-bar is the bar's height and --cb-top is both together, so the bar never covers the client's logo and
+   side panels stop below them. On a phone only the bar stays; the header scrolls away to leave room. */
+const cbPin = (() => {
+  const st = document.createElement('style'); st.textContent = `body>header{top:var(--cb-bar,0px)!important}@media(max-width:700px){html.cb-barred{--hh:0px!important}html.cb-barred body>header{position:static!important}}`; document.head.append(st);
+  const root = document.documentElement; let bar = null, hd = null;
+  const fit = () => { const b = bar ? bar.offsetHeight : 0, stuck = hd && getComputedStyle(hd).position === 'sticky'; root.style.setProperty('--cb-bar', b + 'px'); root.style.setProperty('--cb-top', b + (stuck ? hd.offsetHeight : 0) + 'px'); };
+  const ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
+  const go = () => { hd = document.querySelector('body>header'); if (hd && ro) ro.observe(hd); addEventListener('resize', fit); fit(); };
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();
+  return (el) => { bar = el; root.classList.add('cb-barred'); document.body.prepend(el); if (ro) ro.observe(el); fit(); };
+})();
+
 /* TEST AS CLIENT bar (owner only, temporary): start from a client's dashboard preview, stop any time; ends by itself after an hour. */
 (function () {
   if (/\/desk\//.test(location.pathname)) return;
@@ -110,17 +123,17 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
       fetch('/calendar/api/test-as').then((r) => r.ok ? r.json() : null).then((d) => { if (!d || !d.clients) return; sel.innerHTML = d.clients.map((c) => `<option value="${String(c.id).replace(/"/g, '')}"${c.id === me.clientId ? ' selected' : ''}>${String(c.name).replace(/[<&]/g, '')}</option>`).join(''); }).catch(() => {});
       sel.onchange = async () => { sessionStorage.setItem('cb-testas-tab', sel.value); await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: sel.value }) }); location.href = location.pathname + '?client=' + encodeURIComponent(sel.value) + location.hash; }; bar.append(sel);
       const b = btn('Designer view'); b.title = 'See this dashboard with your designer tools instead'; b.onclick = async () => { sessionStorage.setItem('cb-designer-view', '1'); sessionStorage.removeItem('cb-testas-tab'); await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.href = location.pathname + '?client=' + encodeURIComponent(me.clientId) + location.hash; }; bar.append(b);
-      document.body.prepend(bar);
+      cbPin(bar);
     } else if (me.designer && me.owner && cid) {
       bar.style.background = '#14100f';
       const back = document.createElement('a'); back.href = sessionStorage.getItem('cb-last-desk') || '/desk/clients.html#' + encodeURIComponent(cid); /* the Studio page you came from */ back.textContent = '‹ Studio'; back.style.cssText = 'color:#fff;font-weight:600;margin-right:auto;text-decoration:none'; bar.append(back);
       const isBrand = /\/calendar\/brand(\.html)?$/.test(location.pathname); // brand guides open as a Studio page, with no way into the client's dashboard
-      if (isBrand) { bar.append('Studio view of the brand guide.'); const st = document.createElement('style'); st.textContent = 'header nav{display:none!important}'; document.head.append(st); document.body.prepend(bar); return; }
+      if (isBrand) { bar.append('Studio view of the brand guide.'); const st = document.createElement('style'); st.textContent = 'header nav{display:none!important}'; document.head.append(st); cbPin(bar); return; }
       bar.append('Designer view of this dashboard.');
       // the page's own "previewing as the client" strip would contradict this bar
       { const st = document.createElement('style'); st.textContent = '#pv{display:none!important}'; document.head.append(st); }
       const b = btn('View as the client'); b.style.color = '#14100f'; b.onclick = async () => { sessionStorage.removeItem('cb-designer-view'); sessionStorage.setItem('cb-testas-tab', cid); const r = await fetch('/calendar/api/test-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: cid }) }); if (r.ok) location.href = location.pathname + location.hash; }; bar.append(b);
-      document.body.prepend(bar);
+      cbPin(bar);
     }
   };
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();

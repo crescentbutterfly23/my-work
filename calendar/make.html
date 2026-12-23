@@ -40,7 +40,7 @@ input[type=text],input[type=datetime-local],textarea{font:inherit;color:var(--in
 textarea{min-height:96px;resize:vertical}
 .acc{font:italic 700 16px Georgia,serif;width:34px;height:30px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;color:var(--ink)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:3px}.seg button{border:0;min-height:36px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.pv{position:sticky;top:80px}.pv canvas{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.15);display:block}
+.pv{position:sticky;top:calc(var(--cb-top,68px) + 12px)}.pv canvas{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.15);display:block}
 .pv p{color:var(--mute);font-size:13.5px;margin:10px 0 0}
 .plats{display:flex;flex-wrap:wrap;gap:8px}.plats label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:7px 12px;background:var(--bg);cursor:pointer}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
@@ -60,7 +60,7 @@ textarea{min-height:96px;resize:vertical}
 <div class="preview" id="pv" hidden>Previewing the template builder as this client sees it. Anything you post here is marked as made by the client.</div>
 <main id="main"><p class="sub">Loading…</p></main>
 
-<script src="../js/cb-bgremove.js?v=4"></script><script src="templates.js"></script><script src="hub.js?v=354"></script><script src="shrink.js"></script>
+<script src="../js/cb-bgremove.js?v=4"></script><script src="templates.js"></script><script src="hub.js?v=355"></script><script src="shrink.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

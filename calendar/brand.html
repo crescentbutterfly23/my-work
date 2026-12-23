@@ -51,13 +51,13 @@ h2{font:600 22px/1.3 Inter,system-ui,sans-serif;margin:0 0 14px;padding-bottom:1
 /* the kit: side menu + panels; what's inside the panels is styled in kit.js */
 main:has(.kwrap){max-width:none;padding:0}
 .kx{--u:1px}.kwrap{display:grid;grid-template-columns:236px minmax(0,1fr);align-items:start;background:var(--k-paper);color:var(--k-ink)}
-.kn{position:sticky;top:var(--hh,60px);height:calc(100vh - var(--hh,60px));overflow:auto;padding:26px 14px 40px 22px;border-right:1px solid var(--k-line);font:500 14.5px/1.3 var(--k-body);background:var(--k-paper);z-index:3}
+:root{--htop:calc(var(--hh,60px) + var(--cb-bar,0px))}.kn{position:sticky;top:var(--htop);height:calc(100vh - var(--htop));overflow:auto;padding:26px 14px 40px 22px;border-right:1px solid var(--k-line);font:500 14.5px/1.3 var(--k-body);background:var(--k-paper);z-index:3}
 .kn ol{list-style:none;margin:0;padding:0;display:grid;gap:1px}.kn a{display:block;text-decoration:none;color:var(--k-mute);padding:8px 12px;border-radius:min(10px,var(--k-r2))}.kn a:hover{color:var(--k-ink);background:var(--k-soft)}.kn a[aria-current]{background:var(--k-dark);color:var(--k-ond);font-weight:700}
-.kbody{min-width:0}.kbody [id]{scroll-margin-top:var(--hh,60px)}
+.kbody{min-width:0}.kbody [id]{scroll-margin-top:var(--htop)}
 .kx .pn{padding:clamp(44px,6vw,84px) clamp(18px,5vw,72px);display:grid;gap:30px;max-width:1360px}.kx .pn+.pn{padding-top:0}.kx .pn>*{min-width:0}
 .kx .pn>h2{font-size:calc(clamp(32px,4.6vw,58px)*var(--k-hz));line-height:1.08;margin:0;padding:0;border:0;overflow-wrap:break-word}
 .kx .pn .b{display:grid;gap:24px;min-width:0}
-.kx .cv{min-height:min(720px,calc(100vh - var(--hh,60px)));display:flex;align-items:flex-end;padding:clamp(56px,7vw,96px) clamp(18px,5vw,72px) clamp(36px,5vw,72px)}.cv .cvt{gap:26px;max-width:900px}.cv:has(.cvi) .cvt{max-width:54%}
+.kx .cv{min-height:min(720px,calc(100vh - var(--htop)));display:flex;align-items:flex-end;padding:clamp(56px,7vw,96px) clamp(18px,5vw,72px) clamp(36px,5vw,72px)}.cv .cvt{gap:26px;max-width:900px}.cv:has(.cvi) .cvt{max-width:54%}
 .kx .cv h1{font-size:calc(clamp(38px,6vw,84px)*var(--k-hz));line-height:1.02}.cv:has(.cvi) h1{font-size:calc(clamp(38px,5vw,72px)*var(--k-hz))}.kx .cv p{font-size:clamp(17px,1.5vw,20px);line-height:1.5;opacity:.9;max-width:56ch}
 .cv .tools{margin:6px 0 0}.kx .cv .bt{background:var(--k-acd);color:var(--k-dark);border-color:var(--k-acd)}.kx .cv .bt.sec{background:transparent;color:var(--k-ond);border-color:var(--k-ond);box-shadow:none}
 .kx .dv{min-height:min(380px,60vh);display:flex;align-items:flex-end;padding:clamp(40px,5vw,64px) clamp(18px,5vw,72px) clamp(56px,6vw,76px)}.dv .cvt{flex-direction:row!important;align-items:flex-end!important;gap:clamp(18px,3vw,44px);flex-wrap:wrap}.kx .dv .num{font-size:calc(clamp(130px,20vw,270px)*var(--k-hz))}.kx .dv h2{font-size:calc(clamp(36px,5.4vw,76px)*var(--k-hz));line-height:1.04;margin:0;padding:0;border:0}
@@ -70,7 +70,7 @@ main:has(.kwrap){max-width:none;padding:0}
 @media(prefers-reduced-motion:no-preference){html:has(.kwrap){scroll-behavior:smooth}}
 @media(max-width:1180px){.kx .split,.kx .split.wide{grid-template-columns:minmax(0,1fr)}.kx .sws,.kx .sws.r2{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.kx .sw{min-height:200px}}
 @media(max-width:900px){.kwrap{grid-template-columns:minmax(0,1fr)}
- .kn{height:auto;padding:8px 12px;border-right:0;border-bottom:1px solid var(--k-line);overflow-x:auto;scrollbar-width:none}.kn ol{display:flex;width:max-content}.kn a{white-space:nowrap;padding:11px 14px;min-height:44px}.kbody [id]{scroll-margin-top:calc(var(--hh,60px) + 62px)}
+ .kn{height:auto;padding:8px 12px;border-right:0;border-bottom:1px solid var(--k-line);overflow-x:auto;scrollbar-width:none}.kn ol{display:flex;width:max-content}.kn a{white-space:nowrap;padding:11px 14px;min-height:44px}.kbody [id]{scroll-margin-top:calc(var(--htop) + 62px)}
  .kx .cv{flex-direction:column;align-items:stretch;justify-content:flex-end;padding-top:0;min-height:0}.cv:has(.cvi) .cvt{max-width:none}.kx .cvi,.kx.s-round .cvi,.kx.s-cut .cvi{position:relative;inset:auto;width:auto;height:52vw;margin:0 -18px 28px;clip-path:none}.kx.s-round .cvi{clip-path:polygon(0 0,100% 0,100% 88%,0 100%)}.kx.s-cut .cvi{margin:56px 24px 40px 10px;height:58vw}.kx .cvi.cut img{padding:8%}.kx .cv:not(:has(.cvi)){padding-top:72px}
  .kx .leg{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.kx .bar{height:120px}.kx .bar b{font-size:19px;left:8px}.kx .bar .nar{display:none}
  .kx .scale>div{grid-template-columns:1fr auto;gap:4px 16px}.kx .scale .sm{grid-column:1/-1;font-size:min(var(--fs),11.5vw)!important}.kx .scale>div>span:nth-child(3){order:4;grid-column:1/-1;color:var(--k-mute)}
@@ -88,7 +88,7 @@ main:has(.kwrap){max-width:none;padding:0}
   <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand" aria-current="page">Brand guide</a><a href="assets.html" id="nAssets">Assets</a><a href="products.html" id="nProd">Products</a><a href="events.html" id="nEv">Events</a><a href="documents.html" id="nDoc">Documents</a><a href="messages.html" id="nMsg">Messages</a><a href="/signout">Sign out</a></nav>
 </header>
 <main id="main"><p class="note">Loading…</p></main>
-<script src="kit.js?v=1"></script><script src="deck.js?v=2"></script><script src="templates.js"></script><script src="hub.js?v=354"></script>
+<script src="kit.js?v=1"></script><script src="deck.js?v=2"></script><script src="templates.js"></script><script src="hub.js?v=355"></script>
 <script>
 document.head.append(Object.assign(document.createElement('style'),{textContent:cbKit.css}));document.head.append(document.getElementById('pg')); // kit.js first, this page's frame after it
 const $=s=>document.querySelector(s);

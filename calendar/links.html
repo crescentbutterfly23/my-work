@@ -34,7 +34,7 @@ textarea{min-height:70px;resize:vertical}
 .lk{display:grid;grid-template-columns:auto 1fr 1.4fr auto;gap:6px;align-items:center;margin:6px 0}.lk .mv{display:flex;gap:2px}
 @media(max-width:560px){.lk{grid-template-columns:auto 1fr;}.lk input[type=url]{grid-column:1/-1}}
 .color{display:flex;gap:6px;align-items:center}.color input[type=color]{width:40px;height:36px;border:1px solid var(--line);border-radius:8px;padding:2px;background:none}
-.side{position:sticky;top:12px}.phone{border:1px solid var(--line);border-radius:28px;overflow:hidden;height:640px;background:var(--panel)}.phone iframe{width:100%;height:100%;border:0;display:block}
+.side{position:sticky;top:calc(var(--cb-top,0px) + 12px)}.phone{border:1px solid var(--line);border-radius:28px;overflow:hidden;height:640px;background:var(--panel)}.phone iframe{width:100%;height:100%;border:0;display:block}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}.msg{font-size:14px;color:var(--mute)}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .qr{display:flex;gap:12px;align-items:center}.qr svg{width:110px;height:110px;background:#fff;border-radius:8px}
@@ -103,7 +103,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
     </aside>
   </div>
 </main>
-<script src="hub.js?v=354"></script><script src="shrink.js"></script><script src="/js/qrcode.js"></script>
+<script src="hub.js?v=355"></script><script src="shrink.js"></script><script src="/js/qrcode.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const api = async (p, o) => { const r = await fetch(p, o); if (!r.ok) { let m = ''; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || 'Error ' + r.status); } return r.headers.get('content-type')?.includes('json') ? r.json() : r.text(); };
