@@ -96,7 +96,7 @@ body{background:var(--n2)!important}
 .seg button{border:1px solid var(--n3)}.seg button:first-child{border-radius:7px 0 0 7px}.seg button:last-child{border-radius:0 7px 7px 0}.seg button[aria-pressed="true"]{background:var(--n5);border-color:var(--n5)}
 .sw button{border:1px solid rgba(0,0,0,.18)}.sw button[aria-pressed="true"]{outline-color:var(--n5)}
 .note{color:var(--n4)}
-dialog.wd{border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.2)}.wd h2{font:600 20px/1.2 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0}
+dialog.wd{margin:auto;border:1px solid var(--n3);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.2)}.wd h2{font:600 20px/1.2 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0}
 .wd textarea{border:1px solid var(--n3);border-radius:8px}
 :focus-visible{outline:2px solid #5b8def!important;outline-offset:2px}
 .sty .lnk,.sp .lnk{all:unset;cursor:pointer;text-decoration:underline;color:#2f6fed}
@@ -182,6 +182,7 @@ html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{bac
     <button class="ib" id="vEye" title="Preview as it will look live" aria-label="Preview"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button class="ib" id="vLive" title="Open the live page" aria-label="Open the live page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></button>
     <button class="ib" id="vQr" title="Share: QR code and link" aria-label="Share with a QR code"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></button>
+    <button class="ib" id="vChk" title="Check this page: links, picture descriptions, readable text" aria-label="Check this page"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h10"/></svg></button>
     <button class="ib" id="vVer" title="Saved versions" aria-label="Saved versions"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 14h8M8 17h5"/></svg></button>
     <button class="ib" id="toWs" title="Edit this page in the Workshop (opens in a new tab)" aria-label="Edit in the Workshop"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></button>
     <button class="ib" id="exp" title="Export code" aria-label="Export code"><svg viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg></button>
@@ -228,7 +229,8 @@ html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{bac
   <p class="note">The whole page as one HTML file: styles, brand fonts and phone layout included. Paste it into an HTML embed (Wix, Squarespace, WordPress) or upload it as its own page.</p>
   <textarea id="expT" readonly spellcheck="false"></textarea>
   <div class="acts"><button class="wbtn" value="cancel">Close</button><button class="wbtn" id="expDl" type="button">Download .html</button><button class="wbtn hot" id="expCp" type="button">Copy code</button></div></form></dialog>
-<script src="../calendar/shrink.js"></script><script src="qrcode.js"></script><script src="../js/cb-grad.js"></script>
+<script src="../calendar/shrink.js"></script><script src="/js/cb-pagecheck.js?v=1"></script>
+<script src="qrcode.js"></script><script src="../js/cb-grad.js"></script>
 <script>
 {
 const API = "../calendar/api/";
@@ -429,6 +431,7 @@ document.addEventListener("click", async (e) => { if (!e.target.closest || !e.ta
   const send = async (body) => { const r = await fetch("/calendar/api/portfolio/publish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Couldn’t publish"); return j; };
   const off = d.querySelector("[data-off]"); if (off) off.onclick = async () => { try { await send({ projectId: cur, off: true }); site.portfolio = ""; dirty("portfolio", true); pubShow(); d.close(); d.remove(); } catch (x) { msg.textContent = x.message; } };
   f.onsubmit = async (ev) => { ev.preventDefault(); const pid = f.p.value; if (!pid) { msg.textContent = "Pick a project"; return; }
+    msg.textContent = "Checking the page…"; if (!(await checkFirst([{ name: site.name || "This page", html: exportHtml() }]))) { msg.textContent = ""; return; }
     msg.textContent = "Publishing…"; try { const proj = projects.find((p) => p.id === pid) || {}; const j = await send({ projectId: pid, title: proj.title || site.name, siteId: site.id, html: siteChrome(exportHtml()) });
       if (cur && cur !== pid) await send({ projectId: cur, off: true }).catch(() => {});
       site.portfolio = pid; dirty("portfolio", true); pubShow(); msg.innerHTML = `Published. <a href="${esc(j.url)}" target="_blank" rel="noopener">Open the page</a>`; f.querySelector(".p").textContent = "Publish again"; } catch (x) { msg.textContent = x.message; } };
@@ -1006,6 +1009,10 @@ $("#impGo").onclick = async (e) => {
 
 /* ---------- export ---------- */
 // keep the element markers your style changes point at; drop the rest so the code stays clean
+const pageIssues = (L) => L.length ? `<ul style="margin:0 0 12px;padding-left:20px;max-height:46vh;overflow:auto">${L.slice(0, 60).map((x) => `<li style="margin:6px 0"><b>${esc(x.text)}</b>${x.where ? `<br><span class="note">${esc(x.where)}</span>` : ""}</li>`).join("")}</ul>${L.length > 60 ? `<p class="note">And ${L.length - 60} more.</p>` : ""}` : "";
+/* before publishing: name the pages that still have problems, and let the person decide */
+async function checkFirst(list) { const bad = []; for (const p of list.slice(0, 12)) { try { const n = (await cbPageCheck.check(p.html)).filter((x) => x.serious).length; if (n) bad.push([p.name, n]); } catch (e) {} }
+  return !bad.length || cbConfirm(`Some things may not work for every visitor:\n\n${bad.map(([a, n]) => `• ${a}: ${n}`).join("\n")}\n\nOpen a page and use Check this page to see them.`, { ok: "Publish anyway" }); }
 const exportHtml = (s = site) => { const used = new Set(Object.entries({ ...(s.styles || {}), ...(s.role !== "header" && headerOf(s.clientId) ? headerOf(s.clientId).styles || {} : {}) }).filter(([, v]) => Object.values(v).some((x) => x && Object.keys(x).length)).map(([k]) => isGroup(k) ? (/data-e="([^"]+)"/.exec(k) || [])[1] : k)); let h = pageDoc(s, false).replace(/ data-e="([^"]*)"/g, (m, id) => used.has(id) ? m : ""); if (/data-cb-chat=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-chat.js" defer><\/script>\n</body>`); if (/data-cb-formid="[^"]/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-form.js" defer><\/script>\n</body>`); const rec = (s.logic || []).filter((r) => !r.off && r.on && (r.steps || []).length); if (rec.length) h = h.replace("</body>", `<script type="application/json" id="cb-logic">${JSON.stringify({ client: norm(s.clientId), recipes: rec }).replace(/</g, "\\u003c")}<\/script>\n</body>`);
   if (rec.length || /\sdata-cb(-anim|-on|-ix|-form)?=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-site.js" defer><\/script>\n</body>`);
   // the page is shown elsewhere too (the Workshop): its stylesheets, fonts and pictures must not depend on where it's opened from
@@ -1138,6 +1145,10 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
     ov.querySelector("#pvX").onclick = close; addEventListener("keydown", esc2); ov.querySelector("#pvX").focus(); };
   // globe: the page as it is live right now
   $("#vLive").onclick = async () => { const u = await liveUrl(site); if (!u) { cbAlert(site && site.role ? "The shared header and the product template aren’t pages of their own: open a page to see it live." : "This page isn’t live anywhere yet. Publish it first."); return; } window.open(u + (prjPreview && /project\.html?$/i.test(u) ? "?id=" + encodeURIComponent(prjPreview) : ""), "_blank", "noopener"); };
+  // check: what would trip up a visitor on this page (js/cb-pagecheck.js)
+  $("#vChk").onclick = async () => { if (!site) return; const b = $("#vChk"); b.disabled = true; let L = []; try { L = await cbPageCheck.check(exportHtml()); } catch (x) { b.disabled = false; cbAlert("Couldn’t check this page: " + x.message); return; } b.disabled = false;
+    const d = document.createElement("dialog"); d.className = "wd"; d.innerHTML = `<form method="dialog"><h2>${L.length ? `${L.length} thing${L.length > 1 ? "s" : ""} to look at` : "Nothing to fix"}</h2><p class="note">${L.length ? "Fixing these helps every visitor, including people using a screen reader or a keyboard." : "Links, picture descriptions, form labels and text colours look fine."} Text over photos can’t be checked automatically, so look at those yourself.</p>${pageIssues(L)}<div class="acts"><button class="wbtn hot" value="ok">Done</button></div></form>`;
+    document.body.append(d); d.showModal(); d.addEventListener("close", () => d.remove()); };
   // share: QR code and link to the live page
   $("#vQr").onclick = async () => { let u = await liveUrl(site); if (!u) { cbAlert("This page isn’t live anywhere yet, so there’s nothing to share. Publish it first."); return; }
     if (prjPreview && /project\.html?$/i.test(u)) u += "?id=" + encodeURIComponent(prjPreview);
@@ -1453,6 +1464,7 @@ window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get si
     if (!files.length && !port.length) { cbAlert("Nothing has changed since the last publish."); return; }
     const unok = files.filter((f) => f.page && !isStudio() && !approvedNow(f.page)).map((f) => f.page.name || f.path);
     if (unok.length && !(await cbConfirm(`Your client hasn’t approved the latest version of:\n\n${unok.map((n) => "• " + n).join("\n")}\n\nSend it with “Send to client for approval” first, or publish anyway?`, { ok: "Publish anyway" }))) return;
+    $("#st").textContent = "Checking pages…"; const fine = await checkFirst([...files.filter((f) => f.page).map((f) => ({ name: f.page.name || f.path, html: f.html })), ...port.map((f) => ({ name: f.page.name, html: f.html }))]); $("#st").textContent = ""; if (!fine) return;
     if (!(await cbConfirm(`Publish ${files.length + port.length} page${files.length + port.length > 1 ? "s" : ""}?\n\n${files.map((f) => "• " + f.path + " (GitHub)").concat(port.map((f) => "• /work/" + f.page.portfolio + " (portfolio)")).join("\n")}\n\nThe changes go live.`, { ok: "Publish" }))) return;
     for (const f of port) { try { const r = await fetch(API + "portfolio/publish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ projectId: f.page.portfolio, title: f.page.name, siteId: f.page.id, html: f.html }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t publish"); f.page.pubHash = f.hsh; await savePage(f.page).catch(() => {}); cbSaveVersion(f.page, "Published " + new Date().toLocaleString(), true).catch(() => {}); } catch (x) { cbAlert("/work/" + f.page.portfolio + ": " + x.message); return; } }
     if (!files.length) { $("#st").textContent = "Published"; cbAlert(`Published ${port.length} portfolio page${port.length > 1 ? "s" : ""}.`); return; }

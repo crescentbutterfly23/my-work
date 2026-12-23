@@ -196,7 +196,7 @@ export async function linkPreview(env, origin, cid, body, lang, H) {
 /* the owner's numbers: views and clicks per link over the last 90 days */
 export async function linkStats(env, cid) {
   const since = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
-  const { results } = await env.DB.prepare('SELECT bid, day, n FROM lclicks WHERE client_id=? AND day>=? ORDER BY day').bind(cid, since).all();
+  const { results } = await env.DB.prepare('SELECT bid, day, n FROM lclicks WHERE client_id=? AND day>=? AND substr(bid,1,2)<>\'q-\' ORDER BY day').bind(cid, since).all();
   return { since, rows: results || [] };
 }
 
