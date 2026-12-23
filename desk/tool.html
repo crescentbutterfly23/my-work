@@ -32,7 +32,7 @@ dialog{border:0;border-radius:16px;padding:24px;width:min(420px,calc(100vw - 24p
   <p class="old" id="old"></p>
 </main>
 <div id="ed" hidden><div class="b"><button type="button" id="back"></button><span id="edn"></span></div><iframe id="fr" title="Workshop" allow="clipboard-read; clipboard-write; fullscreen"></iframe></div>
-<script src="/js/cb-ws.js?v=3"></script>
+<script src="/js/cb-ws.js?v=4"></script>
 <script>
 (() => {
   const $ = (s) => document.querySelector(s), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -40,6 +40,8 @@ dialog{border:0;border-radius:16px;padding:24px;width:min(420px,calc(100vw - 24p
     design: { n: "Design", kinds: ["design"], one: "design", say: "Posts, graphics and layouts on an open canvas.", old: ["Projects you made in Brand canvas are still there.", "Open Brand canvas", "/desk/canvas.html"], ic: '<rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/><rect x="3" y="15" width="8" height="6" rx="1"/>' },
     layout: { n: "Layout", kinds: ["layout"], one: "document", say: "Catalogs, books and anything with pages.", old: ["Catalogs you made in Page Builder are still there.", "Open Page Builder", "/calendar/catalog.html"], ic: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8M8 17h5"/>' },
     web: { n: "Web pages", kinds: ["web"], one: "page", say: "Pages from the web builder and the Workshop, together.", ic: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h8M8 16h5"/>' },
+    type: { n: "Typography", kinds: ["typeface"], one: "typeface", say: "Letter spacing, alternates and finished fonts for your brands.", old: ["The first Typography tool is still there.", "Open the first tool", "/assets/projects/typography-tool.html"], ic: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>' },
+    mold: { n: "Mold Box", kinds: ["mold"], one: "mold box", say: "Boxes, bases and lids to print for silicone molds.", old: ["The first Mold Box tool is still there.", "Open the first tool", "/assets/projects/mold-box-studio.html"], ic: '<path d="M4 8h16v11H4z"/><path d="M8 8V5h8v3M8 13c1.6-2 6.4-2 8 0v3H8z"/>' },
     mockup: { n: "Mockups", kinds: ["model3d"], one: "mockup", say: "Your designs on 3D objects, ready to render.", old: ["Looking for free Photoshop mockups to download?", "Open the mockup library", "/mockups/"], ic: '<path d="M12 3.5l8 4.5v8l-8 4.5L4 16V8z"/><path d="M4 8l8 4.5L20 8M12 12.5v8"/>' },
   };
   const U = new URL(location.href), key = TOOLS[U.searchParams.get("t")] ? U.searchParams.get("t") : "design", T = TOOLS[key], API = "/calendar/api/", { ws, thumb } = window.cbWs;

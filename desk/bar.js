@@ -61,7 +61,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     forms: (p) => p.startsWith("/desk/forms"),
     invoices: (p) => p.startsWith("/desk/invoices") || p.startsWith("/desk/agreement"),
     portfolio: (p) => /^\/(admin|project-edit)/.test(p),
-    type: (p) => p.includes("typography-tool"), mold: (p) => p.includes("mold-box-studio"), mockups: (p) => p.startsWith("/mockups") || p.startsWith("/desk/mockups") || TOOL === "mockup", cres: (p) => p.startsWith("/desk/cres"), video: (p) => p.startsWith("/desk/video") || p.startsWith("/calendar/video"),
+    type: (p) => p.includes("typography-tool") || TOOL === "type", mold: (p) => p.includes("mold-box-studio") || TOOL === "mold", mockups: (p) => p.startsWith("/mockups") || p.startsWith("/desk/mockups") || TOOL === "mockup", cres: (p) => p.startsWith("/desk/cres"), video: (p) => p.startsWith("/desk/video") || p.startsWith("/calendar/video"),
   };
   // Grouped like the work: clients, social, portfolio, tools.
   // Grouped like the work; the longer groups fold into dropdowns (open by themselves on their own pages).
@@ -69,7 +69,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["tasks", "Task board", "/desk/tasks.html"], ["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"]],
     { k: "social", n: "Social", ic: "calendar", items: [["calendar", "Content calendar", "/calendar/"], ["templates", "Workshop", "/desk/templates.html"], ["canvas", "Design", "/desk/tool.html?t=design"], ["catalog", "Layout", "/desk/tool.html?t=layout"], ["academy", "Video academy", "/desk/academy.html"]] },
     { k: "web", n: "Websites", ic: "web", items: [["portfolio", "Portfolio", "/admin.html"], ["web", "Web pages", "/desk/tool.html?t=web"], ["forms", "Forms", "/desk/forms.html"]] },
-    { k: "tools", n: "Tools", ic: "tools", items: [["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"], ["type", "Typography", "/assets/projects/typography-tool.html"], ["mold", "Mold Box", "/assets/projects/mold-box-studio.html"], ["mockups", "Mockups", "/desk/tool.html?t=mockup"], ["cres", "Cres", "/desk/cres.html"]] },
+    { k: "tools", n: "Tools", ic: "tools", items: [["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"], ["type", "Typography", "/desk/tool.html?t=type"], ["mold", "Mold Box", "/desk/tool.html?t=mold"], ["mockups", "Mockups", "/desk/tool.html?t=mockup"], ["cres", "Cres", "/desk/cres.html"]] },
   ];
   /* Each person arranges the part of the menu below the line: which group a shortcut sits in, its order, and which ones are hidden.
      Hidden ones are only put away: Customize menu brings them back. Kept on this device and, by person, in settings/menu-… */
