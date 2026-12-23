@@ -1,0 +1,45 @@
+{
+  "how to edit": [
+    "This is the good news shown beside the sign-in form. Anyone can see it, signed in or not: no client names, no private numbers.",
+    "Each item needs a title and text in English (en) and Spanish (es). Order here is the order on the page.",
+    "tag: new, tip or next (next = what a bigger plan adds). number: an optional big number; use only true ones.",
+    "opens: true means the page may start on this item (it changes each day). until: an optional last day to show it, like 2027-03-31."
+  ],
+  "items": [
+    {
+      "tag": "new", "opens": true,
+      "en": { "title": "Printed QR codes you can still change", "text": "Put one on your menu, cards or packaging. Change where it goes without printing again, and see how often it’s scanned." },
+      "es": { "title": "Códigos QR impresos que aún puedes cambiar", "text": "Ponlos en tu menú, tarjetas o empaques. Cambia a dónde llevan sin volver a imprimir y mira cuántas veces se escanean." }
+    },
+    {
+      "tag": "next", "opens": true, "number": 5,
+      "en": { "title": "more tools with Business Hub", "text": "Documents, spreadsheets, boards, sales and financials, right beside what you already use. It’s an add-on to your plan: ask your designer in Messages." },
+      "es": { "title": "herramientas más con Business Hub", "text": "Documentos, hojas de cálculo, tableros, ventas y finanzas, junto a lo que ya usas. Es un complemento de tu plan: pregúntale a tu diseñadora en Mensajes." }
+    },
+    {
+      "tag": "new", "opens": true,
+      "en": { "title": "One link for your whole business", "text": "Your services, events, WhatsApp and social accounts on one page in your brand. You can see which links people open." },
+      "es": { "title": "Un solo enlace para todo tu negocio", "text": "Tus servicios, eventos, WhatsApp y redes en una página con tu marca. Y ves qué enlaces abre la gente." }
+    },
+    {
+      "tag": "next", "opens": true,
+      "en": { "title": "See how each month is going", "text": "With Business Hub, bring in your sales from Square, Shopify or Stripe and see them next to your expenses." },
+      "es": { "title": "Mira cómo va cada mes", "text": "Con Business Hub, trae tus ventas de Square, Shopify o Stripe y míralas junto a tus gastos." }
+    },
+    {
+      "tag": "tip",
+      "en": { "title": "Stuck on the words? Ask Cres", "text": "Our caterpillar assistant helps you word things, think up ideas and find your files. Look for him in the corner of your dashboard." },
+      "es": { "title": "¿Te faltan las palabras? Pregúntale a Cres", "text": "Nuestra oruguita te ayuda a escribir textos, pensar ideas y encontrar tus archivos. Búscala en la esquina de tu panel." }
+    },
+    {
+      "tag": "tip", "number": 3,
+      "en": { "title": "drafts from every event", "text": "Add a launch, a sale or a tasting and get an announcement, a reminder and a story to review. Turn it on in Settings." },
+      "es": { "title": "borradores por cada evento", "text": "Añade un lanzamiento, una oferta o una degustación y recibe un anuncio, un recordatorio y una historia para revisar. Actívalo en Configuración." }
+    },
+    {
+      "tag": "next",
+      "en": { "title": "Ready for the monthly plan?", "text": "Posts planned, designed and scheduled with you, a designer who knows your brand, and a monthly report with real numbers." },
+      "es": { "title": "¿Todo listo para el plan mensual?", "text": "Publicaciones planificadas, diseñadas y programadas contigo, una diseñadora que conoce tu marca y un informe mensual con números reales." }
+    }
+  ]
+}

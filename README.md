@@ -170,3 +170,7 @@ out of casual view; never put anything genuinely sensitive behind it.
 ## Credits
 
 Design and code: Natalie Cruz Serrat — [behance.net/crescentbutterfly](https://www.behance.net/crescentbutterfly)
+
+## Sign-in page news
+
+The rotating news beside the client sign-in form is `data/signin-news.json` (English and Spanish; the notes at the top of the file say how to edit it). The panel and the butterfly on the code field are `js/signin-news.js` and `js/signin-news.css`; they change looks only, never how signing in works.

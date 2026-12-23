@@ -221,6 +221,7 @@
   </form>
 </div>
 
+<script src="js/signin-news.js?v=1"></script>
 <script>
 (function () {
   // SHA-256 of the access password. The plaintext is never stored here.
@@ -241,6 +242,8 @@
     .then(function (r) { if (r.ok) { sessionStorage.setItem(KEY, HASH); unlock(); } })
     .catch(function () {});
 
+  var wings = window.cbPerch && cbPerch(document.getElementById("gatePass")); // looks only
+
   async function sha256(str) {
     var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
     return Array.from(new Uint8Array(buf)).map(function (b) {
@@ -259,6 +262,7 @@
     } else {
       err.textContent = "Wrong password.";
       document.getElementById("gatePass").value = "";
+      if (wings) { wings.paint(); wings.no(); }
     }
   });
 })();
