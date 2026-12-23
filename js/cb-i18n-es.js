@@ -327,5 +327,11 @@ cbI18n.add({
   // spreadsheet dialogs
   'Spreadsheet name': 'Nombre de la hoja de cálculo', "Discard the changes you haven't saved?": '¿Descartar los cambios que no has guardado?', 'Discard': 'Descartar',
   // link page
-  'One page with all your links, for the link in your Instagram, Facebook and TikTok profiles. It starts with your brand colours and fonts; change anything you like.': 'Una página con todos tus enlaces, para el enlace de tus perfiles de Instagram, Facebook y TikTok. Empieza con los colores y las fuentes de tu marca; cambia lo que quieras.'
+  'One page with all your links, for the link in your Instagram, Facebook and TikTok profiles. It starts with your brand colours and fonts; change anything you like.': 'Una página con todos tus enlaces, para el enlace de tus perfiles de Instagram, Facebook y TikTok. Empieza con los colores y las fuentes de tu marca; cambia lo que quieras.',
+  // sales and financials (Business Hub)
+  'Sales': 'Ventas', 'Financials': 'Finanzas', 'Receipts': 'Recibos', 'Sales (Business Hub)': 'Ventas (Business Hub)', 'Boards (Business Hub)': 'Tableros (Business Hub)', 'Financials (Business Hub), with studio invoices': 'Finanzas (Business Hub), con las facturas del estudio', 'Everything except Financials': 'Todo menos Finanzas',
+  'Every area except Financials (billing, accounts and the team stay with the admin)': 'Todas las áreas menos Finanzas (la facturación, las cuentas y el equipo quedan con el administrador)',
+  'Open Sales': 'Abrir Ventas', 'Open Financials': 'Abrir Finanzas', 'Log or import what you sell, count who you reach, and see it next to your goals.': 'Anota o importa lo que vendes, cuenta a quién llegas y míralo junto a tus metas.', 'Income, expenses and receipts, month by month, with a file for your accountant.': 'Ingresos, gastos y recibos, mes a mes, con un archivo para tu contador.',
+  'Pick a date': 'Elige una fecha', 'Check the amount': 'Revisa el monto', 'Check the quantity': 'Revisa la cantidad', 'Enter how many people': 'Escribe cuántas personas', 'Enter an amount': 'Escribe un monto', 'Enter an amount above zero': 'Escribe un monto mayor que cero',
+  'That entry was removed. Reload the page.': 'Esa anotación ya no existe. Vuelve a cargar la página.', 'Only the client’s team can change this': 'Solo el equipo del cliente puede cambiar esto', 'Only the main person on your team can change this': 'Solo la persona principal de tu equipo puede cambiar esto'
 });
