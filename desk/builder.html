@@ -112,6 +112,7 @@ dialog.wd{margin:auto;border:1px solid var(--n3);border-radius:14px;box-shadow:0
 details.sp-g{margin:2px 0}details.sp-g>summary{list-style:none;display:flex;align-items:center;gap:6px;padding:8px 6px;border-radius:8px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif}details.sp-g>summary::-webkit-details-marker{display:none}details.sp-g>summary svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;transition:transform .15s;flex:none}details.sp-g[open]>summary svg{transform:rotate(90deg)}details.sp-g>summary small{margin-left:auto;color:#888;font-weight:500;font-size:12px}details.sp-g>summary:hover{background:rgba(0,0,0,.04)}.sp-gb{padding-left:14px;border-left:1px solid rgba(0,0,0,.08);margin-left:11px}
 .sp-newf{all:unset;cursor:pointer;font:600 13px Inter,system-ui,sans-serif;color:#555;padding:8px 6px;margin:2px 0;border-radius:8px}.sp-newf:hover{background:rgba(0,0,0,.04)}
 .sp-pop{position:fixed;z-index:60;background:#fff;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.22);padding:6px;display:grid;min-width:200px;max-height:70vh;overflow:auto}.sp-pop button{all:unset;cursor:pointer;padding:9px 12px;border-radius:8px;font:500 14px Inter,system-ui,sans-serif}.sp-pop button:hover{background:rgba(0,0,0,.05)}.sp-pop button[aria-current=true]{font-weight:700}.sp-pop button[aria-current=true]::after{content:"  ✓"}.sp-pop .dz{color:#b3261e}.sp-pop hr{border:0;border-top:1px solid #eee;margin:4px 0}.sp-pop-h{font:700 11px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#888;padding:8px 12px 2px}.sp-row.on{background:rgba(47,111,237,.1)}.sp-open{all:unset;cursor:pointer;flex:1;min-width:0;display:grid;padding:8px;border-radius:8px;font:600 14px Inter,system-ui,sans-serif}.sp-open:disabled{cursor:default;opacity:.6}.sp-open small{font-weight:400;font-size:12px;color:#777;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sp-open:hover:not(:disabled){background:rgba(0,0,0,.04)}.sp-acts{display:flex;gap:2px;flex:none}.sp-acts button{all:unset;cursor:pointer;font:600 11.5px Inter,system-ui,sans-serif;padding:5px 6px;border-radius:6px;color:#444}.sp-acts button:hover:not(:disabled){background:rgba(0,0,0,.06)}.sp-acts button:disabled{opacity:.3;cursor:default}.sp-tog{display:flex;gap:8px;align-items:center;flex:1;padding:6px 8px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif}.sp-tog span{display:grid}.sp-tog small{font-weight:400;font-size:12px;color:#777}.sp .note{margin:2px 8px 6px;font-size:12.5px;color:#777}.sp-foot{margin:16px 4px}
+.wp-o{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--n3);border-radius:10px;padding:12px;cursor:pointer}.wp-o:has(input:checked){border-color:var(--n5);box-shadow:inset 0 0 0 1px var(--n5)}.wp-o:has(input:disabled){opacity:.6;cursor:default}.wp-o b{display:block;font:600 15px Inter,system-ui,sans-serif}.wp-o small{display:block;font:13px/1.45 Inter,system-ui,sans-serif;color:#555;margin-top:2px}.wp-o input{margin-top:3px}.wp-o[hidden]{display:none}#wpNew{display:grid;gap:10px}#wpNew[hidden]{display:none}.wp-t{display:grid;gap:4px;font:600 13px Inter,system-ui,sans-serif}.wp-t input{font:15px Inter,system-ui,sans-serif;padding:9px 10px;border:1px solid #ccc;border-radius:8px}
 .wd .dh{font:700 13px Inter,system-ui,sans-serif;margin:14px 0 2px;text-transform:uppercase;letter-spacing:.04em;color:#666}.wd .row2{display:flex;gap:8px}.wd .row2 input,.wd .row2 select{flex:1;min-width:0;font:15px Inter,system-ui,sans-serif;padding:9px 10px;border:1px solid #ccc;border-radius:8px}.wd .lnk{all:unset;cursor:pointer;text-decoration:underline;font-weight:600;color:#1a1a1a}.wd .warn{background:#fdf0d5;border-radius:8px;padding:8px 10px;color:#5a4200;margin-top:6px}
 .wb-dlg{border:0;border-radius:14px;padding:0;width:min(480px,92vw);box-shadow:0 24px 70px rgba(0,0,0,.28);position:fixed;inset:0;margin:auto;height:fit-content}.wb-dlg::backdrop{background:rgba(0,0,0,.4)}.wb-dlg form{display:grid;gap:12px;padding:22px;font:14.5px/1.5 Inter,system-ui,sans-serif}.wb-dlg h2{margin:0;font-size:18px}.wb-dlg p{margin:0;color:#555}.wb-dlg label{display:grid;gap:6px;font-weight:600}.wb-dlg select{font:15px Inter,system-ui,sans-serif;padding:9px;border:1px solid #ccc;border-radius:8px}.wb-dlg .a{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.wb-dlg button{font:600 14px Inter,system-ui,sans-serif;padding:9px 16px;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer}.wb-dlg .p{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
 .wb-top{flex-wrap:nowrap}.wb-top select{max-width:170px}.wb-top .nm{width:150px}
@@ -138,14 +139,14 @@ details.sp-g{margin:2px 0}details.sp-g>summary{list-style:none;display:flex;alig
   .wb-top h1,.wb-top .dev,.wb-top .grow-hide,.wb-top #st{display:none!important}
   .wb-top #br{max-width:28vw;min-width:0;flex:0 1 auto}.wb-top .nm{flex:1 1 0!important;min-width:40px!important;width:0!important}.wb-top .bws-back{flex:none;font-size:0!important;gap:0!important;padding:0 6px!important}.wb-top .bws-back svg{width:20px;height:20px}
   .wb-more{display:inline-grid!important}
-  .wb-top .tbi,.wb-top #revOpen,.wb-top #revSend,.wb-top #pub{display:none!important}
-  .wb-top.more .tbi,.wb-top.more #revOpen:not([hidden]),.wb-top.more #revSend:not([hidden]),.wb-top.more #pub:not([hidden]){display:flex!important}
+  .wb-top .tbi,.wb-top #revOpen,.wb-top #revSend,#wpSave,.wb-top #pub{display:none!important}
+  .wb-top.more .tbi,.wb-top.more #revOpen:not([hidden]),.wb-top.more #revSend:not([hidden]),.wb-top.more #wpSave:not([hidden]),.wb-top.more #pub:not([hidden]){display:flex!important}
   .wb-top.more::after{content:"";position:fixed;inset:0;z-index:40;background:#0006}
   .wb-top.more .tbi{position:fixed;z-index:50;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 56px);flex-direction:column;gap:2px;background:#1d1816;border:1px solid #f4ece233;border-radius:14px;padding:8px;box-shadow:0 12px 30px #0008}
   .wb-top.more .tbi .ib{display:flex!important;flex-direction:row!important;align-items:center;width:100%!important;height:46px!important;justify-content:flex-start;gap:12px;padding:0 12px!important;border-radius:10px}
   .wb-top.more .tbi .ib::after{content:attr(aria-label);font:600 15px Inter,system-ui,sans-serif;color:#f4ece2}
-  .wb-top.more #revOpen,.wb-top.more #revSend,.wb-top.more #pub{position:fixed;z-index:50;left:8px;right:8px;justify-content:center;align-items:center;height:44px;border-radius:12px;background:#f4ece2;color:#14100f;border:0;font:700 15px Inter,system-ui,sans-serif}
-  .wb-top.more #revOpen{bottom:calc(env(safe-area-inset-bottom) + 176px)}.wb-top.more #revSend{bottom:calc(env(safe-area-inset-bottom) + 126px)}.wb-top.more #pub{bottom:calc(env(safe-area-inset-bottom) + 76px)}
+  .wb-top.more #revOpen,.wb-top.more #revSend,.wb-top.more #wpSave,.wb-top.more #pub{position:fixed;z-index:50;left:8px;right:8px;justify-content:center;align-items:center;height:44px;border-radius:12px;background:#f4ece2;color:#14100f;border:0;font:700 15px Inter,system-ui,sans-serif}
+  .wb-top.more #revOpen{bottom:calc(env(safe-area-inset-bottom) + 176px)}.wb-top.more #revSend{bottom:calc(env(safe-area-inset-bottom) + 126px)}.wb-top.more #pub,.wb-top.more #wpSave{bottom:calc(env(safe-area-inset-bottom) + 76px)}
 }
 </style>
 <style>
@@ -190,18 +191,19 @@ html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{bac
     <button class="wbtn" id="revOpen" hidden>Client feedback</button>
     <button class="wbtn" id="revSend" hidden>Send to client for approval</button>
     <button class="wbtn" id="pub" hidden>Publish to portfolio</button>
+    <button class="wbtn" id="wpSave" hidden>Save to WordPress</button>
     <button class="wbtn hot" id="ghSave" hidden>Publish</button>
     <button class="ib wb-more" id="wbMore" aria-label="More actions" aria-expanded="false" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
   </div>
   <div class="wb-main">
     <aside class="pnl" id="pL" aria-label="Blocks and layers">
-      <div class="tabs" role="tablist"><button role="tab" id="tP" aria-selected="false">Pages</button><button role="tab" id="tA" aria-selected="true">Add</button><button role="tab" id="tY" aria-selected="false">Layers</button><button type="button" id="tL" aria-pressed="false" title="Logic: make the page do things, no code">⚡ Logic</button></div>
+      <div class="tabs" role="tablist"><button role="tab" id="tP" aria-selected="false">Pages</button><button role="tab" id="tA" aria-selected="true">Add</button><button role="tab" id="tY" aria-selected="false">Layers</button></div>
       <div id="libv"><h2>Blocks</h2><div class="lib" id="lib"></div><h2>Your blocks</h2><div class="lib" id="mylib"></div></div>
       <div id="layv" hidden><div class="lay" id="lay"></div></div>
       <div id="pagev" class="sp" hidden></div>
     </aside>
     <section class="stage" id="stage" aria-label="Page preview"><div class="prjbar" id="prjBar" hidden><label>Showing project <select id="prjSel"></select></label><span class="note">Your project page fills itself in from each project.</span></div><div class="frame" id="frame"><iframe id="cv" title="Page being edited" sandbox="allow-same-origin allow-scripts"></iframe></div></section>
-    <aside class="pnl r" id="pR" aria-label="Styles and design system"><div class="tabs" role="tablist"><button role="tab" id="tS" aria-selected="true">Styles</button><button role="tab" id="tD" aria-selected="false">Design</button></div><div class="sty" id="sty"></div><div id="dsv" class="sp" hidden></div></aside>
+    <aside class="pnl r" id="pR" aria-label="Styles and design system"><div class="tabs" role="tablist"><button role="tab" id="tS" aria-selected="true">Styles</button><button role="tab" id="tD" aria-selected="false">Design</button><button type="button" id="tL" aria-pressed="false" title="Logic: make the page do things, no code">Logic</button></div><div class="sty" id="sty"></div><div id="dsv" class="sp" hidden></div></aside>
   </div>
 </div>
 <nav class="tb" aria-label="Builder panels">
@@ -214,11 +216,19 @@ html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{bac
   <h3 class="dh">From their live website</h3>
   <p class="note">Paste the address of any page. It’s copied into the builder as a new page with its own styles, images and code kept as they are.</p>
   <div class="row2"><input id="getU" type="url" placeholder="https://their-site.com/about" aria-label="Page address"><button class="wbtn hot" id="getUGo" type="button">Copy page</button></div>
+  <h3 class="dh">From their WordPress</h3><div id="getWp" class="note">Checking…</div>
   <h3 class="dh">From their GitHub</h3><div id="getGh" class="note">Checking…</div>
   <h3 class="dh">Paste code or a file</h3>
   <p class="note">A Figma export, a section, or a block you built. <button class="lnk" id="getPaste" type="button">Paste HTML</button></p>
   <p class="note" id="getMsg" aria-live="polite"></p>
   <div class="acts"><button class="wbtn" value="cancel">Close</button></div></form></dialog>
+<dialog class="wd" id="dWp"><form method="dialog"><h2>Save to WordPress</h2>
+  <p class="note" id="wpWho"></p>
+  <label class="wp-o"><input type="radio" name="wpHow" value="draft" checked><span><b>Make a new draft page</b><small>Nobody sees it until it’s published in WordPress. Nothing on their site changes.</small></span></label>
+  <label class="wp-o" id="wpUpO"><input type="radio" name="wpHow" value="update"><span><b id="wpUpT">Update the page it came from</b><small id="wpUpN"></small></span></label>
+  <div id="wpNew"><label class="wp-t">Page title<input id="wpTitle" maxlength="200"></label><label class="note"><input type="checkbox" id="wpTrim" checked> Leave out my header and footer, WordPress adds its own</label></div>
+  <p class="note" id="wpMsg" aria-live="polite"></p>
+  <div class="acts"><button class="wbtn" value="cancel">Close</button><button class="wbtn hot" id="wpGo" type="button">Save as a draft</button></div></form></dialog>
 <dialog class="wd" id="dImp"><form method="dialog"><h2>Import HTML</h2>
   <p class="note">Paste a page or section, or pick an .html or .svg file: a Figma export, a client's current website, or a block you've built. Each top-level section becomes its own block.</p>
   <textarea id="impT" placeholder="<section>…</section>" spellcheck="false"></textarea>
@@ -229,7 +239,7 @@ html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{bac
   <p class="note">The whole page as one HTML file: styles, brand fonts and phone layout included. Paste it into an HTML embed (Wix, Squarespace, WordPress) or upload it as its own page.</p>
   <textarea id="expT" readonly spellcheck="false"></textarea>
   <div class="acts"><button class="wbtn" value="cancel">Close</button><button class="wbtn" id="expDl" type="button">Download .html</button><button class="wbtn hot" id="expCp" type="button">Copy code</button></div></form></dialog>
-<script src="../calendar/shrink.js"></script><script src="/js/cb-pagecheck.js?v=1"></script>
+<script src="../calendar/shrink.js"></script><script src="/js/cb-wp.js?v=1"></script><script src="/js/cb-pagecheck.js?v=1"></script>
 <script src="qrcode.js"></script><script src="../js/cb-grad.js"></script>
 <script>
 {
@@ -382,6 +392,8 @@ function overridesCss(s) {
 }
 const trusted = (s) => !!(s && s.raw && norm(s.clientId) === studioId());
 let prjPreview = "", dataDraft = null, clickedEl = null; // dataDraft: projects saved here but not yet redeployed // which project the project page shows while editing
+// blocks from the Add list bring their own spacing and buttons to a page copied from a client's site
+const blockCss = (s) => trusted(s) || !(s.blocks || []).some((b) => /class="[^"]*\bcb-(sec|in|btn|eye)\b/.test(b.html || "")) ? "" : ".cb-sec,.cb-sec *{box-sizing:border-box}" + BASE.split("\n").filter((l) => /^\.cb-/.test(l)).join("") + "@media(max-width:600px){.cb-sec{padding:48px 20px}}";
 function pageDoc(s, editing) { const out = pageDoc0(s, editing); return editing && !trusted(s) ? inert(out) : out; }
 function pageDoc0(s, editing) {
   const v = brandVars(s.clientId);
@@ -391,7 +403,7 @@ function pageDoc0(s, editing) {
     const ed0 = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px;cursor:grab}.cb-grab{outline:3px dashed #2f6fed!important;opacity:.92}[contenteditable]{cursor:text;outline:2.5px solid #2f6fed!important}.reveal,.draw{opacity:1!important;transform:none!important;clip-path:none!important}[data-shared]{cursor:pointer}dialog[data-cb=popup]{display:block;position:relative;inset:auto;margin:24px auto;outline:2px dashed #2f6fed}[data-cb-sent][hidden],[data-cb-empty][hidden]{display:block!important;opacity:.7}</style>` : "";
     const live = editing && trusted(s), shim = live ? `<script>(()=>{const Q=${JSON.stringify(prjPreview ? "?id=" + prjPreview : "")};const D=${JSON.stringify(dataDraft ? JSON.stringify(dataDraft) : "")};if(D){const F=window.fetch;window.fetch=(u,o)=>/[/]data[/]projects[.]json([?]|$)/.test(String(u&&u.url||u))?Promise.resolve(new Response(D,{headers:{"content-type":"application/json"}})):F(u,o)}if(!Q)return;const O=URLSearchParams;window.URLSearchParams=class extends O{constructor(a){super(a===""||a==null?Q:a)}}})()<\/script>` : "";
     return `<!DOCTYPE html><html${s.raw.htmlAttrs || ""}><head>${editing && s.base ? `<base data-cb-base href="${esc(s.base)}">` : ""}${!editing && s.portfolio ? '<base href="/">' : ""}${shim}${editing && !live ? noScripts(s.raw.head) : s.raw.head}
-<style>${varsCss(v)}\n${css}\n${typeCss(v)}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed0}</head><body${s.raw.bodyAttrs || ""}>
+<style>${varsCss(v)}\n${blockCss(s)}\n${css}\n${typeCss(v)}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed0}</head><body${s.raw.bodyAttrs || ""}>
 ${blocksHtml(s, editing)}
 ${editing && !live ? "" : s.raw.tail || ""}</body></html>`;
   }
@@ -444,7 +456,7 @@ function paint(keepSel) {
   frame.hidden = false;
   const y = cdoc() && cdoc().scrollingElement ? cdoc().scrollingElement.scrollTop : 0;
   cv.srcdoc = pageDoc(site, true);
-  cv.onload = () => { wireCanvas(); fit(); try { cdoc().scrollingElement.scrollTop = y; } catch (e) {} if (keepSel && sel) { const el = selEl(); if (el) el.setAttribute("data-sel", ""); else sel = null; } panelStyles(); };
+  cv.onload = () => { settle(cdoc()); wireCanvas(); fit(); try { cdoc().scrollingElement.scrollTop = y; } catch (e) {} if (keepSel && sel) { const el = selEl(); if (el) el.setAttribute("data-sel", ""); else sel = null; } panelStyles(); };
   paintLayers();
 }
 // the page renders like a real screen of the chosen size (it scrolls inside), scaled down to fit the space
@@ -458,6 +470,18 @@ function fit() { // desktop fills the whole space; tablet and phone keep their r
   cv.style.height = H + "px"; frame.style.height = H + "px";
 }
 addEventListener("resize", fit);
+/* Things a copied page's own script would do on opening, done for the canvas only (the saved page keeps them): take away a full-screen
+   loading screen, and show the parts that wait, see-through, to fade in as you scroll. Without this the page looks empty while editing. */
+let settled = { id: "", cover: [], wait: [] };
+function settle(d) {
+  const st = d && d.getElementById("edcss"); if (!st || !site.raw || trusted(site)) return; const w = d.defaultView, W = w.innerWidth, H = w.innerHeight, cover = [], wait = [];
+  for (const el of d.body.querySelectorAll("[data-e]")) { const c = w.getComputedStyle(el), q = `[data-e="${el.dataset.e}"]`; if (c.display === "none") continue;
+    if (c.position === "fixed") { if (/load|splash|spinner/i.test(el.id + " " + el.getAttribute("class")) && c.visibility !== "hidden" && +c.opacity > 0) { const r = el.getBoundingClientRect(); if (r.left <= 1 && r.top <= 1 && r.right >= W - 20 && r.bottom >= H - 20) cover.push(q); } continue; }
+    // only parts that take up room in the page: menus, pop-ups and hover layers float over it and stay closed
+    if (+c.opacity < 0.05 && /^(static|relative)$/.test(c.position) && !Object.values(site.styles[el.dataset.e] || {}).some((x) => x && x.opacity)) { let up = el.parentElement, floats = false; for (; up && up !== d.body; up = up.parentElement) if (/^(fixed|absolute)$/.test(w.getComputedStyle(up).position)) { floats = true; break; } if (!floats) wait.push(q); } }
+  settled = { id: site.id, cover, wait };
+  st.textContent += (cover.length ? `${cover.join(",")}{display:none!important}html,body{overflow:visible!important}` : "") + (wait.length ? `${wait.join(",")}{opacity:1!important;transform:none!important}` : "");
+}
 function wireCanvas() {
   const d = cdoc(); if (!d) return;
   d.addEventListener("mouseover", (e) => { const t = e.target.closest("[data-e]"); d.querySelectorAll("[data-hov]").forEach((x) => x.removeAttribute("data-hov")); if (t && !t.hasAttribute("data-sel")) t.setAttribute("data-hov", ""); });
@@ -952,7 +976,7 @@ $("#br").onchange = (e) => { const c = e.target.value, mineP = Object.values(sit
 /* ---------- import HTML (Figma export, a client's website, a saved block) ---------- */
 $("#imp").onclick = async () => { const cid = $("#br").value || ""; $("#getMsg").textContent = ""; $("#getU").value = "";
   $("#getWho").textContent = cid ? `Pages you bring in are saved under ${(clients[cid] || {}).client || "this client"}’s website.` : "Pages you bring in are saved under your own site."; $("#dGet").showModal();
-  const box = $("#getGh"), ncid = norm(cid);
+  const box = $("#getGh"), ncid = norm(cid); wpGetBox(ncid);
   try { const c = await api("site/conn?cid=" + encodeURIComponent(ncid)); if (!c.repo) { box.innerHTML = `Not connected yet. <a href="/desk/clients.html?c=${encodeURIComponent(ncid)}#web">Connect their repository</a> on their client page.`; return; }
     box.innerHTML = "Loading files…"; const l = await api("site/gh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: ncid, op: "list" }) });
     box.innerHTML = l.files.length ? `<div class="row2"><select id="getF" aria-label="Page file">${l.files.map((f) => `<option>${esc(f)}</option>`).join("")}</select><button class="wbtn hot" id="getFGo" type="button">Open</button></div><span>${esc(l.repo)} · ${esc(l.branch)} · <button class="lnk" id="getAll" type="button">Open all ${l.files.length} pages</button></span>` : `No .html files in ${esc(l.repo)}.`;
@@ -961,10 +985,55 @@ $("#imp").onclick = async () => { const cid = $("#br").value || ""; $("#getMsg")
       importRaw(g.html, g.base || c.site || "", { type: "github", path: g.path, sha: g.sha, repo: l.repo }); $("#dGet").close(); } catch (x) { $("#getMsg").textContent = x.message; go.disabled = false; } };
     const all = $("#getAll"); if (all) all.onclick = async () => { all.disabled = true; const n = await cbOpenAll(cid, l.files, c.site); $("#getMsg").textContent = n ? `Opened ${n} page${n > 1 ? "s" : ""}.` : "They’re all open already."; setTimeout(() => $("#dGet").close(), 900); };
   } catch (x) { box.textContent = x.message; } };
+// a photo kept on some WordPress site doesn't make this one WordPress: look for its theme, plugins or own address
+const realWp = (h) => /\/wp-content\/(themes|plugins)\/|\/wp-includes\/|<meta[^>]+generator[^>]+wordpress|rel=["']https:\/\/api\.w\.org/i.test(h || "");
 $("#getUGo").onclick = async () => { const u = $("#getU").value.trim(), m = $("#getMsg"); if (!u) return; m.textContent = "Copying…";
   try { const r = await api("site/fetch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: /^https?:/i.test(u) ? u : "https://" + u }) });
-    const note = { wix: "This is a Wix site. You can redesign the page here, but Wix doesn’t let outside tools save pages back: use Export and paste the code into a Wix “Embed HTML” element, or rebuild the page in Wix from your design.", squarespace: "This is a Squarespace site. Pages can’t be saved back automatically: use Export and paste into a Code block.", shopify: "This is a Shopify store. Pages can be redesigned here; saving straight back to Shopify isn’t connected yet.", wordpress: "This is a WordPress site. Pages can be redesigned here; saving straight back to WordPress isn’t connected yet." }[r.platform];
-    importRaw(r.html, r.base, { type: "url", url: r.base, platform: r.platform || "" }); $("#dGet").close(); if (note) await cbAlert(note); } catch (x) { m.textContent = x.message; } };
+    const note = { wix: "This is a Wix site. You can redesign the page here, but Wix doesn’t let outside tools save pages back: use Export and paste the code into a Wix “Embed HTML” element, or rebuild the page in Wix from your design.", squarespace: "This is a Squarespace site. Pages can’t be saved back automatically: use Export and paste into a Code block.", shopify: "This is a Shopify store. Pages can be redesigned here; saving straight back to Shopify isn’t connected yet.", wordpress: "This is a WordPress site. You can design here as always. To save pages back to it, connect their WordPress on the client’s page, then open the page from there. Without connecting, use Export and paste the code into a “Custom HTML” block." }[r.platform = r.platform === "wordpress" && !realWp(r.html) ? "" : r.platform];
+    importRaw(r.html, r.base, { type: "url", url: r.base, platform: r.platform || "" }); $("#dGet").close(); if (note) await cbAlert(r.platform === "wordpress" && (await wpConn(cidNow())).off ? "This is a WordPress site. You can design here as always, then use Export and paste the code into a “Custom HTML” block." : note); } catch (x) { m.textContent = x.message; } };
+/* ---------- WordPress (optional): open a page from it, save one back ---------- */
+const cidNow = () => (site ? site.clientId : $("#br").value) || "";
+const wpPost = (cid, b) => api("site/wp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: norm(cid), ...b }) });
+const wpConn = async (cid) => { try { return await api("site/wp?cid=" + encodeURIComponent(norm(cid))); } catch (e) { return { connected: false, off: true }; } }; // off: the server doesn’t have the WordPress part, so nothing about it shows
+const WPST = { draft: "draft", pending: "waiting for review", private: "private", future: "scheduled" };
+async function wpGetBox(cid) { const box = $("#getWp"); box.textContent = "Checking…"; if (!cid) { box.textContent = "Pick a client first."; return; }
+  const c = await wpConn(cid); box.hidden = box.previousElementSibling.hidden = !!c.off; if (c.off) return; if (!c.connected) { box.innerHTML = `Not connected. If their site runs on WordPress, <a href="/desk/clients.html?c=${encodeURIComponent(cid)}#web">connect it on their client page</a>. You can keep designing here without it.`; return; }
+  try { const l = await wpPost(cid, { op: "list" }); if (!l.pages.length) { box.textContent = `${c.name || c.site} has no pages yet. Design one here and save it there.`; return; }
+    box.innerHTML = `<div class="row2"><select id="getW" aria-label="WordPress page">${l.pages.map((p) => `<option value="${p.id}">${esc(p.title)}${WPST[p.status] ? " (" + WPST[p.status] + ")" : ""}</option>`).join("")}</select><button class="wbtn hot" id="getWGo" type="button">Open</button></div><span>${esc(c.name || c.site)}${l.more ? " · the 300 most recently changed pages" : ""}</span>`;
+    $("#getWGo").onclick = async () => { const go = $("#getWGo"), m = $("#getMsg"); go.disabled = true; m.textContent = "Opening…"; try { const p = await wpPost(cid, { op: "get", id: +$("#getW").value }); $("#dGet").close(); wpOpen(p, c); } catch (x) { m.textContent = x.message; } go.disabled = false; };
+  } catch (x) { box.textContent = x.message; } }
+function wpOpen(p, c, quiet) {
+  const doc = new DOMParser().parseFromString(p.html || `<!DOCTYPE html><html><head><title>${esc(p.title)}</title></head><body><main data-cb-wp>${p.rendered}</main></body></html>`, "text/html");
+  const at = p.html ? cbWp.mark(doc, p.rendered) : doc.querySelector("[data-cb-wp]"), can = p.kind === "content" && !!at;
+  doc.querySelectorAll("#wpadminbar").forEach((n) => n.remove());
+  const pg = importRaw("<!DOCTYPE html>" + doc.documentElement.outerHTML, p.base, { type: "wordpress", id: p.id, url: p.link, title: p.title, site: c.site, modified: p.modified, kind: can ? "content" : p.kind === "content" ? "unclear" : p.kind, live: p.live || [], scripts: cbWp.scriptsOf(p.rendered) }, quiet);
+  if (quiet) return pg;
+  pg.name = p.title; paintPages(); dirty("Opened from WordPress");
+  if (!can) cbAlert(p.kind === "elementor" ? "This page is built with Elementor, which keeps its own copy of the design. You can redesign it here and save it to WordPress as a new draft page." : (p.kind === "content" ? "This page’s own content couldn’t be told apart from their theme for sure" : "This page’s design comes from their WordPress theme, not from the page itself") + ". You can redesign it here and save it as a new draft page."); }
+/* only what was added here: the site's own styles are already on their site */
+const wpCss = (s) => { const v = brandVars(s.clientId), blk = (s.blocks || []).map((b) => b.css || "").join("\n"), ty = typeCss(v), all = `${blk}\n${s.raw ? blockCss(s) + "\n" + ty : BASE + "\n" + ty}\n${headerCss(s, false)}\n${overridesCss(s)}`; return s.raw && !all.trim() ? "" : (!s.raw || /var\(--b-/.test(all + exportHtml(s)) ? varsCss(v) : "") + "\n" + all; };
+$("#wpSave").onclick = async () => { const s = site; if (!s) return; const cid = s.clientId, c = await wpConn(cid); if (!c.connected) { cbAlert("Their WordPress isn’t connected any more. Connect it on the client’s page."); return; }
+  const src = s.source && s.source.type === "wordpress" ? s.source : null, up = !!(src && src.kind === "content"), pick = () => (document.querySelector('[name="wpHow"]:checked') || {}).value;
+  $("#wpWho").textContent = c.name ? `${c.name} · ${c.site.replace(/^https:\/\//, "")}` : c.site; $("#wpTitle").value = s.name || "New page"; $("#wpMsg").textContent = "";
+  $("#wpTrim").closest("label").hidden = up; $("#wpUpO").hidden = !src; $("#wpUpO").querySelector("input").disabled = !up; if (src) { $("#wpUpT").textContent = `Update “${src.title || s.name}”`; $("#wpUpN").textContent = up ? "Replaces what’s on that page now. WordPress keeps the old version under Revisions. Their menu and footer aren’t touched." : "Not possible for this page: its design isn’t kept in the page itself."; }
+  document.querySelector('[name="wpHow"][value="draft"]').checked = true;
+  const show = () => { const u = pick() === "update"; $("#wpNew").hidden = u; $("#wpGo").textContent = u ? "Update the page" : "Save as a draft"; }; document.querySelectorAll('[name="wpHow"]').forEach((x) => x.onchange = show); show(); $("#dWp").showModal();
+  $("#wpGo").onclick = async () => { const go = $("#wpGo"), m = $("#wpMsg"), u = pick() === "update", tell = (t) => { m.textContent = t; }; go.disabled = true;
+    try { const inTheme = !!(src && src.kind === "content"), own = new Set((src && src.theme) || []), st0 = settled.id === s.id && s.raw && !inTheme ? settled : { cover: [], wait: [] };
+      const tag = (h) => st0.wait.reduce((x, q) => x.replace(q.slice(1, -1), (m) => m + " data-cb-show"), st0.cover.reduce((x, q) => x.replace(q.slice(1, -1), (m) => m + " data-cb-gone"), h));
+      const full = exportHtml(!inTheme ? { ...s, blocks: s.blocks.map((b) => b.shared ? b : { ...b, html: tag(b.html) }) } : { ...s, blocks: s.blocks.map((b) => own.has(b.id) || b.shared ? b : { ...b, html: b.html.replace(/^\s*<([a-z][\w-]*)/i, "<$1 data-cb-add") }) }); // blocks added here are marked, so they go into the page's content
+      if (!c.code && !(await cbConfirm("The connected WordPress user isn’t allowed to save styles or code, so WordPress will take the design out and keep mostly the words and photos. Connecting an Administrator account fixes that.", { ok: "Save anyway" }))) return;
+      if (u) { if (src.live && src.live.length && !(await cbConfirm(`WordPress builds part of this page itself each time (${src.live.join(", ")}), like a form or a list that updates. Updating leaves a fixed copy in its place, and a form may stop sending. A new draft page is safer.`, { ok: "Update anyway" }))) return;
+        if (((src.around && src.around !== fnv(cbWp.around(full))) || cbWp.styledOutside(full)) && !(await cbConfirm("You changed something outside the page’s own content, like the menu or footer. Those belong to their WordPress theme, so that part won’t be saved.", { ok: "Save the rest" }))) return;
+        if (!approvedNow(s) && !(await cbConfirm("Your client hasn’t approved this version yet. Updating changes the page on their website right away.", { ok: "Update anyway" }))) return;
+        if (!(await checkFirst([{ name: s.name || "Page", html: full }]))) return;
+        if (!(await cbConfirm(`Replace “${src.title}” on ${c.site.replace(/^https:\/\//, "")}? Visitors see the change right away.`, { ok: "Update the page" }))) return; }
+      tell("Getting the page ready…"); let html = cbWp.build({ html: full, css: wpCss(s), back: inTheme, scripts: inTheme ? src.scripts || [] : [], trim: !inTheme && $("#wpTrim").checked, base: s.base || location.href });
+      s.wpPics = s.wpPics || {}; html = await cbWp.movePics(html, s.wpPics, (b) => wpPost(cid, b), tell); tell("Saving…");
+      const r = await wpPost(cid, u ? { op: "update", id: src.id, modified: src.modified, html } : { op: "draft", title: $("#wpTitle").value.trim() || s.name || "New page", html });
+      if (u) src.modified = r.modified; s.wpSaved = { id: r.id, at: new Date().toISOString() }; dirty("WordPress", true); cbSaveVersion(s, (u ? "Updated in WordPress " : "Draft sent to WordPress ") + new Date().toLocaleString(), true).catch(() => {});
+      m.innerHTML = `${u ? "Updated." : "Saved as a draft."} <a href="${esc(r.edit)}" target="_blank" rel="noopener">Open it in WordPress</a>${u && r.link ? ` · <a href="${esc(r.link)}" target="_blank" rel="noopener">See the page</a>` : ""}`;
+    } catch (x) { tell(x.message); } finally { go.disabled = false; } }; };
 $("#getPaste").onclick = () => { $("#dGet").close(); $("#impT").value = ""; $("#impF").value = ""; $("#impSave").checked = false; $("#dImp").showModal(); };
 const mkBlock = (html, name, css = "") => { const t = document.createElement("template"); t.innerHTML = tagIds(html); const n = t.content.firstElementChild; return n ? { id: uid("b"), name, html: n.outerHTML, css, root: n.dataset.e } : null; };
 const savePage = (s) => api("docs/sites/" + s.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(s) });
@@ -980,7 +1049,7 @@ function importRaw(html, base, source, quiet) {
       pg.blocks.push({ id: uid("b"), name: "Header (shared)", shared: "header", html: "", root: "" }); continue; }
     const b = mkBlock(n.outerHTML, (n.id || n.getAttribute("aria-label") || n.className.split(" ")[0] || n.tagName.toLowerCase()).slice(0, 40)); if (b) pg.blocks.push(b);
   }
-  sites[id] = pg; pg.pubHash = fnv(exportHtml(pg)); // unchanged pages aren't published again
+  sites[id] = pg; if (source.type === "wordpress" && source.kind === "content") { source.around = fnv(cbWp.around(exportHtml(pg))); source.theme = pg.blocks.map((b) => b.id); } pg.pubHash = fnv(exportHtml(pg)); // unchanged pages aren't published again
   if (quiet) { savePage(pg).catch(() => {}); return pg; }
   open(id); hist = []; fut = []; $("#undo").disabled = true; dirty("Imported"); return pg;
 }
@@ -1259,6 +1328,11 @@ window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get si
   const pagesOf = (cid) => Object.values(sites).filter((s) => norm(s.clientId) === norm(cid) && !s.role);
   const slug = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "page";
   const pathOf = (p) => p.path || slug(p.name) + ".html";
+  // a menu link on the client's live site (null when there's no live site, it's a jump within a page, or it leaves the site)
+  const siteOf = (h) => { try { const u = new URL((h && h.base) || (site && site.base) || ""); return /^https?:$/.test(u.protocol) && u.host !== location.host ? u : null; } catch (e) { return null; } };
+  const host0 = (u) => u.hostname.replace(/^www\./, "");
+  const liveUrl = (href, h) => { const b = siteOf(h); if (!b || !href || /^(#|mailto:|tel:|javascript:)/i.test(href)) return null; try { const u = new URL(href, b); u.hash = ""; return /^https?:$/.test(u.protocol) && host0(u) === host0(b) ? u.href : null; } catch (e) { return null; } };
+  const awayUrl = (href, h) => { if (!/^https?:\/\//i.test(href || "")) return false; const b = siteOf(h); try { return !b || host0(new URL(href)) !== host0(b); } catch (e) { return false; } };
 
   /* ---------- the header's menu = the site's displayed navigation ---------- */
   function navInfo(h) {
@@ -1270,7 +1344,8 @@ window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get si
     return null;
   }
   const aOf = (it) => (it.tagName === "A" ? it : it.querySelector("a"));
-  const hrefKey = (h) => String(h || "").replace(/^\.?\//, "").replace(/[?#].*$/, "") || "index.html";
+  const hrefKey = (h) => { const m = /^https?:\/\/([^/?#]+)(.*)$/i.exec(h || ""), b = m && siteOf(headerOf(curCid())); return hrefKey0(b && m[1].toLowerCase().replace(/^www\./, "") === host0(b) ? m[2] || "/" : h); }; // WordPress menus spell out the whole address
+  const hrefKey0 = (h) => String(h || "").replace(/^\.?\//, "").replace(/[?#].*$/, "") || "index.html";
   function navItems(cid) { const n = navInfo(headerOf(cid)); return n ? n.items.map((it) => ({ label: aOf(it).textContent.trim(), href: aOf(it).getAttribute("href") || "" })) : []; }
   async function setNav(cid, fn) { // fn(list of items, info) mutates the menu; then every page uses the new header
     const h = headerOf(cid), n = navInfo(h); if (!n) { cbAlert("The header has no menu (<nav>) to change. Add one in the Header page first."); return; }
@@ -1293,13 +1368,14 @@ window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get si
     const grp = (key, title, inner, n) => `<details class="sp-g" data-g="${H(key)}"${gOpen(cid, key) ? " open" : ""}><summary><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg><span>${title}</span>${n != null ? `<small>${n}</small>` : ""}</summary><div class="sp-gb">${inner}</div></details>`;
     const hidden = pages.filter((p) => !inNav.has(hrefKey(pathOf(p))) && !p.productId && !p.portfolio), fnames = [...new Set([...folderList(cid), ...pages.map((p) => p.folder).filter(Boolean)])].sort((a, b) => a.localeCompare(b));
     const prods = Object.entries(products).map(([id, d]) => ({ id, ...d })).filter((d) => norm(d.clientId) === norm(cid) && d.status !== "archived");
+    const missing = nav.filter((x) => liveUrl(x.href, h) && !pages.some((q) => hrefKey(pathOf(q)) === hrefKey(x.href)));
     box.innerHTML = `
       <h2>Shared</h2>
       <div class="sp-row${site && h && site.id === h.id ? " on" : ""}">${h ? `<button class="sp-open" data-open="${H(h.id)}">Header<small>Shown on every page</small></button>` : `<button class="sp-open" data-mkhdr>+ Make a shared header<small>From the header on this page, or a blank one</small></button>`}</div>
       <div class="sp-row${site && tpl && site.id === tpl.id ? " on" : ""}">${tpl ? `<button class="sp-open" data-open="${H(tpl.id)}">Product page template<small>Every product that uses it gets its own page</small></button>` : `<button class="sp-open" data-mktpl>+ Make a product page template<small>Build it once for all products</small></button>`}</div>
       <h2>Displayed navigation</h2>
       ${h ? (nav.length ? nav.map((x, i) => { const p = pages.find((q) => hrefKey(pathOf(q)) === hrefKey(x.href));
-        return `<div class="sp-row${p && site && site.id === p.id ? " on" : ""}"><button class="sp-open" ${p ? `data-open="${H(p.id)}"` : "disabled"}>${H(x.label)}<small>${H(x.href)}${p ? "" : " · not in the builder"}</small></button><span class="sp-acts"><button data-up="${i}" aria-label="Move ${H(x.label)} up"${i ? "" : " disabled"}>↑</button><button data-dn="${i}" aria-label="Move ${H(x.label)} down"${i < nav.length - 1 ? "" : " disabled"}>↓</button></span>${more(p, i)}</div>`; }).join("") : `<p class="note">The header’s menu is empty.</p>`) : `<p class="note">Make a shared header first; its menu becomes the site’s navigation.</p>`}
+        return `<div class="sp-row${p && site && site.id === p.id ? " on" : ""}"><button class="sp-open" ${p ? `data-open="${H(p.id)}"` : awayUrl(x.href, h) ? `data-away="${H(x.href)}"` : liveUrl(x.href, h) ? `data-bring="${i}"` : "disabled"}>${H(x.label)}<small>${p ? H(x.href) : awayUrl(x.href, h) ? "Another website: " + H(new URL(x.href).hostname.replace(/^www\./, "")) : liveUrl(x.href, h) ? "Not here yet. Click to bring it in" : H(x.href) + " · no page yet"}</small></button><span class="sp-acts"><button data-up="${i}" aria-label="Move ${H(x.label)} up"${i ? "" : " disabled"}>↑</button><button data-dn="${i}" aria-label="Move ${H(x.label)} down"${i < nav.length - 1 ? "" : " disabled"}>↓</button></span>${more(p, i)}</div>`; }).join("") + (missing.length > 1 ? `<button class="sp-newf" data-bringall>Bring in all ${missing.length} missing pages</button>` : "") : `<p class="note">The header’s menu is empty.</p>`) : `<p class="note">Make a shared header first; its menu becomes the site’s navigation.</p>`}
       <h2>Hidden pages</h2>
       ${fnames.map((f) => grp("f:" + f, `${H(f)}`, pages.filter((p) => p.folder === f && !p.productId && !p.portfolio).map((p) => row(p, h && !inNav.has(hrefKey(pathOf(p))) ? `<span class="sp-acts"><button data-show="${H(p.id)}">Show in menu</button></span>` : "")).join("") || `<p class="note" style="margin:4px 8px">Empty. Move pages here from their ••• menu.</p>`, pages.filter((p) => p.folder === f && !p.productId && !p.portfolio).length)).join("")}
       ${hidden.filter((p) => !p.folder || !fnames.includes(p.folder)).map((p) => row(p, h ? `<span class="sp-acts"><button data-show="${H(p.id)}">Show in menu</button></span>` : "")).join("") || (fnames.length ? "" : `<p class="note">None.</p>`)}
@@ -1318,6 +1394,17 @@ window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get si
     const nv = (sel, f) => box.querySelectorAll(sel).forEach((b) => b.onclick = () => f(b));
     nv("[data-up]", (b) => setNav(cid, (n) => { const i = +b.dataset.up, it = n.items[i]; n.items[i - 1].before(it); }));
     nv("[data-dn]", (b) => setNav(cid, (n) => { const i = +b.dataset.dn, it = n.items[i]; n.items[i + 1].after(it); }));
+    nv("[data-away]", (b) => window.open(b.dataset.away, "_blank", "noopener"));
+    const bring = async (L) => { const note = $("#st"), bad = []; let first = null; box.querySelectorAll("[data-bring],[data-bringall]").forEach((b) => b.disabled = true);
+      const wpc = await wpConn(cid), wpl = wpc.connected ? await wpPost(cid, { op: "list" }).then((x) => x.pages).catch(() => []) : [];
+      for (const x of L) { note.textContent = `Bringing in ${x.label}…`; const u = liveUrl(x.href, h), key = (v) => { try { const q = new URL(v); return q.hostname.replace(/^www\./, "") + q.pathname.replace(/\/+$/, ""); } catch (e) { return ""; } };
+        try { const w = wpl.find((q) => q.status === "publish" && key(q.link) === key(u)); let pg; // connected WordPress: open the real page, so it can be saved back
+          if (w) pg = wpOpen(await wpPost(cid, { op: "get", id: w.id }), wpc, true);
+          else { const f = await api("site/fetch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: u }) }); pg = importRaw(f.html, f.base || u, { type: "url", url: u, platform: f.platform === "wordpress" && !realWp(f.html) ? "" : f.platform || "" }, true); }
+          pg.name = x.label; pg.clientId = cid; await savePage(pg); first = first || pg; } catch (e) { bad.push(x.label + ": " + e.message); } }
+      note.textContent = ""; paintPages(); if (first) open(first.id); else paintSitePanel(); if (bad.length) cbAlert("Couldn’t bring in:\n\n" + bad.join("\n")); };
+    nv("[data-bring]", (b) => bring([nav[+b.dataset.bring]]));
+    nv("[data-bringall]", () => bring(missing));
     nv("[data-hide]", (b) => setNav(cid, (n) => n.items[+b.dataset.hide].remove()));
     nv("[data-ren]", async (b) => { const cur = nav[+b.dataset.ren].label, t = await cbAsk("Name in the menu", { value: cur, ok: "Rename" }); if (t) setNav(cid, (n) => { aOf(n.items[+b.dataset.ren]).textContent = t; }); });
     nv("[data-show]", (b) => addToNav(cid, sites[b.dataset.show]));
@@ -1476,7 +1563,7 @@ window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get si
       $("#st").textContent = "Published"; cbAlert(`Published ${files.length} page${files.length > 1 ? "s" : ""}.${r.commit ? "" : ""}`);
     } catch (x) { $("#st").textContent = ""; cbAlert(x.message); }
   };
-  const showPub = async () => { const cid = curCid(); pubBtn.hidden = true; if (!norm(cid)) return; try { const c = await api("site/conn?cid=" + encodeURIComponent(norm(cid))); pubBtn.hidden = !c.repo; } catch (e) {} };
+  const showPub = async () => { const cid = curCid(), at = site; pubBtn.hidden = true; $("#wpSave").hidden = true; if (!norm(cid)) return; if (site && !site.role) wpConn(cid).then((c) => { if (at === site) $("#wpSave").hidden = !c.connected; }); try { const c = await api("site/conn?cid=" + encodeURIComponent(norm(cid))); pubBtn.hidden = !c.repo; } catch (e) {} };
 
   /* ---------- open the whole site from GitHub at once ---------- */
   window.cbOpenAll = async (cid, files, base) => {
@@ -1595,7 +1682,7 @@ if (innerWidth > 900) { const back = () => { if (scrollY || scrollX) scrollTo(0,
 <script>(() => { const top = document.querySelector(".wb-top"), mb = document.getElementById("wbMore"); if (!top || !mb) return; const set = (on) => { top.classList.toggle("more", on); mb.setAttribute("aria-expanded", on); };
   mb.onclick = (e) => { e.stopPropagation(); set(!top.classList.contains("more")); }; document.addEventListener("click", (e) => { if (top.classList.contains("more") && !e.target.closest("#wbMore")) setTimeout(() => set(false), 0); }); })();</script>
 <script src="/js/cb-range.js"></script>
-<script src="/js/cb-logic-ui.js"></script>
+<script src="/js/cb-logic-ui.js?v=2"></script>
 <script>document.getElementById("tL").onclick = () => window.cbLogic && cbLogic.toggle();</script>
 </body>
 </html>
