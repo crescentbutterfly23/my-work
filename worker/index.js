@@ -5,7 +5,7 @@ import { connect } from 'cloudflare:sockets';
 import { circleRoute, circleAdmin, studioMail, mailReady, useMailer } from './circle.js';
 import { linkRoute, linkPreview, linkStats, cleanLinks, linkHandleOk, handleTaken } from './links.js';
 import { formRoute, formsApi } from './forms.js';
-import { moneyRoute, moneyExport, moneyFiles, moneyErase } from './money.js';
+import { moneyRoute, moneyExport, moneyFiles, moneyErase, saleRuleOk, saleRulesChanged, boardSales, invoiceReminders } from './money.js';
 import { qrScan, qrRoute, qrExport, qrErase } from './qr.js';
 import { academyRoute, academyTick, academyErase } from './academy.js';
 import { storageRoute, eraseRecords, eraseCollect, eraseStep, eraseContinue, driveNote } from './storage.js';
@@ -384,8 +384,10 @@ async function write(env, me, path, body, req) {
     if (!id.startsWith(me.clientId + '--')) return err(403, 'Not yours');
     const cur = await getDoc(env, path), d = cleanBoard(body, me);
     if (cur && body.first) return err(409, 'This board already exists. Reload the page to see it.'); // same for the starter boards
+    if (saleRulesChanged(cur && cur.data, d) && !saleRuleOk(me)) return err(403, 'Your account doesn’t include Sales, so you can’t turn on a rule that adds to it. Ask the main person on your team.');
     const r = json({ updated: await putDoc(env, path, { ...d, ...(cur && cur.data.fired ? { fired: cur.data.fired } : {}) }) });
-    if (!me.testing) { const p = boardStatusRules(env, me.clientId, path, cur ? cur.data : null, d).catch((e) => console.log('board automation failed', e.message)); if (env.__ctx) env.__ctx.waitUntil(p); else await p; }
+    if (!me.testing) { const nyDay = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); // sales first and on its own: a mail problem must never lose a sale
+      const p = Promise.all([boardSales(env, MONEY_H, me, me.clientId, id.slice(me.clientId.length + 2), cur ? cur.data : null, d, nyDay).catch((e) => console.log('board sale failed', e.message)), boardStatusRules(env, me.clientId, path, cur ? cur.data : null, d).catch((e) => console.log('board automation failed', e.message))]); if (env.__ctx) env.__ctx.waitUntil(p); else await p; }
     return r;
   }
   if (col === 'company') { // the client's own business contact details, used on their website and materials
@@ -1949,7 +1951,7 @@ function cleanBoard(b, me) {
   const groups = (Array.isArray(b.groups) ? b.groups : []).slice(0, 30).map((g) => ({ id: k(g.id), name: s(g.name, 60) || 'Group', color: color(g.color) })).filter((g) => g.id);
   const cell = (c, v) => c.type === 'number' ? (v === '' || v == null || !isFinite(+v) ? '' : +v) : c.type === 'date' ? (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '') : c.type === 'status' ? ((c.labels || []).some((l) => l.id === v) ? v : '') : c.type === 'person' ? s(v, 160).toLowerCase() : s(v, 2000);
   const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 2000).map((r) => ({ id: k(r.id), group: k(r.group), name: s(r.name, 200) || 'Item', cells: Object.fromEntries(Object.entries(r.cells || {}).filter(([c]) => C[c]).map(([c, v]) => [c, cell(C[c], v)])) })).filter((r) => r.id);
-  const autos = (Array.isArray(b.autos) ? b.autos : []).slice(0, 20).map((a) => ({ id: k(a.id), when: BAUTO.has(a.when) ? a.when : 'status', col: k(a.col), value: k(a.value), done: k(a.done), act: a.act === 'message' ? 'message' : 'email', to: s(a.to, 160).toLowerCase(), on: a.on !== false })).filter((a) => a.id);
+  const autos = (Array.isArray(b.autos) ? b.autos : []).slice(0, 20).map((a) => ({ id: k(a.id), when: BAUTO.has(a.when) ? a.when : 'status', col: k(a.col), value: k(a.value), done: k(a.done), act: a.act === 'message' ? 'message' : a.act === 'sale' ? 'sale' : 'email', ...(a.act === 'sale' ? { amt: k(a.amt) } : {}), to: s(a.to, 160).toLowerCase(), on: a.on !== false })).filter((a) => a.id);
   return { clientId: me.clientId, name: s(b.name, 80) || 'Board', area: 'boards', template: k(b.template), columns, groups, rows, autos, updated: new Date().toISOString(), by: me.email };
 }
 /* who a rule reaches: a team member's email (only people on the client's account), 'owner' = the main person, 'row' = the person in the row's person column */
@@ -1964,7 +1966,7 @@ async function boardSay(env, T, cid, a, to, subject, lines) {
 }
 const bLabel = (B, colId, v) => { const c = B.columns.find((x) => x.id === colId); return c && c.type === 'status' ? ((c.labels || []).find((l) => l.id === v) || {}).name || '' : String(v == null ? '' : v); };
 async function boardStatusRules(env, cid, path, old, B) { // runs when a board is saved: "when status changes to X"
-  const rules = B.autos.filter((a) => a.on && a.when === 'status' && a.col && a.value); if (!rules.length) return;
+  const rules = B.autos.filter((a) => a.on && a.when === 'status' && a.act !== 'sale' && a.col && a.value); if (!rules.length) return; // "add it to Sales" is boardSales in money.js
   const O = Object.fromEntries(((old && old.rows) || []).map((r) => [r.id, r])); let T = null, sent = 0;
   for (const a of rules) for (const r of B.rows) { if (sent >= 10) return; if (r.cells[a.col] !== a.value || (O[r.id] && O[r.id].cells[a.col] === a.value) || !O[r.id] && !old) continue;
     T = T || await boardTeam(env, cid); const es = T.lang === 'es', st = bLabel(B, a.col, a.value);
@@ -1974,7 +1976,7 @@ async function boardRules(env) { // daily, from the cron: date reached, overdue,
   await init(env); const ny = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })), today = ny.toISOString().slice(0, 10), monday = ny.getDay() === 1;
   if (ny.getHours() < 8) return; const rows = (await env.DB.prepare("SELECT path, data FROM docs WHERE col='hboards' AND deleted=0").all()).results;
   const hubOk = {};
-  for (const r of rows) { let B; try { B = JSON.parse(r.data); } catch (e) { continue; } const cid = B.clientId, rules = (B.autos || []).filter((a) => a.on && a.when !== 'status'); if (!cid || !rules.length) continue;
+  for (const r of rows) { let B; try { B = JSON.parse(r.data); } catch (e) { continue; } const cid = B.clientId, rules = (B.autos || []).filter((a) => a.on && a.when !== 'status' && a.act !== 'sale'); if (!cid || !rules.length) continue;
     if (!(cid in hubOk)) { const c = await getDoc(env, 'clients/' + cid); hubOk[cid] = !!(c && hubOn(c.data)); } if (!hubOk[cid]) continue;
     const fired = B.fired || {}, T = await boardTeam(env, cid), es = T.lang === 'es'; let changed = false, n = 0;
     for (const a of rules) { if (n >= 20) break; const key = a.id + ':' + today; if (fired[key]) continue;
@@ -1989,6 +1991,9 @@ async function boardRules(env) { // daily, from the cron: date reached, overdue,
         await boardSay(env, T, cid, a, to, a.when === 'overdue' ? (es ? `Vencido: ${x.name} (${B.name})` : `Overdue: ${x.name} (${B.name})`) : (es ? `Hoy: ${x.name} (${B.name})` : `Today: ${x.name} (${B.name})`), [es ? `Fecha: ${dv}` : `Date: ${dv}`]); fired[k2] = 1; changed = true; if (++n >= 20) break; } }
     if (changed) { const keep = Object.fromEntries(Object.entries(fired).filter(([k]) => (k.match(/\d{4}-\d{2}/) || [''])[0] >= today.slice(0, 4) - 1 + today.slice(4, 7))); await putDoc(env, r.path, { ...B, fired: keep }); } }
 }
+async function lateInvoices(env) { // from the cron, 8 am to 8 pm: overdue studio invoices, only to clients who turned it on in Financials
+  if (!String(env.GMAIL_APP_PASSWORD || '').trim()) return; await init(env); const ny = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })); if (ny.getHours() < 8 || ny.getHours() >= 20) return;
+  return invoiceReminders(env, { getDoc, adminOf, hubOn, send: (env, to, subject, lines, link) => gmailSend(env, to, subject, lines.join('\n\n') + (link ? `\n\n${link.text}: ${link.url}` : ''), `<div style="font:15px/1.5 Helvetica,Arial,sans-serif;color:#14110f;max-width:560px"><p><b>${e2(subject)}</b></p>${lines.map((l) => `<p>${e2(l)}</p>`).join('')}${link ? `<p><a href="${e2(link.url)}">${e2(link.text)}</a></p>` : ''}</div>`) }, ny.toISOString().slice(0, 10)); }
 /* ---------- Studio task board (desk/tasks.html): request steps live on mtopics (step, stepAt); follow-ups in settings/taskflow ---------- */
 function cleanTcols(b, cid, me) { b = b || {}; const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n), k = (v) => s(v, 30).replace(/[^\w-]/g, '');
   const T = new Set(['text', 'number', 'date', 'status', 'check']), color = (c) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#9aa0a6';
@@ -2899,7 +2904,7 @@ The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
     ctx.waitUntil(autopost(env).catch(log('autopost')).then(() => stickerReminders(env)).catch(log('post-by-hand reminders'))); ctx.waitUntil(commentDms(env).catch(log('comment DMs')));
     const turn = Math.floor((e && e.scheduledTime || Date.now()) / 300000) % 3;
     if (turn === 0) { ctx.waitUntil(autoReschedule(env).catch(log('reschedule'))); ctx.waitUntil(nasSync(env).catch(log('NAS sync')).then(() => nasWatch(env)).catch(log('NAS watch'))); }
-    else if (turn === 1) { ctx.waitUntil(automations(env).catch(log('automations'))); ctx.waitUntil(boardRules(env).catch(log('board rules'))); ctx.waitUntil(taskFollowups(env).catch(log('task follow-ups'))); ctx.waitUntil(igRefresh(env).catch(log('ig refresh'))); }
+    else if (turn === 1) { ctx.waitUntil(automations(env).catch(log('automations'))); ctx.waitUntil(boardRules(env).catch(log('board rules'))); ctx.waitUntil(lateInvoices(env).catch(log('late invoices'))); ctx.waitUntil(taskFollowups(env).catch(log('task follow-ups'))); ctx.waitUntil(igRefresh(env).catch(log('ig refresh'))); }
     else { ctx.waitUntil(trialReminders(env).catch(log('trial reminders'))); ctx.waitUntil(igSnapshots(env).catch(log('ig snapshots'))); ctx.waitUntil(mediaCleanup(env).catch(log('cleanup')).then(() => init(env)).then(() => eraseContinue(env, STORE_H)).catch(log('erased files'))); ctx.waitUntil(init(env).then(() => academyTick(env, ACADEMY_H)).catch(log('reel numbers'))); } }
 };
 export default APP;

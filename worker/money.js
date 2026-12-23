@@ -15,6 +15,7 @@ async function tables(env) { if (made) return;
     env.DB.prepare('CREATE TABLE IF NOT EXISTS hub_money (client_id TEXT NOT NULL, id TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, label TEXT, cat TEXT, qty REAL NOT NULL DEFAULT 0, cents INTEGER NOT NULL DEFAULT 0, note TEXT, receipt TEXT, receipt_name TEXT, src TEXT, by TEXT, at INTEGER NOT NULL, PRIMARY KEY (client_id, id))'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS hub_money_day ON hub_money (client_id, kind, day)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS hub_money_set (client_id TEXT PRIMARY KEY, v TEXT NOT NULL)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS hub_money_sent (client_id TEXT NOT NULL, inv TEXT NOT NULL, n INTEGER NOT NULL, day TEXT NOT NULL, PRIMARY KEY (client_id, inv, n))'), // overdue reminders already sent
   ]); made = true; }
 
 const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
@@ -36,7 +37,7 @@ export function cleanEntry(b) { b = b && typeof b === 'object' ? b : {}; const k
   return { kind, day: b.day, label: s(b.label, 160), cat, qty, cents, note: s(b.note, 500), receipt: kind === 'expense' && FILE.test(String(b.receipt || '')) ? b.receipt : '', receiptName: kind === 'expense' ? s(b.receiptName, 160) : '' }; }
 
 async function settings(env, cid) { const r = await env.DB.prepare('SELECT v FROM hub_money_set WHERE client_id=?').bind(cid).first(); let d = {}; try { d = r ? JSON.parse(r.v) : {}; } catch (e) {}
-  return { currency: CURRENCIES.includes(d.currency) ? d.currency : 'USD', goals: d.goals && typeof d.goals === 'object' ? d.goals : {}, share: { sales: !!(d.share && d.share.sales), finance: !!(d.share && d.share.finance) } }; }
+  return { currency: CURRENCIES.includes(d.currency) ? d.currency : 'USD', goals: d.goals && typeof d.goals === 'object' ? d.goals : {}, share: { sales: !!(d.share && d.share.sales), finance: !!(d.share && d.share.finance) }, remind: d.remind === true }; }
 const saveSettings = (env, cid, d) => env.DB.prepare('INSERT INTO hub_money_set (client_id, v) VALUES (?1, ?2) ON CONFLICT(client_id) DO UPDATE SET v=?2').bind(cid, JSON.stringify(d)).run();
 
 /* who may open an area. The main person always; a teammate only if it's ticked for them; the studio (also while testing as a client) only what's shared, to read */
@@ -111,7 +112,7 @@ export async function moneyRoute(req, env, url, me, act, H) {
     if (act === 'sales') return canSee(me, 'sales', set) ? H.json({ ...base, goals: set.goals, share: set.share.sales, ...(await salesView(env, cid, m)) }) : no();
     if (act === 'finance') { if (!canSee(me, 'finance', set)) return no(); const P = c.data.people || {}, adm = H.adminOf(c.data);
       const team = main ? (c.data.logins || []).map((e) => String(e).toLowerCase()).filter((e) => e !== adm).map((e) => { const a = H.teamOf(c.data, e).areas || []; return { email: e, name: (P[e] || {}).name || '', sales: a.includes('sales'), finance: a.includes('finance') }; }) : undefined;
-      return H.json({ ...base, share: set.share.finance, team, ...(await financeView(env, cid, m, set.currency)) }); }
+      return H.json({ ...base, share: set.share.finance, remind: main ? set.remind : undefined, team, ...(await financeView(env, cid, m, set.currency)) }); }
     if (act === 'export') { if (!canSee(me, 'finance', set)) return no(); const from = url.searchParams.get('from'), to = url.searchParams.get('to'); if (!dayOk(from) || !dayOk(to) || from > to) return H.err(400, 'Pick the dates');
       await log('downloaded', 'the financials'); return new Response(await exportCsv(env, cid, from, to, set, url.searchParams.get('lang') === 'es', url.origin), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="financials-${from}-to-${to}.csv"`, 'cache-control': 'no-store' } }); }
     return H.err(404, 'Not found'); }
@@ -139,6 +140,7 @@ export async function moneyRoute(req, env, url, me, act, H) {
     await saveSettings(env, cid, { ...set, goals: g }); await log('changed', 'the sales goals'); return H.json({ ok: true, goals: g }); }
   if (!main) return H.err(403, 'Only the main person on your team can change this');
   if (act === 'currency') { if (!CURRENCIES.includes(b.currency)) return H.err(400, 'Pick a currency'); await saveSettings(env, cid, { ...set, currency: b.currency }); return H.json({ ok: true }); }
+  if (act === 'remind') { await saveSettings(env, cid, { ...set, remind: b.on === true }); return H.json({ ok: true, remind: b.on === true }); }
   if (act === 'share') { if (b.area !== 'sales' && b.area !== 'finance') return H.err(400, 'What?'); const on = b.on === true; await saveSettings(env, cid, { ...set, share: { ...set.share, [b.area]: on } });
     if (b.area === 'finance') { const f = await H.getDoc(env, RCP(cid)); if (f) await H.putDoc(env, RCP(cid), { ...f.data, noStudio: !on }); }
     await H.logAct(env, cid, me.email, 'changed', `${b.area === 'sales' ? 'sales' : 'financials'}: ${on ? 'shared with' : 'hidden from'} the studio`, 0); return H.json({ ok: true, share: on }); }
@@ -152,4 +154,42 @@ export async function moneyExport(env, cid, me) { await tables(env); const set =
   if (!kinds.length) return null; const { results } = await env.DB.prepare(`SELECT ${LIST} FROM hub_money WHERE client_id=? AND kind IN (${kinds.map(() => '?').join(',')}) ORDER BY day, id`).bind(cid, ...kinds).all();
   return { currency: set.currency, goals: set.goals, entries: results.map((r) => { const x = row(r); return { ...x, amount: r.kind === 'reach' ? undefined : money(r.cents), cents: undefined }; }) }; }
 export async function moneyFiles(env, cid) { await tables(env); return (await env.DB.prepare("SELECT DISTINCT receipt r FROM hub_money WHERE client_id=? AND receipt != ''").bind(cid).all()).results.map((x) => x.r); }
-export async function moneyErase(env, cid) { await tables(env); await env.DB.batch([env.DB.prepare('DELETE FROM hub_money WHERE client_id=?').bind(cid), env.DB.prepare('DELETE FROM hub_money_set WHERE client_id=?').bind(cid)]); }
+export async function moneyErase(env, cid) { await tables(env); await env.DB.batch([env.DB.prepare('DELETE FROM hub_money WHERE client_id=?').bind(cid), env.DB.prepare('DELETE FROM hub_money_set WHERE client_id=?').bind(cid), env.DB.prepare('DELETE FROM hub_money_sent WHERE client_id=?').bind(cid)]); }
+
+/* ---------- automations ---------- */
+/* Boards: "when Status changes to Paid, add it to Sales" (Financials counts it too). The sale's id comes from the board and the row, so a row
+   is only ever counted once. Correcting the row's amount corrects the sale; moving the row on, or deleting it, leaves the sale. */
+export const saleRuleOk = (me) => onTeam(me, 'sales');
+const saleRules = (B) => ((B && B.autos) || []).filter((a) => a.on && a.act === 'sale');
+export function saleRulesChanged(old, B) { const key = (a) => JSON.stringify([a.id, a.col, a.value, a.amt]), had = new Set(saleRules(old).map(key)); return saleRules(B).some((a) => !had.has(key(a))); }
+export function boardSaleRows(bid, old, B) { const out = { add: [], fix: [] }; if (!old) return out; const O = Object.fromEntries((old.rows || []).map((r) => [r.id, r])), seen = new Set();
+  const cents = (r, col) => { const c = Math.round(Number(r && r.cells && r.cells[col]) * 100); return Number.isFinite(c) && Math.abs(c) <= MAX_CENTS ? c : 0; };
+  for (const a of saleRules(B)) { if (a.when !== 'status' || !a.value || !(B.columns || []).some((c) => c.id === a.amt && c.type === 'number')) continue;
+    for (const r of B.rows || []) { const id = 'b-' + String(bid).slice(-20) + '-' + r.id, c = cents(r, a.amt), was = O[r.id], before = cents(was, a.amt); if (!c || seen.has(id)) continue;
+      if (r.cells[a.col] === a.value && !(was && was.cells[a.col] === a.value && before)) { seen.add(id); out.add.push([id, s(r.name, 160), c]); } // just became Paid, or was Paid and only now has an amount
+      else if (before && before !== c) { seen.add(id); out.fix.push([id, c]); } } }
+  return out; }
+export async function boardSales(env, H, me, cid, bid, old, B, day) { const { add, fix } = boardSaleRows(bid, old, B); if (!add.length && !fix.length) return 0; await tables(env); const src = 'board:' + bid; let n = 0;
+  if (add.length) n += (await env.DB.prepare("INSERT INTO hub_money (client_id,id,kind,day,label,cat,qty,cents,note,src,by,at) SELECT ?1, json_extract(value,'$[0]'), 'sale', ?2, json_extract(value,'$[1]'), '', 1, json_extract(value,'$[2]'), ?3, ?4, ?5, ?6 FROM json_each(?7) WHERE true ON CONFLICT(client_id,id) DO UPDATE SET cents=excluded.cents WHERE cents != excluded.cents").bind(cid, day, s(B.name, 80), src, me.email || '', now(), JSON.stringify(add)).run()).meta.changes;
+  if (fix.length) n += (await env.DB.prepare("UPDATE hub_money SET cents=(SELECT json_extract(value,'$[1]') FROM json_each(?3) WHERE json_extract(value,'$[0]')=hub_money.id) WHERE client_id=?1 AND src=?2 AND id IN (SELECT json_extract(value,'$[0]') FROM json_each(?3))").bind(cid, src, JSON.stringify(fix)).run()).meta.changes;
+  if (n) await H.logAct(env, cid, me.email, 'changed', 'sales'); return n; }
+
+/* Studio invoices past their due date: an email to the client's main person, only if they turned it on in Financials. The day after it's due,
+   then once a week, four in all. Each one is written down before it's sent, so two runs can't send it twice; if sending fails it's tried again later. */
+export async function invoiceReminders(env, H, today) { await tables(env); const { results } = await env.DB.prepare('SELECT client_id, v FROM hub_money_set').all(); let sent = 0, tries = 0;
+  for (const r of results) { if (tries >= 5) break; let d; try { d = JSON.parse(r.v); } catch (e) { continue; } if (d.remind !== true) continue; const cid = r.client_id;
+    const c = await H.getDoc(env, 'clients/' + cid); if (!c || !H.hubOn(c.data)) continue; const to = H.adminOf(c.data); if (!to) continue;
+    const late = (await studioInvoices(env, cid, 'USD')).filter((v) => !v.paid && v.cents > 0 && dayOk(v.due) && v.due < today); if (!late.length) continue;
+    const had = Object.fromEntries((await env.DB.prepare('SELECT inv, COUNT(*) n, MAX(day) day FROM hub_money_sent WHERE client_id=? GROUP BY inv').bind(cid).all()).results.map((x) => [x.inv, x])), mine = [];
+    for (const v of late) { const h = had[v.id], n = h ? h.n : 0; if (h && (n >= 4 || Date.parse(today) - Date.parse(h.day) < 7 * 864e5)) continue;
+      const w = await env.DB.prepare('INSERT INTO hub_money_sent (client_id, inv, n, day) VALUES (?,?,?,?) ON CONFLICT DO NOTHING').bind(cid, v.id, n, today).run(); if (w.meta.changes) mine.push({ ...v, n }); }
+    if (!mine.length) continue; tries++; const k = await H.getDoc(env, 'contracts/' + cid), m = reminderMail(mine, ((k && k.data.lang) || 'es') === 'es', env.PUBLIC_ORIGIN);
+    try { await H.send(env, to, m.subject, m.lines, m.link); sent++; }
+    catch (e) { console.log('invoice reminder failed', e.message); await env.DB.batch(mine.map((v) => env.DB.prepare('DELETE FROM hub_money_sent WHERE client_id=? AND inv=? AND n=?').bind(cid, v.id, v.n))); } }
+  return sent; }
+export function reminderMail(L, es, origin) { const cash = (v) => new Intl.NumberFormat(es ? 'es' : 'en-US', { style: 'currency', currency: /^[A-Z]{3}$/.test(v.currency) ? v.currency : 'USD' }).format(v.cents / 100), day = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString(es ? 'es' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), one = L.length === 1;
+  return { subject: es ? (one ? `La factura ${L[0].number} está vencida` : `Tienes ${L.length} facturas vencidas`) : (one ? `Invoice ${L[0].number} is past due` : `You have ${L.length} invoices past due`),
+    lines: [...L.map((v) => es ? `Factura ${v.number}: ${cash(v)}, venció el ${day(v.due)}.` : `Invoice ${v.number}: ${cash(v)}, was due ${day(v.due)}.`),
+      es ? 'Si ya la pagaste, avísale al estudio para que la marque como pagada.' : 'If you’ve already paid, let the studio know so it can be marked as paid.',
+      es ? 'Recibes este correo porque lo activaste en Finanzas. Puedes apagarlo ahí mismo.' : 'You get this email because you turned it on in Financials. You can turn it off there.'],
+    link: origin ? { url: origin + '/calendar/documents.html#f=invoices', text: es ? 'Ver mis facturas' : 'See my invoices' } : null }; }

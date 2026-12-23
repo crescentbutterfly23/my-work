@@ -113,7 +113,7 @@ const TEMPLATES = {
     columns: [{ id: "status", name: tx("Estado", "Status"), type: "status", labels: [st("new", tx("Nuevo", "New"), C.blue), st("making", tx("En proceso", "In progress"), C.amber), st("shipped", tx("Enviado", "Shipped"), C.purple), st("paid", tx("Pagado", "Paid"), C.green), st("late", tx("Atrasado", "Late"), C.red)] },
       { id: "owner", name: tx("Asignado a", "Assigned to"), type: "person" }, { id: "customer", name: tx("Cliente", "Customer"), type: "text" }, { id: "amount", name: tx("Monto", "Amount"), type: "number" }, { id: "due", name: tx("Fecha de pago", "Payment due"), type: "date" }],
     groups: [{ id: "open", name: tx("Abiertos", "Open"), color: C.blue }, { id: "done", name: tx("Completados", "Done"), color: C.green }], rows: [],
-    autos: [{ id: "a1", when: "overdue", col: "due", done: "paid", act: "email", to: "owner", on: true }] }),
+    autos: [{ id: "a1", when: "overdue", col: "due", done: "paid", act: "email", to: "owner", on: true }, { id: "a2", when: "status", col: "status", value: "paid", amt: "amount", act: "sale", to: "", on: false }] }),
   events: () => ({ name: tx("Eventos", "Events"), template: "events",
     columns: [{ id: "status", name: tx("Estado", "Status"), type: "status", labels: [st("idea", "Idea", C.grey), st("planning", tx("Planeando", "Planning"), C.amber), st("booked", tx("Confirmado", "Booked"), C.blue), st("done", tx("Hecho", "Done"), C.green)] },
       { id: "owner", name: tx("Asignado a", "Assigned to"), type: "person" }, { id: "date", name: tx("Fecha", "Date"), type: "date" }, { id: "place", name: tx("Lugar", "Place"), type: "text" }, { id: "budget", name: tx("Presupuesto", "Budget"), type: "number" }],
@@ -138,6 +138,7 @@ const putB = (id, b) => { const { id: _, fired, ...d } = b; return api("docs/hbo
 const saveT = {};
 function save(id, now) { clearTimeout(saveT[id]); const go = () => putB(id, boards[id]).catch((x) => toast(x.message)); if (now) return go(); saveT[id] = setTimeout(go, 700); }
 const B = () => boards[cur];
+const canSell = () => !!me && !me.designer && !me.testing && (!Array.isArray(me.areas) || me.areas.includes("sales")); // who may turn on "add it to Sales"
 const statusCol = (b) => b.columns.find((c) => c.type === "status");
 const label = (c, v) => (c.labels || []).find((l) => l.id === v);
 const who = (e) => { const t = team.find((p) => p.email === e); return t ? t.name || t.email : e || ""; };
@@ -195,7 +196,7 @@ async function columnMenu(cId) {
   if (labs) { labs.onclick = (e) => { if (e.target.closest("[data-lx]")) e.target.closest(".lab").remove(); };
     d.querySelector("#al").onclick = () => labs.insertAdjacentHTML("beforeend", `<div class="lab" data-l="${uid()}"><input type="color" value="#3b6fd8"><input maxlength="40" placeholder="${tx("Etiqueta", "Label")}"><button type="button" class="ib" data-lx>${svg("x")}</button></div>`); }
   d.onclose = async () => { const v = d.returnValue;
-    if (v === "del") { if (!(await confirmA(tx("¿Borrar la columna “", "Delete the column “") + c.name + tx("” y sus datos?", "” and what’s in it?")))) return; b.columns = b.columns.filter((x) => x !== c); b.rows.forEach((r) => delete r.cells[c.id]); b.autos = (b.autos || []).filter((a) => a.col !== c.id); }
+    if (v === "del") { if (!(await confirmA(tx("¿Borrar la columna “", "Delete the column “") + c.name + tx("” y sus datos?", "” and what’s in it?")))) return; b.columns = b.columns.filter((x) => x !== c); b.rows.forEach((r) => delete r.cells[c.id]); b.autos = (b.autos || []).filter((a) => a.col !== c.id && a.amt !== c.id); }
     else if (v === "ok") { c.name = d.querySelector("[name=n]").value.trim().slice(0, 60) || c.name; if (labs) c.labels = [...labs.querySelectorAll(".lab")].map((x) => { const [col, nm] = x.querySelectorAll("input"); return { id: x.dataset.l, name: nm.value.trim().slice(0, 40) || "—", color: col.value }; }); }
     else return; save(cur, true); paint(); }; d.showModal();
 }
@@ -209,6 +210,7 @@ function newColumn() {
 /* ---------- automations ---------- */
 function ruleText(b, a) {
   const col = b.columns.find((c) => c.id === a.col), lab = col && label(col, a.value), dn = (statusCol(b) && label(statusCol(b), a.done)) || null;
+  if (a.act === "sale") { const am = b.columns.find((c) => c.id === a.amt); return tx(`Cuando ${col ? col.name : "estado"} cambie a ${lab ? lab.name : "?"}, sumar ${am ? am.name : "?"} a Ventas y Finanzas.`, `When ${col ? col.name : "status"} changes to ${lab ? lab.name : "?"}, add ${am ? am.name : "?"} to Sales and Financials.`); }
   const to = a.act === "message" ? tx("publicar en Mensajes", "post to Messages") : tx("enviar un correo a ", "email ") + (a.to === "owner" ? tx("la persona principal", "the main person") : a.to === "row" ? tx("la persona de la fila", "the row’s person") : who(a.to));
   if (a.when === "status") return tx(`Cuando ${col ? col.name : "estado"} cambie a ${lab ? lab.name : "?"}, ${to}.`, `When ${col ? col.name : "status"} changes to ${lab ? lab.name : "?"}, ${to}.`);
   if (a.when === "date") return tx(`Cuando llegue la fecha de ${col ? col.name : "?"}, ${to}.`, `When ${col ? col.name : "?"} is reached, ${to}.`);
@@ -216,27 +218,30 @@ function ruleText(b, a) {
   return tx(`Cuando ${col ? col.name : "?"} pase${dn ? " sin estar en " + dn.name : ""}, ${to}.`, `When ${col ? col.name : "?"} is past${dn ? " and it isn’t " + dn.name : ""}, ${to}.`);
 }
 function autos() {
-  const b = B(), d = $("#dlg"), dates = b.columns.filter((c) => c.type === "date"), stc = b.columns.filter((c) => c.type === "status"), sc = statusCol(b);
+  const b = B(), d = $("#dlg"), dates = b.columns.filter((c) => c.type === "date"), stc = b.columns.filter((c) => c.type === "status"), nums = b.columns.filter((c) => c.type === "number"), sell = canSell(), sc = statusCol(b);
   const opts = (L, v) => L.map(([k, n]) => `<option value="${esc(k)}"${k === v ? " selected" : ""}>${esc(n)}</option>`).join("");
   d.innerHTML = `<form method="dialog"><h2>${tx("Automatizaciones", "Automations")}</h2><p class="note" style="margin:0">${tx("Cuando pase algo en este tablero, el tablero avisa. Los correos salen desde la cuenta del estudio, solo a personas de tu equipo.", "When something happens on this board, the board lets people know. Emails go out from the studio’s account, only to people on your team.")}</p>
-    <div style="display:grid;gap:8px">${(b.autos || []).map((a) => `<div class="rule${a.on ? "" : " off"}"><p>${esc(ruleText(b, a))}</p><label class="note"><input type="checkbox" data-on="${esc(a.id)}"${a.on ? " checked" : ""}> ${tx("Activa", "On")}</label><button type="button" class="ib" data-ax="${esc(a.id)}" aria-label="${tx("Quitar", "Remove")}">${svg("x")}</button></div>`).join("") || `<p class="note">${tx("Aún no hay automatizaciones.", "No automations yet.")}</p>`}</div>
+    <div style="display:grid;gap:8px">${(b.autos || []).map((a) => `<div class="rule${a.on ? "" : " off"}"><p>${esc(ruleText(b, a))}</p><label class="note"><input type="checkbox" data-on="${esc(a.id)}"${a.on ? " checked" : ""}${a.act === "sale" && !a.on && !sell ? " disabled" : ""}> ${tx("Activa", "On")}</label><button type="button" class="ib" data-ax="${esc(a.id)}" aria-label="${tx("Quitar", "Remove")}">${svg("x")}</button></div>`).join("") || `<p class="note">${tx("Aún no hay automatizaciones.", "No automations yet.")}</p>`}</div>
     <h2 style="font-size:16px;margin-top:6px">${tx("Nueva", "New")}</h2>
     <div class="row">${tx("Cuando", "When")} <select name="w">${opts([["status", tx("un estado cambie a…", "a status changes to…")], ["date", tx("llegue una fecha", "a date is reached")], ["overdue", tx("algo esté vencido", "something is overdue")], ["weekly", tx("cada lunes (resumen)", "every Monday (summary)")]], "status")}</select></div>
     <div class="row" id="wsub"></div>
-    <div class="row">${tx("Entonces", "Then")} <select name="act">${opts([["email", tx("enviar un correo a", "email")], ["message", tx("publicar en Mensajes", "post to Messages")]], "email")}</select><select name="to">${opts([["owner", tx("la persona principal", "the main person")], ["row", tx("la persona de la fila", "the row’s person")], ...team.map((p) => [p.email, p.name || p.email])], "owner")}</select></div>
+    <div class="row">${tx("Entonces", "Then")} <select name="act">${opts([["email", tx("enviar un correo a", "email")], ["message", tx("publicar en Mensajes", "post to Messages")], ...(sell ? [["sale", tx("sumarlo a Ventas y Finanzas", "add it to Sales and Financials")]] : [])], "email")}</select><select name="amt" hidden aria-label="${tx("Columna del monto", "Amount column")}">${opts(nums.map((c) => [c.id, c.name]))}</select><select name="to">${opts([["owner", tx("la persona principal", "the main person")], ["row", tx("la persona de la fila", "the row’s person")], ...team.map((p) => [p.email, p.name || p.email])], "owner")}</select></div>
+    <p class="note" id="sn"${(b.autos || []).some((a) => a.act === "sale") ? "" : " hidden"} style="margin:0">${tx("Al sumar a Ventas, cada fila cuenta una sola vez, con la fecha de ese día. Si ya anotas o importas esas ventas en la página de Ventas, déjalo apagado: se contarían dos veces.", "When adding to Sales, each row counts once, dated that day. If you already log or import those sales on the Sales page, leave this off, or they’d count twice.")}</p>
     <div class="acts"><button class="btn" value="">${tx("Cerrar", "Close")}</button><button class="btn pri" value="add">${tx("Añadir regla", "Add rule")}</button></div></form>`;
   const f = d.querySelector("form");
   const sub = () => { const w = f.w.value, c = f.querySelector("[name=col]"), cv = c ? c.value : "", vv = f.querySelector("[name=val]") ? f.val.value : "";
     $("#wsub").innerHTML = w === "status" ? `<select name="col">${opts(stc.map((c) => [c.id, c.name]), cv)}</select> → <select name="val">${opts(((stc.find((c) => c.id === cv) || stc[0] || {}).labels || []).map((l) => [l.id, l.name]), vv)}</select>`
       : w === "weekly" ? `${tx("Según", "Using")} <select name="col">${opts(dates.map((c) => [c.id, c.name]))}</select>`
       : `<select name="col">${opts(dates.map((c) => [c.id, c.name]))}</select>${w === "overdue" && sc ? ` ${tx("salvo si", "unless")} ${esc(sc.name)} = <select name="done">${opts((sc.labels || []).map((l) => [l.id, l.name]), (sc.labels || []).slice(-1)[0] && sc.labels.find((l) => /paid|pagad|done|hech/i.test(l.id + l.name)) ? sc.labels.find((l) => /paid|pagad|done|hech/i.test(l.id + l.name)).id : "")}</select>` : ""}`;
-    }; const tog = () => { f.to.disabled = f.act.value === "message"; };
+    }; const tog = () => { const sale = f.act.value === "sale"; f.to.disabled = f.act.value === "message"; f.to.hidden = sale; f.amt.hidden = !sale; if (sale) $("#sn").hidden = false;
+      for (const o of f.w.options) o.disabled = sale && o.value !== "status"; if (sale && f.w.value !== "status") { f.w.value = "status"; sub(); } };
   sub(); tog(); f.w.onchange = sub; f.act.onchange = tog; $("#wsub").onchange = (e) => { if (e.target.name === "col" && f.w.value === "status") sub(); };
   f.onclick = (e) => { const x = e.target.closest("[data-ax]"); if (x) { b.autos = b.autos.filter((a) => a.id !== x.dataset.ax); save(cur, true); autos(); } };
   f.onchange = (e) => { const o = e.target.dataset.on; if (o) { const a = b.autos.find((x) => x.id === o); a.on = e.target.checked; save(cur, true); e.target.closest(".rule").classList.toggle("off", !a.on); } };
   d.onclose = () => { if (d.returnValue === "add") { const col = f.col ? f.col.value : "";
       if (!col && f.w.value !== "weekly") { toast(f.w.value === "status" ? tx("Este tablero necesita una columna de estado.", "This board needs a status column.") : tx("Este tablero necesita una columna de fecha.", "This board needs a date column.")); return; }
-      b.autos = [...(b.autos || []), { id: "a" + uid(), when: f.w.value, col, value: f.val ? f.val.value : "", done: f.done ? f.done.value : "", act: f.act.value, to: f.act.value === "message" ? "" : f.to.value, on: true }].slice(0, 20); save(cur, true); }
+      const sale = f.act.value === "sale"; if (sale && !f.amt.value) { toast(tx("Este tablero necesita una columna de número para el monto.", "This board needs a number column for the amount.")); return; }
+      b.autos = [...(b.autos || []), { id: "a" + uid(), when: f.w.value, col, value: f.val ? f.val.value : "", done: f.done ? f.done.value : "", act: f.act.value, to: f.act.value === "email" ? f.to.value : "", ...(sale ? { amt: f.amt.value } : {}), on: true }].slice(0, 20); save(cur, true); }
     paint(); }; d.showModal();
 }
 
