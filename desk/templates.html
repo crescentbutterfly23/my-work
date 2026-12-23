@@ -174,7 +174,12 @@ async function load() {
   openClient();
 }
 const brand = () => brands[cid] || { colors: [], fonts: [] };
+/* Templates published from the Workshop are changed there. Saving them from here would be undone the next time they're published. */
+const inWorkshop = (t) => !!(t && !t.target && !t.draft && t.workshop && /^f_[a-z0-9]+$/.test(t.workshop.file || ""));
+const usesWorkshop = () => Object.values(tmpls).some((t) => t.clientId === cid && inWorkshop(t));
+const workshopLink = (t) => "/workshop/_brand?id=" + encodeURIComponent(t ? t.clientId : cid) + (t ? "#/file/" + t.workshop.file : "");
 async function openClient() {
+  { const t = !openClient.done && tmpls[new URLSearchParams(location.search).get("t")]; if (inWorkshop(t)) { location.replace(workshopLink(t)); return; } }
   const b = brand(); $("#cnote").textContent = (b.colors || []).length ? "" : "Tip: add this client’s colors, fonts and logo on the Clients page first.";
   await cbLoadBrandFonts(b); logoImg = await loadImg(b.logo || (clients[cid] || {}).avatar);
   await cbLoadBrandFonts(b, cbTemplateFonts(Object.values(tmpls).filter((t) => t.clientId === cid)));
@@ -183,7 +188,7 @@ async function openClient() {
   const want = new URLSearchParams(location.search).get("t"); // opened from a calendar post or a document: go straight into editing it
   if (want && tmpls[want] && !openClient.done) { openClient.done = 1; T = clone(tmpls[want]); WS = true; }
   setTimeout(() => document.documentElement.classList.remove("opening"), 60); // the editor is up (or the design wasn't found): show the page
-  paintList(); const first = Object.values(tmpls).find((t) => t.clientId === cid && !t.target && !t.draft); if (!T) T = first ? clone(first) : null; paintEd();
+  paintList(); const first = Object.values(tmpls).find((t) => t.clientId === cid && !t.target && !t.draft && !inWorkshop(t)); if (!T) T = first ? clone(first) : null; paintEd();
   // opened from a calendar post's flat picture: split it into layers straight away, then keep it
   if (new URLSearchParams(location.search).get("split") && T && T.bg && !openClient.sp) { openClient.sp = 1;
     setTimeout(async () => { try { await cbSplitAny(); await save(); paintEd(); } catch (x) { $("#st").textContent = "Couldn't split the picture into layers: " + x.message; } }, 300); }
@@ -247,7 +252,7 @@ function paintList() { if (!$("#vl").hidden) paintVids();
   // carousels: slides that share carousel.group show as one card; open it to edit each slide
   const all = Object.values(tmpls).filter((t) => t.clientId === cid && !t.target && !t.draft), grp = (t) => t.carousel && t.carousel.group, seen = new Set(), slidesOf = (g) => Object.values(tmpls).filter((x) => x.clientId === cid && grp(x) === g).sort((a, b) => (a.carousel.slide || 0) - (b.carousel.slide || 0));
   const mine = all.filter((t) => { const g = grp(t); if (!g) return true; if (seen.has(g)) return false; seen.add(g); return true; }).map((t) => grp(t) ? slidesOf(grp(t))[0] : t);
-  $("#tl").innerHTML = mine.map((t) => grp(t) ? `<button class="tc" data-id="${esc(t.id)}" aria-current="${!!(T && grp(T) === grp(t))}"><canvas></canvas><b>${esc(t.carousel.name || t.name || "Carousel")}</b><small>Carousel · ${slidesOf(grp(t)).length} slides · ${t.on === false ? "Hidden from client" : "Client can use"}</small></button>` : `<button class="tc" data-id="${esc(t.id)}" aria-current="${T && T.id === t.id}"><canvas></canvas><b>${esc(t.name || "Untitled")}</b><small>${t.on === false ? "Hidden from client" : "Client can use"}</small></button>`).join("") + `<button class="tc new" id="newT">+ New template</button><label class="tc new" style="cursor:pointer">Open a PDF or Illustrator file<input type="file" accept="application/pdf,.pdf,.ai,.ait,.eps,.indd,.idml,application/postscript,application/illustrator" hidden id="openPdfIn"></label>`; { const op = $("#openPdfIn"); if (op) op.onchange = () => { const f = op.files[0]; op.value = ""; if (f) (window.cbOpenDesign || openPdf)(f); }; }
+  $("#tl").innerHTML = mine.map((t) => grp(t) ? `<button class="tc" data-id="${esc(t.id)}" aria-current="${!!(T && grp(T) === grp(t))}"><canvas></canvas><b>${esc(t.carousel.name || t.name || "Carousel")}</b><small>Carousel · ${slidesOf(grp(t)).length} slides · ${inWorkshop(t) ? "Made in the Workshop · " : ""}${t.on === false ? "Hidden from client" : "Client can use"}</small></button>` : `<button class="tc" data-id="${esc(t.id)}" aria-current="${T && T.id === t.id}"><canvas></canvas><b>${esc(t.name || "Untitled")}</b><small>${inWorkshop(t) ? "Made in the Workshop · " : ""}${t.on === false ? "Hidden from client" : "Client can use"}</small></button>`).join("") + `<button class="tc new" id="newT">${usesWorkshop() ? "+ New template in the Workshop" : "+ New template"}</button><label class="tc new" style="cursor:pointer">Open a PDF or Illustrator file<input type="file" accept="application/pdf,.pdf,.ai,.ait,.eps,.indd,.idml,application/postscript,application/illustrator" hidden id="openPdfIn"></label>`; { const op = $("#openPdfIn"); if (op) op.onchange = () => { const f = op.files[0]; op.value = ""; if (f) (window.cbOpenDesign || openPdf)(f); }; }
   { let sl = document.getElementById("slides"); if (!sl) { sl = document.createElement("div"); sl.id = "slides"; sl.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0"; $("#tl").after(sl); }
     const g = T && grp(T); sl.hidden = !g;
     if (g) { const S = slidesOf(g); sl.innerHTML = `<b style="margin-right:4px">${esc(T.carousel.name || "Carousel")}</b>` + S.map((x, i) => `<button class="btn sm" data-slide="${esc(x.id)}" aria-pressed="${x.id === T.id}">Slide ${i + 1}${x.id === T.id ? `<span class="slx" aria-hidden="true">▾</span>` : ""}</button>`).join("") + `<button class="btn sm" id="addSlide">+ Add slide</button><button class="btn sm" id="dlPdf">Download PDF</button>`; $("#dlPdf").onclick = () => downloadPdf();
@@ -256,8 +261,8 @@ function paintList() { if (!$("#vl").hidden) paintVids();
         c.id = "t" + Date.now().toString(36); c.carousel = { ...src.carousel, slide: (Math.max(...S.map((x) => x.carousel.slide || 0)) + 1) }; c.name = (src.carousel.name || "Carousel") + " · Slide " + (n + 1);
         await api("docs/tmpl/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(c) }); c.bgImg = src.bgImg; tmpls[c.id] = c; T = clone(c); sel = null; dirty = false; paintList(); paintEd(); }; } }
   $("#tl").querySelectorAll(".tc[data-id]").forEach((b) => { const t = tmpls[b.dataset.id]; thumbOf(b.querySelector("canvas"), { ...t, preview: 1 });
-    b.onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return; T = clone(t); sel = null; dirty = false; WS = true; paintList(); paintEd(); }; });
-  $("#newT").onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return;
+    b.onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return; if (inWorkshop(t)) { location.href = workshopLink(t); return; } T = clone(t); sel = null; dirty = false; WS = true; paintList(); paintEd(); }; });
+  $("#newT").onclick = async () => { if (dirty && !(await cbConfirm("Leave without saving?"))) return; if (usesWorkshop()) { location.href = workshopLink(); return; }
     const b = brand(), cs = (b.colors || []).map((c) => c.hex);
     T = { id: "t" + Date.now().toString(36), clientId: cid, name: "New template", desc: "", w: 1080, h: 1350, fill: cs[0] || "#ffffff", bg: "", photoLayer: "under", on: true,
       boxes: [{ id: uid(), type: "text", x: .08, y: .62, w: .84, h: .16, label: "Headline", ph: "Headline", sample: "Headline", max: 40, req: true, font: "head", size: 96, color: cs[1] || "#14100f", align: "left" },
@@ -355,6 +360,7 @@ function render() { const cv = $("#cv"), sg = $("#stage"); fitStage(); cbApplyLa
   paintBoxes(); }
 function paintEd() {
   const ed = $("#ed");
+  if (!T && usesWorkshop()) { ed.innerHTML = ""; return; } // all of this client's templates open in the Workshop
   if (!T) { ed.innerHTML = `<div class="pane empty">No templates for ${esc((clients[cid] || {}).client || "this client")} yet. Tap <b>+ New template</b>.</div>`; return; }
   { const sl = document.getElementById("slides"); if (sl && ed.contains(sl)) { sl.classList.remove("wsslides"); $("#tl").after(sl); } } // keep the carousel strip alive across repaints
   // the editor only opens as the full-screen workspace; the page itself is just the gallery
@@ -1232,6 +1238,7 @@ async function setSlides(draft) { if (!T || !T.carousel) return 0; let n = 0;
     try { await api("docs/tmpl/" + x.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(o) }); tmpls[x.id] = o; n++; } catch (e) {} }
   if (n) paintList(); return n; }
 async function save() {
+  if (inWorkshop(T)) { $("#st").textContent = "This template is made in the Workshop. Open it there to change it."; return; }
   if (!T.bg && !T.boxes.length) { $("#st").textContent = "Add a design or a box first."; return; }
   $("#st").textContent = "Saving…";
   try { const out = { ...T }; delete out.bgImg; await api("docs/tmpl/" + T.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(out) });
