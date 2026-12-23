@@ -3,78 +3,147 @@
 <head>
 <meta charset="utf-8"><script src="/js/cb-i18n.js?v=6"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Post it by hand</title>
+<title>Time to post</title>
 <link rel="icon" href="data:,">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  body{margin:0;font:16px/1.5 Inter,system-ui,sans-serif;background:#f6f3f0;color:#1d1a1b}
-  main{max-width:520px;margin:0 auto;padding:22px 18px 60px}
-  h1{font-size:24px;margin:0 0 4px}.sub{color:#6b6467;margin:0 0 18px}
-  .pv{border-radius:18px;overflow:hidden;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.15);margin-bottom:18px}
-  .pv img,.pv video{display:block;width:100%}
-  .card{background:#fff;border:1px solid #e7e1dc;border-radius:16px;padding:16px;margin-bottom:14px}
-  .card h2{font-size:16px;margin:0 0 8px}
-  ol{margin:0;padding-left:20px}ol li{margin:6px 0}
+  /* One post, ready to put up by hand. Opened from a "time to post" notification or from the calendar; made for a phone. */
+  :root{--ink:#1d1a1b;--mute:#6b6467;--line:#e7e1dc;--bg:#f6f3f0;--soft:#ece6e1;--red:#b5132e}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.5 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+  main{max-width:520px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom))}
+  svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .back{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:inherit;font-weight:600;text-decoration:none}
+  .brand{display:flex;align-items:center;gap:10px;margin:4px 0 8px;font-weight:600}
+  .brand i{width:36px;height:36px;border-radius:50%;background:#fff center/cover no-repeat;border:1px solid var(--line);display:grid;place-items:center;font-style:normal;flex:none}
+  h1{font-size:24px;line-height:1.2;margin:0 0 6px;overflow-wrap:anywhere}
+  .sub{color:var(--mute);margin:0 0 14px}
+  .note{background:#fff1cf;color:#5e4300;border-radius:14px;padding:12px 14px;margin:0 0 14px}.note.ok{background:#ddf3e3;color:#1a5a2c}.note b,.note span{display:block}
+  .pv{position:relative;margin:0 0 10px}
+  .strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:18px;background:var(--soft);overscroll-behavior-x:contain}.strip::-webkit-scrollbar{display:none}
+  .strip figure{flex:0 0 100%;margin:0;scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;min-height:200px}
+  .strip img,.strip video{display:block;width:100%;max-height:72vh;max-height:72svh;object-fit:contain}
+  
+  .ct{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.7);color:#fff;border-radius:99px;padding:3px 11px;font-size:14px;font-weight:600}
+  .nx{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:50%;padding:0;background:rgba(255,255,255,.94);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}.nx[hidden]{display:none}.nx.l{left:10px}.nx.r{right:10px}
+  @media (pointer:coarse){.nx{display:none}}
+  button,.btn{font:600 16px/1.25 Inter,system-ui,sans-serif;border:0;border-radius:99px;min-height:48px;padding:12px 18px;cursor:pointer;background:var(--soft);color:inherit;text-decoration:none;display:flex;gap:8px;align-items:center;justify-content:center;text-align:center}
+  button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+  button[disabled]{cursor:default;opacity:.65}
+  .pri{background:var(--red);color:#fff;font-size:17px;min-height:54px}.dark{background:var(--ink);color:#fff}
+  .stack{display:grid;gap:8px}
+  .msg{color:var(--mute);font-size:14px;margin:8px 0 0}.msg:empty{display:none}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
+  .card h2{font-size:17px;margin:0 0 10px}.card>p:first-of-type{margin-top:0}
+  .cap{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px;user-select:text;-webkit-user-select:text}
+  ol{margin:0 0 6px;padding-left:20px}li{margin:6px 0}
   .row{display:flex;gap:8px;align-items:center;margin-top:8px}
-  .val{flex:1;min-width:0;background:#f6f3f0;border-radius:10px;padding:10px 12px;font-weight:600;word-break:break-word}
-  button,.btn{font:600 15px Inter,system-ui,sans-serif;border:0;border-radius:999px;padding:12px 18px;cursor:pointer;background:#ece6e1;color:inherit;text-decoration:none;display:inline-block;text-align:center}
-  .pri{background:#b5132e;color:#fff;width:100%;font-size:17px;padding:15px}
-  .done{background:#1d1a1b;color:#fff;width:100%}
-  .msg{min-height:1.4em;color:#6b6467;font-size:14px;margin:8px 0 0}
+  .val{flex:1;min-width:0;background:var(--bg);border-radius:12px;padding:10px 12px;font-weight:600;overflow-wrap:anywhere}.val small{display:block;font-weight:500;color:var(--mute)}
+  .up{display:flex;gap:8px;align-items:center;min-height:48px;color:#1a5a2c;font-weight:600}
+  .empty{padding:36px 0;display:grid;gap:14px;justify-items:start}.empty h1,.empty p{margin:0}
 </style>
 </head>
 <body>
 <main id="m"><p>Loading…</p></main>
+<script src="save.js?v=2"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const I = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const IC = { back: I('<path d="M15 5l-7 7 7 7"/>'), next: I('<path d="M9 5l7 7-7 7"/>'), save: I('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'), share: I('<path d="M12 15V4M8 7.500l4-4 4 4M6 11H5v9h14v-9h-1"/>'), copy: I('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/>'), ok: I('<path d="M5 12.500l4.500 4.500L19 7.500"/>'), out: I('<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>') };
 const NAME = { link: "Link", question: "Questions", poll: "Poll", countdown: "Countdown", tag: "Mention" };
-const PN = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", linkedin: "LinkedIn", threads: "Threads", pinterest: "Pinterest", youtube: "YouTube", x: "X", twitter: "X", bluesky: "Bluesky" };
-const pn = (k) => PN[k] || k;
-(async () => {
-  const q = new URLSearchParams(location.search), id = q.get("post"), m = $("#m");
+// each platform: its name, where to post on a computer, and the address that opens the app on a phone
+const PL = { instagram: ["Instagram", "https://www.instagram.com/", "instagram://app"], facebook: ["Facebook", "https://www.facebook.com/", "fb://"], tiktok: ["TikTok", "https://www.tiktok.com/upload", "snssdk1233://"], linkedin: ["LinkedIn", "https://www.linkedin.com/feed/?shareActive=true", "linkedin://"], threads: ["Threads", "https://www.threads.com/", "barcelona://"],
+  pinterest: ["Pinterest", "https://www.pinterest.com/pin-creation-tool/", "pinterest://"], youtube: ["YouTube", "https://www.youtube.com/upload", "youtube://"], x: ["X", "https://x.com/compose/post", "twitter://"], twitter: ["X", "https://x.com/compose/post", "twitter://"], bluesky: ["Bluesky", "https://bsky.app/", "bluesky://"] };
+const pn = (k) => (PL[k] || [k])[0];
+const q = new URLSearchParams(location.search), id = q.get("post") || "", m = $("#m");
+const isVid = (x) => /video/.test(x.type || x.kind || "") || /\.(mp4|mov|webm|m4v)$/i.test(x.url || "");
+const safe = (u) => typeof u === "string" && /^(media\/|\/calendar\/m\/|https:\/\/|data:(image|video)\/)/.test(u) ? u : "";
+const when = (t) => new Date(t).toLocaleString(undefined, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+const calendar = (cid) => "./" + (cid ? "#" + encodeURIComponent(cid) : "");
+const none = (h, p, extra = "") => { document.title = h; m.innerHTML = `<div class="empty"><h1>${esc(h)}</h1><p>${esc(p)}</p>${extra}<a class="btn dark" href="${calendar()}">Open the calendar</a></div>`; };
+
+async function start() {
+  let docs;
   try {
-    const d = await (await fetch("api/docs?since=0&col=posts", { credentials: "same-origin", cache: "no-store" })).json();
-    const hit = (d.docs || []).find((x) => x.path === "posts/" + id && x.data), p = hit && hit.data;
-    if (!p) { m.innerHTML = "<p>This post isn't available. It may have been changed or removed.</p>"; return; }
-    const pub = p.published || {}, all = p.platforms && p.platforms.length ? p.platforms : ["instagram"];
-    const ks = (q.get("p") ? q.get("p").split(",") : all).filter((k) => all.includes(k));
-    const media = (p.media || []).filter((x) => x && x.url), md = media[0] || {}, k = p.stk || {}, vid = (x) => /video/.test(x.type || x.kind || "") || /\.(mp4|mov|webm|m4v)$/i.test(x.url || "");
-    const kind = p.fmt === "story" ? "Story" : (p.fmt === "reel" || media.some(vid)) ? "Reel" : "post";
-    const stk = !!(k.type && k.type !== "none") || (p.fmt === "story" && /sticker|reshare/i.test([p.caption, p.graphicText, p.script].join(" ")));
-    const song = String(p.music || (p.plan && p.plan.music) || "").trim(), needSong = song && !/\bor none\b|\bno (music|audio|sound)\b/i.test(song);
-    const rows = [["Sticker text", k.text], ["Link", k.url], ["Option 1", k.a], ["Option 2", k.b]].filter(([, v]) => v);
-    document.title = "Post your " + kind;
-    m.innerHTML = `<h1>Post this ${esc(kind)} by hand</h1>
-      <p class="sub">“${esc(p.title || kind)}” goes on ${esc(ks.map(pn).join(", "))}.${stk ? " It has a sticker, which Instagram only lets you add in its own app." : ""}${needSong ? " It needs a song from the app's music library, which can only be added in the app." : ""}</p>
-      <div class="pv">${md.url ? (vid(md) ? `<video src="${esc(md.url)}" controls playsinline muted></video>` : `<img src="${esc(md.url)}" alt="The first image">`) : ""}</div>
-      ${media.length > 1 ? `<p class="sub">${media.length} files (${media.map((x, i) => esc(x.name || "File " + (i + 1))).join(", ")}).</p>` : ""}
-      <button class="pri" id="share">${ks.includes("instagram") ? "Share to Instagram" : "Save the media"}</button><p class="msg" id="sm" role="status"></p>
-      ${stk ? `<div class="card"><h2>Sticker (Instagram)</h2><ol>
-        <li>Choose <b>Story</b> (on a computer, save the image and post it from your phone).</li>
-        <li>Tap the <b>sticker</b> icon at the top and pick <b>${esc(NAME[k.type] || "the sticker")}</b>.</li>
-        <li>Paste what's below${rows.length ? "" : " (the sticker is described in the post's notes)"}, place it where the design leaves room.</li></ol>
-        ${rows.map(([l, v], i) => `<div class="row"><div class="val"><small style="display:block;font-weight:500;color:#6b6467">${esc(l)}</small>${esc(v)}</div><button data-copy="${i}">Copy</button></div>`).join("")}</div>` : ""}
-      ${needSong ? `<div class="card"><h2>Song</h2><p style="margin:0">Before posting, tap the <b>music</b> icon in the app and add:</p><div class="row"><div class="val">${esc(song)}</div></div></div>` : ""}
-      ${p.caption ? `<div class="card"><h2>Caption</h2><div class="row"><div class="val" style="font-weight:500">${esc(p.caption)}</div><button data-copy="cap">Copy</button></div></div>` : ""}
-      <div class="card"><h2>When it's up</h2>${ks.map((x) => `<button class="done" style="margin-top:8px" data-done="${esc(x)}"${pub[x] ? " disabled" : ""}>${pub[x] ? `Posted on ${esc(pn(x))} ✓` : `I posted it on ${esc(pn(x))}`}</button>`).join("")}<p class="msg" id="dm" role="status"></p></div>`;
-    const copy = async (v, b) => { try { await navigator.clipboard.writeText(v); b.textContent = "Copied ✓"; setTimeout(() => (b.textContent = "Copy"), 1500); } catch (e) { prompt("Copy this:", v); } };
-    m.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => copy(b.dataset.copy === "cap" ? p.caption : rows[+b.dataset.copy][1], b)));
-    $("#share").onclick = async () => {
-      const sm = $("#sm"); sm.textContent = "Getting the media ready…";
-      if (rows[0]) { try { await navigator.clipboard.writeText(rows[0][1]); } catch (e) {} } else if (p.caption) { try { await navigator.clipboard.writeText(p.caption); } catch (e) {} }
-      try {
-        const files = await Promise.all(media.map(async (x, i) => { const blob = await (await fetch(x.url, { credentials: "same-origin" })).blob();
-          return new File([blob], (p.title || "post").replace(/[^\w-]+/g, "-") + (media.length > 1 ? "-" + (i + 1) : "") + (vid(x) ? ".mp4" : ".jpg"), { type: blob.type || (vid(x) ? "video/mp4" : "image/jpeg") }); }));
-        if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files }); sm.textContent = rows[0] ? "The sticker text is copied." : p.caption ? "The caption is copied." : ""; return; }
-        for (const f of files) { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); }
-        sm.textContent = "Saved. Post it from the app on your phone.";
-      } catch (e) { if (e && e.name === "AbortError") { sm.textContent = ""; return; } sm.textContent = "Couldn't get the media: " + e.message; }
-    };
-    m.querySelectorAll("[data-done]").forEach((dn) => { if (!dn.disabled) dn.onclick = async () => { dn.disabled = true; const x = dn.dataset.done;
-      try { const r = await fetch("api/posts/" + encodeURIComponent(id) + "/posted?platform=" + encodeURIComponent(x), { method: "POST", credentials: "same-origin" }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
-        dn.textContent = `Posted on ${pn(x)} ✓`; $("#dm").textContent = "Thanks! The calendar shows it as posted."; } catch (e) { dn.disabled = false; $("#dm").textContent = e.message; } }; });
-  } catch (e) { m.innerHTML = "<p>Couldn't load this post: " + esc(e.message) + "</p>"; }
-})();
+    const r = await fetch("api/docs?since=0&col=posts,clients,brand", { credentials: "same-origin", cache: "no-store" });
+    if (r.status === 401) { location.replace("/signin?to=" + encodeURIComponent(location.pathname + location.search)); return; }
+    if (!r.ok) throw new Error(r.status);
+    docs = (await r.json()).docs || [];
+  } catch (e) { none("Couldn’t load this post", "Check your connection and try again.", '<button class="pri" id="again">Try again</button>'); $("#again").onclick = () => { m.innerHTML = "<p>Loading…</p>"; start(); }; return; }
+  const get = (path) => (docs.find((x) => x.path === path) || {}).data, p = id && get("posts/" + id);
+  if (!p) return none("This post isn’t in the calendar any more", "It was deleted, or it belongs to another account. There’s nothing to post.");
+  draw(p, get("clients/" + p.clientId) || {}, get("brand/" + p.clientId) || {});
+}
+
+function draw(p, c, b) {
+  const pub = { ...(p.published || {}) }, all = p.platforms && p.platforms.length ? p.platforms : ["instagram"];
+  const asked = (q.get("p") || "").split(",").filter((k) => all.includes(k)), ks = asked.length ? asked : all, left = () => ks.filter((k) => !pub[k]);
+  const media = (p.media || []).filter((x) => x && safe(x.url)), k = p.stk || {}, n = media.length;
+  const kind = p.fmt === "story" ? "Story" : p.fmt === "reel" || media.some(isVid) ? "Reel" : n > 1 ? "Carousel" : "Post";
+  const stk = !!(k.type && k.type !== "none") || (p.fmt === "story" && /sticker|reshare/i.test([p.caption, p.graphicText, p.script].join(" ")));
+  const song = String(p.music || (p.plan && p.plan.music) || "").trim(), needSong = song && !/\bor none\b|\bno (music|audio|sound)\b/i.test(song);
+  const rows = [["Sticker text", k.text], ["Link", k.url], ["Option 1", k.a], ["Option 2", k.b]].filter(([, v]) => v);
+  const due = Date.parse(p.dueAt || p.date) || 0, told = Date.parse((p.manual || {}).notifiedAt || "") || 0, now = Date.now(), logo = b.logo || c.avatar;
+  // what changed since the reminder went out
+  const note = !left().length ? "" : told && due > told + 5 * 60e3 ? ["This post was moved", "New time: " + when(due), "You were reminded before it moved."] : due > now + 15 * 60e3 ? ["Not due yet", "Set for " + when(due), ""]
+    : ["Changes requested", "For review", "Draft", "Design", "Write", "Idea"].includes(p.status) ? ["Not approved yet", "Check the calendar before you post it.", ""] : null;
+  document.title = "Time to post";
+  m.innerHTML = `<a class="back" href="${esc(calendar(p.clientId))}">${IC.back}<span>Calendar</span></a>
+    ${c.client ? `<div class="brand"><i id="lg" aria-hidden="true"></i><span data-noi18n>${esc(c.client)}</span></div>` : ""}
+    <h1 data-noi18n>${esc(p.title || kind)}</h1>
+    <p class="sub"><span>${kind}</span> · <span data-noi18n>${esc(ks.map(pn).join(", "))}</span>${due ? ` · <span>${esc(when(due))}</span>` : ""}</p>
+    <div id="nt">${note ? `<div class="note" role="status"><b>${esc(note[0])}</b><span>${esc(note[1])}</span>${note[2] ? `<span>${esc(note[2])}</span>` : ""}</div>` : ""}</div>
+    ${n ? `<div class="pv"><div class="strip" id="st" tabindex="0" role="group" aria-label="The files to post">${media.map((x, i) => `<figure>${isVid(x) ? `<video src="${esc(x.url)}${safe(x.poster) || /^data:/.test(x.url) ? "" : "#t=0.001"}"${safe(x.poster) ? ` poster="${esc(x.poster)}"` : ""} controls playsinline preload="metadata"></video>` : `<img src="${esc(x.url)}" alt="${n > 1 ? `Slide ${i + 1}` : "The picture to post"}"${i > 1 ? ' loading="lazy"' : ""}>`}</figure>`).join("")}</div>${n > 1 ? `<span class="ct" id="ct" data-noi18n>1 / ${n}</span><button class="nx l" id="pr" aria-label="Previous slide" hidden>${IC.back}</button><button class="nx r" id="ne" aria-label="Next slide">${IC.next}</button>` : ""}</div>
+    <div class="stack"><button class="pri" id="all"></button>${n > 1 ? `<button id="one"></button>` : ""}</div><p class="msg" id="sm" role="status"></p>` : `<div class="note"><b>No files on this post yet</b><span>Add the picture or video in the calendar first.</span></div>`}
+    ${p.caption ? `<div class="card"><h2>Caption</h2><p class="cap" id="cap" data-noi18n>${esc(p.caption)}</p><button class="dark" data-copy="cap" style="width:100%">${IC.copy}<span>Copy caption</span></button></div>` : ""}
+    ${stk ? `<div class="card"><h2>Sticker (Instagram)</h2><p>Instagram only lets you add it in its own app.</p><ol><li>Choose Story in the Instagram app.</li><li><span>Tap the sticker icon at the top and pick:</span> <b>${esc(NAME[k.type] || "the sticker")}</b></li><li>${rows.length ? "Paste what’s below and place it where the design leaves room." : "The sticker is described in the caption or the post’s notes. Place it where the design leaves room."}</li></ol>
+      ${rows.map(([l, v], i) => `<div class="row"><div class="val"><small>${esc(l)}</small><span data-noi18n>${esc(v)}</span></div><button data-copy="${i}"><span>Copy</span></button></div>`).join("")}</div>` : ""}
+    ${needSong ? `<div class="card"><h2>Song</h2><p>Before posting, tap the music icon in the app and add:</p><div class="val" data-noi18n>${esc(song)}</div></div>` : ""}
+    <div class="card"><h2>Post it</h2><div class="stack" id="go">${ks.map((x) => PL[x] ? `<a class="btn" data-app="${esc(x)}" href="${PL[x][1]}" target="_blank" rel="noopener">${IC.out}<span>Open ${esc(pn(x))}</span></a>` : "").join("")}</div></div>
+    <div class="card"><h2>When it’s up</h2><div class="stack" id="dn"></div><p class="msg" id="dm" role="status"></p></div>`;
+  if (logo && $("#lg")) { const u = /^(https?:|\/|data:|media\/)/.test(logo) ? logo : ""; if (u) $("#lg").style.backgroundImage = `url("${u.replace(/["\\\n]/g, "")}")`; } else if ($("#lg")) $("#lg").textContent = c.client[0];
+
+  /* mark as posted: one button per platform, the same record the calendar keeps */
+  const paint = () => { $("#dn").innerHTML = ks.map((x) => pub[x] ? `<div class="up">${IC.ok}<span>Posted on ${esc(pn(x))}</span></div>` : `<button class="dark" data-done="${esc(x)}">I posted it on ${esc(pn(x))}</button>`).join("");
+    if (!left().length) $("#nt").innerHTML = `<div class="note ok" role="status"><b>Already posted</b><span>The calendar shows it as posted. Nothing left to do.</span></div>`;
+    $("#dn").querySelectorAll("[data-done]").forEach((d) => (d.onclick = async () => { const x = d.dataset.done; d.disabled = true; $("#dm").textContent = "";
+      try { const r = await fetch("api/posts/" + encodeURIComponent(id) + "/posted?platform=" + encodeURIComponent(x), { method: "POST", credentials: "same-origin" }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t save that. Try again.");
+        pub[x] = { at: new Date().toISOString() }; paint(); if (left().length) $("#dm").textContent = "Saved in the calendar."; } catch (e) { d.disabled = false; $("#dm").textContent = e instanceof TypeError ? "Couldn’t save that. Try again." : e.message; } })); };
+  paint();
+
+  const copy = async (v) => { try { await navigator.clipboard.writeText(v); return true; } catch (e) { const t = document.createElement("textarea"); t.value = v; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok; } };
+  m.querySelectorAll("[data-copy]").forEach((x) => (x.onclick = async () => { const s = x.querySelector("span"), was = x.dataset.was || (x.dataset.was = s.textContent), ok = await copy(x.dataset.copy === "cap" ? p.caption : rows[+x.dataset.copy][1]); s.textContent = ok ? "Copied" : "Press and hold the text to copy it"; setTimeout(() => (s.textContent = was), 2000); }));
+  // phones: open the app itself; if it isn't installed, its website opens instead
+  m.querySelectorAll("[data-app]").forEach((a) => (a.onclick = (e) => { if (!matchMedia("(pointer:coarse)").matches) return; e.preventDefault(); const t = setTimeout(() => { if (!document.hidden) location.href = a.href; }, 1500); document.addEventListener("visibilitychange", () => clearTimeout(t), { once: true }); location.href = PL[a.dataset.app][2]; }));
+  if (!n) return;
+
+  /* slides */
+  const st = $("#st"); let at = 0;
+  const move = (d) => st.scrollTo({ left: (at + d) * st.clientWidth, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+  if (n > 1) { $("#pr").onclick = () => move(-1); $("#ne").onclick = () => move(1);
+    st.onkeydown = (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); move(e.key === "ArrowRight" ? 1 : -1); } };
+    st.onscroll = () => { const i = Math.max(0, Math.min(n - 1, Math.round(st.scrollLeft / st.clientWidth))); if (i === at) return; st.querySelectorAll("video").forEach((v) => v.pause()); at = i; $("#ct").textContent = `${at + 1} / ${n}`; $("#pr").hidden = !at; $("#ne").hidden = at === n - 1; label(); }; }
+
+  /* save or share. The files are fetched ahead of time: a phone only opens the share sheet straight after a tap. */
+  const K = window.cbSaveKit, phone = K.phone(), got = [], sm = $("#sm"), what = (x) => (isVid(x) ? "video" : "picture");
+  const file = (i) => got[i] || (got[i] = K.one(p, media, i).then((f) => (got[i].f = f), (e) => { got[i] = null; throw e; }));
+  const label = () => { const ic = phone ? IC.share : IC.save, v = phone ? "Save or share" : "Download"; $("#all").innerHTML = `${ic}<span>${n > 1 ? `${v} all ${n}` : `${v} the ${what(media[0])}`}</span>`; if (n > 1) $("#one").innerHTML = `${ic}<span>${v} only this ${what(media[at])}</span>`; };
+  label();
+  const send = async (btn, idx) => {
+    try {
+      let fs = idx.map((i) => got[i] && got[i].f), ready = fs.every(Boolean);
+      if (!ready) { btn.disabled = true; sm.textContent = "Getting the files ready…"; fs = await Promise.all(idx.map(file)); btn.disabled = false; }
+      if (phone && navigator.canShare({ files: fs })) {
+        if (!ready && !(navigator.userActivation && navigator.userActivation.isActive)) { sm.textContent = "Ready. Tap the button again."; return; }
+        await navigator.share({ files: fs }); sm.textContent = p.caption ? "Now copy the caption below." : ""; return; }
+      if (fs.length === 1) K.download(fs[0], fs[0].name); else K.download(await K.zip(fs), K.slug(p.title) + ".zip");
+      sm.textContent = fs.length > 1 ? "Downloaded together in one .zip file." : "Downloaded.";
+    } catch (e) { btn.disabled = false; sm.textContent = e && e.name === "AbortError" ? "" : e && e.name === "NotAllowedError" ? "Ready. Tap the button again." : "Couldn’t get the files. Try again."; }
+  };
+  $("#all").onclick = (e) => send(e.currentTarget, media.map((_, i) => i)); if (n > 1) $("#one").onclick = (e) => send(e.currentTarget, [at]);
+  if (phone && !(navigator.connection && navigator.connection.saveData)) (async () => { for (let i = 0; i < n; i++) await file(i).catch(() => {}); })();
+}
+start();
 </script>
 </body>
 </html>

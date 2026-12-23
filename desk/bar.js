@@ -231,7 +231,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
     const badge = (n) => { document.querySelectorAll('#cb-side a[data-k="messages"], #cb-sheet a[data-k="messages"], #cb-tabs a[data-k="messages"]').forEach((a) => { let b = a.querySelector(".cb-badge"); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement("i"); b.className = "cb-badge"; a.append(b); } b.textContent = n > 99 ? "99+" : n; }); document.title = (n ? `(${n}) ` : "") + T0; };
     const check = async () => { try { const r = await fetch("/calendar/api/unread", { credentials: "same-origin" }); if (!r.ok) return; const d = await r.json(); badge(d.total);
       const fresh = d.items.filter((x) => !seen.has(x.id)); d.items.forEach((x) => seen.add(x.id)); localStorage.setItem("cb-notif-seen", JSON.stringify([...seen].slice(-300)));
-      if (!first && fresh.length && window.Notification && Notification.permission === "granted" && document.hidden) { const r = await navigator.serviceWorker?.getRegistration("/desk/"); const sub = r && await r.pushManager?.getSubscription(); if (!sub) for (const x of fresh.slice(0, 3)) try { new Notification(`${x.client}${x.topic ? " · " + x.topic : ""}`, { body: x.text, tag: x.id, icon: "/desk/icon-192.png" }); } catch (e) {} }
+      if (!first && fresh.length && window.Notification && Notification.permission === "granted" && document.hidden) { const r = await navigator.serviceWorker?.getRegistration("/desk/"); const sub = r && await r.pushManager?.getSubscription(); if (!sub) for (const x of fresh.slice(0, 3)) try { const n = new Notification(`${x.client}${x.topic ? " · " + x.topic : ""}`, { body: x.text, tag: x.id, icon: "/desk/icon-192.png" }); n.onclick = () => { focus(); n.close(); if (x.link) location.href = x.link; }; } catch (e) {} }
       if (navigator.setAppBadge) navigator.setAppBadge(d.total).catch(() => {});
       window.dispatchEvent(new CustomEvent("cb-unread", { detail: d })); } catch (e) {} };
     check(); setInterval(() => { if (!document.hidden || (window.Notification && Notification.permission === "granted")) check(); }, 30000); addEventListener("focus", check); }
@@ -314,6 +314,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
       const r = await reg; if (!r) return "unsupported";
       const { key } = await (await fetch("/calendar/api/push/key")).json();
       const sub = (await r.pushManager.getSubscription()) || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
+      try { await (await caches.open("cb-notif")).put("/cb-notif/test", new Response(String(Date.now()))); } catch (e) {} // so the test notification says what it is (desk/sw.js)
       await fetch("/calendar/api/push/sub", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sub: sub.toJSON(), device: navigator.userAgent.slice(0, 120), test: true }) });
       return "on"; },
     disable: async () => { const r = await reg, s = r && await r.pushManager.getSubscription(); if (s) { await fetch("/calendar/api/push/sub", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sub: s.toJSON(), off: true }) }); await s.unsubscribe(); } return "off"; }

@@ -307,10 +307,17 @@ async function load() {
   for (const [p, v] of old) { try { await put(p, v); const r2 = await fetch(API + "docs?since=0"); const d2 = (await r2.json()).docs.find((x) => x.path === p); if (d2 && d2.data) D[p] = d2.data; } catch (e) { break; } }
   if (old.length) paintSide();
 }
-fetch(API + "me").then((r) => r.json()).then((m) => { ME = m; }).catch(() => {}).then(load).then(() => {
-  let h = null; try { h = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) { const id = decodeURIComponent(location.hash.slice(1)); if (D["clients/" + id]) h = { k: "thread", cid: id, tp: "" }; }
-  if (h && h.k) go(h);
-}).catch((e) => { $("#side").innerHTML = `<p class="note" style="padding:14px">${esc(e.message)}</p>`; });
+// open the conversation a link or notification points at, and say so when it isn't there any more
+function openHash() {
+  let raw = ""; try { raw = decodeURIComponent(location.hash.slice(1)); } catch (e) {} if (!raw) return;
+  let h = null; try { h = JSON.parse(raw); } catch (e) { h = { k: "thread", cid: raw, tp: "" }; } if (!h || !h.k) return;
+  const gone = h.k === "brief" ? !D["briefs/" + h.id] : h.k === "beta" ? !D["beta/" + h.id] : h.cid ? !D["clients/" + h.cid] || (h.k === "thread" && h.tp && !D["mtopics/" + h.cid + "-" + h.tp] && !msgsOf(h.cid, h.tp).length) : false;
+  if (!gone) return go(h);
+  if (thread) { thread.stop(); thread = null; } sel = null; $("#board").classList.add("open"); $("#acts").innerHTML = ""; $("#who").textContent = "That message isn’t here any more";
+  $("#body").innerHTML = '<p class="empty">It may have been deleted. Pick another conversation from the list.</p>'; paintSide();
+}
+addEventListener("hashchange", () => load().catch(() => {}).then(openHash)); // a notification tapped while the inbox is already open
+fetch(API + "me").then((r) => r.json()).then((m) => { ME = m; }).catch(() => {}).then(load).then(openHash).catch((e) => { $("#side").innerHTML = `<p class="note" style="padding:14px">${esc(e.message)}</p>`; });
 setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 15000);
 </script>
 </body>
