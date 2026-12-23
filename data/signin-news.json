@@ -3,8 +3,12 @@
     "This is the good news shown beside the sign-in form. Anyone can see it, signed in or not: no client names, no private numbers.",
     "Each item needs a title and text in English (en) and Spanish (es). Order here is the order on the page.",
     "tag: new, tip or next (next = what a bigger plan adds). number: an optional big number; use only true ones.",
-    "opens: true means the page may start on this item (it changes each day). until: an optional last day to show it, like 2027-03-31."
+    "opens: true means the page may start on this item (it changes each day). until: an optional last day to show it, like 2027-03-31.",
+    "photos: a brand photo for that client's own sign-in link (the last part of the link: file, and which part of it to keep in view). 'studio' is the studio's own sign-in page. Only photos that are already public, at least 900 pixels tall. Without one, the panel is their brand colour."
   ],
+  "photos": {
+    "velum": { "src": "assets/projects/Velum/07_Photography/References/velum-foto-07-properties-esquina-hormigon.jpg", "at": "50% 0%" }
+  },
   "items": [
     {
       "tag": "new", "opens": true,

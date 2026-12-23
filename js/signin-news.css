@@ -23,13 +23,15 @@ input:read-only~.cbf{display:none}
 /* the panel */
 .sn{position:relative;overflow:hidden;background:var(--sn-accent,#ba132f);color:var(--sn-on,#fff);display:flex;flex-direction:column;justify-content:flex-end;text-align:left;isolation:isolate}
 .sn *{box-sizing:border-box}
-.sn-sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.sn-moon{fill:color-mix(in oklab,var(--sn-accent,#ba132f) 88%,var(--sn-on,#fff))}
-.sn-star{fill:var(--sn-on,#fff);opacity:.75}
+/* behind the words: the brand's own photo, or plain brand colour (the studio's page shows its butterfly mark, cropped large). Never drawn scenery. */
+.sn-art{position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);max-width:none;z-index:-2;object-fit:cover}
+.sn-mark{position:absolute;z-index:-2;top:-7%;left:22%;width:118%;height:72%;background:color-mix(in oklab,var(--sn-accent,#ba132f) 87%,var(--sn-on,#fff));-webkit-mask:var(--sn-mask) 0 0/contain no-repeat;mask:var(--sn-mask) 0 0/contain no-repeat}
+.sn-body{position:relative}
+.sn.photo .sn-body::before{content:"";position:absolute;z-index:-1;inset:-190px -100vw -100vh;background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--sn-accent) 82%,transparent) 170px,color-mix(in srgb,var(--sn-accent) 94%,transparent) 300px)}
 .sn-list{display:grid;margin:0;padding:0;list-style:none}
 .sn-list li{grid-area:1/1;visibility:hidden;opacity:0;align-self:end}
 .sn-list li.on{visibility:visible;opacity:1}
-.sn-tag{display:inline-block;font-weight:600;font-size:14px;line-height:1;padding:7px 12px;border-radius:999px;background:var(--sn-on,#fff);color:var(--sn-accent,#ba132f);margin-bottom:16px}
+.sn-tag{display:inline-block;font-weight:600;font-size:14px;line-height:1;padding:7px 12px;border-radius:999px;background:var(--sn-tag,var(--sn-on,#fff));color:var(--sn-tag-on,var(--sn-accent,#ba132f));margin-bottom:16px}
 .sn-num{display:block;font-size:clamp(88px,13vw,190px);line-height:.82;letter-spacing:-.04em;margin:0 0 10px -.04em}
 .sn h2{margin:0;font-weight:400;font-size:clamp(28px,3.3vw,48px);line-height:1.08;letter-spacing:-.015em;text-wrap:balance}
 .sn p{margin:14px 0 0;font-size:17px;line-height:1.5;max-width:46ch;opacity:1;text-wrap:pretty}
@@ -45,11 +47,9 @@ input:read-only~.cbf{display:none}
   .sn-list li>*{transform:translateY(14px);transition:transform .2s}
   .sn-list li.on>*{transform:none;transition:transform .55s .12s cubic-bezier(.2,.8,.3,1)}
   .sn-list li.on>:nth-child(n+2){transition-delay:.18s}.sn-list li.on>:nth-child(n+3){transition-delay:.24s}
-  .sn-star{animation:sn-star 4.5s ease-in-out infinite alternate}
-  .sn-star:nth-of-type(3n){animation-delay:-1.6s;animation-duration:6s}.sn-star:nth-of-type(3n+1){animation-delay:-3.1s}
-  .sn.still .sn-star{animation-play-state:paused}
+  .sn-art{animation:sn-in 1.1s ease-out both}
 }
-@keyframes sn-star{from{opacity:.25}to{opacity:.9}}
+@keyframes sn-in{from{opacity:0;transform:scale(1.035)}to{opacity:1;transform:none}}
 
 /* the client sign-in page: form on the left, news on the right; on a phone the news sits under the form */
 body.sn-page{padding:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
@@ -62,7 +62,8 @@ body.sn-page>.sn{width:100%;align-self:stretch;padding:40px 24px max(24px,env(sa
   body.sn-page>.sn{align-self:stretch;min-height:100vh;padding:56px clamp(32px,4.5vw,72px) 44px}
 }
 @media (max-width:899px){
-  .sn-sky{height:300px;left:auto;right:0;width:260px}
+  body.sn-page>.sn.photo{padding-top:250px}
+  .sn-mark{height:200px;width:264px;left:auto;right:-64px;top:-62px}
   .sn-num{font-size:84px}
   .sn-tag{margin-bottom:12px}
   .sn-nav{margin-top:16px}

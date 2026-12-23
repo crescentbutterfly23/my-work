@@ -1,7 +1,7 @@
 // The news on the sign-in page is edited by hand: catch a slip before it goes live.
-import { test } from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
+import { test } from "node:test"; import assert from "node:assert/strict"; import { readFileSync, statSync } from "node:fs";
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const { items } = JSON.parse(read("data/signin-news.json"));
+const { items, photos } = JSON.parse(read("data/signin-news.json"));
 
 test("every item has a title and text in English and Spanish", () => {
   assert.ok(items.length > 0);
@@ -16,4 +16,7 @@ test("no emojis, emails or money amounts", () => {
 });
 test("the page's extras never send anything", () => {
   const js = read("js/signin-news.js"); assert.doesNotMatch(js, /method\s*:|sendBeacon|XMLHttpRequest|localStorage|sessionStorage|document\.cookie/); assert.equal(js.match(/fetch\(/g).length, 1);
+});
+test("every brand photo is in the site and light enough for a phone", () => {
+  for (const [slug, x] of Object.entries(photos)) { assert.match(slug, /^[a-z0-9-]+$/); assert.match(x.src, /^assets\/.+\.(jpe?g|webp|avif)$/); assert.ok(statSync(new URL("../" + x.src, import.meta.url)).size < 400e3, x.src); }
 });
