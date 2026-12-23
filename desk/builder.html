@@ -1206,6 +1206,7 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   for (const r of d.docs) { if (!r.data) continue; const [c, id] = r.path.split("/");
     if (c === "sites") sites[id] = r.data; else if (c === "brand") brands[id] = r.data; else if (c === "clients") clients[id] = r.data; else if (c === "cinfo") infos[id] = r.data; else if (c === "products") products[id] = r.data; else if (c === "wblocks") mine[id] = r.data; else if (c === "company") company[id] = r.data; else if (c === "webds") wds[id] = r.data; else if (c === "sreview") reviews[id] = r.data; }
   revSince = d.now || 0;
+  if (new URLSearchParams(location.search).get("pictures") && parent !== window) { parent.postMessage({ cbPages: "ready" }, location.origin); return; } // out of sight, only to draw the page previews in the recent list (desk/tool.html): opens and saves nothing
   setTimeout(() => document.dispatchEvent(new Event("cb-builder-loaded")), 0); // the Workshop waits for this before sending a page back
   if (new URLSearchParams(location.search).get("toWorkshop") && parent !== window) { // the desk's one-time import (desk/to-workshop.html): every site, as its published page, into its brand's Workshop library
     const say = (m) => parent.postMessage({ toWorkshop: "sites", ...m }, location.origin), W = async (p, b, brand) => { const r = await fetch("/workshop/api/" + p, { method: "POST", headers: { "content-type": "application/json", "x-workshop-brand": brand || "" }, body: JSON.stringify(b) }); if (!r.ok) throw new Error((await r.text()).slice(0, 200) || "Error " + r.status); return r.json(); };
@@ -1378,7 +1379,7 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
 })();
 /* ===== client websites: Pages panel, shared header, product template, publish ===== */
 window.__wbHost = { get site() { return site; }, dirty, syncFromDom, cdoc, selEl, uid, api, esc, norm, select, setStyle, addBlock, absUrl, brandVars, fromData, closeSheets, panel: () => panelStyles(), repaint: () => paint(true), setSel: (e) => { sel = e; }, brand: (c) => brands[c] || {}, brandName: (c) => (clients[c] || {}).client || (brands[c] || {}).name || "" };
-window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get site() { return site; }, importRaw: (...a) => importRaw(...a), exportHtml: (s) => exportHtml(s), open: (id) => open(id) }; // for checks from the console
+window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get site() { return site; }, importRaw: (...a) => importRaw(...a), exportHtml: (s) => exportHtml(s), pictureOf: (id) => sites[id] ? inert(pageDoc0(sites[id], true)).replace("</head>", "<style>dialog,[data-cb=popup]{display:none!important}.reveal,.draw,[data-reveal]{opacity:1!important;transform:none!important}html{overflow:hidden}</style></head>") : "", open: (id) => open(id) }; // for checks from the console
 /* Web builder — a client's whole website: Pages panel (displayed navigation / hidden pages),
    the shared Header page, the Product page template, and publishing every changed page to GitHub
    in one commit. Loaded after builder.html's own script and uses its globals (sites, site, api, open…). */
@@ -1774,7 +1775,7 @@ if (innerWidth > 900) { const back = () => { if (scrollY || scrollX) scrollTo(0,
   mb.onclick = (e) => { e.stopPropagation(); set(!top.classList.contains("more")); }; document.addEventListener("click", (e) => { if (top.classList.contains("more") && !e.target.closest("#wbMore")) setTimeout(() => set(false), 0); }); })();</script>
 <script src="/js/cb-range.js"></script>
 <script src="/js/cb-logic-ui.js?v=2"></script>
-<script src="/js/cb-ws.js?v=1"></script><script src="/js/cb-wsassets.js?v=1"></script>
+<script src="/js/cb-ws.js?v=2"></script><script src="/js/cb-wsassets.js?v=2"></script>
 <script>document.getElementById("tL").onclick = () => window.cbLogic && cbLogic.toggle();</script>
 </body>
 </html>
