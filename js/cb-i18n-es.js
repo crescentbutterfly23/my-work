@@ -272,7 +272,8 @@ cbI18n.add({
   'One look for the whole video.': 'Un estilo para todo el video.', 'Fine-tune the grade': 'Ajustar el color',
   'Real reach, likes, comments and followers show here once this client connects Instagram or Facebook from their dashboard. Nothing is estimated or made up.': 'El alcance, me gusta, comentarios y seguidores reales aparecen aquí cuando conectes Instagram o Facebook desde tu panel. Nada es estimado ni inventado.'
 }, [
-  [/^⚠ (\d+) posts? missed (their|its) time$/, '⚠ $1 publicaciones no salieron a su hora'],
+  [/^(\d+) posts? missed (their|its) time$/, '$1 publicaciones no salieron a su hora'],
+  [/^(\d+) posts? waiting for you to post by hand$/, '$1 publicaciones esperan que las publiques a mano'],
   [/^Show all (\d+)$/, 'Ver las $1'], [/^All \((\d+)\)$/, 'Todo ($1)'],
   [/^Move to (.+)$/, 'Mover a $1'],
   [/^(.+) · in (\d+)d (\d+)h$/, '$1 · en $2 d $3 h'], [/^in (\d+)d (\d+)h$/, 'en $1 d $2 h'], [/^in (\d+)h (\d+)m$/, 'en $1 h $2 min'], [/^in (\d+)m$/, 'en $1 min'],
@@ -346,6 +347,7 @@ cbI18n.add({
 /* posting page (post-it.html) */
 cbI18n.add({
   'Time to post': 'Hora de publicar', 'Reel': 'Reel', 'Story': 'Historia', 'Post': 'Publicación', 'Carousel': 'Carrusel', 'Calendar': 'Calendario', 'Caption': 'Texto', 'Song': 'Canción', 'Open the calendar': 'Abrir el calendario', 'Try again': 'Intentar de nuevo',
+  'These need a sticker or a song that can only be added in the Instagram app.': 'Necesitan un sticker o una canción que solo se puede añadir en la app de Instagram.',
   'Open posting page': 'Abrir la página para publicar', 'Post it now': 'Publicarla ahora',
   'Couldn’t load this post': 'No se pudo cargar esta publicación', 'Check your connection and try again.': 'Revisa tu conexión e inténtalo de nuevo.', 'This post isn’t in the calendar any more': 'Esta publicación ya no está en el calendario', 'It was deleted, or it belongs to another account. There’s nothing to post.': 'Se eliminó o es de otra cuenta. No hay nada que publicar.',
   'This post was moved': 'Esta publicación cambió de fecha', 'You were reminded before it moved.': 'Te avisamos antes del cambio.', 'You’ll get a new reminder then.': 'Te avisaremos de nuevo a esa hora.', 'Not due yet': 'Todavía no toca', 'Not approved yet': 'Falta aprobarla', 'Check the calendar before you post it.': 'Revisa el calendario antes de publicarla.', 'The calendar shows it as posted. Nothing left to do.': 'El calendario la muestra como publicada. No queda nada por hacer.',
