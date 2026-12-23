@@ -302,7 +302,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 .cd{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#0b6b3a;background:#e3f4ea;border-radius:999px;padding:2px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}.cd::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;animation:cdp 2s ease-in-out infinite}@keyframes cdp{50%{opacity:.3}}.cd.nodate{color:#6b5f57;background:#efe7dc}.cd.nodate::before{animation:none}.tile .cd.on-tile.nodate{background:rgba(239,231,220,.96)}.cd.todo{color:#8a5300;background:#fdf0d5}.tile .cd.on-tile.todo{background:rgba(253,240,213,.96)}.cd.late{color:#b3261e;background:#fbe4e2}.cd.late::before{animation:none}
 .tile .cd.on-tile{position:absolute;left:6px;bottom:6px;font-size:10px;padding:2px 6px;background:rgba(255,255,255,.94)}.tile .cd.on-tile.late{background:#fbe4e2}.sthumb .cd{position:absolute;left:4px;right:4px;top:auto;bottom:22px;font-size:8.5px;padding:1px 4px;justify-content:center}.sthumb .cd::before{display:none}
 .det .cd.big{font-size:13px;padding:6px 12px;margin:8px 0 2px}.dt .cd{display:flex;width:max-content;margin-top:3px}
-.cb-save{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.cb-save-msg{font-size:13px;color:var(--mute)}
+.cb-save{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.cb-save-msg{font-size:13px;color:var(--mute)}.cb-save a.btn,.msa a.btn{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:10px;padding:9px 14px;min-height:40px;box-sizing:border-box;text-decoration:none}
 .studio-link[hidden]{display:none!important}
 .studio-link{display:inline-block;font-size:12px;font-weight:700;color:inherit;margin:2px 0}
 .ftag{font-size:10px;font-weight:700;background:#fbe7f0;color:#8a2d5a;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px}
@@ -486,7 +486,7 @@ function nextSlot(p){const pad=n=>String(n).padStart(2,'0'),own=(p.date||'').sli
  return null}
 const whenTxt=v=>new Date(v).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 function renderMissed(){const b=$('#missed');if(!b)return;const ms=des()?posts.filter(isMissed).sort((a,b)=>String(a.date).localeCompare(String(b.date))):[];b.hidden=!ms.length;if(!ms.length){b.innerHTML='';return}
- b.innerHTML=`<div class="msh"><b>⚠ ${ms.length} post${ms.length>1?'s':''} missed ${ms.length>1?'their':'its'} time</b>${ms.length>1?'<button data-mall>Reschedule all</button>':''}</div>`+ms.map((p,i)=>{const n=nextSlot(p);return `<div class="msr${i>1&&!window.msOpen?' msx':''}" data-mid2="${esc(p.id)}"><span><b>${esc(p.title||'Untitled')}</b><small>Was ${esc(whenTxt(p.dueAt||p.date))} · ${pchip(p)}</small></span><span class="msa">${n?`<button class="pri" data-mre="${esc(n)}">Move to ${esc(whenTxt(n))}</button>`:''}<button data-mopen>Open</button></span></div>`}).join('')+(ms.length>2?`<button class="msmore" data-msmore aria-expanded="${!!window.msOpen}">${window.msOpen?'Show fewer':'Show all '+ms.length}</button>`:'')}
+ b.innerHTML=`<div class="msh"><b>⚠ ${ms.length} post${ms.length>1?'s':''} missed ${ms.length>1?'their':'its'} time</b>${ms.length>1?'<button data-mall>Reschedule all</button>':''}</div>`+ms.map((p,i)=>{const n=nextSlot(p);return `<div class="msr${i>1&&!window.msOpen?' msx':''}" data-mid2="${esc(p.id)}"><span><b>${esc(p.title||'Untitled')}</b><small>Was ${esc(whenTxt(p.dueAt||p.date))} · ${pchip(p)}</small></span><span class="msa">${n?`<button class="pri" data-mre="${esc(n)}">Move to ${esc(whenTxt(n))}</button>`:''}${(p.media||[]).length&&window.cbSaveKit&&cbSaveKit.page&&cbSaveKit.page(p)?`<a class="btn" href="${esc(cbSaveKit.page(p))}">Post it now</a>`:''}<button data-mopen>Open</button></span></div>`}).join('')+(ms.length>2?`<button class="msmore" data-msmore aria-expanded="${!!window.msOpen}">${window.msOpen?'Show fewer':'Show all '+ms.length}</button>`:'')}
 document.addEventListener('click',e=>{const bx=e.target.closest('#missed');if(!bx)return;
  if(e.target.closest('[data-mall]')){let done=0;posts.filter(isMissed).forEach(p=>{const n=nextSlot(p);if(n){p.rescheduled={from:p.dueAt||p.date,at:new Date().toISOString(),by:'designer'};p.date=n;p.dueAt=new Date(n).toISOString();savePost(p);done++}});renderMissed();flash(done?done+' post'+(done>1?'s':'')+' moved':'No free time found in the next 3 weeks');return}
  const r=e.target.closest('[data-mid2]');if(!r)return;const p=posts.find(x=>x.id===r.dataset.mid2);if(!p)return;
@@ -1006,6 +1006,7 @@ function mMenu(c){mClose();const p=posts.find(x=>x.id===c.dataset.mid);if(!p)ret
   <button role="menuitem" data-mm="posted"${posted||!ks.length?' disabled':''}>${posted?'Already posted ✓':'Already posted'}</button>
   <button role="menuitem" data-mm="review"${p.status==='For review'||posted?' disabled':''}>${p.status==='For review'?'Sent for review ✓':'Send for review'}</button>
   <span class="mmdl">${(p.media||[]).length?`<button role="menuitem" data-cbsave="${esc(p.id)}">Download asset${p.media.length>1?'s ('+p.media.length+')':''}</button>`:'<button role="menuitem" disabled>No asset yet</button>'}<span class="cb-save-msg note"></span></span>
+  ${(p.media||[]).length&&!posted&&typeof cbSaveKit!=='undefined'&&cbSaveKit.page&&cbSaveKit.page(p)?'<button role="menuitem" data-mm="postit">Open posting page</button>':''}
   <button role="menuitem" data-mm="edit">Edit post</button>
   <button role="menuitem" data-mm="time">Change posting time</button>
   <button role="menuitem" data-mm="open" class="mmq">Open details</button>`;
@@ -1015,6 +1016,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('.mmenu [da
  const m=b.closest('.mmenu'),p=posts.find(x=>x.id===m.dataset.pid);if(!p)return;const k=b.dataset.mm;
  if(k==='posted'){if(!(await cbConfirm(`Mark “${p.title||'this post'}” as posted on ${(p.platforms||[]).filter(x=>PL[x]).map(x=>PL[x].n).join(' and ')}? It won’t be sent again.`,{ok:'Mark as posted',cancel:'Not yet'})))return;(p.platforms||[]).filter(x=>PL[x]).forEach(x=>{if(!(p.published||{})[x])markManual(p.id,x)});mClose();render();return}
  if(k==='review'){p.status='For review';savePost(p);mClose();render();return}
+ if(k==='postit'){location.href=cbSaveKit.page(p);return}
  if(k==='edit'){mClose();editor(p);return}
  if(k==='open'){mClose();detail=p.id;if(!(p.platforms||[]).includes(plat)&&(p.platforms||[]).length)plat=p.platforms[0];if(innerWidth<900)view='feed';render();const s=$('#scr');if(s)s.scrollTop=0;return}
  if(k==='time'){mClose();mWiggle(true,p.id)}});

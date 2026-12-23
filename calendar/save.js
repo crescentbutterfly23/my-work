@@ -11,17 +11,18 @@
     c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
     return await new Promise((r) => c.toBlob(r, 'image/png'));
   }
+  async function one(p, media, i) {
+    const r = await fetch(media[i].url); if (!r.ok) throw new Error('Couldn’t get file ' + (i + 1));
+    let b = await r.blob();
+    if (/svg/.test(b.type)) b = await toPng(b); // apps don't take SVG: save a 1080 px PNG instead
+    const base = media[i].name ? slug(String(media[i].name).replace(/\.(jpe?g|png|webp|gif|mp4|mov|svg)$/i, '')) : `${slug(p.title)}${media.length > 1 ? '-' + (i + 1) : ''}`;
+    return new File([b], `${base}.${/png/.test(b.type) ? 'png' : extOf(media[i], b.type)}`, { type: b.type || 'application/octet-stream' });
+  }
   async function files(p) {
     if (cache[p.id]) return cache[p.id];
     const media = (p.media || []).filter(m => m && m.url);
     const out = [];
-    for (let i = 0; i < media.length; i++) {
-      const r = await fetch(media[i].url); if (!r.ok) throw new Error('Couldn’t get file ' + (i + 1));
-      let b = await r.blob();
-      if (/svg/.test(b.type)) b = await toPng(b); // apps don't take SVG: save a 1080 px PNG instead
-      const base = media[i].name ? slug(media[i].name) : `${slug(p.title)}${media.length > 1 ? '-' + (i + 1) : ''}`;
-      out.push(new File([b], `${base}.${extOf(media[i], b.type)}`, { type: b.type || 'application/octet-stream' }));
-    }
+    for (let i = 0; i < media.length; i++) out.push(await one(p, media, i));
     return (cache[p.id] = out);
   }
   // tiny .zip writer (no compression — images/videos are already compressed)
@@ -43,7 +44,10 @@
   function download(blob, name) { if (window.cbLogAct) cbLogAct('downloaded', 'post graphics (' + name + ')'); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
   const phone = () => matchMedia('(pointer:coarse)').matches && navigator.canShare;
 
-  window.cbSaveButtons = p => (p.media || []).length || p.caption ? `<div class="cb-save">${(p.media || []).length ? `<button type="button" data-cbsave="${String(p.id).replace(/"/g, '')}">${phone() ? 'Save graphics' : 'Download graphics'}${p.media.length > 1 ? ` (${p.media.length})` : ''}</button>` : ''}${p.caption ? `<button type="button" data-cbcopy="${String(p.id).replace(/"/g, '')}">Copy caption</button>` : ''}<span class="cb-save-msg" role="status"></span></div>` : '';
+  // one post's own page (post-it.html): big files, caption, open the app, mark as posted. Needs the server, so not in the browser-only test copy
+  const page = p => p && p.id && !/^hlc:/.test(p.id) && (p.media || []).length && /^http/.test(location.protocol) && !/github\.io$/.test(location.hostname) ? 'post-it.html?post=' + encodeURIComponent(p.id) : '';
+  window.cbSaveKit = { one, zip, download, phone, slug, page }; // post-it.html saves the same way
+  window.cbSaveButtons = p => (p.media || []).length || p.caption ? `<div class="cb-save">${(p.media || []).length ? `<button type="button" data-cbsave="${String(p.id).replace(/"/g, '')}">${phone() ? 'Save graphics' : 'Download graphics'}${p.media.length > 1 ? ` (${p.media.length})` : ''}</button>` : ''}${p.caption ? `<button type="button" data-cbcopy="${String(p.id).replace(/"/g, '')}">Copy caption</button>` : ''}${page(p) ? `<a class="btn" href="${page(p)}">Open posting page</a>` : ''}<span class="cb-save-msg" role="status"></span></div>` : '';
 
   window.cbSaveWire = getPost => document.addEventListener('click', async e => {
     const s = e.target.closest('[data-cbsave]'), c = e.target.closest('[data-cbcopy]'); if (!s && !c) return;
