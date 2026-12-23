@@ -4,10 +4,11 @@
     "Each item needs a title and text in English (en) and Spanish (es). Order here is the order on the page.",
     "tag: new, tip or next (next = what a bigger plan adds). number: an optional big number; use only true ones.",
     "opens: true means the page may start on this item (it changes each day). until: an optional last day to show it, like 2027-03-31.",
-    "photos: a brand photo for that client's own sign-in link (the last part of the link: file, and which part of it to keep in view). 'studio' is the studio's own sign-in page. Only photos that are already public, at least 900 pixels tall. Without one, the panel is their brand colour."
+    "photos: a brand photo for that client's own sign-in link (the last part of the link: file, which part of it to keep in view, and a wide crop for emails). 'studio' is the studio's own sign-in page. Only photos that are already public, at least 900 pixels tall. Without one, the panel is their brand colour.",
+    "The emails that carry a sign-in code use this file too: one new or tip item, and an invitation (a next item with plan: hub) only for the person in charge at a client who doesn't have Business Hub."
   ],
   "photos": {
-    "velum": { "src": "assets/projects/Velum/07_Photography/References/velum-foto-07-properties-esquina-hormigon.jpg", "at": "50% 0%" }
+    "velum": { "src": "assets/projects/Velum/07_Photography/References/velum-foto-07-properties-esquina-hormigon.jpg", "at": "50% 0%", "email": "assets/signin/velum-email.jpg" }
   },
   "items": [
     {
@@ -16,7 +17,7 @@
       "es": { "title": "Códigos QR impresos que aún puedes cambiar", "text": "Ponlos en tu menú, tarjetas o empaques. Cambia a dónde llevan sin volver a imprimir y mira cuántas veces se escanean." }
     },
     {
-      "tag": "next", "opens": true, "number": 5,
+      "tag": "next", "plan": "hub", "opens": true, "number": 5,
       "en": { "title": "more tools with Business Hub", "text": "Documents, spreadsheets, boards, sales and financials, right beside what you already use. It’s an add-on to your plan: ask your designer in Messages." },
       "es": { "title": "herramientas más con Business Hub", "text": "Documentos, hojas de cálculo, tableros, ventas y finanzas, junto a lo que ya usas. Es un complemento de tu plan: pregúntale a tu diseñadora en Mensajes." }
     },
@@ -26,7 +27,7 @@
       "es": { "title": "Un solo enlace para todo tu negocio", "text": "Tus servicios, eventos, WhatsApp y redes en una página con tu marca. Y ves qué enlaces abre la gente." }
     },
     {
-      "tag": "next", "opens": true,
+      "tag": "next", "plan": "hub", "opens": true,
       "en": { "title": "See how each month is going", "text": "With Business Hub, bring in your sales from Square, Shopify or Stripe and see them next to your expenses." },
       "es": { "title": "Mira cómo va cada mes", "text": "Con Business Hub, trae tus ventas de Square, Shopify o Stripe y míralas junto a tus gastos." }
     },
