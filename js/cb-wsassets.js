@@ -82,10 +82,12 @@
   function beside(el, r, where) { const id = W.uid("e"), m = media(r, id); if (where === "in") el.append(m); else if (where === "before") el.before(m); else el.after(m); added(id, r); }
   function added(id, r) { W.syncFromDom("Photo"); W.site.styles = W.site.styles || {}; W.site.styles[id] = { d: { "max-width": "100%", height: "auto", ...(r.w && r.w < 1200 && !r.video ? { width: Math.round(r.w) + "px" } : {}) } }; W.dirty("Photo", true); W.setSel(id); W.repaint(); }
   function section(r) { const id = W.uid("e"), m = media(r, id); m.removeAttribute("data-e"); m.setAttribute("style", "display:block;max-width:100%;height:auto;margin:0 auto"); W.addBlock(`<section style="padding:48px 24px">${m.outerHTML}</section>`, "", r.video ? "Video" : "Photo"); }
+  // a section with a video of its own (from the Workshop): the video plays there, the photo shows until it does
+  function inVideo(v, r, how) { v.setAttribute(how === "play" ? "src" : "poster", r.url); if (how === "play") v.setAttribute("data-cb-vid", ""); W.syncFromDom("Photo"); W.panel(); }
   function backdrop(el, r) { W.select(el.dataset.e); W.setStyle("background-image", `url("${r.url}")`, 1); W.setStyle("background-size", "cover", 1); W.setStyle("background-position", "center"); W.panel(); }
   async function put(it, fid, at, tile) { const s = W.site; if (!s) return say("Open a page first."); if (tile) tile.classList.add("busy"); say(it.kind === "video" ? "Adding the video…" : "Adding the picture…");
     try { const r = await ready(it, fid); if (W.site !== s) return say("The page changed while that was loading, so nothing was added. Try again."); const d = W.cdoc();
-      if (at.how === "section") section(r); else { const el = near(d, at.e); if (!el) return say("That part of the page is gone. Try again."); if (at.how === "swap") swap(el, r); else if (at.how === "back") backdrop(el, r); else beside(el, r, at.how); }
+      if (at.how === "section") section(r); else { const el = near(d, at.e); if (!el) return say("That part of the page is gone. Try again."); if (at.how === "play" || at.how === "poster") inVideo(el, r, at.how); else if (at.how === "swap") swap(el, r); else if (at.how === "back") backdrop(el, r); else beside(el, r, at.how); }
       const m = $("#asM"); if (m) m.textContent = r.notes.length ? r.notes[0] : at.how === "swap" ? "Photo swapped." : "Added to the page."; if (window.innerWidth <= 900) W.closeSheets(); return true;
     } catch (e) { say(e.message); if (window.innerWidth > 900 || !$("#asM")) return; } finally { if (tile) tile.classList.remove("busy"); } }
 
@@ -110,7 +112,8 @@
 
   function menu(tile, it, fid) { const d = W.cdoc(), el = W.selEl && W.selEl(), ok = el && el.dataset.e && !inShared(el) && !W.fromData(el);
     if (ok && el.tagName === "IMG" && !el.dataset.cbField && it.kind !== "video") return put(it, fid, { how: "swap", e: el.dataset.e }, tile);
-    if (!W.site) return say("Open a page first."); const L = [], top = ok && el.parentElement === d.body;
+    if (!W.site) return say("Open a page first."); const L = [], top = ok && el.parentElement === d.body, sec = ok && el.closest("[data-ws]"), vid = sec && sec.querySelector("video[data-e]");
+    if (vid) L.push(it.kind === "video" ? ["Play it in this section", { how: "play", e: vid.dataset.e }] : ["Show it until the video plays", { how: "poster", e: vid.dataset.e }]);
     if (ok) { L.push([top ? "Add inside the selected section" : "Add after the selected part", { how: top ? "in" : "after", e: el.dataset.e }]); if (it.kind !== "video" && el.tagName !== "IMG") L.push(["Use as its background", { how: "back", e: el.dataset.e }]); } L.push(["Add as a new section", { how: "section" }]);
     document.querySelectorAll(".sp-pop").forEach((x) => x.remove()); const m = document.createElement("div"); m.className = "sp-pop"; m.setAttribute("role", "menu"); m.innerHTML = L.map(([t], i) => `<button type="button" role="menuitem" data-i="${i}">${t}</button>`).join(""); document.body.append(m);
     const r = tile.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + "px"; m.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)) + "px"; m.firstChild.focus();
