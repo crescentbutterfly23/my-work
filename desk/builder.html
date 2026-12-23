@@ -210,7 +210,7 @@ html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{bac
     <aside class="pnl" id="pL" aria-label="Blocks and layers">
       <div class="tabs rail" role="tablist" aria-label="Panels"><button role="tab" id="tP" aria-selected="false" aria-controls="pagev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h4"/></svg>Pages</button><button role="tab" id="tA" aria-selected="true" aria-controls="libv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button><button role="tab" id="tY" aria-selected="false" aria-controls="layv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Layers</button><button role="tab" id="tF" aria-selected="false" aria-controls="assetv"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-4 3 2 4-4 5 5"/></svg>Assets</button><button role="tab" id="tB" aria-selected="false" aria-controls="brandv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.6-2.2-.5-1.5.4-2.8 1.9-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="16" cy="11" r="1"/></svg>Brand</button><button type="button" class="ract" data-act="vChk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Check</button><button type="button" class="ract" data-act="exp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Code</button><button type="button" class="ract" data-act="vVer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Versions</button></div>
       <div class="pbody">
-      <div id="libv"><h2>Blocks</h2><div class="lib" id="lib"></div><h2>Your blocks</h2><div class="lib" id="mylib"></div></div>
+      <div id="libv"><h2>Blocks</h2><div class="lib" id="lib"></div><h2>Your blocks</h2><div class="lib" id="mylib"></div><div id="wsv"></div></div>
       <div id="layv" hidden><div class="lay" id="lay"></div></div>
       <div id="pagev" class="sp" hidden></div>
       <div id="assetv" hidden></div>
@@ -255,7 +255,7 @@ html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{bac
   <p class="note">The whole page as one HTML file: styles, brand fonts and phone layout included. Paste it into an HTML embed (Wix, Squarespace, WordPress) or upload it as its own page.</p>
   <textarea id="expT" readonly spellcheck="false"></textarea>
   <div class="acts"><button class="wbtn" value="cancel">Close</button><button class="wbtn" id="expDl" type="button">Download .html</button><button class="wbtn hot" id="expCp" type="button">Copy code</button></div></form></dialog>
-<script src="../calendar/shrink.js"></script><script src="/js/cb-wp.js?v=1"></script><script src="/js/cb-product.js?v=1"></script><script src="/js/cb-pagecheck.js?v=1"></script>
+<script src="../calendar/shrink.js"></script><script src="/js/cb-wp.js?v=1"></script><script src="/js/cb-product.js?v=1"></script><script src="/js/cb-pagecheck.js?v=2"></script>
 <script src="qrcode.js"></script><script src="../js/cb-grad.js"></script>
 <script>
 {
@@ -413,6 +413,9 @@ const fnv = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h 
 /* the editing canvas never runs a page's own code: scripts, inline handlers, javascript: links and auto-refresh are taken out of what's drawn
    (iPad Safari only delivers taps to a frame allowed to run scripts, so the frame allows them, and this makes sure there are none) */
 const inert = (h) => h.replace(/<script\b[\s\S]*?<\/script\s*>/gi, "").replace(/<script\b[^>]*\/?>/gi, "").replace(/\s(on[a-z]+)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "").replace(/\s(href|src|action|formaction|xlink:href)\s*=\s*(["']?)\s*javascript:[^"'>\s]*\2/gi, "").replace(/\ssrcdoc\s*=\s*("[^"]*"|'[^']*')/gi, "").replace(/<meta[^>]+http-equiv\s*=\s*["']?refresh[^>]*>/gi, "").replace(/<(object|embed|base)\b[^>]*>/gi, (m, t) => t.toLowerCase() === "base" && /data-cb-base/.test(m) ? m : "");
+/* sections from the Workshop (js/cb-wssections.js) keep the small script they need on their block: each one goes on the page once, and never on the editing canvas */
+const blockJs = (s) => { const h = s.role === "header" ? null : headerOf(s.clientId), all = (s.blocks || []).some((b) => b.shared === "header") && h ? [...h.blocks, ...s.blocks] : s.blocks || [], m = new Map(); for (const b of all) for (const j of Array.isArray(b.js) ? b.js : []) if (j && j.k && j.js) m.set(j.k, j.js);
+  return [...m].map(([k, js]) => `<script data-ws-js="${esc(k)}">${String(js).replace(/<\/script/gi, "<\\/script")}<\/script>`).join("\n"); };
 /* ---------- document for the canvas and for export ---------- */
 function overridesCss(s) {
   const by = { d: [], t: [], m: [] };
@@ -426,17 +429,17 @@ const blockCss = (s) => trusted(s) || !(s.blocks || []).some((b) => /class="[^"]
 function pageDoc(s, editing) { const out = pageDoc0(s, editing); return editing && !trusted(s) ? inert(out) : out; }
 function pageDoc0(s, editing) {
   const v = brandVars(s.clientId);
-  const css = (s.blocks || []).map((b) => b.css || "").join("\n");
+  const css = [...new Set((s.blocks || []).map((b) => b.css || "").filter(Boolean))].join("\n"); // a block added twice needs its styles once
   if (s.raw) { // a page copied from the client's site: their head, styles and scripts stay exactly as they were
     const noScripts = (h) => h.replace(/<script\b[\s\S]*?<\/script>/gi, "");
-    const ed0 = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px;cursor:grab}.cb-grab{outline:3px dashed #2f6fed!important;opacity:.92}[contenteditable]{cursor:text;outline:2.5px solid #2f6fed!important}.reveal,.draw{opacity:1!important;transform:none!important;clip-path:none!important}[data-shared]{cursor:pointer}dialog[data-cb=popup]{display:block;position:relative;inset:auto;margin:24px auto;outline:2px dashed #2f6fed}[data-cb-sent][hidden],[data-cb-empty][hidden]{display:block!important;opacity:.7}</style>` : "";
+    const ed0 = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px;cursor:grab}.cb-grab{outline:3px dashed #2f6fed!important;opacity:.92}[contenteditable]{cursor:text;outline:2.5px solid #2f6fed!important}.reveal,.draw{opacity:1!important;transform:none!important;clip-path:none!important}[data-shared]{cursor:pointer}[data-ws] *{animation:none!important}dialog[data-cb=popup]{display:block;position:relative;inset:auto;margin:24px auto;outline:2px dashed #2f6fed}[data-cb-sent][hidden],[data-cb-empty][hidden]{display:block!important;opacity:.7}</style>` : "";
     const live = editing && trusted(s), shim = live ? `<script>(()=>{const Q=${JSON.stringify(prjPreview ? "?id=" + prjPreview : "")};const D=${JSON.stringify(dataDraft ? JSON.stringify(dataDraft) : "")};if(D){const F=window.fetch;window.fetch=(u,o)=>/[/]data[/]projects[.]json([?]|$)/.test(String(u&&u.url||u))?Promise.resolve(new Response(D,{headers:{"content-type":"application/json"}})):F(u,o)}if(!Q)return;const O=URLSearchParams;window.URLSearchParams=class extends O{constructor(a){super(a===""||a==null?Q:a)}}})()<\/script>` : "";
     return `<!DOCTYPE html><html${s.raw.htmlAttrs || ""}><head>${editing && s.base ? `<base data-cb-base href="${esc(s.base)}">` : ""}${!editing && s.portfolio ? '<base href="/">' : ""}${shim}${editing && !live ? noScripts(s.raw.head) : s.raw.head}
 <style>${varsCss(v)}\n${blockCss(s)}\n${css}\n${typeCss(v)}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed0}</head><body${s.raw.bodyAttrs || ""}>
 ${blocksHtml(s, editing)}
 ${editing && !live ? "" : s.raw.tail || ""}</body></html>`;
   }
-  const ed = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px;cursor:grab}.cb-grab{outline:3px dashed #2f6fed!important;opacity:.92}[contenteditable]{cursor:text;outline:2.5px solid #ba132f!important}a{pointer-events:auto}dialog[data-cb=popup]{display:block;position:relative;inset:auto;margin:24px auto;outline:2px dashed #2f6fed}[data-cb-empty][hidden]{display:block!important;opacity:.6;font-style:italic}[data-cb-sent][hidden]{display:block!important;opacity:.75;border:1.5px dashed #2f6fed;padding:10px}[data-cb-sent][hidden]::before{content:"Shows after sending";font:600 12px system-ui;color:#2f6fed}dialog[data-cb=popup]::before{content:"Pop-up (opens on the live page)";display:block;font:600 12px system-ui;color:#2f6fed;margin-bottom:10px}</style>` : "";
+  const ed = editing ? `<style id="edcss">[data-e]{cursor:default}[data-hov]{outline:1.5px dashed #2f6fed!important;outline-offset:-1.5px}[data-sel]{outline:2.5px solid #2f6fed!important;outline-offset:-2.5px;cursor:grab}.cb-grab{outline:3px dashed #2f6fed!important;opacity:.92}[contenteditable]{cursor:text;outline:2.5px solid #ba132f!important}a{pointer-events:auto}[data-ws] *{animation:none!important}dialog[data-cb=popup]{display:block;position:relative;inset:auto;margin:24px auto;outline:2px dashed #2f6fed}[data-cb-empty][hidden]{display:block!important;opacity:.6;font-style:italic}[data-cb-sent][hidden]{display:block!important;opacity:.75;border:1.5px dashed #2f6fed;padding:10px}[data-cb-sent][hidden]::before{content:"Shows after sending";font:600 12px system-ui;color:#2f6fed}dialog[data-cb=popup]::before{content:"Pop-up (opens on the live page)";display:block;font:600 12px system-ui;color:#2f6fed;margin-bottom:10px}</style>` : "";
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(s.name || v.name)}</title>
 ${fontLinks(v)}
 <style>${varsCss(v)}\n${BASE}\n${css}\n${typeCss(v)}\n${headerCss(s, editing)}</style><style id="ov">${overridesCss(s)}</style>${ed}</head><body>
@@ -671,13 +674,13 @@ addEventListener("beforeunload", (e) => { if (pendingSave && saveTry) { e.preven
 addEventListener("online", () => { if (pendingSave) flushSave(); });
 
 /* ---------- blocks: add, move, remove ---------- */
-function addBlock(html, css, name) {
+function addBlock(html, css, name, js, to) {
   if (!site) return; snap();
   const h = tagIds(html), t = document.createElement("template"); t.innerHTML = h;
   const tops = [...t.content.children]; if (!tops.length) return;
   // a selected block decides where the new one goes: right after it
-  const at = sel && blockOf(sel) ? site.blocks.indexOf(blockOf(sel)) + 1 : site.blocks.length;
-  const nb = tops.map((n, i) => ({ id: uid("b"), name: tops.length > 1 ? `${name} ${i + 1}` : name, html: n.outerHTML, css: i === 0 ? css || "" : "", root: n.dataset.e }));
+  const at = to != null ? to : sel && blockOf(sel) ? site.blocks.indexOf(blockOf(sel)) + 1 : site.blocks.length;
+  const nb = tops.map((n, i) => ({ id: uid("b"), name: tops.length > 1 ? `${name} ${i + 1}` : name, html: n.outerHTML, css: i === 0 ? css || "" : "", root: n.dataset.e, ...(i === 0 && js && js.length ? { js } : {}) }));
   site.blocks.splice(at, 0, ...nb); sel = nb[0].root; paint(true); dirty("Block");
   setTimeout(() => { const el = cdoc() && selEl(); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }, 120);
 }
@@ -686,7 +689,7 @@ function paintLib() {
   $$("[data-lib]").forEach((x) => x.onclick = () => { const b = LIB[+x.dataset.lib], v = brandVars(site.clientId), m = b.make(v, site.clientId); addBlock(m.html, m.css, b.n); closeSheets(); });
   const my = Object.entries(mine).filter(([, b]) => !b.clientId || b.clientId === (site && site.clientId));
   $("#mylib").innerHTML = my.length ? my.map(([id, b]) => `<button class="blk" data-my="${esc(id)}"><i class="code"></i><span><b>${esc(b.name || "Block")}</b><small>${b.clientId ? "This brand" : "Any brand"}</small></span></button>`).join("") : '<p class="note" style="padding:0 2px">Import HTML from Figma or a website and tick “save as a reusable block”, or save any block from Layers.</p>';
-  $$("[data-my]").forEach((x) => x.onclick = () => { const b = mine[x.dataset.my]; addBlock(b.html, b.css, b.name); closeSheets(); });
+  $$("[data-my]").forEach((x) => x.onclick = () => { const b = mine[x.dataset.my]; addBlock(b.html, b.css, b.name, b.js); closeSheets(); });
 }
 const openL = new Set(); const CHEV = '<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>';
 function paintLayers() {
@@ -704,9 +707,9 @@ function paintLayers() {
   $$("[data-tw]", L).forEach((x) => x.onclick = (e) => { e.stopPropagation(); const k = x.dataset.tw; openL.has(k) ? openL.delete(k) : openL.add(k); paintLayers(); });
   $$("[data-pick]", L).forEach((x) => x.onclick = () => { select(x.dataset.pick); const el = qOne(cdoc(), x.dataset.pick); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); });
   $$("[data-mv]", L).forEach((x) => x.onclick = () => { const [i, d] = x.dataset.mv.split(":").map(Number); snap(); const [b] = site.blocks.splice(i, 1); site.blocks.splice(i + d, 0, b); paint(true); dirty("Move"); });
-  $$("[data-dup]", L).forEach((x) => x.onclick = () => { const b = site.blocks[+x.dataset.dup]; sel = b.root; const t = document.createElement("template"); t.innerHTML = b.html; t.content.querySelectorAll("[data-e]").forEach((n) => n.removeAttribute("data-e")); const r = t.content.firstElementChild; if (r) r.removeAttribute("data-e"); addBlock(t.innerHTML, "", b.name + " copy"); });
+  $$("[data-dup]", L).forEach((x) => x.onclick = () => { const b = site.blocks[+x.dataset.dup]; sel = b.root; const t = document.createElement("template"); t.innerHTML = b.html; t.content.querySelectorAll("[data-e]").forEach((n) => n.removeAttribute("data-e")); const r = t.content.firstElementChild; if (r) r.removeAttribute("data-e"); addBlock(t.innerHTML, b.css, b.name + " copy", b.js); });
   $$("[data-rm]", L).forEach((x) => x.onclick = () => { const i = +x.dataset.rm; snap(); const [b] = site.blocks.splice(i, 1); if (sel && b && cdoc().querySelector(`[data-e="${b.root}"] [data-e="${sel}"], [data-e="${b.root}"][data-e="${sel}"]`)) sel = null; paint(true); dirty("Delete"); $("#st").textContent = "Block deleted · Undo to bring it back"; });
-  $$("[data-keep]", L).forEach((x) => x.onclick = async () => { const b = site.blocks[+x.dataset.keep], name = (await cbAsk("Name this block", { value: b.name || "My block" })); if (!name) return; const t = document.createElement("template"); t.innerHTML = b.html; t.content.querySelectorAll("[data-e]").forEach((n) => n.removeAttribute("data-e")); const id = uid("k"), d = { name, html: t.innerHTML, css: b.css || "", clientId: site.clientId || "" }; await api("docs/wblocks/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); mine[id] = d; paintLib(); $("#st").textContent = "Saved to Your blocks"; });
+  $$("[data-keep]", L).forEach((x) => x.onclick = async () => { const b = site.blocks[+x.dataset.keep], name = (await cbAsk("Name this block", { value: b.name || "My block" })); if (!name) return; const t = document.createElement("template"); t.innerHTML = b.html; t.content.querySelectorAll("[data-e]").forEach((n) => n.removeAttribute("data-e")); const id = uid("k"), d = { name, html: t.innerHTML, css: b.css || "", ...(b.js ? { js: b.js } : {}), clientId: site.clientId || "" }; await api("docs/wblocks/" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); mine[id] = d; paintLib(); $("#st").textContent = "Saved to Your blocks"; });
 }
 
 /* ---------- styles panel: what you change applies to the chosen screen size ---------- */
@@ -1133,6 +1136,7 @@ async function carryPhotos(html) { const L = [...new Set(html.match(/(?:https?:\
     heldPic.set(u, await new Promise((f, x) => { const d = new FileReader(); d.onload = () => f(d.result); d.onerror = x; d.readAsDataURL(out); })); } catch (e) {} }));
   for (const u of L.sort((a, b) => b.length - a.length)) if (heldPic.has(u)) html = html.split(u).join(heldPic.get(u)); return html; }
 const exportHtml0 = (s) => { const used = new Set(Object.entries({ ...(s.styles || {}), ...(s.role !== "header" && headerOf(s.clientId) ? headerOf(s.clientId).styles || {} : {}) }).filter(([, v]) => Object.values(v).some((x) => x && Object.keys(x).length)).map(([k]) => isGroup(k) ? (/data-e="([^"]+)"/.exec(k) || [])[1] : k)); let h = pageDoc(s, false).replace(/ data-e="([^"]*)"/g, (m, id) => used.has(id) ? m : ""); if (/data-cb-chat=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-chat.js" defer><\/script>\n</body>`); if (/data-cb-formid="[^"]/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-form.js" defer><\/script>\n</body>`); const rec = (s.logic || []).filter((r) => !r.off && r.on && (r.steps || []).length); if (rec.length) h = h.replace("</body>", `<script type="application/json" id="cb-logic">${JSON.stringify({ client: norm(s.clientId), recipes: rec }).replace(/</g, "\\u003c")}<\/script>\n</body>`);
+  { const j = blockJs(s); if (j) h = h.replace("</body>", () => j + "\n</body>"); }
   if (rec.length || /\sdata-cb(-anim|-on|-ix|-form|-vid)?=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-site.js" defer><\/script>\n</body>`);
   // the page is shown elsewhere too (the Workshop): its stylesheets, fonts and pictures must not depend on where it's opened from
   if (s.raw) { const abs = s.portfolio ? location.origin + "/" : s.base ? new URL(s.base, location.href).href : ""; if (abs) h = /<base\b/i.test(h) ? h.replace(/<base href="\/">/, `<base href="${esc(abs)}">`) : h.replace(/<head>/i, `<head><base href="${esc(abs)}">`); }
@@ -1166,9 +1170,11 @@ async function fromWorkshop(sid, html) { const s = sites[sid]; if (!s) return cb
   const css = [...d.querySelectorAll("style")].map((x) => x.textContent).join("\n"), blocks = [];
   for (const n of [...d.body.children]) { if (n.tagName === "SCRIPT") continue;
     if (n.tagName === "HEADER" || n.getAttribute("role") === "banner") { if (s.blocks.some((x) => x.shared === "header")) { blocks.push(s.blocks.find((x) => x.shared === "header")); continue; } }
-    const b = mkBlock(n.outerHTML, (n.id || n.getAttribute("aria-label") || String(n.className || "").split(" ")[0] || n.tagName.toLowerCase()).slice(0, 40)); if (b) blocks.push(b); }
+    const was = n.dataset.ws && s.blocks.find((x) => String(x.html).includes(`data-ws="${n.dataset.ws}"`)), b = mkBlock(n.outerHTML, ((was && was.name) || n.id || n.getAttribute("aria-label") || String(n.className || "").split(" ")[0] || n.tagName.toLowerCase()).slice(0, 40)); if (b) blocks.push(b); }
   if (!blocks.length) return cbAlert("Nothing came back from the Workshop.");
   if (css) blocks.find((x) => !x.shared).css = css; // the Workshop's styles travel with the page
+  // the scripts its Workshop sections need come back too, for the sections that are still on the page
+  const left = new Set([...d.querySelectorAll("[data-ws]")].map((x) => x.getAttribute("data-ws"))), js = [...new Map(s.blocks.filter((b) => !b.shared && (b.js || []).length && left.has((b.html.match(/data-ws="([^"]+)"/) || [])[1])).flatMap((b) => b.js).map((x) => [x.k, x])).values()]; if (js.length) blocks.find((x) => !x.shared).js = js;
   s.blocks = blocks; s.styles = {}; s.updated = new Date().toISOString(); if (s.ws) s.ws.at = s.updated;
   paint(); dirty("From the Workshop"); }
 { const sid = new URLSearchParams(location.search).get("fromWorkshop");
@@ -1378,8 +1384,11 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   document.addEventListener("cb-site-open", paintDS);
 })();
 /* ===== client websites: Pages panel, shared header, product template, publish ===== */
-window.__wbHost = { get site() { return site; }, dirty, syncFromDom, cdoc, selEl, uid, api, esc, norm, select, setStyle, addBlock, absUrl, brandVars, fromData, closeSheets, panel: () => panelStyles(), repaint: () => paint(true), setSel: (e) => { sel = e; }, brand: (c) => brands[c] || {}, brandName: (c) => (clients[c] || {}).client || (brands[c] || {}).name || "" };
-window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get site() { return site; }, importRaw: (...a) => importRaw(...a), exportHtml: (s) => exportHtml(s), pictureOf: (id) => sites[id] ? inert(pageDoc0(sites[id], true)).replace("</head>", "<style>dialog,[data-cb=popup],[class*=preloader i],[id*=preloader i],[class*=modal-overlay i],[class*=sidebar-overlay i]{display:none!important}.reveal,.draw,[data-reveal]{opacity:1!important;transform:none!important}html{overflow:hidden}</style></head>") : "", open: (id) => open(id) }; // for checks from the console
+window.__wbHost = { ph, pageHead: (v) => `${fontLinks(v)}<style>${varsCss(v)}\n${BASE}\n${typeCss(v)}</style>`,
+  photos: (cid) => prodsOf(cid).flatMap((p) => (p.photos || []).slice(0, 1).map((x) => ({ url: absUrl(typeof x === "string" ? x : x && x.url), name: p.name || "" }))).filter((x) => x.url).slice(0, 12),
+  pages: (cid) => Object.values(sites).filter((x) => norm(x.clientId) === norm(cid) && !x.role).slice(0, 3).map((x) => [x.name || "Page", x.path || "#"]),
+  get site() { return site; }, dirty, syncFromDom, cdoc, selEl, uid, api, esc, norm, select, setStyle, addBlock, absUrl, brandVars, fromData, closeSheets, panel: () => panelStyles(), repaint: () => paint(true), setSel: (e) => { sel = e; }, brand: (c) => brands[c] || {}, brandName: (c) => (clients[c] || {}).client || (brands[c] || {}).name || "" };
+window.__wb = { fromWorkshop, get wds() { return wds; }, get sites() { return sites; }, get site() { return site; }, importRaw: (...a) => importRaw(...a), exportHtml: (s) => exportHtml(s), pictureOf: (id) => sites[id] ? inert(pageDoc0(sites[id], true)).replace("</head>", "<style>dialog,[data-cb=popup],[class*=preloader i],[id*=preloader i],[class*=modal-overlay i],[class*=sidebar-overlay i]{display:none!important}.reveal,.draw,[data-reveal]{opacity:1!important;transform:none!important}html{overflow:hidden}</style></head>") : "", open: (id) => open(id) }; // for checks from the console
 /* Web builder — a client's whole website: Pages panel (displayed navigation / hidden pages),
    the shared Header page, the Product page template, and publishing every changed page to GitHub
    in one commit. Loaded after builder.html's own script and uses its globals (sites, site, api, open…). */
@@ -1775,7 +1784,7 @@ if (innerWidth > 900) { const back = () => { if (scrollY || scrollX) scrollTo(0,
   mb.onclick = (e) => { e.stopPropagation(); set(!top.classList.contains("more")); }; document.addEventListener("click", (e) => { if (top.classList.contains("more") && !e.target.closest("#wbMore")) setTimeout(() => set(false), 0); }); })();</script>
 <script src="/js/cb-range.js"></script>
 <script src="/js/cb-logic-ui.js?v=2"></script>
-<script src="/js/cb-ws.js?v=4"></script><script src="/js/cb-wsassets.js?v=2"></script>
+<script src="/js/cb-ws.js?v=4"></script><script src="/js/cb-wsassets.js?v=3"></script><script src="/js/cb-wssections.js?v=1"></script>
 <script>document.getElementById("tL").onclick = () => window.cbLogic && cbLogic.toggle();</script>
 </body>
 </html>
