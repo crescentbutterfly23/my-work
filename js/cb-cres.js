@@ -56,10 +56,13 @@
       <div class="log" aria-live="polite"></div><small>${T.note}</small><form><textarea placeholder="${T.ph}" aria-label="${T.ph}"></textarea><button>${T.send}</button></form>`;
     document.body.append(btn, box);
     const mini = btn.querySelector("cres-avatar"), head = box.querySelector("header cres-avatar");
-    const mood = (s) => { head.state = s; }, react = (s, ms) => { if (head.react) head.react(s, ms); else head.state = s; };
+    let tm = 0; const mood = (s) => { clearTimeout(tm); clearTimeout(head._r); head._rest = null; head.state = s; }, // a new mood ends any reaction still playing
+      oops = () => { mood("confused"); react("error", 1200); tm = setTimeout(() => mood("idle"), 6000); }, react = (s, ms) => { if (head.react) head.react(s, ms); else head.state = s; };
     const log = box.querySelector(".log"), ta = box.querySelector("textarea"), go = box.querySelector("form button");
     const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(chat.slice(-30))); } catch (e) {} };
-    const add = (role, text, extra) => { const d = document.createElement("div"); d.className = "m " + role; d.textContent = text; extra = extra || {};
+    // the AI writes **bold** and "* " lists: show them as bold words and bullets
+    const rich = (d, t) => String(t || "").replace(/^[*-] +/gm, "• ").split(/\*\*([^*\n]+)\*\*/).forEach((p, i) => { if (i % 2) { const b = document.createElement("b"); b.textContent = p; d.append(b); } else if (p) d.append(p); });
+    const add = (role, text, extra) => { const d = document.createElement("div"); d.className = "m " + role; if (role === "a") { rich(d, text); text = d.textContent; } else d.textContent = text; extra = extra || {};
       if (extra.link && /^\/[\w\/.-]*$/.test(extra.link)) { const a = document.createElement("a"); a.className = "go"; a.href = extra.link; a.textContent = es ? "Ir allí →" : "Go there →"; d.append(document.createElement("br"), a); }
       if (role === "a" && text !== T.hi && !extra.action && !extra.found) { const c = document.createElement("button"); c.type = "button"; c.className = "cp"; c.textContent = T.copy; c.onclick = () => { navigator.clipboard.writeText(text).then(() => { c.textContent = T.copied; setTimeout(() => c.textContent = T.copy, 1500); }); }; d.append(c); }
       if (Array.isArray(extra.found) && extra.found.length) { const ul = document.createElement("ul"); ul.className = "fl";
@@ -93,20 +96,24 @@
       ta.value = ""; chat.push({ role: "user", content: q }); save(); add("u", q); const w = add("a", T.think); go.disabled = true; mood("thinking");
       try { const r = await fetch("/calendar/api/cres", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: chat.map((m) => ({ role: m.role, content: m.content })), page: document.title, client: client(), ...(find ? { find } : {}) }) });
         const d = await r.json().catch(() => ({})); w.remove();
-        if (!r.ok) { mood("idle"); react("error", 1400); chat.pop(); save(); add("e", d.error || (es ? "Cres se enredó un poquito y no pudo responder (" : "Cres got a little tangled up and couldn’t answer (") + r.status + ")."); ta.value = q; }
+        if (!r.ok) { oops(); chat.pop(); save(); add("e", d.error || (es ? "Cres se enredó un poquito y no pudo responder (" : "Cres got a little tangled up and couldn’t answer (") + r.status + ")."); ta.value = q; }
         else { const m = { role: "assistant", content: d.text, link: d.link || null, from: d.from, found: d.found, action: d.action, cid: d.cid };
           if (d.action === "request") { m.details = q; m.title = q.replace(/^(hi|hola|please|por favor)[, ]*/i, "").split(/[.!?\n]/)[0].slice(0, 60); } chat.push(m); save(); add("a", d.text, m);
           const talk = Math.min(4200, 700 + String(d.text || "").length * 18); mood("talking"); // he "says" the answer, then reacts to it
-          setTimeout(() => { mood("idle"); react(d.action === "request" || (d.found && d.found.length) ? "happy" : Math.random() < .5 ? "wink" : "happy", 1500); }, talk); }
-      } catch (e) { mood("idle"); react("error", 1400); w.remove(); chat.pop(); save(); add("e", es ? "Se cayó la conexión, como una hoja con el viento. Inténtalo de nuevo." : "The connection blew away like a leaf in the wind. Try again."); ta.value = q; }
+          tm = setTimeout(() => { mood("idle"); react(d.action === "request" || (d.found && d.found.length) ? "happy" : Math.random() < .5 ? "wink" : "happy", 1500); }, talk); }
+      } catch (e) { oops(); w.remove(); chat.pop(); save(); add("e", es ? "Se cayó la conexión, como una hoja con el viento. Inténtalo de nuevo." : "The connection blew away like a leaf in the wind. Try again."); ta.value = q; }
       finally { go.disabled = false; ta.focus(); } };
     const setFind = (on) => { findMode = on; const fb = box.querySelector('[data-q="find"]'); fb.classList.toggle("on", on); ta.placeholder = on ? (es ? "¿Cómo se llama el archivo?" : "What's the file called?") : T.ph; };
     box.querySelector(".qk").onclick = (e) => { const b = e.target.closest("[data-q]"); if (!b) return;
       if (b.dataset.q === "find") { setFind(!findMode); ta.focus(); }
       if (b.dataset.q === "req") { const m = { role: "assistant", content: es ? "Cuéntame qué necesitas y se lo envío a tu diseñadora." : "Tell me what you need and I'll send it to your designer.", action: "request", from: "saved" }; chat.push(m); save(); add("a", m.content, m); setTimeout(() => { const i = log.querySelector(".m:last-child .rq input"); if (i) i.focus(); }, 0); } };
     box.querySelector("form:not(.rq)").onsubmit = (e) => { e.preventDefault(); send(); };
-    ta.addEventListener("input", () => { if (head.state === "idle" || head.state === "listening") mood(ta.value.trim() ? "listening" : "idle"); });
+    ta.addEventListener("input", () => { if (["idle", "listening", "confused", "sleeping"].includes(head.state)) mood(ta.value.trim() ? "listening" : "idle"); });
     ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+    // two quiet minutes and he falls asleep; any movement wakes him
+    let last = Date.now(); const wake = () => { last = Date.now(); for (const c of [mini, head]) if (c.state === "sleeping") c.state = "idle"; };
+    for (const n of ["pointermove", "pointerdown", "keydown", "scroll"]) addEventListener(n, wake, { passive: true, capture: true });
+    setInterval(() => { if (Date.now() - last > 120000) for (const c of [mini, head]) if (c.state === "idle") c.state = "sleeping"; }, 10000);
     const open = (on) => { box.classList.toggle("on", on); btn.hidden = on; if (!on) btn.focus(); btn.setAttribute("aria-expanded", on); if (on) { ta.focus(); log.scrollTop = log.scrollHeight; mood("idle"); react("surprised", 700); } else { mini.state = "idle"; if (mini.react) mini.react("wink", 900); } };
     btn.onclick = () => open(!box.classList.contains("on"));
     box.querySelector("header").onclick = (e) => { const a = e.target.closest("[data-a]"); if (!a) return;
