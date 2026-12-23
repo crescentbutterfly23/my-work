@@ -127,29 +127,43 @@ function wire(b,nm,fontNames){const T=cbKit.lang(b.guide||{});
     if(navigator.share){try{await navigator.share({title:nm+' brand guide',text:t})}catch(err){}}else{await navigator.clipboard.writeText(t);toast(T.shared)}};
 }
 
-/* the PDF: a real presentation of the brand, rendered in a browser on the server.
-   Pictures travel inside it, so each one is made only as large as its place in the slide needs. */
-async function inlineImgs(html){
-  const want={};for(const m of html.matchAll(/src="([^"]+)"(?: data-w="(\d+)")?/g))if(!m[1].startsWith('data:'))want[m[1]]=Math.max(want[m[1]]||0,+m[2]||700);
-  const map={},list=Object.entries(want);
-  const one=async([u,w])=>{try{const r=await fetch(u.replace(/&amp;/g,'&'));if(!r.ok)return;let bl=await r.blob();
-    if(!/svg|gif/i.test(bl.type)){const im=await createImageBitmap(bl),k=Math.min(1,w/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,im.width*k|0);c.height=Math.max(1,im.height*k|0);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);im.close&&im.close();
-      if(/jpe?g|heic/i.test(bl.type)){map[u]=c.toDataURL('image/jpeg',.84);return}if(k<1||bl.size>300e3){map[u]=c.toDataURL('image/webp',.9);return}}
-    map[u]=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(bl)})}catch(e){}};
+/* the PDF: a real presentation of the brand. A finished one can travel with the guide (guide.pdf = {url, of}); it is used while
+   `of` still matches the brand, so an edited kit is never handed out as an old PDF. Otherwise the server makes it in a browser.
+   Pictures travel inside the document. The server's PDF maker gives up on heavy ones, so with `max` (characters) each picture
+   is sent once, however often it is used, and made smaller until everything fits. */
+const kitMark=(b,nm)=>{let h=5381;for(const c of JSON.stringify([nm,b.logo,b.colors,b.fonts,{...b.guide,pdf:undefined}]))h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)};
+async function inlineImgs(html,max){
+  const want={},raw={},pic={};for(const m of html.matchAll(/src="([^"]+)"(?: data-w="(\d+)")?/g))if(!m[1].startsWith('data:'))want[m[1]]=Math.max(want[m[1]]||0,+m[2]||700);
+  const list=Object.entries(want);
+  const one=async([u,w])=>{try{const r=await fetch(u.replace(/&amp;/g,'&'));if(!r.ok)return;const bl=await r.blob();
+    if(!/svg|gif/i.test(bl.type)){const im=await createImageBitmap(bl);pic[u]={im,k:Math.min(1,w/Math.max(im.width,im.height)),jpg:/jpe?g|heic/i.test(bl.type),big:bl.size>300e3}}
+    if(!pic[u]||!(pic[u].jpg||pic[u].k<1||pic[u].big))raw[u]=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(bl)})}catch(e){}};
   await Promise.all([...Array(6)].map(async()=>{while(list.length)await one(list.shift())}));
-  return html.replace(/src="([^"]+)"/g,(m,u)=>map[u]?`src="${map[u]}"`:m).replace(/--m0:url\(([^)]+)\)/g,(m,u)=>map[u]?`--m0:url(${map[u]})`:m);
+  const draw=({im,k,jpg},s,q)=>{const c=document.createElement('canvas');c.width=Math.max(1,im.width*k*s|0);c.height=Math.max(1,im.height*k*s|0);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);return c.toDataURL(jpg?'image/jpeg':'image/webp',q)};
+  let map;for(const [s,q] of max?[[1,.84],[.85,.76],[.72,.7],[.6,.64],[.5,.58],[.4,.5]]:[[1,0]]){
+    map={...raw};for(const u in pic){const d=draw(pic[u],s,q||(pic[u].jpg?.84:.9));if(!raw[u]||(s<1&&d.length<raw[u].length))map[u]=d}
+    if(!max||Object.values(map).reduce((n,d)=>n+d.length,html.length)<=max)break}
+  for(const u in pic)pic[u].im.close&&pic[u].im.close();
+  html=html.replace(/--m0:url\(([^)]+)\)/g,(m,u)=>map[u]?`--m0:url(${map[u]})`:m);
+  if(!max)return html.replace(/src="([^"]+)"/g,(m,u)=>map[u]?`src="${map[u]}"`:m);
+  const ids=Object.keys(map);
+  return html.replace(/src="([^"]+)"/g,(m,u)=>map[u]?`src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-p="${ids.indexOf(u)}"`:m)
+    .replace('</head>',()=>`<style>${ids.map((u,i)=>`img[data-p="${i}"]{content:url("${map[u]}")}`).join('')}</style></head>`);
 }
 async function makeDeck(b,nm,btn){
-  const t=cbKit.lang(cbKit.guideOf(b)),old=btn.textContent;btn.disabled=true;btn.textContent=t.making;
-  const deck=()=>inlineImgs(cbDeck(b,nm,location.host+'/calendar/brand.html'));
+  const t=cbKit.lang(cbKit.guideOf(b)),old=btn.textContent,ready=(b.guide||{}).pdf;btn.disabled=true;btn.textContent=t.making;
+  const deck=max=>inlineImgs(cbDeck(b,nm,location.host+'/calendar/brand.html'),max);
+  const save=async r=>{const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=nm+' — '+t.guide+'.pdf';if(window.cbLogAct)cbLogAct('downloaded','the brand guide PDF');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60e3)};
   try{
-    const html=await deck();
-    const r=await fetch('api/brand/pdf',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({html,name:nm})});
+    if(ready&&ready.url&&ready.of===kitMark(b,nm)){const r=await fetch(ready.url).catch(()=>0);if(r&&r.ok){await save(r);return}}
+    const r=await fetch('api/brand/pdf',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({html:await deck(1.1e6),name:nm})});
     if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'The PDF maker is busy');
-    const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=nm+' — '+t.guide+'.pdf';if(window.cbLogAct)cbLogAct('downloaded','the brand guide PDF');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60e3);
-  }catch(e){ // fallback: the same presentation, printed
+    await save(r);
+  }catch(e){ // fallback: the same presentation, printed; from inside this page when the browser blocks a new window
     toast(e.message+'. Opening it to print instead: choose “Save as PDF”.');
-    const w=open('','_blank');if(w){w.document.write(await deck());w.document.close();setTimeout(()=>w.print(),1500)}
+    const html=await deck(),w=open('','_blank');
+    if(w){w.document.write(html);w.document.close();setTimeout(()=>w.print(),1500)}
+    else{document.getElementById('prt')?.remove();const f=document.createElement('iframe');f.id='prt';f.title=t.guide;f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;left:-3000px;top:0;width:1920px;height:1080px;border:0';f.onload=()=>setTimeout(()=>f.contentWindow.print(),1500);f.srcdoc=html;document.body.append(f)}
   }finally{btn.disabled=false;btn.textContent=old}
 }
 function guideHtml(b,nm){
