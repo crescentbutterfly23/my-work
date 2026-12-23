@@ -149,7 +149,7 @@ a.crow:hover{background:var(--paper)}.crow .tx{flex:1;min-width:0;display:grid;g
 </div>
 
 <script src="../calendar/templates.js"></script><script src="../js/cb-assets.js"></script><script src="../js/cb-sketch.js"></script><script src="../js/cb-shootlist.js"></script>
-<script src="../calendar/shrink.js"></script><script src="../calendar/contract-default.js"></script><script src="../calendar/products.js?v=6"></script><script src="../calendar/sitechat.js"></script><script src="../calendar/events.js"></script>
+<script src="plan.js?v=1"></script><script src="../calendar/shrink.js"></script><script src="../calendar/contract-default.js"></script><script src="../calendar/products.js?v=6"></script><script src="../calendar/sitechat.js"></script><script src="../calendar/events.js"></script>
 <script>{ const s = document.createElement("style"); s.textContent = cbProductsCSS; document.head.append(s); }</script>
 <script>
 const $ = (s, r = document) => r.querySelector(s);
@@ -251,6 +251,7 @@ function contactView(c, i) {
       ${(i.fonts || []).length ? `<p class="note">${i.fonts.map((f) => esc(f.name) + (f.use ? " · " + esc(f.use) : "")).join(" &nbsp;/&nbsp; ")}</p>` : ""}${g.tagline ? `<p class="tagl">${esc(g.tagline)}</p>` : ""}</div>
     <div class="cgrp" id="cpg"><div class="kith"><b>Content plan &amp; check-ins</b><span class="note" id="cpn"></span></div><div id="cpbox" class="agbox"></div></div>
     <div class="cgrp"><div class="kith"><b>Agreement</b><span class="note" id="agn"></span></div><div id="agbox" class="agbox"></div></div>
+    <div class="cgrp"><div class="kith"><b>Plan &amp; extras</b><span class="note" id="pln"></span></div><div id="plbox" class="agbox"></div></div>
     <div class="cgrp" id="sgn"><div class="kith"><b>Sign-in link</b><span class="note">Their page, in their brand</span></div><div id="sgnbox" class="agbox"></div></div>
     <div class="cgrp" id="web"><div class="kith"><b>Website</b><span class="note" id="webn"></span></div><div id="webbox" class="agbox"></div></div>
     <div class="cgrp"><div class="kith"><b>Website chats</b><span class="note" id="wcn"></span></div><div id="wcbox" style="padding:4px 16px 16px"></div></div>
@@ -498,6 +499,7 @@ function renderDetail() {
     };
     try { await paintSt(); } catch (x) { sb.textContent = "Couldn’t load: " + x.message; }
   })();
+  if ($("#plbox") && !editing) { const id = cur; cbPlan.show($("#plbox"), $("#pln"), { api, cid: id, info: info[id], set: (d) => { info[id] = d; } }).catch((x) => { const b = $("#plbox"); if (b) b.textContent = "Couldn’t load: " + x.message; }); }
   // agreement: fill in this client's fees, preview, send for signature; see when and by whom it was signed
   const ag = $("#agbox");
   if (ag && !editing) (async () => {

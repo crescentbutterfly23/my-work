@@ -21,3 +21,6 @@ dialog.md input:not([type=checkbox]):not([type=radio]),dialog.md select,dialog.m
 dialog.md .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}dialog.md .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}dialog.md .acts .del{margin-right:auto;color:light-dark(#b3261e,#ff8a80)}dialog.md .er{color:light-dark(#b3261e,#ff8a80);font-size:14px;min-height:1.2em}
 .gatec{max-width:560px;margin:50px auto;text-align:center}
 @media(max-width:600px){.mbar>.btn,.mbar>button{flex:1 1 auto;justify-content:center}.mbar .sp{display:none}.mnav{width:100%;justify-content:space-between}.tile.s3{grid-column:span 6}}
+/* QR codes */
+.qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:16px}.qrc{display:flex;gap:16px;align-items:flex-start}.qi{flex:none;width:112px;background:#fff;border-radius:10px;overflow:hidden}.qi svg{display:block;width:100%}.qrc.off .qi{opacity:.35}.qt{min-width:0;flex:1}.qt>b,.qt>a{display:block;overflow-wrap:anywhere}.qt>a{color:var(--mute);font-size:14px}.qt p{margin:8px 0 10px;font-size:14px}.qa{display:flex;gap:6px;flex-wrap:wrap}#span{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}
+@media(max-width:420px){.qi{width:84px}}

@@ -6,6 +6,7 @@ import { circleRoute, circleAdmin, studioMail, mailReady, useMailer } from './ci
 import { linkRoute, linkPreview, linkStats, cleanLinks, linkHandleOk, handleTaken } from './links.js';
 import { formRoute, formsApi } from './forms.js';
 import { moneyRoute, moneyExport, moneyFiles, moneyErase } from './money.js';
+import { qrScan, qrRoute, qrExport, qrErase } from './qr.js';
 import { academyRoute, academyTick, academyErase } from './academy.js';
 import { storageRoute, eraseRecords, eraseCollect, eraseStep, eraseContinue, driveNote } from './storage.js';
 // Crescent Butterfly — my-work site on Cloudflare.
@@ -2201,6 +2202,7 @@ const APP = {
     if (url.pathname.startsWith('/p/')) return servePub(req, env, url.pathname.slice(3));
     if (url.pathname === '/w') { await init(env); return widgetFeed(req, env, url, APP); } // Home/Lock Screen widgets (Scripting app), token in ?t=
     if (url.pathname.startsWith('/l/')) return linkRoute(req, env, url, ctx, { init, getDoc, publicUrl }); // link pages (link in bio), no sign-in
+    if (url.pathname.startsWith('/q/')) return qrScan(req, env, url, ctx, { init }); // printed QR codes: count the scan, send the person on
     if (url.pathname.startsWith('/f/')) return formRoute(req, env, url, ctx, FORM_H); // Form Builder forms, no sign-in
     if (url.pathname === '/chat') return chat(req, env, url); // website support chat, no sign-in
     if (url.pathname === '/form') return siteForm(req, env); // web builder forms, no sign-in
@@ -2289,7 +2291,7 @@ const APP = {
       if (path.startsWith('/api/money/')) return await moneyRoute(req, env, url, me, path.slice(11), MONEY_H); // Business Hub sales and financials: checks who may open them itself
       if (path.startsWith('/api/academy/')) return await academyRoute(req, env, url, me, ACADEMY_H); // Video Academy + Script Lab: checks roles and assigned clients itself
       if (me.scope && path.startsWith('/api/')) { // designers assigned to some clients: only the tools for those clients
-        const OK = ['/api/me', '/api/docs', '/api/upload', '/api/captions', '/api/figma', '/api/push/key', '/api/push/sub', '/api/brand/pdf', '/api/strategy/pdf', '/api/drive/session', '/api/drive/original', '/api/storage', '/api/unread', '/api/activity', '/api/export', '/api/links/stats', '/api/links/preview'];
+        const OK = ['/api/me', '/api/docs', '/api/upload', '/api/captions', '/api/figma', '/api/push/key', '/api/push/sub', '/api/brand/pdf', '/api/strategy/pdf', '/api/drive/session', '/api/drive/original', '/api/storage', '/api/unread', '/api/activity', '/api/export', '/api/links/stats', '/api/links/preview', '/api/qr'];
         if (!OK.includes(path) && !path.startsWith('/api/docs/') && !path.startsWith('/api/site/')) return err(403, 'Only the studio owner can use this');
         let b = {}; if (req.method !== 'GET' && /json/.test(req.headers.get('content-type') || '')) b = await req.clone().json().catch(() => ({}));
         const ask = [url.searchParams.get('client'), url.searchParams.get('cid'), b.cid, b.client, b.clientId].filter((x) => x && typeof x === 'string');
@@ -2509,6 +2511,10 @@ const APP = {
         if ((old.data.items || []).length) return err(409, 'Move or delete the files in it first'); await delDoc(env, dm[1]); if (!me.testing) await logAct(env, me.clientId, me.email, 'removed', 'a folder', 0); return json({ ok: true }); }
       if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); const old = await getDoc(env, dm[1]); if (me.scope) { if (dm[1].startsWith('settings/') || (old && !inScope(me, docClient(dm[1], old.data)))) return err(403, 'That client isn’t assigned to you'); } if (dm[1] === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team'); await delDoc(env, dm[1]);
         if (old && ACT_COL[dm[1].split('/')[0]]) await logAct(env, docClient(dm[1], old.data), 'studio', 'removed', ACT_COL[dm[1].split('/')[0]], 0); return json({ ok: true }); }
+      if (path === '/api/qr') { // QR codes that can be pointed somewhere new after printing (same people as the link page)
+        const cid = String(url.searchParams.get('client') || (me.designer ? '' : me.clientId) || '');
+        if (!cid || (me.designer ? !inScope(me, cid) : !(mine(me, cid) && areaOk(me, 'links')))) return err(403, 'Not yours');
+        return await qrRoute(req, env, me, cid, { init, json, err, logAct }); }
       if (path === '/api/links/stats' || path === '/api/links/preview') { // link page: the owner's click counts, and a preview of unsaved changes (nothing is saved)
         const cid = String(url.searchParams.get('client') || (me.designer ? '' : me.clientId) || '');
         if (!cid || (me.designer ? !inScope(me, cid) : !(mine(me, cid) && areaOk(me, 'links')))) return err(403, 'Not yours');
@@ -2540,7 +2546,7 @@ const APP = {
         const conn = await env.DB.prepare('SELECT platform, info FROM connections WHERE client_id=?').bind(cid).all(); // what is connected, never the keys
         const act = await (async () => { await init(env); return (await env.DB.prepare('SELECT at, who, act, what FROM activity WHERE client_id=? ORDER BY at DESC').bind(cid).all()).results.map((r) => ({ ...r, at: new Date(r.at).toISOString() })); })();
         await logAct(env, cid, me.designer ? 'studio' : me.email, 'downloaded', 'an export of all account data', 0);
-        return new Response(JSON.stringify({ exported: new Date().toISOString(), client: cid, note: 'Everything your account holds in the studio app. Files are listed as links; open them while signed in to save them.', data: out, ...(sales ? { salesAndFinancials: sales } : {}), connections: conn.results.map((r) => ({ platform: r.platform, ...metaSummary(JSON.parse(r.info)) })), files: [...files], activity: act }, null, 1),
+        return new Response(JSON.stringify({ exported: new Date().toISOString(), client: cid, note: 'Everything your account holds in the studio app. Files are listed as links; open them while signed in to save them.', data: out, ...(sales ? { salesAndFinancials: sales } : {}), qrCodes: await qrExport(env, cid), connections: conn.results.map((r) => ({ platform: r.platform, ...metaSummary(JSON.parse(r.info)) })), files: [...files], activity: act }, null, 1),
           { headers: { 'content-type': 'application/json', 'content-disposition': `attachment; filename="account-export-${new Date().toISOString().slice(0, 10)}.json"`, 'cache-control': 'no-store' } }); }
       if (path === '/api/erase' && req.method === 'POST') { // delete my data: the client's main person asks, nothing is removed until the studio owner confirms
         const b = await req.json().catch(() => ({})), act = String(b.act || ''), cid = me.designer ? String(b.cid || '') : me.clientId; if (!cid) return err(400, 'No client');
@@ -2562,7 +2568,7 @@ const APP = {
         for (const p of paths.slice(0, 15)) await delDoc(env, p); // 15 per request (the free plan allows 50 database queries); the page asks again until there are none left
         if (paths.length > 15) { await putDoc(env, 'clients/' + cid, { ...d, erase: { ...d.erase, docs: docsGone } }); return json({ ok: true, more: true, removed: docsGone }); }
         for (const p of ['cinfo/' + cid, 'brand/' + cid, 'company/' + cid, 'insights/' + cid, 'restrict/' + cid, 'webconn/' + cid, 'wlogic/' + cid, 'webds/' + cid]) if (await getDoc(env, p)) await delDoc(env, p);
-        await env.DB.prepare('DELETE FROM connections WHERE client_id=?').bind(cid).run(); await moneyErase(env, cid); await init(env); await env.DB.prepare('DELETE FROM activity WHERE client_id=?').bind(cid).run();
+        await env.DB.prepare('DELETE FROM connections WHERE client_id=?').bind(cid).run(); await moneyErase(env, cid); await init(env); await qrErase(env, cid); await env.DB.prepare('DELETE FROM activity WHERE client_id=?').bind(cid).run();
         await putDoc(env, 'clients/' + cid, { client: d.client || cid, logins: [], people: {}, erased: { at: new Date().toISOString(), asked: d.erase.at, by: me.email, docs: docsGone, files: { left: nFiles, done: false } }, archived: true });
         return json({ ok: true, removed: docsGone, files: nFiles }); }
       if (path.startsWith('/api/team/') && req.method === 'POST') { // client teams: the client asks, the studio approves

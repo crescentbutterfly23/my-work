@@ -56,6 +56,7 @@ table.l{width:100%;border-collapse:collapse}.l th,.l td{text-align:left;padding:
   <section class="box" id="edBox" hidden></section>
   <section class="box studio-only" id="meBox"><h2>Your details on invoices</h2><div class="f" id="me"></div><div class="acts"><button class="btn sm" id="meSave">Save</button><span class="note" id="meMsg" aria-live="polite"></span></div></section>
 </div>
+<script src="plan.js?v=1"></script>
 <script>
 const API = "../calendar/api/";
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -85,10 +86,11 @@ function paintList() {
 }
 
 function billTo(cid) { const c = D["clients/" + cid] || {}, co = D["company/" + cid] || {}; return [c.client, co.address, co.email || ((D["cinfo/" + cid] || {}).contact || {}).email].filter(Boolean).join("\n"); }
+let PLAN = null; // lines waiting on the client’s plan (from their page: ?new=1&plan=2026-12)
 function edit(id) {
   const m = mine();
   if (id) { curId = id; cur = JSON.parse(JSON.stringify(D["invoices/" + id])); }
-  else { curId = "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); const cid = $("#fc").value || ""; cur = { clientId: cid, number: (m.prefix || "CB-") + String(m.next || 1).padStart(4, "0"), issued: today(), due: addDays(today(), +m.terms || 15), currency: m.currency || "USD", items: [{ desc: "", qty: 1, price: 0 }], tax: 0, notes: "", payLink: m.payLink || "", status: "draft", billTo: cid ? billTo(cid) : "" }; }
+  else { curId = "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); const cid = $("#fc").value || ""; cur = { clientId: cid, number: (m.prefix || "CB-") + String(m.next || 1).padStart(4, "0"), issued: today(), due: addDays(today(), +m.terms || 15), currency: m.currency || "USD", items: PLAN && PLAN.length ? PLAN : [{ desc: "", qty: 1, price: 0 }], tax: 0, notes: "", payLink: m.payLink || "", status: "draft", billTo: cid ? billTo(cid) : "" }; }
   const locked = cur.status === "paid" || cur.status === "void";
   const B = $("#edBox"); B.hidden = false;
   B.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><h2>${id ? "Invoice " + esc(cur.number) : "New invoice"} <span class="pill ${statusOf(cur)}">${PL[statusOf(cur)]}</span></h2><button class="btn sm" id="close">Close</button></div>
@@ -110,7 +112,7 @@ function edit(id) {
   const tks = () => { const c = $("#e-c").value, L = Object.entries(D).filter(([p, v]) => p.startsWith("mtopics/") && v && v.clientId === c && v.no).map(([, v]) => v).sort((a, b) => b.no - a.no);
     $("#e-tk").innerHTML = `<option value="">No ticket</option>` + L.map((t) => `<option value="${t.no}"${+cur.ticketNo === t.no ? " selected" : ""}>#${String(t.no).padStart(4, "0")} · ${esc(t.name)}${t.archived ? " (archived)" : ""}</option>`).join(""); };
   tks();
-  const read = () => { cur.ticketNo = +$("#e-tk").value || null; cur.clientId = $("#e-c").value; cur.number = $("#e-n").value.trim(); cur.issued = $("#e-i").value; cur.due = $("#e-d").value; cur.currency = $("#e-cur").value; cur.tax = +$("#e-t").value || 0; cur.billTo = $("#e-b").value; cur.payLink = $("#e-p").value.trim(); cur.notes = $("#e-o").value; cur.items = cur.items.map((i) => ({ desc: i.desc, qty: +i.qty || 0, price: +i.price || 0 })).filter((i, n, a) => i.desc || i.price || a.length === 1); };
+  const read = () => { cur.ticketNo = +$("#e-tk").value || null; cur.clientId = $("#e-c").value; cur.number = $("#e-n").value.trim(); cur.issued = $("#e-i").value; cur.due = $("#e-d").value; cur.currency = $("#e-cur").value; cur.tax = +$("#e-t").value || 0; cur.billTo = $("#e-b").value; cur.payLink = $("#e-p").value.trim(); cur.notes = $("#e-o").value; cur.items = cur.items.map((i) => ({ desc: i.desc, qty: +i.qty || 0, price: +i.price || 0, ...(i.from ? { from: i.from } : {}) })).filter((i, n, a) => i.desc || i.price || a.length === 1); };
   const paper = () => { const t = tot({ ...cur, tax: +$("#e-t").value || 0, items: cur.items }), c = $("#e-cur").value;
     $("#paper").innerHTML = `<div class="top2"><div><h3>Invoice ${esc($("#e-n").value)}</h3><div style="color:#555">${+$("#e-tk").value ? "Ticket #" + String($("#e-tk").value).padStart(4, "0") + " · " : ""}Date: ${fmtD($("#e-i").value)}${$("#e-d").value ? " · Due: " + fmtD($("#e-d").value) : ""}</div></div><div style="text-align:right"><b>${esc(m.name)}</b>${m.email ? "<br>" + esc(m.email) : ""}${m.phone ? "<br>" + esc(m.phone) : ""}${m.address ? "<br>" + esc(m.address).replace(/\n/g, "<br>") : ""}</div></div>
     <div><b>Bill to</b><br>${esc($("#e-b").value).replace(/\n/g, "<br>") || '<span style="color:#999">Pick a client</span>'}</div>
@@ -119,7 +121,7 @@ function edit(id) {
     ${$("#e-o").value ? `<p style="white-space:pre-wrap">${esc($("#e-o").value)}</p>` : ""}${$("#e-p").value ? `<p><b>Pay online:</b> ${esc($("#e-p").value)}</p>` : ""}`; };
   items(); paper();
   $$("#edBox input,#edBox select,#edBox textarea").forEach((x) => { if (!x.closest("#items")) x.addEventListener("input", paper); });
-  $("#e-c").onchange = () => { $("#e-b").value = billTo($("#e-c").value); tks(); paper(); };
+  $("#e-c").onchange = () => { cur.items.forEach((i) => delete i.from); $("#e-b").value = billTo($("#e-c").value); tks(); paper(); };
   $("#addI").onclick = () => { cur.items.push({ desc: "", qty: 1, price: 0 }); items(); paper(); };
   const as = $("#addS"); if (as) as.onchange = () => { const s = D["products/" + as.value]; if (s) { const pr = parseFloat(String(s.price || "").replace(/[^\d.]/g, "")) || 0; if (cur.items.length === 1 && !cur.items[0].desc && !+cur.items[0].price) cur.items = []; cur.items.push({ desc: s.name, qty: 1, price: pr }); items(); paper(); } as.value = ""; };
   $("#close").onclick = () => { B.hidden = true; cur = null; };
@@ -233,7 +235,7 @@ $("#fc").onchange = paintList; $("#fs").onchange = paintList;
   $("#fc").innerHTML += clients().map((c) => `<option value="${esc(c.id)}">${esc(c.client)}</option>`).join("");
   paintMe(); paintAgs();
   const q = new URLSearchParams(location.search), f = q.get("f") || q.get("client"); if (q.get("client")) $("#fc").value = q.get("client");
-  f ? folder(f) : folderHome(); _paintList(); if (q.get("new")) { if (f) $("#fc").value = f; edit(null); }
+  f ? folder(f) : folderHome(); _paintList(); if (q.get("new")) { if (f) $("#fc").value = f; const pm = q.get("plan"); if (/^\d{4}-\d\d$/.test(pm || "") && f) PLAN = cbPlan.due((D["cinfo/" + f] || {}).plan, Object.entries(D).filter(([p, v]) => p.startsWith("invoices/") && v.clientId === f).map(([, v]) => v), pm); edit(null); PLAN = null; }
 })();
 </script>
 </body>
