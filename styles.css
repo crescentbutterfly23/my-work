@@ -690,7 +690,7 @@ footer.site a:hover { text-decoration: underline; }
 }
 .project-next p { font-family: "Archivo Black", Impact, sans-serif; font-size: 1.5rem; text-transform: uppercase; color: var(--ink); margin-bottom: 1.5rem; }
 .project-next .backlink {
-  display: block; margin-top: 1.3rem; color: var(--crimson);
+  display: block; margin-top: 1.3rem; color: var(--maroon);
   font-family: "Space Mono", ui-monospace, monospace; font-size: 0.76rem; font-weight: 700;
   letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none;
 }

@@ -634,10 +634,10 @@ function props() {
   if ($("#txt")) $("#txt").oninput = async (e) => { const v = e.target.value; l._want = v; if (!l._font || l._font.key !== fontKey(l)) { await studioFont(l); if (l._want !== v) return; } setText(l, v); E.dirty = true; saveState(); schedule(); };
   if ($("#txt")) $("#txt").onchange = () => props();
   if ($("#untxt")) $("#untxt").onclick = () => { l._want = null; const t = l._tint, xf = l._xf; untext(l); if (t) tint(l, t); if (xf) setXf(l, xf.s, xf.r); E.dirty = true; saveState(); redraw(); props(); };
-  if ($("#sfit")) $("#sfit").onchange = async (e) => { await putIn(l, l._place.url, e.target.value, { x: 0, y: 0, s: 1, r: 0 }); E.dirty = true; saveState(); redraw(); };
+  if ($("#sfit")) $("#sfit").onchange = async (e) => { await fillAll(l, l._place.url, e.target.value, { x: 0, y: 0, s: 1, r: 0 }); E.dirty = true; saveState(); redraw(); };
   if ($("#soopen")) $("#soopen").onclick = () => openSO(l);
   if ($("#somini")) { $("#somini").onclick = () => openSO(l); miniSO(l, $("#somini canvas")); }
-  if ($("#sun")) $("#sun").onclick = () => { unplace(l); E.dirty = true; saveState(); redraw(); props(); };
+  if ($("#sun")) $("#sun").onclick = () => { linked(l).forEach(unplace); E.dirty = true; saveState(); redraw(); layers(); props(); };
   if ($("#tint")) $("#tint").oninput = (e) => { tint(l, e.target.value); E.dirty = true; saveState(); schedule(); };
   if ($("#tint")) $("#tint").onchange = () => props();
   document.querySelectorAll("#props [data-bc]").forEach((b) => b.onclick = (e) => { e.preventDefault(); tint(l, b.dataset.bc); E.dirty = true; saveState(); redraw(); props(); });
@@ -723,10 +723,14 @@ async function placeAsset(url, name) {
   if (!E.psd) return; const l = smartOf();
   if (!l) return await cbAlert("This mockup has no smart object to put a design in.");
   $("#esave").textContent = "Placing…";
-  try { await putIn(l, url, (l._place && l._place.fit) || "contain", name ? { name } : {}); } catch (e) { saveState(); return await cbAlert("Couldn’t load that design: " + (e && e.message || "it may have been deleted")); }
+  try { await fillAll(l, url, (l._place && l._place.fit) || "contain", name ? { name } : {}); } catch (e) { saveState(); return await cbAlert("Couldn’t load that design: " + (e && e.message || "it may have been deleted")); }
   E.sel = l; E.dirty = true; redraw(); layers(); props(); saveState();
   if (matchMedia("(max-width:640px)").matches) tab("props");
 }
+/* Copies of one smart object share their content (same id), like in Photoshop: fill or empty one and its copies follow. Many mockups
+   put a see-through “Your design here” on top that only works this way. A saved mockup still opens exactly as it was saved. */
+const linked = (l) => { const id = (l.placedLayer || {}).id, out = [l]; if (id) walk(E.psd.children, (x) => { if (x !== l && x.placedLayer && x.placedLayer.id === id) out.push(x); }); return out; };
+async function fillAll(l, url, fit, adj) { for (const x of linked(l)) await putIn(x, url, fit, adj); }
 const imgCache = {};
 function loadImage(url) { const fresh = !(url in imgCache) && RELINKED.has(url); return imgCache[url] ||= new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = fresh ? url + (url.includes("?") ? "&" : "?") + "r=" + Date.now() : url; }); }
 const RELINKED = new Set();
@@ -931,7 +935,7 @@ $("#soreset").onclick = () => { Object.assign(SO.p, { x: 0, y: 0 }); soDraw(); }
 $("#sobig").onclick = () => { const b = $("#soed").classList.toggle("big"); $("#sobig").textContent = b ? "Smaller" : "Expand"; if (SO.img) soDraw(); };
 const soClose = () => { $("#soed").hidden = true; $("#soback").hidden = true; SO.l = null; };
 $("#socancel").onclick = soClose; $("#soed").onclick = (e) => { if (e.target.id === "soed") soClose(); };
-$("#sodone").onclick = async () => { const l = SO.l; if (l && SO.p) { await putIn(l, SO.p.url, SO.p.fit, SO.p); E.dirty = true; saveState(); redraw(); layers(); } soClose(); props(); };
+$("#sodone").onclick = async () => { const l = SO.l; if (l && SO.p) { await fillAll(l, SO.p.url, SO.p.fit, SO.p); E.dirty = true; saveState(); redraw(); layers(); } soClose(); props(); };
 { // drag the design inside the smart object; wheel or two fingers to resize
   const st = $("#sostage"), pts = new Map(); let st0 = null;
   st.addEventListener("pointerdown", (e) => { if (!SO.p) return; st.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const r = $("#socv").getBoundingClientRect();
