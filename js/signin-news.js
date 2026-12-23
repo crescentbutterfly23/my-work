@@ -26,35 +26,57 @@
   };
 
   /* ---------- the client sign-in page ---------- */
+  const rgb = (c) => (String(c).match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+  const lum = (c) => c.map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+  const BUTTERFLY_FLAT = BUTTERFLY.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/<path class="s"[^>]*>|<circle[^>]*>/g, "");
   const start = () => {
     const em = document.getElementById("em"), cd = document.getElementById("cd"), bt = document.getElementById("bt"), main = document.querySelector("main");
     if (!em || !cd || !bt || !main || !/^\/signin(\/|$)/.test(location.pathname)) return;
     const root = document.documentElement, ES = (root.lang || "").toLowerCase().startsWith("es");
-    const rgb = (c) => (String(c).match(/[\d.]+/g) || []).slice(0, 3).map(Number);
-    const lum = (c) => c.map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
     const acc = rgb(getComputedStyle(bt).backgroundColor);
     if (acc.length === 3) { root.style.setProperty("--sn-accent", `rgb(${acc.join(",")})`); root.style.setProperty("--sn-on", 1.05 / (lum(acc) + .05) >= 4.5 ? "#fff" : "#14110f"); }
     cbPerch(cd, { button: bt });
     if (document.activeElement === document.body && matchMedia("(hover:hover) and (pointer:fine)").matches) em.focus({ preventScroll: true });
-    fetch(new URL("../data/signin-news.json", here || location.origin + "/js/"), { credentials: "omit" }).then((r) => r.ok ? r.json() : null).then((d) => { if (d) panel(d.items, ES, main); }).catch(() => {});
+    fetch(new URL("../data/signin-news.json", here || location.origin + "/js/"), { credentials: "omit" }).then((r) => r.ok ? r.json() : null).then((d) => { if (d) panel(d.items, ES, main, (d.photos || {})[decodeURIComponent(location.pathname.split("/")[2] || "studio").toLowerCase()]); }).catch(() => {});
   };
 
   const TAGS = { new: ["New", "Nuevo"], tip: ["Good to know", "Para saber"], next: ["Your next step up", "Tu próximo paso"] };
   const ICON = { prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', pause: '<path d="M9 6v12M15 6v12"/>', play: '<path d="M8 5.5v13l10-6.5z"/>' };
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
-  const STARS = [[70, 90, 9], [185, 200, 5], [250, 60, 6], [120, 330, 6], [330, 300, 5], [520, 520, 6], [560, 70, 8], [300, 440, 8], [430, 40, 4]];
 
-  function panel(items, es, main) {
+  const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
+
+  /* the panel's picture: the brand's photo when data/signin-news.json names one; otherwise just the brand's colour (the studio's own page gets its butterfly). */
+  function art(p, photo, logo) {
+    const root = document.documentElement.style, studio = !/^\/signin\/[^/]/.test(location.pathname);
+    const plain = () => { if (!studio) return; const m = el("div", "sn-mark"); m.style.setProperty("--sn-mask", `url("data:image/svg+xml,${encodeURIComponent(BUTTERFLY_FLAT)}")`); p.prepend(m); };
+    const go = () => { const c = second(logo);
+      if (c) { root.setProperty("--sn-tag", `rgb(${c.join(",")})`); root.setProperty("--sn-tag-on", lum(c) > .18 ? "#14110f" : "#fff"); }
+      if (!photo || !photo.src) return plain();
+      const i = new Image(); i.className = "sn-art"; i.alt = ""; i.decoding = "async"; i.fetchPriority = "low"; if (photo.at) i.style.objectPosition = photo.at;
+      i.onload = () => { p.classList.add("photo"); p.prepend(i); }; i.onerror = plain; i.src = new URL("../" + photo.src, here || location.origin + "/js/"); };
+    if (!logo || logo.complete) go(); else { logo.addEventListener("load", go, { once: true }); logo.addEventListener("error", go, { once: true }); }
+  }
+  /* a second colour from the logo that stands out on the panel, for the label (Velum's gold). None found: the label stays plain. */
+  function second(img) {
+    try { if (!img || !img.naturalWidth) return null; const w = 96, h = Math.max(1, Math.round(w * img.naturalHeight / img.naturalWidth)), c = document.createElement("canvas"); c.width = w; c.height = h;
+      const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, acc = rgb(getComputedStyle(document.documentElement).getPropertyValue("--sn-accent")), bins = {};
+      for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 230) continue; const q = [d[i], d[i + 1], d[i + 2]], mx = Math.max(...q), mn = Math.min(...q); if (mx - mn < 70) continue;
+        const L1 = lum(q), L2 = lum(acc), con = (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05); if (con < 3) continue; const k = q.map((v) => v >> 5).join(); (bins[k] = bins[k] || { n: 0, s: [0, 0, 0] }).n++; q.forEach((v, j) => bins[k].s[j] += v); }
+      const top = Object.values(bins).sort((a, b) => b.n - a.n)[0];
+      return top && top.n >= 12 ? top.s.map((v) => Math.round(v / top.n)) : null; } catch (e) { return null; }
+  }
+
+  function panel(items, es, main, photo) {
     const L = es ? "es" : "en", today = new Date().toLocaleDateString("en-CA");
     items = (Array.isArray(items) ? items : []).filter((x) => x && x[L] && x[L].title && x[L].text && !(x.until && today > x.until));
     if (!items.length || document.querySelector(".sn")) return;
-    const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
     const p = el("aside", "sn"); p.setAttribute("aria-label", es ? "Novedades para tu negocio" : "News for your business");
-    p.innerHTML = `<svg class="sn-sky" viewBox="0 0 640 900" preserveAspectRatio="xMaxYMin slice" aria-hidden="true"><path class="sn-moon" d="M470 70A215 215 0 1 0 640 400 235 235 0 0 1 470 70Z"/>${STARS.map(([x, y, r]) => `<path class="sn-star" d="M${x} ${y - r * 2}Q${x} ${y} ${x + r * 2} ${y}Q${x} ${y} ${x} ${y + r * 2}Q${x} ${y} ${x - r * 2} ${y}Q${x} ${y} ${x} ${y - r * 2}Z"/>`).join("")}</svg>`;
+    const body = el("div", "sn-body"); p.append(body); art(p, photo, main.querySelector("img.lg"));
     const face = getComputedStyle(main.querySelector("h1") || main).fontFamily, ul = el("ul", "sn-list");
     const lis = items.map((x) => { const li = el("li"), h = el("h2"); if (TAGS[x.tag]) li.append(el("span", "sn-tag", TAGS[x.tag][es ? 1 : 0]));
       if (x.number != null) { const n = el("span", "sn-num", x.number); h.append(n, " "); } h.append(x[L].title); h.style.fontFamily = face; li.append(h, el("p", "", x[L].text)); ul.append(li); return li; });
-    p.append(ul);
+    body.append(ul);
     const openers = items.map((x, i) => x.opens ? i : -1).filter((i) => i >= 0), day = Math.floor(Date.now() / 864e5);
     let at = openers.length ? openers[day % openers.length] : 0;
     const calm = matchMedia("(prefers-reduced-motion:reduce)"); let still = calm.matches, held = false, timer = 0;
@@ -65,7 +87,7 @@
     const W = es ? ["Anterior", "Pausar", "Continuar", "Siguiente"] : ["Previous", "Pause", "Play", "Next"];
     let pp; const label = () => { p.classList.toggle("still", still); pp.innerHTML = svg(still ? "play" : "pause"); pp.setAttribute("aria-label", still ? W[2] : W[1]); };
     const go = (d) => { show(at + d); still = true; label(); run(); }; // choosing one yourself stops the slideshow
-    if (lis.length > 1) { btn("prev", W[0], () => go(-1)); pp = btn("pause", W[1], () => { still = !still; label(); run(); }); btn("next", W[3], () => go(1)); nav.append(count); p.append(nav); label(); }
+    if (lis.length > 1) { btn("prev", W[0], () => go(-1)); pp = btn("pause", W[1], () => { still = !still; label(); run(); }); btn("next", W[3], () => go(1)); nav.append(count); body.append(nav); label(); }
     p.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { held = true; run(); } }); p.addEventListener("pointerleave", () => { held = false; run(); });
     p.addEventListener("focusin", () => { held = true; run(); }); p.addEventListener("focusout", () => { held = false; run(); });
     document.addEventListener("visibilitychange", run); calm.addEventListener("change", () => { still = calm.matches; if (pp) label(); run(); });

@@ -173,4 +173,4 @@ Design and code: Natalie Cruz Serrat — [behance.net/crescentbutterfly](https:/
 
 ## Sign-in page news
 
-The rotating news beside the client sign-in form is `data/signin-news.json` (English and Spanish; the notes at the top of the file say how to edit it). The panel and the butterfly on the code field are `js/signin-news.js` and `js/signin-news.css`; they change looks only, never how signing in works.
+The rotating news beside the client sign-in form is `data/signin-news.json` (English and Spanish; the notes at the top of the file say how to edit it). The panel and the butterfly on the code field are `js/signin-news.js` and `js/signin-news.css`; they change looks only, never how signing in works. The picture behind the news is that brand's own photo, listed under `photos` in the same file by the last part of their sign-in link; a brand with no photo gets its plain color, and the studio's page gets the butterfly mark.
