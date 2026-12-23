@@ -91,10 +91,11 @@ async function removeFile(env, H, key) {
    1. eraseCollect runs before the client's records go: it writes down every file those records point to.
    2. eraseStep runs after, a few files at a time (from the page, then every 15 minutes until done). A file goes only if no
       record left anywhere uses it. The rest are kept and listed on the client's record. */
-export async function eraseCollect(env, cid) { await tables(env); const clients = await clientNames(env), keys = new Set();
+export async function eraseCollect(env, cid, more = []) { await tables(env); const clients = await clientNames(env), keys = new Set();
   const known = (await env.DB.prepare('SELECT key FROM media WHERE part=0 UNION SELECT key FROM nas_only UNION SELECT key FROM nas_media').all()).results.map((r) => r.key), by = new Map(), odd = [];
   for (const k of known) { const s = stem(k); if (s) by.set(s, (by.get(s) || []).concat(k)); else odd.push(k); }
   await eachText(env, (r) => { if (ownerOf(r, clients) !== cid) return; for (const h of hexesIn(r.data)) for (const k of by.get(h) || []) keys.add(k); for (const k of odd) if (r.data.includes(k)) keys.add(k); for (const d of driveIds(r.data)) keys.add('drive:' + d); });
+  for (const h of hexesIn(more.join('\n'))) for (const k of by.get(h) || []) keys.add(k); // files kept outside the records: receipts
   for (const r of (await env.DB.prepare('SELECT id, key FROM drive_files WHERE client_id=?').bind(cid).all()).results) keys.add(r.key); // uploaded for them, even if nothing uses it now or only the Drive copy is left
   await env.DB.prepare("INSERT INTO erase_files (cid, key, state, at) SELECT ?1, value, 'todo', ?2 FROM json_each(?3) WHERE true ON CONFLICT(cid, key) DO UPDATE SET state='todo', at=excluded.at").bind(cid, now(), JSON.stringify([...keys])).run();
   return keys.size; }

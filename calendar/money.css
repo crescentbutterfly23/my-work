@@ -1,0 +1,23 @@
+/* Sales and Financials (on top of dash.css) */
+:root{--in:light-dark(#257de0,#338ced);--out:light-dark(#f47230,#e76624)}
+.mhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}.mhead .sub{max-width:60ch}
+.mbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:18px}.mbar .sp{flex:1}
+.mnav{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--bg)}.mnav button{border:0;background:none;padding:8px 12px;min-height:40px}.mnav b{min-width:132px;text-align:center;font-size:15px}.mnav svg{width:18px;height:18px}
+.tile small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.tile b{font-size:clamp(22px,3vw,30px);overflow-wrap:anywhere}
+.card h2 .cnt{font:500 14px Inter,system-ui,sans-serif;color:var(--mute)}
+.meter{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:10px}.meter i{display:block;height:100%;background:var(--in);border-radius:8px}
+.plot{position:relative;width:100%}.plot svg{display:block;width:100%;height:auto;overflow:visible}.plot text{font:12px Inter,system-ui,sans-serif;fill:var(--mute);font-variant-numeric:tabular-nums}.plot .gl{stroke:var(--line);stroke-width:1}.plot .hit{fill:transparent;outline:none}.plot .hit:focus-visible{stroke:var(--accent);stroke-width:2}.plot g.c:hover .hit,.plot g.c:focus-within .hit{fill:color-mix(in srgb,var(--ink) 6%,transparent)}
+.plot .b{fill:var(--in)}.plot .b.in{fill:var(--in)}.plot .b.out{fill:var(--out)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px;white-space:nowrap;z-index:4;transform:translate(-50%,-100%)}.tip b{display:block}
+.lg{display:flex;gap:16px;font-size:13.5px;margin:0 0 10px;color:var(--mute)}.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.rk{list-style:none;margin:0;padding:0;display:grid;gap:12px}.rk .l{display:flex;justify-content:space-between;gap:12px;font-size:14.5px}.rk .l span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk .l b{font-variant-numeric:tabular-nums;white-space:nowrap}.rk .meter{margin-top:5px;height:6px}.rk small{color:var(--mute)}
+.tw{overflow-x:auto;margin:0 -4px}table.m{border-collapse:collapse;width:100%;font-size:14.5px}table.m th,table.m td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.m th{font-weight:600;font-size:13px;color:var(--mute);white-space:nowrap}table.m .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}table.m td.d{white-space:nowrap}table.m tfoot td{font-weight:650;border-bottom:0}table.m small{display:block;color:var(--mute)}
+.lb{all:unset;cursor:pointer;font-weight:600;overflow-wrap:anywhere}.lb:hover{text-decoration:underline}.lb:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.btn.sm,button.sm{min-height:34px;padding:5px 12px;font-size:14px}
+.tog{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.tog input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--accent);flex:none}.tog small{display:block;color:var(--mute)}
+dialog.md{position:fixed;inset:0;margin:auto;height:fit-content;border:0;border-radius:16px;padding:0;background:var(--bg);color:var(--ink);width:min(520px,94vw);max-height:92vh;overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,.28)}dialog.md::backdrop{background:rgba(0,0,0,.45)}dialog.md.w{width:min(680px,94vw)}
+dialog.md form{padding:22px;display:grid;gap:14px}dialog.md h2{margin:0;font-size:20px}dialog.md p{margin:0}dialog.md label.f{display:grid;gap:5px;font-weight:600;font-size:14px;min-width:0}dialog.md label.f small{font-weight:400;color:var(--mute)}
+dialog.md input:not([type=checkbox]):not([type=radio]),dialog.md select,dialog.md textarea{font:16px Inter,system-ui,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;width:100%;min-width:0}
+dialog.md .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}dialog.md .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}dialog.md .acts .del{margin-right:auto;color:light-dark(#b3261e,#ff8a80)}dialog.md .er{color:light-dark(#b3261e,#ff8a80);font-size:14px;min-height:1.2em}
+.gatec{max-width:560px;margin:50px auto;text-align:center}
+@media(max-width:600px){.mbar>.btn,.mbar>button{flex:1 1 auto;justify-content:center}.mbar .sp{display:none}.mnav{width:100%;justify-content:space-between}.tile.s3{grid-column:span 6}}

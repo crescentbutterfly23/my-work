@@ -5,6 +5,7 @@ import { connect } from 'cloudflare:sockets';
 import { circleRoute, circleAdmin, studioMail, mailReady, useMailer } from './circle.js';
 import { linkRoute, linkPreview, linkStats, cleanLinks, linkHandleOk, handleTaken } from './links.js';
 import { formRoute, formsApi } from './forms.js';
+import { moneyRoute, moneyExport, moneyFiles, moneyErase } from './money.js';
 import { academyRoute, academyTick, academyErase } from './academy.js';
 import { storageRoute, eraseRecords, eraseCollect, eraseStep, eraseContinue, driveNote } from './storage.js';
 // Crescent Butterfly — my-work site on Cloudflare.
@@ -241,13 +242,13 @@ async function whoami1(req, env) {
 
 /* ---------- permissions ---------- */
 /* client teams: each sign-in email can be the main person (sees everything) or a teammate who only opens some areas */
-const AREAS = { posts: ['posts', 'pnotes', 'insights', 'autos', 'sreview', 'vproj', 'dpins', 'htag', 'cplan', 'strategy', 'inbox', 'dmauto', 'tmpl'], brand: ['brand', 'links'], products: ['products'], events: ['events'], catalog: ['catalog'], files: ['hfiles'], boards: ['hboards'], documents: ['contracts', 'invoices', 'briefs', 'company'], messages: ['msgs', 'mread', 'chats', 'mtopics', 'mreact'] };
+const AREAS = { posts: ['posts', 'pnotes', 'insights', 'autos', 'sreview', 'vproj', 'dpins', 'htag', 'cplan', 'strategy', 'inbox', 'dmauto', 'tmpl'], brand: ['brand', 'links'], products: ['products'], events: ['events'], catalog: ['catalog'], files: ['hfiles'], boards: ['hboards'], sales: [], finance: [] /* Business Hub sales and financials: their own table (worker/money.js) */, documents: ['contracts', 'invoices', 'briefs', 'company'], messages: ['msgs', 'mread', 'chats', 'mtopics', 'mreact'] };
 const AREA_OF = Object.fromEntries(Object.entries(AREAS).flatMap(([a, cols]) => cols.map((c) => [c, a])));
 // each client has one admin: the studio's main contact (d.admin, else the first sign-in). Everyone else is a team member, even with every area.
 const adminOf = (d) => String(d.admin || (d.logins || [])[0] || '').toLowerCase();
 const teamOf = (d, email) => { const p = (d.people || {})[email], lang = p && (p.lang === 'es' || p.lang === 'en') ? { lang: p.lang } : {};
   if (p && Array.isArray(p.areas)) return { areas: p.areas.filter((a) => AREAS[a]), name: p.name || '', ...lang };
-  if (adminOf(d) && String(email).toLowerCase() !== adminOf(d)) return { areas: Object.keys(AREAS), name: (p && p.name) || '', ...lang };
+  if (adminOf(d) && String(email).toLowerCase() !== adminOf(d)) return { areas: Object.keys(AREAS).filter((a) => a !== 'finance'), name: (p && p.name) || '', ...lang }; // Financials: only the main person, and whoever they pick
   return { name: (p && p.name) || '', ...lang }; };
 const OWNER_COLS = new Set(['contracts', 'invoices']); // billing and contracts stay with the client's main person, whatever areas a teammate has
 const areaOk = (me, col) => me.designer || !Array.isArray(me.areas) || (!OWNER_COLS.has(col) && (!AREA_OF[col] || me.areas.includes(AREA_OF[col])));
@@ -273,7 +274,9 @@ const ID_COLS = new Set(['clients', 'cinfo', 'brand', 'company', 'insights', 're
 const docClient = (path, d) => { const [col, id] = String(path).split('/'); if (ID_COLS.has(col)) return id; d = d || {}; return String(d.clientId || d.cid || (col === 'strategy' ? id.split('--')[0] : '') || '') || null; };
 const inScope = (me, cid) => !me.scope || (!!cid && me.scope.includes(String(cid)));
 const scopedSees = (me, r) => { if (r.path === 'settings/brushes' || r.path === 'settings/patterns' || r.path === 'settings/team') return true; let d = null; try { d = JSON.parse(r.data); } catch (e) {} return inScope(me, docClient(r.path, d)); };
-const visible = (me, row) => (me.designer && me.scope) ? scopedSees(me, row) : me.designer || (me.clientId && areaOk(me, row.col) && (row.client_id === me.clientId || (HUB_COLS.has(row.col) && String(row.path).startsWith(row.col + '/' + me.clientId + '--')) || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles' && row.col !== 'tcols' && (row.col !== 'hfiles' || (() => { try { return folderOk(me, typeof row.data === 'string' ? JSON.parse(row.data) : row.data); } catch (e) { return false; } })())); // dfiles = the studio's private files kept in a client's folder
+// the Receipts folder while the client keeps Financials to themselves: not shown to the studio, also not while it tests as the client
+const receiptsHidden = (me, row) => row.col === 'hfiles' && (!!me.designer || !!me.testing) && (() => { try { return !!((typeof row.data === 'string' ? JSON.parse(row.data) : row.data) || {}).noStudio; } catch (e) { return true; } })();
+const visible = (me, row) => receiptsHidden(me, row) ? false : (me.designer && me.scope) ? scopedSees(me, row) : me.designer || (me.clientId && areaOk(me, row.col) && (row.client_id === me.clientId || (HUB_COLS.has(row.col) && String(row.path).startsWith(row.col + '/' + me.clientId + '--')) || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles' && row.col !== 'tcols' && (row.col !== 'hfiles' || (() => { try { return folderOk(me, typeof row.data === 'string' ? JSON.parse(row.data) : row.data); } catch (e) { return false; } })())); // dfiles = the studio's private files kept in a client's folder
 // group chats (mtopics): members = the client's people in it (none listed = everyone on the team who has Messages); studio:false = the client's team only, the studio doesn't see it
 const chatOut = (me, t) => !!t && (me.designer ? t.studio === false : Array.isArray(t.members) && t.members.length > 0 && !t.members.map(lc).includes(lc(me.email || '')));
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
@@ -371,7 +374,7 @@ async function write(env, me, path, body, req) {
     const area = HUB_AREAS.has(body.area) ? body.area : 'files';
     if (!folderOk(me, { area }) || (cur && cur.data.area !== area && !isMain(me))) return err(403, 'Only the main person on your team can change who opens a folder');
     const items = (Array.isArray(body.items) ? body.items : []).slice(0, 3000).map((x) => ({ id: s(x.id, 40).replace(/[^\w-]/g, ''), name: s(x.name, 200) || 'Untitled', url: /^\/calendar\/(m\/[\w.-]+|[\w-]+\.html(\?[\w=&%.-]*)?(#[\w-]*)?)$/.test(String(x.url || '')) ? String(x.url) : '', type: s(x.type, 100), size: Math.max(0, +x.size || 0), at: s(x.at, 40), by: s(x.by, 160) })).filter((x) => x.id && x.url);
-    const d = { clientId: me.clientId, name: s(body.name, 80) || 'Folder', parent: s(body.parent, 60).replace(/[^\w-]/g, ''), area, items, ...(cur && cur.data.starter ? { starter: cur.data.starter } : body.starter && !cur ? { starter: s(body.starter, 20) } : {}), updated: new Date().toISOString(), by: me.email };
+    const d = { clientId: me.clientId, name: s(body.name, 80) || 'Folder', parent: s(body.parent, 60).replace(/[^\w-]/g, ''), area, items, ...(cur && cur.data.noStudio ? { noStudio: true } : {}), ...(cur && cur.data.starter ? { starter: cur.data.starter } : body.starter && !cur ? { starter: s(body.starter, 20) } : {}), updated: new Date().toISOString(), by: me.email };
     return json({ updated: await putDoc(env, path, d) });
   }
   if (col === 'tcols') return err(403, 'The task board is for the studio only'); // studio task board columns: clients never write them
@@ -1090,6 +1093,7 @@ async function driveSession(env, clientId, sub, name, type, size, origin) {
   const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,webViewLink', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json', 'x-upload-content-type': type, ...(size ? { 'x-upload-content-length': String(size) } : {}), origin }, body: JSON.stringify({ name: new Date().toISOString().slice(0, 10) + ' ' + name, parents: [folder] }) });
   const loc = r.headers.get('location'); if (!loc) throw new Error('Google Drive didn’t accept the upload (' + r.status + ')'); return { upload: loc };
 }
+const MONEY_H = { json, err, getDoc, putDoc, logAct, isMain, inScope, teamOf, adminOf }; // what worker/money.js needs from here
 const STORE_H = { nas: (...a) => nas(...a), getDoc, putDoc, delDoc, getConn, driveToken, json, err, dbSize: (env) => dbSize(env), dbLimit: () => DB_LIMIT }; // what worker/storage.js needs from here
 async function driveBackup(env, clientId, sub, name, type, buf, key) { // key = the upload it's a copy of, noted so "Delete my data" can remove the copy too
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return;
@@ -1144,6 +1148,8 @@ const CRES_BASE = [
   { id: 'insta', who: 'client', k: ['connect instagram', 'instagram', 'facebook', 'conectar instagram'], en: 'Connect Instagram and Facebook in Settings. It lets the studio post for you and show your results.', es: 'Conecta Instagram y Facebook en Ajustes. Así el estudio publica por ti y ves tus resultados.', link: '/calendar/settings.html' },
   { id: 'lang', who: 'client', k: ['language', 'spanish', 'english', 'idioma', 'espanol', 'ingles'], en: 'Change the language in Settings.', es: 'Cambia el idioma en Ajustes.', link: '/calendar/settings.html' },
   { id: 'sheets', who: 'client', hub: true, k: ['spreadsheet', 'excel', 'sheet', 'hoja de calculo', 'tabla'], en: 'Your spreadsheets are in Files → Spreadsheets.', es: 'Tus hojas de cálculo están en Archivos → Hojas de cálculo.', link: '/calendar/sheets.html' },
+  { id: 'sales', who: 'client', hub: true, k: ['sales', 'sale', 'import sales', 'square', 'shopify', 'stripe', 'ventas', 'venta', 'importar ventas'], en: 'Log or import your sales in Tools → Sales.', es: 'Registra o importa tus ventas en Herramientas → Ventas.', link: '/calendar/sales.html' },
+  { id: 'finance', who: 'client', hub: true, k: ['financials', 'finances', 'expense', 'expenses', 'income', 'receipt', 'receipts', 'accountant', 'finanzas', 'gasto', 'gastos', 'ingresos', 'recibo', 'recibos', 'contador'], en: 'Your income, expenses and receipts are in Tools → Financials.', es: 'Tus ingresos, gastos y recibos están en Herramientas → Finanzas.', link: '/calendar/finance.html' },
   { id: 'boards', who: 'client', hub: true, k: ['board', 'boards', 'tasks', 'automation', 'tablero', 'tareas', 'automatizacion'], en: 'Your boards, tasks and automations are in Files → Boards.', es: 'Tus tableros, tareas y automatizaciones están en Archivos → Tableros.', link: '/calendar/boards.html' },
   { id: 'drive', who: 'client', hub: true, k: ['drive', 'folder', 'folders', 'carpeta', 'carpetas'], en: 'Your folders are in Files → Drive.', es: 'Tus carpetas están en Archivos → Drive.', link: '/calendar/drive.html' },
   { id: 's-clients', who: 'studio', k: ['client', 'clients', 'add client', 'new client', 'trial', 'business hub', 'cliente', 'clientes'], en: 'Clients: open one to see and edit their details, team, agreement, Business Hub and trial.', link: '/desk/clients.html' },
@@ -1218,7 +1224,7 @@ async function cresFind(env, me, cid, q) {
     : me.designer ? (await env.DB.prepare(`SELECT path, col, client_id, data FROM docs WHERE ${where} LIMIT 400`).bind(...cols, ...lv, ...sec).all()).results.filter((r) => inScope(me, r.client_id)) : [];
   const hits = new Map();
   for (const r of rows) { let d; try { d = JSON.parse(r.data); } catch (e) { continue; } const owner = r.client_id || cid;
-    if (!me.designer && owner !== me.clientId) continue;
+    if (!me.designer && owner !== me.clientId) continue; if (!visible(me, r) || (!me.designer && r.col === 'posts' && !clientSeesPost(d))) continue; // only what this person may open
     const page = CRES_PAGES[r.col] + (me.designer && owner ? (CRES_PAGES[r.col].includes('?') ? '&' : '?') + 'client=' + encodeURIComponent(owner) : '');
     const inSec = colHit(r.col);
     const walk = (o, depth, ctx) => { if (!o || typeof o !== 'object' || depth > 6 || hits.size >= 120) return; if (Array.isArray(o)) { o.forEach((x) => walk(x, depth + 1, ctx)); return; }
@@ -2280,6 +2286,7 @@ const APP = {
         const r2 = new Request(url.origin + '/room?id=' + lv[1], { headers: { upgrade: 'websocket', 'x-cb-user': JSON.stringify({ email: me.email, name: me.name || (me.designer ? '' : me.email) }) } });
         return env.ROOMS.get(env.ROOMS.idFromName('catalog:' + lv[1])).fetch(r2); } }
       if (path === '/api/forms' || path.startsWith('/api/forms/')) return await formsApi(req, env, url, me, path.slice(10), FORM_H); // checks who may see which form itself
+      if (path.startsWith('/api/money/')) return await moneyRoute(req, env, url, me, path.slice(11), MONEY_H); // Business Hub sales and financials: checks who may open them itself
       if (path.startsWith('/api/academy/')) return await academyRoute(req, env, url, me, ACADEMY_H); // Video Academy + Script Lab: checks roles and assigned clients itself
       if (me.scope && path.startsWith('/api/')) { // designers assigned to some clients: only the tools for those clients
         const OK = ['/api/me', '/api/docs', '/api/upload', '/api/captions', '/api/figma', '/api/push/key', '/api/push/sub', '/api/brand/pdf', '/api/strategy/pdf', '/api/drive/session', '/api/drive/original', '/api/storage', '/api/unread', '/api/activity', '/api/export', '/api/links/stats', '/api/links/preview'];
@@ -2489,6 +2496,7 @@ const APP = {
         if (d && !me.designer && (r.col === 'products' || r.col === 'events')) { const { notes, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'chats') { const { ip, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'mtopics') { const { step, stepAt, stepName, stepNo, stepOf, fu, ...rest } = d; d = rest; } if (d && !me.designer && r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } }; return { path: r.path, data: d, updated: r.updated }; }) });
       }
       const dm = path.match(/^\/api\/docs\/(\w+\/[\w.-]+)$/);
+      if (dm && dm[1].startsWith('hfiles/') && (me.designer || me.testing) && req.method !== 'GET') { const h = await getDoc(env, dm[1]); if (h && h.data.noStudio) return err(403, 'This folder is private to the client'); }
       if (dm && req.method === 'PUT') { const body = await req.json(), r = await write(env, me, dm[1], body, req), col = dm[1].split('/')[0];
         if (r.ok && ACT_COL[col] && !me.testing) { const cid = me.designer ? docClient(dm[1], body) : (mine(me, docClient(dm[1], body)) ? docClient(dm[1], body) : me.clientId); const p = logAct(env, cid, me.designer ? 'studio' : me.email, 'changed', ACT_COL[col]); if (ctx) ctx.waitUntil(p); else await p; }
         return r; }
@@ -2521,17 +2529,18 @@ const APP = {
       if (path === '/api/export' && req.method === 'GET') { // export my data: everything this client has here, as one JSON file (no studio-private notes, no access keys)
         const cid = me.designer ? String(url.searchParams.get('client') || '') : me.clientId; if (!cid) return err(400, 'No client');
         if (me.designer ? !inScope(me, cid) : !isMain(me)) return err(403, 'Only the main person on your team can export the account');
-        const { results } = await env.DB.prepare("SELECT path, col, client_id, data, updated FROM docs WHERE deleted=0 AND (client_id=? OR path=?)").bind(cid, 'clients/' + cid).all();
+        const { results } = await env.DB.prepare("SELECT path, col, client_id, data, updated FROM docs WHERE deleted=0 AND (client_id=?1 OR path='clients/' || ?1 OR (col IN ('hfiles','hboards') AND substr(path, instr(path,'/')+1, length(?1)+2) = ?1 || '--'))").bind(cid).all(); // Hub folders and boards saved before they had an owner count too
         const NEVER = new Set(['cinfo', 'dfiles', 'settings', 'pushsubs', 'webconn', 'wlogic', 'wver', 'feedback']), out = {}, files = new Set();
-        for (const r of results) { if (NEVER.has(r.col)) continue; let d; try { d = JSON.parse(r.data); } catch (e) { continue; }
+        for (const r of results) { if (NEVER.has(r.col) || receiptsHidden(me, r)) continue; let d; try { d = JSON.parse(r.data); } catch (e) { continue; }
           if (r.col === 'posts' && !clientSeesPost(d)) continue; if ((r.col === 'products' || r.col === 'events') && d) delete d.notes; if (r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } };
           if (r.col === 'clients') { const { cuba, scope, ...rest } = d; d = rest; } // studio-side flags stay with the studio
           for (const m of String(r.data).matchAll(/\/calendar\/m\/([A-Za-z0-9][\w.-]{5,120})/g)) files.add(url.origin + '/calendar/m/' + m[1]);
           (out[r.col] = out[r.col] || []).push({ id: r.path.split('/')[1], updated: new Date(r.updated).toISOString(), data: d }); }
+        const sales = await moneyExport(env, cid, me); if (sales) for (const e of sales.entries) if (e.receipt) files.add(url.origin + e.receipt);
         const conn = await env.DB.prepare('SELECT platform, info FROM connections WHERE client_id=?').bind(cid).all(); // what is connected, never the keys
         const act = await (async () => { await init(env); return (await env.DB.prepare('SELECT at, who, act, what FROM activity WHERE client_id=? ORDER BY at DESC').bind(cid).all()).results.map((r) => ({ ...r, at: new Date(r.at).toISOString() })); })();
         await logAct(env, cid, me.designer ? 'studio' : me.email, 'downloaded', 'an export of all account data', 0);
-        return new Response(JSON.stringify({ exported: new Date().toISOString(), client: cid, note: 'Everything your account holds in the studio app. Files are listed as links; open them while signed in to save them.', data: out, connections: conn.results.map((r) => ({ platform: r.platform, ...metaSummary(JSON.parse(r.info)) })), files: [...files], activity: act }, null, 1),
+        return new Response(JSON.stringify({ exported: new Date().toISOString(), client: cid, note: 'Everything your account holds in the studio app. Files are listed as links; open them while signed in to save them.', data: out, ...(sales ? { salesAndFinancials: sales } : {}), connections: conn.results.map((r) => ({ platform: r.platform, ...metaSummary(JSON.parse(r.info)) })), files: [...files], activity: act }, null, 1),
           { headers: { 'content-type': 'application/json', 'content-disposition': `attachment; filename="account-export-${new Date().toISOString().slice(0, 10)}.json"`, 'cache-control': 'no-store' } }); }
       if (path === '/api/erase' && req.method === 'POST') { // delete my data: the client's main person asks, nothing is removed until the studio owner confirms
         const b = await req.json().catch(() => ({})), act = String(b.act || ''), cid = me.designer ? String(b.cid || '') : me.clientId; if (!cid) return err(400, 'No client');
@@ -2547,13 +2556,13 @@ const APP = {
         if (act === 'files') return json({ ok: true, files: await eraseStep(env, STORE_H, cid) }); // their uploaded files, a few at a time (worker/storage.js); only works once the records are gone
         if (act !== 'confirm' || !d.erase || d.erase.status !== 'asked') return err(400, 'There’s no deletion request to confirm');
         if (await academyErase(env, ACADEMY_H, cid)) return json({ ok: true, more: true, removed: d.erase.docs || 0 }); // their Video Academy data first, in a request of its own
-        const nFiles = await eraseCollect(env, cid); // note which files their records point to, before the records go
+        const nFiles = await eraseCollect(env, cid, await moneyFiles(env, cid)); // note which files their records point to, before the records go
         // everything filed under this client goes; the client record stays as a short note (who, when) so the studio knows it was done, with no sign-ins left
         const paths = await eraseRecords(env, cid), docsGone = (d.erase.docs || 0) + Math.min(paths.length, 15);
         for (const p of paths.slice(0, 15)) await delDoc(env, p); // 15 per request (the free plan allows 50 database queries); the page asks again until there are none left
         if (paths.length > 15) { await putDoc(env, 'clients/' + cid, { ...d, erase: { ...d.erase, docs: docsGone } }); return json({ ok: true, more: true, removed: docsGone }); }
         for (const p of ['cinfo/' + cid, 'brand/' + cid, 'company/' + cid, 'insights/' + cid, 'restrict/' + cid, 'webconn/' + cid, 'wlogic/' + cid, 'webds/' + cid]) if (await getDoc(env, p)) await delDoc(env, p);
-        await env.DB.prepare('DELETE FROM connections WHERE client_id=?').bind(cid).run(); await init(env); await env.DB.prepare('DELETE FROM activity WHERE client_id=?').bind(cid).run();
+        await env.DB.prepare('DELETE FROM connections WHERE client_id=?').bind(cid).run(); await moneyErase(env, cid); await init(env); await env.DB.prepare('DELETE FROM activity WHERE client_id=?').bind(cid).run();
         await putDoc(env, 'clients/' + cid, { client: d.client || cid, logins: [], people: {}, erased: { at: new Date().toISOString(), asked: d.erase.at, by: me.email, docs: docsGone, files: { left: nFiles, done: false } }, archived: true });
         return json({ ok: true, removed: docsGone, files: nFiles }); }
       if (path.startsWith('/api/team/') && req.method === 'POST') { // client teams: the client asks, the studio approves
