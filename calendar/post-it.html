@@ -83,9 +83,9 @@ function draw(p, c, b) {
   const stk = !!(k.type && k.type !== "none") || (p.fmt === "story" && /sticker|reshare/i.test([p.caption, p.graphicText, p.script].join(" ")));
   const song = String(p.music || (p.plan && p.plan.music) || "").trim(), needSong = song && !/\bor none\b|\bno (music|audio|sound)\b/i.test(song);
   const rows = [["Sticker text", k.text], ["Link", k.url], ["Option 1", k.a], ["Option 2", k.b]].filter(([, v]) => v);
-  const due = Date.parse(p.dueAt || p.date) || 0, told = Date.parse((p.manual || {}).notifiedAt || "") || 0, now = Date.now(), logo = b.logo || c.avatar;
+  const due = Date.parse(p.dueAt || p.date) || 0, again = !p.manual, told = Date.parse((p.manual || {}).notifiedAt || p.remindedAt || "") || 0, now = Date.now(), logo = b.logo || c.avatar;
   // what changed since the reminder went out
-  const note = !left().length ? "" : told && due > told + 5 * 60e3 ? ["This post was moved", "New time: " + when(due), "You were reminded before it moved."] : due > now + 15 * 60e3 ? ["Not due yet", "Set for " + when(due), ""]
+  const note = !left().length ? "" : told && due > told + 5 * 60e3 ? ["This post was moved", "New time: " + when(due), again && due > now ? "You’ll get a new reminder then." : "You were reminded before it moved."] : due > now + 15 * 60e3 ? ["Not due yet", "Set for " + when(due), ""]
     : ["Changes requested", "For review", "Draft", "Design", "Write", "Idea"].includes(p.status) ? ["Not approved yet", "Check the calendar before you post it.", ""] : null;
   document.title = "Time to post";
   m.innerHTML = `<a class="back" href="${esc(calendar(p.clientId))}">${IC.back}<span>Calendar</span></a>

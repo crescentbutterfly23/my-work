@@ -35,6 +35,19 @@ test("no reminder for a post that was deleted, is already up, belongs to a clien
     const p = phone({ docs }); await p.push(); assert.equal(p.screen.length, 0); assert.ok(p.log.length, "phones insist on a notification for every push"); }
   const half = phone({ docs: [remind("m", "a", "instagram,threads"), post("a", { published: { instagram: { at: "x" } } })] }); await half.push(); assert.match(half.screen[0].data.link, /&p=threads$/);
 });
+test("a post moved later is due for another reminder; any other edit keeps the mark", async () => {
+  const sent = [], DUE = "2026-12-20T17:00:00.000Z", TOLD = "2026-12-20T17:00:06.000Z", window = {};
+  vm.runInNewContext(read("calendar/cloud-store.js"), { window, document: { addEventListener() {} }, setInterval() {}, console, JSON, Date, fetch: async (u, o = {}) => { if (o.method === "PUT") sent.push(JSON.parse(o.body)); return Response.json({ now: 1, docs: [] }); } });
+  const db = await window.cbCloudStore({ designer: false, email: ME }).use("db"), save = async (x, path = "posts/a") => { await db.doc(path).set({ title: "Menu", date: DUE, manual: { notifiedAt: TOLD, by: "client" }, published: { instagram: { at: "x" } }, ...x }); return sent.at(-1); };
+  const edit = await save({ title: "New title" }); assert.equal(edit.manual.notifiedAt, TOLD); assert.ok(!("remindedAt" in edit));
+  const earlier = await save({ date: "2026-12-20T15:00:00.000Z" }); assert.ok(earlier.manual, "moved earlier: already reminded");
+  const later = await save({ date: "2026-12-20T23:00:00.000Z" }); assert.ok(!("manual" in later)); assert.equal(later.remindedAt, TOLD); assert.equal(later.dueAt, "2026-12-20T23:00:00.000Z"); assert.ok(later.published.instagram, "what already went out stays marked");
+  assert.ok((await save({ date: "2026-12-20T23:00:00.000Z" }, "events/a")).manual, "only posts"); assert.ok(!("remindedAt" in await save({ manual: undefined, date: "2027-01-01T17:00:00.000Z" })));
+});
+test("an old reminder doesn't show once its post has moved, and the new one does", async () => {
+  const later = new Date(Date.now() + 6 * 36e5).toISOString(), p = phone({ docs: [remind("m1", "a", "instagram", 5), post("a", { dueAt: later, manual: undefined, remindedAt: ago(5) })] }); await p.push(); assert.equal(p.screen.length, 0);
+  p.state.docs = [remind("m2", "a", "instagram"), post("a", { dueAt: ago(1), remindedAt: ago(300) })]; await p.push(); assert.equal(p.screen[0].title, "Time to post: Winter menu");
+});
 test("a client's message shows once and opens that conversation", async () => {
   const item = (id, text) => ({ id, client: "Sample Bakery", topic: "New menu", text, link: "/desk/messages.html#" + id });
   const p = phone({ unread: { total: 2, items: [item("new", "Hello"), item("old", "Earlier")] } }); await p.push();
