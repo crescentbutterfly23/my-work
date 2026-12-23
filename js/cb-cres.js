@@ -4,7 +4,7 @@
 (() => {
   if (window.__cbCres) return; window.__cbCres = 1;
   if (/^\/(signin|circle|l\/|work\/)/.test(location.pathname)) return;
-  const OFF = "cb-cres-off", KEY = "cb-cres-chat";
+  const OFF = "cb-cres-off", KEY = "cb-cres-chat", TIPS_OFF = "cb-cres-tips-off", TIPS_SEEN = "cb-cres-tips-seen";
   let chat = []; try { chat = JSON.parse(sessionStorage.getItem(KEY) || "[]"); } catch (e) {}
   let es = (document.documentElement.lang || "").startsWith("es"), T;
   const texts = () => es ? { ask: "Pregúntale a Cres", ph: "Escribe aquí…", send: "Enviar", fresh: "Nueva charla", hide: "Ocultar a Cres", hi: "¡Hola! Soy Cres, la oruguita del estudio. Te ayudo a escribir textos, a pensar ideas de marketing o a encontrar cosas en tu panel. ¿En qué andamos hoy?", think: "Cres está pensando, mordisqueando una hojita…", copy: "Copiar", copied: "Copiado", note: "Cres puede equivocarse. Revisa antes de publicar." }
@@ -37,8 +37,14 @@
 #cres form button{border:2px solid #14100f;background:#4f7a2a;color:#fff;border-radius:12px;padding:0 14px;font:700 13px system-ui;cursor:pointer}
 #cres form button:disabled{opacity:.5}
 #cres small{display:block;padding:0 12px 8px;color:#6b6157;font-size:11px}
-@media (max-width:899px){#cres-btn{bottom:calc(96px + env(safe-area-inset-bottom,0px));right:12px;width:48px;height:48px}#cres{bottom:calc(96px + env(safe-area-inset-bottom,0px));height:min(540px,calc(100dvh - 130px))}}
-@media print{#cres-btn,#cres{display:none!important}}`;
+#cres-tip{position:fixed;right:86px;bottom:44px;z-index:2147482499;width:min(290px,calc(100vw - 110px));box-sizing:border-box;background:#fffaf3;color:#14100f;border:2px solid #14100f;border-radius:16px;border-bottom-right-radius:4px;box-shadow:3px 3px 0 #14100f;padding:11px 13px 10px;font:14px/1.45 system-ui,sans-serif;animation:crestip .22s ease-out}
+#cres-tip p{margin:0 0 9px;color:inherit;font:inherit;max-width:none}#cres-tip div{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#cres-tip button,#cres .m .lk{font:700 12.5px system-ui;color:#3f661f;background:none;border:0;padding:4px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}#cres-tip button[data-t=off]{color:#6b6157;font-weight:500}
+#cres .m .tl{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+#cres-tip button:focus-visible{outline:2px solid #14100f;outline-offset:2px;border-radius:4px}
+@keyframes crestip{from{opacity:0;transform:translateY(6px)}}@media (prefers-reduced-motion:reduce){#cres-tip{animation:none}}
+@media (max-width:899px){#cres-tip{display:none}#cres-btn{bottom:calc(96px + env(safe-area-inset-bottom,0px));right:12px;width:48px;height:48px}#cres{bottom:calc(96px + env(safe-area-inset-bottom,0px));height:min(540px,calc(100dvh - 130px))}}
+@media print{#cres-btn,#cres,#cres-tip{display:none!important}}`;
   const face = `<cres-avatar state="idle"></cres-avatar>`; // animated Cres (js/cres-avatar.js); his mood follows the chat
   if (!customElements.get("cres-avatar") && !document.querySelector('script[src^="/js/cres-avatar.js"]')) { const s = document.createElement("script"); s.src = "/js/cres-avatar.js?v=10"; document.head.append(s); }
 
@@ -52,7 +58,7 @@
     const btn = document.createElement("button"); btn.id = "cres-btn"; btn.type = "button"; btn.title = T.ask; btn.setAttribute("aria-label", T.ask); btn.innerHTML = face;
     const box = document.createElement("section"); box.id = "cres"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Cres");
     box.innerHTML = `<header>${face}<b>Cres</b><button type="button" data-a="new">${T.fresh}</button><button type="button" data-a="x" aria-label="Close"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></header>
-      <nav class="qk"><button type="button" data-q="find">${es ? "Buscar archivo" : "Find a file"}</button>${CLIENT ? `<button type="button" data-q="req">${es ? "Nueva solicitud" : "New request"}</button>` : ""}</nav>
+      <nav class="qk"><button type="button" data-q="find">${es ? "Buscar archivo" : "Find a file"}</button>${CLIENT ? `<button type="button" data-q="req">${es ? "Nueva solicitud" : "New request"}</button>` : ""}<button type="button" data-q="tip" hidden>${es ? "Consejos" : "Page tips"}</button></nav>
       <div class="log" aria-live="polite"></div><small>${T.note}</small><form><textarea placeholder="${T.ph}" aria-label="${T.ph}"></textarea><button>${T.send}</button></form>`;
     document.body.append(btn, box);
     const mini = btn.querySelector("cres-avatar"), head = box.querySelector("header cres-avatar");
@@ -64,12 +70,15 @@
     const rich = (d, t) => String(t || "").replace(/^[*-] +/gm, "• ").split(/\*\*([^*\n]+)\*\*/).forEach((p, i) => { if (i % 2) { const b = document.createElement("b"); b.textContent = p; d.append(b); } else if (p) d.append(p); });
     const add = (role, text, extra) => { const d = document.createElement("div"); d.className = "m " + role; if (role === "a") { rich(d, text); text = d.textContent; } else d.textContent = text; extra = extra || {};
       if (extra.link && /^\/[\w\/.-]*$/.test(extra.link)) { const a = document.createElement("a"); a.className = "go"; a.href = extra.link; a.textContent = es ? "Ir allí →" : "Go there →"; d.append(document.createElement("br"), a); }
-      if (role === "a" && text !== T.hi && !extra.action && !extra.found) { const c = document.createElement("button"); c.type = "button"; c.className = "cp"; c.textContent = T.copy; c.onclick = () => { navigator.clipboard.writeText(text).then(() => { c.textContent = T.copied; setTimeout(() => c.textContent = T.copy, 1500); }); }; d.append(c); }
+      if (role === "a" && text !== T.hi && !extra.action && !extra.found && !extra.tip) { const c = document.createElement("button"); c.type = "button"; c.className = "cp"; c.textContent = T.copy; c.onclick = () => { navigator.clipboard.writeText(text).then(() => { c.textContent = T.copied; setTimeout(() => c.textContent = T.copy, 1500); }); }; d.append(c); }
       if (Array.isArray(extra.found) && extra.found.length) { const ul = document.createElement("ul"); ul.className = "fl";
         for (const f of extra.found) { const li = document.createElement("li"), a = document.createElement("a"); a.href = f.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = f.name;
           const sm = document.createElement("small"), pg = document.createElement("a"); pg.href = f.page; pg.textContent = es ? "Ver dónde está" : "Show where"; sm.append(pg); li.append(a, sm); ul.append(li); }
         d.append(ul); }
       if (extra.action === "request") reqForm(d, extra);
+      if (extra.tip) { const row = document.createElement("span"); row.className = "tl"; const lk = (t, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "lk"; b.textContent = t; b.onclick = fn; row.append(b); return b; };
+        const word = () => localStorage.getItem(TIPS_OFF) === "1" ? (es ? "Mostrar consejos en las páginas" : "Show tips on pages") : (es ? "No mostrar en las páginas" : "Don't show tips on pages");
+        const sw = lk(word(), () => { if (localStorage.getItem(TIPS_OFF) === "1") localStorage.removeItem(TIPS_OFF); else { localStorage.setItem(TIPS_OFF, "1"); dropTip(); } sw.textContent = word(); }); d.append(row); }
       if (extra.from === "ai") { const g = document.createElement("span"); g.className = "tag"; g.textContent = es ? "Respuesta de la IA" : "AI answer"; d.append(g); }
       log.append(d); log.scrollTop = log.scrollHeight; return d; };
     function reqForm(d, m) { // send what the client needs to their designer as a new request in Messages
@@ -89,12 +98,29 @@
         } catch (er) { b.disabled = false; b.textContent = es ? "No se pudo enviar. Reintentar" : "Couldn't send. Try again"; } };
     }
     let findMode = false;
+    // tips for the page he's on (js/cb-cres-tips.js): on request in the chat, and once per page in a small bubble, one a day at most
+    let tips = [], tipAt = 0, bubble = null;
+    const dropTip = () => { if (bubble) { bubble.remove(); bubble = null; } };
+    const nextTip = () => tips[tipAt++ % tips.length][es ? 1 : 0];
+    const tell = () => { const m = { role: "assistant", content: nextTip(), tip: true }; chat.push(m); save(); add("a", m.content, m); };
+    const popTip = () => { let seen = {}; try { seen = JSON.parse(localStorage.getItem(TIPS_SEEN) || "{}") || {}; } catch (e) {}
+      const today = new Date().toDateString(), p = location.pathname;
+      if (localStorage.getItem(TIPS_OFF) === "1" || seen.day === today || (seen.pages || []).includes(p) || box.classList.contains("on") || document.hidden || innerWidth < 900 || document.querySelector("dialog[open]")) return;
+      localStorage.setItem(TIPS_SEEN, JSON.stringify({ day: today, pages: [...(seen.pages || []), p] }));
+      bubble = document.createElement("div"); bubble.id = "cres-tip"; bubble.setAttribute("role", "status");
+      const x = document.createElement("p"); x.textContent = nextTip(); const row = document.createElement("div");
+      const b = (k, t) => { const n = document.createElement("button"); n.type = "button"; n.dataset.t = k; n.textContent = t; row.append(n); };
+      b("ok", es ? "Entendido" : "Got it"); if (tips.length > 1) b("more", es ? "Otro consejo" : "Another tip"); b("off", es ? "No mostrar consejos" : "Turn off tips");
+      row.onclick = (e) => { const k = e.target.dataset.t; if (!k) return; if (k === "more") { x.textContent = nextTip(); return; } if (k === "off") localStorage.setItem(TIPS_OFF, "1"); dropTip(); btn.focus(); };
+      bubble.append(x, row); document.body.append(bubble); if (mini.react) mini.react("wink", 900); };
+    const gotTips = () => { tips = window.cbCresTips ? window.cbCresTips.for(location.pathname, CLIENT) : []; if (!tips.length) return; box.querySelector('[data-q="tip"]').hidden = false; setTimeout(popTip, 6000); };
+    if (window.cbCresTips) gotTips(); else { const s = document.createElement("script"); s.src = "/js/cb-cres-tips.js?v=1"; s.onload = gotTips; document.head.append(s); }
     const paint = () => { log.innerHTML = ""; add("a", T.hi); chat.forEach((m) => add(m.role === "user" ? "u" : "a", m.content, m)); };
     paint();
     const client = () => { const q = new URLSearchParams(location.search).get("client"); if (q) return q; const h = decodeURIComponent(location.hash.slice(1)); return /^c-[\w-]+$/.test(h) ? h : ""; };
     const send = async () => { const q = ta.value.trim(); if (!q || go.disabled) return; const find = findMode ? q : ""; setFind(false);
       ta.value = ""; chat.push({ role: "user", content: q }); save(); add("u", q); const w = add("a", T.think); go.disabled = true; mood("thinking");
-      try { const r = await fetch("/calendar/api/cres", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: chat.map((m) => ({ role: m.role, content: m.content })), page: document.title, client: client(), ...(find ? { find } : {}) }) });
+      try { const r = await fetch("/calendar/api/cres", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: chat.filter((m) => !m.tip).map((m) => ({ role: m.role, content: m.content })), page: document.title, client: client(), ...(find ? { find } : {}) }) });
         const d = await r.json().catch(() => ({})); w.remove();
         if (!r.ok) { oops(); chat.pop(); save(); add("e", d.error || (es ? "Cres se enredó un poquito y no pudo responder (" : "Cres got a little tangled up and couldn’t answer (") + r.status + ")."); ta.value = q; }
         else { const m = { role: "assistant", content: d.text, link: d.link || null, from: d.from, found: d.found, action: d.action, cid: d.cid };
@@ -105,6 +131,7 @@
       finally { go.disabled = false; ta.focus(); } };
     const setFind = (on) => { findMode = on; const fb = box.querySelector('[data-q="find"]'); fb.classList.toggle("on", on); ta.placeholder = on ? (es ? "¿Cómo se llama el archivo?" : "What's the file called?") : T.ph; };
     box.querySelector(".qk").onclick = (e) => { const b = e.target.closest("[data-q]"); if (!b) return;
+      if (b.dataset.q === "tip") tell();
       if (b.dataset.q === "find") { setFind(!findMode); ta.focus(); }
       if (b.dataset.q === "req") { const m = { role: "assistant", content: es ? "Cuéntame qué necesitas y se lo envío a tu diseñadora." : "Tell me what you need and I'll send it to your designer.", action: "request", from: "saved" }; chat.push(m); save(); add("a", m.content, m); setTimeout(() => { const i = log.querySelector(".m:last-child .rq input"); if (i) i.focus(); }, 0); } };
     box.querySelector("form:not(.rq)").onsubmit = (e) => { e.preventDefault(); send(); };
@@ -114,7 +141,7 @@
     let last = Date.now(); const wake = () => { last = Date.now(); for (const c of [mini, head]) if (c.state === "sleeping") c.state = "idle"; };
     for (const n of ["pointermove", "pointerdown", "keydown", "scroll"]) addEventListener(n, wake, { passive: true, capture: true });
     setInterval(() => { if (Date.now() - last > 120000) for (const c of [mini, head]) if (c.state === "idle") c.state = "sleeping"; }, 10000);
-    const open = (on) => { box.classList.toggle("on", on); btn.hidden = on; if (!on) btn.focus(); btn.setAttribute("aria-expanded", on); if (on) { ta.focus(); log.scrollTop = log.scrollHeight; mood("idle"); react("surprised", 700); } else { mini.state = "idle"; if (mini.react) mini.react("wink", 900); } };
+    const open = (on) => { dropTip(); box.classList.toggle("on", on); btn.hidden = on; if (!on) btn.focus(); btn.setAttribute("aria-expanded", on); if (on) { ta.focus(); log.scrollTop = log.scrollHeight; mood("idle"); react("surprised", 700); } else { mini.state = "idle"; if (mini.react) mini.react("wink", 900); } };
     btn.onclick = () => open(!box.classList.contains("on"));
     box.querySelector("header").onclick = (e) => { const a = e.target.closest("[data-a]"); if (!a) return;
       if (a.dataset.a === "x") open(false);
