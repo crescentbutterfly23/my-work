@@ -25,7 +25,7 @@
   async function thumb(it, brand, fid) { const k = [brand, it.key, fid || "", it.at].join("|"); if (thumbs.has(k)) return thumbs.get(k); const fk = it.file && it.file.kind;
     const p = kept(brand, it, fid).then((have) => have ? URL.createObjectURL(have) : slot(async () => { let b = null;
       if (it.asset) b = /^video\//.test(it.asset.mime) ? null : await (await ws(`assets/${it.id}?w=320`, { brand })).blob();
-      else if (/^(packaging|model3d|video|web)$/.test(fk)) b = await (await ws(`files/${it.id}/still`, { brand })).blob();
+      else if (/^(packaging|model3d|video|web|typeface|mold)$/.test(fk)) b = await (await ws(`files/${it.id}/still`, { brand })).blob();
       else if (it.drawn && !fid) b = await (await ws(`assets/${it.drawn.id}?w=320`, { brand })).blob();
       else { const a = await art(it, brand, fid); b = await raster(a.svg, a.w, a.h, 320); }
       if (b) keep(brand, it, fid, b); return b ? URL.createObjectURL(b) : ""; })); thumbs.set(k, p); p.catch(() => thumbs.delete(k)); return p; }
