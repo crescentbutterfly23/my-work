@@ -1,5 +1,6 @@
 import { STUDIO_PDFS, studioPdf } from './studio-pdfs.js';
 import { cbCheckFile } from '../js/cb-filetype.mjs';
+import { nasCheck, nextCursor } from './nas-check.js';
 import puppeteer from '@cloudflare/puppeteer';
 import { connect } from 'cloudflare:sockets';
 import { circleRoute, circleAdmin, studioMail, mailReady, useMailer } from './circle.js';
@@ -971,7 +972,7 @@ async function nasSync(env) {
   if (results.length) {
     const r = await nas(env, '/docs/batch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ docs: results.map(d => ({ ...d, data: d.deleted ? null : JSON.parse(d.data) })) }) });
     if (!r.ok) throw new Error('NAS docs ' + r.status);
-    await setNasState(env, 'docs_cursor', results[results.length - 1].updated); out.docs = results.length;
+    await setNasState(env, 'docs_cursor', nextCursor(results[results.length - 1].updated, began)); out.docs = results.length;
   }
   if (results.length < 200) await env.DB.prepare("DELETE FROM nas_state WHERE k='serverb_behind' AND CAST(v AS INTEGER) < ?").bind(began).run(); // caught up: Server B reads come from the server again
   // 3. uploads it doesn't have yet: up to 20 files / 60 MB per run (Workers have a memory and subrequest limit)
@@ -1917,6 +1918,9 @@ async function commentDms(env, onlyMedia) {
 /* Server C: after every 15-minute TerraMaster check. Down for 2 checks in a row (~30 min) → push + email to the studio, and the
    app shows a banner. Back up → another alert. Keeps 7 days of checks for an uptime %. Written into the health record, so /api/nas
    (and the sidebar) get it with no extra request. */
+async function teamAlert(env, subject, lines) { // the studio's own team only: a push, and an email
+  const team = String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean), origin = env.PUBLIC_ORIGIN || 'https://my-work.crescentbutterfly23.workers.dev';
+  try { await pushTo(env, team); } catch (e) {} for (const e of team) { try { await studioMail(env, e, subject, lines, ['Open the Studio', origin + '/desk/']); } catch (x) {} } }
 async function nasWatch(env) {
   await init(env);
   const row = await env.DB.prepare("SELECT v FROM nas_state WHERE k='health'").first(); if (!row) return;
@@ -1924,8 +1928,7 @@ async function nasWatch(env) {
   const t = h.checked || Date.now(); if (w.lastT === t) return; w.lastT = t; // one entry per check
   w.fails = h.ok ? 0 : (w.fails || 0) + 1;
   w.hist = (w.hist || []).concat([[Math.round(t / 1000), h.ok ? 1 : 0]]).filter((x) => x[0] * 1000 > Date.now() - 7 * 864e5).slice(-800);
-  const team = String(env.DESIGNERS || '').split(',').map(lc).filter(Boolean), origin = env.PUBLIC_ORIGIN || 'https://my-work.crescentbutterfly23.workers.dev';
-  const alert = async (subject, lines) => { try { await pushTo(env, team); } catch (e) {} for (const e of team) { try { await studioMail(env, e, subject, lines, ['Open the Studio', origin + '/desk/']); } catch (x) {} } };
+  const alert = (subject, lines) => teamAlert(env, subject, lines);
   if (!w.down && w.fails >= 2) { w.down = true; w.downSince = h.lastOk || t; w.alerted = Date.now();
     await alert('The studio server (TerraMaster) is down', ['The TerraMaster hasn’t answered the last two checks (about 30 minutes).', 'The app keeps working from Cloudflare’s copy, and changes wait until the server is back. Files kept only on the server won’t open until then.', 'Check that it’s on and connected to the internet.']); }
   else if (w.down && h.ok) { const mins = Math.round((Date.now() - (w.downSince || t)) / 60000); w.down = false; w.lastOutage = { from: w.downSince, to: t }; delete w.downSince;
@@ -2906,6 +2909,6 @@ The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
     const turn = Math.floor((e && e.scheduledTime || Date.now()) / 300000) % 3;
     if (turn === 0) { ctx.waitUntil(autoReschedule(env).catch(log('reschedule'))); ctx.waitUntil(nasSync(env).catch(log('NAS sync')).then(() => nasWatch(env)).catch(log('NAS watch'))); }
     else if (turn === 1) { ctx.waitUntil(automations(env).catch(log('automations'))); ctx.waitUntil(boardRules(env).catch(log('board rules'))); ctx.waitUntil(lateInvoices(env).catch(log('late invoices'))); ctx.waitUntil(taskFollowups(env).catch(log('task follow-ups'))); ctx.waitUntil(igRefresh(env).catch(log('ig refresh'))); }
-    else { ctx.waitUntil(trialReminders(env).catch(log('trial reminders'))); ctx.waitUntil(igSnapshots(env).catch(log('ig snapshots'))); ctx.waitUntil(mediaCleanup(env).catch(log('cleanup')).then(() => init(env)).then(() => eraseContinue(env, STORE_H)).catch(log('erased files'))); ctx.waitUntil(init(env).then(() => academyTick(env, ACADEMY_H)).catch(log('reel numbers'))); } }
+    else { ctx.waitUntil(init(env).then(() => nasCheck(env, { nas, alert: (s, l) => teamAlert(env, s, l) })).catch(log('backup check'))); ctx.waitUntil(trialReminders(env).catch(log('trial reminders'))); ctx.waitUntil(igSnapshots(env).catch(log('ig snapshots'))); ctx.waitUntil(mediaCleanup(env).catch(log('cleanup')).then(() => init(env)).then(() => eraseContinue(env, STORE_H)).catch(log('erased files'))); ctx.waitUntil(init(env).then(() => academyTick(env, ACADEMY_H)).catch(log('reel numbers'))); } }
 };
 export default APP;
