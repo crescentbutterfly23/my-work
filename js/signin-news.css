@@ -52,13 +52,13 @@ input:read-only~.cbf{display:none}
 @keyframes sn-star{from{opacity:.25}to{opacity:.9}}
 
 /* the client sign-in page: form on the left, news on the right; on a phone the news sits under the form */
-body.sn-page{padding:0;grid-template-columns:minmax(0,1fr);align-content:start}
+body.sn-page{padding:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
 body.sn-page>main{padding:32px 24px 28px;width:min(508px,100%);margin:auto}
 body.sn-page .fm{margin-top:8px;position:relative}
 body.sn-page #cw{position:relative}
-body.sn-page>.sn{width:100%;align-self:end;padding:40px 24px max(24px,env(safe-area-inset-bottom))}
+body.sn-page>.sn{width:100%;align-self:stretch;padding:40px 24px max(24px,env(safe-area-inset-bottom))}
 @media (min-width:900px){
-  body.sn-page{grid-template-columns:minmax(0,1fr) minmax(0,46%);align-content:stretch}
+  body.sn-page{grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:minmax(100vh,auto)}
   body.sn-page>.sn{align-self:stretch;min-height:100vh;padding:56px clamp(32px,4.5vw,72px) 44px}
 }
 @media (max-width:899px){
