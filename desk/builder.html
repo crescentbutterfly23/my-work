@@ -124,6 +124,12 @@ details.sp-g{margin:2px 0}details.sp-g>summary{list-style:none;display:flex;alig
 @media(max-width:1400px){.wb-top h1{display:none}}@media(max-width:1200px){.wb-top .nm{display:none}.wb-top select{max-width:150px}.wb-st{min-width:0}}
 @media(max-width:900px){.wb-top{flex-wrap:wrap}.wb-top .nm{display:block}}
 @media(max-width:900px){.pnl{border-top:1px solid var(--n3)!important;border-radius:14px 14px 0 0}.tb{border-top:1px solid var(--n3);background:var(--n0)}.tb button{background:var(--n0);color:var(--n5)}.tb button[aria-pressed="true"]{background:var(--n2)}}
+/* left side: an upright strip of icons, with the open panel beside it */
+@media(min-width:901px){.wb-main{grid-template-columns:282px minmax(0,1fr) 276px}.wb-main #pL{display:grid;grid-template-columns:62px minmax(0,1fr);overflow:hidden}.pbody{overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain}
+ .tabs.rail{flex-direction:column;gap:4px;padding:8px 5px;border:0;border-right:1px solid var(--n3);overflow-y:auto;scrollbar-width:none}.tabs.rail button{flex:none;display:grid;justify-items:center;gap:4px;padding:8px 0 6px;border-radius:10px;font-size:11px;color:var(--n5)}.tabs.rail button:hover{background:var(--n1)}.tabs.rail button[aria-selected="true"]{background:var(--n5);color:#fff;box-shadow:none}
+ .rail #tB{margin-bottom:6px}}
+.rail svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:900px){.rail svg,.rail .ract{display:none}.tabs.rail{position:sticky;top:0;z-index:2;background:var(--n0)}}
 /* phone and small tablet: canvas full width, panels open as sheets from the bar at the bottom */
 @media(max-width:900px){
  .wb{height:auto;min-height:100dvh}
@@ -202,10 +208,14 @@ html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{bac
   </div>
   <div class="wb-main">
     <aside class="pnl" id="pL" aria-label="Blocks and layers">
-      <div class="tabs" role="tablist"><button role="tab" id="tP" aria-selected="false">Pages</button><button role="tab" id="tA" aria-selected="true">Add</button><button role="tab" id="tY" aria-selected="false">Layers</button></div>
+      <div class="tabs rail" role="tablist" aria-label="Panels"><button role="tab" id="tP" aria-selected="false" aria-controls="pagev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h4"/></svg>Pages</button><button role="tab" id="tA" aria-selected="true" aria-controls="libv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button><button role="tab" id="tY" aria-selected="false" aria-controls="layv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Layers</button><button role="tab" id="tF" aria-selected="false" aria-controls="assetv"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-4 3 2 4-4 5 5"/></svg>Assets</button><button role="tab" id="tB" aria-selected="false" aria-controls="brandv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.6-2.2-.5-1.5.4-2.8 1.9-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="16" cy="11" r="1"/></svg>Brand</button><button type="button" class="ract" data-act="vChk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Check</button><button type="button" class="ract" data-act="exp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Code</button><button type="button" class="ract" data-act="vVer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Versions</button></div>
+      <div class="pbody">
       <div id="libv"><h2>Blocks</h2><div class="lib" id="lib"></div><h2>Your blocks</h2><div class="lib" id="mylib"></div></div>
       <div id="layv" hidden><div class="lay" id="lay"></div></div>
       <div id="pagev" class="sp" hidden></div>
+      <div id="assetv" hidden></div>
+      <div id="brandv" hidden></div>
+      </div>
     </aside>
     <section class="stage" id="stage" aria-label="Page preview"><div class="prjbar" id="prjBar" hidden><label>Showing project <select id="prjSel"></select></label><span class="note">Your project page fills itself in from each project.</span></div><div class="pbar" id="prodBar" hidden></div><div class="frame" id="frame"><iframe id="cv" title="Page being edited" sandbox="allow-same-origin allow-scripts"></iframe></div></section>
     <aside class="pnl r" id="pR" aria-label="Styles and design system"><div class="tabs" role="tablist"><button role="tab" id="tS" aria-selected="true">Styles</button><button role="tab" id="tD" aria-selected="false">Design</button><button type="button" id="tL" aria-pressed="false" title="Logic: make the page do things, no code">Logic</button></div><div class="sty" id="sty"></div><div id="dsv" class="sp" hidden></div></aside>
@@ -214,6 +224,7 @@ html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{bac
 <nav class="tb" aria-label="Builder panels">
   <button data-sheet="add" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button>
   <button data-sheet="lay" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Layers</button>
+  <button data-sheet="assets" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-4 3 2 4-4 5 5"/></svg>Assets</button>
   <button data-sheet="sty" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>Style</button>
 </nav>
 <dialog class="wd" id="dGet"><form method="dialog"><h2>Bring in a page</h2>
@@ -683,7 +694,7 @@ function paintLayers() {
   const cb = sel ? blockOf(sel) : null, d = cdoc();
   if (sel && d) { let n = qOne(d, sel); while (n && n.parentElement && n !== d.body) { n = n.parentElement; if (n.dataset && n.dataset.e) openL.add(n.dataset.e); } }
   const kids = (el) => [...el.children].filter((c) => c.dataset && c.dataset.e && !/^(SCRIPT|STYLE|BR)$/.test(c.tagName));
-  const label = (el) => { const t = (el.tagName === "IMG" ? el.getAttribute("alt") : el.textContent || "").trim().replace(/\s+/g, " "); return t.slice(0, 40); };
+  const label = (el) => { const t = ((el.tagName === "IMG" ? el.getAttribute("alt") : el.textContent) || "").trim().replace(/\s+/g, " "); return t.slice(0, 40); };
   const tree = (el, depth) => kids(el).map((c) => { const k = kids(c), o = openL.has(c.dataset.e);
     return `<div class="node" aria-current="${sel === c.dataset.e}" style="padding-left:${depth * 14}px">${k.length ? `<button type="button" class="tw" data-tw="${c.dataset.e}" aria-expanded="${o}" aria-label="${o ? "Close" : "Open"}">${CHEV}</button>` : '<i style="width:24px;flex:none"></i>'}<span data-pick="${c.dataset.e}"><b style="font-weight:600">${esc(tagName(c))}</b> <small>${esc(label(c))}</small></span></div>${k.length && o ? tree(c, depth + 1) : ""}`; }).join("");
   L.innerHTML = site.blocks.length ? site.blocks.map((b, i) => { const root = d && d.querySelector(`[data-e="${b.root}"]`), o = openL.has(b.root), has = root && kids(root).length;
@@ -1117,12 +1128,12 @@ const exportHtml = (s = site) => isPd(s) ? cbFillProduct(exportHtml0(s.blocks ? 
 // photos kept in the studio open only for someone signed in: put them inside the page, so its visitors (and the sealed preview) see them
 const heldPic = new Map();
 async function carryPhotos(html) { const L = [...new Set(html.match(/(?:https?:\/\/[^"'()\s<>\/]+)?\/calendar\/m\/[\w.-]+/g) || [])].filter((u) => u[0] === "/" || u.startsWith(location.origin + "/"));
-  await Promise.all(L.map(async (u) => { if (heldPic.has(u)) return; try { const r = await fetch(u, { credentials: "same-origin" }), b = await r.blob(); if (!r.ok || !/^image\//.test(b.type)) return; let out = b;
-    if (!/svg|gif/.test(b.type)) { const i = await createImageBitmap(b), k = Math.min(1, 1200 / Math.max(i.width, i.height)), c = document.createElement("canvas"); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); const w = await new Promise((f) => c.toBlob(f, "image/webp", 0.82)); if (w && w.size < b.size) out = w; }
+  await Promise.all(L.map(async (u) => { if (heldPic.has(u)) return; try { const r = await fetch(u, { credentials: "same-origin" }), b = await r.blob(); if (!r.ok || !/^(image|video)\//.test(b.type)) return; let out = b;
+    if (!/svg|gif|video/.test(b.type)) { const i = await createImageBitmap(b), k = Math.min(1, 1200 / Math.max(i.width, i.height)), c = document.createElement("canvas"); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); const w = await new Promise((f) => c.toBlob(f, "image/webp", 0.82)); if (w && w.size < b.size) out = w; }
     heldPic.set(u, await new Promise((f, x) => { const d = new FileReader(); d.onload = () => f(d.result); d.onerror = x; d.readAsDataURL(out); })); } catch (e) {} }));
   for (const u of L.sort((a, b) => b.length - a.length)) if (heldPic.has(u)) html = html.split(u).join(heldPic.get(u)); return html; }
 const exportHtml0 = (s) => { const used = new Set(Object.entries({ ...(s.styles || {}), ...(s.role !== "header" && headerOf(s.clientId) ? headerOf(s.clientId).styles || {} : {}) }).filter(([, v]) => Object.values(v).some((x) => x && Object.keys(x).length)).map(([k]) => isGroup(k) ? (/data-e="([^"]+)"/.exec(k) || [])[1] : k)); let h = pageDoc(s, false).replace(/ data-e="([^"]*)"/g, (m, id) => used.has(id) ? m : ""); if (/data-cb-chat=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-chat.js" defer><\/script>\n</body>`); if (/data-cb-formid="[^"]/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-form.js" defer><\/script>\n</body>`); const rec = (s.logic || []).filter((r) => !r.off && r.on && (r.steps || []).length); if (rec.length) h = h.replace("</body>", `<script type="application/json" id="cb-logic">${JSON.stringify({ client: norm(s.clientId), recipes: rec }).replace(/</g, "\\u003c")}<\/script>\n</body>`);
-  if (rec.length || /\sdata-cb(-anim|-on|-ix|-form)?=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-site.js" defer><\/script>\n</body>`);
+  if (rec.length || /\sdata-cb(-anim|-on|-ix|-form|-vid)?=/.test(h)) h = h.replace("</body>", `<script src="${location.origin}/js/cb-site.js" defer><\/script>\n</body>`);
   // the page is shown elsewhere too (the Workshop): its stylesheets, fonts and pictures must not depend on where it's opened from
   if (s.raw) { const abs = s.portfolio ? location.origin + "/" : s.base ? new URL(s.base, location.href).href : ""; if (abs) h = /<base\b/i.test(h) ? h.replace(/<base href="\/">/, `<base href="${esc(abs)}">`) : h.replace(/<head>/i, `<head><base href="${esc(abs)}">`); }
   return h; };
@@ -1168,8 +1179,12 @@ $("#expCp").onclick = async () => { const ta = $("#expT"); try { await navigator
 $("#expDl").onclick = () => { const b = new Blob([$("#expT").value], { type: "text/html" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = (site.name || "page").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".html"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
 
 /* ---------- panels: tabs on desktop, sheets on phone ---------- */
-const tab = (w) => { $("#tA").setAttribute("aria-selected", String(w === "add")); $("#tY").setAttribute("aria-selected", String(w === "lay")); $("#libv").hidden = w !== "add"; $("#layv").hidden = w !== "lay"; };
-$("#tA").onclick = () => tab("add"); $("#tY").onclick = () => tab("lay");
+// the icon strip: one panel at a time; Check, Code and Versions open the same windows as the buttons at the top
+const PANES = { pages: ["tP", "pagev"], add: ["tA", "libv"], lay: ["tY", "layv"], assets: ["tF", "assetv"], brand: ["tB", "brandv"] };
+const tab = (w) => { for (const [k, [t, v]] of Object.entries(PANES)) { $("#" + t).setAttribute("aria-selected", String(k === w)); $("#" + t).tabIndex = k === w ? 0 : -1; $("#" + v).hidden = k !== w; } $("#pL .pbody").scrollTop = 0; document.dispatchEvent(new CustomEvent("cb-tab", { detail: w })); };
+for (const [k, [t]] of Object.entries(PANES)) $("#" + t).onclick = () => tab(k);
+$("#pL .rail").onkeydown = (e) => { const L = Object.keys(PANES), i = L.findIndex((k) => PANES[k][0] === e.target.id), n = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (i < 0 || !n) return; e.preventDefault(); const k = L[(i + n + L.length) % L.length]; tab(k); $("#" + PANES[k][0]).focus(); };
+$$("#pL .ract").forEach((b) => b.onclick = () => $("#" + b.dataset.act).click());
 function closeSheets() { if (innerWidth > 900) return; $("#pL").classList.remove("open"); $("#pR").classList.remove("open"); $$("[data-sheet]").forEach((x) => x.setAttribute("aria-pressed", "false")); }
 function openSheet(w) {
   if (innerWidth > 900) return; const was = $(`[data-sheet="${w}"]`).getAttribute("aria-pressed") === "true"; closeSheets(); if (was) return;
@@ -1203,7 +1218,8 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   const want = new URLSearchParams(location.search).get("client");
   let last = ""; try { last = localStorage.getItem("cb-wb-last") || ""; } catch (e) {}
   const wantRv = reviews[new URLSearchParams(location.search).get("review") || ""];
-  const pick = wantRv && sites[wantRv.siteId] ? sites[wantRv.siteId] : want ? Object.values(sites).find((s) => s.clientId === want) : sites[last] || Object.values(sites)[0];
+  const wantPg = sites[new URLSearchParams(location.search).get("site") || ""]; // a page opened from the recent list
+  const pick = wantRv && sites[wantRv.siteId] ? sites[wantRv.siteId] : wantPg ? wantPg : want ? Object.values(sites).find((s) => s.clientId === want) : sites[last] || Object.values(sites)[0];
   if (pick) open(pick.id); else { if (want) $("#br").value = want; paintPages(); if (want) { $("#br").value = want; } newPage(); }
   $("#st").textContent = "Saved";
   if (wantRv && sites[wantRv.siteId]) setTimeout(() => $("#revOpen").click(), 300);
@@ -1361,7 +1377,7 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   document.addEventListener("cb-site-open", paintDS);
 })();
 /* ===== client websites: Pages panel, shared header, product template, publish ===== */
-window.__wbHost = { get site() { return site; }, dirty, syncFromDom, cdoc, selEl, uid, api, esc, norm };
+window.__wbHost = { get site() { return site; }, dirty, syncFromDom, cdoc, selEl, uid, api, esc, norm, select, setStyle, addBlock, absUrl, brandVars, fromData, closeSheets, panel: () => panelStyles(), repaint: () => paint(true), setSel: (e) => { sel = e; }, brand: (c) => brands[c] || {}, brandName: (c) => (clients[c] || {}).client || (brands[c] || {}).name || "" };
 window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get site() { return site; }, importRaw: (...a) => importRaw(...a), exportHtml: (s) => exportHtml(s), open: (id) => open(id) }; // for checks from the console
 /* Web builder — a client's whole website: Pages panel (displayed navigation / hidden pages),
    the shared Header page, the Product page template, and publishing every changed page to GitHub
@@ -1651,8 +1667,7 @@ window.__wb = { get wds() { return wds; }, get sites() { return sites; }, get si
   };
 
   /* ---------- tab + hooks ---------- */
-  $("#tP").onclick = () => { $$("#pL .tabs [role=tab]").forEach((x) => x.setAttribute("aria-selected", String(x.id === "tP"))); $("#libv").hidden = true; $("#layv").hidden = true; $("#pagev").hidden = false; paintSitePanel(); };
-  for (const id of ["tA", "tY"]) $("#" + id).addEventListener("click", () => { $("#pagev").hidden = true; $("#tP").setAttribute("aria-selected", "false"); });
+  document.addEventListener("cb-tab", (e) => { if (e.detail === "pages") paintSitePanel(); });
   document.addEventListener("cb-site-open", () => { paintSitePanel(); showPub(); });
   showPub();
 })();
@@ -1759,6 +1774,7 @@ if (innerWidth > 900) { const back = () => { if (scrollY || scrollX) scrollTo(0,
   mb.onclick = (e) => { e.stopPropagation(); set(!top.classList.contains("more")); }; document.addEventListener("click", (e) => { if (top.classList.contains("more") && !e.target.closest("#wbMore")) setTimeout(() => set(false), 0); }); })();</script>
 <script src="/js/cb-range.js"></script>
 <script src="/js/cb-logic-ui.js?v=2"></script>
+<script src="/js/cb-ws.js?v=1"></script><script src="/js/cb-wsassets.js?v=1"></script>
 <script>document.getElementById("tL").onclick = () => window.cbLogic && cbLogic.toggle();</script>
 </body>
 </html>

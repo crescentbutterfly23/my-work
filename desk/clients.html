@@ -31,6 +31,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 .search{width:100%;max-width:360px;padding:12px 14px;border:3px solid var(--ink);background:#fff}
 .layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;align-items:start}
 .layout>*{min-width:0}
+.find{display:flex;gap:10px;align-items:stretch}.find .search{flex:1;min-width:0;max-width:none}.find .btn{flex:none;box-shadow:none;padding:0 16px}
 .list{display:flex;flex-direction:column;gap:12px}
 /* the client list stays put while the details scroll; a long list scrolls on its own */
 .side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain;padding:4px 10px 12px 4px;margin:-4px -10px 0 -4px}
@@ -92,11 +93,10 @@ textarea{min-height:96px;resize:vertical}
 .inb{display:grid;gap:10px}.ib{border:1px solid var(--line,#e5dde0);border-radius:12px;padding:12px;display:grid;gap:4px}.ib p{margin:4px 0;white-space:pre-wrap}
 .contact{display:grid;gap:14px;max-width:640px;margin:0 auto}
 .chero{display:grid;justify-items:center;gap:8px;text-align:center;padding:8px 0 4px;position:relative}
-.chero #editBtn{position:absolute;right:0;top:0}
 .cphoto{width:150px;height:150px;border-radius:50%;border:3px solid var(--ink);background:#fff center/66% no-repeat;display:grid;place-items:center;font:400 54px "Archivo Black";box-shadow:5px 5px 0 var(--ink)}
 .chero h2{font-size:clamp(28px,4vw,40px);margin-top:10px}.chero p{color:var(--ink-2);margin:0}
 .acts{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
-.act{display:grid;justify-items:center;gap:6px;width:74px;text-decoration:none;font-size:12.5px;font-weight:600;color:var(--ink)}
+button:where(.act){border:0;padding:0;background:none;font-family:inherit;cursor:pointer}.act{display:grid;justify-items:center;gap:6px;width:74px;text-decoration:none;font-size:12.5px;font-weight:600;color:var(--ink)}
 .act>span{width:60px;height:60px;border-radius:50%;border:2px solid var(--ink);background:#fff;display:grid;place-items:center;box-shadow:2px 2px 0 var(--ink)}
 .act:hover>span{background:var(--blush)}.act.off{opacity:.35}.act.off>span{box-shadow:none}
 
@@ -108,14 +108,15 @@ textarea{min-height:96px;resize:vertical}
  #back{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:600 16px/1 Inter,system-ui,sans-serif;color:var(--ink);padding:6px 4px 14px}
  #back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 }
-@media(max-width:520px){.acts{gap:4px;flex-wrap:nowrap}.act{width:auto;flex:1;min-width:0;font-size:11.5px}.act>span{width:52px;height:52px}.chero #editBtn{position:static;justify-self:end;order:-1}}
+@media(max-width:520px){.acts{gap:4px;flex-wrap:nowrap}.act{width:auto;flex:1;min-width:0;font-size:11.5px}.act>span{width:52px;height:52px}}
 .act svg,.crow svg,.fi svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* collapsible sections: click a header to open or close it; the choice is remembered on this device */
 .kith,.card>h2{cursor:pointer;user-select:none}.kith::after,.card>h2::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 4px 0 auto;flex:none;transition:transform .15s}
 .card>h2{display:flex;align-items:center;gap:10px}.shut>.kith::after,.card.shut>h2::after{transform:rotate(-45deg)}
 #webbox .lnk{all:unset;cursor:pointer;text-decoration:underline;font-weight:600}#webbox .lnk:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .cgrp.shut>:not(.kith),.card.shut>:not(h2){display:none!important}.card.shut>h2{margin-bottom:0}
-#cbFold{display:flex;gap:6px;justify-content:flex-end;margin:0 0 10px}
+#cbFold{display:flex;justify-content:flex-end}#editv #cbFold,#detail>#cbFold{margin-bottom:10px}#cbFold button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 6px;font:600 14px Inter,system-ui,sans-serif;color:var(--ink-2)}#cbFold button:hover{color:var(--ink);text-decoration:underline}#cbFold button:focus-visible,button.act:focus-visible{outline:3px solid var(--crimson);outline-offset:2px}#cbFold svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kith{gap:10px}.kith>.btn{margin-left:auto}.kith:has(>.btn)::after{margin-left:4px}
 .cgrp{background:#fff;border:2px solid var(--ink);border-radius:18px;overflow:hidden}
 .agbox{padding:4px 16px 16px;display:grid;gap:10px}.agbox .ag-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.agbox label{display:grid;gap:4px;font-size:13px;font-weight:600}.agbox input,.agbox select{font:15px Inter,system-ui,sans-serif;padding:9px 10px;border:1.5px solid #d8cfc4;border-radius:10px;background:#fff;min-width:0}
 .agbox .ag-st{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}.agbox .ag-pill{padding:4px 10px;border-radius:999px;font-weight:700;font-size:12.5px;background:#f4ece2}.agbox .ag-pill.ok{background:#dff3e6;color:#1c6b3a}.agbox .ag-pill.wait{background:#fdf0d5;color:#8a5a00}
@@ -138,11 +139,10 @@ a.crow:hover{background:var(--paper)}.crow .tx{flex:1;min-width:0;display:grid;g
 <div class="wrap">
   <div class="top">
     <div><h1>Clients</h1><p>Contacts, notes and brand assets for every client, in one place.</p></div>
-    <button class="btn hot" id="new">+ New client</button>
   </div>
   <div class="layout">
     <div class="side">
-      <input class="search" id="q" type="search" placeholder="Search clients" aria-label="Search clients" />
+      <div class="find"><input class="search" id="q" type="search" placeholder="Search clients" aria-label="Search clients" /><button class="btn hot" id="new" type="button" aria-label="New client">+ New</button></div>
       <div class="list" id="list" style="margin-top:14px"></div>
     </div>
     <div><button id="back" type="button" aria-label="Back to clients"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Clients</button><div id="detail"></div></div>
@@ -239,10 +239,9 @@ function contactView(c, i) {
   const handles = Object.entries(c.handles || {}).filter(([k, v]) => v && SOC[k]);
   return `<div id="viewv" class="contact">
     <div class="chero"><span class="cphoto" style="${tileOf(id)}">${esc(name(id)[0] || "?")}</span>
-      <h2>${esc(name(id))}</h2><p>${esc([i.industry, i.since && "Client since " + i.since].filter(Boolean).join(" · ") || (g.tagline || ""))}</p>
-      <button class="btn sm" id="editBtn">Edit</button></div>
+      <h2>${esc(name(id))}</h2><p>${esc([i.industry, i.since && "Client since " + i.since].filter(Boolean).join(" · ") || (g.tagline || ""))}</p></div>
     <div class="acts">${(() => { const co = company[id] || {}, aph = ph || co.phone || "", awa = digits || (co.whatsapp || co.phone || "").replace(/[^\d]/g, ""), aem = em || co.email || ""; // the client's own contact first, then the business details from their hub
-      return act("msg", "Message", "messages.html#" + encodeURIComponent(id)) + act("call", "Call", aph && "tel:" + aph.replace(/[^\d+]/g, "")) + act("wa", "WhatsApp", awa && "https://wa.me/" + awa, 1) + act("mail", "Email", aem && "mailto:" + aem); })()}${act("web", "Website", web, 1)}</div><div id="teamBox"></div>
+      return act("msg", "Message", "messages.html#" + encodeURIComponent(id)) + act("call", "Call", aph && "tel:" + aph.replace(/[^\d+]/g, "")) + act("wa", "WhatsApp", awa && "https://wa.me/" + awa, 1) + act("mail", "Email", aem && "mailto:" + aem); })()}${act("web", "Website", web, 1)}<button type="button" class="act" id="editBtn"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></span>Edit</button></div><div id="foldAt"></div><div id="teamBox"></div>
     ${i.contact.name || ph || em || web ? `<div class="cgrp">${i.contact.name ? row("contact", i.contact.name) : ""}${ph ? row("phone · WhatsApp", ph, "tel:" + ph.replace(/[^\d+]/g, ""), "call") : ""}${em ? row("email", em, "mailto:" + em, "mail") : ""}${web ? row("website", web.replace(/^https?:\/\//, ""), web, "web", 1) : ""}</div>` : `<div class="cgrp"><div class="crow"><span class="tx"><b>No contact details yet</b><small>Tap Edit to add a phone, email and website.</small></span></div></div>`}
     ${(() => { const co = company[id]; if (!co || !(co.phone || co.email)) return `<div class="cgrp"><div class="crow"><span class="tx"><b>Business phone and email not given yet</b><small>They fill these in under Documents in their hub. Used on their website and materials.</small></span></div></div>`;
       return `<div class="cgrp"><div class="kith"><b>Business details</b><span class="note">from their hub</span></div>${co.phone ? row("business phone", co.phone, "tel:" + co.phone.replace(/[^\d+]/g, ""), "call") : ""}${co.email ? row("business email", co.email, "mailto:" + co.email, "mail") : ""}${co.whatsapp ? row("WhatsApp", co.whatsapp, "https://wa.me/" + co.whatsapp.replace(/[^\d]/g, ""), "go", 1) : ""}${co.address ? row("address", co.address) : ""}${co.hours ? row("hours", co.hours) : ""}</div>`; })()}
@@ -285,13 +284,18 @@ const FOLD_KEY = "cbClientFold", FOLD_OPEN = ["Brand kit", "Agreement"]; // open
 function fold(root, noBar) { let st = {}; try { st = JSON.parse(localStorage.getItem(FOLD_KEY) || "{}"); } catch (e) {}
   const heads = [...root.querySelectorAll(".cgrp>.kith, .card>h2")].filter((h) => !h.dataset.fold); heads.forEach((h) => h.dataset.fold = 1); if (!heads.length) return;
   const keyOf = (h) => (h.querySelector("b") || h).textContent.trim().replace(/^From .*/, "From client");
-  const set = (h, open, save) => { h.parentElement.classList.toggle("shut", !open); h.setAttribute("aria-expanded", open); if (save) { st[keyOf(h)] = open; try { localStorage.setItem(FOLD_KEY, JSON.stringify(st)); } catch (e) {} } };
+  const set = (h, open, save) => { h.parentElement.classList.toggle("shut", !open); h.setAttribute("aria-expanded", open); if (save) { foldBar(); try { st = JSON.parse(localStorage.getItem(FOLD_KEY) || "{}"); } catch (e) {} st[keyOf(h)] = open; try { localStorage.setItem(FOLD_KEY, JSON.stringify(st)); } catch (e) {} } };
   heads.forEach((h) => { const k = keyOf(h); h.tabIndex = 0; h.setAttribute("role", "button"); set(h, k in st ? st[k] : FOLD_OPEN.includes(k) || h.matches(".card>h2") && k === "From client");
     const go = (e) => { if (e.target.closest("a,button,input,select,label")) return; set(h, h.parentElement.classList.contains("shut"), true); };
     h.addEventListener("click", go); h.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } }); });
-  const bar = document.createElement("div"); bar.id = "cbFold"; bar.innerHTML = `<button type="button" class="btn sm" data-f="1">Open all</button><button type="button" class="btn sm" data-f="0">Close all</button>`;
-  bar.onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) heads.forEach((h) => set(h, b.dataset.f === "1", true)); };
-  if (!noBar) root.prepend(bar); }
+  if (noBar) return foldBar();
+  // one switch for every section, right above them
+  const bar = document.createElement("div"); bar.id = "cbFold"; bar.innerHTML = `<button type="button"></button>`;
+  bar.onclick = (e) => { if (!e.target.closest("button")) return; const L = foldHeads(), open = L.some((h) => h.parentElement.classList.contains("shut")); L.forEach((h) => set(h, open, true)); };
+  const at = root.querySelector("#foldAt"); if (at) at.replaceWith(bar); else root.prepend(bar); foldBar(); }
+const foldHeads = () => [...document.querySelectorAll("#detail [data-fold]")].filter((h) => h.offsetParent);
+function foldBar() { const b = $("#cbFold button"); if (!b) return; const L = foldHeads(), shut = L.some((h) => h.parentElement.classList.contains("shut")); b.parentElement.hidden = L.length < 2;
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${shut ? "M7 9l5-5 5 5M7 15l5 5 5-5" : "M7 4l5 5 5-5M7 20l5-5 5 5"}"/></svg>${shut ? "Open all sections" : "Close all sections"}`; }
 function renderDetail() {
   const d = $("#detail");
   if (!cur) { d.innerHTML = '<div class="empty">Pick a client, or add a new one.</div>'; return; }
@@ -671,7 +675,7 @@ $("#new").onclick = async () => {
 
 const phone = () => innerWidth < 860;
 function showClient(push) {
-  $(".layout").classList.add("open"); document.body.classList.add("cl-open");
+  $(".layout").classList.add("open"); document.body.classList.add("cl-open"); foldBar();
   if (push && phone()) history.pushState({ c: cur }, "", "#" + cur); else history.replaceState({ c: cur }, "", "#" + cur);
   scrollTo(0, 0);
 }
