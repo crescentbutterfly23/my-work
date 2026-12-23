@@ -1,0 +1,70 @@
+/* Sign-in pages: the butterfly on the code field, and the panel of good news beside the form.
+   Colours come from the page's own button (--sn-accent), so a client's branded sign-in stays in their brand. */
+.cbf{position:absolute;top:0;width:56px;height:43px;margin-top:-12px;pointer-events:none;z-index:1;--open:.6}
+.cbf svg{display:block;width:100%;height:100%;overflow:visible}
+.cbf g{transform-origin:315px 240px;transform:scaleX(var(--open))}
+.cbf .w{fill:color-mix(in oklab,var(--sn-accent,#ba132f) 72%,#fff)}
+.cbf .s{fill:color-mix(in oklab,var(--sn-accent,#ba132f) 26%,#fff)}
+.cbf circle{fill:color-mix(in oklab,var(--sn-accent,#ba132f) 72%,#000)}
+.cbf circle.on{fill:#fff}
+input:read-only~.cbf{display:none}
+@media (prefers-reduced-motion:no-preference){
+  .cbf{animation:cbf-land .7s cubic-bezier(.2,.8,.3,1) both}
+  .cbf g{transition:transform .28s cubic-bezier(.2,.8,.3,1)}
+  .cbf circle{transition:fill .2s}
+  .cbf.busy{translate:0 -8px}.cbf{transition:translate .4s cubic-bezier(.2,.8,.3,1)}
+  .cbf.busy g{animation:cbf-flap .34s ease-in-out infinite alternate}
+  .cbf.no svg{animation:cbf-no .4s ease-in-out}
+}
+@keyframes cbf-land{from{opacity:0;transform:translate(-56px,-54px) rotate(-22deg)}to{opacity:1;transform:none}}
+@keyframes cbf-flap{to{transform:scaleX(.4)}}
+@keyframes cbf-no{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+
+/* the panel */
+.sn{position:relative;overflow:hidden;background:var(--sn-accent,#ba132f);color:var(--sn-on,#fff);display:flex;flex-direction:column;justify-content:flex-end;text-align:left;isolation:isolate}
+.sn *{box-sizing:border-box}
+.sn-sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.sn-moon{fill:color-mix(in oklab,var(--sn-accent,#ba132f) 88%,var(--sn-on,#fff))}
+.sn-star{fill:var(--sn-on,#fff);opacity:.75}
+.sn-list{display:grid;margin:0;padding:0;list-style:none}
+.sn-list li{grid-area:1/1;visibility:hidden;opacity:0;align-self:end}
+.sn-list li.on{visibility:visible;opacity:1}
+.sn-tag{display:inline-block;font-weight:600;font-size:14px;line-height:1;padding:7px 12px;border-radius:999px;background:var(--sn-on,#fff);color:var(--sn-accent,#ba132f);margin-bottom:16px}
+.sn-num{display:block;font-size:clamp(88px,13vw,190px);line-height:.82;letter-spacing:-.04em;margin:0 0 10px -.04em}
+.sn h2{margin:0;font-weight:400;font-size:clamp(28px,3.3vw,48px);line-height:1.08;letter-spacing:-.015em;text-wrap:balance}
+.sn p{margin:14px 0 0;font-size:17px;line-height:1.5;max-width:46ch;opacity:1;text-wrap:pretty}
+.sn-nav{display:flex;align-items:center;gap:6px;margin:26px 0 0 -12px}
+.sn-nav button{all:unset;box-sizing:border-box;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;cursor:pointer}
+.sn-nav button:hover{background:color-mix(in srgb,var(--sn-on,#fff) 18%,transparent)}
+.sn-nav button:focus-visible{outline:3px solid var(--sn-on,#fff);outline-offset:-3px}
+.sn-nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sn-nav span{font-size:14px;font-variant-numeric:tabular-nums;margin-left:6px}
+@media (prefers-reduced-motion:no-preference){
+  .sn-list li{transition:opacity .2s,visibility 0s .2s}
+  .sn-list li.on{transition:opacity .45s .15s,visibility 0s}
+  .sn-list li>*{transform:translateY(14px);transition:transform .2s}
+  .sn-list li.on>*{transform:none;transition:transform .55s .12s cubic-bezier(.2,.8,.3,1)}
+  .sn-list li.on>:nth-child(n+2){transition-delay:.18s}.sn-list li.on>:nth-child(n+3){transition-delay:.24s}
+  .sn-star{animation:sn-star 4.5s ease-in-out infinite alternate}
+  .sn-star:nth-of-type(3n){animation-delay:-1.6s;animation-duration:6s}.sn-star:nth-of-type(3n+1){animation-delay:-3.1s}
+  .sn.still .sn-star{animation-play-state:paused}
+}
+@keyframes sn-star{from{opacity:.25}to{opacity:.9}}
+
+/* the client sign-in page: form on the left, news on the right; on a phone the news sits under the form */
+body.sn-page{padding:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+body.sn-page>main{padding:32px 24px 28px;width:min(508px,100%);margin:auto}
+body.sn-page .fm{margin-top:8px;position:relative}
+body.sn-page #cw{position:relative}
+body.sn-page>.sn{width:100%;align-self:stretch;padding:40px 24px max(24px,env(safe-area-inset-bottom))}
+@media (min-width:900px){
+  body.sn-page{grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:minmax(100vh,auto)}
+  body.sn-page>.sn{align-self:stretch;min-height:100vh;padding:56px clamp(32px,4.5vw,72px) 44px}
+}
+@media (max-width:899px){
+  .sn-sky{height:300px;left:auto;right:0;width:260px}
+  .sn-num{font-size:84px}
+  .sn-tag{margin-bottom:12px}
+  .sn-nav{margin-top:16px}
+}
+@media print{.sn,.cbf{display:none}}

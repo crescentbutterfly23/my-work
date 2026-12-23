@@ -1,0 +1,19 @@
+// The news on the sign-in page is edited by hand: catch a slip before it goes live.
+import { test } from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
+const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+const { items } = JSON.parse(read("data/signin-news.json"));
+
+test("every item has a title and text in English and Spanish", () => {
+  assert.ok(items.length > 0);
+  for (const x of items) for (const l of ["en", "es"]) { assert.ok(x[l]?.title?.trim(), `${l} title: ${JSON.stringify(x)}`); assert.ok(x[l]?.text?.trim(), `${l} text: ${JSON.stringify(x)}`); assert.ok(x[l].title.length <= 60 && x[l].text.length <= 190, `too long for a phone: ${x[l].title}`); }
+});
+test("tags, numbers and dates are ones the page understands", () => {
+  for (const x of items) { assert.ok(["new", "tip", "next"].includes(x.tag), x.en.title); if ("number" in x) assert.equal(typeof x.number, "number"); if ("until" in x) assert.match(x.until, /^\d{4}-\d\d-\d\d$/); }
+  assert.ok(items.some((x) => x.opens));
+});
+test("no emojis, emails or money amounts", () => {
+  const all = JSON.stringify(items); assert.doesNotMatch(all, /\p{Extended_Pictographic}/u); assert.doesNotMatch(all, /[\w.]+@[\w.]+\.\w+|[$€£]\s?\d/);
+});
+test("the page's extras never send anything", () => {
+  const js = read("js/signin-news.js"); assert.doesNotMatch(js, /method\s*:|sendBeacon|XMLHttpRequest|localStorage|sessionStorage|document\.cookie/); assert.equal(js.match(/fetch\(/g).length, 1);
+});
