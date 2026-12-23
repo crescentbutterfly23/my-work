@@ -57,6 +57,6 @@ $("#run").onclick = async () => { const b = $("#run"); b.disabled = true; b.text
   catch (e) { $("#res").innerHTML = `<p class="note">Couldn’t run the check: ${esc(e.message)}</p>`; }
   finally { b.disabled = false; b.textContent = "Check again"; } };
 </script>
-<script src="storage.js"></script>
+<script src="storage.js?v=2"></script>
 </body>
 </html>

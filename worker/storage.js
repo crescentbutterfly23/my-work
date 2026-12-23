@@ -165,7 +165,8 @@ const unusedNow = (f, u, R) => !u && !PINNED.has(f.key) && f.at > 0 && f.at < no
 const oldVersions = (V, R) => { const by = {}; for (const r of V) { let d; try { d = JSON.parse(r.data); } catch (e) { continue; } if (d.siteId && d.at) (by[d.siteId] = by[d.siteId] || []).push({ id: r.path.slice(5), name: d.name || '', at: d.at, size: r.data.length }); }
   return Object.values(by).flatMap((L) => L.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(3)).filter((v) => Date.parse(v.at) < now() - R.versionDays * DAY); }; // the newest 3 of each page always stay
 
-async function report(env, H) { const [F, names, rd, h] = [await filesOf(env), await clientNames(env), await H.getDoc(env, 'settings/storage'), await env.DB.prepare("SELECT v FROM nas_state WHERE k='health'").first()];
+const checkOf = (row, F) => { const l = row && JSON.parse(row.v).last; return l ? { at: l.at, docs: l.docs, files: l.files, fixed: l.fixed.length, lost: l.lost.filter((k) => F.has(k)) } : null; }; // the last full backup check (nas-check.js)
+async function report(env, H) { const [F, names, rd, h, ck] = [await filesOf(env), await clientNames(env), await H.getDoc(env, 'settings/storage'), await env.DB.prepare("SELECT v FROM nas_state WHERE k='health'").first(), await env.DB.prepare("SELECT v FROM nas_state WHERE k='check'").first()];
   const R = cleanRules(rd && rd.data), { uses, stats, versions } = await usesOf(env, F.keys(), names), rows = {}, unused = [], move = [], same = {};
   const brief = (f) => { const u = uses.get(f.key) || []; return { key: f.key, type: f.type, size: f.size, at: f.at, cloud: f.cloud, server: f.server, where: u.length ? whereOf(u, names) : PINNED.has(f.key) ? 'the studio’s website' : '', canDelete: unusedNow(f, uses.get(f.key), R) }; };
   for (const f of F.values()) { const u = uses.get(f.key) || [], own = [...new Set(u.map((x) => x.owner || ''))], id = !u.length ? '_unused' : own.length > 1 ? '_shared' : own[0] || '_studio';
@@ -174,7 +175,7 @@ async function report(env, H) { const [F, names, rd, h] = [await filesOf(env), a
     if (unusedNow(f, uses.get(f.key), R)) unused.push(brief(f)); if (offloads(f, R)) move.push(brief(f)); if (f.size) (same[f.size + '|' + f.type] = same[f.size + '|' + f.type] || []).push(f); }
   const health = h ? JSON.parse(h.v) : null, big = (a, b) => b.size - a.size, dup = Object.values(same).filter((L) => L.length > 1).sort((a, b) => b[0].size * (b.length - 1) - a[0].size * (a.length - 1));
   return { rules: R, warnAt: LIMITS.warnAt, db: { used: await H.dbSize(env), limit: H.dbLimit(), docs: stats.docs, docBytes: stats.docBytes }, r2: { used: 0, limit: LIMITS.r2 }, kv: { used: 0, limit: LIMITS.kv },
-    server: health && { ok: !!health.ok, free: health.freeBytes, total: health.totalBytes, version: health.version || '', canDelete: verOk(health.version) }, clients: Object.values(rows).sort((a, b) => b.server + b.cloud - a.server - a.cloud),
+    server: health && { ok: !!health.ok, free: health.freeBytes, total: health.totalBytes, version: health.version || '', canDelete: verOk(health.version) }, check: checkOf(ck, F), clients: Object.values(rows).sort((a, b) => b.server + b.cloud - a.server - a.cloud),
     unused: unused.sort(big).slice(0, 300), unusedCount: unused.length, move: move.sort(big).slice(0, 300), moveCount: move.length, moveBytes: move.reduce((a, f) => a + f.size, 0), same: dup.slice(0, 60).map((L) => L.slice(0, 10).map(brief)), versions: oldVersions(versions, R).slice(0, 300) }; }
 export const verOk = (v) => { const [a, b] = String(v || '0').split('.').map(Number); return a > 1 || (a === 1 && b >= 6); };
 
