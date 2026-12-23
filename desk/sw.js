@@ -31,6 +31,7 @@ function reminders(docs, clients, email, now) {
   for (const d of docs || []) { const m = d.data; if (!m || !d.path.startsWith('msgs/') || m.from !== 'designer') continue;
     const hit = /\/calendar\/post-it\.html\?post=([\w-]+)(?:&p=([\w,]+))?/.exec(m.text || ''), t = Date.parse(m.at); if (!hit || !(now - t < RECENT)) continue;
     const path = 'posts/' + hit[1], p = at[path]; if (path in at && !p) continue; // deleted
+    if (p && Date.parse(p.dueAt) > t + 60e3) continue; // moved since: it gets a new reminder at its new time
     const c = cl[m.clientId] || {}, mine = (c.logins || []).some((x) => low(x) === low(email));
     if (p && p.manual && p.manual.by === 'client' && !mine) continue;
     const ks = (hit[2] || '').split(',').filter((k) => k && !(p && p.published && p.published[k])); if (hit[2] && !ks.length) continue;

@@ -40,11 +40,14 @@ window.cbCloudStore = function (meFirst) {
   })();
 
   const withDue = (col, d) => { if (col === 'posts' && d && d.date) { const t = new Date(d.date); if (!isNaN(t)) d.dueAt = t.toISOString(); } return d; };
+  /* A "time to post" reminder leaves a mark on the post (manual.notifiedAt) and the server sends no other while it's there.
+     A post moved to after its reminder is due again, so take the mark off; remindedAt lets the posting page say it moved. */
+  const remindAgain = (col, d) => { const at = col === 'posts' && d && d.manual && Date.parse(d.manual.notifiedAt); if (at && Date.parse(d.dueAt) > at + 60e3) { d.remindedAt = d.manual.notifiedAt; delete d.manual; } return d; };
   const db = {
     collection: c => ({ onSnapshot(fn, onErr) { const l = { kind: 'col', key: c, fn }; listeners.push(l); ready.then(() => need(c)).then(() => fn(snapCol(c)), e => onErr && onErr(e)); return () => listeners.splice(listeners.indexOf(l), 1); } }),
     doc: p => ({
       onSnapshot(fn, onErr) { const l = { kind: 'doc', key: p, fn }; listeners.push(l); ready.then(() => need(p.split('/')[0])).then(() => fn(snapDoc(p)), e => onErr && onErr(e)); return () => listeners.splice(listeners.indexOf(l), 1); },
-      async set(d) { await ready; const body = withDue(p.split('/')[0], clone(d)); await api('api/docs/' + p, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); docs[p] = body; await pull(); },
+      async set(d) { await ready; const col = p.split('/')[0], body = remindAgain(col, withDue(col, clone(d))); await api('api/docs/' + p, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); docs[p] = body; await pull(); },
       async delete() { await ready; await api('api/docs/' + p, { method: 'DELETE' }); delete docs[p]; notify(new Set([p.split('/')[0]])); }
     })
   };
