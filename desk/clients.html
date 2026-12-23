@@ -113,6 +113,7 @@ textarea{min-height:96px;resize:vertical}
 /* collapsible sections: click a header to open or close it; the choice is remembered on this device */
 .kith,.card>h2{cursor:pointer;user-select:none}.kith::after,.card>h2::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 4px 0 auto;flex:none;transition:transform .15s}
 .card>h2{display:flex;align-items:center;gap:10px}.shut>.kith::after,.card.shut>h2::after{transform:rotate(-45deg)}
+#webbox .lnk{all:unset;cursor:pointer;text-decoration:underline;font-weight:600}#webbox .lnk:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .cgrp.shut>:not(.kith),.card.shut>:not(h2){display:none!important}.card.shut>h2{margin-bottom:0}
 #cbFold{display:flex;gap:6px;justify-content:flex-end;margin:0 0 10px}
 .cgrp{background:#fff;border:2px solid var(--ink);border-radius:18px;overflow:hidden}
@@ -163,7 +164,7 @@ const uid = () => "c-" + Math.random().toString(36).slice(2, 10);
 const url = (u) => !u ? "" : /^https?:|^\/|^data:/.test(u) ? u : "../calendar/" + u;
 const HEX = /^#[0-9a-f]{6}$/i;
 
-let company = {}, clients = {}, info = {}, cur = new URLSearchParams(location.search).get("c") || location.hash.slice(1), q = "", dirty = false;
+let company = {}, clients = {}, info = {}, cur = new URLSearchParams(location.search).get("c") || location.hash.slice(1), q = "", dirty = false, jump = location.hash; // #web and #agbox open that card
 
 async function api(path, opt = {}) {
   const r = await fetch(API + path, { credentials: "same-origin", cache: "no-store", ...opt });
@@ -540,7 +541,7 @@ function renderDetail() {
         dl.querySelector("[data-rs]").onclick = () => { dl.querySelector("#ag-t").value = CB_CONTRACT_DEFAULT[lang]; };
         dl.querySelector("[data-sv]").onclick = async () => { tpl[lang] = dl.querySelector("#ag-t").value; tpl.law = dl.querySelector("#ag-law").value.trim() || tpl.law; await api("docs/settings/contract", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ en: tpl.en, es: tpl.es, law: tpl.law, updated: new Date().toISOString() }) }); dl.close(); dl.remove(); }; };
     };
-    paint(); if (location.hash === "#agbox") { const g = ag.closest(".cgrp"); g.classList.remove("shut"); g.scrollIntoView({ block: "start" }); }
+    paint(); if (jump === "#agbox") { jump = ""; const g = ag.closest(".cgrp"); g.classList.remove("shut"); g.scrollIntoView({ block: "start" }); }
   })().catch(() => {});
   // ask the client to fill in a list from their hub: a message with a button to the right page
   const askBtn = (form, text) => async (a) => { a.disabled = true; a.textContent = "Sending…";
@@ -567,6 +568,7 @@ function renderDetail() {
   if (wb && !editing) (async () => {
     const d = await api("docs?since=0&col=sites"), pages = d.docs.filter((x) => x.path.startsWith("sites/") && x.data && x.data.clientId === cur && !x.data.role).map((x) => x.data);
     let c = {}; try { c = await api("site/conn?cid=" + encodeURIComponent(cur)); } catch (e) {}
+    let w = null; try { w = await api("site/wp?cid=" + encodeURIComponent(cur)); } catch (e) {} // null: the server doesn’t have the WordPress part
     const q = "builder.html?client=" + encodeURIComponent(cur);
     $("#webn").textContent = pages.length ? pages.length + " page" + (pages.length > 1 ? "s" : "") : "";
     wb.innerHTML = `<div class="acts"><a class="btn sm hot" href="${q}">Open in the web builder</a></div>
@@ -578,12 +580,25 @@ function renderDetail() {
         <label>Access token ${c.hasToken ? "<span class=\"note\">saved — type a new one to replace it</span>" : `<span class="note">${c.studioToken ? "optional: leave empty to use your Studio’s GitHub access" : "a fine-grained token with Contents read &amp; write on this repository"}</span>`}<input id="gh-t" type="password" autocomplete="off" placeholder="github_pat_…"></label>
         <p class="note">The token is stored locked on the server and is never shown again.</p>
         <div class="acts"><button class="btn sm hot" id="gh-save">Save connection</button>${c.repo ? '<button class="btn sm" id="gh-rm">Disconnect</button>' : ""}<span class="note" id="gh-m" aria-live="polite"></span></div>`}</details>
+      ${!w ? "" : `<details id="wpd"><summary style="cursor:pointer;font-weight:600;font-size:14px">${w.connected ? `WordPress: ${esc(w.name || w.site)}` : "Connect their WordPress site"}</summary>
+        <p class="note">Optional. If their website runs on WordPress, connect it to open their pages in the web builder and save them back. Without it you can still design everything and use Export.</p>
+        <div class="ag-row"><label>Website address<input id="wp-s" inputmode="url" placeholder="https://their-site.com" value="${esc(w.site || c.site || "")}"></label><label>WordPress username<input id="wp-u" autocomplete="off" value="${esc(w.user || "")}"></label></div>
+        <p class="note">They need an application password, a separate one just for the studio, not the one they sign in with: <button type="button" class="lnk" id="wp-mk">open the page that makes it</button>, sign in to their WordPress there, approve, and copy it here. They can take it away at any time in their WordPress profile.</p>
+        <label>Application password ${w.connected ? '<span class="note">saved, paste a new one to replace it</span>' : ""}<input id="wp-p" type="password" autocomplete="off" placeholder="xxxx xxxx xxxx xxxx xxxx xxxx"></label>
+        <p class="note">It’s stored locked on the server and is never shown again.${w.connected && !w.code ? " This user can’t save styles or code, so designs arrive in WordPress without their look. Connect an Administrator to fix that." : ""}</p>
+        <div class="acts"><button type="button" class="btn sm hot" id="wp-save">${w.connected ? "Save changes" : "Connect"}</button>${w.connected ? '<button type="button" class="btn sm" id="wp-rm">Disconnect</button>' : ""}<span class="note" id="wp-m" aria-live="polite"></span></div></details>`}
       <p class="note" style="margin:0">Wix and Squarespace don’t let outside tools save pages: redesign here, then use Export and paste the code into an HTML embed.</p>`;
     const sv = $("#gh-save"); if (sv) sv.onclick = async () => { const m = $("#gh-m"); m.textContent = "Saving…";
       try { await api("site/conn", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: cur, repo: $("#gh-r").value, branch: $("#gh-b").value, dir: $("#gh-d").value, site: $("#gh-s").value, token: $("#gh-t").value }) }); $("#gh-t").value = "";
         const l = await api("site/gh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: cur, op: "list" }) }); m.textContent = `Connected — ${l.files.length} page file${l.files.length === 1 ? "" : "s"} found.`; } catch (x) { m.textContent = x.message; } };
     const rm = $("#gh-rm"); if (rm) rm.onclick = async () => { if (!(await cbConfirm("Disconnect their GitHub repository? Pages already in the builder stay.", { ok: "Disconnect" }))) return; await api("site/conn", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: cur, remove: true }) }); wb.innerHTML = '<p class="note">Disconnected.</p>'; };
-    if (location.hash === "#web") $("#web").scrollIntoView({ block: "start" });
+    const wpAt = cur, wpPut = (b) => api("site/wp", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: wpAt, ...b }) });
+    if (w) $("#wp-mk").onclick = () => { let u; try { u = new URL(/^https?:/i.test($("#wp-s").value.trim()) ? $("#wp-s").value.trim() : "https://" + $("#wp-s").value.trim()); } catch (e) {} if (!u || !/\./.test(u.hostname)) { $("#wp-m").textContent = "Type their website address first."; $("#wp-s").focus(); return; }
+      window.open(u.origin.replace(/^http:/, "https:") + u.pathname.replace(/\/+$/, "") + "/wp-admin/authorize-application.php?app_name=" + encodeURIComponent("Crescent Butterfly Studio"), "_blank", "noopener"); };
+    if (w) $("#wp-save").onclick = async () => { const m = $("#wp-m"), b = $("#wp-save"); b.disabled = true; m.textContent = "Connecting…";
+      try { const r = await wpPut({ site: $("#wp-s").value, user: $("#wp-u").value, pass: $("#wp-p").value }); $("#wp-p").value = ""; m.textContent = `Connected to ${r.name || r.site}. Open their pages in the web builder with “Bring in a page”.${r.code ? "" : " This user can’t save styles or code; an Administrator account is better."}`; } catch (x) { m.textContent = x.message; } b.disabled = false; };
+    const wrm = $("#wp-rm"); if (wrm) wrm.onclick = async () => { if (!(await cbConfirm("Disconnect their WordPress? Pages already in the builder stay, and nothing on their website changes.", { ok: "Disconnect" }))) return; try { await wpPut({ remove: true }); $("#wpd").innerHTML = '<p class="note">WordPress disconnected.</p>'; } catch (x) { $("#wp-m").textContent = x.message; } };
+    if (jump === "#web") { jump = ""; const g = $("#web"); g.classList.remove("shut"); g.scrollIntoView({ block: "start" }); }
   })().catch(() => {});
   if ($("#wcbox") && !editing) cbSiteChats({ el: $("#wcbox"), api: API, clientId: cur, side: "designer" });
   const pb = $("#prodbox");
