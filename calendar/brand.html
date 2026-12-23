@@ -8,14 +8,14 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
+<style id="pg">
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--panel:light-dark(#f6f6f5,#1c1c1c);--line:light-dark(#e6e6e4,#2e2e2e);
 --ink:light-dark(#161616,#f2f2f2);--mute:light-dark(#6b6b6b,#a3a3a3);--accent:#1a1a1a;--rose:var(--accent);--rose2:light-dark(#efefef,#262626);--ok:light-dark(#1f7a4d,#6fd39f);--ok2:light-dark(#e8f3ec,#18302a)}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif}
 a{color:inherit}
 button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 16px;min-height:42px;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
-.pri{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 :focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 header{display:flex;align-items:center;gap:14px;padding:12px clamp(14px,4vw,40px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
 header .mk{height:34px;width:auto;max-width:140px;object-fit:contain}.hubname{font-weight:700;font-size:16px}header .mk:not([hidden])+.hubname{display:none}header nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
@@ -29,9 +29,9 @@ section{margin:0 0 40px;break-inside:avoid}
 h2{font:600 22px/1.3 Inter,system-ui,sans-serif;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
 .logo{border:1px solid var(--line);border-radius:16px;overflow:hidden;display:grid;grid-template-rows:auto 1fr;min-width:0}
-.logo .im{aspect-ratio:4/3;display:grid;place-items:center;padding:22px;background:var(--panel);min-width:0;overflow:hidden}
+.logo .im{aspect-ratio:4/3;position:relative;background:var(--panel);min-width:0;overflow:hidden}
 .logo .im.dk{background:#1d1a1b}
-.logo img{display:block;width:100%;height:100%;object-fit:contain;min-width:0}.morea{display:inline-flex;margin-top:12px;font-weight:600}
+.logo img{position:absolute;inset:22px;width:calc(100% - 44px);height:calc(100% - 44px);object-fit:contain}.morea{display:inline-flex;margin-top:12px;font-weight:600}
 .logo .m{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;font-size:14px;min-width:0;border-top:1px solid var(--line)}.logo .m a{flex:none}
 .logo .m b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-weight:600}
 .colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
@@ -44,31 +44,42 @@ h2{font:600 22px/1.3 Inter,system-ui,sans-serif;margin:0 0 14px;padding-bottom:1
 .font .smp{font-size:clamp(30px,5vw,46px);line-height:1.15}
 .font .m{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:14px}
 .note{color:var(--mute);font-size:14px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600}
 @media print{header,.tools,.toast,.noprint{display:none!important}main{padding:0;max-width:none}.cover{border-radius:0;break-after:page;min-height:90vh;align-content:center}
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.logo .m a{display:none}@page{margin:14mm}}
-main:has(.gwrap){max-width:none;padding:0 0 0}.gwrap{display:block}.gwrap .gmain.kit{border-radius:0;min-height:calc(100vh - 60px);padding:clamp(24px,6vw,96px) clamp(18px,8vw,140px)}.gwrap .gmain>*{max-width:1100px;margin-left:auto;margin-right:auto}.gnav{position:sticky;top:84px;display:grid;gap:2px}
-.gnav a{text-decoration:none;padding:8px 12px;border-radius:10px;font-weight:600;font-size:14px;color:var(--mute)}.gnav a:hover{background:var(--panel);color:var(--ink)}
-@media(max-width:860px){.gwrap{grid-template-columns:minmax(0,1fr)}.gnav{position:static;display:flex;overflow-x:auto;gap:4px}}
-.lead{font-size:clamp(20px,2.4vw,26px);line-height:1.45;margin:0 0 16px;max-width:760px}
-.vals{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:18px 0}.val{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:4px}.val span{color:var(--mute);font-size:14px}
-.dd{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}@media(max-width:600px){.dd{grid-template-columns:1fr}}
-h3{font-size:15px;margin:18px 0 8px}ul.no li::marker{content:'× '}ul.rules{padding-left:18px}ul.rules li,.dd li{margin:4px 0}
-.poem{font-size:22px;line-height:1.5;margin:0}.quote{font-size:20px;margin:8px 0}
-.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:14px 0}.imgs img{width:100%;aspect-ratio:1;object-fit:contain;background:var(--panel);border-radius:12px}.imgs.ph img{aspect-ratio:4/5;object-fit:cover}
-.chips{display:flex;gap:8px;flex-wrap:wrap}.chips span{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600;font-size:14px}
-table.scale{border-collapse:collapse;width:100%;font-size:14px}table.scale th,table.scale td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
-@media print{.gwrap{display:block}section{break-inside:auto}}
-.gmain.kit{background:var(--k-paper);color:var(--k-ink);padding:clamp(18px,3.4vw,44px);border-radius:var(--k-r);font-family:var(--k-body);--ink:var(--k-ink);--line:var(--k-line);--mute:color-mix(in srgb,var(--k-ink) 62%,var(--k-paper));--panel:color-mix(in srgb,var(--k-ink) 5%,var(--k-paper))}
-.kit h2{font-family:var(--k-head);font-weight:var(--k-hw);font-style:var(--k-hs);text-transform:var(--k-case);letter-spacing:var(--k-ls);font-size:clamp(24px,3.2vw,38px);line-height:1.08;border-bottom:var(--k-bw) solid var(--k-ink);padding-bottom:12px;margin-bottom:18px}
-.kit h3{font-family:var(--k-body);color:var(--k-accent)}
-.kit .cover{border-radius:var(--k-r)}
-.kit .val,.kit .logo,.kit .color,.kit .font,.kit .chips span,.kit .imgs img{border:var(--k-bw) solid var(--k-line);border-radius:var(--k-r)}
-.kit .logo .im{border-radius:0}
-.kit .tools .pri{background:var(--k-accent);border-color:var(--k-accent);color:#fff;border-radius:var(--k-r)}.kit .tools button{border-radius:var(--k-r)}
-.kit .val b{font-family:var(--k-head);font-weight:var(--k-hw);font-style:var(--k-hs);text-transform:var(--k-case);letter-spacing:var(--k-ls);font-size:17px}
-.kit ul.no li::marker{color:var(--k-accent)}
-.kit table.scale th{font-family:var(--k-head);font-weight:var(--k-hw)}
+.quiet{color:var(--mute);font-size:14px}
+/* the kit: side menu + panels; what's inside the panels is styled in kit.js */
+main:has(.kwrap){max-width:none;padding:0}
+.kx{--u:1px}.kwrap{display:grid;grid-template-columns:236px minmax(0,1fr);align-items:start;background:var(--k-paper);color:var(--k-ink)}
+.kn{position:sticky;top:var(--hh,60px);height:calc(100vh - var(--hh,60px));overflow:auto;padding:26px 14px 40px 22px;border-right:1px solid var(--k-line);font:500 14.5px/1.3 var(--k-body);background:var(--k-paper);z-index:3}
+.kn ol{list-style:none;margin:0;padding:0;display:grid;gap:1px}.kn a{display:block;text-decoration:none;color:var(--k-mute);padding:8px 12px;border-radius:min(10px,var(--k-r2))}.kn a:hover{color:var(--k-ink);background:var(--k-soft)}.kn a[aria-current]{background:var(--k-dark);color:var(--k-ond);font-weight:700}
+.kbody{min-width:0}.kbody [id]{scroll-margin-top:var(--hh,60px)}
+.kx .pn{padding:clamp(44px,6vw,84px) clamp(18px,5vw,72px);display:grid;gap:30px;max-width:1360px}.kx .pn+.pn{padding-top:0}.kx .pn>*{min-width:0}
+.kx .pn>h2{font-size:calc(clamp(32px,4.6vw,58px)*var(--k-hz));line-height:1.08;margin:0;padding:0;border:0;overflow-wrap:break-word}
+.kx .pn .b{display:grid;gap:24px;min-width:0}
+.kx .cv{min-height:min(720px,calc(100vh - var(--hh,60px)));display:flex;align-items:flex-end;padding:clamp(56px,7vw,96px) clamp(18px,5vw,72px) clamp(36px,5vw,72px)}.cv .cvt{gap:26px;max-width:900px}.cv:has(.cvi) .cvt{max-width:54%}
+.kx .cv h1{font-size:calc(clamp(38px,6vw,84px)*var(--k-hz));line-height:1.02}.cv:has(.cvi) h1{font-size:calc(clamp(38px,5vw,72px)*var(--k-hz))}.kx .cv p{font-size:clamp(17px,1.5vw,20px);line-height:1.5;opacity:.9;max-width:56ch}
+.cv .tools{margin:6px 0 0}.kx .cv .bt{background:var(--k-acd);color:var(--k-dark);border-color:var(--k-acd)}.kx .cv .bt.sec{background:transparent;color:var(--k-ond);border-color:var(--k-ond);box-shadow:none}
+.kx .dv{min-height:min(380px,60vh);display:flex;align-items:flex-end;padding:clamp(40px,5vw,64px) clamp(18px,5vw,72px) clamp(56px,6vw,76px)}.dv .cvt{flex-direction:row!important;align-items:flex-end!important;gap:clamp(18px,3vw,44px);flex-wrap:wrap}.kx .dv .num{font-size:calc(clamp(130px,20vw,270px)*var(--k-hz))}.kx .dv h2{font-size:calc(clamp(36px,5.4vw,76px)*var(--k-hz));line-height:1.04;margin:0;padding:0;border:0}
+.kx .g{grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(var(--m)*1px)),1fr))}.kx .lgs,.kx .ils,.kx .prs{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--m)*1px)),1fr))}
+@media(min-width:1181px){.kx .g,.kx .lgs,.kx .ils,.kx .prs{grid-template-columns:repeat(var(--c),minmax(0,1fr))}}
+.kx .shots .b{grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 24px}.kx .shot{display:grid;gap:12px;align-content:start}.kx .shot:first-child,.kx .shot:last-child:nth-child(even){grid-column:1/-1}.kx .shot img{width:100%;border-radius:var(--k-r);border:var(--k-b1)}.kx .shot figcaption{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:16px;line-height:1.4}
+.kx .dlk{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-6px -8px 0 0;color:var(--k-ink);border-radius:var(--k-r1)}.kx .dlk:hover{background:var(--k-soft)}
+.kx .dls{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:0 28px}.kx .dls a{display:grid;grid-template-columns:74px 1fr auto;gap:14px;align-items:center;padding:12px 0;border-bottom:var(--k-b1);text-decoration:none;color:inherit;font-size:16px;line-height:1.35}.kx .dls a:hover b{text-decoration:underline}.kx .dls small{display:block;font-size:14px;color:var(--k-mute)}.kx .dls .im{height:52px;border-radius:var(--k-r1);border:1px solid var(--k-line)}.kx .dls .im img{position:absolute;inset:14%;width:72%;height:72%}
+.kx :focus-visible{outline:3px solid var(--k-act);outline-offset:3px}.kx .cv :focus-visible,.kx .kn a[aria-current]:focus-visible{outline-color:var(--k-acd)}
+@media(prefers-reduced-motion:no-preference){html:has(.kwrap){scroll-behavior:smooth}}
+@media(max-width:1180px){.kx .split,.kx .split.wide{grid-template-columns:minmax(0,1fr)}.kx .sws,.kx .sws.r2{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.kx .sw{min-height:200px}}
+@media(max-width:900px){.kwrap{grid-template-columns:minmax(0,1fr)}
+ .kn{height:auto;padding:8px 12px;border-right:0;border-bottom:1px solid var(--k-line);overflow-x:auto;scrollbar-width:none}.kn ol{display:flex;width:max-content}.kn a{white-space:nowrap;padding:11px 14px;min-height:44px}.kbody [id]{scroll-margin-top:calc(var(--hh,60px) + 62px)}
+ .kx .cv{flex-direction:column;align-items:stretch;justify-content:flex-end;padding-top:0;min-height:0}.cv:has(.cvi) .cvt{max-width:none}.kx .cvi,.kx.s-round .cvi,.kx.s-cut .cvi{position:relative;inset:auto;width:auto;height:52vw;margin:0 -18px 28px;clip-path:none}.kx.s-round .cvi{clip-path:polygon(0 0,100% 0,100% 88%,0 100%)}.kx.s-cut .cvi{margin:56px 24px 40px 10px;height:58vw}.kx .cvi.cut img{padding:8%}.kx .cv:not(:has(.cvi)){padding-top:72px}
+ .kx .leg{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.kx .bar{height:120px}.kx .bar b{font-size:19px;left:8px}.kx .bar .nar{display:none}
+ .kx .scale>div{grid-template-columns:1fr auto;gap:4px 16px}.kx .scale .sm{grid-column:1/-1;font-size:min(var(--fs),11.5vw)!important}.kx .scale>div>span:nth-child(3){order:4;grid-column:1/-1;color:var(--k-mute)}
+ .kx .sps>div{grid-template-columns:34px 1fr}.kx .sps i{max-width:100%}.kx .sps span{grid-column:2}
+ .kx .shots .b{grid-template-columns:minmax(0,1fr);gap:28px}.kx .dd,.kx .pst{grid-template-columns:minmax(0,1fr);gap:22px}.kx .psi,.kx .psi.n2{height:auto;grid-template-columns:1fr 1fr}.kx .psi img{height:46vw}.kx .psi.n3 img:first-child,.kx .psi.n1 img{grid-column:1/-1;height:62vw}
+ .kx .mb{height:auto;grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:42vw;grid-auto-flow:dense}.kx .mb .m{grid-area:auto!important}.kx .mb .m1{grid-column:1/-1!important;grid-row:span 1!important}.kx .mb .mw{grid-column:1/-1!important;font-size:calc(24px*var(--k-hz))}
+ .kx .cmps.tall .stage{height:auto;min-height:150px}}
+@media(max-width:480px){.kx .card{padding:20px}.kx .lgs,.kx .ils,.kx .prs,.kx .bads,.kx .sws,.kx .sws.r2,.kx .g:has(>.tk){grid-template-columns:repeat(2,minmax(0,1fr))}.kx .sw{min-height:190px;padding:14px}.kx .shp{height:120px}.kx .big{font-size:calc(29px*var(--k-hz))}.kx .aa{font-size:104px}.kx .prs .pr{min-height:150px}.kx .clear span{padding:11%}}
+@media print{.kn,.cv .tools{display:none!important}.kwrap{display:block}.kx .pn{break-inside:avoid;max-width:none}}
 </style>
 </head>
 <body>
@@ -77,8 +88,9 @@ table.scale{border-collapse:collapse;width:100%;font-size:14px}table.scale th,ta
   <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand" aria-current="page">Brand guide</a><a href="assets.html" id="nAssets">Assets</a><a href="products.html" id="nProd">Products</a><a href="events.html" id="nEv">Events</a><a href="documents.html" id="nDoc">Documents</a><a href="messages.html" id="nMsg">Messages</a><a href="/signout">Sign out</a></nav>
 </header>
 <main id="main"><p class="note">Loading…</p></main>
-<script src="deck.js?v=1"></script><script src="templates.js"></script><script src="hub.js?v=354"></script>
+<script src="kit.js?v=1"></script><script src="deck.js?v=2"></script><script src="templates.js"></script><script src="hub.js?v=354"></script>
 <script>
+document.head.append(Object.assign(document.createElement('style'),{textContent:cbKit.css}));document.head.append(document.getElementById('pg')); // kit.js first, this page's frame after it
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const api=async p=>{const r=await fetch(p);if(!r.ok)throw new Error('Error '+r.status);return r.json()};
@@ -96,7 +108,7 @@ function toast(t){const e=document.createElement('div');e.className='toast';e.te
   const P=cbPalette(b,'bold'),fonts=(b.fonts||[]).filter(f=>f.name),head=(fonts[0]||{}).name;
   const files=(b.files||[]).length?b.files:(b.logo?[{name:'Logo',url:b.logo,type:'image/png',logo:true}]:[]);
   let LG=[];const imgs=files.filter(f=>/^image\//.test(f.type)||/\.svg$/i.test(f.name)),fontFiles=files.filter(f=>/\.(otf|ttf|woff2?)$/i.test(f.name));
-  if(b.guide){$('#main').innerHTML=guideHtml(b,c,nm,P);wire(b,nm,(b.guide.type||[]).map(t=>t.name));return}
+  if(b.guide){document.head.insertAdjacentHTML('beforeend',cbDeckFonts((b.guide.type||[]).map(t=>t.name)).replace(/display=block/g,'display=swap'));$('#main').innerHTML=guideHtml(b,nm);wire(b,nm,(b.guide.type||[]).map(t=>t.name));wireKit(b,nm);return}
   $('#main').innerHTML=`
   <div class="cover" style="background:${esc(P.bg)};color:${esc(P.ink)}">${b.logo?`<img src="${esc(b.logo)}" alt="${esc(nm)} logo">`:''}<h1 style="font-family:'${esc(head||'Young Serif')}',Georgia,serif">${esc(nm)} brand guide</h1>${b.website?`<span>${esc(b.website.replace(/^https?:\/\//,''))}</span>`:''}</div>
   <div class="tools"><button class="pri" id="pdf">Download PDF</button><button id="share">Share</button><span class="note" style="align-self:center">The PDF works for printers, partners and anyone who needs your brand.</span></div>
@@ -108,77 +120,55 @@ function toast(t){const e=document.createElement('div');e.className='toast';e.te
   ${!imgs.length&&!(b.colors||[]).length&&!fonts.length?'<p class="note">Your designer is still putting your brand guide together.</p>':''}`;
   wire(b,nm,fonts.map(f=>f.name));
 })().catch(e=>{const m=document.getElementById('main');if(m)m.innerHTML='<p class="note">The brand guide couldn’t load: '+String(e&&e.message||e).replace(/</g,'&lt;')+'. Try reloading the page.</p>'});
-function wire(b,nm,fontNames){
-  document.addEventListener('click',async e=>{const x=e.target.closest('[data-copy]');if(x){try{await navigator.clipboard.writeText(x.dataset.copy);toast('Copied '+x.dataset.copy)}catch(err){}}});
-  $('#pdf').onclick=()=>makeDeck(b,nm);
-  $('#share').onclick=async()=>{const t=`${nm} brand colors:\n`+(b.colors||[]).map(k=>`${k.name||'Color'} — ${k.hex.toUpperCase()}`).join('\n')+(fontNames.length?`\n\nFonts: ${fontNames.join(', ')}`:'');
-    if(navigator.share){try{await navigator.share({title:nm+' brand guide',text:t})}catch(err){}}else{await navigator.clipboard.writeText(t);toast('Colors and fonts copied — paste them anywhere. For the full guide, use Download PDF.')}};
+function wire(b,nm,fontNames){const T=cbKit.lang(b.guide||{});
+  document.addEventListener('click',async e=>{const x=e.target.closest('[data-copy]');if(x){try{await navigator.clipboard.writeText(x.dataset.copy);toast(T.copied+' '+x.dataset.copy)}catch(err){}}});
+  $('#pdf').onclick=e=>makeDeck(b,nm,e.currentTarget);
+  $('#share').onclick=async()=>{const t=`${nm}:\n`+(b.colors||[]).map(k=>`${k.name||'Color'}: ${k.hex.toUpperCase()}`).join('\n')+(fontNames.length?`\n\nFonts: ${fontNames.join(', ')}`:'');
+    if(navigator.share){try{await navigator.share({title:nm+' brand guide',text:t})}catch(err){}}else{await navigator.clipboard.writeText(t);toast(T.shared)}};
 }
 
-/* the PDF: a real presentation of the brand, rendered in a browser on the server */
+/* the PDF: a real presentation of the brand, rendered in a browser on the server.
+   Pictures travel inside it, so each one is made only as large as its place in the slide needs. */
 async function inlineImgs(html){
-  const urls=[...new Set([...html.matchAll(/src="([^"]+)"/g)].map(m=>m[1]).filter(u=>!u.startsWith('data:')))],map={};
-  await Promise.all(urls.map(async u=>{try{const r=await fetch(u.replace(/&amp;/g,'&'));const bl=await r.blob();
-    if(/jpe?g|webp|heic/i.test(bl.type)&&bl.size>600e3){const im=await createImageBitmap(bl),k=Math.min(1,2000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k|0;c.height=im.height*k|0;c.getContext('2d').drawImage(im,0,0,c.width,c.height);map[u]=c.toDataURL('image/jpeg',.88)}
-    else map[u]=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(bl)})}catch(e){}}));
-  return html.replace(/src="([^"]+)"/g,(m,u)=>map[u]?`src="${map[u]}"`:m);
+  const want={};for(const m of html.matchAll(/src="([^"]+)"(?: data-w="(\d+)")?/g))if(!m[1].startsWith('data:'))want[m[1]]=Math.max(want[m[1]]||0,+m[2]||700);
+  const map={},list=Object.entries(want);
+  const one=async([u,w])=>{try{const r=await fetch(u.replace(/&amp;/g,'&'));if(!r.ok)return;let bl=await r.blob();
+    if(!/svg|gif/i.test(bl.type)){const im=await createImageBitmap(bl),k=Math.min(1,w/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,im.width*k|0);c.height=Math.max(1,im.height*k|0);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);im.close&&im.close();
+      if(/jpe?g|heic/i.test(bl.type)){map[u]=c.toDataURL('image/jpeg',.84);return}if(k<1||bl.size>300e3){map[u]=c.toDataURL('image/webp',.9);return}}
+    map[u]=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(bl)})}catch(e){}};
+  await Promise.all([...Array(6)].map(async()=>{while(list.length)await one(list.shift())}));
+  return html.replace(/src="([^"]+)"/g,(m,u)=>map[u]?`src="${map[u]}"`:m).replace(/--m0:url\(([^)]+)\)/g,(m,u)=>map[u]?`--m0:url(${map[u]})`:m);
 }
-async function makeDeck(b,nm){
-  const g=b.guide||{},t=L[g.lang]||L.en,btn=$('#pdf'),old=btn.textContent;btn.disabled=true;btn.textContent=t.making;
+async function makeDeck(b,nm,btn){
+  const t=cbKit.lang(cbKit.guideOf(b)),old=btn.textContent;btn.disabled=true;btn.textContent=t.making;
+  const deck=()=>inlineImgs(cbDeck(b,nm,location.host+'/calendar/brand.html'));
   try{
-    const html=await inlineImgs(cbDeck(b,nm,kitVars(g),t));
+    const html=await deck();
     const r=await fetch('api/brand/pdf',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({html,name:nm})});
     if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'The PDF maker is busy');
     const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=nm+' — '+t.guide+'.pdf';if(window.cbLogAct)cbLogAct('downloaded','the brand guide PDF');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60e3);
   }catch(e){ // fallback: the same presentation, printed
     toast(e.message+'. Opening it to print instead: choose “Save as PDF”.');
-    const w=open('','_blank');if(w){w.document.write(await inlineImgs(cbDeck(b,nm,kitVars(g),t)));w.document.close();setTimeout(()=>w.print(),1500)}
+    const w=open('','_blank');if(w){w.document.write(await deck());w.document.close();setTimeout(()=>w.print(),1500)}
   }finally{btn.disabled=false;btn.textContent=old}
 }
-const L={es:{story:'La marca',logos:'Logotipo',colors:'Color',type:'Tipografía',photo:'Fotografía',voice:'Voz',dl:'Descargas',never:'Nunca',is:'Sí es',isnt:'No es',do:'Buscamos',dont:'Evitamos',sounds:'Suena así',avoid:'Evitamos',scale:'Escala',download:'Descargar',guide:'Guía de marca',values:'Valores',logoUse:'Uso del logotipo',rules:'Siempre',making:'Preparando tu presentación…',pdf:'Descargar PDF',share:'Compartir',copy:'Toca un código para copiarlo.'},
- en:{story:'The brand',logos:'Logo',colors:'Colour',type:'Typography',photo:'Photography',voice:'Voice',dl:'Downloads',never:'Never',is:'It is',isnt:'It is not',do:'Do',dont:'Don’t',sounds:'Sounds like',avoid:'Avoid',scale:'Type scale',download:'Download',guide:'Brand guide',values:'Values',logoUse:'Using the logo',rules:'Always',making:'Making your presentation…',pdf:'Download PDF',share:'Share',copy:'Tap a code to copy it.'}};
-/* Each client's kit is dressed in their own brand: paper, ink, accent, typefaces and shape language. */
-function kitVars(g){
-  const cs=(g.colors||[]).map(c=>c.hex).filter(h=>/^#[0-9a-f]{6}$/i.test(h)),L=h=>{const[r,g2,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g2+.0722*b};
-  const C=(a,b)=>(Math.max(L(a),L(b))+.05)/(Math.min(L(a),L(b))+.05),sat=h=>{const[r,g2,b]=rgb(h);return Math.max(r,g2,b)-Math.min(r,g2,b)};
-  const paper=cs.filter(h=>L(h)>.72).sort((a,b)=>L(b)-L(a))[0]||'#ffffff',ink=cs.filter(h=>C(h,paper)>=7).sort((a,b)=>L(a)-L(b))[0]||'#161616';
-  const accent=cs.filter(h=>h!==ink&&C(h,paper)>=3).sort((a,b)=>sat(b)-sat(a))[0]||ink;
-  const head=((g.type||[])[0]||{}).name||'Georgia',body=((g.type||[])[1]||(g.type||[])[0]||{}).name||'Inter';
-  const S={r:'14px',bw:'1px',hw:'400',hs:'normal',cs:'none',ls:'-.01em'};
-  if(/Archivo Black/.test(head))Object.assign(S,{r:'0',bw:'3px',hw:'400',cs:'uppercase',ls:'-.03em'});
-  else if(/Cinzel/.test(head))Object.assign(S,{r:'0',bw:'1px',hw:'500',cs:'uppercase',ls:'.14em'});
-  else if(/Rubik/.test(head))Object.assign(S,{r:'22px',bw:'2px',hw:'900',hs:'italic',cs:'uppercase',ls:'-.01em'});
-  else if(/Bodoni|Cormorant|Garamond|Playfair/.test(head))Object.assign(S,{r:'0',bw:'1px',hw:'500',ls:'0'});
-  return `--k-paper:${paper};--k-ink:${ink};--k-accent:${accent};--k-line:${ink}33;--k-head:'${head}',Georgia,serif;--k-body:'${body}',Inter,system-ui,sans-serif;--k-r:${S.r};--k-bw:${S.bw};--k-hw:${S.hw};--k-hs:${S.hs};--k-case:${S.cs};--k-ls:${S.ls}`;
+function guideHtml(b,nm){
+  const K=cbKit,{t,T,groups,cover}=K.build(b,nm),nav=[];
+  const panel=(p,first)=>{if(p.nav)nav.push([p.id,p.nav]);return `<section class="pn ${p.kind||''}" id="${p.id}">${p.title?`<h2>${K.tail(p.title)}</h2>`:''}${p.lead?`<p class="lead">${esc(p.lead)}</p>`:''}<div class="b">${p.body}</div></section>`};
+  const shots=a=>{if(a[0].nav)nav.push([a[0].id,a[0].nav]);return `<section class="pn shots" id="${a[0].id}"><h2>${K.tail(a[0].title)}</h2><div class="b">${a.map(p=>p.body).join('')}</div></section>`};
+  const body=groups.map(x=>`${x.num?`<div class="dv" id="${x.id}"><div class="cvt"><span class="num" aria-hidden="true">${x.num}</span><h2>${esc(x.title)}</h2></div></div>`:`<i id="${x.id}"></i>`}${x.panels[0].kind==='shot'?shots(x.panels):x.panels.map(panel).join('')}`).join('');
+  return `<div class="kx s-${T.shape}" style="${esc(K.vars(b.guide))}"><div class="kwrap"><nav class="kn" aria-label="${esc(t.menu)}"><ol>${nav.map(n=>`<li><a href="#${n[0]}">${esc(n[1])}</a></li>`).join('')}</ol></nav>
+  <div class="kbody"><div class="cv"><i class="stripe"></i>${cover.image}<div class="cvt">${cover.logo}<h1>${cover.title}</h1>${cover.intro?`<p>${esc(cover.intro)}</p>`:''}<div class="tools"><button type="button" class="bt" id="pdf">${t.pdf}</button><button type="button" class="bt sec" id="share">${t.share}</button></div></div></div>${body}</div></div></div>`;
 }
-function guideHtml(b,c,nm,P){
-  const g=b.guide,t=L[g.lang]||L.en,ty=g.type||[],hf=(ty[0]||{}).name||'Georgia',bf=(ty[1]||ty[0]||{}).name||'Inter';
-  const H=`font-family:'${esc(hf)}',Georgia,serif`,nav=[['story',t.story],['logos',t.logos],['colors',t.colors],['type',t.type],['photo',t.photo],['voice',t.voice]].concat((g.downloads||[]).length?[['dl',t.dl]]:[]);
-  const list=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');
-  return `<div class="gwrap"><div class="gmain kit" style="${kitVars(g)}">
-  ${(()=>{const cv=(g.logos||[])[0]||{bg:P.bg,url:b.logo};const ink=dark(cv.bg||'#ffffff')?'#ffffff':'#161616';return `<div class="cover" style="background:${esc(cv.bg)};color:${ink}">${cv.url?`<img src="${esc(cv.url)}" alt="${esc(nm)} logo">`:''}`})()}<h1 style="${H}">${esc(g.tagline||nm)}</h1><p style="margin:0;max-width:560px;opacity:.85">${esc(g.intro||'')}</p></div>
-  <div class="tools"><button class="pri" id="pdf">${t.pdf}</button><button id="share">${t.share}</button></div>
-  <section id="g-story"><h2>${t.story}</h2>${(g.story||[]).map(p=>`<p class="lead" style="${H}">${esc(p)}</p>`).join('')}
-   ${(g.values||[]).length?`<div class="vals">${g.values.map(v=>`<div class="val"><b>${esc(v.t)}</b>${v.d?`<span>${esc(v.d)}</span>`:''}</div>`).join('')}</div>`:''}</section>
-  ${(g.sections||[]).map(s=>`<section><h2>${esc(s.title)}</h2>${s.text?`<p>${esc(s.text)}</p>`:''}
-   ${(s.items||[]).length?`<div class="vals">${s.items.map(v=>`<div class="val"><b>${esc(v.t)}</b><span>${esc(v.d)}</span></div>`).join('')}</div>`:''}
-   ${s.pairs?`<div class="dd"><div><h3>${esc((s.labels||[])[0]||t.is)}</h3><ul>${list(s.pairs[0])}</ul></div><div><h3>${esc((s.labels||[])[1]||t.isnt)}</h3><ul class="no">${list(s.pairs[1])}</ul></div></div>`:''}
-   ${s.poem?`<p class="poem" style="${H}">${esc(s.poem).replace(/\n/g,'<br>')}</p>`:''}
-   ${(s.images||[]).length?`<div class="imgs">${s.images.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}</section>`).join('')}
-  <section id="g-logos"><h2>${t.logos}</h2><div class="logos">${(g.logos||[]).map(l=>`<div class="logo"><div class="im" style="background:${esc(l.bg||'#f6f6f5')}"><img src="${esc(l.url)}" alt="${esc(l.name)}" loading="lazy"></div><div class="m"><b>${esc(l.name)}</b><a class="btn noprint" style="min-height:34px;padding:5px 12px" href="${esc(l.url)}" download="${esc(nm+' '+l.name)}.png">${t.download}</a></div></div>`).join('')}</div>
-   <ul class="rules">${list(g.logoRules)}</ul>${(g.logoNever||[]).length?`<h3>${t.never}</h3><ul class="no">${list(g.logoNever)}</ul>`:''}</section>
-  <section id="g-colors"><h2>${t.colors}</h2><div class="colors">${(g.colors||[]).map(k=>`<div class="color"><div class="sw" style="background:${esc(k.hex)}"></div><div class="m"><b>${esc(k.name)}</b><span class="note">${esc(k.role||'')}</span><button data-copy="${esc(k.hex.toUpperCase())}">HEX ${esc(k.hex.toUpperCase())}</button><button data-copy="${rgb(k.hex).join(', ')}">RGB ${rgb(k.hex).join(' ')}</button><button data-copy="${cmyk(k.hex)}">CMYK ${cmyk(k.hex)}</button></div></div>`).join('')}</div>
-   ${g.colorNote?`<p>${esc(g.colorNote)}</p>`:''}<p class="note noprint">${t.copy}</p></section>
-  <section id="g-type"><h2>${t.type}</h2>${ty.map(f=>`<div class="font"><div class="smp" style="font-family:'${esc(f.name)}',serif">${esc(f.sample||'Aa Bb Cc 123')}</div><div class="m"><span><b style="color:var(--ink)">${esc(f.name)}</b> · ${esc(f.role)}</span><span>${esc(f.use||'')}</span></div></div>`).join('')}
-   ${(g.scale||[]).length?`<h3>${t.scale}</h3><table class="scale"><tbody>${g.scale.map(r=>`<tr><th scope="row">${esc(r.role)}</th><td>${esc(r.family)}</td><td>${esc(r.size)}</td></tr>`).join('')}</tbody></table>`:''}</section>
-  <section id="g-photo"><h2>${t.photo}</h2><p>${esc((g.photo||{}).intro||'')}</p>
-   ${((g.photo||{}).samples||[]).length?`<div class="imgs ph">${g.photo.samples.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}
-   ${((g.photo||{}).principles||[]).length?`<div class="vals">${g.photo.principles.map((v,i)=>`<div class="val"><b>${String(i+1).padStart(2,'0')} · ${esc(v.t)}</b><span>${esc(v.d)}</span></div>`).join('')}</div>`:''}
-   <div class="dd"><div><h3>${t.do}</h3><ul>${list((g.photo||{}).do)}</ul></div><div><h3>${t.dont}</h3><ul class="no">${list((g.photo||{}).dont)}</ul></div></div></section>
-  <section id="g-voice"><h2>${t.voice}</h2><p>${esc((g.voice||{}).intro||'')}</p><div class="chips">${((g.voice||{}).traits||[]).map(x=>`<span>${esc(x)}</span>`).join('')}</div>
-   <div class="dd"><div><h3>${t.sounds}</h3>${((g.voice||{}).sounds||[]).map(x=>`<p class="quote" style="${H}">“${esc(x)}”</p>`).join('')}</div><div><h3>${t.avoid}</h3><ul class="no">${list((g.voice||{}).avoid)}</ul></div></div></section>
-  ${(g.downloads||[]).length?`<section id="g-dl" class="noprint"><h2>${t.dl}</h2><p>${g.downloads.map(d=>`<a class="btn" href="${esc(d.url)}" download="${esc(d.name)}.pdf">${esc(d.name)}</a>`).join(' ')}</p></section>`:''}
-  </div></div>`;
+/* the side menu follows the page; the header can be one or two rows tall */
+function wireKit(b,nm){
+  const hd=document.querySelector('header'),hh=()=>document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');hh();new ResizeObserver(hh).observe(hd);
+  const nav=$('.kn'),links=[...nav.querySelectorAll('a')],at=links.map(a=>document.getElementById(a.hash.slice(1)));let cur=-1;
+  const on=()=>{const y=hd.offsetHeight+innerHeight*.35;let i=0;at.forEach((s,j)=>{if(s&&s.getBoundingClientRect().top<=y)i=j});if(i===cur)return;cur=i;links.forEach((a,j)=>j===i?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
+    const a=links[i],r=a.getBoundingClientRect(),n=nav.getBoundingClientRect();if(r.left<n.left||r.right>n.right)nav.scrollLeft+=r.left-n.left-20;if(r.top<n.top||r.bottom>n.bottom)nav.scrollTop+=r.top-n.top-60};
+  let tick=0;addEventListener('scroll',()=>{if(!tick)tick=requestAnimationFrame(()=>{tick=0;on()})},{passive:true});on();
+  document.querySelectorAll('[data-act]').forEach(x=>x.onclick=()=>{if(x.dataset.act==='pdf')return makeDeck(b,nm,x);
+    const u=URL.createObjectURL(new Blob([cbKit.tokensCss(b,nm)],{type:'text/css'})),a=document.createElement('a');a.href=u;a.download=nm+' tokens.css';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)});
 }
 </script>
 </body>
