@@ -35,8 +35,8 @@ export function cleanLinks(body, id) {
 
 /* ---------- colours, from the brand kit (same idea as cbPalette in calendar/templates.js) ---------- */
 const rgb = (h) => { const m = h.replace('#', ''), n = parseInt(m.length === 3 ? m.replace(/./g, '$&$&') : m, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
-const lum = (h) => { const [r, g, b] = rgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+export const lum = (h) => { const [r, g, b] = rgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+export const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 export function palette(brand, theme) {
   const cs = ((brand && brand.colors) || []).map((c) => c && c.hex).filter((h) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h || ''));
   if (!cs.length) cs.push('#2b1b26', '#e2505f', '#fdf6f2');
