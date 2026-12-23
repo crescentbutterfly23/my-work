@@ -1,4 +1,5 @@
 import { STUDIO_PDFS, studioPdf } from './studio-pdfs.js';
+import { dressCode } from './code-email.js';
 import { cbCheckFile } from '../js/cb-filetype.mjs';
 import { nasCheck, nextCursor } from './nas-check.js';
 import puppeteer from '@cloudflare/puppeteer';
@@ -100,6 +101,7 @@ async function canSignIn(env, email) { if (await designerOf(env, email)) return 
   return results.some((r) => { try { return (JSON.parse(r.data).logins || []).map(lc).includes(email); } catch (e) { return false; } }); }
 /* Gmail over SMTP (port 465, TLS) with an app password: GMAIL_APP_PASSWORD secret, sender GMAIL_USER or the studio owner */
 async function gmailSend(env, to, subject, text, html) {
+  ({ text: text, html: html } = await dressCode(env, to, subject, text, html)); // sign-in codes get the branded look and news
   const user = lc(env.GMAIL_USER || owners(env)[0] || ''), pass = String(env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, ''); if (!user || !pass) throw new Error('Sign-in emails aren’t set up yet');
   const sock = connect({ hostname: 'smtp.gmail.com', port: 465 }, { secureTransport: 'on' }), w = sock.writable.getWriter(), rd = sock.readable.getReader(), dec = new TextDecoder(); let buf = '';
   const reply = async () => { for (;;) { const lines = buf.split('\r\n'); for (let i = 0; i < lines.length - 1; i++) if (/^\d{3} /.test(lines[i])) { const out = lines.slice(0, i + 1).join('\n'); buf = lines.slice(i + 1).join('\r\n'); return out; }
