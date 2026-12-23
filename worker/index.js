@@ -2771,8 +2771,9 @@ The person is on the page: ${String(b.page || '').slice(0, 120)}.${about}`;
           if (r.status === 404) return err(501, 'The TerraMaster needs the studio-store update (1.5) first');
           if (!r.ok) return err(502, 'The TerraMaster said ' + r.status);
           for (const f of ((await r.json()).files || [])) { const u = '/calendar/m/' + f.key; if (have.has(u)) continue; have.add(u);
-            if (!/^image\/|^font\/|\.(otf|ttf|woff2?|svg)$/i.test((f.type || '') + ' ' + f.key)) continue;
-            add.push({ name: 'Brand file ' + f.key.slice(0, 6), url: u, type: f.type || '', cat: 'Restored', at: f.at || new Date().toISOString() }); }
+            const pdf = /\.pdf$/i.test(f.key), vid = /\.(mp4|mov|m4v|webm)$/i.test(f.key); // brand manuals and clips: from the Brand folder only, never the private client info
+            if (!(kind === 'Brand' && (pdf || vid)) && !/^image\/|^font\/|\.(otf|ttf|woff2?|svg)$/i.test((f.type || '') + ' ' + f.key)) continue;
+            add.push({ name: 'Brand file ' + f.key.slice(0, 6) + (pdf ? '.pdf' : ''), url: u, type: f.type || (pdf ? 'application/pdf' : vid ? 'video/mp4' : ''), cat: pdf ? 'Design files' : vid ? 'Videos' : 'Restored', at: f.at || new Date().toISOString() }); }
         }
         if (add.length) { b.files = (b.files || []).concat(add); await putDoc(env, 'brand/' + cid, b); }
         return json({ ok: true, added: add.length });
