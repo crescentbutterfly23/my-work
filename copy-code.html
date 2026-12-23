@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<meta name="referrer" content="no-referrer" />
+<title>Copy your code</title>
+<link rel="icon" href="/assets/favicon.ico" />
+<!-- Opened by "Copy code" in the sign-in email (worker/code-email.js), because email apps don't let a button copy by itself.
+     The code comes after the # in the link, a part browsers never send to a server. This page loads nothing else, saves
+     nothing, sends nothing, and takes the code out of the address bar as soon as it has read it. -->
+<style>
+  :root { --ink: #14110f; --accent: #14110f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 24px; background: #f3f0ec; color: var(--ink); font: 17px/1.5 Helvetica, Arial, sans-serif; text-align: center; }
+  main { width: min(440px, 100%); background: #fff; border-radius: 16px; padding: 40px 28px 36px; }
+  h1 { margin: 0; font-size: 26px; line-height: 1.2; text-wrap: balance; }
+  #code { margin: 14px 0 22px; font-size: clamp(40px, 13vw, 54px); font-weight: 700; line-height: 1.15; letter-spacing: .14em; text-indent: .14em; color: var(--accent); -webkit-user-select: all; user-select: all; }
+  button { width: 100%; min-height: 54px; padding: 14px 24px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: 700 17px/1.2 Helvetica, Arial, sans-serif; cursor: pointer; }
+  button:hover { filter: brightness(1.12); }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  p { margin: 18px 0 0; text-wrap: balance; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Your sign-in code</h1>
+  <div id="code" hidden></div>
+  <button type="button" id="copy" hidden>Copy code</button>
+  <p id="say" role="status">Open this page with the “Copy code” button in your sign-in email.</p>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  // #123456, then optionally the language and the brand's colour: #123456.es.1f2a44
+  const m = /^#(\d{6})(?:\.(en|es))?(?:\.([0-9a-f]{6}))?$/i.exec(location.hash);
+  if (!m) return;
+  history.replaceState(null, "", location.pathname);
+  const es = m[2] === "es", T = es
+    ? { page: "Copia tu código", title: "Tu código para entrar", copy: "Copiar código", again: "Copiar otra vez", hint: "Toca el botón, vuelve a la página para entrar y pega el código.", done: "Copiado. Vuelve a la página para entrar y pégalo.", fail: "No se pudo copiar. Mantén presionado el código para copiarlo." }
+    : { page: "Copy your code", title: "Your sign-in code", copy: "Copy code", again: "Copy again", hint: "Tap the button, go back to the sign-in page and paste the code.", done: "Copied. Go back to the sign-in page and paste it.", fail: "That didn’t copy. Press and hold the code to copy it." };
+  if (es) document.documentElement.lang = "es";
+  if (m[3]) document.documentElement.style.setProperty("--accent", "#" + m[3]);
+  document.title = T.page; $("title").textContent = T.title; $("say").textContent = T.hint;
+  $("code").textContent = m[1]; $("copy").textContent = T.copy; $("code").hidden = $("copy").hidden = false;
+  let last = "";
+  const say = (t) => { if (t === last) t += "\u00a0"; last = t; $("say").textContent = t; }; // the extra space makes a screen reader say it again
+  const copy = async (asked) => {
+    try { await navigator.clipboard.writeText(m[1]); $("copy").textContent = T.again; say(T.done); }
+    catch (e) { if (asked) say(T.fail); }
+  };
+  $("copy").addEventListener("click", () => copy(true));
+  copy(false); // some browsers allow it straight away; the others wait for the button
+})();
+</script>
+</body>
+</html>

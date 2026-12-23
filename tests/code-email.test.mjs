@@ -32,3 +32,14 @@ test("the panel is a brand colour white text reads well on, with a bright label 
   const html = codeEmail({ code: "204816", minutes: 0, es: false, name: "x", logo: "", brand: { colors: ["#e9b44c", "#fff8ea", "#4a2c1a"].map((hex) => ({ hex })) }, photo: "", ...pick(news, null, TO, 1, "2026-12-23") }).html;
   assert.match(html, /background:#4a2c1a;color:#ffffff/); assert.match(html, /background:#e9b44c;color:#14110f/);
 });
+test("Copy code opens the copy page with the code after the #, so it never reaches a server", () => {
+  for (const [es, hex] of [[false, "#123A5A"], [true, "#ffe9b0"]]) {
+    const { html, extra } = codeEmail({ code: "204816", minutes: 10, es, name: "x", logo: "", brand: { colors: [{ hex }] }, photo: "", ...pick(news, null, TO, 1, "2026-12-23") });
+    const link = new URL(/href="([^"]*copy-code[^"]*)"/.exec(html)[1]); assert.equal(link.pathname, "/copy-code"); assert.equal(link.search, ""); assert.match(link.hash, es ? /^#204816\.es\.[0-9a-f]{6}$/ : /^#204816\.en\.123a5a$/);
+    assert.ok(html.includes(es ? ">Copiar código<" : ">Copy code<")); assert.ok(html.indexOf(">204816<") < html.indexOf("copy-code")); assert.doesNotMatch(extra, /copy-code/);
+  }
+});
+test("the copy page keeps the code to itself", () => {
+  const page = readFileSync(new URL("../copy-code.html", import.meta.url), "utf8");
+  assert.doesNotMatch(page, /fetch\(|sendBeacon|XMLHttpRequest|localStorage|sessionStorage|document\.cookie|innerHTML|<script src|https?:\/\//); assert.match(page, /history\.replaceState/); assert.match(page, /no-referrer/);
+});
