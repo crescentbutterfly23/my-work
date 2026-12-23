@@ -229,6 +229,10 @@
         f.addEventListener("submit", (e) => { if (!f.hasAttribute("data-cb-form")) e.preventDefault(); const form = {}; for (const x of f.elements) if (x.name && x.name !== "_gotcha" && !((x.type === "checkbox" || x.type === "radio") && !x.checked)) form[x.name] = x.value; go({ el: f, form }); }); } }); }
   (window.cbSiteHooks = window.cbSiteHooks || []).push(logic);
 
+  // a short video carried inside the page: some browsers (Safari) only play it as a file, so hand it over as one
+  const vids = (root) => $$("video[data-cb-vid]", root).forEach((v) => { const m = /^data:(video\/[\w.+-]+);base64,(.*)$/.exec(v.getAttribute("src") || ""); if (!m || v.__cbv) return; v.__cbv = 1; try { const b = atob(m[2]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); v.src = URL.createObjectURL(new Blob([u], { type: m[1] })); } catch (e) {} });
+  (window.cbSiteHooks = window.cbSiteHooks || []).push(vids);
+
   const KINDS = { menu, accordion, tabs, slider, lightbox, popup, countdown };
   function init(scope) { $$("[data-cb]", scope).forEach((el) => { if (el.__cb) return; const f = KINDS[el.dataset.cb]; if (f) { el.__cb = 1; try { f(el); } catch (e) { console.warn("cb-site", el.dataset.cb, e); } } });
     (window.cbSiteHooks || []).forEach((h) => { try { h(scope || document); } catch (e) {} }); }
