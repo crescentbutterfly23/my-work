@@ -1,5 +1,6 @@
 // Crescent Butterfly · Studio Desk widgets for the Scripting app.
 // Widget parameter (type one):
+//   post       what you have to post by hand next, with a countdown. Tap to open it.
 //   today      dashboard: counts, this week's chart, what's next
 //   week       posts per day for the next 7 days
 //   pipeline   everything due in 30 days, by status
@@ -7,7 +8,7 @@
 //   next       upcoming scheduled posts
 //   review     posts waiting on clients
 //   unread     unread client messages
-import { Widget, VStack, HStack, Text, Spacer } from "scripting"
+import { Script, Widget, VStack, HStack, Text, Spacer, Link, TimerIntervalLabel } from "scripting"
 // Storage and fetch are globals in Scripting (not imports)
 
 const FEED = "https://my-work.crescentbutterfly23.workers.dev/w"
@@ -22,7 +23,7 @@ const BODY = (size: number, bold = false) => ({ name: bold ? "HelveticaNeue-Bold
 const PAD = 14
 
 /* ---------- data ---------- */
-type Post = { title: string; client: string; at: string; status: string; platforms: string[] }
+type Post = { id: string; title: string; client: string; at: string; status: string; platforms: string[] }
 type Day = { date: string; label: string; total: number; ready: number; review: number; draft: number }
 type Growth = { client: string; handle: string; followers: number; posts: number; reach: number; views: number; interactions: number; engaged: number; profile: number; recent: { at: string; eng: number; reach: number }[] }
 type Feed = {
@@ -252,9 +253,66 @@ function List({ d, kind }: { d: Feed; kind: string }) {
   </Shell>
 }
 
+/* ---------- post by hand: what won't go out by itself, soonest first ---------- */
+const NET: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", linkedin: "LinkedIn", threads: "Threads", pinterest: "Pinterest", youtube: "YouTube", x: "X", twitter: "X", bluesky: "Bluesky" }
+type Hand = { id: string; title: string; client: string; at: string; left: string[] }
+function byHand(d: Feed): Hand[] {
+  const seen: Record<string, boolean> = {}, out: Hand[] = []
+  for (const p of [...(d.today.posts || []), ...d.next]) {
+    if (!p.id || seen[p.id] || p.status === "Published" || !["Approved", "Scheduled"].includes(p.status)) continue
+    seen[p.id] = true
+    // a client with Instagram connected posts there and on Facebook without help; every other network is by hand
+    const own = d.growth.some((g) => g.client === p.client), left = (p.platforms || []).filter((k) => !(own && ["instagram", "facebook"].includes(k)))
+    if (left.length) out.push({ id: p.id, title: p.title, client: p.client, at: p.at, left })
+  }
+  return out.sort((a, b) => +new Date(a.at) - +new Date(b.at))
+}
+// a tap runs index.tsx, which opens the Studio app; without the "Open Studio" shortcut it opens this very post in Safari
+const tap = (h?: Hand) => Script.createRunSingleURLScheme(Script.name, h ? { post: h.id, p: h.left.join(",") } : { list: "1" })
+// the iPhone runs this clock by itself. More than a day away it shows the days instead.
+function Clock({ at, font, color }: { at: string; font: any; color: string }) {
+  const to = new Date(at), ms = to.getTime() - Date.now()
+  if (ms <= 0) return <Text font={font} foregroundStyle={color} lineLimit={1}>{ms > -9e5 ? "NOW" : "LATE"}</Text>
+  if (ms >= 864e5) return <Text font={font} foregroundStyle={color} lineLimit={1}>{`${Math.floor(ms / 864e5)}D ${Math.floor(ms % 864e5 / 36e5)}H`}</Text>
+  return <TimerIntervalLabel from={new Date()} to={to} countsDown font={font} monospacedDigit foregroundStyle={color} lineLimit={1} />
+}
+function PostNext({ d }: { d: Feed }) {
+  const f = fam(), L = byHand(d), a = L[0], nets = (h: Hand) => h.left.map((k) => NET[k] || k).join(", ")
+  if (!a) return <Shell><Header title="Post by hand" n={0} /><Empty text="Nothing to post by hand." /></Shell>
+  const big = <VStack alignment="leading" spacing={3} padding={{ horizontal: 10, vertical: 8 }} background={CRIMSON} frame={{ maxWidth: "infinity", alignment: "leading" }}>
+    <Clock at={a.at} font={HEAD(f === "systemSmall" ? 28 : 34)} color={WHITE} />
+    <Text font={BODY(f === "systemSmall" ? 13 : 15, true)} foregroundStyle={WHITE} lineLimit={f === "systemSmall" ? 2 : 1}>{a.title}</Text>
+    <Text font={MONO(8)} foregroundStyle={BLUSH} lineLimit={1}>{`${a.client} · ${nets(a)}`.toUpperCase()}</Text>
+  </VStack>
+  if (f === "systemSmall") return <Shell mark={false}><Header title="Post" n={L.length} />{big}</Shell>
+  const row = (h: Hand) => <Link url={tap(h)}><HStack spacing={0} background={WHITE}>
+    <Block h={34} w={4} color={CRIMSON} />
+    <VStack alignment="leading" spacing={1} padding={{ horizontal: 8, vertical: 4 }} frame={{ maxWidth: "infinity", alignment: "leading" }}>
+      <Text font={BODY(12, true)} foregroundStyle={INK} lineLimit={1}>{h.title}</Text>
+      <Text font={MONO(8)} foregroundStyle={MUTE} lineLimit={1}>{`${h.client} · ${nets(h)}`.toUpperCase()}</Text>
+    </VStack>
+    <HStack padding={{ trailing: 8 }} frame={{ width: 74, alignment: "trailing" }}><Clock at={h.at} font={MONO(11)} color={CRIMSON} /></HStack>
+  </HStack></Link>
+  return <Shell mark={f === "systemLarge"}>
+    <Header title="Post by hand" n={L.length} />
+    <Link url={tap(a)}>{big}</Link>
+    {L.slice(1, f === "systemLarge" ? 5 : 2).map(row)}
+  </Shell>
+}
+
 /* ---------- Lock Screen ---------- */
 function Lock({ d, kind, who }: { d: Feed; kind: string; who: string }) {
   const f = fam(), g = pick(d, who)
+  if (kind === "post") {
+    const L = byHand(d), a = L[0]
+    if (f === "accessoryCircular") return <VStack spacing={0}><Text font={HEAD(24)}>{String(L.length)}</Text><Text font={MONO(8)}>to post</Text></VStack>
+    if (f === "accessoryInline") return <Text>{a ? `Post ${when(a.at)}: ${a.title}` : "Nothing to post"}</Text>
+    return <VStack alignment="leading" spacing={1}>
+      {a ? <Clock at={a.at} font={HEAD(18)} color={WHITE} /> : <Text font={HEAD(14)}>POST BY HAND</Text>}
+      <Text font={BODY(12, true)} lineLimit={1}>{a ? a.title : "Nothing to post"}</Text>
+      {a ? <Text font={MONO(9)} lineLimit={1}>{a.left.map((k) => NET[k] || k).join(", ").toUpperCase()}</Text> : null}
+    </VStack>
+  }
   const n = kind === "next" ? d.next.length : kind === "review" ? d.review.waiting + d.review.changes : kind === "unread" ? d.unread.total
     : kind === "week" ? d.week.reduce((a, w) => a + w.total, 0) : kind === "pipeline" ? d.pipeline.review + d.pipeline.changes : kind === "growth" ? (g ? g.followers : 0) : d.today.going
   const label = kind === "growth" ? "followers" : kind === "pipeline" ? "review" : kind === "today" ? "today" : kind
@@ -281,10 +339,15 @@ function Lock({ d, kind, who }: { d: Feed; kind: string; who: string }) {
 async function run() {
   try {
     const raw = String(Widget.parameter || "").trim().toLowerCase(), [first, ...rest] = raw.split(/\s+/)
-    const kind = ["today", "week", "pipeline", "growth", "next", "review", "unread"].includes(first) ? first : "today", who = rest.join(" ")
+    const kind = ["post", "today", "week", "pipeline", "growth", "next", "review", "unread"].includes(first) ? first : "today", who = rest.join(" ")
     const d = await load()
     if (typeof d === "string") { Widget.present(<Shell><Header title="Studio Desk" /><Empty text={d} /></Shell>); return }
-    if (fam().startsWith("accessory")) { Widget.present(<Lock d={d} kind={kind} who={who} />); return }
+    if (fam().startsWith("accessory")) { Widget.present(<VStack widgetURL={kind === "post" ? tap(byHand(d)[0]) : tap()}><Lock d={d} kind={kind} who={who} /></VStack>); return }
+    if (kind === "post") {
+      // look again when the next one is due, or in half an hour
+      const a = byHand(d)[0], due = a ? new Date(a.at).getTime() : 0, soon = due > Date.now() ? Math.min(due + 5e3, Date.now() + 18e5) : Date.now() + 9e5
+      Widget.present(<VStack widgetURL={tap(a)} frame={{ maxWidth: "infinity", maxHeight: "infinity" }}><PostNext d={d} /></VStack>, { policy: "after", date: new Date(soon) } as any); return
+    }
     Widget.present(kind === "today" ? <Today d={d} /> : kind === "week" ? <Week d={d} /> : kind === "pipeline" ? <Pipeline d={d} /> : kind === "growth" ? <GrowthView d={d} who={who} /> : <List d={d} kind={kind} />)
   } catch (e) {
     Widget.present(<VStack padding={12}><Text font={14}>Studio Desk error</Text><Text font={11}>{String(e)}</Text></VStack>)

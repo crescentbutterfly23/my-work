@@ -274,6 +274,7 @@ cbI18n.add({
 }, [
   [/^(\d+) posts? missed (their|its) time$/, '$1 publicaciones no salieron a su hora'],
   [/^(\d+) posts? waiting for you to post by hand$/, '$1 publicaciones esperan que las publiques a mano'],
+  [/^In (\d+)d (\d+)h$/, 'En $1 d $2 h'], [/^In (\d+)h (\d+)m$/, 'En $1 h $2 min'], [/^In (\d+)m (\d+)s$/, 'En $1 min $2 s'], [/^Late by (\d+)d (\d+)h$/, 'Atrasada $1 d $2 h'], [/^Late by (\d+)h$/, 'Atrasada $1 h'], [/^Late by (\d+)m$/, 'Atrasada $1 min'],
   [/^Show all (\d+)$/, 'Ver las $1'], [/^All \((\d+)\)$/, 'Todo ($1)'],
   [/^Move to (.+)$/, 'Mover a $1'],
   [/^(.+) · in (\d+)d (\d+)h$/, '$1 · en $2 d $3 h'], [/^in (\d+)d (\d+)h$/, 'en $1 d $2 h'], [/^in (\d+)h (\d+)m$/, 'en $1 h $2 min'], [/^in (\d+)m$/, 'en $1 min'],
@@ -349,6 +350,7 @@ cbI18n.add({
 
 /* posting page (post-it.html) */
 cbI18n.add({
+  'Next to post': 'Lo próximo por publicar', 'Post it now': 'Publícala ahora', 'These won’t go out by themselves. Open one to save the files and copy the caption.': 'Estas no salen solas. Abre una para guardar los archivos y copiar el texto.', 'Nothing to post by hand in the next two weeks.': 'No hay nada que publicar a mano en las próximas dos semanas.', 'See what’s next to post': 'Ver lo próximo por publicar',
   'Time to post': 'Hora de publicar', 'Reel': 'Reel', 'Story': 'Historia', 'Post': 'Publicación', 'Carousel': 'Carrusel', 'Calendar': 'Calendario', 'Caption': 'Texto', 'Song': 'Canción', 'Open the calendar': 'Abrir el calendario', 'Try again': 'Intentar de nuevo',
   'These need a sticker or a song that can only be added in the Instagram app.': 'Necesitan un sticker o una canción que solo se puede añadir en la app de Instagram.',
   'Open posting page': 'Abrir la página para publicar', 'Post it now': 'Publicarla ahora',

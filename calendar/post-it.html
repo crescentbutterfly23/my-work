@@ -40,6 +40,9 @@
   .row{display:flex;gap:8px;align-items:center;margin-top:8px}
   .val{flex:1;min-width:0;background:var(--bg);border-radius:12px;padding:10px 12px;font-weight:600;overflow-wrap:anywhere}.val small{display:block;font-weight:500;color:var(--mute)}
   .up{display:flex;gap:8px;align-items:center;min-height:48px;color:#1a5a2c;font-weight:600}
+  .nxt{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:10px;color:inherit;text-decoration:none}
+  .nxt .th{width:64px;height:80px;border-radius:12px;object-fit:cover;background:var(--soft);flex:none}.nxt .t{flex:1;min-width:0;display:grid;gap:1px}.nxt strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nxt small{color:var(--mute);font-size:14px}
+  .nxt .cd{font-variant-numeric:tabular-nums;font-size:18px}.nxt.late .cd{color:var(--red)}
   .empty{padding:36px 0;display:grid;gap:14px;justify-items:start}.empty h1,.empty p{margin:0}
 </style>
 </head>
@@ -70,9 +73,22 @@ async function start() {
     if (!r.ok) throw new Error(r.status);
     docs = (await r.json()).docs || [];
   } catch (e) { none("Couldn’t load this post", "Check your connection and try again.", '<button class="pri" id="again">Try again</button>'); $("#again").onclick = () => { m.innerHTML = "<p>Loading…</p>"; start(); }; return; }
+  if (!id) return list(docs);
   const get = (path) => (docs.find((x) => x.path === path) || {}).data, p = id && get("posts/" + id);
   if (!p) return none("This post isn’t in the calendar any more", "It was deleted, or it belongs to another account. There’s nothing to post.");
   draw(p, get("clients/" + p.clientId) || {}, get("brand/" + p.clientId) || {});
+}
+
+/* no post named: everything that still has to go up by hand, soonest first, each with its countdown */
+let tick;
+async function list(docs) {
+  const of = (c) => docs.filter((d) => d.data && d.path.startsWith(c + "/")).map((d) => ({ ...d.data, id: d.path.slice(c.length + 1) })), posts = of("posts"), clients = of("clients"), P = Object.fromEntries(posts.map((p) => [p.id, p]));
+  const H = await import("/js/cb-byhand.js?v=1"), L = H.byHand({ posts, clients, connected: await H.connectedIds(clients.map((c) => c.id)) }), one = clients.length === 1 ? clients[0].id : "";
+  document.title = "Next to post";
+  const pic = (p) => { const x = (p.media || [])[0] || {}, u = safe(x.poster) || (isVid(x) ? "" : safe(x.url)); return u ? `<img class="th" src="${esc(u)}" alt="" loading="lazy">` : '<i class="th"></i>'; };
+  m.innerHTML = `<a class="back" href="${esc(calendar(one))}">${IC.back}<span>Calendar</span></a><h1>Next to post</h1>` + (L.length ? `<p class="sub">These won’t go out by themselves. Open one to save the files and copy the caption.</p>
+    ${L.map((x) => `<a class="nxt${x.late ? " late" : ""}" href="${esc(H.link(x))}">${pic(P[x.id])}<span class="t"><b class="cd" data-at="${x.at}">${H.countdown(x.at)}</b><strong data-noi18n>${esc(x.title)}</strong><small>${one ? "" : `<span data-noi18n>${esc(x.name)}</span> · `}<span data-noi18n>${esc(x.left.map(pn).join(", "))}</span></small><small>${esc(when(x.at))}</small></span>${IC.next}</a>`).join("")}` : '<p class="sub">Nothing to post by hand in the next two weeks.</p>');
+  clearInterval(tick); tick = setInterval(() => { if (!document.hidden) document.querySelectorAll("[data-at]").forEach((e) => { const t = H.countdown(+e.dataset.at); if (e.textContent !== t) e.textContent = t; }); }, 1000);
 }
 
 function draw(p, c, b) {
@@ -105,7 +121,7 @@ function draw(p, c, b) {
 
   /* mark as posted: one button per platform, the same record the calendar keeps */
   const paint = () => { $("#dn").innerHTML = ks.map((x) => pub[x] ? `<div class="up">${IC.ok}<span>Posted on ${esc(pn(x))}</span></div>` : `<button class="dark" data-done="${esc(x)}">I posted it on ${esc(pn(x))}</button>`).join("");
-    if (!left().length) $("#nt").innerHTML = `<div class="note ok" role="status"><b>Already posted</b><span>The calendar shows it as posted. Nothing left to do.</span></div>`;
+    if (!left().length) $("#nt").innerHTML = `<div class="note ok" role="status"><b>Already posted</b><span>The calendar shows it as posted. Nothing left to do.</span></div>`; if (!left().length && !$("#more")) $("#dm").insertAdjacentHTML("afterend", '<a class="btn" id="more" style="margin-top:10px" href="post-it.html">See what’s next to post</a>');
     $("#dn").querySelectorAll("[data-done]").forEach((d) => (d.onclick = async () => { const x = d.dataset.done; d.disabled = true; $("#dm").textContent = "";
       try { const r = await fetch("api/posts/" + encodeURIComponent(id) + "/posted?platform=" + encodeURIComponent(x), { method: "POST", credentials: "same-origin" }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t save that. Try again.");
         pub[x] = { at: new Date().toISOString() }; paint(); if (left().length) $("#dm").textContent = "Saved in the calendar."; } catch (e) { d.disabled = false; $("#dm").textContent = e instanceof TypeError ? "Couldn’t save that. Try again." : e.message; } })); };
