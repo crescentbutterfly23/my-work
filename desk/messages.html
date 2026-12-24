@@ -155,6 +155,10 @@ const unreadChats = (cid) => chatsOf(cid).filter((c) => c.unread).length;
 const lastAt = (cid) => [...of("msgs").filter((m) => m.clientId === cid).map((m) => m.at), ...forms(cid).map((f) => f.at), ...chatsOf(cid).map((c) => ((c.msgs || []).slice(-1)[0] || {}).at)].filter(Boolean).sort().pop() || "";
 const preview = (m) => m ? (m.from === "designer" ? (!m.by || m.by === ME.email ? "You: " : (m.byName || nameOf(m.by)).split(" ")[0] + ": ") : m.byName || m.by ? (m.byName || String(m.by).split("@")[0]).split(" ")[0] + ": " : "") + (m.text || (m.files || []).map((f) => f.name).join(", ")) : "";
 
+/* ---------- form responses: everything the badge counts has a place to open here ---------- */
+let FORMS = [], formsAt = 0;
+async function loadForms(now) { if (!now && Date.now() - formsAt < 25000) return; formsAt = Date.now(); try { const r = await fetch(API + "forms", { cache: "no-store" }); if (r.ok) FORMS = ((await r.json()).forms || []).filter((f) => f.id !== "start" && f.n).sort((a, b) => (b.fresh > 0) - (a.fresh > 0) || String(b.last).localeCompare(String(a.last))); } catch (e) {} }
+
 /* ---------- left column ---------- */
 function paintSide() {
   const cl = of("clients"), briefs = of("briefs").filter((b) => !b.archived).sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -165,6 +169,8 @@ function paintSide() {
   const beta = of("beta").filter((a) => a.status !== "archived").sort((a, b) => String(b.at).localeCompare(String(a.at)));
   if (beta.length) h += `<div class="sec"><span>Applications &amp; sign-ups</span><span>${beta.filter((a) => a.status === "new").length || ""}</span></div>` + beta.map((a) => item({ k: "beta", id: a.id }, `<span class="lg">${esc((a.business || a.name || "?")[0])}</span><span class="tx"><b>${esc(a.business || a.name)}</b><span class="s">${a.program === "circle" ? "Butterfly Circle · " : a.program === "glowup" ? "Glow Up Plan · " : ""}${esc(a.name)}${a.industry ? " · " + esc(a.industry) : ""}</span></span>${a.status === "new" ? '<span class="dot" aria-label="New"></span>' : a.status === "accepted" ? '<span class="pill dn">Accepted</span>' : a.status === "declined" ? '<span class="pill">Declined</span>' : ""}`)).join("");
   if (briefs.length) h += `<div class="sec"><span>New requests</span></div>` + briefs.map((b) => item({ k: "brief", id: b.id }, `<span class="lg">${esc((b.name || "?")[0])}</span><span class="tx"><b>${esc(b.name)}</b><span class="s">${esc(b.services || b.message || "Project brief")}</span></span>${b.seen ? "" : '<span class="dot" aria-label="New"></span>'}`)).join("");
+  // what people sent through your forms (project briefs have their own list above)
+  if (FORMS.length) h += `<div class="sec"><span>Form responses</span></div>` + FORMS.map((f) => item({ k: "resp", id: f.id }, `<span class="lg"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4.5 2.5h11v15h-11zM7.5 7h5M7.5 10.5h5M7.5 14h3"/></svg></span><span class="tx"><b>${esc(f.name)}</b><span class="s">${f.n} response${f.n === 1 ? "" : "s"} · last ${esc(when(f.last))}</span></span>${f.fresh ? `<span class="n" aria-label="${f.fresh} new">${f.fresh}</span>` : ""}`)).join("");
   h += `<div class="sec"><span>Feedback &amp; bugs</span></div>` + item({ k: "feedback" }, `<span class="lg">!</span><span class="tx"><b>From clients</b><span class="s">${fb.length ? esc((fb[0].type === "bug" ? "Bug: " : fb[0].type === "idea" ? "Idea: " : "") + fb[0].text) : "Nothing yet"}</span></span>${fbNew ? `<span class="n">${fbNew}</span>` : ""}`);
   { const ar = of("mtopics").filter((t) => t.archived).length; h += item({ k: "archived" }, `<span class="lg"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="14" height="4"/><path d="M4.5 8v8h11V8M8 11h4"/></svg></span><span class="tx"><b>Archived</b><span class="s">${ar ? ar + " finished request" + (ar > 1 ? "s" : "") : "Nothing archived yet"}</span></span>`); }
   h += `<div class="sec"><span>Clients</span></div>`;
@@ -254,6 +260,20 @@ function go(k) {
     acts.querySelectorAll("[data-bs]").forEach((b) => b.onclick = async () => { const n = { ...D["beta/" + k.id], status: b.dataset.bs }; await put("beta/" + k.id, n); D["beta/" + k.id] = n; go(k); });
     $("#bArc").onclick = async () => { await put("beta/" + k.id, { ...D["beta/" + k.id], status: "archived" }); D["beta/" + k.id].status = "archived"; sel = null; $("#who").textContent = "Pick a conversation"; acts.innerHTML = ""; body.innerHTML = ""; paintSide(); };
   }
+  if (k.k === "resp") {
+    const f = FORMS.find((x) => x.id === k.id) || {};
+    const val = (a) => a.files ? a.files.map((x) => esc(x.name || "File")).join("<br>") : a.t === "email" ? `<a href="mailto:${esc(a.a)}">${esc(a.a)}</a>` : a.t === "consent" ? "Yes" : esc(Array.isArray(a.a) ? a.a.join(", ") : a.a);
+    $("#who").innerHTML = `${esc(f.name || "Form")}<small>Form responses</small>`;
+    acts.innerHTML = `<a class="btn sm" href="forms.html#${esc(k.id)}/responses">Open in Forms</a>`;
+    body.innerHTML = '<p class="empty">Loading…</p>';
+    fetch(API + `forms/${encodeURIComponent(k.id)}/responses`, { cache: "no-store" }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Couldn’t load the responses."); return j; }).then(async (j) => {
+      if (!sel || sel.k !== "resp" || sel.id !== k.id) return; $("#who").firstChild.textContent = j.form.name;
+      body.innerHTML = j.responses.length ? j.responses.map((x) => `<div class="card"><p class="note" style="margin:0 0 8px;display:flex;gap:8px;align-items:center">${esc(when(x.at))}${x.seen ? "" : '<span class="pill">New</span>'}</p><dl class="kv">${x.answers.map((a) => `<dt>${esc(a.q)}</dt><dd>${val(a)}</dd>`).join("")}</dl></div>`).join("") + '<div style="height:16px"></div>' : '<p class="empty">No responses yet.</p>';
+      const ids = j.responses.filter((x) => !x.seen).map((x) => x.id); if (!ids.length) return;
+      const ok = await fetch(API + `forms/${encodeURIComponent(k.id)}/seen`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids }) }); if (!ok.ok) return;
+      await loadForms(true); paintSide(); dispatchEvent(new Event("focus")); // the badge counts again
+    }).catch((e) => { if (sel && sel.k === "resp" && sel.id === k.id) body.innerHTML = `<p class="empty">${esc(e.message)}</p>`; });
+  }
   if (k.k === "feedback") {
     $("#who").innerHTML = `Feedback &amp; bugs<small>Sent by clients from the Feedback button in their dashboard</small>`;
     const fb = of("feedback").sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -300,7 +320,7 @@ $("#who").onclick = () => { if (innerWidth <= 760 && sel) profile(true); };
 
 async function load() {
   const r = await fetch(API + "docs?since=0&col=clients,brand,company,contracts,events,invoices,products,settings,msgs,mread,mtopics,chats,briefs,beta,feedback"); if (!r.ok) throw new Error("Sign in again from the calendar.");
-  const { docs } = await r.json(); D = {}; for (const d of docs) if (d.data) D[d.path] = d.data;
+  const { docs } = await r.json(); await loadForms(); D = {}; for (const d of docs) if (d.data) D[d.path] = d.data;
   paintSide();
   // older tickets get their number the first time the inbox opens (oldest first)
   const old = Object.entries(D).filter(([p, v]) => p.startsWith("mtopics/") && v && !v.no).sort((a, b) => String(a[1].at).localeCompare(String(b[1].at)));
@@ -311,7 +331,7 @@ async function load() {
 function openHash() {
   let raw = ""; try { raw = decodeURIComponent(location.hash.slice(1)); } catch (e) {} if (!raw) return;
   let h = null; try { h = JSON.parse(raw); } catch (e) { h = { k: "thread", cid: raw, tp: "" }; } if (!h || !h.k) return;
-  const gone = h.k === "brief" ? !D["briefs/" + h.id] : h.k === "beta" ? !D["beta/" + h.id] : h.cid ? !D["clients/" + h.cid] || (h.k === "thread" && h.tp && !D["mtopics/" + h.cid + "-" + h.tp] && !msgsOf(h.cid, h.tp).length) : false;
+  const gone = h.k === "brief" ? !D["briefs/" + h.id] : h.k === "beta" ? !D["beta/" + h.id] : h.k === "resp" ? !FORMS.some((f) => f.id === h.id) : h.cid ? !D["clients/" + h.cid] || (h.k === "thread" && h.tp && !D["mtopics/" + h.cid + "-" + h.tp] && !msgsOf(h.cid, h.tp).length) : false;
   if (!gone) return go(h);
   if (thread) { thread.stop(); thread = null; } sel = null; $("#board").classList.add("open"); $("#acts").innerHTML = ""; $("#who").textContent = "That message isn’t here any more";
   $("#body").innerHTML = '<p class="empty">It may have been deleted. Pick another conversation from the list.</p>'; paintSide();
