@@ -147,11 +147,11 @@ const tests = {
     assert.deepEqual(w.docs('fresp')[0].answers[0].files, [{ name: 'a.pdf', failed: true }]);
   },
   'the project brief: same questions, saved as a brief, old briefs readable': async () => {
-    const w = world(), A = { services: ['Brand identity', 'Print design'], stage: 'Just this one project', timeline: 'Within a month', budget: 'Under $500', message: '', name: 'Ana', email: 'ana@x.example', consent: true };
+    const w = world(), A = { services: ['Brand identity', 'Packaging'], stage: 'Just this one project', timeline: 'Within a month', budget: 'Under $500', message: '', name: 'Ana', email: 'ana@x.example', consent: true };
     assert.deepEqual(cleanForm(START, 'start').fields, START.fields, 'saving it changes nothing'); assert.deepEqual(rules.screens(START.fields).map((g) => g.length), [1, 1, 1, 1, 1, 4]);
     assert.equal((await send(w, 'start', { ...A, consent: false }, { origin: 'https://pages.example' })).status, 422);
     const r = await send(w, 'start', A, { origin: 'https://pages.example' }); assert.equal(r.status, 200, await r.clone().text());
-    const [b] = w.docs('briefs'); assert.equal(b.services, 'Brand identity, Print design'); assert.equal(b.message, '—'); assert.equal(b.name, 'Ana'); assert.equal(b.seen, false); assert.equal(w.count('fresp'), 0);
+    const [b] = w.docs('briefs'); assert.equal(b.services, 'Brand identity, Packaging'); assert.equal(b.message, '—'); assert.equal(b.name, 'Ana'); assert.equal(b.seen, false); assert.equal(w.count('fresp'), 0);
     await w.H.putDoc(w.env, 'briefs/old1', { at: '2025-01-01T00:00:00Z', name: 'Old', email: 'old@x.example', services: 'Print', message: 'Hi', seen: true });
     const L = (await (await w.api(owner, 'start/responses')).json()).responses; assert.equal(L.length, 2); assert.equal(L[1].answers.find((a) => a.id === 'name').a, 'Old');
     const s = await (await w.api(owner, 'start')).json(); assert.equal((await w.api(owner, 'start', 'PUT', { ...s, fields: s.fields.filter((f) => f.id !== 'email') })).status, 400);

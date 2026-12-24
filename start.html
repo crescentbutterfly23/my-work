@@ -11,26 +11,30 @@
   <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <style>
-    .quiz-wrap {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 4rem 5vw 6rem;
-      min-height: calc(100dvh - 68px - 120px);
-    }
+    .go-start{background:var(--blush) radial-gradient(rgba(20,16,15,.12) 1.5px,transparent 1.6px) 0 0/18px 18px;padding:clamp(2.4rem,5vw,4.4rem) 4vw clamp(4rem,8vw,7rem);min-height:calc(100dvh - 78px)}
+    .go-start .cols{max-width:1300px;margin:0 auto;display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr);gap:clamp(2rem,4.6vw,4.4rem);align-items:start}
+    .side{position:sticky;top:112px}
+    .side h1{font-size:clamp(2.5rem,4.5vw,4.1rem);line-height:.92}
+    .side p{font-weight:500;font-size:1.1rem;max-width:26rem;margin:1.1rem 0 0}
+    .side .snap{position:relative;margin:3rem 0 0;width:min(100%,320px);background:#fffdf9;border:4px solid var(--ink);padding:12px 12px 0;rotate:-3deg}
+    .side .snap img{display:block;width:100%;height:auto}.side .snap figcaption{font:700 1.75rem/1 Caveat,cursive;text-align:center;padding:.8rem 0 .95rem}
+    .tpe{position:absolute;z-index:2;top:-20px;left:10%;width:124px;height:36px;background:rgba(241,91,107,.72);border-inline:3px dashed rgba(255,255,255,.6);transform:rotate(-4deg)}
+    .side .snap .tpe{left:auto;right:14%;width:96px;transform:rotate(5deg)}
+    .paper{position:relative;background:#fffdf9;border:4px solid var(--ink);box-shadow:12px 12px 0 var(--ink);padding:clamp(2.4rem,4vw,3.6rem) clamp(1.2rem,4vw,3.6rem) clamp(1.8rem,3.4vw,3rem);min-height:min(640px,70svh)}
     /* the questions are the form "start" (Studio → Forms); these make it look like the rest of the site */
     #quiz {
-      margin-top: 2.2rem;
-      --cbf-bg: var(--paper, #f4ece2); --cbf-ink: var(--maroon); --cbf-btn: var(--crimson); --cbf-btn-ink: #fff;
-      --cbf-field: #fff; --cbf-line: var(--rose-deep); --cbf-err: var(--crimson);
-      --cbf-choice-radius: 999px; --cbf-head: "Archivo Black", Impact, sans-serif; --cbf-step-weight: 400; --cbf-step-case: uppercase; --cbf-step-tracking: -0.03em; --cbf-step-line: 1;
-      --cbf-label-weight: 400; --cbf-bar: var(--rose); --cbf-bar-on: var(--coral); --cbf-step-size: clamp(1.6rem, 3.5vw, 2.4rem);
+      --cbf-bg: #fffdf9; --cbf-ink: #14100f; --cbf-btn: var(--crimson); --cbf-btn-ink: #fff; --cbf-radius: 0px; --cbf-btn-radius: 0px;
+      --cbf-field: #fff; --cbf-line: #14100f; --cbf-pic: 128px; --cbf-err: var(--crimson);
+      --cbf-choice-radius: 0px; --cbf-head: "Archivo Black", Impact, sans-serif; --cbf-step-weight: 400; --cbf-step-case: uppercase; --cbf-step-tracking: -0.03em; --cbf-step-line: 1;
+      --cbf-label-weight: 400; --cbf-bar: #ead9d3; --cbf-bar-on: var(--crimson); --cbf-step-size: clamp(1.8rem, 3.6vw, 2.9rem); scroll-margin-top: 130px;
     }
-    .qcard h2 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 300; margin-bottom: 0.5rem; }
-    .qcard .sub { font-weight: 300; color: var(--ink-soft); }
-    .done-card { text-align: center; padding-top: 3rem; }
+    .qcard h2 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); margin-bottom: 0.5rem; }
+    .qcard .sub { color: var(--ink-soft); }
+    .done-card { text-align: center; padding-top: 2rem; }
     .done-card .done-icon { display: block; width: 104px; margin: 0 auto 1.5rem; }
-    .done-card h2 { font-size: clamp(2rem, 4.5vw, 3rem); margin-bottom: 1rem; }
-    .done-card p { font-weight: 300; max-width: 30rem; margin: 0 auto 2.2rem; }
+    .done-card h2 { outline: 0; font-size: clamp(2rem, 4.5vw, 3rem); margin-bottom: 1rem; }
+    .done-card p { font-weight: 500; max-width: 30rem; margin: 0 auto 2.2rem; }
+    @media(max-width:900px){.go-start{padding-top:1.8rem}.go-start .cols{grid-template-columns:minmax(0,1fr);gap:2.6rem}.side{position:static}.side h1 br{display:none}.side p{margin-top:.7rem;font-size:1.02rem}.side .snap{display:none}.paper{box-shadow:7px 7px 0 var(--ink);min-height:0}#quiz{--cbf-pic:128px}}
   </style>
 </head>
 <body>
@@ -48,10 +52,11 @@
     <a class="nav-cta" href="start.html">Start a project</a>
   </nav>
 </header>
-<div id="main" tabindex="-1"></div>
 
-<div class="quiz-wrap">
-  <span class="eyebrow">Start a project</span>
+<main class="go-start" id="main" tabindex="-1"><div class="cols">
+  <div class="side"><h1>Start a<br> project</h1><p>Six short questions, about two minutes. I read every answer myself and write back, usually within two days.</p>
+    <figure class="snap" aria-hidden="true"><span class="tpe"></span><img src="assets/services/plan.webp?v=2" alt="" width="1152" height="864"><figcaption>blank page, best part</figcaption></figure></div>
+  <div class="paper"><span class="tpe" aria-hidden="true"></span>
   <div id="quiz" data-cb-formid="start" data-style="page">
     <div class="qcard"><p class="sub">Loading the questions…</p></div>
     <div class="qcard" data-cb-form-fallback hidden>
@@ -60,7 +65,8 @@
     </div>
     <noscript><p class="sub">Turn on JavaScript to see the questions, or email me about your project at <a href="mailto:crescentbutterfly23@gmail.com">crescentbutterfly23@gmail.com</a>.</p></noscript>
   </div>
-</div>
+  </div>
+</div></main>
 
 <footer class="site">
   © <span id="yr"></span> Crescent Butterfly Graphic Design · Natalie Cruz Serrat ·
@@ -70,10 +76,15 @@
 
 <script src="shared.js"></script>
 <script>
+// a photo for each service, and the one they came from already ticked (start.html?for=packaging)
+{ const P = { "Brand identity": "brand", "Packaging": "packaging", "Social media design": "social", "Website": "web", "Custom web tool": "tools", "Rewards and coupons": "rewards", "Brand setup": "setup", "Monthly plan": "monthly", "Business Hub": "hub" }, q = document.getElementById("quiz");
+  q.dataset.cbPics = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, v]) => [k, "assets/services/" + v + ".webp?v=2"])));
+  const from = { brand: "Brand identity", packaging: "Packaging", social: "Social media design", website: "Website", tools: "Custom web tool", rewards: "Rewards and coupons", setup: "Brand setup", monthly: "Monthly plan", hub: "Business Hub" }[new URLSearchParams(location.search).get("for")];
+  if (from) q.dataset.cbPrefill = JSON.stringify({ services: [from] }); }
 // The questions, the checks and sending are all in js/cb-form.js and worker/forms.js. Edit them in the Studio → Forms.
 // On the GitHub Pages copy of the site, the form comes from the studio's own server by its full address.
 // three tries: just after an update the file can be missing for a moment
-{ const load = (n) => { const s = document.createElement("script"); s.src = (/github\.io$/.test(location.hostname) ? "https://my-work.crescentbutterfly23.workers.dev" : "") + "/js/cb-form.js?v=1" + (n ? "&try=" + n : ""); s.onerror = () => { if (n < 2) { setTimeout(() => load(n + 1), 1500 * (n + 1)); return; } const q = document.getElementById("quiz"); [...q.children].forEach((x) => { x.hidden = !x.hasAttribute("data-cb-form-fallback"); }); }; document.body.append(s); }; load(0); }
+{ const load = (n) => { const s = document.createElement("script"); s.src = (/github\.io$/.test(location.hostname) ? "https://my-work.crescentbutterfly23.workers.dev" : "") + "/js/cb-form.js?v=2" + (n ? "&try=" + n : ""); s.onerror = () => { if (n < 2) { setTimeout(() => load(n + 1), 1500 * (n + 1)); return; } const q = document.getElementById("quiz"); [...q.children].forEach((x) => { x.hidden = !x.hasAttribute("data-cb-form-fallback"); }); }; document.body.append(s); }; load(0); }
 document.getElementById("quiz").addEventListener("cbform:sent", (e) => {
   e.preventDefault(); // our own thank-you card, with the bloom; the words come from the form
   const card = document.createElement("div"); card.className = "done-card reveal in";

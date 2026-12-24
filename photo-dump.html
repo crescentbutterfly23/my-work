@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="services/service.css" />
+  <link rel="stylesheet" href="services/service.css?v=3" />
   <style>
 .free{background:#1b3d30;color:#fbf5ea;padding:clamp(2.6rem,6vw,5rem) 0;border-bottom:5px solid var(--ink);overflow:hidden}
 .free .wrap{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(2rem,5vw,5rem);align-items:center}
@@ -77,7 +77,7 @@
 </footer>
 <script>window.__cbScrollCres = 1; /* no caterpillar here: it walks over the photos */</script>
 <script src="shared.js"></script>
-<script src="services/service.js"></script>
+<script src="services/service.js?v=3"></script>
 <script>
 { const K = "cb-photo-dump", $ = (i) => document.getElementById(i), FORM = "/f/free-photo-dump-kits-acba8f", URL_ = /workers\.dev$|localhost|127\.0\.0\.1/.test(location.hostname) ? FORM : "https://my-work.crescentbutterfly23.workers.dev" + FORM, t0 = Date.now();
   const has = () => { try { return localStorage.getItem(K) === "1"; } catch { return false; } };

@@ -195,8 +195,9 @@ main { overflow-x: clip; }
 /* anchor the pivot at the button's TOP edge: rotating about the base
    would keep the petals trapped inside the button's silhouette */
 .btn-bloom .petals {
-  position: absolute; left: 50%; top: 6px;
-  width: 0; height: 0; z-index: 0; pointer-events: none;
+  /* opens below the button, so it never covers the words above it */
+  position: absolute; left: 50%; bottom: 6px;
+  width: 0; height: 0; z-index: 0; pointer-events: none; transform: rotate(180deg);
 }
 .btn-bloom .petal {
   position: absolute; left: -27px; bottom: 0;
