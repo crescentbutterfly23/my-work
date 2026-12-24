@@ -26,7 +26,7 @@
     let m; while ((m = re.exec(txt))) { const d = dayIdx(m[1]), t = hm(m[2]); if (d >= 0 && t && (m[2].includes(":") || /[ap]/i.test(m[2]) || /h/.test(m[2]))) out.push({ day: d, h: t[0], m: t[1] }); }
     return out; }
   async function schedule() {
-    try { const d = await api("docs?since=0"), mine = (d.docs || []).filter((x) => x.data && x.path.startsWith("strategy/") && (x.path === "strategy/" + cid || x.path.startsWith("strategy/" + cid + "--") || x.data.clientId === cid))
+    try { const d = await api("docs?since=0&col=strategy,posts"), mine = (d.docs || []).filter((x) => x.data && x.path.startsWith("strategy/") && (x.path === "strategy/" + cid || x.path.startsWith("strategy/" + cid + "--") || x.data.clientId === cid))
         .sort((a, b) => String(b.data.date || b.data.at || "").localeCompare(String(a.data.date || a.data.at || "")));
       const posts = (d.docs || []).filter((x) => x.path.startsWith("posts/") && x.data && x.data.clientId === cid).map((x) => x.data);
       for (const s of mine) { const v = s.data;

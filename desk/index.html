@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<script>
+<script src="/js/cb-retry.js"></script><script>
   // The studio only runs on Cloudflare (it needs the sign-in and the live data).
   if (/github\.io$/.test(location.hostname)) location.replace("https://my-work.crescentbutterfly23.workers.dev/desk/");
 </script>
@@ -216,7 +216,7 @@ const when = (d) => new Date(d).toLocaleString(undefined, { weekday: "short", mo
 
 /* calendar */
 
-fetch("../calendar/api/docs?since=0", { credentials: "same-origin", cache: "no-store" }).then((r) => { if (!r.ok) throw r.status; return r.json(); }).then(({ docs }) => {
+fetch("../calendar/api/docs?since=0&col=clients,posts,pnotes,cinfo,briefs,inbox,msgs,mread,mtopics,brand,dmauto", { credentials: "same-origin", cache: "no-store" }).then((r) => { if (!r.ok) throw r.status; return r.json(); }).then(({ docs }) => {
   const by = (c) => docs.filter((d) => d.data && d.path.startsWith(c + "/")).map((d) => ({ ...d.data, id: d.path.split("/")[1] }));
   const clients = Object.fromEntries(by("clients").map((c) => [c.id, c])), posts = by("posts"), notes = by("pnotes").filter((n) => !n.done);
   const cname = (id) => (clients[id] && clients[id].client) || "Client";

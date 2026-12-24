@@ -31,7 +31,7 @@ dialog{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:0;wid
     <label class="st">Client <select id="cl" style="font:15px Inter,system-ui,sans-serif;padding:8px;border:2px solid var(--ink)"></select></label></div>
   <div class="lay"><section class="box" id="side"><p class="note">Loading…</p></section><article class="paper" id="paper" aria-label="Agreement preview"></article></div>
 </div>
-<script src="../calendar/contract-default.js"></script>
+<script src="/js/cb-retry.js"></script><script src="../calendar/contract-default.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const API = "../calendar/api/";
@@ -46,7 +46,7 @@ const fieldsOf = (x) => ({ client: name(), start: fmtD(x.start, x.lang), setupFe
 const tplText = (x) => tpl[x.lang] + (x.hub ? "\n\n" + ((tpl.hub || CB_CONTRACT_DEFAULT.hub)[x.lang] || "") : "") + (x.tools ? "\n\n" + ((tpl.tools || CB_CONTRACT_DEFAULT.tools)[x.lang] || "") : "");
 async function load() {
   try { ME = await api("me"); } catch (e) {}
-  D = (await api("docs?since=0")).docs.filter((x) => x.data);
+  D = (await api("docs?since=0&col=clients,contracts,settings")).docs.filter((x) => x.data);
   for (const d of D) if (d.path.startsWith("clients/")) clients[d.path.slice(8)] = d.data;
   tpl = { ...CB_CONTRACT_DEFAULT, ...(get("settings/contract") || {}) };
   const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));

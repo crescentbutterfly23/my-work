@@ -104,7 +104,7 @@
       if (topic) m.topic = topic; if (opts.author) { m.by = opts.author.email; if (opts.author.name) m.byName = opts.author.name; }
       await call('docs/msgs/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(m) }); msgs.push({ id, ...m }); paint(); list.scrollTop = list.scrollHeight; };
     const money = (n, c) => { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: c || 'USD' }).format(n || 0); } catch (e) { return String(n); } };
-    const attachMenu = async (anchor) => { closeMenu(); let docs = []; try { docs = (await call('docs?since=0')).docs || []; } catch (e) {}
+    const attachMenu = async (anchor) => { closeMenu(); let docs = []; try { docs = (await call('docs?since=0&col=contracts,invoices,strategy')).docs || []; } catch (e) {}
       const k = (docs.find(x => x.path === 'contracts/' + clientId) || {}).data, invs = docs.filter(x => x.path.startsWith('invoices/') && x.data && x.data.clientId === clientId && x.data.status !== 'draft' && x.data.status !== 'void').map(x => ({ id: x.path.slice(9), ...x.data })).sort((a, b) => String(b.issued).localeCompare(String(a.issued))).slice(0, 5);
       const drafts = docs.filter(x => x.path.startsWith('invoices/') && x.data && x.data.clientId === clientId && x.data.status === 'draft').length;
       // every strategy made for this client, newest first; each one is dated
@@ -133,7 +133,7 @@
       menu.querySelectorAll('[data-strat]').forEach(b => b.onclick = async () => { const v = strats.find(i => i.id === b.dataset.strat); closeMenu();
         try { st.textContent = 'Preparing the PDF…'; let pdf = v.url && /\.pdf$/i.test(v.url) ? v.url : '';
           let preview = v.preview || ''; if (!pdf) { const r = await call('strategy/pdf', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: v.id }) }); pdf = r.url; preview = r.preview || ''; }
-          const cur = ((await call('docs?since=0')).docs || []).find(x => x.path === 'strategy/' + v.id), d = { ...((cur && cur.data) || v), clientId, url: pdf, shared: true }; delete d.id;
+          const cur = ((await call('docs?since=0&col=strategy')).docs || []).find(x => x.path === 'strategy/' + v.id), d = { ...((cur && cur.data) || v), clientId, url: pdf, shared: true }; delete d.id;
           await call('docs/strategy/' + v.id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) });
           const nm = sName(v); st.textContent = '';
           await sendForm({ form: 'strategy', strategy: v.id, pdf, preview, pdfName: nm + '.pdf' }, "Hi! Your social media strategy is ready ✦ It covers your goals, where your Instagram stands today, the plan for the next 4 weeks and how we'll measure progress. Take a look here:\nSend me any questions or changes and we'll go over it together.");
@@ -144,6 +144,10 @@
     if (team) { const lab = form.querySelector('.mt-attach'); lab.setAttribute('role', 'button'); lab.tabIndex = 0; lab.title = 'Attach a file, draft, form, agreement or invoice';
       lab.addEventListener('click', e => { if (e.target === fileIn) return; e.preventDefault(); attachMenu(lab); });
       lab.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); attachMenu(lab); } }); }
+    // photos arriving late push the newest message out of sight: stay at the end until the person scrolls up
+    let stick = true; list.addEventListener('scroll', () => { stick = list.scrollHeight - list.scrollTop - list.clientHeight < 80; }, { passive: true });
+    ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach(n => list.addEventListener(n, () => { list.dataset.held = '1'; }, { passive: true }));
+    list.addEventListener('load', () => { if (stick || !list.dataset.held) list.scrollTop = list.scrollHeight; }, true);
     let pressT = 0, pressXY = null;
     // phones and iPads: double-tap a message for reactions, Reply and Copy (holding selects text in Safari)
     let lastTap = null;
@@ -158,7 +162,7 @@
     const markRead = () => { const id = clientId + '-' + side + (topic ? '-' + topic : ''); call('docs/mread/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId, at: new Date().toISOString() }) }).then(() => opts.onRead && opts.onRead()).catch(() => {}); };
     const pull = async () => {
       try {
-        const d = await call('docs?since=' + since); since = d.now || since;
+        const d = await call('docs?since=' + since + '&col=msgs,tnotes,mread,mreact'); since = d.now || since;
         const fresh = (d.docs || []).filter(x => x.path.startsWith('msgs/') && x.data && x.data.clientId === clientId && (x.data.topic || '') === topic).map(x => ({ id: x.path.split('/')[1], ...x.data }));
         if (team) fresh.push(...(d.docs || []).filter(x => x.path.startsWith('tnotes/') && x.data && x.data.clientId === clientId && (x.data.topic || '') === topic && x.data.text).map(x => ({ id: 'n:' + x.path.slice(7), note: true, ...x.data, at: x.data.at })));
         const rp = 'mread/' + clientId + '-' + (side === 'designer' ? 'client' : 'designer') + (topic ? '-' + topic : ''), rd = (d.docs || []).find(x => x.path === rp && x.data);

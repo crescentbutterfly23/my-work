@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" /><script src="/js/cb-i18n.js?v=7"></script>
+<meta charset="UTF-8" /><script src="/js/cb-retry.js"></script><script src="/js/cb-i18n.js?v=7"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Video · Studio</title>
 <link rel="icon" href="../assets/favicon.ico" />
@@ -243,7 +243,7 @@ async function load() {
   try { ME = await api("me"); } catch (e) {} FILL = !ME.designer; document.body.classList.toggle("fill", FILL); if (!FILL) { window.vwsReady = 1; if (window.vwsRun) window.vwsRun(); }
   if (!FILL && new URLSearchParams(location.search).get("client") && !new URLSearchParams(location.search).get("embed") && false) { const b = document.createElement("a"); b.className = "btn"; b.href = "/desk/templates.html?client=" + encodeURIComponent(new URLSearchParams(location.search).get("client")); b.textContent = "‹ Templates"; document.querySelector(".top").prepend(b); }
   if (FILL) { document.querySelector(".top h1").textContent = "Create"; document.querySelector(".top h1").insertAdjacentHTML("afterend", `<div class="cbsw" role="tablist" aria-label="What to make" style="margin:0 0 0 12px"><a role="tab" href="make.html${location.search}" aria-selected="false">Graphic</a><a role="tab" href="video.html${location.search}" aria-selected="true">Video</a></div>`); const b = document.createElement("a"); b.className = "btn"; b.href = "home.html"; b.textContent = "‹ Dashboard"; document.querySelector(".top").prepend(b); }
-  const { docs } = await api("docs?since=0");
+  const { docs } = await api("docs?since=0&col=clients,brand,vproj");
   for (const d of docs) { if (!d.data) continue; const [col, id] = d.path.split("/"); if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "vproj") projs[id] = d.data; }
   const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
   cid = FILL ? ME.clientId || ids[0] || "" : new URLSearchParams(location.search).get("client") || ids[0] || "";

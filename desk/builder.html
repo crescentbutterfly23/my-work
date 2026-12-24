@@ -259,7 +259,7 @@ html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{bac
   <p class="note">The whole page as one HTML file: styles, brand fonts and phone layout included. Paste it into an HTML embed (Wix, Squarespace, WordPress) or upload it as its own page.</p>
   <textarea id="expT" readonly spellcheck="false"></textarea>
   <div class="acts"><button class="wbtn" value="cancel">Close</button><button class="wbtn" id="expDl" type="button">Download .html</button><button class="wbtn hot" id="expCp" type="button">Copy code</button></div></form></dialog>
-<script src="../calendar/shrink.js"></script><script src="/js/cb-wp.js?v=1"></script><script src="/js/cb-product.js?v=1"></script><script src="/js/cb-pagecheck.js?v=3"></script>
+<script src="/js/cb-retry.js"></script><script src="../calendar/shrink.js"></script><script src="/js/cb-wp.js?v=1"></script><script src="/js/cb-product.js?v=1"></script><script src="/js/cb-pagecheck.js?v=3"></script>
 <script src="qrcode.js"></script><script src="../js/cb-grad.js"></script>
 <script>
 {
@@ -1246,7 +1246,7 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
 /* ---------- load ---------- */
 (async () => {
   $("#st").textContent = "Loading…";
-  const d = await api("docs?since=0");
+  const d = await api("docs?since=0&col=sites,brand,clients,cinfo,products,wblocks,company,webds,sreview");
   for (const r of d.docs) { if (!r.data) continue; const [c, id] = r.path.split("/");
     if (c === "sites") sites[id] = r.data; else if (c === "brand") brands[id] = r.data; else if (c === "clients") clients[id] = r.data; else if (c === "cinfo") infos[id] = r.data; else if (c === "products") products[id] = r.data; else if (c === "wblocks") mine[id] = r.data; else if (c === "company") company[id] = r.data; else if (c === "webds") wds[id] = r.data; else if (c === "sreview") reviews[id] = r.data; }
   revSince = d.now || 0;
