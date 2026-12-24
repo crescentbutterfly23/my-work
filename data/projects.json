@@ -1,5 +1,59 @@
 [
   {
+    "id": "analopez",
+    "title": "AnaLopez",
+    "category": "Brand Identity",
+    "year": "2026",
+    "featured": true,
+    "description": "The identity for a perfume house from Havana: logo, color, jasmine drawings and packaging, all growing from one childhood memory.",
+    "image": "assets/projects/analopez/perfume.webp",
+    "blocks": [
+      {
+        "type": "text",
+        "style": "lead",
+        "text": "“Every morning smelled of jasmine.” The brand starts there."
+      },
+      {
+        "type": "text",
+        "style": "body",
+        "text": "In Havana, beside the room where the founder slept as a child, there was a jasmine plant. It belonged to his grandmother, Ana. The plant is gone, but the scent stayed, and it became the perfume house that carries her name."
+      },
+      {
+        "type": "image",
+        "width": "full",
+        "image": "assets/projects/analopez/jasmine.webp"
+      },
+      {
+        "type": "text",
+        "style": "heading",
+        "text": "Drawn like the plant"
+      },
+      {
+        "type": "text",
+        "style": "body",
+        "text": "The logo is tall and fine, with a last letter that curls like a stem. Around it grows a set of jasmine line drawings, from a single flower to a full branch, that can wrap a box, a bag or a bar of soap. Deep green and warm sand keep it close to the garden."
+      },
+      {
+        "type": "grid",
+        "images": [
+          "assets/projects/analopez/bags.webp",
+          "assets/projects/analopez/soap.webp"
+        ]
+      },
+      {
+        "type": "text",
+        "style": "heading",
+        "text": "The whole system on one page"
+      },
+      {
+        "type": "image",
+        "width": "full",
+        "image": "assets/projects/analopez/board.webp",
+        "caption": "Brand board: logo versions, colors, type, drawings, textures and packaging mockups"
+      }
+    ]
+  },
+  {
     "id": "casa-croqueta",
     "title": "Casa Croqueta",
     "category": "Brand Identity",
