@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web design · Crescent Butterfly</title>
+  <meta name="description" content="Web design by Crescent Butterfly: websites, landing pages and pages to embed in a site you already have, designed in your brand." />
+  <link rel="icon" href="../assets/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="service.css" />
+  <style>
+.site{container-type:inline-size;background:#f6efe6;color:#6d1427;height:100%;overflow:hidden;font-family:Inter,sans-serif}
+.site *{transition:background .5s,color .5s,opacity .5s}
+.s-nav{display:flex;gap:1.2em;align-items:center;padding:1.1em 5cqw;font-size:clamp(.7rem,2.3cqw,1rem);font-weight:600}.s-nav b{flex:1;font:500 1.5em Fraunces,serif}
+.s-hero{display:grid;grid-template-columns:1.05fr 1fr;gap:4cqw;padding:1cqw 5cqw 4cqw;align-items:center}
+.site h3{font:500 7cqw/1 Fraunces,serif;color:inherit;text-transform:none;letter-spacing:-.01em}.site p{font-size:clamp(.78rem,2.2cqw,1.1rem);line-height:1.45;margin:1em 0 1.3em}
+.s-b{display:inline-block;font:600 clamp(.75rem,2cqw,1rem) Inter,sans-serif;background:#a5243c;color:#fff;border-radius:99px;padding:.8em 1.5em}
+.s-i{border-radius:16px;overflow:hidden;aspect-ratio:1.2;background:#ddd}.site img{width:100%;height:100%;object-fit:cover;display:block}
+.s-g{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4cqw;padding:0 5cqw 5cqw}.s-g div{aspect-ratio:1.35;border-radius:12px;overflow:hidden;background:#ddd}
+@container(max-width:460px){.s-nav span{display:none}.s-hero{grid-template-columns:1fr;gap:5cqw}.site h3{font-size:12cqw}.s-i{order:-1;aspect-ratio:1.5}.scene .s-i{aspect-ratio:2.1}.s-g{grid-template-columns:1fr 1fr}.s-g div:last-child{display:none}.site p{font-size:.95rem}.s-b{font-size:.95rem}}
+.win{width:min(100%,690px);height:min(540px,88cqh);border:4px solid var(--ink);background:#fff;box-shadow:12px 12px 0 var(--ink);transition:width .8s var(--ease),height .8s var(--ease),border-radius .5s,border-width .5s;overflow:hidden}
+[data-step="0"] .site,[data-step="1"] .site{background:#fff;color:#333}
+[data-step="0"] .site img,[data-step="1"] .site img{opacity:0}
+[data-step="0"] .s-b,[data-step="1"] .s-b{background:#777}
+[data-step="0"] .site h3,[data-step="0"] .site p,[data-step="0"] .s-nav b,[data-step="0"] .s-nav span,[data-step="0"] .s-b{color:transparent;background:#d4d4d4}
+[data-step="0"] .site h3{background:#aaa}[data-step="0"] .s-b{background:#777}
+[data-step="1"] .site h3,[data-step="1"] .s-nav b{font-family:Arial,sans-serif;font-weight:700}
+[data-step="3"] .win{width:270px;height:min(580px,96cqh);border-width:10px;border-radius:38px}
+.stretch{resize:none}.stretch .win{width:calc(280px + (100% - 280px)*var(--w,1));height:560px;transition:none;max-width:100%}
+.stretch input{width:min(100%,520px);height:44px;accent-color:var(--crimson);display:block}.stretch label{font-weight:700;display:block}
+.stretch .ctl{margin-bottom:1.6rem}
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site">
+  <a class="lockup" href="../index.html" aria-label="Crescent Butterfly home">
+    <img class="mark" src="../assets/mark_embossed.png" alt="" />
+    <img class="word" src="../assets/wordmark_embossed.png" alt="Crescent Butterfly, Graphic Design" />
+  </a>
+  <nav>
+    <a href="../work.html">Work</a>
+    <a class="active" href="../services.html">Services</a>
+    <a href="../studio.html">Studio</a>
+    <a class="nav-cta" href="../start.html">Start a project</a>
+  </nav>
+</header>
+
+<main class="sv" id="main" tabindex="-1">
+<section class="open on-white flip"><div class="wrap">
+  <div>
+    <p class="kind"><a href="../services.html">Services</a></p>
+    <h1><span class="ln"><span style="--i:0">Open,</span></span> <span class="ln"><span style="--i:1">even when</span></span> <span class="ln"><span style="--i:2">you’re closed.</span></span></h1>
+    <p class="lead">Someone is looking for what you do at eleven at night. I design the page that answers their questions, looks like you, and makes the next step easy.</p>
+    <p class="go"><a class="btn hot" href="../start.html">Ask for a quote</a><a class="more" href="#story">See a page take shape</a></p>
+  </div>
+  <div class="shot-side"><img class="shot" src="../assets/services/web.webp" width="1200" height="900" alt="A desktop computer showing a sample shop website, on a light wood desk with a plant and coffee" fetchpriority="high"></div>
+</div></section><section class="scene on-ink" data-step="3" id="story"><div class="pin wrap">
+  <ol class="beats"><li class="beat"><h2>First, what goes where</h2><p>No colors yet. We decide what a visitor needs to see first, second and last.</p></li><li class="beat"><h2>Then, what it says</h2><p>Real words, not filler. If the page works in plain text, it will work dressed up.</p></li><li class="beat"><h2>Now it’s yours</h2><p>Your colors, your type and your photos go in, and the page stops looking like everybody else’s.</p></li><li class="beat"><h2>And it fits their hand</h2><p>Most people will meet it on a phone. So it’s designed there too, not squeezed in at the end.</p></li></ol>
+  <div class="stage" aria-hidden="true"><div class="win"><div class="site" ><div class="s-nav"><b>Your Brand</b><span>Shop</span><span>About</span><span>Visit</span></div>
+<div class="s-hero"><div class="s-t"><h3>Made with care, close to home.</h3><p>Small batches, wrapped by hand and ready when you are.</p><i class="s-b">See the shop</i></div><div class="s-i"><img src="../assets/services/t-pack.webp" alt=""></div></div>
+<div class="s-g"><div><img src="../assets/services/t-gift.webp" alt=""></div><div><img src="../assets/services/t-peony.webp" alt=""></div><div><img src="../assets/services/t-jar.webp" alt=""></div></div></div></div></div>
+</div><div class="track"><i></i></div></section><section class="say "><div class="wrap"><p class=wide>A website has one job: help the right person take the next step without having to think about it.</p></div></section><section class="try on-blush"><div class="wrap stretch"><div class="head"><h2>Go on, squeeze it</h2><p>This is a working page, not a picture. Slide it from desktop to phone and watch it rearrange itself.</p></div>
+<div class="ctl"><label for="wd">Screen width</label><input id="wd" type="range" min="0" max="100" value="100"></div><div class="win" id="sq" aria-hidden="true"><div class="site" ><div class="s-nav"><b>Your Brand</b><span>Shop</span><span>About</span><span>Visit</span></div>
+<div class="s-hero"><div class="s-t"><h3>Made with care, close to home.</h3><p>Small batches, wrapped by hand and ready when you are.</p><i class="s-b">See the shop</i></div><div class="s-i"><img src="../assets/services/t-pack.webp" alt=""></div></div>
+<div class="s-g"><div><img src="../assets/services/t-gift.webp" alt=""></div><div><img src="../assets/services/t-peony.webp" alt=""></div><div><img src="../assets/services/t-jar.webp" alt=""></div></div></div></div></div></section><section class="gets "><div class="wrap two"><div class="head"><h2>What I can design</h2><p>From a single page to the whole place.</p></div><ul><li class="rise"><b>Websites</b><span>Everything a visitor needs, in an order that makes sense to them.</span></li><li class="rise"><b>Landing pages</b><span>One page for one offer, event or launch.</span></li><li class="rise"><b>Pages to embed</b><span>Already have a site? I can design a page that drops into it.</span></li></ul></div></section><section class="asks"><div class="wrap"><h2>Good to know</h2><div class="list"><details><summary>How much does it cost?</summary><p>Every project is quoted on its own. Tell me what you need, and you get a price before any work starts. A written agreement then covers the price, timing, revisions, payments and who owns the final files.</p></details><details><summary>I already have a website. Do I have to start over?</summary><p>No. I can design new pages that fit into the site you have, or plan a full redesign if that makes more sense.</p></details><details><summary>Can people order or ask for a quote on it?</summary><p>Yes, tell me how you sell today and we’ll design around that. If you need something more particular, see <a href="custom-web-tools.html">Custom web tools</a>.</p></details><details><summary>What if I change my mind?</summary><p>Cancel before work starts and your deposit comes back in full. After that, the <a href="../refunds.html">refund policy</a> explains exactly what is and isn’t returned.</p></details></div></div></section><section class="end"><div class="wrap"><h2 class="rise">Who’s looking for you tonight?</h2><p class="rise">Send me your current site, or just the idea, and what you’d like visitors to do.</p><a class="btn hot rise" href="../start.html">Ask for a quote</a></div></section>
+<nav class="next" aria-label="Next service"><a class="wrap" href="custom-web-tools.html"><span>Next: when a page isn’t enough</span><b>Custom web tools</b></a></nav>
+</main>
+
+<footer class="site">
+  © <span id="yr"></span> Crescent Butterfly Graphic Design · Natalie Cruz Serrat ·
+  <a href="mailto:crescentbutterfly23@gmail.com">crescentbutterfly23@gmail.com</a>
+  <br><small>Crescent Butterfly LLC · Florida, USA · <a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a> · <a href="../refunds.html">Refunds</a> · <a href="../accessibility.html">Accessibility</a></small>
+</footer>
+<script src="../shared.js"></script>
+<script src="service.js"></script>
+<script>
+document.getElementById("wd").addEventListener("input", (e) => document.getElementById("sq").style.setProperty("--w", e.target.value / 100));
+</script>
+</body>
+</html>

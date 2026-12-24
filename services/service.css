@@ -1,0 +1,132 @@
+/* Service pages: shared layout and scroll scenes. Each page keeps its own scene styles in its <style>. */
+.sv{overflow-x:clip}
+.sv h1,.sv h2,.sv h3{text-wrap:balance}
+.sv p{text-wrap:pretty}
+.wrap{max-width:1300px;margin:0 auto;padding-inline:4vw}
+.shot{display:block;width:100%;height:auto;border:4px solid var(--ink)}
+
+/* opening */
+.open{position:relative;border-bottom:4px solid var(--ink);padding-block:clamp(2.6rem,6vw,5rem)}
+.open .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(2rem,5vw,4.5rem);align-items:center}
+.open .kind{font:700 1rem Inter,sans-serif;margin-bottom:1rem}
+.open .kind a{text-decoration:none;border-bottom:3px solid var(--coral)}
+.open h1{font-size:clamp(2.5rem,5.9vw,5.1rem);line-height:.94}
+.open .lead{font-size:clamp(1.05rem,1.5vw,1.25rem);font-weight:500;max-width:34rem;margin:1.5rem 0 2rem}
+.open .go{display:flex;flex-wrap:wrap;gap:1rem 1.6rem;align-items:center}
+.open .go .more{font-weight:700;text-underline-offset:5px;text-decoration-thickness:3px;text-decoration-color:var(--coral)}
+.on-ink{background:var(--ink);color:var(--paper)}
+.on-ink h1,.on-ink h2,.on-ink h3{color:var(--paper)}
+.on-ink .lead,.on-ink .soft{color:var(--blush)}
+.on-ink .shot{border-color:var(--paper)}
+.on-ink :focus-visible{outline-color:var(--blush)}
+.on-blush{background:var(--blush)}
+.on-white{background:#fff}
+.open.flip .shot-side{order:-1}
+.shot-side{position:relative}
+.shot-side .shot{box-shadow:10px 10px 0 var(--coral)}
+.on-blush .shot-side .shot,.on-white .shot-side .shot{box-shadow:10px 10px 0 var(--ink)}
+
+/* one line that lights up as you read */
+.say{padding-block:clamp(5rem,12vw,10rem)}
+.say p{font-family:"Archivo Black",Impact,sans-serif;font-size:clamp(1.7rem,4.6vw,3.9rem);line-height:1.08;letter-spacing:-.03em;max-width:20ch;color:var(--ink)}
+.on-ink.say p{color:var(--paper)}
+.say p.wide{max-width:25ch}
+.say .soft{font:500 1.1rem/1.6 Inter,sans-serif;letter-spacing:0;max-width:36rem;margin-top:1.8rem}
+.motion .say .w{opacity:clamp(.16,calc(var(--p,1)*var(--n) - var(--i)),1)}
+
+/* a pinned scene: the stage changes while the words change */
+.scene{--p:1;position:relative;border-block:4px solid var(--ink)}
+.scene + .scene{border-top:0}
+.pin{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(1.5rem,5vw,4.5rem);align-items:center;padding-block:3.5rem}
+.scene.flip .pin{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}
+.scene.flip .beats{order:2}
+.beats{display:grid;gap:2.2rem;list-style:none}
+.beat h2{font-size:clamp(1.8rem,3.7vw,3.2rem);line-height:.98;margin-bottom:.9rem}
+.beat p{font-weight:500;font-size:1.08rem;max-width:30rem}
+.stage{position:relative;height:min(640px,86svh);display:grid;place-items:center;container-type:size;min-width:0}
+.scene{scroll-margin-top:var(--hd,78px)}
+.motion .scene{height:calc(100svh + var(--steps)*62svh)}
+.motion .pin{position:sticky;top:var(--hd,78px);height:calc(100svh - var(--hd,78px));padding-block:1.5rem}
+.motion .stage{height:100%}
+.motion .beats{gap:0}
+.motion .beat{grid-area:1/1;align-self:center;opacity:0;transform:translateY(26px);transition:opacity .25s,transform .45s var(--ease);pointer-events:none}
+.motion .beat.past{transform:translateY(-26px)}
+.motion .beat.on{opacity:1;transform:none;pointer-events:auto;transition-delay:.1s}
+.track{display:none}
+.motion .track{display:block;position:absolute;left:0;right:0;bottom:0;height:8px;background:rgba(20,16,15,.14)}
+.motion .on-ink .track,.motion .on-ink.scene .track{background:rgba(244,236,226,.2)}
+.track i{display:block;height:100%;background:var(--crimson);transform-origin:0 0;transform:scaleX(var(--p))}
+.on-ink .track i{background:var(--coral)}
+
+/* the part you can touch */
+.try{padding-block:clamp(4rem,9vw,7.5rem)}
+.try .head{max-width:46rem;margin-bottom:2.4rem}
+.try h2,.gets h2,.asks h2{font-size:clamp(2rem,4.8vw,3.7rem);line-height:.96}
+.try .head p,.gets .head p{font-weight:500;font-size:1.08rem;margin-top:1rem;max-width:36rem}
+.pick{display:flex;flex-wrap:wrap;gap:.7rem}
+.pick button,.tap{font:700 1rem Inter,sans-serif;min-height:48px;padding:.6rem 1.15rem;border:3px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;transition:transform .12s var(--ease),box-shadow .12s var(--ease),background .15s}
+.pick button:hover,.tap:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.pick button[aria-pressed=true],.tap.hot{background:var(--crimson);color:#fff}
+.sv :focus-visible{outline:3px solid var(--crimson);outline-offset:3px}
+.sv .on-ink :focus-visible{outline-color:var(--blush)}
+
+/* what is included */
+.gets{padding-block:clamp(4rem,9vw,7rem);border-top:4px solid var(--ink)}
+.gets .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(2rem,6vw,5rem);align-items:start}
+.gets .two>.head{position:sticky;top:120px}
+.gets ul{list-style:none}
+.gets li{padding:1.25rem 0;border-top:3px solid var(--ink)}
+.gets li:last-child{border-bottom:3px solid var(--ink)}
+.gets li b{display:block;font:400 clamp(1.25rem,2vw,1.6rem)/1.1 "Archivo Black",Impact,sans-serif;letter-spacing:-.02em;margin-bottom:.4rem}
+.gets li span{font-weight:500}
+.on-ink.gets li{border-color:var(--coral)}
+
+/* a picture that breathes between chapters */
+.band{border-block:4px solid var(--ink);overflow:hidden;position:relative;height:clamp(260px,46vw,560px)}
+.band img{width:100%;height:118%;object-fit:cover;display:block}
+.motion .band img{transform:translateY(calc((var(--p,0) - 1)*15%))}
+
+/* questions */
+.asks{padding-block:clamp(4rem,8vw,6.5rem)}
+.asks .list{margin-top:2rem;max-width:56rem}
+.asks details{border-top:3px solid var(--ink)}
+.asks details:last-child{border-bottom:3px solid var(--ink)}
+.asks summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:1rem;align-items:center;font-weight:700;font-size:1.12rem;padding:1.1rem 0;min-height:48px}
+.asks summary::-webkit-details-marker{display:none}
+.asks summary::after{content:"";flex:none;width:16px;height:16px;background:linear-gradient(var(--crimson),var(--crimson)) center/16px 4px no-repeat,linear-gradient(var(--crimson),var(--crimson)) center/4px 16px no-repeat;transition:transform .2s}
+.asks details[open] summary::after{background-size:16px 4px,0 0}
+.asks details p{padding-bottom:1.3rem;max-width:44rem;font-weight:500}
+
+/* close */
+.end{background:var(--rose);border-top:4px solid var(--ink);padding-block:clamp(4.5rem,10vw,8rem)}
+.end h2{font-size:clamp(2.3rem,6.4vw,5rem);line-height:.94;max-width:16ch}
+.end p{font-weight:500;font-size:1.12rem;max-width:34rem;margin:1.4rem 0 2.2rem}
+.next{border-top:4px solid var(--ink);background:var(--paper)}
+.next a{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 2rem;align-items:baseline;text-decoration:none;padding-block:2rem;font-weight:600}
+.next b{font:400 clamp(1.4rem,3.4vw,2.5rem)/1 "Archivo Black",Impact,sans-serif;letter-spacing:-.03em;text-transform:uppercase;transition:color .15s}
+.next a:hover b{color:var(--crimson)}
+.sv .btn{white-space:normal;text-align:center}
+
+.motion .rise{opacity:0;transform:translateY(34px);transition:opacity .6s var(--ease),transform .7s var(--ease);transition-delay:var(--d,0s)}
+.motion .rise.in{opacity:1;transform:none}
+.motion .open h1 .ln{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.motion .open h1 .ln>span{display:block;animation:lift .8s var(--ease-out) both;animation-delay:calc(var(--i)*.09s)}
+@keyframes lift{from{transform:translateY(105%)}}
+.motion .open .shot-side{animation:settle .9s var(--ease-out) .15s both}
+@keyframes settle{from{opacity:0;transform:translateY(40px) rotate(2.5deg)}}
+
+@media(max-width:860px){
+  .open .wrap,.gets .two{grid-template-columns:minmax(0,1fr)}
+  .open.flip .shot-side{order:0}
+  .gets .two>.head{position:static}
+  .pin,.scene.flip .pin{grid-template-columns:minmax(0,1fr);gap:1.4rem}
+  .scene .stage{order:-1;height:min(460px,60svh)}
+  .motion .scene .stage{height:100%}
+  .scene.flip .beats{order:2}
+  .motion .pin{grid-template-rows:minmax(0,1fr) auto;padding-block:1rem 1.8rem;align-items:center;gap:1.1rem}
+  .motion .beat{align-self:start}
+  .beat h2{margin-bottom:.5rem}.beat p{font-size:1rem;line-height:1.5}
+  .motion .beats{min-height:10.6rem}
+  .open .go .btn{width:100%}
+}
+@media(max-height:620px) and (min-width:861px){.beat h2{font-size:1.9rem}.beat p{font-size:1rem}}

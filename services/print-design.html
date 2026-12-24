@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Print design · Crescent Butterfly</title>
+  <meta name="description" content="Print design by Crescent Butterfly: business cards, stationery, brochures, menus, banners and templates, press-ready with correct bleeds." />
+  <link rel="icon" href="../assets/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="service.css" />
+  <style>
+.press{position:relative;width:min(78%,430px,70cqh);aspect-ratio:.76}
+.sheet{position:absolute;inset:0;background:#fff;box-shadow:0 0 0 3px var(--ink);transition:opacity .5s,transform .7s var(--ease)}
+.crop{position:absolute;inset:0;transition:opacity .4s}
+.crop i{position:absolute;background:var(--ink)}
+.crop i:nth-child(-n+4){width:22px;height:2px}.crop i:nth-child(n+5){width:2px;height:22px}
+.crop i:nth-child(1){left:4px;top:34px}.crop i:nth-child(2){right:4px;top:34px}.crop i:nth-child(3){left:4px;bottom:34px}.crop i:nth-child(4){right:4px;bottom:34px}
+.crop i:nth-child(5){left:34px;top:4px}.crop i:nth-child(6){right:34px;top:4px}.crop i:nth-child(7){left:34px;bottom:4px}.crop i:nth-child(8){right:34px;bottom:4px}
+.piece{position:absolute;inset:26px;overflow:hidden;isolation:isolate;background:#fff;transition:inset .6s var(--ease),box-shadow .6s,transform .8s var(--ease)}
+.plate{position:absolute;inset:0;mix-blend-mode:multiply;--o:clamp(0,calc(1 - (var(--p) - .18)*3.4),1)}
+.plate svg{width:100%;height:100%;display:block}
+.plate.c{transform:translate(calc(var(--o)*-34px),calc(var(--o)*16px))}.plate.m{transform:translate(calc(var(--o)*30px),calc(var(--o)*-18px))}.plate.y{transform:translate(calc(var(--o)*14px),calc(var(--o)*34px))}
+[data-step="0"] .plate{opacity:.9}
+[data-step="2"] .sheet,[data-step="3"] .sheet,[data-step="2"] .crop,[data-step="3"] .crop{opacity:0}
+[data-step="2"] .piece,[data-step="3"] .piece{inset:36px;box-shadow:0 2px 0 rgba(20,16,15,.4)}
+[data-step="3"] .piece{transform:rotate(-5deg) scale(1.1);box-shadow:22px 28px 44px rgba(20,16,15,.35)}
+.proof{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(1.6rem,4vw,3.5rem);align-items:center}
+.cardp{position:relative;aspect-ratio:1.68;background:#8f1d34;color:#f7e9e4;outline:3px solid var(--ink);overflow:hidden}
+.cardp .txt{position:absolute;left:11%;bottom:15%;font:400 clamp(1.3rem,3.4vw,2.7rem)/1 "Archivo Black",sans-serif;letter-spacing:-.03em}
+.cardp .txt small{display:block;font:500 clamp(.75rem,1.2vw,1rem)/1.5 Inter,sans-serif;letter-spacing:0;margin-top:.6em}
+.cardp .ln{position:absolute;opacity:0;transition:opacity .25s;pointer-events:none}
+.cardp .bleed{inset:0;border:clamp(9px,1.6vw,18px) solid rgba(241,91,107,.75)}.cardp .trim{inset:clamp(9px,1.6vw,18px);border:3px solid #fff}.cardp .safe{inset:clamp(26px,4vw,46px);border:3px dashed #f9c4d6}
+.cardp[data-line=bleed] .bleed,.cardp[data-line=trim] .trim,.cardp[data-line=safe] .safe{opacity:1}
+.tell p{display:none;font-weight:500;font-size:1.08rem;margin-top:1.4rem;min-height:8rem}
+.cardp[data-line=bleed]~.tell .bleed,.cardp[data-line=trim]~.tell .trim,.cardp[data-line=safe]~.tell .safe{display:block}
+@media(max-width:860px){.proof{grid-template-columns:minmax(0,1fr)}}
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site">
+  <a class="lockup" href="../index.html" aria-label="Crescent Butterfly home">
+    <img class="mark" src="../assets/mark_embossed.png" alt="" />
+    <img class="word" src="../assets/wordmark_embossed.png" alt="Crescent Butterfly, Graphic Design" />
+  </a>
+  <nav>
+    <a href="../work.html">Work</a>
+    <a class="active" href="../services.html">Services</a>
+    <a href="../studio.html">Studio</a>
+    <a class="nav-cta" href="../start.html">Start a project</a>
+  </nav>
+</header>
+
+<main class="sv" id="main" tabindex="-1">
+<section class="open on-blush flip"><div class="wrap">
+  <div>
+    <p class="kind"><a href="../services.html">Services</a></p>
+    <h1><span class="ln"><span style="--i:0">Made</span></span> <span class="ln"><span style="--i:1">to be kept.</span></span></h1>
+    <p class="lead">A screen gets a second. A good card gets a pocket, a drawer, a fridge door. I design print that people don’t want to throw away, and prepare it so it comes back from the printer looking right.</p>
+    <p class="go"><a class="btn hot" href="../start.html">Ask for a quote</a><a class="more" href="#story">Follow a page through the press</a></p>
+  </div>
+  <div class="shot-side"><img class="shot" src="../assets/services/print.webp" width="1200" height="900" alt="Blank menu, folded brochure, letterhead and business cards on blush linen" fetchpriority="high"></div>
+</div></section><section class="scene on-white" data-step="3" id="story"><div class="pin wrap">
+  <ol class="beats"><li class="beat"><h2>Four colors, no picture yet</h2><p>Your design leaves my screen as four separate layers of ink: cyan, magenta, yellow and black. Alone, none of them makes sense.</p></li><li class="beat"><h2>They have to land together</h2><p>A hair out of place and the edges blur. Clean files, with the right colors and settings, give the printer the best chance to line them up.</p></li><li class="beat"><h2>Then comes the blade</h2><p>Paper moves when it’s cut. The color runs past the edge, so you never see a thin white line where there shouldn’t be one.</p></li><li class="beat"><h2>And it’s in your hand</h2><p>Heavier than a post. Harder to scroll past. Still there next week.</p></li></ol>
+  <div class="stage" aria-hidden="true"><div class="press"><div class="sheet"></div><div class="crop"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="piece">
+<div class="plate y"><svg viewBox="0 0 300 400" preserveAspectRatio="none"><rect width="300" height="400" fill="#fff3d6"/><rect width="300" height="236" fill="#ffd34d"/><circle cx="212" cy="150" r="66" fill="#ffe98a"/></svg></div>
+<div class="plate m"><svg viewBox="0 0 300 400" preserveAspectRatio="none"><rect width="300" height="236" fill="#e5376f"/><circle cx="212" cy="150" r="66" fill="#fff"/><circle cx="212" cy="150" r="66" fill="#f9b8cc"/><rect x="26" y="352" width="90" height="10" fill="#e5376f"/></svg></div>
+<div class="plate c"><svg viewBox="0 0 300 400" preserveAspectRatio="none"><path d="M0 236V170Q80 120 150 178T300 160V236Z" fill="#8fd3ee"/></svg></div>
+<div class="plate k"><svg viewBox="0 0 300 400"><g fill="#14100f" font-family="Archivo Black,Impact,sans-serif" font-size="43" letter-spacing="-1.6"><text x="24" y="284">Saturday</text><text x="24" y="324">market</text></g></svg></div>
+</div></div></div>
+</div><div class="track"><i></i></div></section><section class="say on-ink"><div class="wrap"><p class=wide>People don’t keep flyers. They keep things that feel like someone cared.</p></div></section><section class="try"><div class="wrap"><div class="head"><h2>Three lines you’ll never see</h2><p>They’re on every file I send to print. Tap one to see what it’s protecting.</p></div>
+<div class="proof"><div class="cardp" id="cardp" data-line="bleed"><div class="txt">Your Brand<small>Open Tuesday to Saturday</small></div><i class="ln bleed"></i><i class="ln trim"></i><i class="ln safe"></i></div>
+<div class="tell" aria-live="polite"><div class="pick" data-for="#cardp" data-key="line" role="group" aria-label="Choose a print line"><button value="bleed" aria-pressed="true">Bleed</button><button value="trim" aria-pressed="false">Trim</button><button value="safe" aria-pressed="false">Safe area</button></div>
+<p class="bleed">Extra color past the edge. It gets cut away, and it’s the reason the color reaches all the way to the side.</p><p class="trim">Where the blade is meant to land. This is the size you’ll actually hold.</p><p class="safe">Anything important stays inside here, so a small shift never touches your name or your phone number.</p></div></div></div></section><div class="band"><img src="../assets/services/plan.webp" alt="" loading="lazy"></div><section class="gets "><div class="wrap two"><div class="head"><h2>What I can put in your hands</h2><p>One piece or a whole set that belongs together.</p></div><ul><li class="rise"><b>Business cards</b><span>Small, and often the first thing of yours someone takes home.</span></li><li class="rise"><b>Letterheads and stationery</b><span>Everyday paper that makes an ordinary letter look official.</span></li><li class="rise"><b>Brochures and menus</b><span>Easy to read, easy to choose from, easy to update next season.</span></li><li class="rise"><b>Banners and displays</b><span>Readable from across the room, where they do their job.</span></li><li class="rise"><b>Invoices and templates</b><span>The paperwork, looking like it came from the same place as everything else.</span></li></ul></div></section><section class="asks"><div class="wrap"><h2>Good to know</h2><div class="list"><details><summary>How much does it cost?</summary><p>Every project is quoted on its own. Tell me what you need, and you get a price before any work starts. A written agreement then covers the price, timing, revisions, payments and who owns the final files.</p></details><details><summary>Do you print it too?</summary><p>I design it and prepare the press-ready files, with correct bleeds and print colors. Printing is done by a print shop, and we can talk about paper and finishes before you order.</p></details><details><summary>I only need one thing. Is that okay?</summary><p>Of course. One menu or one card is a perfectly good project.</p></details><details><summary>What if I change my mind?</summary><p>Cancel before work starts and your deposit comes back in full. After that, the <a href="../refunds.html">refund policy</a> explains exactly what is and isn’t returned.</p></details></div></div></section><section class="end"><div class="wrap"><h2 class="rise">What should people take home?</h2><p class="rise">Tell me what you want to print and where people will find it.</p><a class="btn hot rise" href="../start.html">Ask for a quote</a></div></section>
+<nav class="next" aria-label="Next service"><a class="wrap" href="packaging.html"><span>Next: the part they unwrap</span><b>Packaging design</b></a></nav>
+</main>
+
+<footer class="site">
+  © <span id="yr"></span> Crescent Butterfly Graphic Design · Natalie Cruz Serrat ·
+  <a href="mailto:crescentbutterfly23@gmail.com">crescentbutterfly23@gmail.com</a>
+  <br><small>Crescent Butterfly LLC · Florida, USA · <a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a> · <a href="../refunds.html">Refunds</a> · <a href="../accessibility.html">Accessibility</a></small>
+</footer>
+<script src="../shared.js"></script>
+<script src="service.js"></script>
+
+</body>
+</html>

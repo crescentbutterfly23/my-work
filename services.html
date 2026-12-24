@@ -10,6 +10,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    .svc-more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1.2rem,2.6vw,2.2rem);margin-top:2.2rem}
+    .svc-more a{text-decoration:none;display:block;background:#fff;border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink)}
+    .svc-more img{display:block;width:100%;height:auto;border-bottom:4px solid var(--ink)}
+    .svc-more b{display:block;font:400 1.35rem/1.1 "Archivo Black",Impact,sans-serif;letter-spacing:-.02em;padding:1rem 1.1rem .3rem}
+    .svc-more span{display:block;font-weight:500;padding:0 1.1rem 1.2rem}
+    .svc-more a:hover b{color:var(--crimson)}
+    @media(max-width:900px){.svc-more{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:560px){.svc-more{grid-template-columns:minmax(0,1fr)}}
+  </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -44,6 +54,7 @@
         <li>Logo &amp; mark design</li><li>Color systems</li><li>Typography</li>
         <li>Brand guidelines</li><li>Full brand kits</li>
       </ul>
+      <p style="margin-top:1.3rem"><a class="btn ghost" href="services/brand-identity.html">See how a brand is built</a></p>
     </div>
   </div>
   <div class="svc reveal">
@@ -54,6 +65,7 @@
         <li>Business cards</li><li>Letterheads &amp; stationery</li><li>Brochures</li>
         <li>Invoices &amp; templates</li><li>Packaging</li>
       </ul>
+      <p style="margin-top:1.3rem"><a class="btn ghost" href="services/print-design.html">Follow a page through the press</a></p>
     </div>
   </div>
   <div class="svc reveal">
@@ -64,7 +76,20 @@
         <li>Social templates</li><li>Web graphics</li><li>Banners &amp; headers</li>
         <li>Campaign assets</li><li>Wallpapers &amp; extras</li>
       </ul>
+      <p style="margin-top:1.3rem"><a class="btn ghost" href="services/digital-social.html">See what stops a scroll</a></p>
     </div>
+  </div>
+</section>
+
+<section class="block" id="more">
+  <h2 class="reveal">And everything around them</h2>
+  <div class="svc-more">
+    <a class="reveal" href="services/packaging.html"><img src="assets/services/packaging.webp" alt="" loading="lazy" width="1200" height="900"><b>Packaging design</b><span>Boxes, bags, bottles and labels</span></a>
+    <a class="reveal" href="services/web-design.html"><img src="assets/services/web.webp" alt="" loading="lazy" width="1200" height="900"><b>Web design</b><span>Websites and landing pages</span></a>
+    <a class="reveal" href="services/custom-web-tools.html"><img src="assets/services/tools.webp" alt="" loading="lazy" width="1200" height="900"><b>Custom web tools</b><span>Small apps built around how you work</span></a>
+    <a class="reveal" href="services/brand-setup.html"><img src="assets/services/setup.webp" alt="" loading="lazy" width="1200" height="900"><b>Brand setup</b><span>Your kit, templates and strategy</span></a>
+    <a class="reveal" href="services/monthly-plan.html"><img src="assets/services/monthly.webp" alt="" loading="lazy" width="1200" height="900"><b>Monthly plan</b><span>Your posts, planned and designed with you</span></a>
+    <a class="reveal" href="services/business-hub.html"><img src="assets/services/hub.webp" alt="" loading="lazy" width="1200" height="900"><b>Business Hub</b><span>Orders, documents and numbers together</span></a>
   </div>
 </section>
 
