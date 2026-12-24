@@ -33,6 +33,8 @@ export const _fresh = () => { ready = null; }; // tests: a new database
 
 /* ---------- what a client sets ---------- */
 const FIRST = [{ need: 8, label: 'a free treat, on us', short: 'free treat', label_es: 'un regalo de la casa', short_es: 'regalo' }];
+// The rewards Casa Croqueta's first card had: what its Settings start with until they are saved.
+export const START = { 'c-casacroq7m': [{ need: 8, label: 'a free 6-piece order', short: 'free 6 pieces', label_es: 'media docena gratis', short_es: 'media docena' }, { need: 16, label: 'a free dozen, house pick', short: 'free dozen', label_es: 'una docena gratis, a nuestra elección', short_es: 'una docena' }] };
 export function cleanSet(b) { b = b && typeof b === 'object' ? b : {}; let from = 0;
   const rewards = (Array.isArray(b.rewards) ? b.rewards : FIRST).slice(0, 6).map((r) => ({ need: int(r && r.need, 1, 200, 8), label: line(r && r.label, 80), short: line(r && r.short, 40), label_es: line(r && r.label_es, 80), short_es: line(r && r.short_es, 40) })).filter((r) => r.label || r.label_es)
     .sort((x, y) => x.need - y.need).filter((r) => { const ok = r.need > from; if (ok) from = r.need; return ok; }); // each one takes more orders than the one before
@@ -52,7 +54,7 @@ export function says(c, lang) { const es = lang === 'es'; if (c.kind === 'percen
 export const stops = (c, row, day = today()) => (!row.live ? 'paused' : c.until && day > c.until ? 'over' : c.max && row.used >= c.max ? 'gone' : '');
 
 const C = (r) => { try { return cleanCoupon(JSON.parse(r.data)); } catch (e) { return cleanCoupon({}); } };
-const settings = async (env, cid) => { const r = await env.DB.prepare('SELECT data FROM rw_set WHERE client_id=?').bind(cid).first(); let d = {}; try { d = r ? JSON.parse(r.data) : {}; } catch (e) {} return cleanSet(d); };
+const settings = async (env, cid) => { const r = await env.DB.prepare('SELECT data FROM rw_set WHERE client_id=?').bind(cid).first(); let d = {}; try { d = r ? JSON.parse(r.data) : {}; } catch (e) {} return cleanSet(Array.isArray(d.rewards) || !START[cid] ? d : { ...d, rewards: START[cid] }); };
 const note = (env, cid, token, act, who, text = '') => env.DB.prepare('INSERT INTO rw_log (client_id, token, act, who, note, at) VALUES (?,?,?,?,?,?)').bind(cid, token, act, line(who, 80), line(text, 120), Date.now());
 
 /* ---------- signed in: /calendar/api/forms/rewards ---------- */
