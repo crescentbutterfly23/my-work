@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Christmas photo dump · Crescent Butterfly</title>
+<meta name="description" content="A free Christmas photo dump: six slides for a business and six for your own photos.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/favicon.ico">
+<script>
+/* free, but asked for first: the page before this one opens it with an email or a social link */
+(function () { var k = "cb-photo-dump", ok = location.hash === "#open"; try { if (ok) localStorage.setItem(k, "1"); ok = ok || localStorage.getItem(k) === "1"; } catch (e) {} if (!ok) location.replace("../photo-dump.html#get"); else if (location.hash === "#open") history.replaceState(null, "", location.pathname); })();
+</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bodoni+Moda:opsz,wght@6..96,500&family=Gloock&family=Instrument+Sans:wght@500;600&family=Reenie+Beanie&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="maker.css">
+<style>:root{--day:#e8cdb2;--dark:#2a1512;--main:#7d1428;--title:400 clamp(30px,5vw,50px)/1.05 Gloock,serif}</style>
+</head>
+<body>
+<div class="top"><a href="../index.html" aria-label="Crescent Butterfly home"><img src="../assets/mark_embossed.png" alt=""><img src="../assets/wordmark_embossed.png" alt="Crescent Butterfly, Graphic Design"></a><a href="../photo-dump.html">All free kits</a></div>
+<header><h1>Christmas photo dump</h1><div class="seg" id="sets" role="group" aria-label="Choose a set"></div></header>
+<main><div class="left"><div class="stage"><button class="ar" id="prev" type="button" aria-label="Previous slide"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><canvas id="cv" width="1080" height="1350" tabindex="0" role="img"></canvas><button class="ar" id="next" type="button" aria-label="Next slide"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7.5 3.5 14 10l-6.5 6.5"/></svg></button></div><div id="strip" aria-label="Slides"></div></div>
+<div class="pan"><p id="msg" role="status" aria-live="polite"></p><section><div class="row"><button class="tap hot" type="button" onclick="many.click()">Add your photos</button><button class="tap" id="undo" type="button" disabled>Undo</button></div><p style="margin-top:10px">Choose several at once and they fill the slides in order. The photos shown now are samples. Yours stay on your device. Nothing is uploaded.</p><input class="vh" id="one" type="file" accept="image/*" aria-label="Photo for this spot" tabindex="-1"><input class="vh" id="many" type="file" accept="image/*" multiple aria-label="Your photos" tabindex="-1"></section>
+<section><h2 id="name"></h2><p id="why"></p><div id="words"></div><p id="nowords" hidden>This slide is all photo.</p><div class="row" id="pics"></div><div id="tune" hidden><label for="zoom" style="margin-top:12px">Zoom</label><input type="range" id="zoom" min="100" max="300"><p>Drag the photo on the slide to move it.</p><button class="tap" id="drop" type="button" style="margin-top:8px">Take photo out</button></div></section>
+<section><h2>Make it yours</h2><div class="f"><label for="brand">Your name or business</label><input id="brand" placeholder="Your Brand" maxlength="30" autocomplete="off"></div><label>Colors</label><div class="row" id="tones" role="group" aria-label="Color sets"></div><div class="cols"><label>Main<input type="color" id="c-deep"></label><label>Soft<input type="color" id="c-soft"></label><label>Paper<input type="color" id="c-paper"></label></div><label style="margin-top:14px">Lettering</label><div class="seg" id="fonts" role="group" aria-label="Lettering"></div><label style="margin-top:14px">Size</label><div class="seg" id="size" role="group" aria-label="Size"><button type="button" value="post">Post</button><button type="button" value="story">Story</button></div></section>
+<section><h2>Save it</h2><div class="row"><button class="tap hot" id="all" type="button" hidden>Save every slide</button><button class="tap" id="save" type="button" hidden>Save this one</button></div><p style="margin-top:10px">Not saving? <button id="open" type="button" class="lk">Show the pictures</button> and press and hold each one.</p></section>
+<section><h2>Caption to start from</h2><textarea id="cap" rows="9" aria-label="Caption"></textarea><button class="tap" id="copy" type="button" style="margin-top:10px">Copy caption</button></section></div></main>
+<dialog id="sheet" aria-label="Your slides"><div class="dh"><p><b>Press and hold each picture</b>, then choose Save to Photos. Opened this inside Instagram? The menu at the top right can open it in your browser, where saving is easier.</p><button class="tap" id="shut" type="button">Close</button></div><div id="sheetpics"></div></dialog>
+<div class="foot"><p style="margin:auto">Made by Crescent Butterfly. If you post with it, tag <b>@crescentbutterfly.design</b> so I can see it.</p><a href="../services/monthly-plan.html">Rather have your posts made for you?</a></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="christmas-kit.js"></script>
+<script>window.SAMPLES = {"tree":"img/tree.webp","table":"img/table.webp","gingerbread":"img/gingerbread.webp","cocoa":"img/cocoa.webp","packing":"img/packing.webp","shopnight":"img/shopnight.webp","morning":"img/morning.webp","yule":"img/yule.webp"};</script>
+<script src="maker.js"></script>
+</body>
+</html>
