@@ -362,6 +362,8 @@ const LIB = [
   { k: "tabs", n: "Tabs", d: "Switch between a few panels", ic: "split", make: () => ({ html: `<section class="cb-sec"><div class="cb-in" data-cb="tabs"><div class="cb-tabs">${["First", "Second", "Third"].map((t) => `<button type="button" data-cb-tab>${t}</button>`).join("")}</div>${["First", "Second", "Third"].map((t) => `<div data-cb-pane class="cb-pane"><h3>${t} panel</h3><p>Write what this tab is about. Good for menus, plans, or before and after.</p></div>`).join("")}</div></section>`,
       css: `.cb-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1.5px solid color-mix(in srgb,var(--b-ink) 16%,transparent);margin-bottom:24px}.cb-tabs button{font:600 16px/1 var(--b-body-f);padding:14px 18px;border:0;background:none;color:inherit;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1.5px;opacity:.7}
 .cb-tabs button[aria-selected=true]{opacity:1;border-color:var(--b-accent)}.cb-tabs button:focus-visible{outline:2px solid var(--b-accent)}.cb-pane+.cb-pane{margin-top:24px}.cb-js .cb-pane+.cb-pane{margin-top:0}` }) },
+  { k: "rotate", n: "Rotating hero", d: "A big banner that changes by itself", ic: "hero", make: (v) => ({ html: `<section class="cb-sec cb-rot" style="padding:0"><div data-cb="slider" data-auto="5" aria-label="Highlights"><div class="cb-track" data-cb-track>${[[v.name, "A short line that says what you do and who it’s for.", "Get in touch"], ["What’s new", "Show off a new product, a season or an offer.", "See it"], ["Why people choose you", "One good reason, in plain words.", "Learn more"]].map(([h, p, b], i) => `<div class="cb-slide" style="background-image:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.55)),url('${ph(1800, 1000, v, "Banner photo " + (i + 1))}')"><div class="cb-in"><h${i ? 2 : 1}>${esc(h)}</h${i ? 2 : 1}><p>${p}</p><p><a class="cb-btn" href="#contact">${b}</a></p></div></div>`).join("")}</div></div></section>`,
+      css: `.cb-rot [data-cb=slider]{position:relative}.cb-rot .cb-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}.cb-rot .cb-track::-webkit-scrollbar{display:none}.cb-rot .cb-slide{flex:0 0 100%;scroll-snap-align:start;min-height:clamp(420px,78vh,820px);display:grid;place-items:center;text-align:center;color:#fff;background:#222 center/cover}.cb-rot .cb-slide .cb-in{max-width:760px}.cb-rot .cb-slide p{font-size:20px}.cb-rot .cb-sl-nav{position:absolute;left:0;right:0;bottom:18px;color:#fff;z-index:2}` }) },
   { k: "slider", n: "Slider", d: "Photos or reviews that swipe", ic: "hero", make: (v) => ({ html: `<section class="cb-sec"><div class="cb-in" data-cb="slider" data-auto="0" aria-label="Highlights"><div class="cb-track" data-cb-track>${[1, 2, 3, 4].map((i) => `<figure class="cb-slide"><img src="${ph(1400, 800, v, "Slide " + i)}" alt=""><figcaption>Slide ${i}: a short caption</figcaption></figure>`).join("")}</div></div></section>`,
       css: `.cb-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.cb-track::-webkit-scrollbar{display:none}.cb-slide{flex:0 0 100%;scroll-snap-align:start;margin:0}.cb-slide img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px}.cb-slide figcaption{padding-top:10px;opacity:.8}` }) },
   { k: "popup", n: "Pop-up", d: "Offer or sign-up that pops up", ic: "cta", make: () => { const pid = "offer-" + Math.random().toString(36).slice(2, 6);
@@ -679,6 +681,17 @@ addEventListener("beforeunload", (e) => { if (pendingSave && saveTry) { e.preven
 addEventListener("online", () => { if (pendingSave) flushSave(); });
 
 /* ---------- blocks: add, move, remove ---------- */
+/* opened from the Workshop's Web pages: ?make=product (the See more page), ?add=rotate (a rotating hero on this page), ?slide=<section>,<n> (one banner of it) */
+function fromScreen(p) {
+  const q = new URLSearchParams(location.search), make = q.get("make"), add = q.get("add"), at = q.get("slide"); if (!make && !add && !at) return;
+  for (const k of ["make", "add", "slide"]) q.delete(k); history.replaceState(null, "", location.pathname + "?" + q + location.hash); // a reload must not do it twice
+  const cid = q.get("client") || (p && p.clientId) || "";
+  if (make === "product") return setTimeout(() => window.__wb.makeTemplate(cid), 300);
+  if (!p || !site || site.id !== p.id) return;
+  const b = add && LIB.find((x) => x.k === add);
+  if (b) { const m = b.make(brandVars(cid), cid), first = site.blocks.findIndex((x) => !x.shared && !/^\s*<(header|nav)\b/i.test(x.html || "")); addBlock(m.html, m.css, b.n, null, first < 0 ? site.blocks.length : first); return; }
+  if (at) { const [root, n] = at.split(","), go = (left) => { const d = cdoc(), r = d && d.querySelector(`[data-e="${CSS.escape(root)}"]`), sl = r && (r.matches("[data-cb=slider]") ? r : r.querySelector("[data-cb=slider]")), s = sl && sl.querySelectorAll("[data-cb-track]>*")[+n || 0]; if (s && s.dataset.e) { sel = s.dataset.e; paint(true); setTimeout(() => { const e = selEl(); if (e) e.scrollIntoView({ block: "center", inline: "start" }); }, 200); } else if (left) setTimeout(() => go(left - 1), 300); }; go(20); }
+}
 function addBlock(html, css, name, js, to) {
   if (!site) return; snap();
   const h = tagIds(html), t = document.createElement("template"); t.innerHTML = h;
@@ -1235,8 +1248,9 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   const wantRv = reviews[new URLSearchParams(location.search).get("review") || ""];
   const wantPg = sites[new URLSearchParams(location.search).get("site") || ""]; // a page opened from the recent list
   const pick = wantRv && sites[wantRv.siteId] ? sites[wantRv.siteId] : wantPg ? wantPg : want ? Object.values(sites).find((s) => s.clientId === want) : sites[last] || Object.values(sites)[0];
-  if (pick) open(pick.id); else { if (want) $("#br").value = want; paintPages(); if (want) { $("#br").value = want; } newPage(); }
+  if (pick) open(pick.id); else { if (want) $("#br").value = want; paintPages(); if (want) { $("#br").value = want; } if (!new URLSearchParams(location.search).get("make")) newPage(); }
   $("#st").textContent = "Saved";
+  fromScreen(pick);
   if (wantRv && sites[wantRv.siteId]) setTimeout(() => $("#revOpen").click(), 300);
 })().catch((x) => { $("#st").textContent = "Couldn’t load: " + x.message; });
 
@@ -1602,6 +1616,7 @@ window.__wb = { fromWorkshop, get wds() { return wds; }, get sites() { return si
         Object.assign(pg, { name: "Product page template", role: "product", clientId: cid, blocks: m.blocks }); delete pg.source; delete pg.path; delete pg.pubHash; await savePage(pg); d.close(); open(pg.id); paintSitePanel();
         const nm = { name: "name", photo: "photo", price: "price", description: "description", category: "category" }; cbAlert(`The template is ready. Each product fills in its own ${m.found.map((x) => nm[x]).join(", ").replace(/, ([^,]*)$/, " and $1")}.\n\nEverything else is the same on every product for now, including the stock, any tabs and what the buy button does, so check those. To make a part change per product, tap it and choose what it shows under Product detail.`);
       } catch (x) { B.forEach((q) => (q.disabled = false)); say.textContent = x.message; } }; }
+  window.__wb.makeTemplate = makeTemplate;
   function plainTemplate(cid) {
     const id = uid("s"), base = pagesOf(cid).find((p) => p.raw) || null, tb = tplBlock(cid);
     sites[id] = { id, name: "Product page template", role: "product", clientId: cid, blocks: [...(headerOf(cid) ? [{ id: uid("b"), name: "Header (shared)", shared: "header", html: "", root: "" }] : []), tb], styles: {}, base: base ? base.base : "", ...(base ? { raw: { ...base.raw, tail: "" } } : {}), updated: new Date().toISOString() };
