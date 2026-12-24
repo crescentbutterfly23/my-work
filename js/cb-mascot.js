@@ -26,7 +26,7 @@
 #cb-mascot-bubble span{position:absolute;left:10px;width:50px;top:7px;height:34px;display:grid;place-items:center}#cb-mascot-bubble span svg{position:static;width:24px;height:24px;transform:none}
 #cb-mascot-toggle{position:fixed;right:10px;bottom:6px;z-index:2147482001;font:600 11px/1 system-ui,sans-serif;color:#14100f;opacity:.55;background:#f4ece2;border:1px solid #14100f;border-radius:99px;padding:4px 8px;cursor:pointer}
 #cb-mascot-toggle:hover,#cb-mascot-toggle:focus-visible{opacity:1}
-@media (max-width:899px){#cb-mascot-toggle{bottom:auto;top:6px}}
+@media (max-width:899px){#cb-mascot-toggle{opacity:.92;right:auto;left:10px;bottom:calc(6px + env(safe-area-inset-bottom,0px))}html:has(#cb-tabs) #cb-mascot-toggle{bottom:calc(96px + env(safe-area-inset-bottom,0px))}} /* bottom left: the top corner is where pages keep their buttons */
 #cb-mascot-z{position:absolute;left:0;top:0;z-index:2147482000;pointer-events:none;width:40px;height:40px;font:700 13px/1 "Archivo Black",system-ui,sans-serif;color:#4f7a22;opacity:0;transition:opacity .4s}
 #cb-mascot-z.on{opacity:1}
 #cb-mascot-z b{position:absolute;bottom:0;left:0;animation:cbm-z 2.4s linear infinite;opacity:0}
