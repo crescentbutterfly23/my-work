@@ -15,16 +15,24 @@
   const fringe = (d, W, H, p, deep) => { const [i, dx, dy, x, y] = p; if (low(d, i) < LIGHT) return false;
     for (let s = 2; s <= deep; s++) { const a = Math.round(x + dx * s), b = Math.round(y + dy * s); if (a < 0 || b < 0 || a >= W || b >= H) return false; const j = (b * W + a) * 4; if (d[j + 3] > 200 && lum(d, i) - lum(d, j) > 55) return true; }
     return false; };
-  const depth = (W, H) => Math.max(4, Math.round(Math.max(W, H) / 160));
+  const depth = (W, H) => Math.max(3, Math.round(Math.max(W, H) / 240));
 
   function look(d, W, H) { let edge = 0, open = 0; const see = (x, y) => { edge++; if (d[(y * W + x) * 4 + 3] < 40) open++; };
     for (let x = 0; x < W; x++) { see(x, 0); see(x, H - 1); } for (let y = 0; y < H; y++) { see(0, y); see(W - 1, y); }
     if (open / edge < .2) return { cut: false, white: 0 };
     const o = outline(d, W, H), n = depth(W, H); return { cut: true, white: o.length ? o.filter((p) => fringe(d, W, H, p, n)).length / o.length : 0 }; }
 
+  /* loose specks around a cut-out: bits not joined to it and under a thousandth of its size */
+  function specks(d, W, H) { const seen = new Uint8Array(W * H), parts = [];
+    for (let s = 0; s < W * H; s++) { if (seen[s] || d[s * 4 + 3] < 40) continue; const part = [s]; seen[s] = 1;
+      for (let q = 0; q < part.length; q++) { const x = part[q] % W, y = (part[q] / W) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = x + a, Y = y + b, j = Y * W + X; if (X < 0 || Y < 0 || X >= W || Y >= H || seen[j] || d[j * 4 + 3] < 40) continue; seen[j] = 1; part.push(j); } }
+      parts.push(part); }
+    const big = parts.reduce((m, p) => Math.max(m, p.length), 0); for (const p of parts) if (p.length < big / 1000) for (const i of p) d[i * 4 + 3] = 0; }
+
   /* takes the white rim off, a pixel at a time, then gives soft edge pixels the colour just inside them. Changes d; answers how many pixels went */
   function clean(d, W, H) { const n = depth(W, H); let gone = 0;
     for (let k = 0; k < n; k++) { const hit = outline(d, W, H).filter((p) => fringe(d, W, H, p, n - k + 2)); if (!hit.length) break; for (const [i] of hit) d[i + 3] = 0; gone += hit.length; }
+    if (gone) specks(d, W, H);
     if (gone) for (const [i, dx, dy, x, y] of outline(d, W, H)) { const a = Math.round(x + dx * 2), b = Math.round(y + dy * 2); if (a < 0 || b < 0 || a >= W || b >= H) continue; const j = (b * W + a) * 4;
       if (d[j + 3] > 200 && lum(d, i) - lum(d, j) > 40) { d[i] = d[j]; d[i + 1] = d[j + 1]; d[i + 2] = d[j + 2]; } }
     return gone; }
@@ -38,7 +46,7 @@
   const css = `.pc{border:0;border-radius:18px;padding:0;width:min(860px,96vw);max-height:92dvh;color:var(--ink,#161616);background:var(--bg,#fff);box-shadow:0 20px 60px rgba(0,0,0,.3)}.pc::backdrop{background:rgba(0,0,0,.45)}
 .pc-h{padding:20px 20px 12px}.pc h2{margin:0;font:700 20px/1.2 Inter,system-ui,sans-serif}.pc-h p{margin:4px 0 0;color:var(--mute,#6b6b6b);font-size:14px}
 .pc-l{display:grid;padding:0 20px}.pc-r{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line,#ddd)}.pc-r .tx{flex:1;min-width:0}.pc-r b{display:block;font-size:15px;overflow-wrap:anywhere}.pc-r small{color:var(--mute,#6b6b6b);font-size:13px}
-.pc-p{flex:none;width:64px;height:76px;border-radius:8px;background:#24324a;display:grid;place-items:center;overflow:hidden}.pc-p img,.pc-p canvas{max-width:100%;max-height:100%;display:block}
+.pc-p{flex:none;width:64px;height:76px;border-radius:8px;background:#24324a;display:grid;place-items:center;overflow:hidden}.pc-p img,.pc-p canvas{width:64px;height:76px;object-fit:contain;display:block}
 .pc-r button{flex:none;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line,#ddd);background:none;color:inherit;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}.pc-r input{width:22px;height:22px;flex:none}
 .pc-b{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;padding:14px 20px;position:sticky;bottom:0;background:var(--bg,#fff);border-top:1px solid var(--line,#ddd)}.pc-b p{margin:0;flex:1 1 180px;font-size:13px;color:var(--mute,#6b6b6b)}`;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
