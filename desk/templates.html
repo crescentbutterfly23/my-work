@@ -7,7 +7,7 @@
 <link rel="icon" href="../assets/favicon.ico" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<script>if (/github\.io$/.test(location.hostname)) location.replace("https://my-work.crescentbutterfly23.workers.dev/desk/templates.html");</script>
+<script src="/js/cb-retry.js"></script><script>if (/github\.io$/.test(location.hostname)) location.replace("https://my-work.crescentbutterfly23.workers.dev/desk/templates.html");</script>
 <style>
 :root{--paper:#f4ece2;--paper-2:#e9dccb;--ink:#14100f;--ink-2:#6b5f57;--blush:#f9c4d6;--crimson:#ba132f;--maroon:#1a0f12;--line:rgba(20,16,15,.18)}
 *{margin:0;padding:0;box-sizing:border-box}[hidden]{display:none!important}
@@ -165,7 +165,7 @@ let clients = {}, brands = {}, tmpls = {}, cid = "", T = null, sel = null, logoI
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 async function load() {
-  const { docs } = await api("docs?since=0");
+  const { docs } = await api("docs?since=0&col=clients,brand,tmpl,cinfo,vproj,posts,settings");
   for (const d of docs) { if (!d.data) continue; const [col, id] = d.path.split("/");
     if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "tmpl") tmpls[id] = d.data; if (col === "cinfo") cinfos[id] = d.data; if (col === "vproj") vprojs[id] = d.data; if (col === "posts") posts[id] = { ...d.data, id }; if (d.path === "settings/brushes") BLIB = (d.data.list || []); if (d.path === "settings/patterns") PLIB = (d.data.list || []); }
   const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
@@ -295,14 +295,14 @@ let pinFb = null, pinFor = "", cmts = [];
 async function loadPins(force) { const tg = T && T.target, dk = T && (T.docKey || (tg && /^(strategy|cplan)$/.test(tg.col) ? tg.col + "/" + tg.id : "")), key = (tg ? tg.col + ":" + tg.id + ":" + tg.i : "") + "|" + dk + "|" + T.id;
   if (!force && pinFor === key) return; pinFor = key; cmts = []; pinFb = null;
   if (!tg && !dk) { paintCmts(); return; }
-  try { const { docs } = await api("docs?since=0");
+  try { const { docs } = await api("docs?since=0&col=posts,dpins");
     if (tg && tg.col === "posts") { const p = ((docs.find((d) => d.path === "posts/" + tg.id) || {}).data) || {};
       (p.feedback || []).forEach((f, fi) => { if (!f.text || f.done || f.studio) return; cmts.push({ src: "post", id: tg.id, fi, text: f.text, by: f.by || "Client", at: f.at, replies: f.replies || [], pin: f.pin && (f.pin.i === tg.i || tg.i == null) && f.pin.t == null ? f.pin : null, t: f.pin && f.pin.t }); }); }
     if (dk) docs.filter((d) => d.col === "dpins" && d.data && d.data.doc === dk && !d.data.done).forEach((d) => { const q = d.data, R = T.docRange, inPage = !R || (q.y >= R[0] && q.y <= R[1]);
       cmts.push({ src: "doc", id: d.path.slice(6), data: q, text: q.text, by: q.by || "Client", at: q.at, replies: q.replies || [], pin: inPage ? { x: q.x, y: R ? (q.y - R[0]) / (R[1] - R[0]) : q.y, n: 0 } : null, other: !inPage }); });
     let n = 0; cmts.forEach((c) => { if (c.pin) c.pin = { ...c.pin, n: ++n }; }); pinFb = cmts.filter((c) => c.pin).map((c) => ({ pin: c.pin, text: c.text, by: c.by }));
   } catch (x) {} paintPins(); paintCmts(); }
-async function replyCmt(c, text, done) { const { docs } = await api("docs?since=0"), at = new Date().toISOString(), r = { text, by: "Studio", at, studio: true };
+async function replyCmt(c, text, done) { const { docs } = await api("docs?since=0&col=posts,dpins"), at = new Date().toISOString(), r = { text, by: "Studio", at, studio: true };
   if (c.src === "post") { const p = ((docs.find((d) => d.path === "posts/" + c.id) || {}).data); if (!p) throw new Error("The post is gone"); const fb = [...(p.feedback || [])]; if (!fb[c.fi]) return; fb[c.fi] = { ...fb[c.fi], ...(text ? { replies: [...(fb[c.fi].replies || []), r] } : {}), ...(done ? { done: true } : {}) };
     await api("docs/posts/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...p, feedback: fb }) }); }
   else { const q = ((docs.find((d) => d.path === "dpins/" + c.id) || {}).data) || c.data; await api("docs/dpins/" + c.id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...q, ...(text ? { replies: [...(q.replies || []), r] } : {}), ...(done ? { done: true } : {}) }) }); }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" /><script src="/js/cb-i18n.js?v=7"></script>
+<meta charset="UTF-8" /><script src="/js/cb-retry.js"></script><script src="/js/cb-i18n.js?v=7"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex" />
 <title>Page Builder · Studio</title>
@@ -915,7 +915,7 @@ addEventListener("pointerup", () => { if (!dragging) return; dragging = false; s
 addEventListener("pointermove", (e) => { const ov = $("#ov"); if (!LIVE || !ov) return; const r = ov.getBoundingClientRect(); if (!r.width) return; liveCur(Math.round((e.clientX - r.left) / r.width * TW()), Math.round((e.clientY - r.top) / r.height * C.h)); });
 addEventListener("beforeunload", (e) => { if (dirty && !(LIVE && WS && WS.readyState === 1)) { e.preventDefault(); e.returnValue = ""; } });
 
-(async () => { try { say("Loading…"); ME = await api("me").catch(() => ({})); document.body.classList.toggle("cl", !ME.designer); $("#shareBtn").hidden = !ME.designer; if (!ME.designer) { { const bk = document.querySelector(".cbk"); bk.hidden = false; bk.href = "/calendar/catalogs.html"; bk.textContent = "‹ Catalogs"; } document.querySelector(".top h1").textContent = "Catalogs"; document.title = "Catalogs"; } const { docs } = await api("docs?since=0");
+(async () => { try { say("Loading…"); ME = await api("me").catch(() => ({})); document.body.classList.toggle("cl", !ME.designer); $("#shareBtn").hidden = !ME.designer; if (!ME.designer) { { const bk = document.querySelector(".cbk"); bk.hidden = false; bk.href = "/calendar/catalogs.html"; bk.textContent = "‹ Catalogs"; } document.querySelector(".top h1").textContent = "Catalogs"; document.title = "Catalogs"; } const { docs } = await api("docs?since=0&col=clients,brand,products,catalog,tmpl");
   for (const d of docs) { if (!d.data) continue; const [col, id] = d.path.split("/"); if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "products") products[id] = { id, ...d.data }; if (col === "catalog") cats[id] = d.data; if (col === "tmpl") tmpls[id] = d.data; }
   const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)), q = new URLSearchParams(location.search);
   cid = q.get("client") || ids[0] || ""; $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");

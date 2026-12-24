@@ -33,7 +33,7 @@ iframe{display:none}
   </div>
   <div id="log"></div>
 </div>
-<script>
+<script src="/js/cb-retry.js"></script><script>
 const $ = (s) => document.querySelector(s);
 const log = (t) => { $("#log").textContent += t + "\n"; };
 const prog = (k, d, n) => { $("#b-" + k).style.width = (n ? (100 * d / n) : 100) + "%"; $("#n-" + k).textContent = d + " / " + n; };
@@ -169,7 +169,7 @@ $("#go").onclick = async () => {
   if (!confirm("Copy all desk templates, videos and sites into the Workshop now?")) return;
   $("#go").disabled = true; $("#go").textContent = "Bringing them in…";
   try {
-    const d = await api("docs?since=0"), by = (c) => d.docs.filter((r) => r.path.startsWith(c + "/") && r.data).map((r) => r.data);
+    const d = await api("docs?since=0&col=brand,tmpl,vproj,clients,sites"), by = (c) => d.docs.filter((r) => r.path.startsWith(c + "/") && r.data).map((r) => r.data);
     const brands = { "": {} };
     for (const r of d.docs) { if (!r.data) continue; const [c, k] = r.path.split("/");
       if (c === "brand") { const b = r.data, fonts = b.fonts || [], logo = (b.logos || [])[0] || (b.files || []).find((f) => /logo/i.test(f.cat || f.name || ""));
