@@ -30,6 +30,7 @@
 #cres .qk button.on{background:#14100f;color:#fff}
 #cres .fl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}#cres .fl li{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#faf6ef;border-radius:10px;padding:6px 8px;font-size:13.5px}
 #cres .fl a{color:#14100f;font-weight:600;word-break:break-word}#cres .fl small a{font-weight:500;color:#4f7a2a;white-space:nowrap}
+#cres .pt{margin:8px 0 0;padding:0 0 0 17px;display:grid;gap:7px;white-space:normal}#cres .pt a{color:#3f661f;font-weight:600}#cres .m p{margin:9px 0 0}
 #cres .rq{display:grid;gap:6px;margin-top:8px}#cres .rq input,#cres .rq textarea{font:inherit;font-size:14px;border:1px solid #14100f;border-radius:10px;padding:6px 8px;background:#fff;color:inherit;width:100%;box-sizing:border-box}#cres .rq textarea{min-height:70px;resize:vertical}
 #cres .rq button{justify-self:start;border:2px solid #14100f;background:#4f7a2a;color:#fff;border-radius:99px;padding:5px 14px;font:700 13px system-ui;cursor:pointer}
 #cres form{display:flex;gap:6px;padding:10px;border-top:2px solid #14100f}
@@ -58,7 +59,7 @@
     const btn = document.createElement("button"); btn.id = "cres-btn"; btn.type = "button"; btn.title = T.ask; btn.setAttribute("aria-label", T.ask); btn.innerHTML = face;
     const box = document.createElement("section"); box.id = "cres"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Cres");
     box.innerHTML = `<header>${face}<b>Cres</b><button type="button" data-a="new">${T.fresh}</button><button type="button" data-a="x" aria-label="Close"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></header>
-      <nav class="qk"><button type="button" data-q="find">${es ? "Buscar archivo" : "Find a file"}</button>${CLIENT ? `<button type="button" data-q="req">${es ? "Nueva solicitud" : "New request"}</button>` : ""}<button type="button" data-q="tip" hidden>${es ? "Consejos" : "Page tips"}</button></nav>
+      <nav class="qk"><button type="button" data-q="find">${es ? "Buscar archivo" : "Find a file"}</button>${CLIENT ? `<button type="button" data-q="req">${es ? "Nueva solicitud" : "New request"}</button>` : ""}<button type="button" data-q="month" hidden>${es ? "¿Qué funcionó este mes?" : "What worked this month?"}</button><button type="button" data-q="tip" hidden>${es ? "Consejos" : "Page tips"}</button></nav>
       <div class="log" aria-live="polite"></div><small>${T.note}</small><form><textarea placeholder="${T.ph}" aria-label="${T.ph}"></textarea><button>${T.send}</button></form>`;
     document.body.append(btn, box);
     const mini = btn.querySelector("cres-avatar"), head = box.querySelector("header cres-avatar");
@@ -70,12 +71,13 @@
     const rich = (d, t) => String(t || "").replace(/^[*-] +/gm, "• ").split(/\*\*([^*\n]+)\*\*/).forEach((p, i) => { if (i % 2) { const b = document.createElement("b"); b.textContent = p; d.append(b); } else if (p) d.append(p); });
     const add = (role, text, extra) => { const d = document.createElement("div"); d.className = "m " + role; if (role === "a") { rich(d, text); text = d.textContent; } else d.textContent = text; extra = extra || {};
       if (extra.link && /^\/[\w\/.-]*$/.test(extra.link)) { const a = document.createElement("a"); a.className = "go"; a.href = extra.link; a.textContent = es ? "Ir allí →" : "Go there →"; d.append(document.createElement("br"), a); }
-      if (role === "a" && text !== T.hi && !extra.action && !extra.found && !extra.tip) { const c = document.createElement("button"); c.type = "button"; c.className = "cp"; c.textContent = T.copy; c.onclick = () => { navigator.clipboard.writeText(text).then(() => { c.textContent = T.copied; setTimeout(() => c.textContent = T.copy, 1500); }); }; d.append(c); }
+      if (role === "a" && text !== T.hi && !extra.action && !extra.found && !extra.tip && !extra.points) { const c = document.createElement("button"); c.type = "button"; c.className = "cp"; c.textContent = T.copy; c.onclick = () => { navigator.clipboard.writeText(text).then(() => { c.textContent = T.copied; setTimeout(() => c.textContent = T.copy, 1500); }); }; d.append(c); }
       if (Array.isArray(extra.found) && extra.found.length) { const ul = document.createElement("ul"); ul.className = "fl";
         for (const f of extra.found) { const li = document.createElement("li"), a = document.createElement("a"); a.href = f.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = f.name;
           const sm = document.createElement("small"), pg = document.createElement("a"); pg.href = f.page; pg.textContent = es ? "Ver dónde está" : "Show where"; sm.append(pg); li.append(a, sm); ul.append(li); }
         d.append(ul); }
       if (extra.action === "request") reqForm(d, extra);
+      if (Array.isArray(extra.points)) { const ul = document.createElement("ul"); ul.className = "pt"; for (const p of extra.points) { const li = document.createElement("li"); li.append(p.text); if (/^https:\/\/(www\.)?instagram\.com\//.test(p.link || "")) { const a = document.createElement("a"); a.href = p.link; a.target = "_blank"; a.rel = "noopener"; a.textContent = (es ? "Ver el post del " : "See the post from ") + p.day; li.append(" ", a); } ul.append(li); } d.append(ul); if (extra.next) { const n = document.createElement("p"); n.textContent = extra.next; d.append(n); } }
       if (extra.tip) { const row = document.createElement("span"); row.className = "tl"; const lk = (t, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "lk"; b.textContent = t; b.onclick = fn; row.append(b); return b; };
         const word = () => localStorage.getItem(TIPS_OFF) === "1" ? (es ? "Mostrar consejos en las páginas" : "Show tips on pages") : (es ? "No mostrar en las páginas" : "Don't show tips on pages");
         const sw = lk(word(), () => { if (localStorage.getItem(TIPS_OFF) === "1") localStorage.removeItem(TIPS_OFF); else { localStorage.setItem(TIPS_OFF, "1"); dropTip(); } sw.textContent = word(); }); d.append(row); }
@@ -118,9 +120,14 @@
     const paint = () => { log.innerHTML = ""; add("a", T.hi); chat.forEach((m) => add(m.role === "user" ? "u" : "a", m.content, m)); };
     paint();
     const client = () => { const q = new URLSearchParams(location.search).get("client"); if (q) return q; const h = decodeURIComponent(location.hash.slice(1)); return /^c-[\w-]+$/.test(h) ? h : ""; };
-    const send = async () => { const q = ta.value.trim(); if (!q || go.disabled) return; const find = findMode ? q : ""; setFind(false);
+    // what worked this month: counted from their own numbers (js/cb-cres-month.js), for the client whose page this is
+    let mine = ""; const who = () => CLIENT ? mine || client() : client(); const mb = box.querySelector('[data-q="month"]'), seeMonth = () => { mb.hidden = !who(); };
+    const month = async (q) => { const cid = who(); if (!cid || go.disabled) return; chat.push({ role: "user", content: q, month: 1 }); save(); add("u", q); const w = add("a", es ? "Cres está mirando los números…" : "Cres is looking at the numbers…"); go.disabled = true; mood("thinking");
+      try { const r = await cbCresMonth.ask(cid, es); w.remove(); const m = { role: "assistant", content: r.text, points: r.points, next: r.next, month: 1 }; chat.push(m); save(); add("a", r.text, m); mood("idle"); react("happy", 1500); } catch (e) { w.remove(); oops(); chat.pop(); save(); add("e", es ? "No pude leer los números. Inténtalo de nuevo." : "I couldn’t read the numbers. Try again."); } go.disabled = false; };
+    { const s = document.createElement("script"); s.src = "/js/cb-cres-month.js?v=1"; s.onload = async () => { if (CLIENT) try { const m = await (await fetch("/calendar/api/me", { credentials: "same-origin" })).json(); mine = m.clientId || ""; } catch (e) {} seeMonth(); addEventListener("hashchange", seeMonth); }; document.head.append(s); }
+    const send = async () => { const q = ta.value.trim(); if (!q || go.disabled) return; if (!findMode && window.cbCresMonth && cbCresMonth.wants(q) && who()) { ta.value = ""; return month(q); } const find = findMode ? q : ""; setFind(false);
       ta.value = ""; chat.push({ role: "user", content: q }); save(); add("u", q); const w = add("a", T.think); go.disabled = true; mood("thinking");
-      try { const r = await fetch("/calendar/api/cres", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: chat.filter((m) => !m.tip).map((m) => ({ role: m.role, content: m.content })), page: document.title, client: client(), ...(find ? { find } : {}) }) });
+      try { const r = await fetch("/calendar/api/cres", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: chat.filter((m) => !m.tip && !m.month).map((m) => ({ role: m.role, content: m.content })), page: document.title, client: client(), ...(find ? { find } : {}) }) });
         const d = await r.json().catch(() => ({})); w.remove();
         if (!r.ok) { oops(); chat.pop(); save(); add("e", d.error || (es ? "Cres se enredó un poquito y no pudo responder (" : "Cres got a little tangled up and couldn’t answer (") + r.status + ")."); ta.value = q; }
         else { const m = { role: "assistant", content: d.text, link: d.link || null, from: d.from, found: d.found, action: d.action, cid: d.cid };
@@ -131,7 +138,7 @@
       finally { go.disabled = false; ta.focus(); } };
     const setFind = (on) => { findMode = on; const fb = box.querySelector('[data-q="find"]'); fb.classList.toggle("on", on); ta.placeholder = on ? (es ? "¿Cómo se llama el archivo?" : "What's the file called?") : T.ph; };
     box.querySelector(".qk").onclick = (e) => { const b = e.target.closest("[data-q]"); if (!b) return;
-      if (b.dataset.q === "tip") tell();
+      if (b.dataset.q === "tip") tell(); if (b.dataset.q === "month") month(b.textContent);
       if (b.dataset.q === "find") { setFind(!findMode); ta.focus(); }
       if (b.dataset.q === "req") { const m = { role: "assistant", content: es ? "Cuéntame qué necesitas y se lo envío a tu diseñadora." : "Tell me what you need and I'll send it to your designer.", action: "request", from: "saved" }; chat.push(m); save(); add("a", m.content, m); setTimeout(() => { const i = log.querySelector(".m:last-child .rq input"); if (i) i.focus(); }, 0); } };
     box.querySelector("form:not(.rq)").onsubmit = (e) => { e.preventDefault(); send(); };
