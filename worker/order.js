@@ -63,7 +63,7 @@ const PLUS = '<path d="M12 5v14M5 12h14"/>', MINUS = '<path d="M5 12h14"/>', X =
 const J = (o) => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ');
 
 export async function orderPage(env, origin, cid, L, H, preview) {
-  const S = await stock(env, cid, L, H), { O, W, b, list, cats } = S, T = look(b, O.theme), F = fonts(b), hs = headStyle(b), taking = O.take && !!S.wa && list.length > 0;
+  const S = await stock(env, cid, L, H), { O, W, b, list, cats } = S, T = look(b, O.theme), F = fonts(b), hs = headStyle(b), taking = O.take && (!!S.wa || !!preview) && list.length > 0; // the preview shows the buttons before there is a number; the real page never has one that goes nowhere
   const pub = async (u) => { if (!u) return ''; try { return await H.publicUrl(env, origin, u); } catch (e) { return ''; } };
   const [logo, ...pics] = await Promise.all([pub(S.logo), ...list.map((p) => pub(p.photo && p.photo.url))]); list.forEach((p, i) => { p.src = pics[i]; p.cut = !!p.photo && (/\.png$/i.test(p.photo.url || '') || (!!p.photo.noBg && p.photo.noBg === p.photo.url)); });
   const G = cats.map((c, i) => ({ id: 's' + (i + 1), name: c || (cats.length > 1 ? W.other : W.look), items: list.filter((p) => p.cat === c) })), title = O.title || (taking ? W.title : W.look);
