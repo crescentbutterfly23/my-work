@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brand identity · Crescent Butterfly</title>
+  <meta name="description" content="Brand identity by Crescent Butterfly: logo and mark, color system, typography, guidelines and a full brand kit that people recognize." />
+  <link rel="icon" href="../assets/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500&family=Syne:wght@800&family=Jost:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="service.css" />
+  <style>
+.board{--a:#d8d3cc;--b:#c4beb6;--c:#efebe5;--t:#77716a;--f:Arial,sans-serif;--r:0px;width:min(100%,680px,112cqh);aspect-ratio:1.18;display:grid;grid-template-columns:1.1fr 1fr 1fr;grid-template-rows:1fr 1.15fr;gap:14px}
+.board>div{background:var(--c);color:var(--t);position:relative;overflow:hidden;border-radius:var(--r);transition:background .6s,color .6s,border-radius .6s;font-family:var(--f);display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(10px,1.6vw,20px);min-width:0}
+.board .m{position:absolute;left:clamp(10px,1.6vw,20px);top:clamp(10px,1.6vw,20px);width:clamp(34px,4.4vw,58px);aspect-ratio:1;border-radius:50% 50% 50% 0;background:currentColor;opacity:0;transform:scale(.3) rotate(-40deg);transition:opacity .4s,transform .6s var(--ease)}
+.board b{font-weight:inherit;font-size:clamp(1rem,2vw,1.65rem);line-height:1.05;letter-spacing:-.01em}
+.board small{font-size:clamp(.72rem,1vw,.92rem);line-height:1.35;margin-top:.4em}
+.board .big{grid-column:span 2}.board .big b{font-size:clamp(1.25rem,2.7vw,2.25rem);max-width:12em}
+.board .ph{padding:0;background:var(--b)}.board .ph img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s}
+.board .pat{background-image:radial-gradient(circle at 50% 50%,currentColor 0 22%,transparent 23%);background-size:0 0}
+.board .new{display:none}
+[data-step="1"] .m,[data-step="2"] .m,[data-step="3"] .m,[data-step="4"] .m{opacity:1;transform:none}
+[data-step="2"] .board,[data-step="3"] .board,[data-step="4"] .board,#tryon{--a:#8f1d34;--b:#e8b4ba;--c:#f7e9e4;--t:#6d1427}
+.board .hit{transition:background .6s,color .6s,border-radius .6s}
+[data-step="2"] .hit,[data-step="3"] .hit,[data-step="4"] .hit,#tryon .hit{background:var(--a);color:var(--c)}
+[data-step="3"] .board,[data-step="4"] .board{--f:Fraunces,serif;--r:18px}
+[data-step="3"] .ph img,[data-step="4"] .ph img,#tryon .ph img{opacity:1}
+[data-step="4"] .old{display:none}[data-step="4"] .new{display:inline}
+#tryon{--f:Fraunces,serif;--r:18px;width:100%;aspect-ratio:auto;min-height:clamp(420px,46vw,600px)}
+#tryon .m{opacity:1;transform:none}
+#tryon[data-look=bold]{--a:#1b1b1b;--b:#ffce3a;--c:#ffce3a;--t:#1b1b1b;--f:Syne,sans-serif;--r:0px}
+#tryon[data-look=bold] b{font-weight:800}
+#tryon[data-look=bold] .m{border-radius:0;transform:rotate(45deg) scale(.72)}
+#tryon[data-look=quiet]{--a:#4c5a4e;--b:#c9d0c0;--c:#eeefe6;--t:#364238;--f:Jost,sans-serif;--r:4px}
+#tryon[data-look=quiet] .m{border-radius:50%;background:none;border:3px solid currentColor}
+#tryon .v{display:none}#tryon[data-look=warm] .warm,#tryon[data-look=bold] .bold,#tryon[data-look=quiet] .quiet{display:block}
+#brand-pick{margin-bottom:1.6rem}
+@media(max-width:860px){#tryon{grid-template-columns:1fr 1fr;grid-template-rows:auto;min-height:0}#tryon>div{min-height:170px}}
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site">
+  <a class="lockup" href="../index.html" aria-label="Crescent Butterfly home">
+    <img class="mark" src="../assets/mark_embossed.png" alt="" />
+    <img class="word" src="../assets/wordmark_embossed.png" alt="Crescent Butterfly, Graphic Design" />
+  </a>
+  <nav>
+    <a href="../work.html">Work</a>
+    <a class="active" href="../services.html">Services</a>
+    <a href="../studio.html">Studio</a>
+    <a class="nav-cta" href="../start.html">Start a project</a>
+  </nav>
+</header>
+
+<main class="sv" id="main" tabindex="-1">
+<section class="open on-ink"><div class="wrap">
+  <div>
+    <p class="kind"><a href="../services.html">Services</a></p>
+    <h1><span class="ln"><span style="--i:0">Known before</span></span> <span class="ln"><span style="--i:1">they read</span></span> <span class="ln"><span style="--i:2">your name.</span></span></h1>
+    <p class="lead">A color across the street. A shape on a cup. The way a sentence sounds. I design all of it together, so people recognize you before the logo comes into view.</p>
+    <p class="go"><a class="btn hot" href="../start.html">Ask for a quote</a><a class="more" href="#story">See how a brand is built</a></p>
+  </div>
+  <div class="shot-side"><img class="shot" src="../assets/services/brand.webp" width="1200" height="900" alt="Hats, totes, cups, cards and pens in one crimson, blush and cream palette, with no logos on them" fetchpriority="high"></div>
+</div></section><section class="say " id="story"><div class="wrap"><p>Cover the logo. Would people still know it’s you?</p><div class="soft rise">That’s the test I design for. A logo is one piece. A brand is everything around it, saying the same thing at the same time.</div></div></section><section class="scene on-blush" data-step="4"><div class="pin wrap">
+  <ol class="beats"><li class="beat"><h2>You start with a name</h2><p>A name, a default font and whatever color was handy. Nothing is wrong with it. Nothing is yours either.</p></li><li class="beat"><h2>It gets a mark</h2><p>One simple shape that works at the size of a fingernail and the size of a wall.</p></li><li class="beat"><h2>Color takes over</h2><p>A small set of colors, each with a job. Now even a blank bag looks like it came from you.</p></li><li class="beat"><h2>It finds its look</h2><p>Lettering, corners, photos. The details nobody names and everybody feels.</p></li><li class="beat"><h2>Then it speaks</h2><p>The words change too. It stops describing the business and starts sounding like it.</p></li></ol>
+  <div class="stage" aria-hidden="true"><div class="board">
+<div class="big"><i class="m"></i><b><span class="old">Your Brand</span><span class="new">Good things, wrapped by hand.</span></b><small><span class="old">We sell gifts and flowers</span><span class="new">Your Brand</span></small></div>
+<div class="hit"><i class="m"></i><b>YB</b></div>
+<div class="ph"><img src="../assets/services/t-gift.webp" alt=""></div>
+<div class="hit"><b><span class="old">Open</span><span class="new">Come in, it’s warm.</span></b></div>
+<div><i class="m"></i><small><span class="old">Thank you for your purchase</span><span class="new">Somebody is about to smile.</span></small></div>
+</div></div>
+</div><div class="track"><i></i></div></section><section class="try on-white"><div class="wrap"><div class="head"><h2>Same shop. Three brands.</h2><p>Nothing about the business changes here, only the brand. Notice who you’d expect to meet behind the counter.</p></div>
+<div class="pick" id="brand-pick" data-for="#tryon" data-key="look" role="group" aria-label="Choose a brand direction"><button value="warm" aria-pressed="true">Warm</button><button value="bold" aria-pressed="false">Bold</button><button value="quiet" aria-pressed="false">Quiet</button></div>
+<div class="board" id="tryon" data-look="warm" aria-live="polite">
+<div class="big"><i class="m"></i><b><span class="v warm">Good things, wrapped by hand.</span><span class="v bold">Gifts that don’t whisper.</span><span class="v quiet">Fewer things. Chosen well.</span></b><small>Your Brand</small></div>
+<div class="hit"><i class="m"></i><b>YB</b></div>
+<div class="ph"><img src="../assets/services/t-box.webp" alt="" loading="lazy"></div>
+<div class="hit"><b><span class="v warm">Come in, it’s warm.</span><span class="v bold">Get in here.</span><span class="v quiet">Open until six.</span></b></div>
+<div><i class="m"></i><small><span class="v warm">Somebody is about to smile.</span><span class="v bold">You’re going to be the favorite.</span><span class="v quiet">With care, for you.</span></small></div>
+</div></div></section><section class="gets on-ink"><div class="wrap two"><div class="head"><h2>What you walk away with</h2><p>Not a single file named “logo final”. A working system you can hand to anyone who makes something for you.</p></div><ul><li class="rise"><b>Logo and mark</b><span>A main version, a small version, and the ones for dark and light backgrounds.</span></li><li class="rise"><b>Color system</b><span>Your colors, what each one is for, and how much of each to use.</span></li><li class="rise"><b>Typography</b><span>Fonts that suit you, with clear roles for headlines, text and details.</span></li><li class="rise"><b>Brand guidelines</b><span>The rules in plain words, with examples, so it stays consistent when I’m not in the room.</span></li><li class="rise"><b>Full brand kit</b><span>Final files in every format you need, organized so they’re easy to find.</span></li></ul></div></section><section class="asks"><div class="wrap"><h2>Good to know</h2><div class="list"><details><summary>How much does it cost?</summary><p>Every project is quoted on its own. Tell me what you need, and you get a price before any work starts. A written agreement then covers the price, timing, revisions, payments and who owns the final files.</p></details><details><summary>Do I need a new logo, or can you work with mine?</summary><p>Either one. If your logo still works, I can build the system around it. If it’s holding you back, we’ll talk about it openly before anything changes.</p></details><details><summary>How does it go?</summary><p>We talk about your business and the people you want to reach. I bring directions, we choose one together, and I refine it until it’s ready. Then you get your files and your guide.</p></details><details><summary>What if I change my mind?</summary><p>Cancel before work starts and your deposit comes back in full. After that, the <a href="../refunds.html">refund policy</a> explains exactly what is and isn’t returned.</p></details></div></div></section><section class="end"><div class="wrap"><h2 class="rise">Let’s make you easy to recognize.</h2><p class="rise">Tell me what you’re building and how you want people to feel when they find it.</p><a class="btn hot rise" href="../start.html">Ask for a quote</a></div></section>
+<nav class="next" aria-label="Next service"><a class="wrap" href="print-design.html"><span>Next: give people something to hold</span><b>Print design</b></a></nav>
+</main>
+
+<footer class="site">
+  © <span id="yr"></span> Crescent Butterfly Graphic Design · Natalie Cruz Serrat ·
+  <a href="mailto:crescentbutterfly23@gmail.com">crescentbutterfly23@gmail.com</a>
+  <br><small>Crescent Butterfly LLC · Florida, USA · <a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a> · <a href="../refunds.html">Refunds</a> · <a href="../accessibility.html">Accessibility</a></small>
+</footer>
+<script src="../shared.js"></script>
+<script src="service.js"></script>
+
+</body>
+</html>

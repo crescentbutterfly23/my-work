@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Packaging design · Crescent Butterfly</title>
+  <meta name="description" content="Packaging design by Crescent Butterfly: boxes, bags, bottles and labels, with mockups to see it before it prints." />
+  <link rel="icon" href="../assets/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="service.css" />
+  <style>
+.space{--s:min(23cqw,30cqh,170px);--f:clamp(0,calc((var(--p) - .1)*2.1),1);perspective:1100px;width:100%;height:100%;display:grid;place-items:center}
+.box3{position:relative;width:var(--s);height:var(--s);transform-style:preserve-3d;transform-origin:50% 50% calc(var(--s)*-.5*var(--f));transform:translateX(calc((1 - var(--f))*var(--s)*-.5)) scale(calc(1 + var(--f)*var(--grow,.55))) rotateX(calc(var(--f)*-24deg)) rotateY(calc(var(--f)*(-34deg + var(--turn,0)*1deg)))}
+.fc{position:absolute;left:0;top:0;width:100%;height:100%;transform-style:preserve-3d;background:#a5243c;border:2px solid #f7e9e4;transition:background .4s}
+.fc::before{content:"";position:absolute;inset:0;background:#14100f;opacity:calc(var(--f)*var(--sh,0))}
+.fc span{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:500 calc(var(--s)*.17)/1.02 Fraunces,serif;color:#f7e9e4;transition:color .4s;padding:8%}
+.f-r{left:100%;transform-origin:0 50%;transform:rotateY(calc(var(--f)*90deg));--sh:.32}
+.f-l{left:-100%;transform-origin:100% 50%;transform:rotateY(calc(var(--f)*-90deg));--sh:.2}
+.f-t{top:-100%;transform-origin:50% 100%;transform:rotateX(calc(var(--f)*90deg));--sh:.0}
+.f-b{top:100%;transform-origin:50% 0;transform:rotateX(calc(var(--f)*-90deg));--sh:.4}
+.f-r>.f-r{--sh:.3}
+.f-t,.f-l{background:#b93049}
+.scene[data-step="0"] .fc{background:#fff;border-style:dashed;border-color:#a5243c}.scene[data-step="0"] .fc span{color:#a5243c}
+.box3 .rib{position:absolute;left:42%;width:16%;top:0;bottom:0;background:#e8b4ba}
+.turner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:clamp(1.5rem,5vw,4rem);align-items:center}
+.turner .space{--p:1;--f:1;--grow:0;--s:min(44vw,230px);height:clamp(340px,40vw,470px);cursor:grab;touch-action:pan-y;user-select:none}
+.turner .space:active{cursor:grabbing}
+.turner .fc{background:var(--c1,#a5243c)}.turner .fc span{color:var(--c2,#f7e9e4)}.turner .rib{background:var(--c3,#e8b4ba)}.turner .fc{border-color:var(--c2,#f7e9e4)}
+.space[data-skin=cream]{--c1:#efe3d2;--c2:#6d1427;--c3:#a5243c}.space[data-skin=ink]{--c1:#221b1b;--c2:#f3c9cf;--c3:#f3c9cf}
+.turner label{display:block;font-weight:700;margin:1.8rem 0 .6rem}.turner input{width:100%;height:44px;accent-color:var(--crimson)}
+@media(max-width:860px){.turner{grid-template-columns:minmax(0,1fr)}}
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site">
+  <a class="lockup" href="../index.html" aria-label="Crescent Butterfly home">
+    <img class="mark" src="../assets/mark_embossed.png" alt="" />
+    <img class="word" src="../assets/wordmark_embossed.png" alt="Crescent Butterfly, Graphic Design" />
+  </a>
+  <nav>
+    <a href="../work.html">Work</a>
+    <a class="active" href="../services.html">Services</a>
+    <a href="../studio.html">Studio</a>
+    <a class="nav-cta" href="../start.html">Start a project</a>
+  </nav>
+</header>
+
+<main class="sv" id="main" tabindex="-1">
+<section class="open on-white"><div class="wrap">
+  <div>
+    <p class="kind"><a href="../services.html">Services</a></p>
+    <h1><span class="ln"><span style="--i:0">First, they</span></span> <span class="ln"><span style="--i:1">unwrap</span></span> <span class="ln"><span style="--i:2">your brand.</span></span></h1>
+    <p class="lead">Before the smell, the taste or the first use, there’s a box, a bag or a label. I design the part people touch first, so what’s inside starts with a good impression.</p>
+    <p class="go"><a class="btn hot" href="../start.html">Ask for a quote</a><a class="more" href="#story">Watch a box come together</a></p>
+  </div>
+  <div class="shot-side"><img class="shot" src="../assets/services/packaging.webp" width="1200" height="900" alt="A blank crimson box, cream bag, blush bottle and cream jar on a shelf" fetchpriority="high"></div>
+</div></section><section class="scene on-blush flip" data-step="3" id="story"><div class="pin wrap">
+  <ol class="beats"><li class="beat"><h2>It starts flat</h2><p>Every box begins as one shape on a sheet. I design on the real template from your box maker, so every side lands where it should.</p></li><li class="beat"><h2>Then it folds</h2><p>The front leads into the side, the side into the lid. Nothing important gets lost in a corner.</p></li><li class="beat"><h2>It closes</h2><p>Now it has weight and a front. People will turn it over, so the back gets the same care.</p></li><li class="beat"><h2>And it waits</h2><p>On a shelf, in a kitchen, on a doorstep. Until someone picks it up.</p></li></ol>
+  <div class="stage" aria-hidden="true"><div class="space"><div class="box3"><div class="fc f-f"><span>Your<br>Brand</span></div><div class="fc f-l"><span>With<br>care</span></div><div class="fc f-r"><span>What’s inside</span><div class="fc f-r"><span>Hello again</span></div></div><div class="fc f-t"><i class="rib"></i></div><div class="fc f-b"></div></div></div></div>
+</div><div class="track"><i></i></div></section><section class="say "><div class="wrap"><p class=wide>Someone reaches for two almost identical things. The one that feels right in the hand goes home.</p></div></section><section class="try on-white"><div class="wrap turner"><div class="space" id="turn" data-skin="crimson"><div class="box3"><div class="fc f-f"><span>Your<br>Brand</span></div><div class="fc f-l"><span>With<br>care</span></div><div class="fc f-r"><span>What’s inside</span><div class="fc f-r"><span>Hello again</span></div></div><div class="fc f-t"><i class="rib"></i></div><div class="fc f-b"></div></div></div>
+<div><h2>Pick it up</h2><p style="font-weight:500;margin:1rem 0 1.6rem">You’ll see your packaging like this before it prints: every side, in your colors. Drag the box, or use the slider.</p>
+<div class="pick" data-for="#turn" data-key="skin" role="group" aria-label="Choose a box color"><button value="crimson" aria-pressed="true">Crimson</button><button value="cream" aria-pressed="false">Cream</button><button value="ink" aria-pressed="false">Ink</button></div>
+<label for="ang">Turn the box</label><input id="ang" type="range" min="-180" max="180" value="0"></div></div></section><section class="gets on-ink"><div class="wrap two"><div class="head"><h2>What I design</h2><p>One label, or the whole shelf.</p></div><ul><li class="rise"><b>Boxes</b><span>Designed on the template from your box maker, inside and out if you like.</span></li><li class="rise"><b>Bags</b><span>The one piece of packaging that walks down the street.</span></li><li class="rise"><b>Bottles and labels</b><span>Clear at arm’s length, with room for the details you’re required to show.</span></li><li class="rise"><b>Mockups</b><span>Realistic previews, so you can decide before you spend on printing.</span></li></ul></div></section><section class="asks"><div class="wrap"><h2>Good to know</h2><div class="list"><details><summary>How much does it cost?</summary><p>Every project is quoted on its own. Tell me what you need, and you get a price before any work starts. A written agreement then covers the price, timing, revisions, payments and who owns the final files.</p></details><details><summary>Do you make the boxes?</summary><p>I design them and prepare the press-ready files. A box maker or printer produces them, using the template they give us.</p></details><details><summary>What do you need from me?</summary><p>What the product is, its size, and the text that has to be on it. If you already have a printer, their template too.</p></details><details><summary>What if I change my mind?</summary><p>Cancel before work starts and your deposit comes back in full. After that, the <a href="../refunds.html">refund policy</a> explains exactly what is and isn’t returned.</p></details></div></div></section><section class="end"><div class="wrap"><h2 class="rise">What are you putting in the box?</h2><p class="rise">Tell me about the product and the moment someone opens it.</p><a class="btn hot rise" href="../start.html">Ask for a quote</a></div></section>
+<nav class="next" aria-label="Next service"><a class="wrap" href="digital-social.html"><span>Next: the version that fits in a phone</span><b>Digital and social design</b></a></nav>
+</main>
+
+<footer class="site">
+  © <span id="yr"></span> Crescent Butterfly Graphic Design · Natalie Cruz Serrat ·
+  <a href="mailto:crescentbutterfly23@gmail.com">crescentbutterfly23@gmail.com</a>
+  <br><small>Crescent Butterfly LLC · Florida, USA · <a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a> · <a href="../refunds.html">Refunds</a> · <a href="../accessibility.html">Accessibility</a></small>
+</footer>
+<script src="../shared.js"></script>
+<script src="service.js"></script>
+<script>
+{ const box = document.getElementById("turn"), r = document.getElementById("ang"); let from = null;
+  const set = (v) => { v = ((v + 180) % 360 + 360) % 360 - 180; r.value = v; box.style.setProperty("--turn", v); };
+  r.addEventListener("input", () => box.style.setProperty("--turn", r.value));
+  box.addEventListener("pointerdown", (e) => { from = [e.clientX, +r.value]; box.setPointerCapture(e.pointerId); });
+  box.addEventListener("pointermove", (e) => { if (from) set(from[1] + (e.clientX - from[0]) * .6); });
+  for (const t of ["pointerup", "pointercancel"]) box.addEventListener(t, () => { from = null; }); }
+</script>
+</body>
+</html>
