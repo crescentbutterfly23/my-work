@@ -40,7 +40,7 @@ export function look(brand, theme) {
   return { bg, ink, act, actInk: on(act), nav: lite ? band : mix(bg, ink, 0.12), navInk: lite ? on(band) : ink, pop, popInk: on(pop), title: lite && contrast(band, bg) >= 4.5 ? band : ink, tile: lite ? mix(bg, '#ffffff', 0.7) : light, line: mix(bg, ink, 0.18), soft: [0.3, 0.2, 0.1, 0].map((t) => mix(ink, bg, t)).find((h) => contrast(h, bg) >= 4.6 && contrast(h, sheet) >= 4.6) || ink, sheet, lite };
 }
 /* the headline style the brand kit asks for, e.g. "Titulares (Black Italic)" */
-function headStyle(brand) { const f = ((brand && brand.fonts) || []).filter((x) => x && x.name), h = f.find((x) => /head|title|titular|display/i.test(x.use || '')) || f[0] || {}, u = h.use || '';
+export function headStyle(brand) { const f = ((brand && brand.fonts) || []).filter((x) => x && x.name), h = f.find((x) => /head|title|titular|display/i.test(x.use || '')) || f[0] || {}, u = h.use || '';
   return { it: /ital|cursiv/i.test(u), w: /black|heavy|900/i.test(u) ? 900 : /light|300/i.test(u) ? 300 : /regular|medium|400/i.test(u) ? 400 : 700 }; }
 
 const WORDS = {
