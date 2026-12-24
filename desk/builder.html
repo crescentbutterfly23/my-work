@@ -1190,18 +1190,32 @@ async function fromWorkshop(sid, html) { const s = sites[sid]; if (!s) return cb
   for (const im of d.querySelectorAll('img[src^="data:"], source[srcset^="data:"]')) { try { const u = im.getAttribute("src") || im.getAttribute("srcset"), blob = await (await fetch(u)).blob();
     const r = await api("upload?kind=site&client=" + encodeURIComponent(norm(s.clientId)) + "&name=" + encodeURIComponent((im.getAttribute("alt") || "Website photo").slice(0, 60)), { method: "POST", headers: { "content-type": blob.type }, body: blob });
     im.setAttribute(im.hasAttribute("src") ? "src" : "srcset", r.url); } catch (e) {} }
-  const css = [...d.querySelectorAll("style")].map((x) => x.textContent).join("\n"), blocks = [];
-  for (const n of [...d.body.children]) { if (n.tagName === "SCRIPT") continue;
+  const css = keepFaces([...d.querySelectorAll("style")].map((x) => x.textContent).join("\n"), brandVars(s.clientId)), blocks = [];
+  const runs = await wsRuntimes(norm(s.clientId)); // the small scripts the Workshop's sections move with
+  for (const n of [...d.body.children]) { if (/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(n.tagName)) continue; n.querySelectorAll("script:not([type='application/ld+json'])").forEach((x) => x.remove());
     if (n.tagName === "HEADER" || n.getAttribute("role") === "banner") { if (s.blocks.some((x) => x.shared === "header")) { blocks.push(s.blocks.find((x) => x.shared === "header")); continue; } }
-    const was = n.dataset.ws && s.blocks.find((x) => String(x.html).includes(`data-ws="${n.dataset.ws}"`)), b = mkBlock(n.outerHTML, ((was && was.name) || n.id || n.getAttribute("aria-label") || String(n.className || "").split(" ")[0] || n.tagName.toLowerCase()).slice(0, 40)); if (b) blocks.push(b); }
+    const was = n.dataset.ws && s.blocks.find((x) => String(x.html).includes(`data-ws="${n.dataset.ws}"`)), b = mkBlock(n.outerHTML, ((was && was.name) || n.getAttribute("aria-label") || ((n.querySelector("h1,h2,h3") || {}).textContent || "").replace(/\s+/g, " ").trim() || n.id || String(n.className || "").split(" ")[0] || n.tagName.toLowerCase()).slice(0, 40)); if (b) blocks.push(b); }
   if (!blocks.length) return cbAlert("Nothing came back from the Workshop.");
   if (css) blocks.find((x) => !x.shared).css = css; // the Workshop's styles travel with the page
   // the scripts its Workshop sections need come back too, for the sections that are still on the page
   const left = new Set([...d.querySelectorAll("[data-ws],[data-cbc]")].flatMap((x) => [x.getAttribute("data-ws"), x.getAttribute("data-cbc")]).filter(Boolean)), js = [...new Map(s.blocks.filter((b) => !b.shared && (b.js || []).length && (left.has((b.html.match(/data-ws="([^"]+)"/) || [])[1]) || left.has((b.html.match(/data-cbc="([^"]+)"/) || [])[1]))).flatMap((b) => b.js).map((x) => [x.k, x])).values()]; if (js.length) blocks.find((x) => !x.shared).js = js;
+  for (const b of blocks) { if (b.shared) continue; const t = document.createElement("template"); t.innerHTML = b.html; const root = t.content.firstElementChild, have = new Set((b.js || []).map((x) => x.k)), add = runs.filter((r) => !have.has(r.key) && (root.matches(r.test) || root.querySelector(r.test))).map((r) => ({ k: r.key, js: r.js })); if (add.length) b.js = [...(b.js || []), ...add]; }
   s.blocks = blocks; s.styles = {}; s.updated = new Date().toISOString(); if (s.ws) s.ws.at = s.updated;
-  paint(); dirty("From the Workshop"); }
+  paint(); dirty("From the Workshop"); return true; }
+// A page made in the Workshop (its "Open in Web builder" button) becomes a page of that brand's site here. The two stay joined, so it can go back and forth.
+async function newFromWorkshop(m) { const was = Object.values(sites).find((x) => x.ws && x.ws.id === m.file); // brought over before: that page is brought up to date instead of making a second one
+  if (was) { if (!(await cbConfirm(`“${was.name}” was already made from this Workshop page. Replace what’s on it with the Workshop’s version?`, { ok: "Replace it" }))) { open(was.id); return was.id; } return (await fromWorkshop(was.id, m.html)) ? was.id : ""; }
+  const id = uid("s"), cid = clients[m.brand] ? m.brand : ""; sites[id] = { id, name: String(m.name || "Workshop page").slice(0, 80), clientId: cid, blocks: [], styles: {}, updated: new Date().toISOString(), ws: { id: m.file, brand: m.brand, at: new Date().toISOString() } };
+  if (await fromWorkshop(id, m.html)) { $("#br").value = cid; paintPages(); return id; }
+  delete sites[id]; if (site && site.id === id) { const nx = Object.values(sites)[0]; site = null; if (nx) open(nx.id); } return ""; }
+const keepFaces = (css, v) => { const have = new Set([...(v.fonts || []), ...(v.custom || []).map((f) => f.family)].map((x) => String(x).toLowerCase())); // fonts this page loads already, or very large ones, aren't copied into it
+  return css.replace(/@font-face\s*\{[^}]*\}/g, (f) => f.length > 150000 || have.has(((f.match(/font-family:\s*["']?([^"';}]+)/) || [])[1] || "").trim().toLowerCase()) ? "" : f); };
+const wsRuntimes = (brand) => fetch("/workshop/api/web-builder/sections", { headers: { "x-workshop-brand": brand || "" } }).then((r) => (r.ok ? r.json() : null)).then((r) => (r && r.runtimes) || []).catch(() => []);
 { const sid = new URLSearchParams(location.search).get("fromWorkshop");
-  if (sid && window.opener) { addEventListener("message", (e) => { if (e.origin === location.origin && e.data && e.data.cbWsReturn && e.data.cbWsReturn.site === sid) fromWorkshop(sid, e.data.cbWsReturn.html); });
+  if (sid === "new" && window.opener) { let got = false; addEventListener("message", async (e) => { const m = e.origin === location.origin && e.source === window.opener && e.data && e.data.cbWsReturn; if (!m || m.site !== "new" || !m.file || got) return; got = true;
+      try { const made = await newFromWorkshop(m); if (made) { e.source.postMessage({ cbWsMade: { file: m.file, site: made } }, location.origin); history.replaceState(null, "", location.pathname + "?site=" + encodeURIComponent(made)); } } catch (x) { cbAlert("Couldn’t bring the page over: " + x.message); } });
+    document.addEventListener("cb-builder-loaded", () => window.opener.postMessage({ cbBuilderReady: "new" }, location.origin), { once: true }); }
+  else if (sid && window.opener) { addEventListener("message", (e) => { if (e.origin === location.origin && e.data && e.data.cbWsReturn && e.data.cbWsReturn.site === sid) fromWorkshop(sid, e.data.cbWsReturn.html); });
     document.addEventListener("cb-builder-loaded", () => window.opener.postMessage({ cbBuilderReady: sid }, location.origin), { once: true }); } }
 $("#exp").onclick = () => { if (!site) return; const h = exportHtml(); $("#expT").value = h; $("#dExp").showModal(); };
 $("#expCp").onclick = async () => { const ta = $("#expT"); try { await navigator.clipboard.writeText(ta.value); $("#expCp").textContent = "Copied"; } catch (x) { ta.select(); document.execCommand("copy"); $("#expCp").textContent = "Copied"; } setTimeout(() => $("#expCp").textContent = "Copy code", 1800); };
@@ -1250,7 +1264,7 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   const wantRv = reviews[new URLSearchParams(location.search).get("review") || ""];
   const wantPg = sites[new URLSearchParams(location.search).get("site") || ""]; // a page opened from the recent list
   const pick = wantRv && sites[wantRv.siteId] ? sites[wantRv.siteId] : wantPg ? wantPg : want ? Object.values(sites).find((s) => s.clientId === want) : sites[last] || Object.values(sites)[0];
-  if (pick) open(pick.id); else { if (want) $("#br").value = want; paintPages(); if (want) { $("#br").value = want; } if (!new URLSearchParams(location.search).get("make")) newPage(); }
+  if (pick) open(pick.id); else { if (want) $("#br").value = want; paintPages(); if (want) { $("#br").value = want; } if (!new URLSearchParams(location.search).get("make") && new URLSearchParams(location.search).get("fromWorkshop") !== "new") newPage(); }
   $("#st").textContent = "Saved";
   fromScreen(pick);
   if (wantRv && sites[wantRv.siteId]) setTimeout(() => $("#revOpen").click(), 300);
