@@ -51,15 +51,25 @@
     function paint() {
       const all = Object.values(items).filter((p) => p.status !== 'archived'), np = all.filter((p) => p.kind !== 'service').length, ns = all.length - np, arch = Object.values(items).length - all.length;
       const L = list();
-      el.innerHTML = `<div class="pr-top"><div class="pr-f" role="group" aria-label="Show">${[['all', `All (${all.length})`], ['product', `Products (${np})`], ['service', `Services (${ns})`]].map(([k, t]) => `<button type="button" class="pr-chip" data-f="${k}" aria-pressed="${filter === k && !showArch}">${t}</button>`).join('')}${arch ? `<button type="button" class="pr-chip" data-arch aria-pressed="${showArch}">Archived (${arch})</button>` : ''}</div><span class="grow"></span>${o.extraButtons || ''}<button type="button" class="pr-btn" data-new>+ Add</button></div>
+      el.innerHTML = `<div class="pr-top"><div class="pr-f" role="group" aria-label="Show">${[['all', `All (${all.length})`], ['product', `Products (${np})`], ['service', `Services (${ns})`]].map(([k, t]) => `<button type="button" class="pr-chip" data-f="${k}" aria-pressed="${filter === k && !showArch}">${t}</button>`).join('')}${arch ? `<button type="button" class="pr-chip" data-arch aria-pressed="${showArch}">Archived (${arch})</button>` : ''}</div><span class="grow"></span>${o.extraButtons || ''}${o.side === 'designer' && np && !showArch ? '<button type="button" class="pr-btn ghost" data-pcheck>Photo check</button>' : ''}<button type="button" class="pr-btn" data-new>+ Add</button></div>
       ${L.length ? `<div class="pr-list">${L.map((p) => { const ph = (p.photos || [])[0]; return `<button type="button" class="pr-it" data-id="${esc(p.id)}"><span class="pr-ph">${p.ribbon ? `<i class="pr-rib">${esc(p.ribbon)}</i>` : ''}${ph && asset(ph.url) ? `<img src="${esc(asset(ph.url))}" alt="" loading="lazy">` : esc(KIND[p.kind] || 'Product')}</span><span class="pr-bd"><b>${esc(p.name || 'Untitled')}</b><span class="pr-meta">${p.price ? `<span class="pr-price">${esc(p.price)}</span>` : ''}<span class="pr-tag">${esc(KIND[p.kind] || 'Product')}</span>${p.category ? `<span>${esc(p.category)}</span>` : ''}</span>${p.description ? `<span class="pr-desc">${esc(p.description)}</span>` : ''}</span></button>`; }).join('')}</div>`
         : `<div class="pr-empty">${showArch ? 'Nothing archived.' : o.side === 'client' ? 'Nothing here yet. Add your products and services so your designer has everything to create with.' : 'No products or services yet. Add them yourself, or ask the client to fill them in.'}</div>`}`;
       el.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { filter = b.dataset.f; showArch = false; paint(); });
       const ab = el.querySelector('[data-arch]'); if (ab) ab.onclick = () => { showArch = !showArch; paint(); };
       el.querySelector('[data-new]').onclick = () => edit(null);
+      const pc = el.querySelector('[data-pcheck]'); if (pc) pc.onclick = checkPhotos;
       el.querySelectorAll('[data-id]').forEach((b) => b.onclick = () => edit(b.dataset.id));
       if (o.onPaint) o.onPaint(el);
       if (o.onCount) o.onCount(all.length);
+    }
+
+    // which photos aren't ready for a catalog (calendar/photo-check.js)
+    async function checkPhotos() {
+      if (!window.cbPhotoCheck) await new Promise((ok, no) => { const t = document.createElement('script'); t.src = '/calendar/photo-check.js?v=1'; t.onload = ok; t.onerror = () => { t.remove(); no(new Error('Photo check couldn’t open. Try again.')); }; document.head.append(t); }).catch((e) => (window.cbAlert || alert)(e.message));
+      if (!window.cbPhotoCheck) return; const q = 'kind=product&client=' + encodeURIComponent(o.clientId);
+      cbPhotoCheck({ items: Object.entries(items).filter(([, p]) => p.kind !== 'service' && p.status !== 'archived').map(([id, p]) => ({ id, name: p.name, photos: p.photos || [] })).sort((a, b) => String(a.name).localeCompare(String(b.name))), asset, open: edit,
+        upload: async (f) => (window.cbUploadPhoto ? await cbUploadPhoto(o.api, f, q) : await api('upload?' + q + '&name=' + encodeURIComponent(f.name), { method: 'POST', headers: { 'content-type': f.type }, body: f })).url,
+        save: async (id, photos) => { const data = { ...items[id], photos, updated: new Date().toISOString() }; await api('docs/products/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }); items[id] = data; paint(); if (o.onSaved) o.onSaved(id, data); } });
     }
 
     function edit(id) {
