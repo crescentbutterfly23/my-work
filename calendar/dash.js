@@ -221,7 +221,7 @@ async function render(){
     </section>
   </div>`;wireSend();}
   else $('#main').innerHTML=`
-  <section class="hello">${c.avatar?`<img src="${esc(img(c.avatar))}" alt="">`:''}<div><h1>Hi, ${esc(c.client)}</h1><p class="sub">Here’s your business at a glance. ${review.length?`${review.length} post${review.length>1?'s are':' is'} waiting for your OK.`:'You’re all caught up.'}${upcoming[0]?` Next post goes out ${esc(left(due(upcoming[0])))}.`:''}</p></div></section>
+  <section class="hello">${c.avatar?`<img src="${esc(img(c.avatar))}" alt="">`:''}<div><h1>Hi, ${esc(c.client)}</h1><p class="sub"><span>Here’s your business at a glance.</span> <span>${review.length?`${review.length} post${review.length>1?'s are':' is'} waiting for your OK.`:'You’re all caught up.'}</span>${upcoming[0]?` <span>${due(upcoming[0])<=now?'Next post is going out now':`Next post goes out ${esc(left(due(upcoming[0])))}`}.</span>`:''}</p></div></section>
   <div class="grid">
     <nav class="card s12 sc" aria-label="Shortcuts">${SC.map(([h,t,ic])=>`<a href="${esc(h)}"${h==='/workshop/'?' target="_blank" rel="noopener"':''}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg>${esc(t)}</a>`).join('')}</nav>
     ${(G=growthBand(c,m,mine,posted,review,upcoming,Q)).top}
