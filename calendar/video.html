@@ -97,6 +97,8 @@ html.vws .track{background:#14100f;border-color:#f4ece233}html.vws .ruler{color:
 @media(max-width:700px){.adrw{left:0;right:0;top:auto;width:auto;height:55vh;border-right:0;border-top:2px solid var(--ink);box-shadow:0 -12px 30px #0006}}
 @media(max-width:1000px){html.vws .app{grid-template-columns:64px minmax(0,1fr)}html.vws .props{position:fixed;z-index:60;right:0;top:56px;bottom:0;width:min(320px,calc(100vw - 64px));transform:translateX(105%);transition:transform .2s ease;box-shadow:-12px 0 40px rgba(0,0,0,.35)}html.vws.vws-r .props{transform:none}}
 @media(min-width:1001px){html.vws #vwsR{display:none}}
+/* tablet: the whole top bar fits, and the two menus show what is chosen */
+@media(min-width:601px) and (max-width:1000px){html.vws .top h1,html.vws .top label.st{display:none}html.vws .top select{flex:1 1 130px;min-width:120px;max-width:200px}html.vws .top{gap:6px}html.vws .top .btn{padding:0 10px}html.vws .top .btn:not(#save):not(#exp):has(svg){font-size:0;width:40px;padding:0;justify-content:center}html.vws .top .btn svg{width:20px;height:20px}}
 
 /* phone: like the Template Builder. One slim top bar, the video in the middle, tools in one row under it, then the timeline */
 @media(max-width:600px){
