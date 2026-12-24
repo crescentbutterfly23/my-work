@@ -17,8 +17,9 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
   window.cbApplyHub = (brand, client) => {
     // the Workshop add-on: a link in the header, before Messages
     const nv = document.querySelector('header nav');
+    const phoneM = matchMedia('(max-width:700px)').matches && nv && nv.querySelector('.cbn-m a[href*="make.html"]'); // phones: inside Marketing, so the menu stays on one line
     if (nv && client && client.workshop && !nv.querySelector('#navWs')) { const w = document.createElement('a'); w.href = '/workshop/'; w.target = '_blank'; w.rel = 'noopener'; w.id = 'navWs'; w.textContent = 'Workshop'; // always its own tab
-      const ref = nv.querySelector(':scope > #navMsg') || nv.querySelector(':scope > a[href="/signout"]'); nv.insertBefore(w, ref || null); } // only a direct child can be the anchor (the menu may have grouped links into dropdowns)
+      const ref = nv.querySelector(':scope > #navMsg') || nv.querySelector(':scope > a[href="/signout"]'); if (phoneM) { w.setAttribute('role', 'menuitem'); phoneM.after(w); } else nv.insertBefore(w, ref || null); } // only a direct child can be the anchor (the menu may have grouped links into dropdowns)
     const a = cbHubAccent(brand), r = document.documentElement.style;
     r.setProperty('--accent', a); r.setProperty('--rose', a);
     r.setProperty('--rose2', `color-mix(in srgb, ${a} 11%, var(--bg))`);
@@ -149,6 +150,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
 .cbn-m{position:absolute;right:0;top:calc(100% + 6px);z-index:80;min-width:210px;display:grid;padding:6px;border-radius:14px;background:var(--bg,#fff);border:1px solid var(--line,#e6e6e4);box-shadow:0 14px 40px rgba(0,0,0,.16)}
 .cbn-dd:not(.r) .cbn-m{left:0;right:auto}.cbn-m a,.cbn-m button{all:unset;cursor:pointer;display:block;padding:9px 12px;border-radius:9px;font:600 14px Inter,system-ui,sans-serif;color:var(--ink,#161616)}.cbn-m a:hover,.cbn-m button:hover,.cbn-m a:focus-visible,.cbn-m button:focus-visible{background:var(--panel,#f6f6f5)}.cbn-m a[aria-current]{background:var(--rose2,#efefef)}
 .cbn-m .cbfb-n{display:block;padding:9px 12px;border-radius:9px}
+@media(max-width:700px){.cbn-sub{flex-wrap:nowrap!important;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-padding:0 16px}.cbn-sub::-webkit-scrollbar{display:none}.cbn-sub a{flex:none}}
 .cbn-sub{display:flex;gap:6px;flex-wrap:wrap;max-width:1080px;margin:14px auto 0;padding:0 clamp(16px,4vw,40px);width:100%;box-sizing:border-box}.cbn-sub a{font:600 14px Inter,system-ui,sans-serif;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line,#e6e6e4);text-decoration:none;color:inherit}.cbn-sub a[aria-current]{background:var(--ink,#161616);color:var(--bg,#fff);border-color:var(--ink,#161616)}
 .cbn .s{display:none}
 @media(max-width:600px){header:has(nav.cbn){flex-wrap:wrap;row-gap:6px}header nav.cbn{margin-left:0;width:100%;flex-wrap:wrap;justify-content:flex-start;gap:2px 0;position:relative}.cbn-dd{position:static}.cbn-dd .cbn-m,.cbn-dd:not(.r) .cbn-m{left:0;right:0;min-width:0}header nav.cbn>a,.cbn-dd>summary{padding:6px 7px;font-size:13.5px}.cbn .l{display:none}.cbn .s{display:inline}.cbn-dd>summary svg.ch{display:none}header:has(nav.cbn){padding-inline:10px}}
@@ -212,7 +214,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
       const sub = document.createElement('nav'); sub.className = 'cbn-sub'; sub.setAttribute('aria-label', 'Tools');
       (HUB ? ['sales', 'finance'] : []).concat(['products', 'events', 'catalog'], HUB ? ['sheets', 'boards'] : []).forEach(k => { const t = document.createElement('a'); t.textContent = N[k]; t.href = A[k].getAttribute('href'); if (k === here) t.setAttribute('aria-current', 'page');
         t.addEventListener('click', e => { e.preventDefault(); location.href = A[k].href; }); sub.append(t); });
-      const pv = document.querySelector('.preview'), mainEl = document.querySelector('main'); (mainEl || pv).before(sub);
+      const pv = document.querySelector('.preview'), mainEl = document.querySelector('main'); (mainEl || pv).before(sub); { const c = sub.querySelector('[aria-current]'); if (c) sub.scrollLeft = c.offsetLeft - sub.offsetLeft - 60; } // phones: one row that scrolls, with this page in view
     }
     return true;
   }
