@@ -200,7 +200,7 @@
     if (pin) { on = floor(); y = on.t; }
     const ox = pin ? scrollX : 0, oy = pin ? scrollY : 0, pos = pin ? "fixed" : "absolute";
     if (el.style.position !== pos) { el.style.position = bub.style.position = zz.style.position = pos; }
-    el.style.transform = `translate(${x - ox - OX}px,${y - oy - OY + 1}px) scaleX(${dir})`;
+    el.style.transform = `translate(${Math.round(x - ox - OX)}px,${Math.round(y - oy - OY + 1)}px) scaleX(${dir})`;
     const b = bubbleBox();
     bub.style.left = b.l - ox + "px"; bub.style.top = b.t - oy + "px"; bub.classList.toggle("flip", dir < 0);
     zz.style.left = x - ox + dir * W * 0.42 - 10 + "px"; zz.style.top = y - oy - H - 40 + "px";
@@ -270,23 +270,31 @@
   // you scroll; when that card leaves the screen he slips away and turns up on the next one. He never falls.
   const PUB_SEL = "section, article, figure, .card, .tile, .panel, main img, footer";
   let spot = null, shown = false, visits = 0, waitUntil = innerHeight * 0.8; // rare: first after some scrolling, then a screen and a half apart, 3 per page
+  // Only things that sit still in the page: on anything pinned, sliding, tilted or still fading in, he'd trail behind it by a frame.
+  function still(e) {
+    for (let q = e; q && q !== document.body; q = q.parentElement) {
+      const c = getComputedStyle(q);
+      if (c.position === "sticky" || c.position === "fixed" || c.transform !== "none" || (c.translate && c.translate !== "none") || (c.rotate && c.rotate !== "none") || +c.opacity < 0.99 || (q !== e && /auto|scroll/.test(c.overflowX))) return false;
+    }
+    return true;
+  }
   function pickSpot() {
     const vh = innerHeight, best = { d: 1e9, p: null };
     for (const e of document.querySelectorAll(PUB_SEL)) {
       if (e.closest("#cb-mascot,#cb-mascot-bubble,#cres,header,nav")) continue;
       const r = e.getBoundingClientRect(); if (r.width < W * 2.2 || r.height < 60) continue;
       if (r.top < vh * 0.18 || r.top > vh * 0.88) continue;           // its top edge must be well inside the screen
-      const d = Math.abs(r.top - vh * 0.55); if (d < best.d) { best.d = d; best.p = { e, l: r.left + scrollX, r: r.right + scrollX, t: r.top + scrollY }; }
+      const d = Math.abs(r.top - vh * 0.55); if (d < best.d && still(e)) { best.d = d; best.p = { e, l: r.left + scrollX, r: r.right + scrollX, t: r.top + scrollY }; }
     }
     return best.p;
   }
   function scrollTick(t, dt) {
     const dy = scrollY - lastSY; lastSY = scrollY;
     // keep the card he's on while its top edge stays on screen; otherwise find another
-    if (spot) { const r = spot.e.getBoundingClientRect(); if (!spot.e.isConnected || r.top < innerHeight * 0.1 || r.top > innerHeight * 0.95) spot = null; else { spot.l = r.left + scrollX; spot.r = r.right + scrollX; spot.t = r.top + scrollY; } }
+    if (spot) { const r = spot.e.getBoundingClientRect(); if (!spot.e.isConnected || r.top < innerHeight * 0.1 || r.top > innerHeight * 0.95) spot = null; else if (Math.abs(r.top + scrollY - spot.t) > 1.5) spot = null; } // it moved: slip away instead of chasing it
     if (!spot && shown) { waitUntil = scrollY + innerHeight * (1.5 + Math.random()); }
     if (!spot && Math.abs(dy) < 40 && visits < 3 && scrollY >= waitUntil) { const p = pickSpot(); if (p && Math.random() < 0.6) visits++; else { if (p) waitUntil = scrollY + innerHeight * 0.6; } if (p && scrollY >= waitUntil) { spot = p; x = p.l + W * 0.8 + Math.random() * Math.max(0, (p.r - p.l) * 0.3); dir = Math.random() < 0.5 ? 1 : -1; g = 0; } }
-    if (!!spot !== shown) { shown = !!spot; el.style.opacity = shown ? "1" : "0"; if (!shown) { bub.classList.remove("on"); zz.classList.remove("on"); } }
+    if (!!spot !== shown) { shown = !!spot; el.style.transition = "opacity .35s"; el.style.opacity = shown ? "1" : "0"; if (!shown) { bub.classList.remove("on"); zz.classList.remove("on"); } }
     if (!spot) return;
     on = spot; y = spot.t;
     if (Math.abs(dy) > 0.5) {
