@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../styles.css" />
-  <link rel="stylesheet" href="service.css" />
+  <link rel="stylesheet" href="service.css?v=2" />
   <style>
 .space{--s:min(23cqw,30cqh,170px);--f:clamp(0,calc((var(--p) - .1)*2.1),1);perspective:1100px;width:100%;height:100%;display:grid;place-items:center}
 .box3{position:relative;width:var(--s);height:var(--s);transform-style:preserve-3d;transform-origin:50% 50% calc(var(--s)*-.5*var(--f));transform:translateX(calc((1 - var(--f))*var(--s)*-.5)) scale(calc(1 + var(--f)*var(--grow,.55))) rotateX(calc(var(--f)*-24deg)) rotateY(calc(var(--f)*(-34deg + var(--turn,0)*1deg)))}
@@ -75,7 +75,7 @@
   <br><small>Crescent Butterfly LLC · Florida, USA · <a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a> · <a href="../refunds.html">Refunds</a> · <a href="../accessibility.html">Accessibility</a></small>
 </footer>
 <script src="../shared.js"></script>
-<script src="service.js"></script>
+<script src="service.js?v=2"></script>
 <script>
 { const box = document.getElementById("turn"), r = document.getElementById("ang"); let from = null;
   const set = (v) => { v = ((v + 180) % 360 + 360) % 360 - 180; r.value = v; box.style.setProperty("--turn", v); };

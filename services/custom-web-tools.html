@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../styles.css" />
-  <link rel="stylesheet" href="service.css" />
+  <link rel="stylesheet" href="service.css?v=2" />
   <style>
 .mess{position:relative;width:min(100%,600px);height:min(500px,92cqh)}
 .nt{position:absolute;left:0;right:0;top:calc(var(--k)*16.2%);height:14.4%;margin:0 auto;width:100%;background:#fff;border:3px solid var(--ink);display:flex;align-items:center;padding:0 5%;font-weight:600;font-size:clamp(.95rem,1.5vw,1.15rem);transition:all .75s var(--ease);transition-delay:calc(var(--k)*.05s)}
@@ -73,7 +73,7 @@
   <br><small>Crescent Butterfly LLC · Florida, USA · <a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a> · <a href="../refunds.html">Refunds</a> · <a href="../accessibility.html">Accessibility</a></small>
 </footer>
 <script src="../shared.js"></script>
-<script src="service.js"></script>
+<script src="service.js?v=2"></script>
 <script>
 { const F = [["Roses", "#e58ea0", 4, 6], ["Ranunculus", "#f0c9a8", 3, 4], ["Berries", "#a5243c", 2, 3], ["Greenery", "#8a9b77", 1, 5]], wrap = 9, box = document.getElementById("bqr"), money = (n) => "$" + n;
   box.innerHTML = F.map((f, i) => `<div class="rw"><span>${f[0]}<small>${money(f[2])} a stem</small></span><button type="button" data-i="${i}" data-d="-1" aria-label="One less: ${f[0]}">−</button><output>${f[3]}</output><button type="button" data-i="${i}" data-d="1" aria-label="One more: ${f[0]}">+</button></div>`).join("");
