@@ -3,6 +3,7 @@
    full pass takes about a day: each record is compared with the server's, then each file by its fingerprint.
    What the server is missing is sent again from Cloudflare. A file kept only on the server can't be sent again: it's listed on
    the Storage page and the studio gets one alert. Nothing is ever deleted, on either side. */
+import { morningCheck } from './posting-check.js';
 const DOCS = 15, FILES = 20, FRESH = 30 * 60000; // changed in the last 30 minutes: the normal copy may not have run yet
 
 /* where nasSync's bookmark goes after a batch. Never past a minute ago: a record dated ahead (typed straight into the database),
@@ -12,6 +13,7 @@ export const nextCursor = (lastUpdated, began) => Math.min(lastUpdated, began - 
 const sameData = (raw, theirs) => { const t = JSON.stringify(theirs); return raw === t || JSON.stringify(JSON.parse(raw)) === t; };
 
 export async function nasCheck(env, H, now = Date.now()) {
+  await morningCheck(env, H, now).catch((e) => console.warn('posting check', e)); // shares this timer; it doesn't need the server
   if (!env.SERVER || !env.SERVER_KEY) return null;
   const row = await env.DB.prepare("SELECT v FROM nas_state WHERE k='check'").first(), s = row ? JSON.parse(row.v) : {};
   const run = s.run || { phase: 'docs', after: '', from: now, docs: 0, files: 0, fixed: [], lost: [] };
