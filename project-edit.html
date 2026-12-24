@@ -548,7 +548,7 @@ deskLoad().then((d) => {
   if (!p) {
     document.querySelector(".sheet").innerHTML =
       `<div class="empty-note">No project with id "<b>${esc(id)}</b>".<br><br><a class="btn ghost" href="admin.html">← All projects</a></div>`;
-    document.querySelector(".addbar").remove();
+    (document.querySelector(".addbar") || { remove() {} }).remove(); // it sits inside the sheet just replaced
     return;
   }
   document.title = `Editing ${p.title} · Crescent Butterfly`;

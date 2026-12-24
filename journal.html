@@ -43,7 +43,7 @@
 <section class="page-hero">
   <div class="inner">
     <h1 class="reveal">The journal: <em>notes from the studio.</em></h1>
-    <p class="reveal" style="--d:.12s">Tools, lessons and behind the scenes. Some posts are open to everyone; the rest are part of the monthly drop for <a href="circle.html">Butterfly Circle</a> members.</p>
+    <p class="reveal" style="--d:.12s">Tools, lessons and behind the scenes. Some posts are open to everyone; the rest are part of the monthly drop for <a href="butterfly-circle.html">Butterfly Circle</a> members.</p>
   </div>
 </section>
 
@@ -63,7 +63,7 @@
   const el = document.getElementById("feed");
   fetch(BASE + "/circle/pub/posts").then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((posts) => {
     el.innerHTML = posts.map((p) => p.locked
-      ? `<article class="jp lock"><span class="tag">Members only</span> <span class="meta">${esc(p.tag || "")} · ${day(p.at)}</span><h2>${esc(p.title)}</h2><p class="tx">${esc(p.preview)}</p><p style="margin:14px 0 0"><a class="btn" href="circle.html#apply">Join the Circle to read it</a></p></article>`
+      ? `<article class="jp lock"><span class="tag">Members only</span> <span class="meta">${esc(p.tag || "")} · ${day(p.at)}</span><h2>${esc(p.title)}</h2><p class="tx">${esc(p.preview)}</p><p style="margin:14px 0 0"><a class="btn" href="butterfly-circle.html#apply">Join the Circle to read it</a></p></article>`
       : `<article class="jp"><span class="meta">${esc(p.tag || "")} · ${day(p.at)}</span><h2>${esc(p.title)}</h2>${p.image ? `<img src="${esc(BASE + p.image)}" alt="" loading="lazy" />` : ""}<p class="tx">${esc(p.body)}</p></article>`).join("")
       || "<p>The first posts are on their way.</p>";
   }).catch(() => { el.innerHTML = "<p>The journal couldn’t load right now. Please try again later.</p>"; });
