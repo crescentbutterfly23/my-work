@@ -325,7 +325,10 @@ function typeCss(v) { const T = v.type || {}, out = [], ph = [], fam = (f) => f 
     if (s.ls != null && s.ls !== "") d.push(`letter-spacing:${s.ls}em`); if (s.upper) d.push("text-transform:uppercase"); if (s.italic) d.push("font-style:italic"); if (s.color && v[s.color]) d.push(`color:${v[s.color]}`);
     if (d.length) out.push(`${sel}{${d.join(";")}}`); if (s.phone) ph.push(`${sel}{font-size:${s.phone}px}`); }
   return out.join("\n") + (ph.length ? `\n@media ${MQ.m}{${ph.join("")}}` : ""); }
-const varsCss = (v) => `${(v.custom || []).map((f) => `@font-face{font-family:"${f.family}";src:url("${absUrl(f.url)}") format("${/\.woff$/i.test(f.url) ? "woff" : "woff2"}");font-display:swap}`).join("")}:root{--b-bg:${v.bg};--b-ink:${v.ink};--b-accent:${v.accent};--b-soft:${v.soft};--b-muted:${v.muted || v.ink};--b-on-accent:${v.onAccent};--b-head-f:"${v.head}",Georgia,serif;--b-body-f:"${v.body}",Inter,system-ui,sans-serif}`
+// the accent behind small words: the same color, a touch deeper (or lighter) only when the words on it would be hard to read
+const fillOf = (v) => { const six = (h) => (/^#[0-9a-f]{3}$/i.test(h) ? "#" + [...h.slice(1)].map((x) => x + x).join("") : /^#[0-9a-f]{6}/i.test(h || "") ? h.slice(0, 7) : ""), a = six(v.accent), on = six(v.onAccent); if (!a || !on) return v.accent;
+  const n = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), to = con(on, "#000000") > con(on, "#ffffff") ? 0 : 255; for (let k = 0; k <= 60; k += 2) { const c = "#" + n(a).map((x) => Math.round(x + (to - x) * k / 100).toString(16).padStart(2, "0")).join(""); if (con(on, c) >= 4.6) return k ? c : v.accent; } return v.accent; };
+const varsCss = (v) => `${(v.custom || []).map((f) => `@font-face{font-family:"${f.family}";src:url("${absUrl(f.url)}") format("${/\.woff$/i.test(f.url) ? "woff" : "woff2"}");font-display:swap}`).join("")}:root{--b-bg:${v.bg};--b-ink:${v.ink};--b-accent:${v.accent};--b-soft:${v.soft};--b-muted:${v.muted || v.ink};--b-on-accent:${v.onAccent};--b-accent-fill:${fillOf(v)};--b-head-f:"${v.head}",Georgia,serif;--b-body-f:"${v.body}",Inter,system-ui,sans-serif}`
   + (v.dark && Object.keys(v.dark).length ? `@media (prefers-color-scheme:dark){:root{${Object.entries(v.dark).map(([k, x]) => `${TOK[k]}:${x}`).join(";")}}}` : "")
   + (v.link && Object.keys(v.link).length ? `:root{${Object.entries(v.link).filter(([n, t]) => /^--[\w-]+$/.test(n) && TOK[t]).map(([n, t]) => `${n}:var(${TOK[t]})`).join(";")}}` : "");
 
@@ -1784,7 +1787,7 @@ if (innerWidth > 900) { const back = () => { if (scrollY || scrollX) scrollTo(0,
   mb.onclick = (e) => { e.stopPropagation(); set(!top.classList.contains("more")); }; document.addEventListener("click", (e) => { if (top.classList.contains("more") && !e.target.closest("#wbMore")) setTimeout(() => set(false), 0); }); })();</script>
 <script src="/js/cb-range.js"></script>
 <script src="/js/cb-logic-ui.js?v=2"></script>
-<script src="/js/cb-ws.js?v=4"></script><script src="/js/cb-wsassets.js?v=3"></script><script src="/js/cb-wssections.js?v=1"></script>
+<script src="/js/cb-ws.js?v=4"></script><script src="/js/cb-wsassets.js?v=3"></script><script src="/js/cb-wssections.js?v=2"></script>
 <script>document.getElementById("tL").onclick = () => window.cbLogic && cbLogic.toggle();</script>
 </body>
 </html>

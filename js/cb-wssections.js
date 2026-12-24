@@ -31,14 +31,14 @@
   // the Workshop's own color and font names, pointed at the brand's
   const LOOK = `.cb-ws{--tf-font-heading:var(--b-head-f);--tf-font-display:var(--b-head-f);--tf-font-body:var(--b-body-f);--tf-bg:var(--b-bg);--tf-text:var(--b-ink);--tf-ink:var(--b-ink);--tf-muted:color-mix(in srgb,var(--b-ink) 80%,var(--b-bg));--tf-line:color-mix(in srgb,var(--b-ink) 16%,transparent);--tf-accent:var(--b-accent);--tf-brand:var(--b-accent);--tf-radius:8px;--tf-card:color-mix(in srgb,var(--b-ink) 5%,var(--b-bg));font-family:var(--b-body-f)}.cb-ws,.cb-ws *{box-sizing:border-box}`;
   const FIX = {
-    "hero-zoom": ".tfx-hz{background:#1d1b1a}.tfx-hz-btn{background:var(--b-accent);color:var(--b-on-accent);border-radius:999px;letter-spacing:0;text-transform:none;font-size:1rem;font-weight:600}.tfx-hz-eyebrow{letter-spacing:.02em;text-transform:none;font-size:.95rem}",
+    "hero-zoom": ".tfx-hz{background:#1d1b1a}.tfx-hz-btn{background:var(--b-accent-fill,var(--b-accent));color:var(--b-on-accent);border-radius:999px;letter-spacing:0;text-transform:none;font-size:1rem;font-weight:600}.tfx-hz-eyebrow{letter-spacing:.02em;text-transform:none;font-size:.95rem}",
     stats: ".tfx-st-eyebrow{color:var(--tf-muted);letter-spacing:.02em;text-transform:none;font-size:.95rem}",
     bento: ".tfx-bn-ink .tfx-bn-p{color:inherit}",
     "header-shrink": ".tfx-hd-logo img{height:40px;width:auto}",
   };
   function cssFor(k, css) {
     return `${LOOK}\n${css.replace(/\{([^{}]*)\}/g, (m, r) => { let o = r;
-      if (/background:var\(--tf-(accent|brand)\b/.test(o)) o = o.replace(/(^|;)color:#fff\b/, "$1color:var(--b-on-accent)");
+      if (/background:var\(--tf-(accent|brand)\b/.test(o) && /(^|;)color:/.test(o)) o = o.replace(/(^|;)color:#fff\b/, "$1color:var(--b-on-accent)").replace(/background:var\(--tf-(accent|brand)\b[^)]*\)/, "background:var(--b-accent-fill,var(--b-accent))"); // words on the accent stay readable
       if (!/(^|;)color:/.test(o) && /border:1px solid rgba\(18,17,15/.test(o)) o = o.replace(/background:#fff\b/, "background:var(--tf-card)").replace(/border:1px solid rgba\([^)]*\)/, "border:1px solid var(--tf-line)"); // cards
       if (/font-family:var\(--tf-font-(heading|display)/.test(o)) o = o.replace(/font-weight:400;?/, ""); // the brand's own heading weight
       return `{${o.replace(/background-color|background:rgba\(0,0,0,\.06\)/g, (x) => (x === "background-color" ? x : "background:var(--tf-line)"))}}`; })}\n${FIX[k] || ""}`;
