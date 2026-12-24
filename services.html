@@ -17,6 +17,8 @@
     .svc-more b{display:block;font:400 1.35rem/1.1 "Archivo Black",Impact,sans-serif;letter-spacing:-.02em;padding:1rem 1.1rem .3rem}
     .svc-more span{display:block;font-weight:500;padding:0 1.1rem 1.2rem}
     .svc-more a:hover b{color:var(--crimson)}
+    .svc-free{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(1.4rem,3vw,3rem);align-items:center;margin-top:2rem}.svc-free img{width:100%;height:auto;display:block;border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink)}.svc-free p{font-size:1.15rem;margin-bottom:1.2rem}
+    @media(max-width:760px){.svc-free{grid-template-columns:minmax(0,1fr)}}
     @media(max-width:900px){.svc-more{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:560px){.svc-more{grid-template-columns:minmax(0,1fr)}}
   </style>
@@ -91,6 +93,11 @@
     <a class="reveal" href="services/monthly-plan.html"><img src="assets/services/monthly.webp" alt="" loading="lazy" width="1200" height="900"><b>Monthly plan</b><span>Your posts, planned and designed with you</span></a>
     <a class="reveal" href="services/business-hub.html"><img src="assets/services/hub.webp" alt="" loading="lazy" width="1200" height="900"><b>Business Hub</b><span>Orders, documents and numbers together</span></a>
   </div>
+</section>
+
+<section class="block" id="free">
+  <h2 class="reveal">Something free to start with</h2>
+  <div class="svc-free reveal"><img src="photo-dump/share.jpg" alt="Christmas photo dump slides" width="1200" height="630" loading="lazy"><div><p>Photo dump templates for Christmas and Valentine’s Day, for your business or your own photos. Add your pictures, change the words and post.</p><p><a class="btn hot" href="photo-dump.html">Get the free kits</a></p></div></div>
 </section>
 
 <section class="process torn-top">
