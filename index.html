@@ -3,13 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Crescent Butterfly · Graphic Design by Natalie Cruz Serrat</title>
-  <meta name="description" content="Crescent Butterfly Graphic Design. Brand identities, print and digital design — cut, pasted and fussed over by Natalie Cruz Serrat." />
+  <title>Crescent Butterfly · Branding, packaging, social media and websites</title>
+  <meta name="description" content="Brands, packaging, social media and websites for small businesses, designed by Natalie Cruz Serrat. Tell me what you need, or start with the free templates." />
   <link rel="icon" href="assets/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    main [hidden]{display:none!important}
+    .lead{position:relative;overflow:hidden;border-bottom:5px solid var(--ink);background:var(--paper)}
+    .lead-pics{position:absolute;inset:0 0 0 46%}.lead-pics img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.05);transition:opacity .6s,transform 1.4s cubic-bezier(.2,.8,.2,1)}.lead-pics img.on{opacity:1;transform:none}
+    .lead-in{position:relative;max-width:1300px;margin:auto;padding:clamp(2.4rem,5vw,4.6rem) 4vw;min-height:min(780px,calc(100svh - 80px));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:clamp(2rem,9vw,9rem);align-items:center}
+    .lead-say{max-width:36vw}.lead h1{font-size:clamp(2.7rem,5.5vw,5.3rem);line-height:.96;margin:0;text-wrap:balance}.lead h1 em{font-style:normal;color:var(--crimson)}
+    .lead-say p{font-weight:500;font-size:clamp(1.05rem,1.4vw,1.22rem);line-height:1.5;margin:1.4rem 0 0;max-width:27em}
+    .lead-links{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem}.lead-links a{color:var(--ink);font-weight:700;min-height:44px;display:inline-flex;align-items:center;text-underline-offset:4px}
+    .lead-card{background:#fffaf4;border:4px solid var(--ink);box-shadow:10px 10px 0 var(--ink);padding:clamp(1.2rem,2.2vw,1.9rem)}
+    .lead-card fieldset{border:0;padding:0;margin:0 0 1.3rem}.lead-card legend{font:400 1.65rem/1.1 "Archivo Black",Impact,sans-serif;letter-spacing:-.02em;padding:0;margin-bottom:.9rem}
+    .needs{display:flex;flex-wrap:wrap;gap:9px}.needs label{position:relative;cursor:pointer}.needs input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.needs span{display:flex;align-items:center;min-height:46px;padding:0 1rem;border:3px solid var(--ink);background:#fff;font-weight:600;transition:background .2s,color .2s}.needs input:checked+span{background:var(--crimson);color:#fff}.needs input:focus-visible+span{outline:3px solid var(--crimson);outline-offset:3px}@media(hover:hover){.needs label:hover input:not(:checked)+span{background:var(--blush)}}
+    .lead-card .lb,.kf label{font-weight:700;display:block}.lead-card .em,.kf .em{width:100%;font:600 1.1rem Inter,sans-serif;min-height:54px;padding:.6rem .9rem;border:3px solid var(--ink);background:#fff;color:#111;border-radius:0}
+    .lead-card .em{margin:.5rem 0 1rem}.lead-card .btn{width:100%;justify-content:center;text-align:center;white-space:normal}.lead-card .sm{margin:1rem 0 0;font-size:.95rem;line-height:1.45}.lead-card h2{font-size:2.4rem;margin:0 0 .6rem}.lead-card .two{display:grid;gap:14px;margin-top:1.2rem}
+    .er{color:#a3081f;font-weight:700;margin:0}.er:not(:empty){margin-bottom:.8rem}.hp{position:absolute;left:-9999px}
+    .kf{max-width:520px}.kf>span{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;margin-top:.5rem}.kf .btn{white-space:nowrap}.kits-band .er{color:#ffd0c4;margin:.8rem 0 0;font-size:1rem}
+    .makes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(1.1rem,2vw,1.8rem);margin-top:2rem}.makes a{display:block;text-decoration:none;color:var(--ink)}.makes img{display:block;width:100%;height:auto;aspect-ratio:.86;object-fit:cover;border:4px solid var(--ink);transition:box-shadow .2s,translate .2s}.makes a:hover img{box-shadow:8px 8px 0 var(--crimson);translate:-3px -3px}.makes b{display:block;font:400 1.35rem/1.1 "Archivo Black",Impact,sans-serif;letter-spacing:-.02em;margin:1rem 0 .35rem}.makes span{font-weight:500;line-height:1.45}
+    .glow{background:#e8cdb2;border-block:5px solid var(--ink)}.glow .in{max-width:1300px;margin:auto;padding:clamp(2.6rem,6vw,5rem) 4vw;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(1.8rem,5vw,4.6rem);align-items:center}.glow img{display:block;width:100%;height:auto;border:4px solid var(--ink)}.glow h2{font-size:clamp(2.1rem,4.4vw,3.7rem);line-height:1;margin:0}.glow p{font-weight:500;font-size:clamp(1.05rem,1.4vw,1.2rem);line-height:1.5;margin:1.1rem 0 1.6rem;max-width:32em}
+    @media(max-width:960px){.lead-pics{position:relative;inset:auto;height:clamp(190px,30vw,300px);border-bottom:5px solid var(--ink)}.lead-in{grid-template-columns:minmax(0,1fr);gap:1.6rem;min-height:0;padding-block:1.7rem 2.8rem}.lead-say{max-width:none}.makes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:760px){.glow .in{grid-template-columns:minmax(0,1fr)}.kf>span{grid-template-columns:minmax(0,1fr)}.lead-links{display:none}.lead h1{font-size:clamp(2.4rem,11vw,3.4rem)}.lead-say p{margin-top:.9rem}.lead-pics{height:128px}.makes b{font-size:1.15rem}.makes span{font-size:.97rem}}
+    @media(prefers-reduced-motion:reduce){.lead-pics img,.makes img{transition:none;transform:none}}
+  </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -28,51 +49,26 @@
 </header>
 
 <main id="main">
-  <!-- ---------- HERO: the collage ---------- -->
-  <section class="hero" id="top" aria-label="Crescent Butterfly introduction">
-    <span class="slab" aria-hidden="true"></span>
-    <span class="slab two" aria-hidden="true"></span>
-
-    <span class="deco d-moon draw" data-len="200" aria-hidden="true"><svg class="ic"><use href="#ic-moon" /></svg></span>
-    <span class="deco d-sparkle draw" data-len="240" style="--draw:.9s" aria-hidden="true"><svg class="ic"><use href="#ic-sparkle" /></svg></span>
-    <span class="deco d-sparkle2 draw" data-len="240" style="--draw:.9s" aria-hidden="true"><svg class="ic"><use href="#ic-sparkle" /></svg></span>
-
-    <!-- the hero butterfly stays the real logo — a deliberate contrast
-         against the flat/sketched icons elsewhere -->
-    <img class="cutout" src="assets/mark_embossed.png" alt="" aria-hidden="true" fetchpriority="high" />
-
-    <!-- margin scribbles -->
-    <span class="doodle crimson draw d-spiral" data-len="150" style="bottom:7%; left:3%; width:clamp(38px,4.5vw,62px); --dur:11s" aria-hidden="true">
-      <svg viewBox="0 0 70 70"><path d="M35 35c0-5 7-5 7 1s-9 9-15 4-5-18 7-20 22 8 21 21-12 24-26 22"/></svg>
-    </span>
-    <span class="doodle coral draw d-asterisk" data-len="150" style="width:clamp(22px,2.6vw,36px); --dur:8s; --delay:-2s" aria-hidden="true">
-      <svg viewBox="0 0 40 40"><path d="M20 3v34M3 20h34M8 8l24 24M32 8L8 32"/></svg>
-    </span>
-
-    <div class="hero-stage">
-      <div class="type-stack reveal">
-        <h1>Design<br /><span class="stroke">that</span> takes<br /><em>flight.</em></h1>
-        <!-- moved here on request: sits below the headline instead of above it -->
-        <span class="sticker hero-sticker">✦ Open for projects</span>
+  <!-- ---------- LEAD: say what you need, leave an email ---------- -->
+  <section class="lead" id="hello" aria-labelledby="leadH">
+    <div class="lead-pics" aria-hidden="true"><img data-need="A brand" src="assets/services/brand.webp" alt="" width="1200" height="900" class=on fetchpriority=high><img data-need="Social media" src="assets/services/social.webp" alt="" width="1200" height="900" loading=lazy><img data-need="Print or packaging" src="assets/services/packaging.webp" alt="" width="1200" height="900" loading=lazy><img data-need="A website" src="assets/services/web.webp" alt="" width="1200" height="900" loading=lazy><img data-need="Not sure yet" src="assets/services/plan.webp" alt="" width="1200" height="900" loading=lazy></div>
+    <div class="lead-in">
+      <div class="lead-say">
+        <h1 id="leadH">Look as good as what you <em>sell.</em></h1>
+        <p>Brands, packaging, social media and websites for small businesses, designed by Natalie Cruz Serrat. You get a price before any work starts.</p>
+        <p class="lead-links"><a href="work.html">See the work</a><a href="services.html">Products and services</a></p>
       </div>
-      <p class="lede reveal" style="--d:.1s">
-        Brand identities, print and digital design — cut, pasted and
-        <span class="scribbled">fussed over</span>
-        until every last detail sings. By Natalie Cruz Serrat.
-      </p>
-      <div class="actions reveal" style="--d:.2s">
-        <a class="btn hot" href="start.html">Start a project</a>
-        <span class="btn-bloom">
-          <span class="petals" aria-hidden="true">
-            <span class="petal"><svg class="ic"><use href="#ic-petal" /></svg></span>
-            <span class="petal"><svg class="ic"><use href="#ic-petal" /></svg></span>
-            <span class="petal"><svg class="ic"><use href="#ic-petal" /></svg></span>
-            <span class="petal"><svg class="ic"><use href="#ic-petal" /></svg></span>
-            <span class="petal"><svg class="ic"><use href="#ic-petal" /></svg></span>
-          </span>
-          <a class="btn ghost" data-cb-fx="more" href="work.html">See the work</a>
-        </span>
-        <span class="note ink">← start here!</span>
+      <div class="lead-card">
+        <form id="hf" novalidate>
+          <fieldset><legend>What do you need?</legend><div class="needs"><label><input type="checkbox" name="need" value="A brand"><span>A brand</span></label><label><input type="checkbox" name="need" value="Social media"><span>Social media</span></label><label><input type="checkbox" name="need" value="Print or packaging"><span>Print or packaging</span></label><label><input type="checkbox" name="need" value="A website"><span>A website</span></label><label><input type="checkbox" name="need" value="Not sure yet"><span>Not sure yet</span></label></div></fieldset>
+          <label class="lb" for="he">Your email</label>
+          <input class="em" id="he" type="email" autocomplete="email" inputmode="email" placeholder="you@email.com" maxlength="160" required aria-describedby="hr hs">
+          <p class="hp" aria-hidden="true"><label>Leave this empty<input id="hg" tabindex="-1" autocomplete="off"></label></p>
+          <p class="er" id="hr" role="alert"></p>
+          <button class="btn hot" type="submit">Get a reply from Natalie</button>
+          <p class="sm" id="hs">I answer every message myself, usually within two days. <a href="privacy.html#website">Privacy</a></p>
+        </form>
+        <div id="hd" hidden tabindex="-1"><h2>Got it.</h2><p>I’ll write back to your email. Want a faster answer? Tell me a little more about the project.</p><p class="two"><a class="btn hot" href="start.html">Add the details</a><a class="btn ghost" href="photo-dump.html">See the free kits</a></p></div>
       </div>
     </div>
   </section>
@@ -90,9 +86,21 @@
       @media(prefers-reduced-motion:reduce){.kits-fan img{transition:none}}
     </style>
     <div class="in">
-      <div><h2 id="kitsH">Tonight’s photo dump is already designed</h2><p>Free Christmas and Valentine’s Day kits. One set for your business, one just for you. Add your photos, change the words, save and post.</p><a class="btn hot" href="photo-dump.html">Get the free kits</a></div>
+      <div><h2 id="kitsH">Tonight’s photo dump is already designed</h2><p>Free Christmas and Valentine’s Day kits. One set for your business, one just for you. Add your photos, change the words, save and post.</p><form class="kf" id="kf" novalidate><label for="ke">Your email</label><span><input class="em" id="ke" type="email" autocomplete="email" inputmode="email" placeholder="you@email.com" maxlength="160" required aria-describedby="kr"><button class="btn hot" type="submit">Open the kits</button></span><p class="er" id="kr" role="alert"></p></form><a class="btn hot" id="ko" href="photo-dump.html" hidden>Open your kits</a></div>
       <div class="kits-fan"><img src="photo-dump/slides/c-p1.webp" alt="" width="640" height="800" loading="lazy"><img src="photo-dump/slides/v-b1.webp" alt="" width="640" height="800" loading="lazy"><img src="photo-dump/slides/c-b1.webp" alt="Christmas slide reading December, wrapped" width="640" height="800" loading="lazy"></div>
     </div>
+  </section>
+
+  <!-- ---------- WHAT I MAKE ---------- -->
+  <section class="block" id="make">
+    <h2 class="reveal">What I can make for you</h2>
+    <div class="makes">
+      <a class="reveal" href="services/brand-identity.html"><img src="assets/services/brand.webp" alt="" width="1200" height="900" loading="lazy"><b>Your brand</b><span>Logo, colors, lettering and the rules that hold them together</span></a>
+      <a class="reveal" href="services/digital-social.html"><img src="assets/services/social.webp" alt="" width="1200" height="900" loading="lazy"><b>Your social media</b><span>Posts and stories people recognize before they read the name</span></a>
+      <a class="reveal" href="services/packaging.html"><img src="assets/services/packaging.webp" alt="" width="1200" height="900" loading="lazy"><b>Your packaging</b><span>Boxes, bags, bottles and labels, ready for the printer</span></a>
+      <a class="reveal" href="services/web-design.html"><img src="assets/services/web.webp" alt="" width="1200" height="900" loading="lazy"><b>Your website</b><span>A place that explains what you do and makes it easy to buy</span></a>
+    </div>
+    <p class="center-action"><a class="btn ghost" href="services.html">All products and services</a></p>
   </section>
 
   <!-- ---------- FEATURED WORK (real projects) ---------- -->
@@ -111,50 +119,11 @@
     <p class="center-action"><a class="btn ghost" data-cb-fx="more" href="work.html">View all work</a></p>
   </section>
 
-  <!-- ---------- STATEMENT: a black page ripped out of the book ---------- -->
-  <section class="statement torn-top torn-bottom">
-    <div class="inner">
-      <p class="reveal">Good design is quiet precision. Great design also has <em class="circled">a little wonder</em> in it.</p>
-    </div>
-  </section>
-
-  <!-- ---------- JOURNEY: a ruled sketchbook page ---------- -->
-  <section class="block paper-ruled bound-top" id="journey">
-    <span class="binding" aria-hidden="true"></span>
-    <span class="margin-rule" aria-hidden="true"></span>
-    <span class="eyebrow">The designer behind the wings</span>
-    <h2 class="reveal">The journey so far <span class="note tilt-r ink">still redrawing</span></h2>
-    <hr class="rule" />
-    <div class="journey">
-      <div class="rail" aria-hidden="true"></div>
-      <div class="milestone reveal">
-        <span class="when">2023 · Full Sail University</span>
-        <h3>Trained for this</h3>
-        <p>Graduated in graphic design with a habit that stuck: reworking every detail until it sings.</p>
-      </div>
-      <div class="milestone reveal">
-        <span class="when">2024 · The mark</span>
-        <h3>A butterfly made of moons</h3>
-        <p>Sketches became a crescent-winged butterfly, then a full identity: embossed, dusty-rose, unmistakable.</p>
-      </div>
-      <div class="milestone reveal">
-        <span class="when">2025 · Crescent Butterfly</span>
-        <h3>The studio takes wing</h3>
-        <p>Cards, templates, guidelines and the first client work under one loud, cohesive system.</p>
-      </div>
-      <div class="milestone reveal">
-        <span class="when">Every morning · 9:00 AM</span>
-        <h3>The design journal</h3>
-        <p>One strong website, one well-made ad, one great designer, studied daily.
-          <a href="https://crescentbutterfly23.github.io/design-journal/" target="_blank" rel="noopener">Read the journal</a>, or the <a href="journal.html">studio journal</a>.</p>
-      </div>
-      <div class="milestone reveal">
-        <span class="when">Today</span>
-        <h3>Open for projects</h3>
-        <p>Taking on brand, print and digital work. Yours could be the next story on this timeline.</p>
-      </div>
-    </div>
-  </section>
+  <!-- ---------- GLOW UP ---------- -->
+  <section class="glow" aria-labelledby="glowH"><div class="in">
+    <img src="assets/services/plan.webp" alt="An open notebook beside color swatches" width="1200" height="900" loading="lazy">
+    <div><h2 id="glowH">Not sure what you need?</h2><p>Start with the Glow Up Plan. I look at your brand and your profile and send you a free mini strategy: what’s working, what to fix first, and a goal for the next three months.</p><a class="btn hot" href="glow-up.html">Get my free mini strategy</a></div>
+  </div></section>
 
   <!-- ---------- CTA ---------- -->
   <section class="cta torn-top" id="contact">
@@ -179,7 +148,25 @@
   <br><small>Crescent Butterfly LLC · Florida, USA · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="refunds.html">Refunds</a> · <a href="accessibility.html">Accessibility</a></small>
 </footer>
 
+<script>
+// The two ways in: a quick hello (Studio → Forms → "Home page: quick hello") and the free kits.
+{ const $ = (i) => document.getElementById(i), t0 = Date.now(), base = /workers\.dev$|localhost|127\.0\.0\.1/.test(location.hostname) ? "" : "https://my-work.crescentbutterfly23.workers.dev";
+  const good = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), post = (id, answers, trap) => fetch(base + "/f/" + id, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ answers, page: location.origin + location.pathname, ms: Date.now() - t0, _gotcha: trap || "" }) });
+  const bad = "That email doesn’t look right. Check it and try again.";
+  const pics = [...document.querySelectorAll(".lead-pics img")];
+  $("hf").addEventListener("change", (e) => { const b = e.target; if (b.name !== "need") return; const on = [...$("hf").querySelectorAll("[name=need]:checked")], v = b.checked ? b.value : on.length ? on.at(-1).value : "A brand"; const p = pics.find((x) => x.dataset.need === v); p.loading = "eager"; p.decode().catch(() => {}).then(() => pics.forEach((x) => x.classList.toggle("on", x === p))); });
+  $("hf").addEventListener("submit", async (e) => { e.preventDefault(); const v = $("he").value.trim(), b = e.target.querySelector("button"), was = b.textContent; $("hr").textContent = ""; if (!good(v)) { $("hr").textContent = bad; $("he").focus(); return; }
+    b.disabled = true; b.textContent = "Sending…"; let msg = "";
+    try { const r = await post("home-page-quick-hello-224d7f", { email: v, need: [...e.target.querySelectorAll("[name=need]:checked")].map((x) => x.value) }, $("hg").value); if (!r.ok) msg = r.status === 422 ? bad : r.status === 429 ? "I may already have your message. Wait a minute and try again." : "That didn’t send. Please email me at crescentbutterfly23@gmail.com."; } catch { msg = "That didn’t send. Check your connection and try again."; }
+    if (msg) { $("hr").textContent = msg; b.disabled = false; b.textContent = was; return; }
+    $("hf").hidden = true; $("hd").hidden = false; $("hd").focus({ preventScroll: true }); $("hd").scrollIntoView({ block: "nearest" }); });
+  const K = "cb-photo-dump"; try { if (localStorage.getItem(K) === "1") { $("kf").hidden = true; $("ko").hidden = false; } } catch {}
+  $("kf").addEventListener("submit", async (e) => { e.preventDefault(); const v = $("ke").value.trim(), b = e.target.querySelector("button"); $("kr").textContent = ""; if (!good(v)) { $("kr").textContent = bad; $("ke").focus(); return; }
+    b.disabled = true; b.textContent = "Opening…"; try { const r = await post("free-photo-dump-kits-acba8f", { email: v, news: false }); if (r.status === 422) { $("kr").textContent = bad; b.disabled = false; b.textContent = "Open the kits"; return; } } catch {}
+    try { localStorage.setItem(K, "1"); } catch {} location.href = "photo-dump.html?from=email"; }); }
+</script>
 <script src="js/cb-fx.js?v=1"></script>
+<script>window.__cbScrollCres = 1; /* no caterpillar here: his button covers the form on phones */</script>
 <script src="shared.js"></script>
 <script>
 // The home grid shows only starred projects (set the star in admin.html).
