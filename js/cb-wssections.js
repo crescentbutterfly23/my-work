@@ -75,15 +75,16 @@ html{height:100%;overflow:hidden!important}body{min-height:100%;display:flex;fle
   // still: no scripts at all. moving: only while it's pointed at or focused
   function frame(p, html, w, play, done) { const f = document.createElement("iframe"); f.title = ""; f.tabIndex = -1; f.setAttribute("aria-hidden", "true"); f.setAttribute("sandbox", play ? "allow-scripts" : "allow-same-origin"); f.style.cssText = `width:${w}px;height:${Math.round(w / 1.6)}px;max-width:none!important;min-width:0;transform:scale(${p.clientWidth / w});opacity:0`;
     let over = false; const end = () => { if (over) return; over = true; f.style.opacity = 1; done && done(f); }; f.onload = end; setTimeout(end, 6000); f.srcdoc = html; p.append(f); return f; }
-  function tile(sec, cid) { const m = make(sec, cid), s = S[sec.key], w = (sec.stage || {}).w || 1000, el = document.createElement("div"); el.className = "wsc"; el.dataset.k = sec.key;
+  // sec: a Workshop section, or anything with { key, n, d, stage, make, add } (js/cb-wscode.js shows the team library this way)
+  function tile(sec, cid) { const m = sec.make ? sec.make(cid) : make(sec, cid), s = S[sec.key] || sec, w = (sec.stage || {}).w || 1000, el = document.createElement("div"); el.className = "wsc"; el.dataset.k = sec.key;
     el.innerHTML = `<div class="wsc-p" aria-hidden="true"></div><b>${esc(s.n)}</b><small>${esc(s.d)}</small><button type="button" aria-label="${esc("Add " + s.n)}"></button>`;
     const p = el.firstChild, b = el.lastChild; p.__draw = (free) => { if (!p.isConnected) return free(); frame(p, card(sec, m, cid, true), w, false, free); };
     let t = 0, live = null; const stop = () => { clearTimeout(t); if (live) { live.remove(); live = null; } }, play = () => { stop(); if (calm && calm.matches) return; t = setTimeout(() => { if (p.isConnected) live = frame(p, card(sec, m, cid, false), w, true); }, 300); };
     el.onpointerenter = (e) => { if (e.pointerType === "mouse") play(); }; el.onpointerleave = stop; b.onfocus = () => { if (b.matches(":focus-visible")) play(); }; b.onblur = stop;
-    b.onclick = () => { stop(); if (!W.site) return; const x = make(sec, W.site.clientId); W.addBlock(x.html, x.css, x.name, x.js, /* a header belongs on top */ sec.key === "header-shrink" ? 0 : null); W.closeSheets(); };
+    b.onclick = () => { stop(); if (!W.site) return; if (sec.add) return sec.add(); const x = make(sec, W.site.clientId); W.addBlock(x.html, x.css, x.name, x.js, /* a header belongs on top */ sec.key === "header-shrink" ? 0 : null); W.closeSheets(); };
     if (eye) eye.observe(p); else { wait.push(p.__draw); next(); } return el; }
 
-  function draw() { if (!pack) return; const cid = W.site ? W.site.clientId : "", key = JSON.stringify([cid, W.brandVars(cid), W.photos(cid).slice(0, 6)]); if (key === drawnFor && box.querySelector(".wsc")) return; drawnFor = key; wait.length = 0; if (eye) eye.disconnect();
+  function draw() { if (!pack) return; const cid = W.site ? W.site.clientId : "", key = JSON.stringify([cid, W.brandVars(cid), W.photos(cid).slice(0, 6)]); if (key === drawnFor && box.querySelector(".wsc")) return; drawnFor = key; box.querySelectorAll(".wsc-p").forEach((p) => { if (eye) eye.unobserve(p); });
     box.innerHTML = '<h2>From the Workshop</h2><p class="note">In this brand’s colors and fonts. Point at one to see it move, tap to add it.</p>';
     const have = new Map(pack.sections.map((x) => [x.key, x])), groups = new Map(); for (const [k, s] of Object.entries(S)) if (have.has(k)) { if (!groups.has(s.g)) groups.set(s.g, []); groups.get(s.g).push(have.get(k)); }
     for (const [g, L] of groups) { const h = document.createElement("h3"); h.textContent = g; const G = document.createElement("div"); G.className = "wsg"; L.forEach((x) => G.append(tile(x, cid))); box.append(h, G); } }
@@ -91,7 +92,7 @@ html{height:100%;overflow:hidden!important}body{min-height:100%;display:flex;fle
   async function open() { if (document.getElementById("libv").hidden || !box.isConnected) return; if (pack) return draw(); if (asked) return; asked = true; box.innerHTML = '<h2>From the Workshop</h2><p class="note">Loading its sections…</p>';
     try { const r = await fetch("/workshop/api/web-builder/sections", { headers: { "x-workshop-brand": W.norm(W.site ? W.site.clientId : "") } }); if (r.status === 404) { box.innerHTML = ""; return; } // a Workshop from before it could share them
       if (!r.ok) throw new Error(r.status); const p = await r.json(); if (!p || !Array.isArray(p.sections) || !Array.isArray(p.runtimes)) throw new Error("not sections"); pack = p; draw(); } catch (e) { trouble(); } }
-  addEventListener("resize", () => { clearTimeout(open.t); open.t = setTimeout(() => box.querySelectorAll(".wsc-p").forEach((p) => p.querySelectorAll("iframe").forEach((f) => { f.style.transform = `scale(${p.clientWidth / parseFloat(f.style.width)})`; })), 150); });
+  addEventListener("resize", () => { clearTimeout(open.t); open.t = setTimeout(() => document.querySelectorAll(".wsc-p").forEach((p) => p.querySelectorAll("iframe").forEach((f) => { f.style.transform = `scale(${p.clientWidth / parseFloat(f.style.width)})`; })), 150); });
 
   const css = document.createElement("style");
   css.textContent = `#wsv h3{font:600 12px Inter,system-ui,sans-serif;color:var(--n5);margin:14px 12px 6px}#wsv>.note{padding:0 12px;margin:2px 0 0}.wsg{display:grid;gap:10px;padding:0 12px}
@@ -101,6 +102,6 @@ html{height:100%;overflow:hidden!important}body{min-height:100%;display:flex;fle
 @media(max-width:900px){.wsg{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}`;
   document.head.append(css);
   document.addEventListener("cb-site-open", () => setTimeout(open, 0)); document.addEventListener("cb-tab", (e) => { if (e.detail === "add") open(); });
-  window.cbWsSections = { list: () => Object.keys(S), make: (k, cid) => make(pack.sections.find((x) => x.key === k), cid), card: (k, cid, still) => { const s = pack.sections.find((x) => x.key === k); return card(s, make(s, cid), cid, still); }, open };
+  window.cbWsSections = { LOOK, tile, list: () => Object.keys(S), make: (k, cid) => make(pack.sections.find((x) => x.key === k), cid), card: (k, cid, still) => { const s = pack.sections.find((x) => x.key === k); return card(s, make(s, cid), cid, still); }, open };
   open();
 })();
