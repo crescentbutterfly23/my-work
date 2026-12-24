@@ -14,9 +14,9 @@
 
   /* money: only added up when every price is written the same way */
   const write = (n, a) => { const cents = Math.round(n * 100) % 100 !== 0 || !!a.dec, comma = a.dec === ','; let s = cents ? n.toFixed(2) : String(Math.round(n)); let [i, d] = s.split('.'); i = i.replace(/\B(?=(\d{3})+(?!\d))/g, comma ? '.' : ','); return a.pre + i + (d ? (comma ? ',' : '.') + d : '') + (a.suf ? (/^[A-Z]/i.test(a.suf) ? ' ' : '') + a.suf : ''); };
-  const total = (L) => { const has = L.filter((x) => x.p.a); if (!has.length) return null; const a = has[0].p.a; if (has.some((x) => x.p.a.pre !== a.pre || x.p.a.suf !== a.suf)) return null; return { text: write(has.reduce((s, x) => s + x.p.a.n * x.q, 0), { ...a, dec: (has.find((x) => x.p.a.dec) || has[0]).p.a.dec }), all: has.length === L.length }; };
+  const total = (L) => { const has = L.filter((x) => x.p.a); if (!has.length) return null; const a = has[0].p.a; if (has.some((x) => x.p.a.pre !== a.pre || x.p.a.suf !== a.suf)) return null; const n = has.reduce((s, x) => s + x.p.a.n * x.q, 0), w = { ...a, dec: (has.find((x) => x.p.a.dec) || has[0]).p.a.dec }; return { text: write(n, w), n, a: w, all: has.length === L.length }; };
   const message = () => { const L = lines(), t = total(L), v = (x) => (x ? x.value.trim() : '');
-    return [W.hello.replace('{b}', C.biz), '', ...L.map((x) => `${x.q} × ${x.p.n}${x.p.pr ? ` (${x.p.pr})` : ''}`), '', t ? `${t.all ? W.total : W.part}: ${t.text}` : null, v(nm) ? `${W.n}: ${v(nm)}` : null, v(nt) ? `${W.nt}: ${v(nt)}` : null, `${W.ref} ${key.slice(0, 5).toUpperCase()}`].filter((x) => x != null).join('\n'); };
+    return [W.hello.replace('{b}', C.biz), '', ...L.map((x) => `${x.q} × ${x.p.n}${x.p.pr ? ` (${x.p.pr})` : ''}`), '', t ? `${t.all ? W.total : W.part}: ${t.text}` : null, CP ? `${W.coupon} ${CP.code}: ${CP.says}` : null, off(t) ? `${W.after}: ${off(t)}` : null, v(nm) ? `${W.n}: ${v(nm)}` : null, v(nt) ? `${W.nt}: ${v(nt)}` : null, `${W.ref} ${key.slice(0, 5).toUpperCase()}`].filter((x) => x != null).join('\n'); };
 
   const ICON = { up: 'M12 5v14M5 12h14', dn: 'M5 12h14', x: 'M6 6l12 12M18 6L6 18' }, icon = (k) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), d = document.createElementNS(s.namespaceURI, 'path'); for (const [a, v] of Object.entries({ viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) s.setAttribute(a, v); d.setAttribute('d', ICON[k]); s.append(d); return s; };
   const stepper = (p) => el('div', { class: 'q', 'data-q': p.id }, el('button', { type: 'button', class: 'dn', 'data-d': '-1', 'aria-label': W.less + ': ' + p.n }, icon('dn')), el('output', { 'aria-live': 'polite' }, '0'), el('button', { type: 'button', class: 'up', 'data-d': '1', 'aria-label': W.more + ': ' + p.n }, icon('up'), el('span', {}, W.add)));
@@ -29,9 +29,14 @@
     bar.hidden = !n; $('#cnt').textContent = `${n} ${W.items[n === 1 ? 0 : 1]}${t && t.all ? ' · ' + t.text : ''}`; $('#sum').textContent = W.see;
     if (list) $('#li').replaceChildren(...(L.length ? L.map(({ p }) => el('li', {}, picture(p, 'div'), el('div', {}, el('b', {}, p.n), p.pr ? el('small', {}, p.pr) : null), stepper(p))) : [el('li', { style: 'display:block' }, W.empty)]));
     if (list) $('#li').querySelectorAll('[data-q]').forEach(show);
-    const tt = $('#tot'); tt.hidden = !t; if (t) { tt.children[0].textContent = t.all ? W.total : W.part; tt.children[1].textContent = t.text; } $('#ask').hidden = !L.length || !!(t && t.all);
+    const tt = $('#tot'); tt.hidden = !t; if (t) { tt.children[0].textContent = t.all ? W.total : W.part; tt.children[1].textContent = t.text; } $('#ask').hidden = !L.length || !!(t && t.all); if (CP) cpS.textContent = CP.says + (off(t) ? ` · ${W.after}: ${off(t)}` : '');
     const s = $('#send'); if (L.length && C.wa) { s.href = 'https://wa.me/' + C.wa + '?text=' + encodeURIComponent(message()); s.removeAttribute('aria-disabled'); } else { s.removeAttribute('href'); s.setAttribute('aria-disabled', String(!L.length)); } $('#copy').hidden = !L.length;
   }
+  /* a coupon: checked with the shop, then written on the order. The total only changes when it can be worked out exactly. */
+  let CP = null; const cpI = $('#cp'), cpS = $('#cps');
+  const off = (t) => { if (!CP || !t || !t.all) return ''; const a = t.a; if (CP.kind === 'percent') return write(Math.round(t.n * (100 - CP.value)) / 100, { ...a, dec: a.dec || (Math.round(t.n * (100 - CP.value)) % 100 ? '.' : '') });
+    const cur = CP.cur.trim().toUpperCase(), mine = (a.pre + a.suf).trim().toUpperCase(); return CP.kind === 'amount' && cur === mine ? write(Math.max(0, Math.round((t.n - CP.value) * 100) / 100), a) : ''; };
+  async function coupon() { const v = cpI.value.trim(); CP = null; if (v) { let s = 0; try { const r = await fetch('/l/' + C.h + '/order?code=' + encodeURIComponent(v)); s = r.status; if (r.ok) CP = await r.json(); } catch (e) {} cpS.textContent = CP ? CP.says : s === 404 ? W.noCoupon : W.slow; if (CP) cpI.value = CP.code; } cpS.hidden = !v; fresh(); paint(); }
   const fresh = () => { if (sent) { sent = false; $('#ok').hidden = true; $('#again').hidden = true; } };
 
   document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
@@ -44,11 +49,12 @@
     d.querySelectorAll('[data-q]').forEach(show); d.showModal(); d.scrollTop = 0; }
 
   if (C.take) {
+    if (cpI) { $('#cpb').onclick = coupon; cpI.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); coupon(); } }); cpI.addEventListener('input', () => { if (CP) { CP = null; cpS.hidden = true; fresh(); paint(); } }); const q = new URLSearchParams(location.search).get('cupon'); if (q) { cpI.value = q.slice(0, 24); coupon(); } }
     $('#see').onclick = () => { paint(true); $('#ord').showModal(); $('#ord').scrollTop = 0; };
     for (const f of [nm, nt]) f.addEventListener('input', () => { fresh(); keep(); paint(); });
     $('#send').addEventListener('click', (e) => { const L = lines(), ok = $('#ok'); if (!L.length) return e.preventDefault();
       if (!C.wa) { e.preventDefault(); ok.textContent = W.preview; ok.hidden = false; return; }
-      const body = JSON.stringify({ key, items: L.map((x) => [x.p.id, x.q]), name: nm.value.trim(), note: nt.value.trim() });
+      const body = JSON.stringify({ key, items: L.map((x) => [x.p.id, x.q]), name: nm.value.trim(), note: nt.value.trim(), ...(CP ? { code: CP.code } : {}) });
       try { navigator.sendBeacon('/l/' + C.h + '/order', body) || fetch('/l/' + C.h + '/order', { method: 'POST', body, keepalive: true }); } catch (x) {}
       sent = true; ok.textContent = W.opened; ok.hidden = false; $('#again').hidden = false; });
     $('#again').onclick = () => { Q.clear(); key = newKey(); nt.value = ''; fresh(); keep(); paint(true); $('#ord').close(); };

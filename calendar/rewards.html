@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="/js/cb-i18n.js?v=7"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rewards & coupons</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="dash.css">
+<link rel="stylesheet" href="money.css?v=2">
+<style>
+.rw-tabs{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line)}.rw-tabs button{all:unset;cursor:pointer;padding:10px 14px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}.rw-tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}.rw-tabs button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.rw-l{list-style:none;margin:0;padding:0}.rw-l li{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line)}.rw-l li:first-child{border:0}.rw-w{flex:1;min-width:190px}.rw-w b{display:block}.rw-w small{color:var(--mute);font-size:13.5px;display:block}
+.rw-p{display:flex;gap:4px;margin:6px 0 2px;flex-wrap:wrap}.rw-p i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--line)}.rw-p i.on{background:var(--ink);border-color:var(--ink)}.rw-a{display:flex;gap:6px;flex-wrap:wrap}.rw-a button,.rw-a a{min-height:40px}
+.rw-now{text-align:center;padding:28px 20px;margin-bottom:16px}.rw-now h2{font-size:26px;margin:0}.rw-now .pri{font-size:18px;min-height:56px;padding:0 28px;margin-top:16px}.rw-now .rw-p{justify-content:center;margin:12px 0}.rw-now .rw-p i{width:18px;height:18px}
+.rw-r{display:grid;grid-template-columns:90px 1fr 1fr 40px;gap:8px;align-items:end;margin-bottom:8px}.rw-r button{height:44px}.rw-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.rw-code{font:700 17px ui-monospace,Menlo,monospace;letter-spacing:.05em}
+.rw-pv{min-height:120px;display:grid;place-items:center}.rw-pv img{width:100%;border-radius:12px;display:block}.rw-go{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rw-go .btn,.rw-go button{display:flex;align-items:center;justify-content:center;min-height:44px;text-align:center}.rw-go .pri{grid-column:1/-1}
+#setf label.f{display:grid;gap:5px;font-weight:600;font-size:14px;align-content:start;margin-top:12px}#setf .rw-r label.f{margin:0}#setf label.f small{font-weight:400;color:var(--mute);font-size:13px}#setf label.f input,#setf label.f select,.rw-find{font:16px Inter,system-ui,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;min-height:44px;min-width:0;box-sizing:border-box}#setf input:focus-visible,#setf select:focus-visible,.rw-find:focus-visible{outline:2px solid var(--ink);outline-offset:1px}#rows{margin-top:14px}.rw-r button{padding:0;min-width:40px;display:grid;place-items:center}
+.rw-a button{display:flex;align-items:center;justify-content:center;white-space:nowrap;padding-inline:12px}.card>.sub+.pri{margin-top:12px}
+.ln{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:10px 4px}.ln:focus-visible{outline:2px solid var(--ink)}
+.rw-ck{display:flex;gap:10px;align-items:flex-start;margin:14px 0}.rw-ck input{width:20px;height:20px;margin:2px 0 0;flex:none}.rw-ck small{display:block;color:var(--mute);font-weight:400}.rw-find{max-width:280px}
+@media(max-width:600px){.rw-r{grid-template-columns:76px 1fr 40px;border-bottom:1px solid var(--line);padding-bottom:10px}.rw-r .es{grid-column:2}.rw-2{grid-template-columns:1fr;gap:0}.rw-find{max-width:none;width:100%}.rw-a{width:100%}.rw-a button,.rw-a a{flex:1}}
+</style>
+</head>
+<body data-view="rewards">
+<header>
+  <img class="mk" alt="" hidden><b class="hubname"></b>
+  <nav aria-label="Main">
+    <a href="home.html" id="navHome">Dashboard</a>
+    <a href="make.html" id="navMake">Make a post</a>
+    <a href="./" id="navCal">Content calendar</a>
+    <a href="brand.html" id="navBrand">Brand guide</a>
+    <a href="products.html" id="navProd">Products</a>
+    <a href="events.html" id="navEv">Events</a><a href="catalog.html" id="navCat">Catalogs</a>
+    <a href="documents.html" id="navDoc">Documents</a>
+    <a href="messages.html" id="navMsg">Messages</a>
+    <a href="/signout">Sign out</a>
+  </nav>
+</header>
+<div class="preview" id="pv" hidden>Working on this client’s rewards and coupons. Changes reach cards their customers already have.</div>
+<main id="main"><p class="empty">Loading…</p></main>
+<script src="hub.js?v=394"></script>
+<script src="/js/qrcode.js"></script>
+<script src="rewards.js?v=1"></script>
+</body>
+</html>

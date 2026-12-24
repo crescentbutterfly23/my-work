@@ -2,6 +2,7 @@
    links/<clientId> = { handle, published, name, bio, photo, layout, theme, buttons[], contact{}, socials{}, feature{} }.
    Clicks are counted here (lclicks table, one row per client, link and day): no third-party trackers, no cookies. */
 import { cleanOrder, orderPage, orderSend } from './order.js';
+import { couponCheck } from './rewards.js';
 
 const HANDLE = /^[a-z0-9][a-z0-9-]{1,29}$/;
 const LAYOUTS = ['stack', 'cards', 'grid'], THEMES = ['brand', 'light', 'dark'];
@@ -195,6 +196,8 @@ export async function linkRoute(req, env, url, ctx, H) {
 async function order(req, env, url, ctx, handle, H) {
   const post = req.method === 'POST'; if (!post && req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405 });
   if (post) { const o = req.headers.get('origin'); if (o && o !== url.origin) return new Response(null, { status: 403 }); }
+  const code = post ? null : url.searchParams.get('code');
+  if (code != null) { const f = await byHandle(env, handle); return f && f.L.order && f.L.order.on ? couponCheck(req, env, f.cid, code, cleanOrder(f.L.order).lang) : missing(); }
   const cache = post ? null : caches.default, key = post ? null : new Request(url.origin + '/l/' + handle + '/order'), hit = post ? null : await cache.match(key); if (hit) return hit;
   const f = await byHandle(env, handle); if (!f || !f.L.order || !f.L.order.on) return post ? new Response(null, { status: 404 }) : missing();
   const L = { ...cleanLinks(f.L, f.cid), lang: f.L.lang }; if (post) return orderSend(req, env, f.cid, L, H);

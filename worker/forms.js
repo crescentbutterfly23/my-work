@@ -8,6 +8,7 @@
    Plus: only allowed websites, and a daily ceiling per form so nobody can fill the free database. */
 import rules from '../js/cb-form.js';
 import { palette, fonts } from './links.js';
+import { rewardsApi, rewardsPublic } from './rewards.js';
 
 const ID = /^[a-z0-9][a-z0-9-]{1,59}$/;
 const BODY_MAX = 60000, PER_DAY = 10, GAP = 60000, FORM_DAY = 200, FILES_DAY = 12, FILES_ALL = 100, DAY = 864e5, TOO_FAST = 1200;
@@ -90,6 +91,7 @@ export const connection = async (req, env) => hex(await crypto.subtle.digest('SH
 
 /* ---------- public: /f/<id> (page), .json (for websites), POST (send), /file (upload) ---------- */
 export async function formRoute(req, env, url, ctx, H) {
+  if (/^\/f\/(card|coupon)\//.test(url.pathname)) return rewardsPublic(req, env, url, H); // reward cards and coupons (rewards.js)
   const m = url.pathname.match(/^\/f\/([a-z0-9][a-z0-9-]{1,59})(\.json|\/file)?\/?$/), origin = req.headers.get('origin') || '';
   const cors = { 'access-control-allow-origin': origin || '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' };
   const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors } });
@@ -184,6 +186,7 @@ export function toCsv(form, rows, origin) { // columns: today's questions in ord
   return '\ufeff' + [['Date', ...cols.values()], ...rows.map((r) => [r.at, ...[...cols.keys()].map((k) => val((r.answers || []).find((a) => a.id === k)))])].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n'; }
 
 export async function formsApi(req, env, url, me, rest, H) {
+  if (/^\/?rewards\/?$/.test(rest)) return rewardsApi(req, env, url, me, H);
   const [id = '', act = '', sub = ''] = rest.split('/').filter(Boolean), M = req.method, reads = (cid) => me.designer ? H.inScope(me, cid) : !!cid && H.mine(me, cid) && H.areaOk(me, 'briefs'), edits = (f) => me.designer && (f.id === 'start' ? !!me.owner : H.inScope(me, f.clientId));
   if (!me.designer && !me.clientId) return err(403, 'Not linked to a client'); if (!me.designer && M !== 'GET') return err(403, 'Only the studio can change forms');
   if (id === 'theme') { const cid = String(url.searchParams.get('client') || ''); if (!me.designer || (cid && !reads(cid))) return err(403, 'Not your client'); return json(await themeOf(env, url.origin, cid, THEMES.includes(url.searchParams.get('theme')) ? url.searchParams.get('theme') : 'light', H)); }
