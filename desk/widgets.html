@@ -26,30 +26,39 @@ button,.btn{font:700 13px "Space Mono",monospace;text-transform:uppercase;paddin
 <body>
 <a class="back" href="./">‹ Today</a>
 <h1>iPhone widgets</h1>
-<p>Next posts, things to review, unread messages and today at a glance, on your Home Screen and Lock Screen, through the Scripting app.</p>
+<p>What to post by hand next with a countdown, things to review, unread messages and today at a glance, on your Home Screen and Lock Screen, through the Scripting app.</p>
 
 <h2>1. Your private link</h2>
 <div class="box"><div class="url" id="u">Loading…</div>
   <div class="row"><button class="hot" id="cp">Copy token</button><button id="rot">Make a new token</button></div>
   <p class="note">Anyone with this token can read your widget feed (post titles, client names, message previews). Making a new token switches off the old one.</p></div>
 
-<h2>2. Add the script to Scripting</h2>
-<ol>
-  <li>In Scripting, create a new script called <b>Studio Desk</b>.</li>
-  <li>Open <a href="../widgets/scripting/widget.tsx" target="_blank">widget.tsx</a> and <a href="../widgets/scripting/index.tsx" target="_blank">index.tsx</a>, and paste each one into the file with the same name.</li>
-  <li>Run the script once. When it asks, paste your token.</li>
-</ol>
+<h2>2. Add it to Scripting</h2>
+<div class="box"><div class="row" style="margin-top:0"><a class="btn hot" id="add" href="#">Add to Scripting</a></div>
+  <p class="note">Tap it on the iPhone that has the Scripting app. If Studio Desk is already there, replace it. Then run Studio Desk once and paste the token.</p></div>
+<details style="margin-top:12px"><summary>Add it by hand instead</summary><ol style="margin-top:8px"><li>In Scripting, create a script called <b>Studio Desk</b>.</li><li>Paste <a href="../widgets/scripting/widget.tsx" target="_blank">widget.tsx</a> and <a href="../widgets/scripting/index.tsx" target="_blank">index.tsx</a> into the files with the same names.</li><li>Run it once and paste the token.</li></ol></details>
 
-<h2>3. Add the widgets</h2>
+<h2>3. Put it on your phone</h2>
 <ol>
-  <li>Long-press the Home Screen or Lock Screen, tap <b>+</b> / <b>Customize</b>, choose <b>Scripting</b>.</li>
-  <li>Pick a size, then edit the widget, choose <b>Studio Desk</b> as the script and type one of these as the parameter: <code>next</code>, <code>review</code>, <code>unread</code> or <code>today</code>.</li>
-  <li>Lock Screen: the round widget shows a count, the rectangular one shows the top item.</li>
+  <li>Long-press the Home Screen or Lock Screen, add a <b>Scripting</b> widget and pick a size.</li>
+  <li>Edit the widget: choose <b>Studio Desk</b> and type one word as the parameter.</li>
 </ol>
+<div class="box"><p><code>post</code> what to post by hand next, with a countdown</p><p><code>today</code> the day at a glance</p><p><code>next</code> upcoming posts</p><p><code>week</code> posts per day</p><p><code>review</code> waiting on clients</p><p><code>unread</code> messages</p><p><code>pipeline</code> everything by status</p><p><code>growth</code> Instagram; add a client’s name for theirs</p></div>
+
+<h2>4. Make a tap open the Studio app</h2>
+<ol>
+  <li>In <b>Shortcuts</b>, make a shortcut named exactly <b>Open Studio</b>.</li>
+  <li>Add the action <b>URL</b> with this address, then the action <b>Open URLs</b>.</li>
+</ol>
+<div class="box"><div class="url" id="wa"></div><div class="row"><button id="cpa">Copy address</button></div>
+  <p class="note">The app opens on Today, with the posts to put up by hand first. Without the shortcut, a tap opens the post itself in Safari.</p></div>
 <script>
+document.getElementById("add").href = "scripting://import_scripts?urls=" + encodeURIComponent(JSON.stringify([location.origin + "/widgets/Studio-Desk.scripting"]));
+document.getElementById("wa").textContent = "webapp://" + location.host + "/";
+document.getElementById("cpa").onclick = async (e) => { try { await navigator.clipboard.writeText(document.getElementById("wa").textContent); e.target.textContent = "Copied"; } catch (x) {} };
 const show = (d) => { document.getElementById("u").textContent = d.token; window.TOK = d.token; };
 fetch("../calendar/api/widget/token", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : r.json().then((e) => Promise.reject(new Error(e.error)))).then(show).catch((e) => document.getElementById("u").textContent = "Couldn't load: " + e.message);
-document.getElementById("cp").onclick = async () => { try { await navigator.clipboard.writeText(window.TOK); document.getElementById("cp").textContent = "Copied ✓"; } catch (e) {} };
+document.getElementById("cp").onclick = async () => { try { await navigator.clipboard.writeText(window.TOK); document.getElementById("cp").textContent = "Copied"; } catch (e) {} };
 document.getElementById("rot").onclick = async () => { if (!(await (window.cbConfirm ? cbConfirm : confirm)("Make a new token? Widgets using the old one stop updating until you paste the new one.", { ok: "Make a new token" }))) return;
   const r = await fetch("../calendar/api/widget/token", { method: "POST", credentials: "same-origin" }); if (r.ok) show(await r.json()); };
 </script>
