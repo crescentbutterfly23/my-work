@@ -175,6 +175,7 @@ section{margin-bottom:44px;scroll-margin-top:20px}
     </section>
 
     <section id="social">
+      <div class="panel" id="pcheck" hidden style="margin-bottom:16px"><h3>Posting check</h3><div id="pchecks"></div></div>
       <div class="two">
         <div class="panel"><h3>Needs you</h3><div id="needs"><p class="empty">Loading…</p></div></div>
         <div class="panel"><h3>Up next</h3><div id="upnext"><p class="empty">Loading the calendar…</p></div></div>
@@ -267,6 +268,11 @@ fetch("../calendar/api/docs?since=0", { credentials: "same-origin", cache: "no-s
     ...notes.map((n) => `<a class="row" href="../calendar/#${encodeURIComponent(n.clientId)}"><span class="th"></span><span class="tx"><b>Profile request</b><span>${esc(cname(n.clientId))} · ${esc(n.text || "")}</span></span><span class="pill warn">Profile</span></a>`),
     ...review.slice(0, 4).map((p) => `<a class="row" href="../calendar/#${encodeURIComponent(p.clientId)}">${thumb(p)}<span class="tx"><b>${esc(p.title || "Untitled")}</b><span>${esc(cname(p.clientId))} · waiting for approval</span></span><span class="pill wait">Review</span></a>`)
   ];
+  // what won't go out in the next seven days (js/cb-posting-check.js); the same list is sent in the morning when it changes
+  Promise.all([import("/js/cb-posting-check.js"), ...Object.keys(clients).map((id) => fetch("../calendar/api/connections/" + encodeURIComponent(id), { credentials: "same-origin" }).then((r) => r.ok ? r.json() : Promise.reject(r.status)).then((c) => c.meta && c.meta.connected ? id : ""))])
+    .then(([m, ...on]) => { const R = m.postingCheck({ posts, clients: Object.values(clients), replies: by("dmauto"), connected: on.filter(Boolean) }), fix = (c, i) => i.k === "connect" ? `../calendar/settings.html?client=${encodeURIComponent(c.id)}#accounts` : `../calendar/#${encodeURIComponent(c.id)}`;
+      $("#pcheck").hidden = false; $("#pchecks").innerHTML = R.length ? R.flatMap((c) => c.items.map((i) => `<a class="row" href="${fix(c, i)}"><span class="tx"><b>${esc(c.name)}</b><span>${esc(i.t)}</span></span><span class="pill ${i.k === "approve" ? "wait" : "warn"}">${{ connect: "Connect", auto: "Turn on", network: "Connect", media: "Add picture", approve: "Approve", reply: "Fix reply" }[i.k]}</span></a>`)).join("") : '<p class="empty">Everything planned for the next seven days is ready to go out.</p>'; })
+    .catch((e) => console.warn("posting check", e));
   $("#needs").innerHTML = need.length ? need.join("") : '<p class="empty">Nothing waiting on you.</p>';
 }).catch(() => {
   $("#upnext").innerHTML = $("#needs").innerHTML = $("#clientgrid").innerHTML = $("#fromcl").innerHTML = '<p class="empty">Couldn\'t reach the calendar. Reload, or open the calendar to sign in again.</p>';
