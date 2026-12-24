@@ -1,0 +1,6 @@
+// A studio message sent on by WhatsApp (calendar/messages.js): the right number, the words, and a way to the files.
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import vm from 'node:vm';
+const src = fs.readFileSync(new URL('../calendar/messages.js', import.meta.url), 'utf8'), w = {}; vm.runInNewContext(src.slice(src.indexOf('  const waNum'), src.indexOf('  window.cbThread = ')), { window: w, encodeURIComponent });
+const L = (m, p) => w.cbWaLink(m, p, 'https://s.example'), num = (p) => L({ text: 'x' }, p).match(/me\/(\d*)/)[1];
+test('numbers', () => { assert.equal(num('+53 5 123 4567'), '5351234567'); assert.equal(num('5351234567'), '5351234567'); assert.equal(num('51234567'), '5351234567'); assert.equal(num('(305) 555-0100'), '13055550100'); assert.equal(num('+1 305 555 0100'), '13055550100'); assert.equal(num(''), ''); assert.equal(num('123'), ''); });
+test('words and files', () => { assert.equal(decodeURIComponent(L({ text: 'Hola & listo?' }, '').split('text=')[1]), 'Hola & listo?'); assert.equal(decodeURIComponent(L({ text: '', files: [{ name: 'a.pdf' }] }, '').split('text=')[1]), 'a.pdf: https://s.example/calendar/messages'); });
