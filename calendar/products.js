@@ -65,7 +65,7 @@
 
     // which photos aren't ready for a catalog (calendar/photo-check.js)
     async function checkPhotos() {
-      if (!window.cbPhotoCheck) await new Promise((ok, no) => { const t = document.createElement('script'); t.src = '/calendar/photo-check.js?v=2'; t.onload = ok; t.onerror = () => { t.remove(); no(new Error('Photo check couldn’t open. Try again.')); }; document.head.append(t); }).catch((e) => (window.cbAlert || alert)(e.message));
+      if (!window.cbPhotoCheck) await new Promise((ok, no) => { const t = document.createElement('script'); t.src = '/calendar/photo-check.js?v=3'; t.onload = ok; t.onerror = () => { t.remove(); no(new Error('Photo check couldn’t open. Try again.')); }; document.head.append(t); }).catch((e) => (window.cbAlert || alert)(e.message));
       if (!window.cbPhotoCheck) return; const q = 'kind=product&client=' + encodeURIComponent(o.clientId);
       cbPhotoCheck({ items: Object.entries(items).filter(([, p]) => p.kind !== 'service' && p.status !== 'archived').map(([id, p]) => ({ id, name: p.name, photos: p.photos || [] })).sort((a, b) => String(a.name).localeCompare(String(b.name))), asset, open: edit,
         upload: async (f) => (window.cbUploadPhoto ? await cbUploadPhoto(o.api, f, q) : await api('upload?' + q + '&name=' + encodeURIComponent(f.name), { method: 'POST', headers: { 'content-type': f.type }, body: f })).url,

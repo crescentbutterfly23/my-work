@@ -22,12 +22,18 @@
     if (open / edge < .2) return { cut: false, white: 0 };
     const o = outline(d, W, H), n = depth(W, H); return { cut: true, white: o.length ? o.filter((p) => fringe(d, W, H, p, n)).length / o.length : 0 }; }
 
-  /* loose specks around a cut-out: bits not joined to it and under a thousandth of its size */
-  function specks(d, W, H) { const seen = new Uint8Array(W * H), parts = [];
-    for (let s = 0; s < W * H; s++) { if (seen[s] || d[s * 4 + 3] < 40) continue; const part = [s]; seen[s] = 1;
-      for (let q = 0; q < part.length; q++) { const x = part[q] % W, y = (part[q] / W) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = x + a, Y = y + b, j = Y * W + X; if (X < 0 || Y < 0 || X >= W || Y >= H || seen[j] || d[j * 4 + 3] < 40) continue; seen[j] = 1; part.push(j); } }
+  /* white flecks left around a cut-out: first thin light whiskers, then any bit not joined to the product and under a thousandth of its size */
+  function specks(d, W, H) { const A = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : d[(y * W + x) * 4 + 3];
+    for (let k = 0; k < 5; k++) { const hit = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (d[i + 3] < 8 || low(d, i) < 170) continue; let n = 0;
+        for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if ((a || b) && A(x + a, y + b) >= 128) n++; if (n <= 3) hit.push(i); }
+      if (!hit.length) break; for (const i of hit) d[i + 3] = 0; }
+    const seen = new Uint8Array(W * H), keep = new Uint8Array(W * H), parts = [];
+    for (let s = 0; s < W * H; s++) { if (seen[s] || d[s * 4 + 3] < 128) continue; const part = [s]; seen[s] = 1;
+      for (let q = 0; q < part.length; q++) { const x = part[q] % W, y = (part[q] / W) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const j = (y + b) * W + x + a; if (A(x + a, y + b) < 128 || seen[j]) continue; seen[j] = 1; part.push(j); } }
       parts.push(part); }
-    const big = parts.reduce((m, p) => Math.max(m, p.length), 0); for (const p of parts) if (p.length < big / 1000) for (const i of p) d[i * 4 + 3] = 0; }
+    const big = parts.reduce((m, p) => Math.max(m, p.length), 0); for (const p of parts) if (p.length >= big / 1000) for (const i of p) keep[i] = 1;
+    const near = (x, y) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < W && Y < H && keep[Y * W + X]) return true; } return false; };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = y * W + x; if (!keep[s] && d[s * 4 + 3] && !near(x, y)) d[s * 4 + 3] = 0; } }
 
   /* takes the white rim off, a pixel at a time, then gives soft edge pixels the colour just inside them. Changes d; answers how many pixels went */
   function clean(d, W, H) { const n = depth(W, H); let gone = 0;
