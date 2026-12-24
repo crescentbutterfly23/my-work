@@ -90,6 +90,7 @@ textarea{min-height:140px;resize:vertical;display:block}::placeholder{color:inhe
 .ends{display:flex;justify-content:space-between;gap:12px;font-size:14px;opacity:.8;margin-top:6px}
 .tick{display:flex;gap:12px;align-items:flex-start;cursor:pointer}.tick input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--btn)}
 .cnt{display:block;text-align:right;font-size:13px;opacity:.75;margin-top:4px}
+@media (prefers-reduced-motion:no-preference){.bad .e:not(:empty){animation:shk .4s cubic-bezier(.16,1,.3,1)}@keyframes shk{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}}
 .e{margin:8px 0 0;color:var(--err);font-weight:600;font-size:15px}.e:empty,.m:empty{display:none}.bad input:not([type=radio],[type=checkbox]),.bad textarea,.bad select,.bad .o label{border-color:var(--err)}
 .f{display:grid;gap:8px;justify-items:start}.f ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;width:100%}.f li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 8px 8px 14px;border:1.5px solid var(--line);border-radius:var(--r);overflow-wrap:anywhere}
 .f input{position:absolute;opacity:0;width:1px;height:1px}.f label:has(:focus-visible){outline:3px solid var(--btn);outline-offset:3px}

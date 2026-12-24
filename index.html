@@ -70,7 +70,7 @@
             <span class="petal"><svg class="ic"><use href="#ic-petal" /></svg></span>
             <span class="petal"><svg class="ic"><use href="#ic-petal" /></svg></span>
           </span>
-          <a class="btn ghost" href="work.html">See the work</a>
+          <a class="btn ghost" data-cb-fx="more" href="work.html">See the work</a>
         </span>
         <span class="note ink">← start here!</span>
       </div>
@@ -90,7 +90,7 @@
         Loading projects…
       </div>
     </div>
-    <p class="center-action"><a class="btn ghost" href="work.html">View all work</a></p>
+    <p class="center-action"><a class="btn ghost" data-cb-fx="more" href="work.html">View all work</a></p>
   </section>
 
   <!-- ---------- STATEMENT: a black page ripped out of the book ---------- -->
@@ -161,6 +161,7 @@
   <br><small>Crescent Butterfly LLC · Florida, USA · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="refunds.html">Refunds</a> · <a href="accessibility.html">Accessibility</a></small>
 </footer>
 
+<script src="js/cb-fx.js?v=1"></script>
 <script src="shared.js"></script>
 <script>
 // The home grid shows only starred projects (set the star in admin.html).
@@ -169,6 +170,7 @@ loadProjects().then((projects) => {
   const listed = publicProjects(projects);
   const starred = listed.filter((p) => p.featured);
   renderCards(document.getElementById("workGrid"), starred.length ? starred : listed.slice(0, 3));
+  document.querySelectorAll("#workGrid img").forEach((i) => { i.dataset.cbFx = "skeleton"; cbFx.start(i); });
 });
 </script>
 </body>

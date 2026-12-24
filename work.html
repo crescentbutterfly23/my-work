@@ -58,6 +58,7 @@
   <br><small>Crescent Butterfly LLC · Florida, USA · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="refunds.html">Refunds</a> · <a href="accessibility.html">Accessibility</a></small>
 </footer>
 
+<script src="js/cb-fx.js?v=1"></script>
 <script src="shared.js"></script>
 <script>
 let all = [];
@@ -67,6 +68,7 @@ const tabsEl = document.getElementById("tabs");
 function showTab(cat) {
   tabsEl.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.cat === cat));
   renderCards(grid, cat === "All" ? all : all.filter((p) => (p.category || "Other") === cat));
+  grid.querySelectorAll("img").forEach((i) => { i.dataset.cbFx = "skeleton"; }); cbFx.start(grid);
 }
 
 loadProjects().then((projects) => {

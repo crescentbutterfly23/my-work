@@ -191,6 +191,7 @@ section{margin-bottom:44px;scroll-margin-top:20px}
   </main>
 </div>
 
+<script src="/js/cb-fx.js?v=1"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -278,6 +279,9 @@ fetch("../calendar/api/docs?since=0&col=clients,posts,pnotes,cinfo,briefs,inbox,
   import("/js/cb-byhand.js?v=1").then(async (m) => { const L = m.byHand({ posts, clients: Object.values(clients), connected: await m.connectedIds(Object.keys(clients)) }), P = Object.fromEntries(posts.map((p) => [p.id, p])); if (!L.length) return;
     $("#hand").hidden = false; $("#hands").innerHTML = L.slice(0, 3).map((x) => `<a class="row" href="${esc(m.link(x))}">${thumb(P[x.id])}<span class="tx"><b data-noi18n>${esc(x.title)}</b><span><span data-noi18n>${esc(x.name)}</span> · <span data-noi18n>${esc(x.left.map((k) => m.NAMES[k] || k).join(", "))}</span> · <span>${esc(when(x.at))}</span></span></span><span class="pill ${x.late ? "warn" : "wait"}" data-hand="${x.at}">${m.countdown(x.at)}</span></a>`).join("") + (L.length > 3 ? `<a class="row" href="../calendar/post-it.html"><span class="tx"><b>See all ${L.length}</b></span></a>` : "");
     setInterval(() => { if (!document.hidden) document.querySelectorAll("[data-hand]").forEach((e) => { e.textContent = m.countdown(+e.dataset.hand); }); }, 1000); }).catch((e) => console.warn("by hand", e));
+  // on a phone, what has to be posted by hand comes first: it's where the iPhone widget lands
+  if (matchMedia("(max-width:700px)").matches) document.querySelector(".tiles").before($("#hand"));
+  if (window.cbFx) { ["#t-rev", "#t-chg", "#t-msg"].forEach((s) => $(s).setAttribute("data-cb-fx", "pop")); cbFx.start(document.querySelector(".tiles")); }
   $("#needs").innerHTML = need.length ? need.join("") : '<p class="empty">Nothing waiting on you.</p>';
 }).catch(() => {
   $("#upnext").innerHTML = $("#needs").innerHTML = $("#clientgrid").innerHTML = $("#fromcl").innerHTML = '<p class="empty">Couldn\'t reach the calendar. Reload, or open the calendar to sign in again.</p>';
