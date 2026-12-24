@@ -77,6 +77,24 @@
     </div>
   </section>
 
+  <!-- ---------- FREE KITS ---------- -->
+  <section class="kits-band" id="free" aria-labelledby="kitsH">
+    <style>
+      .kits-band{background:#1b3d30;color:#fbf5ea;border-block:5px solid var(--ink);overflow:hidden;position:relative;z-index:1}
+      .kits-band .in{max-width:1300px;margin:auto;padding:clamp(2.6rem,6vw,5rem) 4vw;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1.8rem,5vw,5rem);align-items:center}
+      .kits-band h2{color:#fbf5ea;font-size:clamp(2.1rem,4.6vw,4rem);line-height:1;margin:0}.kits-band p{font-weight:500;font-size:clamp(1.05rem,1.4vw,1.2rem);line-height:1.5;max-width:32em;margin:1.1rem 0 1.6rem}
+      .kits-fan{position:relative;aspect-ratio:1.12;max-width:520px;width:100%;margin:0 auto}.kits-fan img{position:absolute;width:47%;height:auto;box-shadow:0 18px 44px rgba(0,0,0,.4);transition:rotate .5s cubic-bezier(.2,.8,.2,1),translate .5s cubic-bezier(.2,.8,.2,1)}
+      .kits-fan img:nth-child(1){left:0;top:14%;rotate:-7deg}.kits-fan img:nth-child(2){right:0;top:4%;rotate:6deg}.kits-fan img:nth-child(3){left:26.5%;top:26%;rotate:-1deg}
+      .kits-band:hover .kits-fan img:nth-child(1){rotate:-11deg;translate:-3% 0}.kits-band:hover .kits-fan img:nth-child(2){rotate:10deg;translate:3% 0}
+      @media(max-width:760px){.kits-band .in{grid-template-columns:minmax(0,1fr)}.kits-fan{order:-1;max-width:360px}}
+      @media(prefers-reduced-motion:reduce){.kits-fan img{transition:none}}
+    </style>
+    <div class="in">
+      <div><h2 id="kitsH">Tonight’s photo dump is already designed</h2><p>Free Christmas and Valentine’s Day kits. One set for your business, one just for you. Add your photos, change the words, save and post.</p><a class="btn hot" href="photo-dump.html">Get the free kits</a></div>
+      <div class="kits-fan"><img src="photo-dump/slides/c-p1.webp" alt="" width="640" height="800" loading="lazy"><img src="photo-dump/slides/v-b1.webp" alt="" width="640" height="800" loading="lazy"><img src="photo-dump/slides/c-b1.webp" alt="Christmas slide reading December, wrapped" width="640" height="800" loading="lazy"></div>
+    </div>
+  </section>
+
   <!-- ---------- FEATURED WORK (real projects) ---------- -->
   <section class="block" id="featured">
     <span class="doodle crimson draw" data-len="170" style="top:12%; right:4%; width:clamp(52px,7vw,96px); --rot:-6deg; --dur:10s" aria-hidden="true">
