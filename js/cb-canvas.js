@@ -120,21 +120,24 @@
     cam.x = (r.width - w * cam.z) / 2 - x * cam.z; cam.y = (r.height - h * cam.z) / 2 - y * cam.z - (mode === "asset" ? 20 : 0); applyCam(); }
   function fitAll() { const S = LAY.sec; if (!S.length) return; const x0 = Math.min(...S.map((s) => s.x)), y0 = Math.min(...S.map((s) => s.y)) - 30, x1 = Math.max(...S.map((s) => s.x + s.w)), y1 = Math.max(...S.map((s) => s.y + (s.col ? 30 : s.h))); fitRect(x0, y0, x1 - x0, y1 - y0);
     // a phone starts at the top, as wide as the screen: everything at once would be too small to see
-    const r = vp().getBoundingClientRect(), z = Math.min(1, (r.width - 24) / (x1 - x0)); if (r.width < 768 && z > cam.z) { cam.z = z; cam.x = 12 - x0 * z; cam.y = 12 - y0 * z; applyCam(); } }
+    const r = vp().getBoundingClientRect(), z = Math.min(1, (r.width - 24) / (x1 - x0)); if (r.width < 768 && z > cam.z) { cam.z = z; cam.x = 12 - x0 * z; cam.y = 44 - y0 * z; applyCam(); } }
   function fitFrame(f) { const p = wpos(f); fitRect(p.x, p.y - 30 / cam.z, fw(f), fh(f) + 30 / cam.z, mode === "asset" ? 70 : 120); }
 
   /* ---------- drawing ---------- */
   const OFF = document.createElement("canvas");
   const resW = (f) => Math.max(64, Math.min(f.w, Math.ceil(fw(f) * cam.z * (devicePixelRatio || 1) * 1.1 / 64) * 64));
-  const needRes = (f) => f.cv && f.kind !== "vproj" && Math.abs(f.cv.width - resW(f)) > 63 && isShown(f) && onScreen(f);
-  const onScreen = (f) => { const p = wpos(f), r = vp().getBoundingClientRect(), x = p.x * cam.z + cam.x, y = p.y * cam.z + cam.y; return x < r.width && y < r.height && x + fw(f) * cam.z > 0 && y + fh(f) * cam.z > 0; };
+  const needRes = (f) => f.cv && f.kind !== "vproj" && Math.abs(f.cv.width - resW(f)) > 63 && isShown(f) && onScreen(f, near());
+  // a phone draws one screen ahead and the rest while scrolling; computers draw everything up front
+  const near = () => { const r = vp().getBoundingClientRect(); return r.width < 768 ? r.height : 0; };
+  const onScreen = (f, m = 0) => { const p = wpos(f), r = vp().getBoundingClientRect(), x = p.x * cam.z + cam.x, y = p.y * cam.z + cam.y; return x < r.width && y < r.height + m && x + fw(f) * cam.z > 0 && y + fh(f) * cam.z > -m; };
   function draw(f) { if (!f.cv) return; const w = resW(f), h = Math.round(w * f.h / f.w);
     if (f.kind === "tmpl" || f.kind === "comp") { window.cbMotionT = f.t != null ? f.t : null;
       try { cbRenderCustom(OFF, { ...f.T, preview: 1 }, brand(), {}, {}, logoImg); } catch (e) { console.warn(e); } window.cbMotionT = null;
       if (f.cv.width !== w || f.cv.height !== h) { f.cv.width = w; f.cv.height = h; } const c = f.cv.getContext("2d"); c.clearRect(0, 0, w, h); c.drawImage(OFF, 0, 0, w, h); return; }
     if (f.kind === "post" || f.kind === "asset") { loadImg(f.url).then((im) => { if (!im) return; if (f.cv.width !== w || f.cv.height !== h) { f.cv.width = w; f.cv.height = h; } const c = f.cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, w, h);
       const s = f.kind === "post" ? Math.max(w / im.naturalWidth, h / im.naturalHeight) : Math.min(w / im.naturalWidth, h / im.naturalHeight) * .9; c.drawImage(im, (w - im.naturalWidth * s) / 2, (h - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s); }); } }
-  let paintQ = 0; function paintAll() { const now = [], later = []; for (const f of FR) if (f.el && isShown(f)) (onScreen(f) ? now : later).push(f); now.forEach(draw);
+  let paintQ = 0; function paintAll() { const now = [], later = [], m = near(); for (const f of FR) if (f.el && isShown(f)) (onScreen(f, m) ? now : later).push(f); now.forEach(draw);
+    if (m) { later.forEach((f) => { if (f.cv) f.cv.width = 0; }); return; }
     const q = ++paintQ, step = () => { if (q !== paintQ) return; const t0 = performance.now(); while (later.length && performance.now() - t0 < 30) draw(later.shift()); if (later.length) setTimeout(step, 0); }; setTimeout(step, 50); }
   function build() {
     const W = $("#world"); W.innerHTML = "";
