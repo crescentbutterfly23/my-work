@@ -8,6 +8,7 @@ import { circleRoute, circleAdmin, studioMail, mailReady, useMailer } from './ci
 import { linkRoute, linkPreview, linkStats, cleanLinks, linkHandleOk, handleTaken } from './links.js';
 import { formRoute, formsApi } from './forms.js';
 import { moneyRoute, moneyExport, moneyFiles, moneyErase, saleRuleOk, saleRulesChanged, boardSales, invoiceReminders } from './money.js';
+import { wpRoute } from './wordpress.js';
 import { qrScan, qrRoute, qrExport, qrErase } from './qr.js';
 import { academyRoute, academyTick, academyErase } from './academy.js';
 import { storageRoute, eraseRecords, eraseCollect, eraseStep, eraseContinue, driveNote } from './storage.js';
@@ -2298,6 +2299,7 @@ const APP = {
         const r2 = new Request(url.origin + '/room?id=' + lv[1], { headers: { upgrade: 'websocket', 'x-cb-user': JSON.stringify({ email: me.email, name: me.name || (me.designer ? '' : me.email) }) } });
         return env.ROOMS.get(env.ROOMS.idFromName('catalog:' + lv[1])).fetch(r2); } }
       if (path === '/api/forms' || path.startsWith('/api/forms/')) return await formsApi(req, env, url, me, path.slice(10), FORM_H); // checks who may see which form itself
+      if (url.pathname.endsWith('/api/site/wp')) return wpRoute(req, env, url, me, MONEY_H);
       if (path.startsWith('/api/money/')) return await moneyRoute(req, env, url, me, path.slice(11), MONEY_H); // Business Hub sales and financials: checks who may open them itself
       if (path.startsWith('/api/academy/')) return await academyRoute(req, env, url, me, ACADEMY_H); // Video Academy + Script Lab: checks roles and assigned clients itself
       if (me.scope && path.startsWith('/api/')) { // designers assigned to some clients: only the tools for those clients
