@@ -108,6 +108,7 @@
       } else {
         err.textContent = "Wrong passcode.";
         input.value = "";
+        if (input.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) input.animate([0, -7, 6, -4, 2, 0].map(function (x) { return { transform: "translateX(" + x + "px)" }; }), 400);
       }
     });
   }

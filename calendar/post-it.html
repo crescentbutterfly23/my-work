@@ -49,6 +49,7 @@
 <body>
 <main id="m"><p>Loading…</p></main>
 <script src="save.js?v=2"></script>
+<script src="/js/cb-fx.js?v=1"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const I = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -124,7 +125,7 @@ function draw(p, c, b) {
     if (!left().length) $("#nt").innerHTML = `<div class="note ok" role="status"><b>Already posted</b><span>The calendar shows it as posted. Nothing left to do.</span></div>`; if (!left().length && !$("#more")) $("#dm").insertAdjacentHTML("afterend", '<a class="btn" id="more" style="margin-top:10px" href="post-it.html">See what’s next to post</a>');
     $("#dn").querySelectorAll("[data-done]").forEach((d) => (d.onclick = async () => { const x = d.dataset.done; d.disabled = true; $("#dm").textContent = "";
       try { const r = await fetch("api/posts/" + encodeURIComponent(id) + "/posted?platform=" + encodeURIComponent(x), { method: "POST", credentials: "same-origin" }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t save that. Try again.");
-        pub[x] = { at: new Date().toISOString() }; paint(); if (left().length) $("#dm").textContent = "Saved in the calendar."; } catch (e) { d.disabled = false; $("#dm").textContent = e instanceof TypeError ? "Couldn’t save that. Try again." : e.message; } })); };
+        const at = d.getBoundingClientRect(); pub[x] = { at: new Date().toISOString() }; paint(); if (!left().length) cbFx.confetti(at.left + at.width / 2, at.top + at.height / 2); if (left().length) $("#dm").textContent = "Saved in the calendar."; } catch (e) { d.disabled = false; $("#dm").textContent = e instanceof TypeError ? "Couldn’t save that. Try again." : e.message; } })); };
   paint();
 
   const copy = async (v) => { try { await navigator.clipboard.writeText(v); return true; } catch (e) { const t = document.createElement("textarea"); t.value = v; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok; } };
