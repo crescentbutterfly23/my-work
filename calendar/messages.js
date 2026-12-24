@@ -81,13 +81,7 @@
     // a Workshop file as something to look at: a picture when it's one page, a PDF with its links when it's more. It only joins the message; Send sends it
     let making = 0; const addFiles = L => { files = files.concat(L).slice(0, 10); chips(); };
     const attachDraft = async (id) => { making++; form.querySelector('.mt-send').disabled = true; st.textContent = 'Preparing the draft…';
-      try { const doc = await (await cbWs.ws('files/' + encodeURIComponent(id), { brand: clientId })).json(), nm = String(doc.name || 'Draft').replace(/[\\/:*?"<>|]+/g, ' ').trim(), it = { id, name: nm, file: { updatedAt: doc.updatedAt, kind: doc.kind } };
-        let blob = null; if (doc.kind === 'photo') { if (!doc.photo || !doc.photo.output) throw new Error('Open that photo in the Workshop once, so it has a finished picture to send.'); blob = await (await cbWs.ws('assets/' + doc.photo.output, { brand: clientId })).blob(); }
-        else if (!/^(packaging|model3d|video|web|typeface|mold)$/.test(doc.kind) && (await cbWs.frames(it, clientId)).out.length === 1) { const a = await cbWs.art(it, clientId); blob = await cbWs.raster(a.svg, a.w, a.h, 2000); }
-        else blob = await (await cbWs.ws('files/' + encodeURIComponent(id) + '/draft', { brand: clientId })).blob();
-        const ext = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[blob.type]; if (!ext) throw new Error('That draft can’t be sent as a picture or PDF yet.');
-        if (blob.size > 25 * 1024 * 1024) throw new Error(nm + ' is over 25 MB as a PDF. Make its photos smaller, or send fewer pages.');
-        addFiles([new File([blob], nm + '.' + ext, { type: blob.type })]); st.textContent = 'Draft attached. Add a note if you like, then press Send.'; ta.focus();
+      try { addFiles([await cbWs.draft(id, clientId)]); st.textContent = 'Draft attached. Add a note if you like, then press Send.'; ta.focus();
       } catch (e) { st.textContent = e.message; } making--; if (!making) form.querySelector('.mt-send').disabled = false; };
     const draftMenu = async (anchor) => { if (opening) return; opening = true; closeMenu(); st.textContent = 'Opening the Workshop…'; let L = [];
       try { L = ((await (await cbWs.ws('library', { brand: clientId, cache: 'no-store' })).json()).files || []).filter(f => !f.trashedAt).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))); } catch (e) { st.textContent = e.message; return; } finally { opening = false; } closeMenu();
