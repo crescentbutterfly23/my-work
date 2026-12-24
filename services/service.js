@@ -28,7 +28,8 @@
   function lay() { for (const s of rows) { const rail = s.querySelector(".hrail"), row = s.querySelector(".swipe"), hd = bar ? bar.offsetHeight : 0; s.classList.remove("go"); row.scrollLeft = 0;
       const run = row.scrollWidth - row.clientWidth, fits = rail.offsetHeight <= innerHeight - hd - 8;
       if (calm.matches || run < 60 || !fits) { row.tabIndex = 0; continue; } root.style.setProperty("--hd", hd + "px"); s.style.setProperty("--run", run + "px"); s.classList.add("go"); row.removeAttribute("tabindex"); } }
-  let wide = 0; addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; lay(); ask(); } });
+  if (rows.length && document.fonts) document.fonts.ready.then(() => { lay(); ask(); }); // letters change the height
+  let wide = innerWidth; addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; lay(); ask(); } });
   const ask = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
   function mode() { lay(); root.classList.toggle("motion", !calm.matches);
     if (calm.matches) scenes.forEach((s) => { s.style.removeProperty("--p"); step(s, s.querySelectorAll(".beat").length - 1); }); else ask(); }
