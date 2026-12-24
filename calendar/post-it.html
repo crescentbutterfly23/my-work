@@ -104,6 +104,7 @@ function draw(p, c, b) {
   // what changed since the reminder went out
   const note = !left().length ? "" : told && due > told + 5 * 60e3 ? ["This post was moved", "New time: " + when(due), again && due > now ? "You’ll get a new reminder then." : "You were reminded before it moved."] : due > now + 15 * 60e3 ? ["Not due yet", "Set for " + when(due), ""]
     : ["Changes requested", "For review", "Draft", "Design", "Write", "Idea"].includes(p.status) ? ["Not approved yet", "Check the calendar before you post it.", ""] : null;
+  const replies = !!(p.dmauto && p.dmauto.on && (p.dmauto.words || []).length) && all.includes("instagram") && p.fmt !== "story";
   document.title = "Time to post";
   m.innerHTML = `<a class="back" href="${esc(calendar(p.clientId))}">${IC.back}<span>Calendar</span></a>
     ${c.client ? `<div class="brand"><i id="lg" aria-hidden="true"></i><span data-noi18n>${esc(c.client)}</span></div>` : ""}
@@ -117,15 +118,22 @@ function draw(p, c, b) {
       ${rows.map(([l, v], i) => `<div class="row"><div class="val"><small>${esc(l)}</small><span data-noi18n>${esc(v)}</span></div><button data-copy="${i}"><span>Copy</span></button></div>`).join("")}</div>` : ""}
     ${needSong ? `<div class="card"><h2>Song</h2><p>Before posting, tap the music icon in the app and add:</p><div class="val" data-noi18n>${esc(song)}</div></div>` : ""}
     <div class="card"><h2>Post it</h2><div class="stack" id="go">${ks.map((x) => PL[x] ? `<a class="btn" data-app="${esc(x)}" href="${PL[x][1]}" target="_blank" rel="noopener">${IC.out}<span>Open ${esc(pn(x))}</span></a>` : "").join("")}</div></div>
-    <div class="card"><h2>When it’s up</h2><div class="stack" id="dn"></div><p class="msg" id="dm" role="status"></p></div>`;
+    <div class="card"><h2>When it’s up</h2>${replies ? `<p>${`People who comment <b data-noi18n>${esc(p.dmauto.words[0])}</b> get your message. It turns on after you tap the button.`}</p>` : ""}<div class="stack" id="dn"></div><p class="msg" id="dm" role="status"></p></div>`;
   if (logo && $("#lg")) { const u = /^(https?:|\/|data:|media\/)/.test(logo) ? logo : ""; if (u) $("#lg").style.backgroundImage = `url("${u.replace(/["\\\n]/g, "")}")`; } else if ($("#lg")) $("#lg").textContent = c.client[0];
+
+  /* the comment replies need the post's own number on Instagram: look for it, a few times, as a new post takes a moment to show */
+  const hook = async () => { const say = (t) => { $("#dm").textContent = t; }, mine = { ...p, id, published: { ...pub, instagram: { ...pub.instagram, mode: "manual" } } }; say("Finding it on Instagram to turn on your comment replies…");
+    try { const L = await import("/js/cb-dm-link.js?v=1"); for (const wait of [0, 15, 30, 60, 90]) { await new Promise((r) => setTimeout(r, wait * 1000));
+      const docs = (await (await fetch("api/docs?since=0&col=posts,dmauto", { credentials: "same-origin", cache: "no-store" })).json()).docs.filter((d) => d.data), of = (c) => docs.filter((d) => d.path.startsWith(c + "/")).map((d) => ({ ...d.data, id: d.path.slice(c.length + 1) })), have = of("dmauto");
+      if (have.some((r) => r.postId === id) || (await L.connect({ posts: [mine], replies: have, all: of("posts") })).length) return say("Your comment replies are on."); } } catch (e) {}
+    say("It isn’t showing on Instagram yet. Your replies turn on by themselves the next time you open the Studio."); };
 
   /* mark as posted: one button per platform, the same record the calendar keeps */
   const paint = () => { $("#dn").innerHTML = ks.map((x) => pub[x] ? `<div class="up">${IC.ok}<span>Posted on ${esc(pn(x))}</span></div>` : `<button class="dark" data-done="${esc(x)}">I posted it on ${esc(pn(x))}</button>`).join("");
     if (!left().length) $("#nt").innerHTML = `<div class="note ok" role="status"><b>Already posted</b><span>The calendar shows it as posted. Nothing left to do.</span></div>`; if (!left().length && !$("#more")) $("#dm").insertAdjacentHTML("afterend", '<a class="btn" id="more" style="margin-top:10px" href="post-it.html">See what’s next to post</a>');
     $("#dn").querySelectorAll("[data-done]").forEach((d) => (d.onclick = async () => { const x = d.dataset.done; d.disabled = true; $("#dm").textContent = "";
       try { const r = await fetch("api/posts/" + encodeURIComponent(id) + "/posted?platform=" + encodeURIComponent(x), { method: "POST", credentials: "same-origin" }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn’t save that. Try again.");
-        const at = d.getBoundingClientRect(); pub[x] = { at: new Date().toISOString() }; paint(); if (!left().length) cbFx.confetti(at.left + at.width / 2, at.top + at.height / 2); if (left().length) $("#dm").textContent = "Saved in the calendar."; } catch (e) { d.disabled = false; $("#dm").textContent = e instanceof TypeError ? "Couldn’t save that. Try again." : e.message; } })); };
+        const at = d.getBoundingClientRect(); pub[x] = { at: new Date().toISOString() }; paint(); if (!left().length) cbFx.confetti(at.left + at.width / 2, at.top + at.height / 2); if (left().length) $("#dm").textContent = "Saved in the calendar."; if (x === "instagram" && replies) hook(); } catch (e) { d.disabled = false; $("#dm").textContent = e instanceof TypeError ? "Couldn’t save that. Try again." : e.message; } })); };
   paint();
 
   const copy = async (v) => { try { await navigator.clipboard.writeText(v); return true; } catch (e) { const t = document.createElement("textarea"); t.value = v; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok; } };

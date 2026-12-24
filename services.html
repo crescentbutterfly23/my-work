@@ -17,6 +17,12 @@
     .svc-more b{display:block;font:400 1.35rem/1.1 "Archivo Black",Impact,sans-serif;letter-spacing:-.02em;padding:1rem 1.1rem .3rem}
     .svc-more span{display:block;font-weight:500;padding:0 1.1rem 1.2rem}
     .svc-more a:hover b{color:var(--crimson)}
+    .svc-more .wide{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center}
+    .svc-more .wide img{border-bottom:0;border-right:4px solid var(--ink)}
+    .svc-more .wide>div{padding:clamp(.4rem,2.6vw,2.4rem)}
+    .svc-more .wide b{font-size:clamp(1.7rem,3.6vw,3rem);line-height:.98}
+    .svc-more .wide span{font-size:1.08rem;max-width:30rem;padding-top:.5rem}
+    .svc-more .wide em{display:block;font:700 1.6rem/1 Caveat,cursive;color:var(--crimson);padding:0 1.1rem 1rem;transform:rotate(-1.5deg);transform-origin:left}
     .svc .btn{white-space:normal;height:auto}
     .jump{display:flex;flex-wrap:wrap;gap:14px;margin-top:1.6rem}
     #products,#services{scroll-margin-top:80px}
@@ -29,6 +35,7 @@
     .svc-pic{display:block;width:100%;max-width:420px;height:auto;margin-top:1.3rem;border:4px solid var(--ink)}
     @media(max-width:760px){.prods{grid-template-columns:minmax(0,1fr)}.svc-pic{max-width:none}}
     @media(max-width:900px){.svc-more{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:700px){.svc-more .wide{grid-template-columns:minmax(0,1fr)}.svc-more .wide img{border-right:0;border-bottom:4px solid var(--ink)}}
     @media(max-width:560px){.svc-more{grid-template-columns:minmax(0,1fr)}}
   </style>
 </head>
@@ -105,6 +112,7 @@
 <section class="block" id="more">
   <h2 class="reveal">And everything around them</h2>
   <div class="svc-more">
+    <a class="reveal wide" href="services/rewards.html"><img src="assets/services/rewards.webp" alt="" loading="lazy" width="1200" height="900"><div><b>Rewards and coupons</b><span>Scratch cards that count orders toward something free, and discount codes, sent by message in your own look.</span><em>Scratch one yourself</em></div></a>
     <a class="reveal" href="services/packaging.html"><img src="assets/services/packaging.webp" alt="" loading="lazy" width="1200" height="900"><b>Packaging design</b><span>Boxes, bags, bottles and labels</span></a>
     <a class="reveal" href="services/web-design.html"><img src="assets/services/web.webp" alt="" loading="lazy" width="1200" height="900"><b>Web design</b><span>Websites and landing pages</span></a>
     <a class="reveal" href="services/custom-web-tools.html"><img src="assets/services/tools.webp" alt="" loading="lazy" width="1200" height="900"><b>Custom web tools</b><span>Small apps built around how you work</span></a>
