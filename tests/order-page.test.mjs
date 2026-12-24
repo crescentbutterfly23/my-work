@@ -35,6 +35,7 @@ test('the page: only this client’s active products, safely written', async () 
 test('show only, hidden products, no prices, section order', async () => {
   const s = await (await world({ take: false }).go('/l/tea-shop/order')).text(); assert.match(s, /Nuestros productos/); assert.doesNotMatch(s, /id="send"/);
   const n = await (await world({ whatsapp: '' }).go('/l/tea-shop/order')).text(); assert.doesNotMatch(n, /id="send"/, 'no number, no orders');
+  const nw = world({ whatsapp: '' }), pv = await (await linkPreview(nw.env, O, 'tea', { ...nw.get('links/tea'), view: 'order' }, 'es', nw.H)).text(); assert.match(pv, /id="send"/, 'the preview shows the buttons before there is a number'); assert.match(pv, /"take":true/);
   assert.match(await (await world({ whatsapp: '' }, { docs: { 'company/tea': { whatsapp: '+34 600 000 000' } } }).go('/l/tea-shop/order')).text(), /wa":"34600000000"/);
   const h = await (await world({ hide: ['a'], cats: ['Tés', 'Cosas'] }).go('/l/tea-shop/order')).text(); assert.doesNotMatch(h, /Té verde/); assert.ok(h.indexOf('>Tés<') < h.indexOf('>Cosas<'));
   for (const x of [world({ prices: false }), world({}, { client: { cuba: true } }), world({}, { docs: { 'restrict/tea': { items: ['noPrices'] } } })]) assert.doesNotMatch(await (await x.go('/l/tea-shop/order')).text(), /2\.50/);
