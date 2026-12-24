@@ -29,5 +29,14 @@
       else if (it.drawn && !fid) b = await (await ws(`assets/${it.drawn.id}?w=320`, { brand })).blob();
       else { const a = await art(it, brand, fid); b = await raster(a.svg, a.w, a.h, 320); }
       if (b) keep(brand, it, fid, b); return b ? URL.createObjectURL(b) : ""; })); thumbs.set(k, p); p.catch(() => thumbs.delete(k)); return p; }
-  window.cbWs = { ws, clean, frames, art, raster, thumb };
+  // a Workshop file as something to send a client: a picture when it's one page, a PDF with its links when it's more.
+  // Used by the inbox's paperclip (calendar/messages.js) and the Workshop's own "Send draft" panel.
+  async function draft(id, brand) { const doc = await (await ws("files/" + encodeURIComponent(id), { brand, cache: "no-store" })).json(), nm = String(doc.name || "Draft").replace(/[\\/:*?"<>|]+/g, " ").trim(), it = { id, name: nm, file: { updatedAt: doc.updatedAt, kind: doc.kind } };
+    let blob = null; if (doc.kind === "photo") { if (!doc.photo || !doc.photo.output) throw new Error("Open that photo in the Workshop once, so it has a finished picture to send."); blob = await (await ws("assets/" + doc.photo.output, { brand })).blob(); }
+    else if (!/^(packaging|model3d|video|web|typeface|mold)$/.test(doc.kind) && (await frames(it, brand)).out.length === 1) { const a = await art(it, brand); blob = await raster(a.svg, a.w, a.h, 2000); }
+    else blob = await (await ws("files/" + encodeURIComponent(id) + "/draft", { brand })).blob();
+    const ext = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[blob.type]; if (!ext) throw new Error("That draft can’t be sent as a picture or PDF yet.");
+    if (blob.size > 25 * 1024 * 1024) throw new Error(nm + " is over 25 MB. Make its photos smaller, or send fewer pages.");
+    return new File([blob], nm + "." + ext, { type: blob.type }); }
+  window.cbWs = { ws, clean, frames, art, raster, thumb, draft };
 })();
