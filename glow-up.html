@@ -11,15 +11,26 @@
   <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <style>
-    .tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px;max-width:1120px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
-    .tier{border:3px solid var(--ink);background:#fff;box-shadow:6px 6px 0 var(--ink);padding:24px 22px;display:flex;flex-direction:column;gap:12px}
-    .tier.feat{background:var(--blush)}
-    .tier h3{font-family:"Archivo Black",sans-serif;font-size:26px;line-height:1.1;margin:0}
-    .tier .price{font:700 15px Inter,sans-serif;color:var(--ink);opacity:.8}
-    .tier ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15.5px;line-height:1.45}
-    .tier .later{opacity:.75;font-style:italic}
-    .inside{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px 28px;max-width:1120px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
-    .inside div{border-top:2.5px solid var(--ink);padding-top:12px}.inside h3{font-size:18px;margin:0 0 4px}.inside p{margin:0;font-size:15px;line-height:1.5}
+    .gu-open{position:relative;border-bottom:4px solid var(--ink);overflow:hidden;padding:clamp(2.4rem,5vw,4.6rem) 4vw clamp(3rem,6vw,5rem)}
+    .gu-open .rowx{position:relative;z-index:2;max-width:1300px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(2rem,4.5vw,4.4rem);align-items:center}
+    .gu-open h1{font-size:clamp(3.2rem,8.2vw,7.6rem);line-height:.86;letter-spacing:-.04em}.gu-open h1 em{font-style:normal;color:var(--crimson)}
+    .gu-open h1 .stroke{color:transparent;-webkit-text-stroke:clamp(2px,.35vw,4px) var(--ink)}
+    .gu-open .lede{font-size:clamp(1.05rem,1.4vw,1.2rem);font-weight:500;max-width:33rem;margin:1.6rem 0 1.8rem;border-left:6px solid var(--coral);padding-left:1rem;color:var(--maroon)}
+    .gu-open .go{display:flex;flex-wrap:wrap;gap:1rem 1.4rem;align-items:center}
+    .pic{position:relative;margin:0}.pic img{display:block;width:100%;height:auto;border:4px solid var(--ink);box-shadow:9px 9px 0 var(--ink)}
+    .pic .tp{position:absolute;z-index:2;top:-17px;left:12%;width:112px;height:34px;background:rgba(241,91,107,.66);border-inline:3px dashed rgba(255,255,255,.55);transform:rotate(-4deg)}
+    .gu-open .pic{rotate:2deg}.gu-open .slab{position:absolute;z-index:0;width:40%;height:62%;right:-6%;top:22%;border:4px solid var(--ink);background:var(--blush);transform:rotate(-5deg)}
+    .steps{position:relative;padding-inline:4vw;padding-bottom:clamp(3rem,7vw,6rem)}.steps .rowx{max-width:1120px;margin:0 auto}
+    .steps ol{list-style:none;padding:0;margin:clamp(2.4rem,5vw,4rem) 0 0;display:grid;gap:clamp(3.2rem,6.5vw,5.6rem)}
+    .steps li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(1.6rem,5vw,4.4rem);align-items:center}
+    .steps li:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.steps li:nth-child(even) .pic{order:2;rotate:1.4deg}.steps li:nth-child(odd) .pic{rotate:-1.4deg}
+    .steps li:nth-child(even) .tp{left:auto;right:12%;transform:rotate(5deg)}
+    .steps .no{font:700 2.1rem/1 Caveat,cursive;color:var(--crimson);display:block;margin-bottom:.5rem}
+    .steps h3{font-size:clamp(1.7rem,3.2vw,2.7rem);line-height:.98;margin:0 0 .8rem;text-wrap:balance}.steps p{font-weight:500;font-size:1.08rem;line-height:1.55;max-width:30rem;margin:0}
+    .next{position:relative;background:var(--rose);border-top:4px solid var(--ink);padding:clamp(3rem,6vw,5rem) 4vw}.next .rowx{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1.8rem,5vw,4.4rem);align-items:center}
+    .next h2{font-size:clamp(2rem,4.6vw,3.8rem)}.next p{font-weight:500;font-size:1.1rem;max-width:32rem;margin:1rem 0 0}.next .pic{rotate:-1.6deg}
+    #apply{scroll-margin-top:90px}
+    @media(max-width:760px){.gu-open .rowx,.next .rowx,.steps li,.steps li:nth-child(even){grid-template-columns:minmax(0,1fr)}.steps li:nth-child(even) .pic{order:0}.gu-open .slab{display:none}.gu-open h1{font-size:clamp(3.4rem,18vw,6rem)}}
     .apply{max-width:760px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
     .apply form{border:3px solid var(--ink);background:#fff;box-shadow:6px 6px 0 var(--ink);padding:26px 24px;display:grid;gap:16px}
     .apply .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
@@ -54,28 +65,43 @@
 </header>
 <div id="main" tabindex="-1"></div>
 
-<section class="page-hero">
-  <div class="inner">
-    <h1 class="reveal">The Glow Up Plan: <em>your first step to a brand that gets noticed.</em></h1>
-    <p class="reveal" style="--d:.12s">A short, focused start for small businesses. We look at where your brand and socials stand today, fix what holds you back, and set you up with a plan you can grow with.</p>
-    <p class="reveal" style="--d:.2s"><a class="btn" href="#apply">Start my Glow Up</a></p>
+<section class="gu-open">
+  <span class="slab" aria-hidden="true"></span>
+  <span class="doodle coral draw" data-len="170" style="top:7%;left:44%;width:clamp(52px,7vw,96px);--rot:-6deg;--dur:10s" aria-hidden="true"><svg viewBox="0 0 120 40"><path d="M4 30c14-26 26 6 38-10s22 20 34 2 30 6 40-8"/></svg></span>
+  <div class="rowx">
+    <div>
+      <h1 class="reveal">The <span class="stroke">glow</span><br><em>up</em> plan</h1>
+      <p class="lede reveal" style="--d:.1s">A short, focused start for small businesses. We look at where your brand and socials stand today, fix what holds you back, and set you up with a plan you can grow with.</p>
+      <p class="go reveal" style="--d:.18s"><a class="btn hot" href="#apply">Start my Glow Up</a><span class="note ink">the mini strategy is free</span></p>
+    </div>
+    <figure class="pic reveal"><span class="tp" aria-hidden="true"></span><img src="assets/services/glow.webp" width="1200" height="900" alt="The same profile on two phones: grey and plain before, colorful and consistent after" fetchpriority="high"></figure>
   </div>
 </section>
 
-<section class="block">
-  <h2 class="center">What’s in the Glow Up</h2>
-  <div class="inside">
-    <div><h3>1 · Free mini strategy</h3><p>A short deck on where you stand today: what’s working, what to fix first, and a goal for the next three months.</p></div>
-    <div><h3>2 · Profile glow up</h3><p>A cleaner bio, highlight covers, a pinned trio of posts and a consistent look for your grid.</p></div>
-    <div><h3>3 · Starter templates</h3><p>A small set of post and story templates in your brand colours, so every post looks like you.</p></div>
-    <div><h3>4 · Two weeks of content</h3><p>A first two-week content plan with captions, scripts and the best times to post for your audience.</p></div>
-    <div><h3>5 · Check-in</h3><p>We look at the results together and decide your next step, with no pressure to continue.</p></div>
-    <div><h3>Then, if you love it</h3><p>Move into a monthly plan: your brand kit, strategy and a designer who knows your brand, replying fast.</p></div>
+<section class="steps paper-ruled bound-top">
+  <span class="binding" aria-hidden="true"></span><span class="margin-rule" aria-hidden="true"></span>
+  <div class="rowx">
+    <h2 class="reveal">What’s in the Glow Up <span class="note">one step at a time ↓</span></h2>
+    <hr class="rule" />
+    <ol>
+      <li><figure class="pic reveal"><span class="tp" aria-hidden="true"></span><img src="assets/services/clipboard.webp" width="1200" height="901" alt="Blank clipboard with a pencil and a magnifying glass" loading="lazy"></figure><div class="reveal" style="--d:.1s"><span class="no" aria-hidden="true">step 1</span><h3>Free mini strategy</h3><p>A short deck on where you stand today: what’s working, what to fix first, and a goal for the next three months.</p></div></li>
+      <li><figure class="pic reveal"><span class="tp" aria-hidden="true"></span><img src="assets/services/mirror.webp" width="1200" height="900" alt="Hand mirror, a peony and blank cards on a pink table" loading="lazy"></figure><div class="reveal" style="--d:.1s"><span class="no" aria-hidden="true">step 2</span><h3>Profile glow up</h3><p>A cleaner bio, highlight covers, a pinned trio of posts and a consistent look for your grid.</p></div></li>
+      <li><figure class="pic reveal"><span class="tp" aria-hidden="true"></span><img src="assets/services/social.webp" width="1200" height="900" alt="Phone showing a post design beside printed photos" loading="lazy"></figure><div class="reveal" style="--d:.1s"><span class="no" aria-hidden="true">step 3</span><h3>Starter templates</h3><p>A small set of post and story templates in your brand colors, so every post looks like you.</p></div></li>
+      <li><figure class="pic reveal"><span class="tp" aria-hidden="true"></span><img src="assets/services/monthly.webp" width="1200" height="900" alt="Laptop open on a filled content calendar" loading="lazy"></figure><div class="reveal" style="--d:.1s"><span class="no" aria-hidden="true">step 4</span><h3>Two weeks of content</h3><p>A first two-week content plan with captions, scripts and the best times to post for your audience.</p></div></li>
+      <li><figure class="pic reveal"><span class="tp" aria-hidden="true"></span><img src="assets/services/e-latte.webp" width="1100" height="814" alt="Coffee and a pastry on a pink table" loading="lazy"></figure><div class="reveal" style="--d:.1s"><span class="no" aria-hidden="true">step 5</span><h3>Check-in</h3><p>We look at the results together and decide your next step, with no pressure to continue.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="next torn-top">
+  <div class="rowx">
+    <div class="reveal"><h2>Then, if you love it</h2><p>Move into a monthly plan: your brand kit, strategy and a designer who knows your brand, replying fast.</p></div>
+    <figure class="pic reveal"><span class="tp" aria-hidden="true"></span><img src="assets/services/setup.webp" width="1200" height="900" alt="Open pink box with stationery and color cards inside" loading="lazy"></figure>
   </div>
 </section>
 
 <section class="block" id="apply">
-  <h2 class="center">Start your Glow Up</h2>
+  <h2 class="center">Start your Glow Up <span class="note">I read every one</span></h2>
   <div class="apply" id="applyBox"><form id="bf" novalidate>
     <div class="row"><label>Your name<input name="name" autocomplete="name" required></label><label>Email<input name="email" type="email" autocomplete="email" required></label></div>
     <div class="row"><label>Business name<input name="business" required></label><label>Instagram or website<input name="link" placeholder="@yourbusiness or https://…"></label></div>
@@ -83,7 +109,7 @@
     <fieldset><legend>What do you want to improve first?</legend><div class="opts">
       <label><input type="checkbox" name="needs" value="look">How my brand looks</label><label><input type="checkbox" name="needs" value="followers">More followers</label><label><input type="checkbox" name="needs" value="clients">More clients or sales</label><label><input type="checkbox" name="needs" value="time">Saving time on posts</label><label><input type="checkbox" name="needs" value="website">My website</label></div></fieldset>
     <label>Your goal (optional)<textarea name="goal" placeholder="e.g. 3 new clients a month, launch my new menu…"></textarea></label>
-    <label class="agree"><input type="checkbox" name="ok" required> Email me my mini strategy and next steps. We use your details only for your Glow Up, as our <a href="privacy.html#website">privacy policy</a> explains.</label>
+    <label class="agree"><input type="checkbox" name="ok" required> <span>Email me my mini strategy and next steps. We use your details only for your Glow Up, as our <a href="privacy.html#website">privacy policy</a> explains.</span></label>
     <input class="hp" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
     <button class="btn" type="submit">Start my Glow Up</button><p class="msg" id="bm" aria-live="polite"></p>
   </form></div>

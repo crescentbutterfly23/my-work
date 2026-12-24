@@ -234,7 +234,8 @@ async function privateUnlock(id) {
 
   // previous / next story
   const nav = document.getElementById("pNav");
-  const prev = projects[idx - 1], next = projects[idx + 1];
+  const open = publicProjects(projects), at = open.indexOf(p); // never link to a private project
+  const prev = at > 0 ? open[at - 1] : null, next = at >= 0 ? open[at + 1] : null;
   nav.innerHTML =
     (prev ? `<a href="project.html?id=${encodeURIComponent(prev.id)}">&larr; ${prev.title}</a>` : "<span></span>") +
     (next ? `<a href="project.html?id=${encodeURIComponent(next.id)}">${next.title} &rarr;</a>` : "<span></span>");
