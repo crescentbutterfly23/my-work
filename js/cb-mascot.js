@@ -354,7 +354,7 @@
   };
   // phones: the button lives in the More menu, so it never covers the page
   const seat = () => { const hr = PHONE.matches && document.querySelector("#cb-sheet > hr"); tog.classList.toggle("row", !!hr); hr ? hr.before(tog) : document.body.appendChild(tog); };
-  seat(); PHONE.addEventListener?.("change", seat); label();
+  seat(); PHONE.addEventListener?.("change", seat); addEventListener("cb-bar", seat); label();
   if (localStorage.getItem(KEY) !== "1") mount();
 
   document.addEventListener("visibilitychange", () => el && (document.hidden ? stop() : start()));
