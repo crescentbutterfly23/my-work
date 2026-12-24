@@ -68,7 +68,7 @@ export async function wpRoute(req, env, url, me, H) {
     if (!me || !me.designer) return no(me ? 403 : 401, me ? 'This is only for the studio.' : 'Sign in first.');
     if (req.method !== 'GET') { const o = req.headers.get('origin'); if (o && o !== url.origin) return no(403, 'Not allowed'); if (!/json/.test(req.headers.get('content-type') || '')) return no(415, 'Not allowed'); }
     const b = req.method === 'GET' ? {} : await req.json().catch(() => ({})), cid = String((req.method === 'GET' ? url.searchParams.get('cid') : b.cid) || '');
-    if (!/^[\w-]{2,60}$/.test(cid)) return no(400, 'Which client?'); if (H && H.inScope && !H.inScope(me, cid)) return no(403, 'That client isn’t assigned to you');
+    if (!/^[\w-]{2,60}$/.test(cid)) return no(400, 'Which client?'); if (!H || !H.inScope || !H.inScope(me, cid)) return no(403, 'That client isn’t assigned to you');
     await table(env); const c = await row(env, cid);
     if (req.method === 'GET') return J(shown(c));
     if (req.method === 'PUT') {
