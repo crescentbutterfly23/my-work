@@ -82,11 +82,11 @@ async function originOk(env, url, f, origin, H) {
   let u; try { u = new URL(origin); } catch (e) { return false; } return u.protocol === 'https:' && (await sitesOf(env, f, H)).includes(u.host.replace(/^www\./, ''));
 }
 /* one row per key in the sign-in table (never sent to a browser). One statement, so two requests at once can't both slip through. */
-async function take(env, key, max, gap) { const t = Date.now();
+export async function take(env, key, max, gap) { const t = Date.now();
   const r = await env.DB.prepare(`INSERT INTO auth (k, v, exp, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(k) DO UPDATE SET n = CASE WHEN exp < ?4 THEN 1 ELSE n + 1 END, exp = CASE WHEN exp < ?4 THEN ?3 ELSE exp END, v = ?2
     WHERE exp < ?4 OR (n < ?5 AND CAST(v AS INTEGER) <= ?6)`).bind(key, String(t), t + DAY, t, max, t - gap).run();
   return !!(r.meta && r.meta.changes); }
-const connection = async (req, env) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode((req.headers.get('cf-connecting-ip') || '') + '|' + (env.MEDIA_SECRET || 'form')))).slice(0, 24);
+export const connection = async (req, env) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode((req.headers.get('cf-connecting-ip') || '') + '|' + (env.MEDIA_SECRET || 'form')))).slice(0, 24);
 
 /* ---------- public: /f/<id> (page), .json (for websites), POST (send), /file (upload) ---------- */
 export async function formRoute(req, env, url, ctx, H) {
@@ -104,7 +104,7 @@ export async function formRoute(req, env, url, ctx, H) {
   if (read) return m[2] === '.json' ? out(publicDef(f, await themeOf(env, url.origin, f.clientId, f.theme, H))) : out({ error: 'Not allowed' }, 405);
   return m[2] === '/file' ? upload(req, env, url, f, H, out, tx) : send(req, env, url, ctx, f, H, out, tx);
 }
-async function readBody(req, max) { // stops reading as soon as it's too big, whatever the size header says
+export async function readBody(req, max) { // stops reading as soon as it's too big, whatever the size header says
   if (+req.headers.get('content-length') > max) return null; if (!req.body) return new Uint8Array(0);
   const r = req.body.getReader(), parts = []; let n = 0; for (;;) { const { value, done } = await r.read(); if (done) break; n += value.byteLength; if (n > max) { r.cancel().catch(() => {}); return null; } parts.push(value); }
   const all = new Uint8Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.byteLength; } return all; }
@@ -132,7 +132,7 @@ async function send(req, env, url, ctx, f, H, out, tx) {
     await H.putDoc(env, 'briefs/b' + Date.now().toString(36) + rnd(3), d); }
   else await H.putDoc(env, `fresp/${f.id}--${Date.now().toString(36)}${rnd(4)}`, { clientId: f.clientId || '', form: f.id, formName: f.name, at, page, lang: f.lang, answers, seen: false });
   if (used.length) await env.DB.batch(used.map((k) => env.DB.prepare('DELETE FROM auth WHERE k=?').bind('ffile:' + k)));
-  if (Math.random() < 0.05) await env.DB.prepare("DELETE FROM auth WHERE exp < ? AND (k LIKE 'fsend:%' OR k LIKE 'fday:%' OR k LIKE 'ffile:%' OR k LIKE 'fup:%')").bind(Date.now()).run();
+  if (Math.random() < 0.05) await env.DB.prepare("DELETE FROM auth WHERE exp < ? AND (k LIKE 'fsend:%' OR k LIKE 'fday:%' OR k LIKE 'ffile:%' OR k LIKE 'fup:%' OR k LIKE 'osend:%' OR k LIKE 'oday:%')").bind(Date.now()).run();
   H.notify(env); if (f.emailTo && H.mailReady(env)) { const p = tell(env, url, f, answers, H).catch((e) => console.log('form email failed', e.message)); if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p; }
   return out({ ok: true });
 }

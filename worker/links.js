@@ -1,6 +1,7 @@
 /* Link page (link in bio): one public page per client at /l/<handle>, styled from their brand kit.
    links/<clientId> = { handle, published, name, bio, photo, layout, theme, buttons[], contact{}, socials{}, feature{} }.
    Clicks are counted here (lclicks table, one row per client, link and day): no third-party trackers, no cookies. */
+import { cleanOrder, orderPage, orderSend } from './order.js';
 
 const HANDLE = /^[a-z0-9][a-z0-9-]{1,29}$/;
 const LAYOUTS = ['stack', 'cards', 'grid'], THEMES = ['brand', 'light', 'dark'];
@@ -29,6 +30,7 @@ export function cleanLinks(body, id) {
     socials: Object.fromEntries(Object.keys(SOCIAL).map((k) => [k, s(so[k], 60).replace(/^@/, '').replace(/[^\w.-]/g, '')])),
     feature: { products: f.products === true, events: f.events === true, posts: f.posts === true, circle: f.circle === true,
       catalogs: (Array.isArray(f.catalogs) ? f.catalogs : []).slice(0, 6).map((x) => ({ id: s(x && x.id, 40).replace(/[^\w-]/g, ''), name: s(x && x.name, 80), pdf: media(x && x.pdf) })).filter((x) => x.id && x.pdf) },
+    order: cleanOrder(b.order), // the order page, /l/<handle>/order (worker/order.js)
     updated: new Date().toISOString(),
   };
 }
@@ -86,6 +88,7 @@ async function model(env, origin, cid, L, H) {
   const handles = c.handles || {}, socials = Object.keys(SOCIAL).map((n) => { const h = L.socials[n] || String(handles[n] || '').replace(/^@/, '').replace(/[^\w.-]/g, ''); return h ? { id: 's-' + n, icon: n, label: n[0].toUpperCase() + n.slice(1), url: SOCIAL[n] + h } : null; }).filter(Boolean);
   const buttons = L.buttons.filter((x) => x.on).filter((x) => { if (!cuba) return true; try { return !PAY.test(new URL(x.url).hostname); } catch (e) { return true; } }).map((x) => ({ id: 'b-' + x.id, icon: 'link', label: x.label, url: x.url }));
   if (L.feature.circle && isStudio(c)) buttons.push({ id: 'circle', icon: 'link', label: 'Join the Butterfly Circle', url: origin + '/circle' });
+  if (L.order && L.order.on && L.order.link) buttons.unshift({ id: 'order', icon: 'link', label: L.order.title || (L.order.lang === 'en' ? 'Place your order' : 'Haz tu pedido'), url: origin + '/l/' + L.handle + (L.order.lang === 'en' ? '/order' : '/pedido') });
   const ask = (name) => wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent((L.lang === 'es' ? 'Hola, me interesa: ' : 'Hi, I’m interested in: ') + name) : '';
   let products = [], events = [], posts = [], catalogs = [];
   if (L.feature.products) products = await Promise.all((await rows(env, 'products', cid)).filter((d) => d.status !== 'archived' && d.status !== 'draft' && d.name).sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || ''))).slice(0, 6)
@@ -160,16 +163,17 @@ async function byHandle(env, handle) {
 }
 const missing = () => new Response('<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Not found</title><body style="font:16px system-ui;text-align:center;padding:60px 20px">This page isn’t here.</body>', { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
 
-/* GET /l/<handle> (the page) and POST /l/<handle>/c (a click or a view) */
+/* GET /l/<handle> (the page), POST /l/<handle>/c (a click or a view), GET and POST /l/<handle>/order or /pedido (the order page) */
 export async function linkRoute(req, env, url, ctx, H) {
-  const m = url.pathname.match(/^\/l\/([a-z0-9-]{2,30})(\/c)?\/?$/); if (!m) return missing();
+  const m = url.pathname.match(/^\/l\/([a-z0-9-]{2,30})(\/c|\/order|\/pedido)?\/?$/); if (!m) return missing();
   await H.init(env);
+  if (m[2] && m[2] !== '/c') return order(req, env, url, ctx, m[1], H);
   if (m[2]) { // count it: one row per client, link and day
     if (req.method !== 'POST') return new Response(null, { status: 405 });
     const o = req.headers.get('origin'); if (o && o !== url.origin) return new Response(null, { status: 403 });
     const bid = (await req.text()).slice(0, 60); if (!/^[\w-]{1,60}$/.test(bid)) return new Response(null, { status: 400 });
-    const f = await byHandle(env, m[1]); if (!f || !f.L.published) return new Response(null, { status: 404 });
-    if (bid !== 'view' && !/^(c|s|b|p|e|k|post)-[\w-]+$|^circle$/.test(bid)) return new Response(null, { status: 400 });
+    const f = await byHandle(env, m[1]); if (!f || !(bid === 'o-view' ? f.L.order && f.L.order.on : f.L.published)) return new Response(null, { status: 404 });
+    if (bid !== 'view' && !/^(c|s|b|p|e|k|post)-[\w-]+$|^(circle|order|o-view)$/.test(bid)) return new Response(null, { status: 400 });
     if (bid.startsWith('b-') && !(f.L.buttons || []).some((x) => 'b-' + x.id === bid)) return new Response(null, { status: 400 });
     const day = new Date().toISOString().slice(0, 10);
     await env.DB.prepare('INSERT INTO lclicks (client_id, bid, day, n) VALUES (?,?,?,1) ON CONFLICT(client_id, bid, day) DO UPDATE SET n = n + 1').bind(f.cid, bid, day).run();
@@ -187,9 +191,21 @@ export async function linkRoute(req, env, url, ctx, H) {
   if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(key, res.clone())); return res;
 }
 
+/* the order page has its own on/off: it can be public while the link page isn't */
+async function order(req, env, url, ctx, handle, H) {
+  const post = req.method === 'POST'; if (!post && req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405 });
+  if (post) { const o = req.headers.get('origin'); if (o && o !== url.origin) return new Response(null, { status: 403 }); }
+  const cache = post ? null : caches.default, key = post ? null : new Request(url.origin + '/l/' + handle + '/order'), hit = post ? null : await cache.match(key); if (hit) return hit;
+  const f = await byHandle(env, handle); if (!f || !f.L.order || !f.L.order.on) return post ? new Response(null, { status: 404 }) : missing();
+  const L = { ...cleanLinks(f.L, f.cid), lang: f.L.lang }; if (post) return orderSend(req, env, f.cid, L, H);
+  const res = new Response(await orderPage(env, url.origin, f.cid, L, H, false), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', 'x-robots-tag': 'all', 'referrer-policy': 'strict-origin-when-cross-origin' } });
+  if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(key, res.clone())); return res;
+}
+
 /* the editor's live preview: the same page, from what's on screen, nothing saved */
 export async function linkPreview(env, origin, cid, body, lang, H) {
   const L = { ...cleanLinks(body, cid), lang };
+  if (body && body.view === 'order') return new Response(await orderPage(env, origin, cid, L, H, true), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   return new Response(page(await model(env, origin, cid, L, H), L, { preview: true }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 

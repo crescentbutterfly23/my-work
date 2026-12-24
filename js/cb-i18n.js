@@ -87,7 +87,7 @@ if (!document.querySelector('script[src*="cb-tips"]')) { const s = document.crea
     else sessionStorage.removeItem('cb-lang-rl');
   }).catch(() => {});
   // the Spanish words live in their own file, fetched only when needed
-  if (lang === 'es') document.write('<script src="/js/cb-i18n-es.js?v=13"><\/script>');
+  if (lang === 'es') document.write('<script src="/js/cb-i18n-es.js?v=14"><\/script>');
 })();
 
 /* "View as client" belongs to the tab that turned it on. The setting is shared by the whole browser for an hour,

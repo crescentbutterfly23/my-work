@@ -45,7 +45,7 @@ h1{font:650 26px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0}.
 </header>
 <div class="preview" id="pv" hidden>Previewing this client’s catalogs. Changes you make here are saved for real.</div>
 <main><div class="mh"><h1>Catalogs</h1><p class="sub">Print and online catalogs of your products and services. Open one to edit it or make a PDF.</p></div>
-<div class="cbar"><span class="sub" id="cnt" role="status"></span><a class="btn pri" id="add" href="catalog.html?new=1">+ New catalog</a></div>
+<div class="cbar"><span class="sub" id="cnt" role="status"></span><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><a class="btn" id="ordp" href="links.html#order">Order page</a><a class="btn pri" id="add" href="catalog.html?new=1">+ New catalog</a></span></div>
 <div id="list"><p class="sub">Loading…</p></div></main>
 <script src="hub.js?v=392"></script>
 <script>
@@ -59,6 +59,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "
   if (me.designer) document.getElementById('pv').hidden = false;
   const base = 'catalog.html?client=' + encodeURIComponent(cid);
   document.getElementById('add').href = base + '&new=1';
+  document.getElementById('ordp').href = 'links.html' + q + '#order';
   const d = await (await fetch('api/docs?since=0&col=brand,clients,catalog')).json(); let b, c; const cats = [];
   for (const r of d.docs) { if (!r.data) continue; if (r.path === 'brand/' + cid) b = r.data; if (r.path === 'clients/' + cid) c = r.data; if (r.path.startsWith('catalog/') && r.data.clientId === cid && !r.data.hideClient) cats.push({ id: r.path.slice(8), ...r.data }); }
   if (window.cbApplyHub) cbApplyHub(b, c);

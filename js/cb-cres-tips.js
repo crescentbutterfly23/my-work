@@ -31,7 +31,8 @@
       ["One chat for each subject keeps things easy to find later. + New chat starts one.", "Un chat para cada tema ayuda a encontrar todo después. Empieza uno con + Nuevo chat."]],
     "/calendar/links.html": [
       ["Put this page's link in your Instagram, Facebook and TikTok profiles. Under Clicks you can see which buttons people use.", "Pon el enlace de esta página en tus perfiles de Instagram, Facebook y TikTok. En Clics ves qué botones usa la gente."],
-      ["There's a QR code here too, ready to download for your counter, your packaging or your menu.", "También hay un código QR para descargar y poner en tu mostrador, tus empaques o tu menú."]],
+      ["There's a QR code here too, ready to download for your counter, your packaging or your menu.", "También hay un código QR para descargar y poner en tu mostrador, tus empaques o tu menú."],
+      ["The Order page tab shows your products so people can pick what they want and send you the order by WhatsApp.", "La pestaña Página de pedidos muestra tus productos para que la gente elija y te mande el pedido por WhatsApp."]],
     "/calendar/boards.html": [
       ["A board can send the reminders for you. Look under Automations.", "Un tablero puede enviar los recordatorios por ti. Mira en Automatizaciones."],
       ["Switch to the Kanban view and drag a card to change its status.", "Cambia a la vista Kanban y arrastra una tarjeta para cambiar su estado."]],

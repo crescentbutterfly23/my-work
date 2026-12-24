@@ -114,7 +114,7 @@
       row.onclick = (e) => { const k = e.target.dataset.t; if (!k) return; if (k === "more") { x.textContent = nextTip(); return; } if (k === "off") localStorage.setItem(TIPS_OFF, "1"); dropTip(); btn.focus(); };
       bubble.append(x, row); document.body.append(bubble); if (mini.react) mini.react("wink", 900); };
     const gotTips = () => { tips = window.cbCresTips ? window.cbCresTips.for(location.pathname, CLIENT) : []; if (!tips.length) return; box.querySelector('[data-q="tip"]').hidden = false; setTimeout(popTip, 6000); };
-    if (window.cbCresTips) gotTips(); else { const s = document.createElement("script"); s.src = "/js/cb-cres-tips.js?v=1"; s.onload = gotTips; document.head.append(s); }
+    if (window.cbCresTips) gotTips(); else { const s = document.createElement("script"); s.src = "/js/cb-cres-tips.js?v=2"; s.onload = gotTips; document.head.append(s); }
     const paint = () => { log.innerHTML = ""; add("a", T.hi); chat.forEach((m) => add(m.role === "user" ? "u" : "a", m.content, m)); };
     paint();
     const client = () => { const q = new URLSearchParams(location.search).get("client"); if (q) return q; const h = decodeURIComponent(location.hash.slice(1)); return /^c-[\w-]+$/.test(h) ? h : ""; };
