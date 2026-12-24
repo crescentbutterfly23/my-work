@@ -42,9 +42,9 @@
     if (((brand && brand.files) || []).some(f => f && /\.(otf|ttf|woff2?)$/i.test(f.name || '') || f && /\.(otf|ttf|woff2?)$/i.test(f.url || ''))) { const m = await import('/js/cb-fontfiles.mjs').catch(() => null); if (m) for (const f of await m.cbLoadFontFiles(brand)) loaded[f.family] = 1; }
     for (const n of new Set([head, body, ...(extra || [])])) {
       if (loaded[n] || /^(Georgia|Helvetica|Arial)$/.test(n)) continue; loaded[n] = 1;
-      // fonts differ in which weights/italics exist: try the widest request first, then narrower ones
+      // ask for every weight and italic first (Rubik Black, for one), then narrower
       const fam = encodeURIComponent(n).replace(/%20/g, '+');
-      const tries = [':ital,wght@0,100..900;1,100..900', ':wght@100..900', ':ital,wght@0,400;0,700;1,400;1,700', ':wght@400;700', ''];
+      const all = [300, 400, 500, 600, 700, 800, 900], tries = [`:ital,wght@${[0, 1].flatMap(i => all.map(w => i + ',' + w)).join(';')}`, ':ital,wght@0,400;0,700;1,400;1,700', ':wght@400;700', '']; // Google gives the ones that exist; asking for a range (100..900) fails unless the font has all of it
       for (const q of tries) {
         const ok = await new Promise(r => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + fam + q + '&display=swap'; l.onload = () => r(true); l.onerror = () => { l.remove(); r(false); }; document.head.append(l); setTimeout(() => r(false), 3000); });
         if (ok) break;
