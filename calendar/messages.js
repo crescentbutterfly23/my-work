@@ -78,6 +78,27 @@
     let noteMode = false, noteKind = 'note'; const NK = { note: 'Internal note', status: 'Status update', decision: 'Decision' };
     form.querySelectorAll('[data-nk]').forEach(b => b.onclick = () => { noteKind = b.dataset.nk; form.querySelectorAll('[data-nk]').forEach(x => x.setAttribute('aria-pressed', x === b)); ta.placeholder = noteKind === 'status' ? 'Where the project stands — only your team sees this' : noteKind === 'decision' ? 'What was decided — only your team sees this' : 'Internal note — only your team sees this'; ta.focus(); });
     form.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { noteMode = b.dataset.mode === 'note'; form.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b)); form.classList.toggle('mt-noting', noteMode); const nkx = form.querySelector('.mt-nk'); if (nkx) nkx.hidden = !noteMode; ta.placeholder = noteMode ? 'Internal note — only your team sees this' : 'Write a message'; ta.focus(); });
+    // a Workshop file as something to look at: a picture when it's one page, a PDF with its links when it's more. It only joins the message; Send sends it
+    let making = 0; const addFiles = L => { files = files.concat(L).slice(0, 10); chips(); };
+    const attachDraft = async (id) => { making++; form.querySelector('.mt-send').disabled = true; st.textContent = 'Preparing the draft…';
+      try { const doc = await (await cbWs.ws('files/' + encodeURIComponent(id), { brand: clientId })).json(), nm = String(doc.name || 'Draft').replace(/[\\/:*?"<>|]+/g, ' ').trim(), it = { id, name: nm, file: { updatedAt: doc.updatedAt, kind: doc.kind } };
+        let blob = null; if (doc.kind === 'photo') { if (!doc.photo || !doc.photo.output) throw new Error('Open that photo in the Workshop once, so it has a finished picture to send.'); blob = await (await cbWs.ws('assets/' + doc.photo.output, { brand: clientId })).blob(); }
+        else if (!/^(packaging|model3d|video|web|typeface|mold)$/.test(doc.kind) && (await cbWs.frames(it, clientId)).out.length === 1) { const a = await cbWs.art(it, clientId); blob = await cbWs.raster(a.svg, a.w, a.h, 2000); }
+        else blob = await (await cbWs.ws('files/' + encodeURIComponent(id) + '/draft', { brand: clientId })).blob();
+        const ext = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[blob.type]; if (!ext) throw new Error('That draft can’t be sent as a picture or PDF yet.');
+        if (blob.size > 25 * 1024 * 1024) throw new Error(nm + ' is over 25 MB as a PDF. Make its photos smaller, or send fewer pages.');
+        addFiles([new File([blob], nm + '.' + ext, { type: blob.type })]); st.textContent = 'Draft attached. Add a note if you like, then press Send.'; ta.focus();
+      } catch (e) { st.textContent = e.message; } making--; if (!making) form.querySelector('.mt-send').disabled = false; };
+    const draftMenu = async (anchor) => { closeMenu(); st.textContent = 'Opening the Workshop…'; let L = [];
+      try { L = ((await (await cbWs.ws('library', { brand: clientId, cache: 'no-store' })).json()).files || []).filter(f => !f.trashedAt).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))); } catch (e) { st.textContent = e.message; return; }
+      st.textContent = L.length ? '' : 'Nothing in the Workshop for this client yet.'; if (!L.length) return;
+      const KN = { layout: 'Layout', design: 'Design', photo: 'Photo', vector: 'Vector', web: 'Web page', video: 'Video', presentation: 'Presentation', whiteboard: 'Whiteboard', model3d: '3D', packaging: 'Packaging', typeface: 'Typeface', mold: 'Mold box' };
+      menu = document.createElement('div'); menu.className = 'mt-menu mt-att'; menu.setAttribute('role', 'menu');
+      menu.innerHTML = `<div class="mt-list2 mt-drafts"><p>Drafts in the Workshop</p>${L.map((f, i) => `<button data-d="${i}" role="menuitem"><i class="mt-dp" aria-hidden="true"></i><span><b data-noi18n>${esc(f.name)}</b><small>${esc(KN[f.kind] || f.kind)} · <span data-noi18n>${esc(new Date(f.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</span></small></span></button>`).join('')}</div>`;
+      document.body.append(menu); const r = anchor.getBoundingClientRect(); menu.style.left = Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, r.left)) + 'px'; menu.style.top = Math.max(8, r.top - menu.offsetHeight - 8) + 'px'; menu.querySelector('button').focus();
+      menu.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); anchor.focus(); } });
+      const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); const f = L[+e.target.dataset.d]; cbWs.thumb({ id: f.id, key: f.id, at: f.updatedAt, kind: f.kind, file: f, name: f.name }, clientId).then(u => { if (u) e.target.querySelector('.mt-dp').style.backgroundImage = `url("${u}")`; }).catch(() => {}); }), { root: menu.firstChild });
+      menu.querySelectorAll('[data-d]').forEach(b => { io.observe(b); b.onclick = () => { closeMenu(); io.disconnect(); attachDraft(L[+b.dataset.d].id); }; }); };
     // designer: the paperclip also sends forms, the agreement and invoices
     const sendForm = async (extra, text) => { const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), m = { clientId, from: 'designer', text, at: new Date().toISOString(), channel: 'web', ...extra };
       if (topic) m.topic = topic; if (opts.author) { m.by = opts.author.email; if (opts.author.name) m.byName = opts.author.name; }
@@ -92,6 +113,7 @@
       const tot = v => (v.items || []).reduce((a, i) => a + (+i.qty || 0) * (+i.price || 0), 0) * (1 + (+v.tax || 0) / 100);
       menu = document.createElement('div'); menu.className = 'mt-menu mt-att'; menu.setAttribute('role', 'menu');
       menu.innerHTML = `<div class="mt-list2"><button data-x="file" role="menuitem">${ICON.clip}<span><b>Photo or file</b></span></button>
+        ${window.cbWs ? `<button data-x="draft" role="menuitem">${ICON.file}<span><b>Draft from the Workshop</b><small>A design, catalog, package or video in progress</small></span></button>` : ''}
         <p>Ask them to fill in</p><button data-x="products" role="menuitem"><span><b>Products &amp; services</b></span></button><button data-x="events" role="menuitem"><span><b>Events</b></span></button><button data-x="company" role="menuitem"><span><b>Business phone, email &amp; address</b></span></button>
         <p>Documents</p><button data-x="contract" role="menuitem"><span><b>Service agreement</b><small>${k && k.status === 'signed' ? 'Signed — send them the link' : k && k.status === 'sent' ? 'Waiting for their signature — send a reminder' : 'Not prepared yet — opens their client page'}</small></span></button>
         ${strats.map(v => `<button data-strat="${esc(v.id)}" role="menuitem"><span><b>${esc(sName(v))}</b><small>${v.shared ? 'Shared · sends a link to the PDF' : 'Private · sending shares it with them'}</small></span></button>`).join('')}
@@ -103,7 +125,7 @@
       const TX = { products: 'Para crear tus materiales necesito tu lista de productos y servicios, con fotos y precios. Puedes añadirlos aquí. / Please add your products and services, with photos and prices.', events: '¿Tienes eventos próximos? Añádelos aquí para preparar las publicaciones. / Add your upcoming events here so I can prepare posts.', company: 'Para tu página web y tus materiales necesito el teléfono, email y dirección de tu negocio. / For your website and materials I need your business phone, email and address.' };
       menu.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { const x = b.dataset.x; closeMenu();
         try {
-          if (x === 'file') fileIn.click();
+          if (x === 'file') fileIn.click(); else if (x === 'draft') await draftMenu(anchor);
           else if (TX[x]) await sendForm({ form: x }, TX[x]);
           else if (x === 'contract') { if (k && (k.status === 'sent' || k.status === 'signed')) await sendForm({ form: 'contract' }, k.status === 'signed' ? 'Aquí tienes nuestro acuerdo firmado. / Here is our signed agreement.' : 'Te recuerdo revisar y firmar nuestro acuerdo de servicios. / A reminder to review and sign our service agreement.'); else location.href = '/desk/clients.html?c=' + encodeURIComponent(clientId); }
           else if (x === 'newinv') window.open('/desk/invoices.html?client=' + encodeURIComponent(clientId) + (drafts ? '' : '&new=1'), '_blank');
@@ -119,7 +141,7 @@
       menu.querySelectorAll('[data-inv]').forEach(b => b.onclick = async () => { const v = invs.find(i => i.id === b.dataset.inv); closeMenu();
         try { await sendForm({ form: 'invoice', invoice: v.id }, `Factura ${v.number} por ${money(tot(v), v.currency)}${v.status === 'paid' ? ' (pagada)' : ', vence el ' + (v.due || '')}. / Invoice ${v.number} for ${money(tot(v), v.currency)}${v.status === 'paid' ? ' (paid)' : ', due ' + (v.due || '')}.`); } catch (e) { st.textContent = e.message; } });
     };
-    if (team) { const lab = form.querySelector('.mt-attach'); lab.setAttribute('role', 'button'); lab.tabIndex = 0; lab.title = 'Attach a file, form, agreement or invoice';
+    if (team) { const lab = form.querySelector('.mt-attach'); lab.setAttribute('role', 'button'); lab.tabIndex = 0; lab.title = 'Attach a file, draft, form, agreement or invoice';
       lab.addEventListener('click', e => { if (e.target === fileIn) return; e.preventDefault(); attachMenu(lab); });
       lab.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); attachMenu(lab); } }); }
     let pressT = 0, pressXY = null;
@@ -161,10 +183,11 @@
     // Enter sends on a keyboard; on a phone or iPad the return key makes a new line, like Messages and WhatsApp (send with the button)
     const touchOnly = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touchOnly) { e.preventDefault(); form.requestSubmit(); } });
-    fileIn.onchange = () => { files = files.concat([...fileIn.files]).slice(0, 10); fileIn.value = ''; fl.innerHTML = files.map((f, i) => `<span class="mt-chip">${esc(f.name)}<button type="button" data-x="${i}" aria-label="Remove ${esc(f.name)}">×</button></span>`).join(''); };
-    fl.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; files.splice(+b.dataset.x, 1); fileIn.onchange(); });
+    const chips = () => { fl.innerHTML = files.map((f, i) => `<span class="mt-chip">${esc(f.name)}<button type="button" data-x="${i}" aria-label="Remove ${esc(f.name)}">×</button></span>`).join(''); };
+    fileIn.onchange = () => { addFiles([...fileIn.files]); fileIn.value = ''; };
+    fl.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; files.splice(+b.dataset.x, 1); chips(); });
     form.onsubmit = async e => {
-      e.preventDefault(); const text = ta.value.trim(); if (!text && !files.length) return;
+      e.preventDefault(); if (making) return; const text = ta.value.trim(); if (!text && !files.length) return;
       const btn = form.querySelector('.mt-send'); btn.disabled = true; st.textContent = files.length ? 'Uploading…' : '';
       try {
         if (side === 'client' && opts.author && opts.author.email && !opts.author.name && window.cbAsk) { const n = ((await cbAsk('Your name, so everyone on the ticket knows who wrote this')) || '').trim(); if (n) { opts.author.name = n; try { localStorage.setItem('cb-myname', n); } catch (_) {} } }
@@ -178,6 +201,7 @@
       } catch (x) { st.textContent = x.message; }
       btn.disabled = false; ta.focus();
     };
+    if (team && opts.draft && window.cbWs) attachDraft(opts.draft);
     pull(); timer = setInterval(() => { if (!document.hidden) pull(); }, 5000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
     return { stop: () => clearInterval(timer) };
@@ -190,7 +214,7 @@
 .mt-rxbar{display:flex;gap:2px;padding:6px;border-radius:999px;background:var(--bg,#fff);border:1px solid var(--line,#e4e4e4);box-shadow:0 10px 30px rgba(0,0,0,.2)}
 .mt-rxbar button{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink,#161616)}.mt-rxbar button svg{width:22px;height:22px}.mt-rxbar button:hover,.mt-rxbar button:focus-visible{background:var(--panel,#f4f4f4)}.mt-rxbar button[aria-pressed=true]{background:var(--ink,#161616);color:var(--bg,#fff)}
 .mt-acts{display:flex;border-radius:12px;overflow:hidden;background:var(--bg,#fff);border:1px solid var(--line,#e4e4e4);box-shadow:0 10px 30px rgba(0,0,0,.16)}.mt-acts button{all:unset;cursor:pointer;padding:10px 18px;font:600 14px Inter,system-ui,sans-serif;color:var(--ink,#161616)}.mt-acts button+button{border-left:1px solid var(--line,#e4e4e4)}.mt-acts button:hover,.mt-acts button:focus-visible{background:var(--panel,#f4f4f4)}
-.mt-att{justify-items:stretch}.mt-list2{display:grid;min-width:270px;max-width:340px;max-height:70vh;overflow:auto;padding:6px;border-radius:14px;background:var(--bg,#fff);border:1px solid var(--line,#e4e4e4);box-shadow:0 14px 40px rgba(0,0,0,.22)}
+.mt-drafts button .mt-dp{flex:none;width:48px;height:48px;border-radius:8px;background:var(--panel,#f4f4f4) center/contain no-repeat}.mt-drafts span{min-width:0}.mt-drafts b{overflow-wrap:anywhere}.mt-att{justify-items:stretch}.mt-list2{display:grid;min-width:270px;max-width:340px;max-height:70vh;overflow:auto;padding:6px;border-radius:14px;background:var(--bg,#fff);border:1px solid var(--line,#e4e4e4);box-shadow:0 14px 40px rgba(0,0,0,.22)}
 .mt-list2 p{margin:8px 10px 2px;font:700 11.5px Inter,system-ui,sans-serif;color:var(--mute,#6b6b6b);text-transform:uppercase;letter-spacing:.04em}.mt-list2 button{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:9px;color:var(--ink,#161616);font:14px Inter,system-ui,sans-serif}.mt-list2 button:hover,.mt-list2 button:focus-visible{background:var(--panel,#f4f4f4)}.mt-list2 span{display:grid}.mt-list2 small{color:var(--mute,#6b6b6b);font-size:12.5px}.mt-list2 svg{width:18px;height:18px}
 .mt-mode{display:inline-flex;margin-bottom:8px;border:1px solid var(--line,#e4e4e4);border-radius:999px;overflow:hidden}.mt-mode button{all:unset;cursor:pointer;padding:6px 14px;font:600 13px Inter,system-ui,sans-serif;color:var(--ink,#161616)}.mt-mode button[aria-pressed=true]{background:var(--ink,#161616);color:var(--bg,#fff)}.mt-mode button[data-mode=note][aria-pressed=true]{background:#f2c94c;color:#3d2e00}
 .mt-nk{display:inline-flex;gap:4px;margin:0 0 8px 8px;flex-wrap:wrap}.mt-nk button{all:unset;cursor:pointer;padding:5px 11px;border-radius:999px;font:600 12.5px Inter,system-ui,sans-serif;border:1px solid #e0b24a;color:#6b5000}.mt-nk button[aria-pressed=true]{background:#f2c94c;color:#3d2e00}
