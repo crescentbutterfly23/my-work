@@ -24,3 +24,8 @@ test("words on the accent are readable, and an accent that already is stays as i
   const fill = new Function("con", cut(page, "const fillOf =", "const varsCss =") + "return fillOf;")(con);
   for (const [accent, onAccent] of [["#b8762a", "#ffffff"], ["#a96c3a", "#ffffff"], ["#8a8a2a", "#181716"]]) assert.ok(con(onAccent, fill({ accent, onAccent })) >= 4.5, accent);
   assert.equal(fill({ accent: "#0b1a8c", onAccent: "#ffffff" }), "#0b1a8c"); assert.equal(fill({ accent: "red", onAccent: "#fff" }), "red"); });
+test("a page made in the Workshop doesn't bring along fonts the builder already loads, or huge ones", () => {
+  const keep = new Function(cut(page, "const keepFaces =", "const wsRuntimes =") + "return keepFaces;")(), f = (n, len = 10) => `@font-face{font-family:"${n}";src:url(data:font/woff2;base64,${"A".repeat(len)})}`;
+  const out = keep(f("Rubik") + f("Mine") + f("Other") + f("Big", 160000) + ".a{color:red}", { fonts: ["rubik"], custom: [{ family: "Mine" }] });
+  assert.equal(out, f("Other") + ".a{color:red}"); });
+test("a page made in the Workshop is joined to one builder page, never copied twice", () => { const f = cut(page, "async function newFromWorkshop", "const keepFaces"); assert.match(f, /x\.ws\.id === m\.file/); assert.match(f, /ws: \{ id: m\.file/); });
