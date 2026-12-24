@@ -15,6 +15,7 @@
 .pr-chip[aria-pressed="true"]{background:var(--ink,#161616);color:var(--bg,#fff);border-color:var(--ink,#161616)}
 .pr-btn{min-height:40px;padding:8px 16px;border-radius:10px;border:1px solid var(--ink,#161616);background:var(--ink,#161616);color:var(--bg,#fff);font:600 14px/1 Inter,system-ui,sans-serif;cursor:pointer}
 .pr-btn.ghost{background:transparent;color:inherit;border-color:var(--line,#ddd)}.pr-btn.dang{background:transparent;color:#b3261e;border-color:#e6b3b0}
+.pr-chg{padding:10px 14px;border-radius:12px;background:var(--panel,#f4f4f2);font-size:14px;justify-content:space-between}
 .pr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .pr-it{all:unset;cursor:pointer;display:grid;grid-template-rows:auto 1fr;border:1px solid var(--line,#ddd);border-radius:14px;overflow:hidden;background:var(--bg,#fff)}
 .pr-it:hover,.pr-it:focus-visible{border-color:var(--ink,#161616);outline:none}
@@ -39,6 +40,12 @@
 .pr-msg{font-size:13px;color:var(--mute,#777)}
 @media(max-width:600px){.pr-form .row{grid-template-columns:1fr}.pr-list{grid-template-columns:1fr 1fr;gap:10px}}`;
 
+  /* a changed price remembers what the catalogs still say, until they are updated (calendar/prices.js) */
+  window.cbPriceNote = function (was, next) {
+    const a = String((was || {}).price || '').trim(), b = String(next.price || '').trim(); if (!was || a === b) return next;
+    const first = 'priceWas' in was ? was.priceWas : a; if (first === b) { delete next.priceWas; delete next.priceAt; } else { next.priceWas = first; next.priceAt = new Date().toISOString(); }
+    return next; };
+
   window.cbProducts = function (o) {
     const api = (p, x) => fetch(o.api + p, { credentials: 'same-origin', ...(x || {}) }).then(async (r) => { if (!r.ok) { let m = ''; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || 'Error ' + r.status); } return r.json(); });
     const asset = (u) => { u = safe(u); return !u ? '' : /^https?:|^data:|^\//.test(u) ? u : (o.assetBase || '') + u; };
@@ -50,14 +57,15 @@
 
     function paint() {
       const all = Object.values(items).filter((p) => p.status !== 'archived'), np = all.filter((p) => p.kind !== 'service').length, ns = all.length - np, arch = Object.values(items).length - all.length;
-      const L = list();
-      el.innerHTML = `<div class="pr-top"><div class="pr-f" role="group" aria-label="Show">${[['all', `All (${all.length})`], ['product', `Products (${np})`], ['service', `Services (${ns})`]].map(([k, t]) => `<button type="button" class="pr-chip" data-f="${k}" aria-pressed="${filter === k && !showArch}">${t}</button>`).join('')}${arch ? `<button type="button" class="pr-chip" data-arch aria-pressed="${showArch}">Archived (${arch})</button>` : ''}</div><span class="grow"></span>${o.extraButtons || ''}${o.side === 'designer' && np && !showArch ? '<button type="button" class="pr-btn ghost" data-pcheck>Photo check</button>' : ''}<button type="button" class="pr-btn" data-new>+ Add</button></div>
+      const L = list(), changed = all.filter((p) => 'priceWas' in p).length;
+      el.innerHTML = `<div class="pr-top"><div class="pr-f" role="group" aria-label="Show">${[['all', `All (${all.length})`], ['product', `Products (${np})`], ['service', `Services (${ns})`]].map(([k, t]) => `<button type="button" class="pr-chip" data-f="${k}" aria-pressed="${filter === k && !showArch}">${t}</button>`).join('')}${arch ? `<button type="button" class="pr-chip" data-arch aria-pressed="${showArch}">Archived (${arch})</button>` : ''}</div><span class="grow"></span>${o.extraButtons || ''}${o.side === 'designer' && np && !showArch ? '<button type="button" class="pr-btn ghost" data-pcheck>Photo check</button>' : ''}${all.length && !showArch ? '<button type="button" class="pr-btn ghost" data-prices>Change prices</button>' : ''}<button type="button" class="pr-btn" data-new>+ Add</button></div>${changed && o.side === 'designer' ? `<div class="pr-top pr-chg"><span>${changed === 1 ? '1 price changed since the catalogs were updated.' : changed + ' prices changed since the catalogs were updated.'}</span><button type="button" class="pr-btn ghost" data-pending>See what to update</button></div>` : ''}
       ${L.length ? `<div class="pr-list">${L.map((p) => { const ph = (p.photos || [])[0]; return `<button type="button" class="pr-it" data-id="${esc(p.id)}"><span class="pr-ph">${p.ribbon ? `<i class="pr-rib">${esc(p.ribbon)}</i>` : ''}${ph && asset(ph.url) ? `<img src="${esc(asset(ph.url))}" alt="" loading="lazy">` : esc(KIND[p.kind] || 'Product')}</span><span class="pr-bd"><b>${esc(p.name || 'Untitled')}</b><span class="pr-meta">${p.price ? `<span class="pr-price">${esc(p.price)}</span>` : ''}<span class="pr-tag">${esc(KIND[p.kind] || 'Product')}</span>${p.category ? `<span>${esc(p.category)}</span>` : ''}</span>${p.description ? `<span class="pr-desc">${esc(p.description)}</span>` : ''}</span></button>`; }).join('')}</div>`
         : `<div class="pr-empty">${showArch ? 'Nothing archived.' : o.side === 'client' ? 'Nothing here yet. Add your products and services so your designer has everything to create with.' : 'No products or services yet. Add them yourself, or ask the client to fill them in.'}</div>`}`;
       el.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { filter = b.dataset.f; showArch = false; paint(); });
       const ab = el.querySelector('[data-arch]'); if (ab) ab.onclick = () => { showArch = !showArch; paint(); };
       el.querySelector('[data-new]').onclick = () => edit(null);
       const pc = el.querySelector('[data-pcheck]'); if (pc) pc.onclick = checkPhotos;
+      const pz = el.querySelector('[data-prices]'), pn = el.querySelector('[data-pending]'); if (pz) pz.onclick = () => prices(false); if (pn) pn.onclick = () => prices(true);
       el.querySelectorAll('[data-id]').forEach((b) => b.onclick = () => edit(b.dataset.id));
       if (o.onPaint) o.onPaint(el);
       if (o.onCount) o.onCount(all.length);
@@ -70,6 +78,12 @@
       cbPhotoCheck({ items: Object.entries(items).filter(([, p]) => p.kind !== 'service' && p.status !== 'archived').map(([id, p]) => ({ id, name: p.name, photos: p.photos || [] })).sort((a, b) => String(a.name).localeCompare(String(b.name))), asset, open: edit,
         upload: async (f) => (window.cbUploadPhoto ? await cbUploadPhoto(o.api, f, q) : await api('upload?' + q + '&name=' + encodeURIComponent(f.name), { method: 'POST', headers: { 'content-type': f.type }, body: f })).url,
         save: async (id, photos) => { const data = { ...items[id], photos, updated: new Date().toISOString() }; await api('docs/products/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }); items[id] = data; paint(); if (o.onSaved) o.onSaved(id, data); } });
+    }
+
+    // every price in one sheet, and what a change reaches (calendar/prices.js)
+    async function prices(pending) {
+      if (!window.cbPrices) await new Promise((ok, no) => { const t = document.createElement('script'); t.src = '/calendar/prices.js?v=1'; t.onload = ok; t.onerror = () => { t.remove(); no(new Error('The price sheet couldn’t open. Try again.')); }; document.head.append(t); }).catch((e) => (window.cbAlert || alert)(e.message));
+      if (window.cbPrices) cbPrices({ o, items, pending, done: paint, save: async (id, x) => { const data = { ...x, updated: new Date().toISOString() }; await api('docs/products/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }); items[id] = data; if (o.onSaved) o.onSaved(id, data); } });
     }
 
     function edit(id) {
@@ -128,6 +142,7 @@
         const fd = new FormData(f), data = { ...cur, clientId: o.clientId, kind: fd.get('kind') === 'service' ? 'service' : 'product', photos, updated: new Date().toISOString(), ...extra };
         for (const k of ['name', 'category', 'price', 'description', 'options', 'link', 'sku', 'ribbon', 'notes']) if (fd.has(k)) data[k] = String(fd.get(k) || '').trim();
         if (data.link && !/^https:\/\//.test(data.link)) data.link = 'https://' + data.link.replace(/^\w+:\/\//, '');
+        window.cbPriceNote(id ? cur : null, data);
         const pid = id || 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         msg.textContent = 'Saving…';
         try { await api('docs/products/' + pid, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }); items[pid] = data; close(); paint(); if (o.onSaved) o.onSaved(pid, data); }
