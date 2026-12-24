@@ -221,6 +221,8 @@ const when = (d) => new Date(d).toLocaleString(undefined, { weekday: "short", mo
 fetch("../calendar/api/docs?since=0&col=clients,posts,pnotes,cinfo,briefs,inbox,msgs,mread,mtopics,brand,dmauto", { credentials: "same-origin", cache: "no-store" }).then((r) => { if (!r.ok) throw r.status; return r.json(); }).then(({ docs }) => {
   const by = (c) => docs.filter((d) => d.data && d.path.startsWith(c + "/")).map((d) => ({ ...d.data, id: d.path.split("/")[1] }));
   const clients = Object.fromEntries(by("clients").map((c) => [c.id, c])), posts = by("posts"), notes = by("pnotes").filter((n) => !n.done);
+  // posts she shared by hand: tie their comment replies to the real post on Instagram
+  import("/js/cb-dm-link.js?v=1").then((L) => L.connect({ posts, replies: by("dmauto") })).catch(() => {});
   const cname = (id) => (clients[id] && clients[id].client) || "Client";
   const thumb = (p) => { const m = (p.media || [])[0]; const u = m && (m.kind === "video" ? m.poster : m.url); return u ? `<img class="th" src="${esc(calAsset(u))}" alt="" loading="lazy" />` : '<span class="th"></span>'; };
   const info = Object.fromEntries(by("cinfo").map((c) => [c.id, c]));

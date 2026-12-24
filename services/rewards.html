@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rewards and coupons · Crescent Butterfly</title>
+  <meta name="description" content="Rewards and coupons by Crescent Butterfly: scratch cards that count orders toward something free, and discount codes, designed in your brand and sent by message." />
+  <link rel="icon" href="../assets/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="service.css" />
+  <style>
+.fo{position:relative;overflow:hidden}.fo canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .5s}.fo canvas.go{opacity:0;pointer-events:none}
+.f{font-family:Fraunces,Georgia,serif;font-weight:500;letter-spacing:-.01em;color:#a5243c}
+.tk{position:relative;width:min(100%,430px);background:#fffaf5;color:#231a19;padding:clamp(18px,3vw,30px);text-align:center;box-shadow:14px 16px 0 rgba(249,196,214,.9);transform:rotate(-1.6deg)}
+.tk::before,.tape{content:"";position:absolute;left:50%;top:-16px;width:118px;height:32px;margin-left:-59px;background:rgba(246,222,170,.88);transform:rotate(-2deg);clip-path:polygon(0 0,3% 12%,0 24%,3% 36%,0 48%,3% 60%,0 72%,3% 84%,0 100%,100% 100%,97% 86%,100% 72%,97% 58%,100% 46%,97% 34%,100% 20%,97% 10%,100% 0)}
+.tk .nm{font-size:clamp(1.3rem,2.4vw,1.7rem)}
+.tk .fc{height:clamp(120px,23cqh,190px);margin:14px 0;background:#fbe4e8;border-radius:12px;display:grid;place-content:center}
+.tk .fc .f{font-size:clamp(1.9rem,4vw,2.9rem);line-height:1}.tk .fc small{font-weight:600;font-size:.98rem;margin-top:8px}
+.st .fc canvas{-webkit-mask:linear-gradient(100deg,transparent 42%,#000 58%) 0 0/300% 100%;mask:linear-gradient(100deg,transparent 42%,#000 58%) 0 0/300% 100%;-webkit-mask-position:100% 0;mask-position:100% 0;transition:mask-position 1.1s var(--ease),-webkit-mask-position 1.1s var(--ease)}
+.scene:not([data-step="0"]) .st .fc canvas{-webkit-mask-position:0 0;mask-position:0 0}
+.sp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.sp i{aspect-ratio:1;border-radius:50%;background:#f7d3da;display:grid;place-items:center;font:700 1.05rem Inter,sans-serif;color:#a5243c;position:relative;overflow:hidden}
+.sp svg{width:44%;transform:scale(0);transition:transform .35s var(--ease)}.sp i.ok svg{transform:none}.sp canvas{transition:opacity .4s!important}.sp i.ok canvas{opacity:0}.sp i em{position:absolute;font-style:normal;z-index:1;color:#fff;background:#8f1b32;border-radius:50%;width:1.7em;height:1.7em;display:grid;place-items:center;font-size:.92rem;transition:opacity .2s}.sp i.ok em{opacity:0}
+.tk .msg{font-weight:700;margin:14px 0 0;min-height:1.6em}
+.win.fo{position:absolute;inset:0;display:grid;padding:clamp(18px,3vw,30px);color:#fff;opacity:0;transform:scale(.94);transition:opacity .35s,transform .5s var(--ease)}.win>div{position:relative;z-index:1;background:#a5243c;border-radius:12px;display:grid;place-content:center;gap:10px;padding:12px}.win b{font:500 clamp(2.4rem,5vw,3.6rem)/1 Fraunces,serif}.win span{font-weight:600}
+[data-step="3"] .win{opacity:1;transform:none}
+.bub{position:absolute;left:-7%;top:-9%;background:#fff;border:3px solid #141010;border-radius:22px 22px 22px 4px;padding:12px 18px;font-weight:600;transform:rotate(-3deg) scale(.6);opacity:0;transition:.4s var(--ease);z-index:2;max-width:80%}[data-step="0"] .bub{opacity:1;transform:rotate(-3deg)}
+.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:clamp(2rem,6vw,5rem);align-items:center}
+.demo .tk{box-shadow:12px 13px 0 var(--ink);width:100%;max-width:430px;margin-inline:auto}.demo .fc{height:200px}.demo .fc canvas{touch-action:none;cursor:grab}
+.demo .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:.7rem;margin-top:.9rem}.demo h3{font-size:1.15rem;margin:1.6rem 0 .8rem;font-family:Inter,sans-serif;letter-spacing:0;text-transform:none;font-weight:700}
+.note{font:700 1.65rem/1.1 Caveat,cursive;color:var(--crimson);transform:rotate(-2deg);margin-top:1.4rem}
+.cps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(2rem,6vw,5rem);align-items:center;padding-block:clamp(4rem,9vw,7rem)}
+.cps h2{font-size:clamp(2rem,4.8vw,3.7rem);line-height:.96}.cps p{font-weight:500;font-size:1.08rem;margin-top:1rem;max-width:34rem}
+.cp{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 34%;background:#a5243c;color:#fff;transform:rotate(1.6deg);max-width:560px;width:100%;margin-inline:auto;filter:drop-shadow(10px 11px 0 #141010)}
+.cp>div{padding:clamp(20px,3vw,34px);min-width:0}.cp .big{font:500 clamp(2.5rem,5.4vw,4.4rem)/.95 Fraunces,serif}.cp small{display:block;font-weight:600;font-size:1rem;margin-top:.7rem}
+.cp .sd{background:#fbe4e8;color:#231a19;border-left:3px dashed #a5243c;display:grid;align-content:center;text-align:center;padding-inline:10px;font-weight:700}.cp .sd b{font-size:clamp(.95rem,1.7vw,1.25rem);letter-spacing:.02em;color:#a5243c}
+@media(max-width:860px){.demo,.cps{grid-template-columns:minmax(0,1fr)}.tk{width:min(100%,330px);padding:16px;box-shadow:8px 9px 0 rgba(249,196,214,.9)}.st .fc{height:clamp(84px,24cqh,120px);margin:9px 0}.st .sp{gap:8px;padding-inline:14px}.tk .msg{margin-top:8px}.bub{left:0;top:-52px;font-size:.92rem;padding:9px 13px}.demo .tk{padding:22px}.demo .fc{height:180px}}
+@media(prefers-reduced-motion:reduce){.fo canvas,.sp svg,.win,.bub{transition:none!important}}
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site">
+  <a class="lockup" href="../index.html" aria-label="Crescent Butterfly home">
+    <img class="mark" src="../assets/mark_embossed.png" alt="" />
+    <img class="word" src="../assets/wordmark_embossed.png" alt="Crescent Butterfly, Graphic Design" />
+  </a>
+  <nav>
+    <a href="../work.html">Work</a>
+    <a class="active" href="../services.html">Services</a>
+    <a href="../studio.html">Studio</a>
+    <a class="nav-cta" href="../start.html">Start a project</a>
+  </nav>
+</header>
+
+<main class="sv" id="main" tabindex="-1">
+<section class="open on-blush"><div class="wrap">
+  <div>
+    <p class="kind"><a href="../services.html">Services</a></p>
+    <h1><span class="ln"><span style="--i:0">Give them</span></span> <span class="ln"><span style="--i:1">a reason</span></span> <span class="ln"><span style="--i:2">to come back.</span></span></h1>
+    <p class="lead">Scratch cards that count orders toward something free, and coupons people are happy to open. Designed in your brand, and sent in the messages you already write.</p>
+    <p class="go"><a class="btn hot" href="../start.html">Ask for a quote</a><a class="more" href="#try">Scratch one yourself</a></p>
+  </div>
+  <div class="shot-side"><img class="shot" src="../assets/services/rewards.webp" width="1200" height="900" alt="Two phones on a pink table: a scratch card arriving in a message, and the same card half scratched to show a free treat" fetchpriority="high"></div>
+</div></section><section class="scene on-ink" data-step="3" id="story"><div class="pin wrap">
+  <ol class="beats"><li class="beat"><h2>The first order</h2><p>Someone buys from you. A little later, a card arrives with your name on it.</p></li><li class="beat"><h2>The scratch</h2><p>The foil catches the light, so of course they scratch it. Now they know what they’re working toward.</p></li><li class="beat"><h2>The next few</h2><p>Every order opens another spot. You scan the code on their card, and it counts itself.</p></li><li class="beat"><h2>The free one</h2><p>They get their treat, you get a regular. Then the card starts again.</p></li></ol>
+  <div class="stage" aria-hidden="true"><div class="tk st"><div class="bub">Thank you! This one’s for you.</div><div class="nm f">Your Brand</div><div class="fc fo"><div class="f">A free treat</div><small>after 8 orders</small></div><div class="sp" id="ssp"><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>1</em></i><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>2</em></i><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>3</em></i><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>4</em></i><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>5</em></i><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>6</em></i><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>7</em></i><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>8</em></i></div><p class="msg" id="smsg">8 of 8</p><div class="win fo"><div><b>It’s on us.</b><span>One free treat, any day you like</span></div></div></div></div>
+</div><div class="track"><i></i></div></section><section class="say"><div class="wrap"><p class="wide">People forget a discount. They remember a small surprise with their name on it.</p></div></section><section class="try on-blush" id="try"><div class="wrap demo"><div><div class="head"><h2>Go on, scratch it</h2><p>Use your finger or your mouse. The foil moves with the light, the way the real card does on a phone.</p></div>
+<h3 id="kl">Try it as a</h3><div class="pick" id="kinds" role="group" aria-labelledby="kl"><button value="cafe" aria-pressed="true">Coffee shop</button><button value="flowers" aria-pressed="false">Flower shop</button><button value="salon" aria-pressed="false">Salon</button></div>
+<p class="note">your colors, your words, your treat</p></div>
+<div class="tk" id="demo"><div class="nm f" id="dn">Your Coffee Shop</div><div class="fc fo" id="df"><div class="f" id="dr" aria-live="polite"></div><small id="dw"></small></div><div class="sp" id="dsp" aria-hidden="true"><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>1</em></i><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>2</em></i><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>3</em></i><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>4</em></i><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>5</em></i><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>6</em></i><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>7</em></i><i class="fo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.500"/></svg><em>8</em></i></div><p class="msg" id="dm" role="status">Scratch the foil to see your reward</p><div class="acts"><button class="tap hot" id="act" type="button">Open it for me</button><button class="tap" id="again" type="button" hidden>Start over</button></div></div></div></section><section class="cps wrap"><div class="cp rise"><div><div class="big">10% off</div><small>your next order, until Sunday</small></div><div class="sd"><span>Your code</span><b>THANKYOU</b></div></div><div class="rise"><h2>Or keep it simple</h2><p>Some weeks call for a coupon. Pick the discount, a code people can remember, and an end date or a limit if you want one.</p><p>If you take orders on your Studio order page, the discount comes off when they type the code.</p></div></section><section class="gets on-ink"><div class="wrap two"><div class="head"><h2>What you get</h2><p>I design it and set it up with you. After that, it takes a minute between customers.</p></div><ul><li class="rise"><b>A card that looks like you</b><span>Your logo, colors and letters, on foil that shifts with the light. It opens as an envelope, a ticket or a hidden picture.</span></li><li class="rise"><b>Rewards you choose</b><span>What’s free, and after how many orders. You can set more than one, each a little further along.</span></li><li class="rise"><b>Sent by message</b><span>Messages or WhatsApp opens with the card and the words ready. You press send.</span></li><li class="rise"><b>Orders that count themselves</b><span>Scan the code on their card, or let customers mark it with your shop’s PIN.</span></li><li class="rise"><b>Coupons</b><span>One code for everybody, with an end date and a limit if you want them, and a count of how often it was used.</span></li><li class="rise"><b>English and Spanish</b><span>Each customer gets the card in their language.</span></li></ul></div></section><section class="asks"><div class="wrap"><h2>Good to know</h2><div class="list"><details><summary>How much does it cost?</summary><p>Every project is quoted on its own. Tell me what you need, and you get a price before any work starts. A written agreement then covers the price, timing, revisions, payments and who owns the final files.</p></details><details><summary>Do my customers need an app?</summary><p>No. The card opens on their phone from the message.</p></details><details><summary>Will they see a long link?</summary><p>In Messages they see the card with no link. WhatsApp shows the card with a small link below it.</p></details><details><summary>Where do I run it?</summary><p>In your Studio, as part of the <a href="business-hub.html">Business Hub</a>. You can see each card, how many orders it has and which rewards are ready to give.</p></details><details><summary>What if someone can’t scratch?</summary><p>There’s a button that opens the card, and it works with a keyboard too.</p></details></div></div></section><section class="end"><div class="wrap"><h2 class="rise">What would you give your best customer?</h2><p class="rise">Start there. Tell me the treat, and I’ll design the card around it.</p><a class="btn hot rise" href="../start.html">Ask for a quote</a></div></section>
+<nav class="next" aria-label="Next service"><a class="wrap" href="brand-identity.html"><span>Start from the beginning</span><b>Brand identity</b></a></nav>
+</main>
+
+<footer class="site">
+  © <span id="yr"></span> Crescent Butterfly Graphic Design · Natalie Cruz Serrat ·
+  <a href="mailto:crescentbutterfly23@gmail.com">crescentbutterfly23@gmail.com</a>
+  <br><small>Crescent Butterfly LLC · Florida, USA · <a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a> · <a href="../refunds.html">Refunds</a> · <a href="../accessibility.html">Accessibility</a></small>
+</footer>
+<script src="../shared.js"></script>
+<script src="service.js"></script>
+<script src="../js/cb-fx.js?v=1"></script>
+<script src="../js/cb-holo.js?v=1"></script>
+<script>
+{ const $ = (s) => document.querySelector(s), all = (b, s) => [...b.querySelectorAll(s)], calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const foil = (box, base, at) => cbHolo.make(box, { base, mark: "", at });
+  /* the story: the card fills in as the page moves */
+  const sc = $("#story"), spots = all($("#ssp"), "i"), say = $("#smsg");
+  const show = (n) => { const c = [0, 0, 5, 8][n]; spots.forEach((s, i) => { s.style.transitionDelay = i * 60 + "ms"; s.classList.toggle("ok", i < c); }); say.textContent = ["Scratch to open", "8 orders to go", "5 of 8. Three to go.", "8 of 8"][n]; };
+  foil($(".st .fc"), "#e8788d"); foil($(".win"), "#e8788d", [90, 40]); spots.forEach((s, i) => foil(s, "#e8788d", [i * 57, i * 31])); sc.addEventListener("step", (e) => show(e.detail)); show(+sc.dataset.step);
+  /* the one you can scratch */
+  const K = { cafe: ["Your Coffee Shop", "A free latte", "#c98a5e"], flowers: ["Your Flower Shop", "A free bouquet", "#e8788d"], salon: ["Your Salon", "A free blowout", "#8d7bc4"] };
+  const box = $("#df"), dsp = all($("#dsp"), "i"), act = $("#act"), again = $("#again"), msg = $("#dm"); let kind = "cafe", n = -1, open = null, run = 0;
+  const label = (g, W, H) => { g.font = "700 18px Inter,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; const w = g.measureText("Scratch here").width + 40; g.fillStyle = "#fffaf5"; g.beginPath(); if (g.roundRect) g.roundRect(W / 2 - w / 2, H / 2 - 21, w, 42, 21); else g.rect(W / 2 - w / 2, H / 2 - 21, w, 42); g.fill(); g.fillStyle = "#231a19"; g.fillText("Scratch here", W / 2, H / 2 + 1); };
+  function deal() { const [name, , base] = K[kind], me = ++run; n = -1; $("#dn").textContent = name; $("#dr").textContent = $("#dw").textContent = ""; $("#dr").style.visibility = "hidden"; $("#demo").querySelectorAll("canvas").forEach((c) => c.remove());
+    dsp.forEach((s, i) => { s.style.transitionDelay = ""; s.classList.remove("ok"); foil(s, base, [i * 57, i * 31]); });
+    $("#dr").textContent = K[kind][1]; $("#dw").textContent = "after 8 orders"; $("#df").querySelectorAll(".f,small").forEach((x) => x.setAttribute("aria-hidden", "true"));
+    open = cbHolo.make(box, { base, mark: "", top: label, label: "Scratch the card, or press Enter to open it", done: () => { if (me !== run) return; n = 0; $("#df").querySelectorAll(".f,small").forEach((x) => x.removeAttribute("aria-hidden")); msg.textContent = K[kind][1] + " after 8 orders. Now add some."; act.textContent = "Add an order"; again.hidden = false; } }); $("#dr").style.visibility = "";
+    act.textContent = "Open it for me"; act.hidden = false; again.hidden = true; msg.textContent = "Scratch the foil to see your reward"; }
+  act.onclick = () => { if (n < 0) return open(); if (n >= 8) return; dsp[n].classList.add("ok"); n++; msg.textContent = n < 8 ? n + " of 8. " + (8 - n) + " to go." : "That’s 8. " + K[kind][1] + ", on you."; if (n === 8) { act.hidden = true; again.focus({ preventScroll: true }); if (!calm && window.cbFx && cbFx.confetti) { const r = $("#demo").getBoundingClientRect(); cbFx.confetti(r.left + r.width / 2, r.top + r.height / 3); } } };
+  again.onclick = () => { deal(); act.focus({ preventScroll: true }); };
+  $("#kinds").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; all($("#kinds"), "button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); kind = b.value; deal(); });
+  deal(); let w = innerWidth; addEventListener("resize", () => { if (Math.abs(innerWidth - w) < 40) return; w = innerWidth; all($("#story"), "canvas").forEach((c) => c.remove()); foil($(".st .fc"), "#e8788d"); foil($(".win"), "#e8788d", [90, 40]); spots.forEach((s, i) => foil(s, "#e8788d", [i * 57, i * 31])); deal(); }); }
+</script>
+</body>
+</html>
