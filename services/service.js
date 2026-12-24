@@ -21,9 +21,16 @@
       const p = clamp((hd - r.top) / Math.max(1, r.height - H)), n = sc.querySelectorAll(".beat").length;
       sc.style.setProperty("--p", p.toFixed(4)); step(sc, Math.min(n - 1, Math.floor(p * n * .999))); }
     for (const s of says) { const r = s.getBoundingClientRect(); s.style.setProperty("--p", clamp((H * .86 - r.top - r.height * .2) / (H * .5)).toFixed(3)); }
+    for (const s of rows) if (s.classList.contains("go")) { const r = s.getBoundingClientRect(); s.style.setProperty("--p", clamp((hd - r.top) / Math.max(1, r.height - H)).toFixed(4)); }
     for (const b of bands) { const r = b.getBoundingClientRect(); b.style.setProperty("--p", clamp((H - r.top) / (H + r.height)).toFixed(4)); } }
+  /* rows that travel sideways as you scroll down */
+  const rows = [...document.querySelectorAll(".across")];
+  function lay() { for (const s of rows) { const rail = s.querySelector(".hrail"), row = s.querySelector(".swipe"), hd = bar ? bar.offsetHeight : 0; s.classList.remove("go"); row.scrollLeft = 0;
+      const run = row.scrollWidth - row.clientWidth, fits = rail.offsetHeight <= innerHeight - hd - 8;
+      if (calm.matches || run < 60 || !fits) { row.tabIndex = 0; continue; } root.style.setProperty("--hd", hd + "px"); s.style.setProperty("--run", run + "px"); s.classList.add("go"); row.removeAttribute("tabindex"); } }
+  let wide = 0; addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; lay(); ask(); } });
   const ask = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
-  function mode() { root.classList.toggle("motion", !calm.matches);
+  function mode() { lay(); root.classList.toggle("motion", !calm.matches);
     if (calm.matches) scenes.forEach((s) => { s.style.removeProperty("--p"); step(s, s.querySelectorAll(".beat").length - 1); }); else ask(); }
   scenes.forEach((s) => s.style.setProperty("--steps", s.querySelectorAll(".beat").length));
   calm.addEventListener("change", mode); addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask); mode();

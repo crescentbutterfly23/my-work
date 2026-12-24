@@ -85,6 +85,9 @@ textarea{min-height:140px;resize:vertical;display:block}::placeholder{color:inhe
 .o label{position:relative;display:flex;align-items:center;gap:11px;min-height:50px;padding:11px 16px;border:1.5px solid var(--line);border-radius:var(--cbf-choice-radius,var(--r));background:var(--field);cursor:pointer}
 .o input{width:19px;height:19px;margin:0;flex:none;accent-color:var(--btn)}.o label:has(input:checked){background:var(--btn);color:var(--btnInk);border-color:var(--btn)}.o label:has(input:checked) input{accent-color:var(--btnInk)}
 .o label:has(:focus-visible){outline:3px solid var(--btn);outline-offset:3px}.o input:focus{outline:0}
+.pics .o{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cbf-pic,158px),1fr));gap:14px}.pics .o label{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden;border-width:3px;font-weight:700;font-size:15.5px;line-height:1.2;transition:transform .15s,box-shadow .15s}.pics .o img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-bottom:3px solid var(--line)}.pics .o span{padding:11px 12px;margin:auto 0;min-height:42px;display:flex;align-items:center}.pics .o label.np{justify-content:center}.pics .o label.np span{font:700 27px/1 Caveat,cursive;justify-content:center;text-align:center;min-height:0}
+@media(hover:hover){.pics .o label:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--line)}}
+.pics .o input{position:absolute;opacity:0;width:1px;height:1px}
 .pills .o input{position:absolute;opacity:0;width:1px;height:1px}
 .rate .o{flex-direction:row;flex-wrap:wrap}.rate .o label{justify-content:center;min-width:50px;padding:0 12px;font-weight:600}.rate .o input{position:absolute;opacity:0;width:1px;height:1px}
 .ends{display:flex;justify-content:space-between;gap:12px;font-size:14px;opacity:.8;margin-top:6px}
@@ -110,7 +113,7 @@ textarea{min-height:140px;resize:vertical;display:block}::placeholder{color:inhe
     out.push(s.slice(i)); return out.filter(Boolean); }
 
   function mount(host, def, opt) {
-    opt = opt || {}; const L = (k, o) => say(def.lang, k, o), F = def.fields || [], A = {}, N = {}, t0 = Date.now(), steps = def.look === "steps", own = opt.own || host.dataset.style === "page";
+    opt = opt || {}; const L = (k, o) => say(def.lang, k, o), F = def.fields || [], A = {}, N = {}, t0 = Date.now(), steps = def.look === "steps", own = opt.own || host.dataset.style === "page", json = (k) => { try { return JSON.parse(host.dataset[k] || "{}"); } catch (e) { return {}; } }, pics = json("cbPics"), pre = json("cbPrefill"); // a page can add a photo to an answer, and tick answers ahead of time
     if (!own && def.theme) { const t = def.theme; for (const [k, v] of [["bg", t.bg], ["ink", t.ink], ["btn", t.btn], ["btn-ink", t.btnInk], ["head", t.head && `"${t.head}",system-ui,sans-serif`], ["body", t.body && `"${t.body}",system-ui,sans-serif`]]) if (v) host.style.setProperty("--cbf-" + k, v);
       if (t.fontsUrl && ![...document.querySelectorAll("link[rel=stylesheet]")].some((x) => x.href === t.fontsUrl)) document.head.append(el("link", { rel: "stylesheet", href: t.fontsUrl })); }
     const root = host.shadowRoot || host.attachShadow({ mode: "open" }); root.textContent = ""; host.lang = def.lang === "es" ? "es" : "en";
@@ -129,11 +132,12 @@ textarea{min-height:140px;resize:vertical;display:block}::placeholder{color:inhe
       if (f.type === "consent") { const c = el("input", { type: "checkbox", id, name: f.id, required: !!f.required, "aria-describedby": n.help || null }); c.addEventListener("change", () => set(f, c.checked)); n.ctl.push(c); n.box = el("div", { class: "q" }, el("label", { class: "tick", for: id }, c, el("span", {}, ...rich(f.label))), help, n.err); return n.box; }
       if (["choice", "multi", "rating"].includes(f.type)) {
         const multi = f.type === "multi", rate = f.type === "rating", list = rate ? Array.from({ length: f.scale || 5 }, (_, i) => String(i + 1)) : f.options || [], o = el("div", { class: "o" });
-        list.forEach((x) => { const c = el("input", { type: multi ? "checkbox" : "radio", name: id, value: x, "aria-describedby": n.help || null }); n.ctl.push(c); const lab = el("label", {}, c, el("span", { text: x }));
+        list.forEach((x) => { const c = el("input", { type: multi ? "checkbox" : "radio", name: id, value: x, "aria-describedby": n.help || null }); n.ctl.push(c); const pic = !rate && Object.keys(pics).length && list.some((y) => pics[y]), lab = el("label", { class: pic && !pics[x] ? "np" : null }, c, pic && pics[x] ? el("img", { src: pics[x], alt: "" }) : null, el("span", { text: x })); if (pic) o.dataset.pics = "1";
+          if (Array.isArray(pre[f.id]) && pre[f.id].includes(x)) { c.checked = true; A[f.id] = multi ? [...(A[f.id] || []), x] : x; }
           lab.addEventListener("pointerdown", () => { ptr = Date.now(); });
           c.addEventListener("change", () => { set(f, multi ? n.ctl.filter((y) => y.checked).map((y) => y.value) : c.value); if (!multi && steps && Date.now() - ptr < 1200 && group().length === 1) setTimeout(() => next(), reduce ? 0 : 180); }); // a tap moves on; arrow keys don't
           o.append(lab); });
-        n.box = el("fieldset", { class: "q " + (rate ? "rate" : f.pills ? "pills" : "") }, el("legend", { class: "l", text: f.label }, mark), help, o, rate && (f.low || f.high) ? el("div", { class: "ends" }, el("span", { text: f.low || "" }), el("span", { text: f.high || "" })) : null, n.err); return n.box; }
+        n.box = el("fieldset", { class: "q " + (rate ? "rate" : o.dataset.pics ? "pics" : f.pills ? "pills" : "") }, el("legend", { class: "l", text: f.label }, mark), help, o, rate && (f.low || f.high) ? el("div", { class: "ends" }, el("span", { text: f.low || "" }), el("span", { text: f.high || "" })) : null, n.err); return n.box; }
       if (f.type === "file") return drawFile(f, n, id, help, mark);
       let c, more = null;
       if (f.type === "dropdown") { c = el("select", { id, name: f.id, required: !!f.required, "aria-describedby": n.help || null }, el("option", { value: "", text: L("pick") }), ...(f.options || []).map((x) => el("option", { value: x, text: x }))); c.addEventListener("change", () => set(f, c.value)); n.ctl.push(c); }
