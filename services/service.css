@@ -52,6 +52,17 @@
 .motion .beat{grid-area:1/1;align-self:center;opacity:0;transform:translateY(26px);transition:opacity .25s,transform .45s var(--ease);pointer-events:none}
 .motion .beat.past{transform:translateY(-26px)}
 .motion .beat.on{opacity:1;transform:none;pointer-events:auto;transition-delay:.1s}
+/* dots at the side of a scene */
+.dotnav{display:none}
+.motion .dotnav{display:flex;flex-direction:column;position:absolute;right:max(4px,calc(2vw - 22px));top:50%;transform:translateY(-50%);z-index:5}
+.dotnav button{position:relative;width:44px;height:40px;display:grid;place-items:center;background:none;border:0;padding:0;cursor:pointer;color:inherit}
+.dotnav i{width:13px;height:13px;border-radius:50%;border:2.5px solid currentColor;transition:transform .25s var(--ease),background .2s,border-color .2s}
+.dotnav button:hover i{transform:scale(1.25)}
+.dotnav [aria-current] i{background:var(--crimson);border-color:var(--crimson);transform:scale(1.35)}
+.on-ink .dotnav [aria-current] i{background:var(--coral);border-color:var(--coral)}
+.dotnav span{position:absolute;right:100%;top:50%;transform:translateY(-50%);white-space:nowrap;background:#fff;color:#141010;border:2px solid #141010;font:700 .9rem Inter,sans-serif;padding:.4rem .7rem;opacity:0;pointer-events:none;transition:opacity .15s}
+.dotnav button:hover span,.dotnav button:focus-visible span{opacity:1}
+@media(max-width:860px){.motion .pin{padding-right:calc(4vw + 26px)}.motion .dotnav{right:0;top:42%}.dotnav button{width:38px}.dotnav span{display:none}}
 .track{display:none}
 .motion .track{display:block;position:absolute;left:0;right:0;bottom:0;height:8px;background:rgba(20,16,15,.14)}
 .motion .on-ink .track,.motion .on-ink.scene .track{background:rgba(244,236,226,.2)}

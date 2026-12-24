@@ -2,14 +2,20 @@
 (() => {
   const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)");
   const scenes = [...document.querySelectorAll(".scene")], says = [...document.querySelectorAll(".say")], bands = [...document.querySelectorAll(".band")];
-  const clamp = (n) => Math.max(0, Math.min(1, n));
+  const bar = document.querySelector("header.site"), clamp = (n) => Math.max(0, Math.min(1, n));
   says.forEach((s) => { const p = s.querySelector("p"), words = p.textContent.trim().split(/\s+/); p.textContent = "";
     words.forEach((w, i) => { const x = document.createElement("span"); x.className = "w"; x.style.setProperty("--i", i); x.textContent = w; p.append(x, " "); });
     s.style.setProperty("--n", words.length + 1); });
+  /* dots at the side, one per step: where you are in the story, and a way to jump */
+  scenes.forEach((sc) => { const beats = [...sc.querySelectorAll(".beat")], nav = document.createElement("nav"); nav.className = "dotnav"; nav.setAttribute("aria-label", "Steps in this story");
+    beats.forEach((b, i) => { const h = b.querySelector("h2,h3"), t = h ? [...h.childNodes].map((x) => x.textContent.trim()).filter(Boolean).join(": ") : "Step " + (i + 1), d = document.createElement("button"); d.type = "button"; d.setAttribute("aria-label", t); d.innerHTML = "<i></i>"; const s = document.createElement("span"); s.textContent = t; s.setAttribute("aria-hidden", "true"); d.append(s);
+      d.onclick = () => { const r = sc.getBoundingClientRect(), hd = bar ? bar.offsetHeight : 0; scrollTo({ top: scrollY + r.top - hd + (r.height - innerHeight) * (i + .5) / beats.length, behavior: "smooth" }); }; nav.append(d); });
+    sc.querySelector(".pin").append(nav); });
   function step(sc, n) { if (sc.dataset.step === String(n)) return; sc.dataset.step = n;
     sc.querySelectorAll(".beat").forEach((b, i) => { b.classList.toggle("on", i === n); b.classList.toggle("past", i < n); });
+    sc.querySelectorAll(".dotnav button").forEach((d, i) => { if (i === n) d.setAttribute("aria-current", "step"); else d.removeAttribute("aria-current"); });
     sc.dispatchEvent(new CustomEvent("step", { detail: n })); }
-  let queued = false, was = -1; const bar = document.querySelector("header.site");
+  let queued = false, was = -1;
   function paint() { queued = false; if (calm.matches) return; const H = innerHeight, hd = bar ? bar.offsetHeight : 0; if (hd !== was) { was = hd; root.style.setProperty("--hd", hd + "px"); }
     for (const sc of scenes) { const r = sc.getBoundingClientRect(); if (r.bottom < -H || r.top > 2 * H) continue;
       const p = clamp((hd - r.top) / Math.max(1, r.height - H)), n = sc.querySelectorAll(".beat").length;
