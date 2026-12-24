@@ -39,6 +39,9 @@ textarea{min-height:70px;resize:vertical}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .qr{display:flex;gap:12px;align-items:center}.qr svg{width:110px;height:110px;background:#fff;border-radius:8px}
 .av{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--panel)}
+.seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;margin:0 0 18px}.seg button{font:600 14.5px Inter,system-ui,sans-serif;min-height:40px;padding:0 16px;border:0;border-radius:9px;background:none;color:var(--ink);cursor:pointer}.seg button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.sec{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0}.sec details{flex:1;min-width:0}.sec summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center;gap:8px}.sec summary::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none}.sec details[open] summary::before{transform:rotate(45deg)}.sec .mv{display:flex;gap:4px;align-self:flex-start}.warn{border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+input[type=tel]{width:100%;font:inherit;padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -49,8 +52,37 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <div class="preview" id="pv" hidden>Editing this client’s link page. Saving changes their public page.</div>
 <main>
   <div class="mh"><h1>Link page</h1><p class="sub">One page with all your links, for the link in your Instagram, Facebook and TikTok profiles. It starts with your brand colours and fonts; change anything you like.</p></div>
+  <div class="seg" role="tablist" aria-label="Link page or order page"><button type="button" role="tab" id="tabL" aria-controls="paneL" aria-selected="true">Link page</button><button type="button" role="tab" id="tabO" aria-controls="paneO" aria-selected="false">Order page</button></div>
   <div class="wrap">
     <form id="f" autocomplete="off">
+     <div id="paneO" role="tabpanel" aria-labelledby="tabO" hidden>
+      <p class="warn" id="oWarn" hidden></p>
+      <fieldset><legend>Orders</legend>
+        <p class="hint" id="oAddr" data-noi18n></p>
+        <label class="ck"><input type="checkbox" id="oOn"> Public: anyone with the link can see it</label>
+        <label class="ck"><input type="checkbox" id="oTake"> Take orders by WhatsApp</label>
+        <p class="hint">Off, the page only shows the products. On, people pick how many they want and WhatsApp opens with their order written out, ready to send.</p>
+        <label for="oWa">WhatsApp number for orders</label><input type="tel" id="oWa" maxlength="30" placeholder="+53 5 123 4567" autocomplete="off">
+        <p class="hint"><span>Include the country code. Leave it empty to use the one in Business info.</span> <b id="oWaB" data-noi18n></b></p>
+        <p class="hint">Each order also adds a row to the Orders board. The row appears when they tap the button, so check it against the WhatsApp message.</p>
+      </fieldset>
+      <fieldset><legend>Words</legend>
+        <div class="two"><div><label for="oLang">Page language</label><select id="oLang" data-noi18n><option value="es">Español</option><option value="en">English</option></select></div><div><label for="oTitle">Title</label><input type="text" id="oTitle" maxlength="80"></div></div>
+        <label for="oIntro">Short intro <span class="hint">optional</span></label><textarea id="oIntro" maxlength="240"></textarea>
+        <label for="oNote">Delivery or payment note <span class="hint">shows before they send the order</span></label><textarea id="oNote" maxlength="240"></textarea>
+      </fieldset>
+      <fieldset><legend>Products</legend>
+        <label class="ck"><input type="checkbox" id="oPrices"> Show prices</label><p class="hint" id="oPriceHint"></p>
+        <p class="hint">Untick a product to leave it off this page. Move a section up to show it first.</p>
+        <div id="oList"></div>
+      </fieldset>
+      <fieldset><legend>Look</legend>
+        <label for="oTheme">Background</label><select id="oTheme"><option value="light">Light</option><option value="brand">Brand colour</option><option value="dark">Dark</option></select>
+        <p class="hint">Colours, fonts and logo come from the brand kit.</p>
+        <label class="ck"><input type="checkbox" id="oLink"> Add a button to it on the link page</label>
+      </fieldset>
+     </div>
+     <div id="paneL" role="tabpanel" aria-labelledby="tabL">
       <fieldset><legend>Address</legend>
         <div class="addr"><span id="host"></span><input type="text" id="handle" maxlength="30" pattern="[a-z0-9][a-z0-9\-]{1,29}" aria-label="Page address" required></div>
         <p class="hint">Lowercase letters, numbers and dashes. Changing it later breaks links you already shared.</p>
@@ -93,6 +125,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
         <p class="hint" id="custHint">Want something fully your own? Your designer can build your link page in the web builder.</p>
         <div id="custBox" hidden><label for="custom">Use a web builder page instead <span class="hint">studio only, e.g. /work/your-page</span></label><input type="text" id="custom" placeholder="/work/…"></div>
       </fieldset>
+     </div>
       <div class="bar"><button class="b p" id="save">Save</button><span class="msg" id="msg" role="status"></span></div>
     </form>
     <aside class="side">
@@ -114,7 +147,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
   $('#nCal').href = './#' + encodeURIComponent(cid || '');
   if (!cid) { $('main').innerHTML = '<p>No client picked.</p>'; return; }
   if (me.designer) { $('#pv').hidden = false; $('#custBox').hidden = false; $('#custHint').hidden = true; }
-  const d = await api('api/docs?since=0&col=links,clients,brand,company,catalog'), D = {}; for (const r of d.docs) D[r.path] = r.data;
+  const d = await api('api/docs?since=0&col=links,clients,brand,company,catalog,products,restrict,hboards'), D = {}; for (const r of d.docs) D[r.path] = r.data;
   const c = D['clients/' + cid] || {}, b = D['brand/' + cid] || {}, co = D['company/' + cid] || {}, h = c.handles || {};
   if (typeof cbApplyHub === 'function') cbApplyHub(b, c);
   const studio = /crescent\s*butterfly/i.test(c.client || ''); $('#fCiRow').hidden = !studio;
@@ -127,6 +160,23 @@ const uid = () => Math.random().toString(36).slice(2, 10);
   $('#vWa').textContent = co.whatsapp || ''; $('#vEm').textContent = co.email || ''; $('#vPh').textContent = co.phone || '';
   $('#coHint').innerHTML = (!co.whatsapp || !co.email || !co.phone) ? `Contact details come from your Business info. <a href="home.html${q}#biz">Add or change them</a>.` : `From your Business info. <a href="home.html${q}#biz">Change them</a>.`;
   if (!co.whatsapp) $('#cWa').disabled = true; if (!co.email) $('#cEm').disabled = true; if (!co.phone) $('#cPh').disabled = true;
+  // order page: its settings travel with the link page's, under L.order
+  const O = L.order = { on: false, take: true, whatsapp: '', lang: 'es', title: '', intro: '', note: '', prices: true, link: false, theme: 'light', hide: [], cats: [], ...(L.order || {}) };
+  let tab = location.hash === '#order' ? 'order' : 'link'; const waOk = (v) => { const n = String(v || '').replace(/\D/g, '').replace(/^00/, ''); return n.length >= 8 && n.length <= 15; };
+  const prods = Object.entries(D).filter(([p, v]) => p.startsWith('products/') && v && v.clientId === cid && v.name && v.status !== 'archived' && v.status !== 'draft').map(([p, v]) => ({ id: p.slice(9), name: v.name, cat: String(v.category || '').trim().slice(0, 60), price: v.price }));
+  const banned = (D['restrict/' + cid] || {}).items || [], noPrices = !!c.cuba || banned.includes('cuba') || banned.includes('noPrices');
+  const sections = () => { const at = (x) => { const i = O.cats.indexOf(x); return i < 0 ? 999 : i; }; return [...new Set(prods.map((p) => p.cat))].sort((x, y) => (x ? 0 : 1) - (y ? 0 : 1) || at(x) - at(y) || x.localeCompare(y, O.lang)); };
+  const drawList = () => { const open = new Set([...document.querySelectorAll('#oList details[open]')].map((x) => x.dataset.cat)), S = sections(), named = S.filter(Boolean).length;
+    $('#oList').innerHTML = S.map((s, i) => { const L2 = prods.filter((p) => p.cat === s).sort((a, b) => a.name.localeCompare(b.name, O.lang, { numeric: true })), on = L2.filter((p) => !O.hide.includes(p.id)).length;
+      return `<div class="sec"><details data-cat="${esc(s)}"${open.has(s) ? ' open' : ''}><summary><span data-noi18n>${esc(s || (lang === 'es' ? 'Sin categoría' : 'No category'))}</span> <span class="hint" data-noi18n>${on}/${L2.length}</span></summary>${L2.map((p) => `<label class="ck"><input type="checkbox" data-p="${esc(p.id)}"${O.hide.includes(p.id) ? '' : ' checked'}> <span data-noi18n>${esc(p.name)}${p.price && !noPrices ? ' · ' + esc(p.price) : ''}</span></label>`).join('')}</details>${s && named > 1 ? `<span class="mv"><button type="button" class="b sm" data-s="-1" data-i="${i}"${i ? '' : ' disabled'}>Up</button><button type="button" class="b sm" data-s="1" data-i="${i}"${i < named - 1 ? '' : ' disabled'}>Down</button></span>` : ''}</div>`; }).join('') || `<p class="hint">No products yet. <a href="products.html${q}">Add them first</a>.</p>`; };
+  const oState = () => { const w = $('#oWarn'), num = waOk($('#oWa').value) || (!$('#oWa').value.trim() && waOk(co.whatsapp)); let m = '';
+    if (!prods.length) m = 'Add products first, then people can order them.'; else if ($('#oTake').checked && !num) m = $('#oWa').value.trim() ? 'That WhatsApp number doesn’t look complete. Include the country code.' : 'Add a WhatsApp number to take orders. Until then the page only shows the products.'; w.hidden = !m; w.textContent = m; };
+  $('#oList').addEventListener('change', (e) => { const id = e.target.dataset.p; if (!id) return; O.hide = e.target.checked ? O.hide.filter((x) => x !== id) : [...O.hide, id]; drawList(); });
+  $('#oList').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (!b) return; const S = sections().filter(Boolean), i = +b.dataset.i, j = i + +b.dataset.s; [S[i], S[j]] = [S[j], S[i]]; O.cats = S; drawList(); const nb = $(`#oList [data-i="${j}"][data-s="${b.dataset.s}"]`); if (nb) (nb.disabled ? $(`#oList [data-i="${j}"][data-s="${-b.dataset.s}"]`) : nb).focus(); preview(); });
+  const showTab = (t, go) => { tab = t; const o = t === 'order'; $('#paneO').hidden = !o; $('#paneL').hidden = o; $('#tabO').setAttribute('aria-selected', o); $('#tabL').setAttribute('aria-selected', !o); $('#tabO').tabIndex = o ? 0 : -1; $('#tabL').tabIndex = o ? -1 : 0;
+    $('h1').textContent = o ? 'Order page' : 'Link page'; $('.mh .sub').textContent = o ? 'Your products on one page. People pick how many they want and send you the order by WhatsApp.' : 'One page with all your links, for the link in your Instagram, Facebook and TikTok profiles. It starts with your brand colours and fonts; change anything you like.';
+    if (go) { history.replaceState(null, '', o ? '#order' : location.pathname + location.search); read(); qr(); preview(); stats(); } };
+  $('#tabO').onclick = () => showTab('order', 1); $('#tabL').onclick = () => showTab('link', 1); $('.seg').addEventListener('keydown', (e) => { if (!/^Arrow(Left|Right)$/.test(e.key)) return; showTab(tab === 'order' ? 'link' : 'order', 1); $(tab === 'order' ? '#tabO' : '#tabL').focus(); });
   // colours
   const CL = [['bg', 'Background'], ['ink', 'Text'], ['btn', 'Buttons'], ['btnInk', 'Button text']];
   $('#colors').innerHTML = CL.map(([k, t]) => `<div class="color"><label class="ck" style="margin:0"><input type="checkbox" data-on="${k}"> ${t}</label><input type="color" data-c="${k}" aria-label="${t} colour"></div>`).join('');
@@ -139,23 +189,26 @@ const uid = () => Math.random().toString(36).slice(2, 10);
     $('#fHead').value = L.style.head || ''; $('#fBody').value = L.style.body || ''; $('#custom').value = L.custom || '';
     for (const [k] of CL) { $(`[data-on="${k}"]`).checked = !!L.style[k]; $(`[data-c="${k}"]`).value = L.style[k] || '#888888'; }
     $('#avImg').src = L.photo || b.logo || c.avatar || 'data:,'; drawBtns(); drawCats();
+    $('#oOn').checked = O.on; $('#oTake').checked = O.take; $('#oWa').value = O.whatsapp; $('#oWaB').textContent = co.whatsapp || ''; $('#oLang').value = O.lang; $('#oTitle').value = O.title; $('#oIntro').value = O.intro; $('#oNote').value = O.note; $('#oPrices').checked = O.prices && !noPrices; $('#oPrices').disabled = noPrices; $('#oTheme').value = O.theme; $('#oLink').checked = O.link;
+    $('#oPriceHint').textContent = noPrices ? 'Prices are turned off for this client.' : prods.length && !prods.some((p) => p.price) ? 'None of the products has a price yet, so people will ask for a quote. Prices appear here as soon as you add them in Products.' : 'Products without a price ask for a quote.'; drawList(); oState();
   };
   const drawBtns = () => { $('#btns').innerHTML = L.buttons.map((x, i) => `<div class="lk" data-i="${i}"><input type="checkbox" data-k="on" ${x.on !== false ? 'checked' : ''} aria-label="Show"><input type="text" data-k="label" value="${esc(x.label)}" placeholder="Button text" maxlength="60"><input type="url" data-k="url" value="${esc(x.url)}" placeholder="https://…"><span class="mv"><button type="button" class="b sm" data-m="-1" aria-label="Move up">Up</button><button type="button" class="b sm" data-m="1" aria-label="Move down">Down</button><button type="button" class="b sm" data-m="x" aria-label="Remove">Remove</button></span></div>`).join('') || '<p class="hint">No links yet.</p>'; };
   const cats = Object.entries(D).filter(([p, v]) => p.startsWith('catalog/') && v && v.clientId === cid);
   const drawCats = () => { $('#cats').innerHTML = cats.length ? '<label>Catalogs <span class="hint">attach the PDF you exported so visitors can open it</span></label>' + cats.map(([p, v]) => { const id = p.slice(8), on = L.feature.catalogs.find((x) => x.id === id); return `<div class="ck">${esc(v.name || 'Catalog')} ${on ? `<span class="hint">PDF attached</span> <button type="button" class="b sm" data-cat-x="${esc(id)}">Remove</button>` : `<button type="button" class="b sm" data-cat="${esc(id)}">Attach PDF</button>`}</div>`; }).join('') + '<input type="file" id="catFile" accept="application/pdf" hidden>' : ''; };
   const read = () => {
+    Object.assign(O, { on: $('#oOn').checked, take: $('#oTake').checked, whatsapp: $('#oWa').value.trim(), lang: $('#oLang').value, title: $('#oTitle').value.trim(), intro: $('#oIntro').value.trim(), note: $('#oNote').value.trim(), prices: noPrices ? O.prices : $('#oPrices').checked, theme: $('#oTheme').value, link: $('#oLink').checked }); $('#oTitle').placeholder = O.lang === 'es' ? 'Haz tu pedido' : 'Place your order';
     const S = { shape: $('#shape').value, align: $('#align').value, head: $('#fHead').value.trim(), body: $('#fBody').value.trim(), bgImage: L.style.bgImage || '' };
     for (const [k] of CL) if ($(`[data-on="${k}"]`).checked) S[k] = $(`[data-c="${k}"]`).value;
-    L = { ...L, handle: $('#handle').value.trim().toLowerCase(), published: $('#published').checked, name: $('#name').value.trim(), bio: $('#bio').value.trim(), layout: $('#layout').value, theme: $('#theme').value, style: S, lang,
+    L = { ...L, handle: $('#handle').value.trim().toLowerCase(), published: $('#published').checked, name: $('#name').value.trim(), bio: $('#bio').value.trim(), layout: $('#layout').value, theme: $('#theme').value, style: S, lang, order: O,
       contact: { whatsapp: $('#cWa').checked, email: $('#cEm').checked, phone: $('#cPh').checked },
       socials: { instagram: $('#sIg').value.trim(), facebook: $('#sFb').value.trim(), tiktok: $('#sTt').value.trim() },
       feature: { ...L.feature, events: $('#fEv').checked, products: $('#fPr').checked, posts: $('#fPo').checked, circle: $('#fCi').checked },
       ...(me.designer ? { custom: $('#custom').value.trim() } : {}) };
     return L;
   };
-  let pt = 0; const preview = () => { clearTimeout(pt); pt = setTimeout(async () => { try { $('#frame').srcdoc = await api('api/links/preview' + q, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(read()) }); } catch (e) { $('#msg').textContent = e.message; } }, 350); };
-  const url = () => location.origin + '/l/' + (L.handle || '');
-  const qr = () => { const u = url(); $('#open').href = u; const g = qrcode(0, 'M'); g.addData(u); g.make(); $('#qr').innerHTML = g.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); };
+  let pt = 0; const preview = () => { clearTimeout(pt); pt = setTimeout(async () => { try { const o = tab === 'order', html = await api('api/links/preview' + q, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...read(), ...(o ? { view: 'order' } : {}) }) }); if (o !== (tab === 'order')) return; const fr = $('#frame'); fr.setAttribute('sandbox', o ? 'allow-same-origin allow-scripts' : 'allow-same-origin'); fr.srcdoc = html; oState(); } catch (e) { $('#msg').textContent = e.message; } }, 350); };
+  const url = () => location.origin + '/l/' + (L.handle || '') + (tab === 'order' ? (O.lang === 'en' ? '/order' : '/pedido') : '');
+  const qr = () => { const u = url(); $('#open').href = u; $('#oAddr').textContent = location.host + '/l/' + (L.handle || '') + (O.lang === 'en' ? '/order' : '/pedido'); const g = qrcode(0, 'M'); g.addData(u); g.make(); $('#qr').innerHTML = g.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); };
   const dl = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
   $('#qrSvg').onclick = () => dl(new Blob([$('#qr').innerHTML], { type: 'image/svg+xml' }), 'link-page-qr.svg');
   $('#qrPng').onclick = () => { const img = new Image(), cv = document.createElement('canvas'); cv.width = cv.height = 1024; img.onload = () => { const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1024, 1024); x.drawImage(img, 0, 0, 1024, 1024); cv.toBlob((bl) => dl(bl, 'link-page-qr.png')); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent($('#qr').innerHTML.replace('<svg ', '<svg width="1024" height="1024" ')); };
@@ -172,22 +225,23 @@ const uid = () => Math.random().toString(36).slice(2, 10);
   $('#addBtn').onclick = () => { read(); L.buttons.push({ id: uid(), label: '', url: '', on: true }); drawBtns(); $('#btns .lk:last-child [data-k=label]').focus(); };
   $('#btns').addEventListener('input', (e) => { const r = e.target.closest('.lk'); if (!r) return; const x = L.buttons[+r.dataset.i], k = e.target.dataset.k; x[k] = k === 'on' ? e.target.checked : e.target.value; });
   $('#btns').addEventListener('click', (e) => { const m = e.target.dataset.m; if (!m) return; const i = +e.target.closest('.lk').dataset.i; read(); if (m === 'x') L.buttons.splice(i, 1); else { const j = i + +m; if (j < 0 || j >= L.buttons.length) return; [L.buttons[i], L.buttons[j]] = [L.buttons[j], L.buttons[i]]; } drawBtns(); preview(); });
-  $('#f').addEventListener('input', () => { preview(); if (document.activeElement === $('#handle')) qr(); });
+  $('#f').addEventListener('input', () => { preview(); if (document.activeElement === $('#handle') || document.activeElement === $('#oLang')) { read(); qr(); } });
   $('#f').addEventListener('change', preview);
   $('#f').addEventListener('submit', async (e) => { e.preventDefault(); read(); const bad = L.buttons.find((x) => x.label && !/^(https?:\/\/|mailto:|tel:)/i.test(x.url)); if (bad) { $('#msg').textContent = `“${bad.label}” needs a full link starting with https://`; return; }
     $('#save').disabled = true; $('#msg').textContent = 'Saving…';
-    try { await api('api/docs/links/' + encodeURIComponent(cid), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(L) }); $('#msg').textContent = L.published ? 'Saved. Your page updates within a minute.' : 'Saved. Tick Published when you’re ready to share it.'; qr(); }
+    try { await api('api/docs/links/' + encodeURIComponent(cid), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(L) }); $('#msg').textContent = tab === 'order' ? (O.on ? 'Saved. The page updates within a minute.' : 'Saved. Tick Public when you’re ready to share it.') : L.published ? 'Saved. Your page updates within a minute.' : 'Saved. Tick Published when you’re ready to share it.'; qr(); }
     catch (x) { $('#msg').textContent = x.message; } finally { $('#save').disabled = false; } });
   // click counts
   const label = (bid) => { if (bid === 'view') return 'Page views'; const [k, ...r] = bid.split('-'), id = r.join('-');
     if (k === 'b') return (L.buttons.find((x) => x.id === id) || {}).label || 'Removed link'; if (k === 'c') return { whatsapp: 'WhatsApp', email: 'Email', phone: 'Call' }[id] || id; if (k === 's') return id[0].toUpperCase() + id.slice(1);
-    if (k === 'p') return 'Product: ' + ((D['products/' + id] || {}).name || id); if (k === 'e') return 'Event: ' + ((D['events/' + id] || {}).title || id); if (k === 'k') return 'Catalog: ' + ((D['catalog/' + id] || {}).name || id); if (k === 'post') return 'Post'; if (bid === 'circle') return 'Butterfly Circle'; return bid; };
+    if (k === 'p') return 'Product: ' + ((D['products/' + id] || {}).name || id); if (k === 'e') return 'Event: ' + ((D['events/' + id] || {}).title || id); if (k === 'k') return 'Catalog: ' + ((D['catalog/' + id] || {}).name || id); if (k === 'post') return 'Post'; if (bid === 'circle') return 'Butterfly Circle'; if (bid === 'order') return 'Order page'; return bid; };
   let ST = null; const stats = async () => { try { ST = ST || await api('api/links/stats' + q); } catch (e) { $('#stats').innerHTML = `<p class="hint">${esc(e.message)}</p>`; return; }
-    const from = new Date(Date.now() - (+$('#span').value - 1) * 864e5).toISOString().slice(0, 10), T = {}; for (const r of ST.rows) if (r.day >= from) T[r.bid] = (T[r.bid] || 0) + r.n;
+    const from = new Date(Date.now() - (+$('#span').value - 1) * 864e5).toISOString().slice(0, 10), T = {}; const ord = tab === 'order'; for (const r of ST.rows) if (r.day >= from && ord === /^o-/.test(r.bid)) T[r.bid] = (T[r.bid] || 0) + r.n;
+    if (ord) { const bd = Object.entries(D).find(([p, v]) => p.startsWith('hboards/' + cid + '--') && v && (p.endsWith('--orders') || v.template === 'orders')); $('#stats').innerHTML = `<table><tbody><tr><td>Page views</td><td class="n">${T['o-view'] || 0}</td></tr><tr><td><b>Orders sent</b></td><td class="n"><b>${T['o-send'] || 0}</b></td></tr></tbody></table>${bd ? `<p><a href="boards.html${q}#${encodeURIComponent(bd[0].split('--').slice(1).join('--'))}">Open the Orders board</a></p>` : ''}`; return; }
     const views = T.view || 0; delete T.view; const rows = Object.entries(T).sort((a, b) => b[1] - a[1]), clicks = rows.reduce((s, r) => s + r[1], 0);
     $('#stats').innerHTML = `<table><thead><tr><th>Link</th><th class="n">Clicks</th></tr></thead><tbody><tr><td><b>Page views</b></td><td class="n"><b>${views}</b></td></tr>${rows.map(([k, n]) => `<tr><td>${esc(label(k))}</td><td class="n">${n}</td></tr>`).join('')}<tr><td><b>All clicks</b></td><td class="n"><b>${clicks}</b></td></tr></tbody></table>${!views && !clicks ? '<p class="hint">No visits yet in this period.</p>' : ''}`; };
   $('#span').onchange = stats;
-  fill(); qr(); preview(); stats();
+  showTab(tab); fill(); read(); qr(); preview(); stats();
 })();
 </script>
 </body>

@@ -135,8 +135,19 @@ const asgCol = (b) => b.columns.find((c) => c.type === "person");
 function ensureAsg(b) { if (asgCol(b)) return false; b.columns.splice(Math.min(1, b.columns.length), 0, { id: "assignee", name: tx("Asignado a", "Assigned to"), type: "person" }); return true; }
 const shown = (b, rs) => { const pc = asgCol(b); return mineOnly && pc && me && me.email ? rs.filter((r) => String(r.cells[pc.id] || "").toLowerCase() === String(me.email).toLowerCase()) : rs; };
 const putB = (id, b) => { const { id: _, fired, ...d } = b; return api("docs/hboards/" + cid + "--" + id, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); };
-const saveT = {};
-function save(id, now) { clearTimeout(saveT[id]); const go = () => putB(id, boards[id]).catch((x) => toast(x.message)); if (now) return go(); saveT[id] = setTimeout(go, 700); }
+const saveT = {}, savingB = {};
+/* Orders from the order page (worker/order.js) land on a board while it may be open here. A board is saved whole, so the new rows ("o-…")
+   are picked up first, both before saving and while you look at it. Rows deleted here stay deleted: only ones never seen before are added. */
+const seenRows = {}, since = {}, isOrder = (r) => String(r.id).startsWith("o-");
+function takeOrders(id, d) { const b = boards[id], had = seenRows[id] || (seenRows[id] = new Set()); if (!b || !d) return false; const add = (d.rows || []).filter((r) => isOrder(r) && !had.has(r.id)); add.forEach((r) => had.add(r.id));
+  const mine = add.filter((r) => !b.rows.some((x) => x.id === r.id)); if (!mine.length) return false;
+  (d.columns || []).forEach((c, i) => { if (c.id === "items" && !b.columns.some((x) => x.id === "items")) b.columns.splice(i, 0, c); });
+  for (const r of mine) { if (!b.groups.some((g) => g.id === r.group) && b.groups[0]) r.group = b.groups[0].id; b.rows.push(r); } return true; }
+async function pull(only) { const t = Math.min(...Object.keys(boards).map((k) => since[k] || 0)); if (!isFinite(t)) return false; const d = await api("docs?since=" + Math.max(0, t - 5000) + "&col=hboards"); let hit = false;
+  for (const r of d.docs) { const id = r.path.startsWith("hboards/" + cid + "--") ? r.path.split("--").slice(1).join("--") : ""; if (!id || !boards[id] || !r.data || (only && id !== only)) continue; if (takeOrders(id, r.data) && id === cur) hit = true; }
+  if (!only) for (const k in boards) since[k] = d.now || t; return hit; }
+const typing = () => { const a = document.activeElement; return !!a && $("#main").contains(a) && /^(INPUT|SELECT)$/.test(a.tagName); };
+function save(id, now) { clearTimeout(saveT[id]); const go = () => (savingB[id] = (savingB[id] || Promise.resolve()).then(async () => { if (!boards[id]) return; let hit = false; try { hit = await pull(id); } catch (x) {} await putB(id, boards[id]); if (hit && !typing()) paint(); }).catch((x) => toast(x.message))); if (now) return go(); saveT[id] = setTimeout(go, 700); }
 const B = () => boards[cur];
 const canSell = () => !!me && !me.designer && !me.testing && (!Array.isArray(me.areas) || me.areas.includes("sales")); // who may turn on "add it to Sales"
 const statusCol = (b) => b.columns.find((c) => c.type === "status");
@@ -281,11 +292,13 @@ function wire() {
   const hub = me.designer ? !!cl.hub : !!me.hub;
   if (!hub) { $("#gate").innerHTML = `<div style="max-width:560px;margin:50px auto;text-align:center"><h2>${tx("Los tableros son parte del Business Hub", "Boards are part of the Business Hub")}</h2><p class="note">${tx("Un espacio de trabajo para tu negocio: archivos, hojas de cálculo, tableros con recordatorios y más. Pregúntale a tu diseñadora.", "A workspace for your business: files, spreadsheets, boards with reminders and more. Ask your designer about it.")}</p></div>`; return; }
   team = (cl.logins || []).map((e) => String(e).toLowerCase()).map((e) => ({ email: e, name: ((cl.people || {})[e] || {}).name || "" }));
-  for (const [p, v] of Object.entries(docs)) if (p.startsWith("hboards/" + cid + "--")) { const id = p.split("--").slice(1).join("--"); boards[id] = { id, columns: [], groups: [], rows: [], autos: [], ...v }; }
-  if (!Object.keys(boards).length && !me.designer) for (const k of ["orders", "events", "tasks"]) { const id = k; boards[id] = { id, ...TEMPLATES[k]() }; try { await putB(id, { ...boards[id], first: true }); } catch (x) {} } // first visit: the starter boards, which are only a template
+  for (const [p, v] of Object.entries(docs)) if (p.startsWith("hboards/" + cid + "--")) { const id = p.split("--").slice(1).join("--"); boards[id] = { id, columns: [], groups: [], rows: [], autos: [], ...v }; since[id] = d.now || 0; seenRows[id] = new Set(boards[id].rows.map((r) => r.id)); }
+  const first = Object.keys(boards), only = !me.designer && first.length === 1 && !!boards[first[0]].fromOrder; if (only) delete boards[first[0]].fromOrder; // an order can arrive before the client's first visit: the other starter boards still get made
+  if ((!first.length || only) && !me.designer) for (const k of ["orders", "events", "tasks"]) { const id = k; if (boards[id]) { save(id, true); continue; } boards[id] = { id, ...TEMPLATES[k]() }; try { await putB(id, { ...boards[id], first: true }); } catch (x) {} } // first visit: the starter boards, which are only a template
   for (const id of Object.keys(boards)) if (ensureAsg(boards[id]) && !me.designer) { try { await save(id, true); } catch (x) {} }
   $("#fx").hidden = false; wire();
   const h = decodeURIComponent(location.hash.slice(1)); cur = boards[h] ? h : Object.keys(boards)[0] || ""; paint();
+  const look = async () => { if (document.hidden || typing() || $("#dlg").open) return; try { if (await pull()) paint(); } catch (x) {} }; setInterval(look, 45000); document.addEventListener("visibilitychange", look);
 })().catch((x) => { $("#gate").innerHTML = `<p class="empty">${esc(x.message)}</p>`; });
 </script>
 </body>
