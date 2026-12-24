@@ -16,7 +16,7 @@ body{font:13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;color:var(--ink);backgr
 button,input,select,textarea{font:inherit;color:inherit}
 #app{position:fixed;inset:0 0 0 var(--cb-side,0);display:grid;grid-template-rows:48px 1fr;grid-template-columns:248px 1fr 272px}
 @media(max-width:1100px){#app{grid-template-columns:200px 1fr 240px}#tb h1{display:none}}
-@media(max-width:767px){#app{grid-template-columns:0 1fr 0;inset:0 0 calc(84px + env(safe-area-inset-bottom)) 0}#lp,#rp,#tools,.mo input{display:none!important}#st{display:none}#tb select{max-width:130px}}
+@media(max-width:767px){#app{grid-template-columns:0 1fr 0;inset:0 0 calc(84px + env(safe-area-inset-bottom)) 0}#vp{grid-column:1/-1}#cres-btn{display:none!important}#lp,#rp,#tools,.mo input{display:none!important}#st{display:none}#tb select{max-width:130px}}
 #ro{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--ink);color:#f4ece2;padding:6px 6px 6px 12px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap;font-size:12px;z-index:3}#ro .b{padding:6px 10px}
 #tb{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--ink);color:#f4ece2;min-width:0}
 #tb h1{font:400 15px "Archivo Black",Impact,sans-serif;text-transform:uppercase;letter-spacing:-.01em;margin-right:6px;white-space:nowrap}

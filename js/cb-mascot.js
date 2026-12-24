@@ -5,8 +5,9 @@
    localStorage ("cb-mascot-off"); sits still under prefers-reduced-motion;
    stops its loop while the tab is hidden. */
 (() => {
-  const KEY = "cb-mascot-off";
+  const KEY = "cb-mascot-off", PHONE = matchMedia("(max-width:899px)");
   if (window.__cbMascot) return;
+  if (PHONE.matches && /^\/desk\/(builder|canvas)(\.html)?$/.test(location.pathname)) return; // full-screen tools on a phone: nothing walks over the work
   window.__cbMascot = 1;
 
   const W = 72, H = 22; // body size in px at rest (body art spans viewBox 0 0 208 64)
@@ -32,6 +33,7 @@
 #cb-mascot-z b{position:absolute;bottom:0;left:0;animation:cbm-z 2.4s linear infinite;opacity:0}
 #cb-mascot-z b:nth-child(2){animation-delay:.8s;font-size:15px}#cb-mascot-z b:nth-child(3){animation-delay:1.6s;font-size:18px}
 @keyframes cbm-z{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(18px,-34px)}}
+#cb-sheet #cb-mascot-toggle.row{position:static;display:block;width:100%;text-align:left;opacity:1;background:none;border:0;border-radius:12px;padding:15px 16px 15px 58px;font:500 17px/1.2 Inter,system-ui,sans-serif;color:#14100f;box-shadow:none;text-transform:none;letter-spacing:0}
 @media print{#cb-mascot-z,#cb-mascot,#cb-mascot-bubble,#cb-mascot-toggle{display:none!important}}`;
   const st = document.createElement("style");
   st.textContent = css;
@@ -350,7 +352,9 @@
     off ? localStorage.setItem(KEY, "1") : localStorage.removeItem(KEY);
     off ? unmount() : mount(); label();
   };
-  document.body.appendChild(tog); label();
+  // phones: the button lives in the More menu, so it never covers the page
+  const seat = () => { const hr = PHONE.matches && document.querySelector("#cb-sheet > hr"); tog.classList.toggle("row", !!hr); hr ? hr.before(tog) : document.body.appendChild(tog); };
+  seat(); PHONE.addEventListener?.("change", seat); label();
   if (localStorage.getItem(KEY) !== "1") mount();
 
   document.addEventListener("visibilitychange", () => el && (document.hidden ? stop() : start()));
