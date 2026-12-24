@@ -118,7 +118,9 @@
     cam.z = Math.min(8, Math.max(.03, z)); cam.x = cx - r.left - w.x * cam.z; cam.y = cy - r.top - w.y * cam.z; applyCam(); }
   function fitRect(x, y, w, h, pad) { const r = vp().getBoundingClientRect(); pad = pad == null ? 60 : pad; cam.z = Math.min(4, Math.max(.03, Math.min((r.width - pad * 2) / w, (r.height - pad * 2 - (mode === "asset" ? 50 : 0)) / h)));
     cam.x = (r.width - w * cam.z) / 2 - x * cam.z; cam.y = (r.height - h * cam.z) / 2 - y * cam.z - (mode === "asset" ? 20 : 0); applyCam(); }
-  function fitAll() { const S = LAY.sec; if (!S.length) return; const x0 = Math.min(...S.map((s) => s.x)), y0 = Math.min(...S.map((s) => s.y)) - 30, x1 = Math.max(...S.map((s) => s.x + s.w)), y1 = Math.max(...S.map((s) => s.y + (s.col ? 30 : s.h))); fitRect(x0, y0, x1 - x0, y1 - y0); }
+  function fitAll() { const S = LAY.sec; if (!S.length) return; const x0 = Math.min(...S.map((s) => s.x)), y0 = Math.min(...S.map((s) => s.y)) - 30, x1 = Math.max(...S.map((s) => s.x + s.w)), y1 = Math.max(...S.map((s) => s.y + (s.col ? 30 : s.h))); fitRect(x0, y0, x1 - x0, y1 - y0);
+    // a phone starts at the top, as wide as the screen: everything at once would be too small to see
+    const r = vp().getBoundingClientRect(), z = Math.min(1, (r.width - 24) / (x1 - x0)); if (r.width < 768 && z > cam.z) { cam.z = z; cam.x = 12 - x0 * z; cam.y = 12 - y0 * z; applyCam(); } }
   function fitFrame(f) { const p = wpos(f); fitRect(p.x, p.y - 30 / cam.z, fw(f), fh(f) + 30 / cam.z, mode === "asset" ? 70 : 120); }
 
   /* ---------- drawing ---------- */
