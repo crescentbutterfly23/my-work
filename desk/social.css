@@ -37,3 +37,8 @@
 @media(max-width:900px){.hl,.rp,.pl{grid-template-columns:minmax(0,1fr)}.hl .set{position:static}}
 @media(max-width:900px){.seg button,#soc .btn.sm{min-height:44px}.cap .lk{min-height:28px}}
 @media(max-width:600px){.who,.who select{width:100%}#soc .pane{padding:14px}.cform,.phd,.cov .r2{grid-template-columns:minmax(0,1fr)}.cov{grid-template-columns:88px minmax(0,1fr)}.cov canvas{width:88px;height:88px}.fr{grid-template-columns:78px minmax(0,1fr);gap:12px}.fr .pv{width:78px;padding:8px 5px;font-size:9.5px}.fr .pv .st{font-size:8.5px}.cpr{grid-template-columns:1fr}.toast{bottom:calc(100px + env(safe-area-inset-bottom))}.ib{width:44px;height:44px}#soc .btn.sm{min-height:44px}.sws button{width:44px;height:44px}}
+/* the "What kind of day?" box: its look comes from js/cb-dialog.js */
+.cbd.days:focus{outline:0}.cbd .ds{display:grid;gap:8px}
+html .cbd .ds button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:50px;padding:10px 14px;text-align:left}
+.cbd .ds span{font-size:13.5px;color:#5c534e;white-space:nowrap}
+@media(hover:hover){html .cbd .ds button:hover{background:#f7d3df}}html .cbd .ds button:active{background:#f7d3df}

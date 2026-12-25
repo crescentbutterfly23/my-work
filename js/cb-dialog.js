@@ -20,8 +20,9 @@ html.cb-nav .cbd button.p{background:#14100f;color:#fff}html.cb-nav .cbd button.
 html.cb-nav .cbd input{border:2px solid #14100f;border-radius:0}`;
   let styled = false;
   const ES = /^es/.test(navigator.language || "");
+  const look = window.cbDialogLook = () => { if (styled) return; const s = document.createElement("style"); s.textContent = css; document.head.append(s); styled = true; }; // a page making its own .cbd box calls this first
   function open(msg, o, kind) {
-    if (!styled) { const s = document.createElement("style"); s.textContent = css; document.head.append(s); styled = true; }
+    look();
     return new Promise((done) => {
       const d = document.createElement("dialog"); d.className = "cbd";
       const f = document.createElement("form"); f.method = "dialog";

@@ -72,8 +72,9 @@ function planner() {
   $("#np").onclick = pickDay; $$("[data-p]", b).forEach((x) => (x.onclick = async () => { await flush(); pid = x.dataset.p; P = null; planner(); })); if (P) paintPlan();
 }
 function pickDay() {
-  const d = document.createElement("dialog"); d.className = "cbd"; d.setAttribute("aria-label", "Plan a day"); d.innerHTML = `<form><p>What kind of day?</p>${[...Object.entries(S.PLANS).map(([k, v]) => `<button type="button" data-d="${k}">${esc(v[0])} · ${v[1].length} stories</button>`), '<button type="button" data-d="">Start empty</button>'].join("")}<div class="a"><button type="button" data-x>Cancel</button></div></form>`; document.body.append(d);
-  d.onclick = async (e) => { if (e.target === d || e.target.closest("[data-x]")) return d.close(); const k = e.target.closest("[data-d]"); if (!k) return; await flush(); const x = S.planFrom(k.dataset.d, today()); P = { ...x, client: cid }; pid = P.id; waiting = true; d.close(); await flush(); planner(); $("#pn").focus(); }; d.onclose = () => d.remove(); d.showModal();
+  window.cbDialogLook && cbDialogLook();
+  const d = document.createElement("dialog"); d.className = "cbd days"; d.tabIndex = -1; d.setAttribute("aria-label", "Plan a day"); d.innerHTML = `<form><p>What kind of day?</p><div class="ds">${[...Object.entries(S.PLANS).map(([k, v]) => `<button type="button" data-d="${k}"><b>${esc(v[0])}</b><span>${v[1].length} stories</span></button>`), '<button type="button" data-d=""><b>Start empty</b></button>'].join("")}</div><div class="a"><button type="button" data-x>Cancel</button></div></form>`; document.body.append(d);
+  d.onclick = async (e) => { if (e.target === d || e.target.closest("[data-x]")) return d.close(); const k = e.target.closest("[data-d]"); if (!k) return; await flush(); const x = S.planFrom(k.dataset.d, today()); P = { ...x, client: cid }; pid = P.id; waiting = true; d.close(); await flush(); planner(); $("#pn").focus(); }; d.onclose = () => d.remove(); d.showModal(); d.focus();
 }
 function paintPlan() {
   const cs = colors(), by = Object.fromEntries(posts().map((p) => [p.id, p])), sent = P.frames.filter((f) => f.postId && by[f.postId]).length;
