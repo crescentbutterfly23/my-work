@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>VTuber · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet" />
+<style>
+body{margin:0;min-height:100vh;background:#2a1118;color:#ffeef2;font:16px/1.45 Figtree,system-ui,sans-serif}
+#wait{max-width:420px;margin:0 auto;padding:30vh 24px 0;text-align:center}#wait p{margin:0 0 14px;font-weight:600}#wait progress{width:220px;height:8px;accent-color:#e8557a}#wait button{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:#e8557a;color:#24090f;cursor:pointer}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="wait" role="status"><p id="wt">Getting her ready</p><progress id="wp" max="1" value="0"></progress><button id="wr" hidden>Try again</button></div>
+<script src="bar.js"></script>
+<script>
+/* The character herself is never in this repository: her files sit in the studio's private storage as two packs
+   (settings/vtuber names them). This page checks that the studio owner is signed in, unpacks them in memory and starts her. */
+(() => {
+  const $ = (i) => document.getElementById(i), files = {}, urls = {}, packs = {};
+  const TYPE = { js: "text/javascript", json: "application/json", webp: "image/webp", wasm: "application/wasm", mp4: "video/mp4", html: "text/html" };
+  let where = null;
+  async function bytes(url, say) {
+    let hit = null, box = null; try { box = await caches.open("cb-vtuber"); hit = await box.match(url); } catch (e) {}
+    if (hit) return new Uint8Array(await hit.arrayBuffer());
+    const r = await fetch(url); if (!r.ok) throw new Error("Her files could not be opened (" + r.status + ").");
+    const total = +r.headers.get("content-length") || 0, rd = r.body.getReader(), out = []; let n = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; out.push(value); n += value.length; say(total ? Math.min(1, n / total) : .5); }
+    const u = new Uint8Array(n); let k = 0; for (const c of out) { u.set(c, k); k += c.length; }
+    try { const keep = new Set([where.main, where.track].map((x) => new URL(x, location.href).href)); for (const q of await box.keys()) if (!keep.has(q.url)) await box.delete(q); await box.put(url, new Response(u)); } catch (e) {}
+    return u;
+  }
+  async function unzip(u) {
+    const d = new DataView(u.buffer, u.byteOffset, u.length); let e = u.length - 22; while (e >= 0 && d.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error("Her files arrived damaged.");
+    let p = d.getUint32(e + 16, true); const n = d.getUint16(e + 10, true), td = new TextDecoder();
+    await Promise.all(Array.from({ length: n }, () => {
+      const how = d.getUint16(p + 10, true), size = d.getUint32(p + 20, true), nl = d.getUint16(p + 28, true), at = d.getUint32(p + 42, true), name = td.decode(u.subarray(p + 46, p + 46 + nl));
+      p += 46 + nl + d.getUint16(p + 30, true) + d.getUint16(p + 32, true);
+      const s = at + 30 + d.getUint16(at + 26, true) + d.getUint16(at + 28, true), raw = u.subarray(s, s + size), type = TYPE[name.split(".").pop()] || "application/octet-stream";
+      if (name.endsWith("/")) return null;
+      return (async () => { files[name] = how ? new Blob([await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()], { type }) : new Blob([raw], { type }); })();
+    }));
+  }
+  window.vtDesk = true;
+  window.vtNeed = (k, say = () => {}) => (packs[k] = packs[k] || (async () => unzip(await bytes(where[k], say)))().catch((e) => { packs[k] = null; throw e; }));
+  window.vtPath = (p) => (files[p] ? (urls[p] = urls[p] || URL.createObjectURL(files[p])) : p);
+  const run = (src, module) => new Promise((r, x) => { const s = document.createElement("script"); if (module) s.type = "module"; s.src = src; s.onload = r; s.onerror = () => x(new Error("She could not start on this device.")); document.body.append(s); });
+  // A module's own imports point at files in the pack, so they are swapped for where those now live.
+  async function mod(name, swap) { let t = await files[name].text(); for (const [a, b] of swap) t = t.replace(a, vtPath(b)); files[name] = new Blob([t], { type: "text/javascript" }); return vtPath(name); }
+  async function start() {
+    $("wr").hidden = true; $("wp").hidden = false; $("wt").textContent = "Getting her ready";
+    try {
+      const me = await fetch("/calendar/api/me").then((r) => r.json()).catch(() => ({}));
+      if (!me.owner) { $("wp").hidden = true; $("wt").textContent = "Only the studio owner can open this page."; return; }
+      const doc = await fetch("/calendar/api/docs/settings/vtuber").then((r) => (r.ok ? r.json() : null)); where = doc && (doc.main ? doc : doc.data); if (!where || !where.main) throw new Error("Her files are not in the studio yet.");
+      await vtNeed("main", (v) => { $("wp").value = v; });
+      const h = new DOMParser().parseFromString(await files["index.html"].text(), "text/html"), main = document.importNode(h.querySelector("main"), true), st = document.createElement("style");
+      main.querySelectorAll("img[src]").forEach((i) => { i.src = vtPath(i.getAttribute("src")); }); st.textContent = h.querySelector("style").textContent; document.documentElement.dataset.theme = "dark"; document.head.append(st); $("wait").remove(); document.body.prepend(main);
+      await run(vtPath("rig.js")); await run(vtPath("track.js"));
+      await mod("d3/rig3d.js", [["./three.module.min.js", "d3/three.module.min.js"]]); await run(await mod("app.js", [["./d3/rig3d.js", "d3/rig3d.js"]]), true);
+    } catch (e) { console.error(e); if ($("wait")) { $("wp").hidden = true; $("wt").textContent = e.message; $("wr").hidden = false; } }
+  }
+  $("wr").onclick = start; start();
+})();
+</script>
+</body>
+</html>
