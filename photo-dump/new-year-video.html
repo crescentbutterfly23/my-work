@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A year in photos, video template · Crescent Butterfly</title>
+<meta name="description" content="A free year in photos video. Add your photos, change the words and save the finished video to your phone.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/favicon.ico">
+<script>
+/* free, but asked for first: the page before this one opens it with an email or a social link */
+(function () { var k = "cb-photo-dump", ok = location.hash === "#open"; try { if (ok) localStorage.setItem(k, "1"); ok = ok || localStorage.getItem(k) === "1"; } catch (e) {} if (!ok) location.replace("../photo-dump.html?kit=new-year-video#new-year-video"); else if (location.hash === "#open") history.replaceState(null, "", location.pathname); })();
+</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@700&family=Gloock&family=Inter:wght@500;600&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="maker.css">
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="video.css">
+<style>:root{--day:#e4e9e7;--dark:#12282c;--main:#0f434c;--title:400 clamp(25px,4vw,42px)/1.05 "Archivo Black",sans-serif}</style>
+</head>
+<body class="film">
+<div class="top"><a href="../index.html" aria-label="Crescent Butterfly home"><img src="../assets/mark_embossed.png" alt=""><img src="../assets/wordmark_embossed.png" alt="Crescent Butterfly, Graphic Design"></a><a href="../photo-dump.html">All free kits</a></div>
+<header><h1>A year in photos</h1><div class="seg" id="sets" role="group" aria-label="Choose a set"></div></header>
+<main><div class="left"><canvas id="cv" tabindex="0" role="img" aria-label="Video preview. Press space to play or pause, and the arrow keys to change part."></canvas>
+<div class="scrub"><button class="tap play" type="button" aria-label="Play"></button><input type="range" id="seek" min="0" max="20" step="0.01" value="0" aria-label="Move through the video"><span id="time"></span></div></div>
+<div class="side"><div id="strip" role="group" aria-label="Parts of the video"></div>
+<div class="pan"><p id="msg" role="status" aria-live="polite"></p>
+<section><div class="row"><button class="tap hot add" type="button">Add your photos</button><button class="tap" id="undo" type="button" disabled>Undo</button></div><p style="margin-top:10px">It holds <span id="holds">12</span>. Choose them all at once and they fill the video in order. The photos shown now are samples. Yours stay on your device. Nothing is uploaded.</p><input class="vh" id="one" type="file" accept="image/*" aria-label="Photo for this spot" tabindex="-1"><input class="vh" id="many" type="file" accept="image/*" multiple aria-label="Your photos" tabindex="-1"></section>
+<section><h2 id="name"></h2><p id="why"></p><div id="words"></div><div class="row" id="pics"></div><div id="tune" hidden><label for="zoom" style="margin-top:12px">Zoom</label><input type="range" id="zoom" min="100" max="300"><p>Drag the photo in the preview to move it.</p><button class="tap" id="drop" type="button" style="margin-top:8px">Take photo out</button></div><button class="lk" id="skip" type="button">Leave this part out of the video</button><div class="row" id="back" hidden></div></section>
+<section><h2>Make it yours</h2><div class="f"><label for="brand">Your name or business</label><input id="brand" placeholder="Your name" maxlength="30" autocomplete="off"></div><label>Color theme</label><div id="tones" class="chips" role="group" aria-label="Color themes"></div><label class="own"><span>Or start from any color you like<small>We’ll match the rest to it.</small></span><input type="color" id="c-own"></label><details class="fine"><summary>Change each color</summary><div class="cols"><label>Dark<input type="color" id="c-deep"></label><label>Bright<input type="color" id="c-soft"></label><label>Paper<input type="color" id="c-paper"></label></div></details><label style="margin-top:14px">Lettering</label><div class="seg" id="fonts" role="group" aria-label="Lettering"></div><label style="margin-top:14px">Speed</label><div class="seg" id="pace" role="group" aria-label="Speed"></div></section>
+<section><h2>Save it</h2><button class="tap hot save" type="button">Make my video</button><p style="margin-top:10px">You get a tall video for reels, stories and TikTok, made on your device. Add the song in the app when you post.</p></section>
+<section><h2>Caption to start from</h2><textarea id="cap" rows="7" aria-label="Caption"></textarea><button class="tap" id="copy" type="button" style="margin-top:10px">Copy caption</button></section></div></div></main>
+<dialog id="sheet" aria-labelledby="dh"><div class="dv"><h2 id="dh"></h2><p id="dp" role="status"></p><progress id="bar" max="1" value="0" aria-label="Making your video"></progress><video id="vid" controls playsinline loop hidden></video><p id="tip" hidden></p><button class="tap hot" id="get" type="button" hidden>Save</button><button class="tap" id="pics2" type="button" hidden>Save as pictures instead</button><button class="tap" id="shut" type="button">Cancel</button></div></dialog>
+<div class="foot"><p style="margin:auto">Made by Crescent Butterfly. If you post with it, tag <b>@crescentbutterfly.design</b> so I can see it.</p><a href="../services/monthly-plan.html">Rather have your posts made for you?</a></div>
+<div class="dock"><button class="tap play" type="button" aria-label="Play"></button><button class="tap add" type="button">Add photos</button><button class="tap hot save" type="button">Make my video</button></div>
+<script src="../js/mp4-muxer.js"></script>
+<script src="paper.js"></script>
+<script src="themes.js"></script>
+<script src="new-year-video-kit.js"></script>
+<script>window.SAMPLES = Object.fromEntries("cocoa breakfast table wine rain yule gingerbread shopnight".split(" ").map((k) => [k, "img/" + k + ".webp"]).concat("cafe sage spa yellow".split(" ").map((k) => [k, "../assets/services/e-" + k + ".webp"])));</script>
+<script src="video.js"></script>
+</body>
+</html>

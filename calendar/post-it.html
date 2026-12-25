@@ -153,7 +153,7 @@ function draw(p, c, b, dr) {
   if (!n) return;
 
   /* story backgrounds: the pictures, or a video's cover */
-  import("/js/cb-repost.js?v=1").then(async (R) => { const pics = media.map((x) => safe(x.poster) || (isVid(x) ? "" : safe(x.url))).filter(Boolean), L = pics.length ? await R.backgrounds(pics, (p.title || "") + " " + (p.caption || "")) : []; if (!L.length) return $("#story").remove();
+  import("/js/cb-repost.js?v=2").then(async (R) => { const pics = media.map((x) => safe(x.poster) || (isVid(x) ? "" : safe(x.url))).filter(Boolean), L = pics.length ? await R.backgrounds(pics, (p.title || "") + " " + (p.caption || "")) : []; if (!L.length) return $("#story").remove();
     $("#bgs").innerHTML = ""; for (const b of L) { const e = document.createElement("button"), t = document.createElement("canvas"), s = document.createElement("span"); t.width = 270; t.height = 480; t.getContext("2d").drawImage(b.canvas, 0, 0, 270, 480); s.textContent = b.name; e.append(t, s); $("#bgs").append(e);
       let f; b.canvas.toBlob((o) => { f = new File([o], window.cbSaveKit.slug(p.title || "post") + "-" + b.id + ".png", { type: "image/png" }); b.canvas.width = 0; }, "image/png");
       e.onclick = async () => { if (!f) return; try { if (window.cbSaveKit.phone() && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }); else { window.cbSaveKit.download(f, f.name); $("#bm").textContent = "Downloaded."; } } catch (x) { if (x.name !== "AbortError") $("#bm").textContent = "Couldn’t save it. Try again."; } }; } }).catch(() => $("#story") && $("#story").remove());

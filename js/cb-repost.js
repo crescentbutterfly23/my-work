@@ -33,6 +33,7 @@ const SHAPE = {
   leaf: (x) => { x.moveTo(0, -1); x.quadraticCurveTo(0.8, -0.2, 0, 0.75); x.quadraticCurveTo(-0.8, -0.2, 0, -1); x.fill(); x.lineWidth = 0.09; x.lineCap = 'round'; x.beginPath(); x.moveTo(0, 0.6); x.lineTo(0, 1); x.stroke(); },
   moon: (x) => { x.arc(0, 0, 0.9, -1.1, 1.1, true); x.arc(0.52, 0, 0.8, 1.72, -1.72, false); x.closePath(); x.fill(); },
   star: (x) => { for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.42 : 1, a = i * Math.PI / 5 - Math.PI / 2; x[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } x.fill(); },
+  burst: (x) => { x.lineWidth = 0.1; x.lineCap = 'round'; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r = i % 2 ? 0.62 : 0.8; x.moveTo(Math.cos(a) * 0.26, Math.sin(a) * 0.26); x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.stroke(); x.beginPath(); for (let i = 0; i < 12; i += 2) { const a = i * Math.PI / 6; x.moveTo(Math.cos(a), Math.sin(a)); x.arc(Math.cos(a) * 0.98, Math.sin(a) * 0.98, 0.07, 0, 7); } x.fill(); },
   egg: (x) => { x.moveTo(0, -1); x.bezierCurveTo(0.6, -1, 0.78, 0.05, 0.72, 0.35); x.bezierCurveTo(0.6, 1.1, -0.6, 1.1, -0.72, 0.35); x.bezierCurveTo(-0.78, 0.05, -0.6, -1, 0, -1); x.fill(); },
 };
 /* rows of one shape with a smaller one between, on their own layer so a shape can be cut out */
@@ -52,6 +53,15 @@ const PIECE = {
   star: (x, c) => { x.fillStyle = css(c.small); SHAPE.star(x); }, snow: (x, c) => { x.strokeStyle = css(c.small); SHAPE.snow(x); },
   tree: (x, c) => { x.fillStyle = css(c.tree); SHAPE.tree(x); x.fillStyle = css(mix(GINGER, WHITE, 0.3)); x.translate(0, -0.98); x.scale(0.24, 0.24); x.beginPath(); SHAPE.star(x); x.scale(1 / 0.24, 1 / 0.24); for (const [a, b] of [[-0.12, 0.62], [0.2, 0.84], [-0.3, 1.1], [0.12, 1.32], [0.44, 1.5], [-0.4, 1.52]]) { x.beginPath(); x.arc(a, b, 0.06, 0, 7); x.fill(); } },
 };
+/* New Year's Eve: a clock two minutes to midnight, a coupe, a firework and a streamer */
+const GOLD = [214, 172, 92];
+Object.assign(PIECE, {
+  clock: (x, c) => { x.fillStyle = css(c.one); x.arc(0, 0, 0.92, 0, 7); x.fill(); x.fillStyle = css(c.face); x.beginPath(); x.arc(0, 0, 0.74, 0, 7); x.fill(); line(x, 0.07, c.ink); x.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r = i % 3 ? 0.6 : 0.52; x.moveTo(Math.cos(a) * r, Math.sin(a) * r); x.lineTo(Math.cos(a) * 0.63, Math.sin(a) * 0.63); } x.stroke(); line(x, 0.12, c.ink); x.beginPath(); x.moveTo(0, 0); x.lineTo(-0.02, -0.34); x.moveTo(0, 0); x.lineTo(-0.13, -0.5); x.stroke(); x.fillStyle = css(c.gold); x.beginPath(); x.arc(0, 0, 0.1, 0, 7); x.fill(); },
+  coupe: (x, c) => { line(x, 0.09, c.glass); x.moveTo(0, 0); x.lineTo(0, 0.86); x.moveTo(-0.36, 0.9); x.lineTo(0.36, 0.9); x.stroke(); x.fillStyle = css(c.gold); x.beginPath(); x.moveTo(-0.62, -0.42); x.quadraticCurveTo(-0.5, 0.06, 0, 0.06); x.quadraticCurveTo(0.5, 0.06, 0.62, -0.42); x.fill(); x.beginPath(); x.moveTo(-0.68, -0.62); x.quadraticCurveTo(-0.6, 0.1, 0, 0.1); x.quadraticCurveTo(0.6, 0.1, 0.68, -0.62); x.stroke(); x.fillStyle = css(c.gold); for (const [a, b, r] of [[-0.2, -0.72, 0.06], [0.12, -0.92, 0.08], [0.3, -0.64, 0.05]]) { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); } },
+  burst: (x, c, k) => { x.strokeStyle = x.fillStyle = css(k ? c.gold : c.two); SHAPE.burst(x); },
+  streamer: (x, c, k) => { line(x, 0.17, k ? c.two : c.one); x.moveTo(-0.3, -0.9); for (let i = 0; i < 4; i++) x.quadraticCurveTo(i % 2 ? -0.75 : 0.75, -0.68 + i * 0.45, i % 2 ? -0.3 : 0.3, -0.45 + i * 0.45); x.stroke(); },
+});
+const PARTY = ['clock', 'burst', 'coupe', 'star', 'streamer', 'burst', 'star'];
 const MIX = ['ginger', 'ball', 'tree', 'cane', 'ball', 'snow', 'star'];
 const wrap = (row, bg, c) => (x, P) => { const b = bg(P), k = c(P); fill(x, b); const sx = 216, sy = 190; let n = 0;
   for (let j = 0; j * sy <= H + 100; j++) for (let i = -1; i * sx <= W; i++) { const cx = i * sx + (j % 2 ? sx / 2 : 0) + sx / 2, cy = j * sy + 20, p = row[(((i + (j >> 1)) % row.length) + row.length + (j % 2) * (row.length >> 1)) % row.length]; n = (i + j) & 1;
@@ -73,7 +83,10 @@ const THEMES = [
   ['fall', /thanksgiving|acci[oó]n de gracias|\bautumn\b|\bfall (menu|season|collection|sale)|oto[ñn]o/i, [['leaves', 'Leaves', scatter('leaf', 'dot', on.main, pale)], ['leaves-light', 'Leaves on light', scatter('leaf', 'leaf', on.light, on.main)], ['plaid', 'Plaid', plaid], ['gingham', 'Gingham', gingham]]],
   ['easter', /easter|pascua/i, [['eggs', 'Eggs', scatter('egg', 'dot', on.main, pale)], ['flowers', 'Flowers', scatter('flower', 'dot', on.light, on.main)], ['gingham', 'Gingham', gingham], ['stripes', 'Ribbon stripes', stripes]]],
   ['flowers', /mother.?s day|d[ií]a de las? madres?|\bspring\b|primavera|\bflowers?\b|\bflores\b|peon/i, [['flowers', 'Flowers', scatter('flower', 'dot', on.main, pale)], ['flowers-light', 'Flowers on light', scatter('flower', 'flower', on.light, on.main)], ['gingham', 'Gingham', gingham], ['stripes', 'Ribbon stripes', stripes]]],
-  ['party', /new year|a[ñn]o nuevo|fourth of july|4th of july|4 de julio|independence day|birthday|cumplea[ñn]os|anivers/i, [['stars', 'Stars', scatter('star', 'dot', on.deep, pale)], ['stars-light', 'Stars on light', scatter('star', 'sparkle', on.light, on.main)], ['candy', 'Candy stripes', candy], ['stripes', 'Ribbon stripes', stripes]]],
+  ['new-year', /new year|a[ñn]o nuevo|nochevieja|\b(hello|hola),? 20\d\d/i, [['new-year-mix', 'New Year mix', wrap(PARTY, on.deep, (P) => ({ face: P.light, ink: P.deep, glass: P.light, small: P.light, gold: GOLD, one: P.main, two: P.light }))],
+    ['new-year-mix-light', 'New Year mix on light', wrap(PARTY, on.light, (P) => ({ face: WHITE, ink: P.deep, glass: P.deep, small: GOLD, gold: GOLD, one: P.deep, two: P.main }))],
+    ['fireworks', 'Fireworks', scatter('burst', 'dot', on.deep, pale)], ['fireworks-light', 'Fireworks on light', scatter('burst', 'sparkle', on.light, (P) => P.deep)], ['stars', 'Stars', scatter('star', 'dot', on.main, pale)], ['stripes', 'Ribbon stripes', stripes]]],
+  ['party', /fourth of july|4th of july|4 de julio|independence day|birthday|cumplea[ñn]os|anivers/i, [['stars', 'Stars', scatter('star', 'dot', on.deep, pale)], ['stars-light', 'Stars on light', scatter('star', 'sparkle', on.light, on.main)], ['candy', 'Candy stripes', candy], ['stripes', 'Ribbon stripes', stripes]]],
 ];
 const PLAIN = [['sparkles', 'Sparkles', scatter('sparkle', 'sparkle', on.deep, soft)], ['stripes', 'Ribbon stripes', stripes], ['gingham', 'Gingham', gingham], ['dots', 'Dots', scatter('dot', 'dot', on.main, soft)]];
 export const stylesFor = (text) => (THEMES.find((t) => t[1].test(String(text || ''))) || [0, 0, PLAIN])[2];
