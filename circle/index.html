@@ -28,6 +28,7 @@ nav.tabs a .n{background:var(--crimson);color:#fff;border-radius:9px;padding:0 6
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
 .grid .card{margin:0;padding:10px}.grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border:2px solid var(--ink)}
 </style>
+<script src="/js/cb-feel.js?v=1" defer></script>
 </head>
 <body>
 <header class="top"><div class="in">
@@ -121,7 +122,8 @@ nav.tabs a .n{background:var(--crimson);color:#fff;border-radius:9px;padding:0 6
       t.innerHTML = `<h3 style="font-size:20px;margin-bottom:10px">${esc(who.name)}</h3><div class="thread card">${msgs.map((m) => `<div class="bubble${m.mine ? " me" : ""}">${esc(m.body)}<div class="when">${when(m.at)}</div></div>`).join("") || '<p class="muted">Say hello.</p>'}</div>
         <form class="cmf" id="sendf"><input name="body" aria-label="Message" placeholder="Write a message…" /><button class="btn">Send</button></form>`;
       const th = t.querySelector(".thread"); th.scrollTop = th.scrollHeight;
-      document.getElementById("sendf").onsubmit = async (e) => { e.preventDefault(); const v = e.target.body.value.trim(); if (!v) return; try { await api("/dms/" + uid, { method: "POST", body: { body: v } }); open(uid); } catch (x) { fail(x); } }; };
+      document.getElementById("sendf").onsubmit = async (e) => { e.preventDefault(); const v = e.target.body.value.trim(); if (!v) return; const f = e.target, b = document.createElement("div"); b.className = "bubble me"; b.innerHTML = esc(v) + '<div class="when">Sending…</div>'; if (!msgs.length) th.innerHTML = ""; th.append(b); th.scrollTop = th.scrollHeight; f.body.value = "";
+        try { await api("/dms/" + uid, { method: "POST", body: { body: v } }); if (!f.body.value) open(uid); else b.lastChild.textContent = "Sent"; } catch (x) { b.remove(); if (!f.body.value) f.body.value = v; fail(x); } }; };
     document.getElementById("to").onchange = (e) => open(e.target.value);
     V.querySelectorAll("[data-with]").forEach((b) => b.onclick = () => open(b.dataset.with));
     if (withUid) open(withUid);

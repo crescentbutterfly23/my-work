@@ -84,7 +84,7 @@
 // The questions, the checks and sending are all in js/cb-form.js and worker/forms.js. Edit them in the Studio → Forms.
 // On the GitHub Pages copy of the site, the form comes from the studio's own server by its full address.
 // three tries: just after an update the file can be missing for a moment
-{ const load = (n) => { const s = document.createElement("script"); s.src = (/github\.io$/.test(location.hostname) ? "https://my-work.crescentbutterfly23.workers.dev" : "") + "/js/cb-form.js?v=2" + (n ? "&try=" + n : ""); s.onerror = () => { if (n < 2) { setTimeout(() => load(n + 1), 1500 * (n + 1)); return; } const q = document.getElementById("quiz"); [...q.children].forEach((x) => { x.hidden = !x.hasAttribute("data-cb-form-fallback"); }); }; document.body.append(s); }; load(0); }
+{ const load = (n) => { const s = document.createElement("script"); s.src = (/github\.io$/.test(location.hostname) ? "https://my-work.crescentbutterfly23.workers.dev" : "") + "/js/cb-form.js?v=3" + (n ? "&try=" + n : ""); s.onerror = () => { if (n < 2) { setTimeout(() => load(n + 1), 1500 * (n + 1)); return; } const q = document.getElementById("quiz"); [...q.children].forEach((x) => { x.hidden = !x.hasAttribute("data-cb-form-fallback"); }); }; document.body.append(s); }; load(0); }
 document.getElementById("quiz").addEventListener("cbform:sent", (e) => {
   e.preventDefault(); // our own thank-you card, with the bloom; the words come from the form
   const card = document.createElement("div"); card.className = "done-card reveal in";

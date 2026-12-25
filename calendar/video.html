@@ -852,9 +852,9 @@ $("#exp").onclick = async () => {
     for (const c of [...P.clips, ...(P.music ? [{ kind: "video", url: P.music.url }] : [])]) { if (c.kind !== "video") continue; const m = media[c.url]; if (!m || m._src) continue; m._src = ac.createMediaElementSource(m.el); m._src.connect(ac.destination); }
     for (const m of Object.values(media)) if (m._src) m._src.connect(dest); dest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr)); } catch (e) {}
   const parts = [], rec = canConvert ? mp4Rec(stream, cv.width, cv.height, parts) : new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 10e6 }); if (!canConvert) rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
-  const ov = document.createElement("div"); ov.className = "prog"; ov.innerHTML = `<div><h2 style="font-size:22px">Exporting</h2><p class="note">The video plays through once while it records. Keep this tab open.</p><div class="b"><i></i></div><button class="btn" data-x>Cancel</button></div>`; document.body.append(ov);
+  const ov = document.createElement("div"); ov.className = "prog"; ov.innerHTML = `<div><h2 style="font-size:22px">Exporting</h2><p class="note">The video plays through once while it records. Keep this tab open.</p><div class="b"><i></i></div><p class="note" data-left data-notip></p><button class="btn" data-x>Cancel</button></div>`; document.body.append(ov);
   let cancelled = false; ov.querySelector("[data-x]").onclick = () => { cancelled = true; stop(); rec.stop(); };
-  const bar = ov.querySelector("i"), T = total(), iv = setInterval(() => { bar.style.width = Math.min(100, t / T * 100) + "%"; }, 200);
+  const bar = ov.querySelector("i"), T = total(), iv = setInterval(() => { bar.style.width = Math.min(100, t / T * 100) + "%"; const l = ov.querySelector("[data-left]"), w = window.cbFeel ? T - t > .5 ? cbFeel.left(T - t, window.cbI18n && cbI18n.lang === "es") : "" : ""; if (l && l.textContent !== w) l.textContent = w; }, 200);
   const done = new Promise((r) => rec.onstop = r); t = P.inP || 0; seek(t); await new Promise((r) => setTimeout(r, 400)); rec.start(250); onEnd = () => setTimeout(() => rec.state !== "inactive" && rec.stop(), 300); play();
   await done; clearInterval(iv); REC = false;
   if (cancelled) { ov.remove(); return; }

@@ -59,7 +59,7 @@ h1{font:650 26px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0}.
   <div class="lay"><div class="cats" id="cats"></div><div><div id="sorts"></div><div class="grid" id="grid"><p class="note">Loading…</p></div></div></div>
 </main>
 <script src="hub.js?v=396"></script>
-<script src="/js/cb-assets.js?v=3"></script><script src="/js/cb-assetsort.js"></script>
+<script src="/js/cb-assets.js?v=3"></script><script src="/js/cb-assetsort.js?v=2"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const U = (u) => !u ? "" : /^(https?:|\/|data:)/.test(u) ? u : "../calendar/" + u;
@@ -103,7 +103,7 @@ function paint() { if (adoptGuide()) saveB(); paintSent(); A = allAssets(); cons
   SO.side(); SO.tools(); const L = SO.shown();
   $("#grid").innerHTML = L.length ? L.map((a) => `<article class="card${SO.S.picked.has(a.url) ? " sel" : ""}"${a.from === "file" ? ` draggable="true" data-i="${a.i}"` : ""}>${a.video ? `<figure class="im"><video src="${esc(U(a.url))}" muted playsinline preload="metadata" controls></video><b>VIDEO</b></figure>` : `<figure class="im" style="background-image:url('${esc(U(a.url))}')">${a.svg ? "<b>SVG</b>" : ""}</figure>`.replace("</figure>", () => (a.from === "file" ? SO.tick(a) : "") + "</figure>")}<div class="bd">
     ${a.from === "file" ? `<input type="text" data-n="${a.i}" value="${esc(a.name || "")}" aria-label="Name">${SO.fields(a)}
-      <div class="row">${a.cat === "Logos" && !a.video ? (B().logo === a.url ? `<span class="ro">Brand logo ✓</span>` : `<button type="button" class="btn sm" data-main="${esc(a.url)}">Make brand logo</button>`) : ""}<a class="btn sm" href="${esc(U(a.url))}" download="${esc(dlName(a))}">Download</a><button type="button" class="btn sm" data-rm="${a.i}">Remove</button></div>`
+      <div class="row">${a.cat === "Logos" && !a.video && B().logo === a.url ? `<span class="ro">Brand logo ✓</span>` : ""}<a class="btn sm" href="${esc(U(a.url))}" download="${esc(dlName(a))}">Download</a><details class="mo"><summary class="btn sm">More</summary><div>${a.cat === "Logos" && !a.video && B().logo !== a.url ? `<button type="button" class="btn sm" data-main="${esc(a.url)}">Make brand logo</button>` : ""}<button type="button" class="btn sm" data-rm="${a.i}">Remove</button></div></details></div>`
     : `<b>${esc(a.name || "")}</b><span class="ro">${a.from === "product" ? "Product photo · edit it in Products" : "From the brand guide · " + esc(a.cat)}</span><div class="row">${a.cat === "Logos" && !a.video ? (B().logo === a.url ? `<span class="ro">Brand logo ✓</span>` : `<button type="button" class="btn sm" data-main="${esc(a.url)}">Make brand logo</button>`) : ""}<a class="btn sm" href="${esc(U(a.url))}" download="${esc(dlName(a))}">Download</a></div>`}</div></article>`).join("")
     : `<p class="note">${A.length ? q ? "Nothing matches your search." : "Nothing here yet. Upload, or drag cards onto a category or theme." : "No assets for this brand yet. Upload logos, icons, graphics and photos."}</p>`;
   $("#grid").querySelectorAll("[data-n]").forEach((x) => x.onchange = () => { B().files[+x.dataset.n].name = x.value.trim(); saveB(); });
