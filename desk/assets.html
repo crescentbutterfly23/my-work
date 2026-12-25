@@ -31,6 +31,7 @@
 .card .im.doc{display:grid;place-items:center;color:var(--ink)}
 .drag{border:3px dashed var(--ink);padding:18px;text-align:center;margin-bottom:14px;background:#fff}
 .drag.on{background:#fde7ea}
+#upst{margin:0 0 14px;padding:12px 16px;border:2px solid #14110f;background:#fff;font-weight:600;font-size:16px;line-height:1.45;overflow-wrap:anywhere}#upst[hidden]{display:none}#upst.err{border-color:#b3122a;color:#8f0e22}
 </style>
 </head>
 <body>
@@ -38,10 +39,11 @@
   <div class="top"><div><h1>Asset library</h1><p>Every logo, icon, graphic and photo for each brand, by category and theme. Everything here can be placed in the template and video editors. SVGs can be recoloured there.</p></div></div>
   <div class="bar"><select id="cl" aria-label="Brand"></select><input type="search" id="q" placeholder="Search by name, category or theme" aria-label="Search"><button type="button" class="btn hot" id="mk">✦ Design an asset</button><label class="btn">Upload<input type="file" id="up" accept="image/*,video/*,.svg,.ai,.ait,.eps,.indd,.idml,.psd,.pdf,.otf,.ttf,.woff,.woff2" multiple hidden></label><button type="button" class="btn" id="nasBack" title="Add back this brand’s files kept on the TerraMaster">Bring back from TerraMaster</button><span class="note" id="st"></span></div>
   <div class="drag" id="drag">Drop files here to add them to <b id="dcat">Other</b></div>
+  <p id="upst" role="status" hidden></p>
   <section id="sent" class="sent" hidden></section>
   <div class="lay"><div class="cats" id="cats"></div><div><div id="sorts"></div><div class="grid" id="grid"><p class="note">Loading…</p></div></div></div>
 </div>
-<script src="/js/cb-portfolio.js?v=2"></script><script src="../js/cb-assets.js?v=3"></script><script src="/js/cb-assetsort.js?v=2"></script><script src="/js/cb-aiimport.js"></script>
+<script src="/js/cb-portfolio.js?v=2"></script><script src="../js/cb-assets.js?v=3"></script><script src="/js/cb-assetsort.js?v=2"></script><script src="/js/cb-aiimport.js"></script><script src="/js/cb-bigvideo.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const U = (u) => !u ? "" : /^(https?:|\/|data:)/.test(u) ? u : "../calendar/" + u;
@@ -60,12 +62,16 @@ const DOC = /\.(ai|ait|eps|indd|idml|psd|pdf|otf|ttf|woff2?)$/i;
 async function keepDoc(f) { const { cbCheckFile } = await import("/js/cb-filetype.mjs"), bytes = new Uint8Array(await f.arrayBuffer()), k = cbCheckFile({ bytes, name: f.name, type: f.type }); if (!k.ok) throw new Error(k.error);
   let noPdf = false; if (k.kind === "ai") { const a = await (await import("/js/cb-airead.mjs")).cbAiOpen(bytes); noPdf = a.noPdf; a.close(); }
   const o = await cbKeepOriginal(f); return { name: f.name, ...o, url: o.url || o.parts[0], type: k.type, size: f.size, cat: k.kind === "font" ? "Fonts" : "Design files", ...(noPdf ? { noPdf } : {}) }; }
-async function upload(fs, into, theme) { const b = B(), was = (b.files || []).length; if (into === "Product photos") into = "All"; $("#st").textContent = "Uploading " + fs.length + "…";
-  try { for (const f of fs) { if (DOC.test(f.name)) { const d = await keepDoc(f); if (into && !CB_ASSET_CATS.includes(into) && into !== "All") d.cat = into; b.files = (b.files || []).concat(d); continue; }
+async function upload(fs, into, theme) { const b = B(), was = (b.files || []).length; if (into === "Product photos") into = "All"; const good = [], bad = []; upSay("Uploading " + fs.length + "…");
+  for (const [n, f] of fs.entries()) { try { const of = fs.length > 1 ? ` (${n + 1} of ${fs.length})` : ""; upSay("Uploading " + f.name + of + "…");
+      if (cbBigVideo.is(f)) { const v = await cbBigVideo.send(f, cid, (p) => upSay(`Sending ${f.name} to the TerraMaster: ${Math.round(p * 100)}%${of}. Keep this page open.`)); b.files = (b.files || []).concat({ name: f.name.replace(/\.[a-z0-9]+$/i, ""), url: v.url, type: v.type, size: v.size, cat: into && into !== "All" ? into : "Videos" }); good.push(f.name); continue; } if (DOC.test(f.name)) { const d = await keepDoc(f); if (into && !CB_ASSET_CATS.includes(into) && into !== "All") d.cat = into; b.files = (b.files || []).concat(d); good.push(f.name); continue; }
       const type = f.type || (/\.svg$/i.test(f.name) ? "image/svg+xml" : "application/octet-stream"), up = await api("upload?client=" + encodeURIComponent(cid) + "&name=" + encodeURIComponent(f.name), { method: "POST", headers: { "content-type": type }, body: f });
-      b.files = (b.files || []).concat({ name: f.name.replace(/\.[a-z0-9]+$/i, ""), url: up.url, type: up.contentType || type, cat: into && into !== "All" ? into : cbAssets({ files: [{ name: f.name, type }] })[0]?.cat || "Other" }); }
-    if (theme) b.files.slice(was).forEach((f) => cbAssetSort.addTheme(f, theme));
-    await saveB(); paint(); } catch (x) { $("#st").textContent = x.message; } }
+      b.files = (b.files || []).concat({ name: f.name.replace(/\.[a-z0-9]+$/i, ""), url: up.url, type: up.contentType || type, cat: into && into !== "All" ? into : cbAssets({ files: [{ name: f.name, type }] })[0]?.cat || "Other" }); good.push(f.name); } catch (x) { bad.push(f.name + ": " + (x.message || "it couldn’t be uploaded")); } }
+  try { if (good.length && theme) b.files.slice(was).forEach((f) => cbAssetSort.addTheme(f, theme));
+    if (good.length) { await saveB(); if ($("#st").textContent !== "Saved") bad.push($("#st").textContent); paint(); } } catch (x) { bad.push(x.message); }
+  upSay(bad.length ? "Not uploaded. " + bad.join(" ") : good.length === 1 ? good[0] + " is in the library." : good.length + " files are in the library.", bad.length ? "err" : "ok"); }
+// what's happening with an upload, right where files are dropped
+function upSay(t, how) { const d = $("#upst"); d.hidden = !t; d.className = how || ""; d.textContent = t; }
 // files the client sent from their dashboard (inbox): see them here and add the ones you want to the library
 let inbox = [];
 function paintSent() { const el = $("#sent"), have = new Set((B().files || []).map((f) => f.url)), L = inbox.filter((x) => x.clientId === cid && x.kind === "file" && !x.hiddenStudio).sort((a, b) => String(b.at).localeCompare(String(a.at)));

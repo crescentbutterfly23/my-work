@@ -117,3 +117,20 @@ test('copy-compare: reports every kind of difference, copies only what is missin
   const r = await compare(f, to), got = Object.fromEntries(r.problems.map((p) => [p.name, p.what])); assert.deepEqual(await snap(), was, 'comparing changed something');
   assert.deepEqual(got, { 'posts/missing': 'missing on the server', 'posts/diff': 'different', 'posts/newer': 'newer on the server', 'posts/del': 'deleted on Cloudflare, still on the server', 'posts/extra': 'only on the server', 'missing.jpg': 'missing on the server', 'changed.jpg': 'different', 'short.jpg': 'incomplete on Cloudflare', 'lost.mp4': 'only copy is missing on the server' }); assert.equal(r.files.same, 1); assert.equal(r.records.same, 1);
   const c = await compare(f, to, { copy: true }), now = await snap(); assert.equal(c.records.copied, 1); assert.equal(c.files.copied, 1); for (const k of Object.keys(was)) assert.equal(now[k], was[k], 'replaced ' + k); assert.ok(!c.problems.some((p) => /^missing/.test(p.what))); });
+
+test('big videos: pieces play as one file, by range, for the owner only', async () => {
+  const P = ['a', 'b', 'c'].map((c, i) => c.repeat([300000, 300000, 1234][i])), all = Buffer.from(P.join('')), K = [];
+  for (const t of P) K.push(await file(t, { ext: '.part1', type: 'application/octet-stream', only: true }));
+  const J = W + '/api/storage/joined/' + K.map((k) => k.slice(0, 32)).join('-') + '.mp4';
+  const get = async (range, u = J) => { const r = await fetch(u, { headers: range ? { range } : {} }); return { s: r.status, h: r.headers, b: Buffer.from(await r.arrayBuffer()) }; };
+  const full = await get(); assert.equal(full.s, 200); assert.equal(full.h.get('content-type'), 'video/mp4'); assert.ok(full.b.equals(all));
+  for (const [q, a, b] of [['bytes=0-1', 0, 1], ['bytes=299990-300010', 299990, 300010], ['bytes=299999-600000', 299999, 600000], ['bytes=600000-', 600000, 601233], ['bytes=-10', 601224, 601233], ['bytes=300000-599999', 300000, 599999]]) {
+    const r = await get(q); assert.equal(r.s, 206, q); assert.equal(r.h.get('content-range'), `bytes ${a}-${b}/601234`); assert.ok(r.b.equals(all.subarray(a, b + 1)), q); }
+  assert.equal((await get('bytes=700000-')).s, 416);
+  assert.equal((await get(null, W + '/api/storage/joined/' + 'f'.repeat(32) + '.mp4')).s, 404);
+  assert.equal((await get(null, W + '/api/storage/joined/x.mp4')).s, 404);
+  assert.equal((await fetch(J, { headers: { 'x-not-owner': '1' } })).status, 403);
+  // every piece counts as used once the video is in a library
+  await seed([doc('brand/bv', { files: [{ url: J.replace(W, '/calendar') }] }, 'bv')]);
+  const rep = await api('report'); assert.ok(!(rep.unused || []).some((f) => K.includes(f.key)));
+});
