@@ -1,7 +1,7 @@
 import { unsent } from '../js/cb-posting-check.js';
 /* Tells the studio about new Instagram comments, and about an automatic reply Instagram refused to send.
    Runs with the 15-minute jobs (academyTick). One Instagram request per connected client, at most CLIENTS a run, taking turns. */
-const SITE = 'https://my-work.crescentbutterfly23.workers.dev', K = 'comments', CLIENTS = 3, POSTS = 12, DAY = 864e5, RETRY = 2 * 36e5;
+const SITE = 'https://my-work.crescentbutterfly23.workers.dev', K = 'comments', WAIT = 'say:', CLIENTS = 3, POSTS = 12, DAY = 864e5, RETRY = 2 * 36e5;
 const short = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 
 /* media (Instagram's answer), ids already seen → the comments worth telling: new, from the last day, not written by the account itself */
@@ -35,13 +35,14 @@ export async function commentTick(env, H, alert, now = Date.now()) {
       if (fresh.length) say.push([fresh.length === 1 ? `New comment for ${clients[cid]}` : `${fresh.length} new comments for ${clients[cid]}`, fresh.slice(0, 6).map(line)]);
     } catch (e) { console.warn('comments', cid, String(e.message || e).slice(0, 200)); } }));
   // saved first: if a message fails, it isn't sent again every 15 minutes
-  await env.DB.prepare('INSERT OR REPLACE INTO nas_state (k, v) VALUES (?, ?)').bind(K, JSON.stringify({ at: S.at, seen: S.seen, err: S.err, retry: S.retry, say: alert ? [] : [...(was.say || []), ...say].slice(-10) })).run();
-  if (alert) for (const [s, l] of [...(was.say || []), ...say]) await alert(s, l);
+  await env.DB.prepare('INSERT OR REPLACE INTO nas_state (k, v) VALUES (?, ?)').bind(K, JSON.stringify({ at: S.at, seen: S.seen, err: S.err, retry: S.retry })).run();
+  // both jobs run in the same minute, so what waits is kept in rows of its own: neither can put back what the other has sent
+  if (alert) for (const [s, l] of say) await alert(s, l);
+  else for (const x of say) await env.DB.prepare('INSERT INTO nas_state (k, v) VALUES (?, ?)').bind(WAIT + crypto.randomUUID(), JSON.stringify(x)).run();
   return say;
 }
 /* sends what commentTick left waiting, for a run whose helpers can't send */
 export async function sendWaiting(env, H) {
-  const row = await env.DB.prepare('SELECT v FROM nas_state WHERE k=?').bind(K).first(), v = row ? JSON.parse(row.v) : {}; if (!(v.say || []).length) return 0;
-  const say = v.say; await env.DB.prepare('INSERT OR REPLACE INTO nas_state (k, v) VALUES (?, ?)').bind(K, JSON.stringify({ ...v, say: [] })).run();
-  for (const [s, l] of say) await H.alert(s, l); return say.length;
+  const { results } = await env.DB.prepare('DELETE FROM nas_state WHERE k LIKE ? RETURNING v').bind(WAIT + '%').all(); // taken out first: never sent twice
+  for (const x of results) await H.alert(...JSON.parse(x.v)); return results.length;
 }
