@@ -43,6 +43,7 @@
   .nxt{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:10px;color:inherit;text-decoration:none}
   .nxt .th{width:64px;height:80px;border-radius:12px;object-fit:cover;background:var(--soft);flex:none}.nxt .t{flex:1;min-width:0;display:grid;gap:1px}.nxt strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nxt small{color:var(--mute);font-size:14px}
   .nxt .cd{font-variant-numeric:tabular-nums;font-size:18px}.nxt.late .cd{color:var(--red)}
+  .bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.bgs button{display:grid;gap:6px;padding:0 0 4px;background:none;border-radius:12px;font-size:14px;font-weight:500;align-content:start;min-width:0}.bgs canvas{display:block;width:100%;height:auto;border-radius:12px}
   .empty{padding:36px 0;display:grid;gap:14px;justify-items:start}.empty h1,.empty p{margin:0}
 </style>
 </head>
@@ -69,7 +70,7 @@ const none = (h, p, extra = "") => { document.title = h; m.innerHTML = `<div cla
 async function start() {
   let docs;
   try {
-    const r = await fetch("api/docs?since=0&col=posts,clients,brand", { credentials: "same-origin", cache: "no-store" });
+    const r = await fetch("api/docs?since=0&col=posts,clients,brand,dmauto", { credentials: "same-origin", cache: "no-store" });
     if (r.status === 401) { location.replace("/signin?to=" + encodeURIComponent(location.pathname + location.search)); return; }
     if (!r.ok) throw new Error(r.status);
     docs = (await r.json()).docs || [];
@@ -77,7 +78,7 @@ async function start() {
   if (!id) return list(docs);
   const get = (path) => (docs.find((x) => x.path === path) || {}).data, p = id && get("posts/" + id);
   if (!p) return none("This post isn’t in the calendar any more", "It was deleted, or it belongs to another account. There’s nothing to post.");
-  draw(p, get("clients/" + p.clientId) || {}, get("brand/" + p.clientId) || {});
+  draw(p, get("clients/" + p.clientId) || {}, get("brand/" + p.clientId) || {}, (docs.find((x) => x.path.startsWith("dmauto/") && x.data && x.data.postId === id) || {}));
 }
 
 /* no post named: everything that still has to go up by hand, soonest first, each with its countdown */
@@ -92,7 +93,7 @@ async function list(docs) {
   clearInterval(tick); tick = setInterval(() => { if (!document.hidden) document.querySelectorAll("[data-at]").forEach((e) => { const t = H.countdown(+e.dataset.at); if (e.textContent !== t) e.textContent = t; }); }, 1000);
 }
 
-function draw(p, c, b) {
+function draw(p, c, b, dr) {
   const pub = { ...(p.published || {}) }, all = p.platforms && p.platforms.length ? p.platforms : ["instagram"];
   const asked = (q.get("p") || "").split(",").filter((k) => all.includes(k)), ks = asked.length ? asked : all, left = () => ks.filter((k) => !pub[k]);
   const media = (p.media || []).filter((x) => x && safe(x.url)), k = p.stk || {}, n = media.length;
@@ -105,6 +106,8 @@ function draw(p, c, b) {
   const note = !left().length ? "" : told && due > told + 5 * 60e3 ? ["This post was moved", "New time: " + when(due), again && due > now ? "You’ll get a new reminder then." : "You were reminded before it moved."] : due > now + 15 * 60e3 ? ["Not due yet", "Set for " + when(due), ""]
     : ["Changes requested", "For review", "Draft", "Design", "Write", "Idea"].includes(p.status) ? ["Not approved yet", "Check the calendar before you post it.", ""] : null;
   const replies = !!(p.dmauto && p.dmauto.on && (p.dmauto.words || []).length) && all.includes("instagram") && p.fmt !== "story";
+  // the automatic message, to send by hand if Instagram refuses it
+  const D = (dr && dr.data) || p.dmauto || {}, miss = D.on ? Math.max(0, (D.done || []).length - (+D.sent || 0)) : 0, dmText = String(D.dm || "").trim() ? [D.dm.replace(/\s*\{name\}/g, "").trim(), D.link].filter(Boolean).join("\n") : "", dmReply = ((D.replies || []).find((x) => String(x).trim()) || "").trim();
   document.title = "Time to post";
   m.innerHTML = `<a class="back" href="${esc(calendar(p.clientId))}">${IC.back}<span>Calendar</span></a>
     ${c.client ? `<div class="brand"><i id="lg" aria-hidden="true"></i><span data-noi18n>${esc(c.client)}</span></div>` : ""}
@@ -118,7 +121,9 @@ function draw(p, c, b) {
       ${rows.map(([l, v], i) => `<div class="row"><div class="val"><small>${esc(l)}</small><span data-noi18n>${esc(v)}</span></div><button data-copy="${i}"><span>Copy</span></button></div>`).join("")}</div>` : ""}
     ${needSong ? `<div class="card"><h2>Song</h2><p>Before posting, tap the music icon in the app and add:</p><div class="val" data-noi18n>${esc(song)}</div></div>` : ""}
     <div class="card"><h2>Post it</h2><div class="stack" id="go">${ks.map((x) => PL[x] ? `<a class="btn" data-app="${esc(x)}" href="${PL[x][1]}" target="_blank" rel="noopener">${IC.out}<span>Open ${esc(pn(x))}</span></a>` : "").join("")}</div></div>
-    <div class="card"><h2>When it’s up</h2>${replies ? `<p>${`People who comment <b data-noi18n>${esc(p.dmauto.words[0])}</b> get your message. It turns on after you tap the button.`}</p>` : ""}<div class="stack" id="dn"></div><p class="msg" id="dm" role="status"></p></div>`;
+    <div class="card"><h2>When it’s up</h2>${replies ? `<p>${`People who comment <b data-noi18n>${esc(p.dmauto.words[0])}</b> get your message. It turns on after you tap the button.`}</p>` : ""}<div class="stack" id="dn"></div><p class="msg" id="dm" role="status"></p></div>
+    ${dmText ? `<div class="card" id="byhand"><h2>Send the message yourself</h2>${miss ? `<div class="note" id="mi" role="status"><b>Instagram refused the automatic message</b><span>Look for the comments on the post and send them this. The studio keeps trying for a week.</span></div>` : `<p>For when somebody comments and the automatic message doesn’t reach them.</p>`}<p class="cap" data-noi18n>${esc(dmText)}</p><button class="dark" data-copy="dm" style="width:100%">${IC.copy}<span>Copy message</span></button>${dmReply ? `<div class="row"><div class="val"><small>Reply under the comment</small><span data-noi18n>${esc(dmReply)}</span></div><button data-copy="rep"><span>Copy</span></button></div>` : ""}${miss ? `<button id="sentit" style="width:100%;margin-top:8px">I sent it myself</button><p class="msg" id="mm" role="status"></p>` : ""}</div>` : ""}
+    ${n ? `<div class="card" id="story"><h2>Share it again in a story</h2><p>Backgrounds in this post’s colors, for sharing it from another account. Tap one to save it.</p><div class="bgs" id="bgs"><span class="msg">Drawing them…</span></div><p class="msg" id="bm" role="status"></p><ol><li>On the post, tap the share arrow, then Add to story.</li><li>Add the background with the photo sticker and stretch it over the whole screen.</li><li>Tap the post to bring it back to the front.</li></ol></div>` : ""}`;
   if (logo && $("#lg")) { const u = /^(https?:|\/|data:|media\/)/.test(logo) ? logo : ""; if (u) $("#lg").style.backgroundImage = `url("${u.replace(/["\\\n]/g, "")}")`; } else if ($("#lg")) $("#lg").textContent = c.client[0];
 
   /* the comment replies need the post's own number on Instagram: look for it, a few times, as a new post takes a moment to show */
@@ -137,10 +142,21 @@ function draw(p, c, b) {
   paint();
 
   const copy = async (v) => { try { await navigator.clipboard.writeText(v); return true; } catch (e) { const t = document.createElement("textarea"); t.value = v; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok; } };
-  m.querySelectorAll("[data-copy]").forEach((x) => (x.onclick = async () => { const s = x.querySelector("span"), was = x.dataset.was || (x.dataset.was = s.textContent), ok = await copy(x.dataset.copy === "cap" ? p.caption : rows[+x.dataset.copy][1]); s.textContent = ok ? "Copied" : "Press and hold the text to copy it"; setTimeout(() => (s.textContent = was), 2000); }));
+  m.querySelectorAll("[data-copy]").forEach((x) => (x.onclick = async () => { const s = x.querySelector("span"), was = x.dataset.was || (x.dataset.was = s.textContent), ok = await copy(({ cap: p.caption, dm: dmText, rep: dmReply })[x.dataset.copy] || rows[+x.dataset.copy][1]); s.textContent = ok ? "Copied" : "Press and hold the text to copy it"; setTimeout(() => (s.textContent = was), 2000); }));
+  if ($("#sentit")) $("#sentit").onclick = async (e) => { const btn = e.currentTarget; btn.disabled = true; try { // counted as sent, so nobody gets it twice
+      const now = ((await (await fetch("api/docs?since=0&col=dmauto", { credentials: "same-origin", cache: "no-store" })).json()).docs.find((x) => x.path === dr.path) || {}).data; if (!now) throw 0;
+      const r = await fetch("api/docs/" + dr.path, { method: "PUT", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...now, sent: Math.max(+now.sent || 0, (now.done || []).length, miss), done: (now.done || []).length ? now.done : D.done, lastErr: "" }) }); if (!r.ok) throw 0;
+      btn.remove(); $("#mi").className = "note ok"; $("#mi").innerHTML = "<b>Marked as sent</b><span>The studio won’t send it again.</span>"; } catch (x) { btn.disabled = false; $("#mm").textContent = "Couldn’t save that. Try again."; } };
   // phones: open the app itself; if it isn't installed, its website opens instead
   m.querySelectorAll("[data-app]").forEach((a) => (a.onclick = (e) => { if (!matchMedia("(pointer:coarse)").matches) return; e.preventDefault(); const t = setTimeout(() => { if (!document.hidden) location.href = a.href; }, 1500); document.addEventListener("visibilitychange", () => clearTimeout(t), { once: true }); location.href = PL[a.dataset.app][2]; }));
+  if (location.hash === "#story") (miss && $("#byhand") || $("#story") || m).scrollIntoView();
   if (!n) return;
+
+  /* story backgrounds: the pictures, or a video's cover */
+  import("/js/cb-repost.js?v=1").then(async (R) => { const pics = media.map((x) => safe(x.poster) || (isVid(x) ? "" : safe(x.url))).filter(Boolean), L = pics.length ? await R.backgrounds(pics, (p.title || "") + " " + (p.caption || "")) : []; if (!L.length) return $("#story").remove();
+    $("#bgs").innerHTML = ""; for (const b of L) { const e = document.createElement("button"), t = document.createElement("canvas"), s = document.createElement("span"); t.width = 270; t.height = 480; t.getContext("2d").drawImage(b.canvas, 0, 0, 270, 480); s.textContent = b.name; e.append(t, s); $("#bgs").append(e);
+      let f; b.canvas.toBlob((o) => { f = new File([o], window.cbSaveKit.slug(p.title || "post") + "-" + b.id + ".png", { type: "image/png" }); b.canvas.width = 0; }, "image/png");
+      e.onclick = async () => { if (!f) return; try { if (window.cbSaveKit.phone() && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }); else { window.cbSaveKit.download(f, f.name); $("#bm").textContent = "Downloaded."; } } catch (x) { if (x.name !== "AbortError") $("#bm").textContent = "Couldn’t save it. Try again."; } }; } }).catch(() => $("#story") && $("#story").remove());
 
   /* slides */
   const st = $("#st"); let at = 0;

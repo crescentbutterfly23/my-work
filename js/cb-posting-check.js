@@ -3,6 +3,8 @@
 const DAY = 864e5, META = ['instagram', 'facebook'], SKIP = ['Published', 'Idea'];
 export const NAMES = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', linkedin: 'LinkedIn', threads: 'Threads', pinterest: 'Pinterest', youtube: 'YouTube', x: 'X', google: 'Google' };
 const name = (k) => NAMES[k] || k, time = (p) => Date.parse(p.dueAt || p.date), list = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+/* comments with the keyword whose message Instagram didn't let through: the check forgets the reason a few minutes later, but not the comment */
+export const unsent = (r) => r.on ? Math.max(0, (r.done || []).length - (+r.sent || 0)) : 0;
 const n = (c, w) => `${c} ${w}${c === 1 ? '' : 's'}`;
 
 /* posts, clients ([{id, client, autopost}]), replies (the dmauto records) and the ids of clients whose Instagram is connected
@@ -26,8 +28,8 @@ export function postingCheck({ posts = [], clients = [], replies = [], connected
     const wait = next.filter((p) => !['Approved', 'Scheduled'].includes(p.status)); add('approve', wait, `${n(wait.length, 'post')} not approved yet`);
     const gone = replies.filter((r) => r.clientId === c.id && r.on && /does not exist/i.test(r.lastErr || ''));
     if (gone.length) items.push({ k: 'reply', t: `${n(gone.length, 'automatic reply').replace('replys', 'replies')} for a post that’s gone`, posts: [] });
-    const no = replies.filter((r) => r.clientId === c.id && r.on && r.lastErr && !gone.includes(r));
-    if (no.length) items.push({ k: 'dm', t: `Instagram refused ${n(no.length, 'automatic reply').replace('replys', 'replies')}. Reconnect Instagram`, posts: [] });
+    const no = replies.filter((r) => r.clientId === c.id && unsent(r) && !gone.includes(r));
+    if (no.length) items.push({ k: 'dm', t: `Instagram refused ${n(no.reduce((a, r) => a + unsent(r), 0), 'automatic message')}. Reconnect Instagram`, posts: [] });
     return { id: c.id, name: c.client || 'Client', items };
   }).filter((c) => c.items.length).sort((a, b) => a.name.localeCompare(b.name));
 }

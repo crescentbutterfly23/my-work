@@ -18,10 +18,16 @@ test('one alert per comment', async () => {
   const { env, H } = setup(), sent = [], alert = async (s, l) => void sent.push([s, l.join(' ')]); H.data = media(c('1'));
   await commentTick(env, H, alert, now); await commentTick(env, H, alert, now); assert.equal(sent.length, 1); assert.equal(sent[0][0], 'New comment for Ana'); assert.match(sent[0][1], /^@fan: “MERRY” on “Free kits” https/);
   H.data = media(c('2'), c('3'), c('1')); await commentTick(env, H, alert, now); assert.equal(sent[1][0], '2 new comments for Ana'); });
-test('a refused reply is told once, again if the reason changes, and Instagram failing doesn’t stop it', async () => {
-  const { env, H, put } = setup(), sent = [], alert = async (s, l) => void sent.push(l.join(' ')); H.bad = true; const r = { on: true, clientId: 'a', words: ['MERRY'] };
-  put('dmauto/9', { ...r, lastErr: 'Reconnect Instagram' }); await commentTick(env, H, alert, now); await commentTick(env, H, alert, now); assert.equal(sent.length, 1); assert.match(sent[0], /^Ana: .*MERRY.*Reconnect/);
-  put('dmauto/9', { ...r, lastErr: '' }); await commentTick(env, H, alert, now); put('dmauto/9', { ...r, lastErr: 'Reconnect Instagram' }); await commentTick(env, H, alert, now); assert.equal(sent.length, 2); });
+test('a refused message is told once, tried again every two hours, and not once it is sent', async () => {
+  const { env, H, put } = setup(), sent = [], saved = [], alert = async (s, l) => void sent.push(l.join(' ')); H.bad = true; H.putDoc = async (e, p, d) => { saved.push([p, d]); };
+  const r = { on: true, clientId: 'a', words: ['MERRY'], dm: 'Hi {name}! Here you go', link: 'https://x.test/kit', postId: 'p1', sent: 0 }, h = 36e5;
+  put('dmauto/9', { ...r, done: ['1'] }); await commentTick(env, H, alert, now); await commentTick(env, H, alert, now + h); assert.equal(sent.length, 1); assert.equal(saved.length, 0);
+  assert.match(sent[0], /^Ana: somebody commented MERRY.*Reconnect.*Hi! Here you go https:\/\/x\.test\/kit .*post=p1$/);
+  await commentTick(env, H, alert, now + 3 * h); assert.deepEqual([saved.length, saved[0][0], saved[0][1].done, saved[0][1].id], [1, 'dmauto/9', [], undefined]);
+  put('dmauto/9', { ...r, done: [] }); await commentTick(env, H, alert, now + 3.2 * h); put('dmauto/9', { ...r, done: ['1'] }); await commentTick(env, H, alert, now + 3.4 * h); assert.equal(sent.length, 1, 'the same comment refused again: quiet');
+  await commentTick(env, H, alert, now + 8 * 24 * h); assert.equal(saved.length, 1, 'too late for Instagram');
+  put('dmauto/9', { ...r, done: ['1', '2'] }); await commentTick(env, H, alert, now + 4 * h); assert.equal(sent.length, 2);
+  put('dmauto/9', { ...r, done: ['1', '2'], sent: 2 }); await commentTick(env, H, alert, now + 9 * h); put('dmauto/9', { ...r, done: ['1', '2', '3'], sent: 2 }); await commentTick(env, H, alert, now + 9 * h); assert.equal(sent.length, 3); });
 test('without a way to send, it waits for the other job', async () => {
   const { env, H } = setup(), sent = []; H.data = media(c('1')); await commentTick(env, H, null, now); await commentTick(env, H, null, now);
   const S = { alert: async (s) => void sent.push(s) }; assert.equal(await sendWaiting(env, S), 1); assert.equal(await sendWaiting(env, S), 0); assert.deepEqual(sent, ['New comment for Ana']); });
