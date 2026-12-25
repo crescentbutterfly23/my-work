@@ -26,6 +26,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     messages: I('<path d="M4 5.5h16v10H9.5L5.5 19v-3.5H4z"/>'),
     tasks: I('<rect x="3.5" y="4" width="5" height="16" rx="1"/><rect x="9.5" y="4" width="5" height="11" rx="1"/><rect x="15.5" y="4" width="5" height="7" rx="1"/>'),
     assets: I('<rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/>'),
+    pbrands: I('<rect x="3.5" y="8" width="17" height="11.5" rx="1.5"/><path d="M9 8V5.5h6V8M3.5 12.5h17M12 11.2v2.6"/>'),
     brand: I('<path d="M12 3.2c-5 0-9 3.5-9 8.1 0 4.3 3.3 7.6 7.6 7.6 1.3 0 2-.8 2-1.7 0-1.3-1.2-1.7-1.2-2.9 0-1 .8-1.7 1.8-1.7h2.4c2.5 0 4.4-1.6 4.4-4C20 5.7 16.4 3.2 12 3.2z"/><circle cx="7.4" cy="11.3" r="1.25" fill="currentColor" stroke="none"/><circle cx="9" cy="7.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="12.8" cy="6.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="16.3" cy="8.2" r="1.25" fill="currentColor" stroke="none"/>'),
     calendar: I('<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
     academy: I('<path d="M3 9l9-4.5L21 9l-9 4.5z"/><path d="M7 11.2V16c1.4 1.3 3 2 5 2s3.6-.7 5-2v-4.8M21 9v5"/>'),
@@ -57,6 +58,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     messages: (p) => p.startsWith("/desk/messages"),
     tasks: (p) => p.startsWith("/desk/tasks"),
     assets: (p) => p.startsWith("/desk/assets"),
+    pbrands: (p) => p.startsWith("/desk/portfolio"),
     brand: (p) => p.startsWith("/desk/brands") || /brand-kit|\/Website\/brand|\/calendar\/brand/.test(p),
     calendar: (p) => p === "/calendar/" || p === "/calendar/index.html",
     academy: (p) => p.startsWith("/desk/academy"),
@@ -76,7 +78,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
   // Grouped like the work: clients, social, portfolio, tools.
   // Grouped like the work; the longer groups fold into dropdowns (open by themselves on their own pages).
   const GROUPS = [
-    [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["tasks", "Task board", "/desk/tasks.html"], ["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"]],
+    [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["tasks", "Task board", "/desk/tasks.html"], ["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"], ["pbrands", "Portfolio brands", "/desk/portfolio.html"]],
     { k: "social", n: "Social", ic: "calendar", items: [["calendar", "Content calendar", "/calendar/"], ["captions", "Captions", "/desk/social.html?t=captions"], ["stories", "Stories and highlights", "/desk/social.html?t=stories"], ["results", "Best posts and reports", "/desk/social.html?t=results"], ["pages", "Link pages and rewards", "/desk/social.html?t=pages"], ["byhand", "Post by hand", "/calendar/post-it.html"], ["video", "Videos", "/calendar/video.html"], ["academy", "Video academy", "/desk/academy.html"]] },
     { k: "make", n: "Create", ic: "canvas", items: [["templates", "Workshop", "/desk/templates.html"], ["canvas", "Design", "/desk/tool.html?t=design"], ["catalog", "Layout", "/desk/tool.html?t=layout"], ["mockups", "Mockups", "/desk/tool.html?t=mockup"], ["type", "Typography", "/desk/tool.html?t=type"], ["mold", "Mold Box", "/desk/tool.html?t=mold"], ["vtuber", "VTuber", "/desk/vtuber.html"]] },
     { k: "web", n: "Websites", ic: "web", items: [["web", "Web pages", "/desk/tool.html?t=web"], ["portfolio", "Portfolio", "/admin.html"], ["forms", "Forms", "/desk/forms.html"]] },
@@ -90,7 +92,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
   const tidy = (m0) => { const m = joined(m0); const seen = new Set(), take = (L) => (Array.isArray(L) ? L : []).filter((k) => ITEM.has(k) && !seen.has(k) && seen.add(k)), src = (m && m.groups) || {}, out = { groups: {}, hidden: take(m && m.hidden) }; for (const g of FLY) out.groups[g.k] = take(src[g.k]); for (const [k, g] of HOME) if (!seen.has(k)) out.groups[g].push(k); return out; };
   let kept = null; try { kept = JSON.parse(localStorage.getItem("cb-menu") || "null"); } catch (e) {} let menu = tidy(kept);
   const TABS = [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["calendar", "Social", "/calendar/"], ["messages", "Messages", "/desk/messages.html"]];
-  const moreItems = () => [["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"], ...FLY.flatMap((g) => menu.groups[g.k].map((k) => ITEM.get(k)))].filter(([k]) => k !== "calendar");
+  const moreItems = () => [["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"], ["pbrands", "Portfolio brands", "/desk/portfolio.html"], ...FLY.flatMap((g) => menu.groups[g.k].map((k) => ITEM.get(k)))].filter(([k]) => k !== "calendar");
   const socialOn = (p) => on.calendar(p) || on.templates(p) || on.canvas(p) || on.video(p);
   const link = ([k, n, h], cls = "") => `<a class="${cls}" href="${h}" data-k="${k}" data-tip="${n}" aria-label="${n}"${on[k](P) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`;
 

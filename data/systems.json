@@ -18,104 +18,82 @@
   "logoNote": "The flower sits beside the name on signs and menus, and on top of it wherever the space is tall. Use full color on white, green on cream, and white on orange.",
   "logos": [
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/54cf11177227305.64e4edfd1de98.png",
-    "box": [
-     0,
-     3,
-     33.2,
-     26
-    ],
-    "label": "Full color on white"
+    "src": "assets/projects/castillo-sampaguita/color-logo.webp",
+    "label": "Main logo",
+    "bg": "#FBF3E4"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/54cf11177227305.64e4edfd1de98.png",
-    "box": [
-     33.4,
-     3,
-     33.1,
-     26
-    ],
-    "label": "Green on cream"
+    "src": "assets/projects/castillo-sampaguita/alto-color-logo.webp",
+    "label": "Stacked logo",
+    "bg": "#FBF3E4"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/54cf11177227305.64e4edfd1de98.png",
-    "box": [
-     66.8,
-     3,
-     33.1,
-     26
-    ],
-    "label": "White on orange"
+    "src": "assets/projects/castillo-sampaguita/alto-blanco-logo.webp",
+    "label": "White logo",
+    "bg": "#D56827"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/54cf11177227305.64e4edfd1de98.png",
-    "box": [
-     0,
-     31,
-     33.2,
-     28
-    ],
-    "label": "Stacked, full color"
+    "src": "assets/projects/castillo-sampaguita/verde-logo.webp",
+    "label": "Green logo",
+    "bg": "#F5DFB8"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/54cf11177227305.64e4edfd1de98.png",
-    "box": [
-     33.4,
-     31,
-     33.1,
-     28
-    ],
-    "label": "Stacked, green"
+    "src": "assets/projects/castillo-sampaguita/blanco-logo.webp",
+    "label": "White, side by side",
+    "bg": "#1F4034"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/54cf11177227305.64e4edfd1de98.png",
-    "box": [
-     66.8,
-     31,
-     33.1,
-     28
-    ],
-    "label": "Stacked, white"
+    "src": "assets/projects/castillo-sampaguita/flor-logo.webp",
+    "label": "Flower",
+    "bg": "#FBF3E4"
    }
   ],
+  "logoCols": "repeat(3, minmax(0, 1fr))",
   "colors": [
+   {
+    "n": "Cream",
+    "hex": "#fbf3e4",
+    "pct": 45,
+    "use": "The table everything is set on."
+   },
    {
     "n": "Mantel orange",
     "hex": "#d56827",
-    "pct": 35,
-    "use": "Tablecloths, packaging, big surfaces"
-   },
-   {
-    "n": "Palm",
-    "hex": "#579542",
-    "pct": 25,
-    "use": "Leaves, the flower, headings on cream"
+    "pct": 22,
+    "use": "Bags, tablecloths, one big surface per piece."
    },
    {
     "n": "Deep leaf",
     "hex": "#1f4034",
-    "pct": 20,
-    "use": "Text and dark backgrounds"
+    "pct": 15,
+    "use": "Body text, website header, night signs."
    },
    {
     "n": "Achuete red",
     "hex": "#690c13",
-    "pct": 12,
-    "use": "The name, prices, small accents"
+    "pct": 10,
+    "use": "The name, headlines and prices."
+   },
+   {
+    "n": "Palm",
+    "hex": "#579542",
+    "pct": 6,
+    "use": "The flower, the trail, small icons."
    },
    {
     "n": "Mango",
     "hex": "#fdde42",
-    "pct": 8,
-    "use": "The flower’s light, a highlight at a time"
+    "pct": 2,
+    "use": "One bright word on green or orange."
    }
   ],
+  "colorNote": "Cream now leads, so the orange feels like a tablecloth and not a wall.",
   "type": [
    {
-    "f": "Merienda",
-    "w": 700,
+    "f": "Fraunces",
+    "w": 600,
     "role": "Headlines",
-    "sample": "Sabor de dos islas"
+    "sample": "Sunday lunch, the long way"
    },
    {
     "f": "Alegreya Sans",
@@ -124,10 +102,81 @@
     "sample": "Adobo, pancit and arroz al horno, made to share."
    }
   ],
+  "patterns": [
+   {
+    "src": "assets/projects/castillo-sampaguita/pattern-flor.webp",
+    "label": "Garden",
+    "text": "The flower in rows. Linings, wrapping paper, staff shirts."
+   },
+   {
+    "src": "assets/projects/castillo-sampaguita/pattern-camino.webp",
+    "label": "The trail",
+    "text": "The dashed path from the children’s menu. Bags, tray liners, borders."
+   }
+  ],
+  "photo": {
+   "note": "Late-morning sun, warm walls and food that looks half shared already. These are concept images that show the light and framing to aim for.",
+   "styles": [
+    {
+     "name": "The full table",
+     "text": "Everything arrives at once. Shoot from above and let the edges crop.",
+     "src": "assets/projects/castillo-sampaguita/3-photo.webp"
+    },
+    {
+     "name": "Sun on the wall",
+     "text": "A quiet object, a warm wall, a leaf shadow.",
+     "src": "assets/projects/castillo-sampaguita/2-photo.webp"
+    },
+    {
+     "name": "Paper and wood",
+     "text": "Close views of the things people hold.",
+     "src": "assets/projects/castillo-sampaguita/1-photo.webp"
+    }
+   ]
+  },
+  "mood": {
+   "text": "Lunch that turns into the afternoon: clay walls, orange linen, palm shade, a pan in the middle.",
+   "images": [
+    "assets/projects/castillo-sampaguita/3-photo.webp",
+    "assets/projects/castillo-sampaguita/4-photo.webp",
+    "assets/projects/castillo-sampaguita/2-photo.webp",
+    "assets/projects/castillo-sampaguita/1-photo.webp",
+    "assets/projects/castillo-sampaguita/pattern-camino.webp"
+   ]
+  },
+  "mockups": [
+   {
+    "src": "assets/projects/castillo-sampaguita/sign.webp",
+    "label": "Street sign",
+    "text": "Cream enamel, full-color logo, nothing else."
+   },
+   {
+    "src": "assets/projects/castillo-sampaguita/menu.webp",
+    "label": "Table menu",
+    "text": "Dish names in bold, prices in red, a dotted line to walk along."
+   },
+   {
+    "src": "assets/projects/castillo-sampaguita/bag.webp",
+    "label": "Takeaway bag",
+    "text": "One-color print on orange paper keeps the cost low."
+   },
+   {
+    "src": "assets/projects/castillo-sampaguita/social.webp",
+    "label": "Social posts",
+    "text": "One photo, one color, one line to say.",
+    "wide": true
+   },
+   {
+    "src": "assets/projects/castillo-sampaguita/web.webp",
+    "label": "Website",
+    "text": "A headline, a table and one button.",
+    "wide": true
+   }
+  ],
   "rules": [
    "Keep one empty flower’s width around the logo.",
-   "Palm leaves grow in from the edges, never behind text.",
-   "Menus follow the dashed path: the eye travels from dish to dish like a map."
+   "Cream first, one large area of orange, and Mango only once.",
+   "The dashed trail always leads somewhere: to a dish, a price or a button."
   ],
   "pairs": [
    [
@@ -135,8 +184,8 @@
     "#690c13"
    ],
    [
-    "#f5dfb8",
-    "#1f4034"
+    "#d56827",
+    "#1f1005"
    ],
    [
     "#1f4034",
@@ -147,13 +196,9 @@
     "#ffffff"
    ]
   ],
-  "ui": {
-   "img": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/23f32e177227305.64e8edfe882eb.png",
-   "h": "A table for everyone",
-   "p": "Sunday lunch, the long way.",
-   "b": "See the menu"
-  },
-  "use": [
+  "use": [],
+  "before": [
+   "assets/projects/behance/castillo-sampaguita.webp",
    "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/397687177227305.64e8cf6c918e2.png",
    "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200_webp/9d2220177227305.64e8edfe8575c.png",
    "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/5259c7177227305.64e8edfe874b1.png"
@@ -164,9 +209,9 @@
    "bg": "#eef3fc",
    "ink": "#1c3e5d",
    "accent": "#3a335a",
-   "soft": "#cfdff7",
-   "button": "#fced8f",
-   "buttonInk": "#3a335a"
+   "soft": "#d9e4f8",
+   "button": "#3a335a",
+   "buttonInk": "#fced8f"
   },
   "idea": "Bedtime, but friendly. Night colors with one warm light on, like a lamp left in the hallway.",
   "words": [
@@ -178,101 +223,174 @@
   "logoNote": "A ghost stands in for the “o” and Amelia naps on the “u”. The stacked version is for covers, the long one for spines and banners.",
   "logos": [
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ae4466177227493.64e505c59f412.png",
-    "box": [
-     0,
-     0,
-     33.2,
-     28.6
-    ],
-    "label": "Stacked, on dusk"
+    "src": "assets/projects/house-ghosts/alto-luna-logo.webp",
+    "label": "Cover logo",
+    "bg": "#3A335A"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ae4466177227493.64e505c59f412.png",
-    "box": [
-     33.4,
-     0,
-     66.6,
-     28.6
-    ],
-    "label": "One line, on night"
+    "src": "assets/projects/house-ghosts/linea-noche-logo.webp",
+    "label": "Long logo",
+    "bg": "#3A335A"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ae4466177227493.64e505c59f412.png",
-    "box": [
-     0,
-     28.9,
-     33.2,
-     28.5
-    ],
-    "label": "Stacked, on lamp light"
+    "src": "assets/projects/house-ghosts/alto-lampara-logo.webp",
+    "label": "On Lamp yellow",
+    "bg": "#FCED8F"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ae4466177227493.64e505c59f412.png",
-    "box": [
-     33.4,
-     28.9,
-     66.6,
-     28.5
-    ],
-    "label": "One line, on deep sea"
+    "src": "assets/projects/house-ghosts/linea-mar-logo.webp",
+    "label": "Long, moonlight",
+    "bg": "#1C3E5D"
+   },
+   {
+    "src": "assets/projects/house-ghosts/fantasma-logo.webp",
+    "label": "The ghost",
+    "bg": "#4E5EA0"
    }
   ],
+  "logoCols": "repeat(6, minmax(0, 1fr))",
   "colors": [
+   {
+    "n": "Page",
+    "hex": "#eef3fc",
+    "pct": 35,
+    "use": "Reading pages, website sections."
+   },
    {
     "n": "Night",
     "hex": "#3a335a",
     "pct": 30,
-    "use": "Covers and backgrounds"
+    "use": "Covers, headers, text on light."
    },
    {
     "n": "Deep sea",
     "hex": "#1c3e5d",
-    "pct": 25,
-    "use": "Skies and body text"
+    "pct": 15,
+    "use": "The ground everything stands on."
    },
    {
     "n": "Dusk",
     "hex": "#4e5ea0",
-    "pct": 20,
-    "use": "Hills, shadows, the backpack"
+    "pct": 10,
+    "use": "The top of a sky, patterns."
    },
    {
     "n": "Moonlight",
     "hex": "#6c8ec5",
-    "pct": 15,
-    "use": "Ghost shading, soft panels"
+    "pct": 6,
+    "use": "Window lines, small stars."
    },
    {
     "n": "Lamp",
     "hex": "#fced8f",
-    "pct": 10,
-    "use": "Eyes, stars and windows only"
+    "pct": 4,
+    "use": "Eyes, stars, windows and headlines at night."
    }
   ],
+  "colorNote": "Yellow is always a light that is on. If nothing in the picture could glow, leave it out.",
   "type": [
    {
     "f": "Fredoka",
     "w": 600,
-    "role": "Titles",
+    "role": "Headlines",
     "sample": "Who’s in the hallway?"
    },
    {
     "f": "Nunito",
     "w": 400,
-    "role": "Story text",
-    "sample": "When the family sleeps, the house wakes up."
+    "role": "Stories and text",
+    "sample": "The stairs creaked twice. That was Great-Uncle Teo, saying hello."
+   }
+  ],
+  "patterns": [
+   {
+    "src": "assets/projects/house-ghosts/pattern-noche.webp",
+    "label": "Night shift",
+    "text": "Ghosts and stars. Endpapers, pajamas, wrapping paper."
+   },
+   {
+    "src": "assets/projects/house-ghosts/pattern-papel.webp",
+    "label": "Who’s awake",
+    "text": "Windows, with a few lights on. Inside covers, tins, backgrounds."
+   }
+  ],
+  "photo": {
+   "note": "Real rooms at night, with one lamp on. The ghosts stay drawn; the rooms stay real. These are concept images that show the light and framing to aim for.",
+   "styles": [
+    {
+     "name": "The quiet hallway",
+     "text": "Long, dark and safe. The light at the end is on for you.",
+     "src": "assets/projects/house-ghosts/3-photo.webp"
+    },
+    {
+     "name": "Beside the bed",
+     "text": "The book where it belongs.",
+     "src": "assets/projects/house-ghosts/1-photo.webp"
+    },
+    {
+     "name": "On the way out",
+     "text": "The things that go to school with you.",
+     "src": "assets/projects/house-ghosts/2-photo.webp"
+    }
+   ]
+  },
+  "mood": {
+   "text": "A house at ten at night. The dishwasher has stopped, one lamp is on, and somebody upstairs is humming.",
+   "images": [
+    "assets/projects/house-ghosts/3-photo.webp",
+    "assets/projects/house-ghosts/1-photo.webp",
+    "assets/projects/house-ghosts/pattern-papel.webp",
+    "assets/projects/house-ghosts/4-photo.webp",
+    "assets/projects/house-ghosts/2-photo.webp"
+   ]
+  },
+  "mockups": [
+   {
+    "src": "assets/projects/house-ghosts/book.webp",
+    "label": "Hardcover",
+    "text": "The ghost under his own name, on a night sky."
+   },
+   {
+    "src": "assets/projects/house-ghosts/poster.webp",
+    "label": "Bedroom poster",
+    "text": "A promise to read before lights out."
+   },
+   {
+    "src": "assets/projects/house-ghosts/tote.webp",
+    "label": "Library tote",
+    "text": "One-color print, big enough for three books."
+   },
+   {
+    "src": "assets/projects/house-ghosts/marks.webp",
+    "label": "Bookmarks",
+    "text": "One for each night color."
+   },
+   {
+    "src": "assets/projects/house-ghosts/social.webp",
+    "label": "Social posts",
+    "text": "A question, a room, a goodnight.",
+    "wide": true
+   },
+   {
+    "src": "assets/projects/house-ghosts/web.webp",
+    "label": "Website",
+    "text": "The whole page is the sky over the house.",
+    "wide": true
    }
   ],
   "rules": [
    "Yellow is always a light source: eyes, stars, a window.",
    "Ghosts smile. Nothing in this house is there to scare anyone.",
-   "Rounded corners everywhere, even on signs and price cards."
+   "Drawn ghosts, real rooms. Never the other way round."
   ],
   "pairs": [
    [
     "#3a335a",
     "#fced8f"
+   ],
+   [
+    "#eef3fc",
+    "#3a335a"
    ],
    [
     "#1c3e5d",
@@ -281,31 +399,22 @@
    [
     "#fced8f",
     "#3a335a"
-   ],
-   [
-    "#cfdff7",
-    "#1c3e5d"
    ]
   ],
-  "ui": {
-   "img": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/d78dea177227493.64d293d37fa08.png",
-   "h": "While the family sleeps",
-   "p": "We protect the house.",
-   "b": "Meet the ghosts"
-  },
-  "use": [
+  "use": [],
+  "before": [
+   "assets/projects/behance/house-ghosts.webp",
    "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/f99092177227493.64d293d382601.png",
    "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/77b4da177227493.64d293d381747.png"
-  ],
-  "logoCols": "1fr 2fr"
+  ]
  },
  "social-cereal": {
   "theme": {
-   "bg": "#fdeef5",
+   "bg": "#fff7fb",
    "ink": "#482165",
    "accent": "#841743",
    "soft": "#fad5e6",
-   "button": "#482165",
+   "button": "#841743",
    "buttonInk": "#ffffff"
   },
   "idea": "Take a creature people run from and make it someone you’d have breakfast with.",
@@ -318,170 +427,181 @@
   "logoNote": "One parent logo, and a hand-drawn name for each cereal. Every name carries its character: a spider hanging from the “b”, a bat, a cat’s tail.",
   "logos": [
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/51efc3177222527.64e4f2dacccb2.png",
-    "box": [
-     12,
-     18,
-     76,
-     50
-    ],
-    "label": "Parent brand",
-    "fill": "#d8b9da"
+    "src": "assets/projects/social-cereal/parent-logo.webp",
+    "label": "Parent logo",
+    "bg": "#F9D3E5"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/5e3b3a177222527.64e4f2dacdb90.png",
-    "box": [
-     28,
-     13,
-     44,
-     55
-    ],
+    "src": "assets/projects/social-cereal/annette-logo.webp",
     "label": "Annette Sugar Webs",
-    "fill": "#d8b9da"
+    "bg": "#FAD5E6"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/9f3519177222527.64e4f2dac93f4.png",
-    "box": [
-     49,
-     20,
-     34,
-     42
-    ],
+    "src": "assets/projects/social-cereal/sinnamon-logo.webp",
     "label": "Sinnamon Blood Drops",
-    "fill": "#fad5e6"
+    "bg": "#482165"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/4157aa177222527.64e4f2dac3b27.png",
-    "box": [
-     50,
-     20,
-     42,
-     42
-    ],
+    "src": "assets/projects/social-cereal/katastrophe-logo.webp",
     "label": "Katastrophe New Moons",
-    "fill": "#d8b9da"
+    "bg": "#2C5A29"
+   },
+   {
+    "src": "assets/projects/social-cereal/bat-logo.webp",
+    "label": "Sindy the bat",
+    "bg": "#B992C1"
+   },
+   {
+    "src": "assets/projects/social-cereal/spider-logo.webp",
+    "label": "Annette’s spider",
+    "bg": "#482165"
    }
   ],
+  "logoCols": "repeat(3, minmax(0, 1fr))",
   "colors": [
    {
-    "n": "Bubblegum",
-    "hex": "#f06b9b",
-    "pct": 24,
-    "use": "Annette, candy and bows"
-   },
-   {
-    "n": "Grape",
-    "hex": "#844b9e",
-    "pct": 18,
-    "use": "Lettering and shapes"
-   },
-   {
-    "n": "Midnight",
-    "hex": "#482165",
-    "pct": 18,
-    "use": "Text, Sinnamon’s box"
+    "n": "Milk",
+    "hex": "#fff7fb",
+    "pct": 30,
+    "use": "Website pages, sticker sheets, backs of boxes."
    },
    {
     "n": "Cotton",
     "hex": "#fad5e6",
-    "pct": 16,
-    "use": "Backgrounds"
+    "pct": 22,
+    "use": "Pink boxes, photo backgrounds."
+   },
+   {
+    "n": "Midnight",
+    "hex": "#482165",
+    "pct": 20,
+    "use": "Purple boxes, headlines, text."
+   },
+   {
+    "n": "Bubblegum",
+    "hex": "#f06b9b",
+    "pct": 12,
+    "use": "Characters, buttons, big shapes."
    },
    {
     "n": "Lilac",
     "hex": "#b992c1",
-    "pct": 10,
-    "use": "Pattern on pattern"
+    "pct": 8,
+    "use": "Pattern shapes, mugs, panels."
    },
    {
     "n": "Blood drop",
     "hex": "#841743",
-    "pct": 8,
-    "use": "Bats and accents"
+    "pct": 5,
+    "use": "The heart, the drop, small warnings."
    },
    {
     "n": "Slime",
     "hex": "#6cbd45",
-    "pct": 6,
-    "use": "Katastrophe’s box"
+    "pct": 3,
+    "use": "Green boxes and bubbles only."
    }
   ],
+  "colorNote": "Each cereal owns one color. Everything they share is Milk and Midnight.",
   "type": [
    {
     "f": "Overpass",
     "w": 900,
-    "role": "Headlines, set in Interstate Black",
-    "sample": "So sweet, it kills"
+    "role": "Headlines",
+    "sample": "So sweet, it kills."
    },
    {
     "f": "Overpass",
     "w": 400,
-    "role": "Small text, set in Interstate Compressed",
-    "sample": "Come find treats that will suck your blood."
+    "role": "Text",
+    "sample": "Annette would like to make friends. She made breakfast."
    }
   ],
-  "typeNote": "The boxes use Interstate, Chaloops and Rumba. On this page the lines are shown in Overpass, a close open relative.",
-  "artNote": "The patterns hide the cast: bats, spiders, bows and ice cream, tone on tone, so a box reads as candy first.",
-  "art": [
+  "typeNote": "The first boxes use Interstate, Chaloops and Rumba. The system now runs on Overpass, an open relative that works everywhere.",
+  "patterns": [
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/80804d177222527.64e4f2daca189.png",
-    "box": [
-     11.3,
-     24.2,
-     8.4,
-     10.8
-    ],
-    "label": "Camouflage"
+    "src": "assets/projects/social-cereal/pattern-camo.webp",
+    "label": "Camouflage",
+    "text": "The original pattern with bats, spiders and bows hidden in it."
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/80804d177222527.64e4f2daca189.png",
-    "box": [
-     23.1,
-     24.2,
-     8.4,
-     10.8
-    ],
-    "label": "Cotton"
+    "src": "assets/projects/social-cereal/pattern-algodon.webp",
+    "label": "Cotton",
+    "text": "Annette’s boxes and soft backgrounds."
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/80804d177222527.64e4f2daca189.png",
-    "box": [
-     34.9,
-     24.2,
-     8.4,
-     10.8
-    ],
-    "label": "Candy"
+    "src": "assets/projects/social-cereal/pattern-medianoche.webp",
+    "label": "Midnight",
+    "text": "Sindy’s boxes and dark headers."
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/80804d177222527.64e4f2daca189.png",
-    "box": [
-     46.7,
-     24.2,
-     8.4,
-     10.8
-    ],
-    "label": "Lilac"
+    "src": "assets/projects/social-cereal/pattern-pocima.webp",
+    "label": "Potion",
+    "text": "Katastrophe’s boxes, and nothing else."
+   }
+  ],
+  "photo": {
+   "note": "Candy-shop light with one thing out of place. These are concept images that show the light and framing to aim for.",
+   "styles": [
+    {
+     "name": "The bowl",
+     "text": "From above, on pink, with a few rings escaping.",
+     "src": "assets/projects/social-cereal/2-photo.webp"
+    },
+    {
+     "name": "On the shelf",
+     "text": "A line-up, like suspects.",
+     "src": "assets/projects/social-cereal/4-photo.webp"
+    },
+    {
+     "name": "Morning mess",
+     "text": "The mug, the crumbs, the last bite.",
+     "src": "assets/projects/social-cereal/3-photo.webp"
+    }
+   ]
+  },
+  "mood": {
+   "text": "Saturday morning cartoons with the curtains closed: pink milk, purple shadows, a bat asking for seconds.",
+   "images": [
+    "assets/projects/social-cereal/2-photo.webp",
+    "assets/projects/social-cereal/pattern-camo.webp",
+    "assets/projects/social-cereal/3-photo.webp",
+    "assets/projects/social-cereal/pattern-medianoche.webp",
+    "assets/projects/social-cereal/4-photo.webp"
+   ]
+  },
+  "mockups": [
+   {
+    "src": "assets/projects/social-cereal/shelf.webp",
+    "label": "The line-up",
+    "text": "Three colors, one layout. The monsters do the sorting."
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/80804d177222527.64e4f2daca189.png",
-    "box": [
-     58.5,
-     24.2,
-     8.4,
-     10.8
-    ],
-    "label": "Midnight"
+    "src": "assets/projects/social-cereal/box.webp",
+    "label": "Sinnamon Blood Drops",
+    "text": "Parent logo, name, monster, flavor. Always in that order."
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/80804d177222527.64e4f2daca189.png",
-    "box": [
-     70.3,
-     24.2,
-     8.4,
-     10.8
-    ],
-    "label": "Slime"
+    "src": "assets/projects/social-cereal/mug.webp",
+    "label": "Breakfast mug",
+    "text": "Sindy alone, without a slogan."
+   },
+   {
+    "src": "assets/projects/social-cereal/stickers.webp",
+    "label": "Sticker sheet",
+    "text": "The whole cast on Milk."
+   },
+   {
+    "src": "assets/projects/social-cereal/social.webp",
+    "label": "Social posts",
+    "text": "One monster at a time.",
+    "wide": true
+   },
+   {
+    "src": "assets/projects/social-cereal/web.webp",
+    "label": "Website",
+    "text": "The pattern is the shop. The boxes walk through it.",
+    "wide": true
    }
   ],
   "rules": [
@@ -491,35 +611,25 @@
   ],
   "pairs": [
    [
+    "#fad5e6",
+    "#482165"
+   ],
+   [
     "#482165",
     "#fad5e6"
    ],
    [
-    "#fad5e6",
-    "#841743"
-   ],
-   [
-    "#2e5a2b",
-    "#bcdaab"
-   ],
-   [
     "#841743",
     "#ffffff"
+   ],
+   [
+    "#f06b9b",
+    "#482165"
    ]
   ],
-  "ui": {
-   "img": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/7ee9d7177222527.64e4f2dac1cc3.png",
-   "h": "Meet Annette",
-   "p": "She only wants to make friends.",
-   "b": "Open the box",
-   "box": [
-    18,
-    22,
-    64,
-    66
-   ]
-  },
-  "use": [
+  "use": [],
+  "before": [
+   "assets/projects/behance/social-cereal.webp",
    {
     "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a664e7177222527.64e4f2dabfecb.png",
     "box": [
@@ -560,8 +670,8 @@
  },
  "beautiful-web-spring-wear": {
   "theme": {
-   "bg": "#fbf2f9",
-   "ink": "#3a1b40",
+   "bg": "#fbf6fb",
+   "ink": "#2a1230",
    "accent": "#6f3578",
    "soft": "#ecc2e7",
    "button": "#6f3578",
@@ -577,133 +687,189 @@
   "logoNote": "“Web” is written in one thread that passes over and under “Beautiful”. The thread changes color, the capitals stay black or white.",
   "logos": [
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a8ebe5177227881.64e8cd6fcf7e9.png",
-    "box": [
-     0,
-     0,
-     48.8,
-     49
-    ],
-    "label": "White on orchid",
-    "fill": "#95509e"
+    "src": "assets/projects/beautiful-web-spring-wear/orquidea-logo.webp",
+    "label": "Orchid thread",
+    "bg": "#FBF6FB"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a8ebe5177227881.64e8cd6fcf7e9.png",
-    "box": [
-     49.2,
-     0,
-     50.8,
-     49
-    ],
-    "label": "Black on petal",
-    "fill": "#ecc2e7"
+    "src": "assets/projects/beautiful-web-spring-wear/blanco-logo.webp",
+    "label": "White",
+    "bg": "#6F3578"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a8ebe5177227881.64e8cd6fcf7e9.png",
-    "box": [
-     0,
-     51,
-     48.8,
-     49
-    ],
-    "label": "Petal thread on orchid",
-    "fill": "#95509e"
+    "src": "assets/projects/beautiful-web-spring-wear/berenjena-logo.webp",
+    "label": "Aubergine",
+    "bg": "#ECC2E7"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a8ebe5177227881.64e8cd6fcf7e9.png",
-    "box": [
-     49.2,
-     51,
-     50.8,
-     49
-    ],
-    "label": "Orchid thread on petal",
-    "fill": "#ecc2e7"
+    "src": "assets/projects/beautiful-web-spring-wear/petalo-logo.webp",
+    "label": "Petal thread",
+    "bg": "#95509E"
+   },
+   {
+    "src": "assets/projects/beautiful-web-spring-wear/tinta-logo.webp",
+    "label": "Ink",
+    "bg": "#ECC2E7"
    }
   ],
+  "logoCols": "repeat(6, minmax(0, 1fr))",
   "colors": [
    {
-    "n": "Orchid",
-    "hex": "#95509e",
-    "pct": 45,
-    "use": "Bags, boxes, walls"
+    "n": "Silk",
+    "hex": "#fbf6fb",
+    "pct": 40,
+    "use": "Most of every layout."
    },
    {
     "n": "Petal",
     "hex": "#ecc2e7",
-    "pct": 30,
-    "use": "Clothes, tags, paper"
+    "pct": 22,
+    "use": "Bags, tissue paper, panels."
    },
    {
-    "n": "Ink",
-    "hex": "#120a14",
-    "pct": 12,
-    "use": "Lettering"
+    "n": "Orchid",
+    "hex": "#95509e",
+    "pct": 14,
+    "use": "Pattern, the thread, large areas."
    },
    {
-    "n": "White",
-    "hex": "#ffffff",
+    "n": "Deep orchid",
+    "hex": "#6f3578",
     "pct": 8,
-    "use": "Thread and daisies"
+    "use": "Titles, buttons, card backs."
+   },
+   {
+    "n": "Aubergine",
+    "hex": "#2a1230",
+    "pct": 10,
+    "use": "Reading text and one-color print."
    },
    {
     "n": "Stem",
     "hex": "#4f7a4a",
-    "pct": 5,
-    "use": "Leaves and stems"
-   }
-  ],
-  "type": [
-   {
-    "f": "Krona One",
-    "w": 400,
-    "role": "Headlines",
-    "sample": "Spring is woven"
+    "pct": 3,
+    "use": "Care labels, ribbons, leaves."
    },
    {
-    "f": "Allura",
-    "w": 400,
-    "role": "One word at a time",
-    "sample": "silk, petals, thread",
-    "z": 1.5
+    "n": "Daisy",
+    "hex": "#edbe55",
+    "pct": 3,
+    "use": "One dot of yellow, at a corner."
+   }
+  ],
+  "colorNote": "Black is gone. Aubergine does its work and stays in the family.",
+  "type": [
+   {
+    "f": "Cormorant Garamond",
+    "w": 500,
+    "role": "Headlines",
+    "sample": "Light as thread"
    },
    {
     "f": "Montserrat",
     "w": 400,
-    "role": "Tags and text",
-    "sample": "Soft silk, dyed by hand, cut to move."
+    "role": "Labels and text",
+    "sample": "Soft silk dresses, dyed in small batches and cut to move."
+   }
+  ],
+  "typeNote": "The script stays in the logo. A fine serif now carries the headlines, so the thread is special when it appears.",
+  "patterns": [
+   {
+    "src": "assets/projects/beautiful-web-spring-wear/pattern-hilo.webp",
+    "label": "Web lace",
+    "text": "Threads that cross into petals and stars. Tissue paper, linings, tags."
+   },
+   {
+    "src": "assets/projects/beautiful-web-spring-wear/pattern-seda.webp",
+    "label": "Morning web",
+    "text": "White on Petal, finer. Backgrounds and envelopes."
+   }
+  ],
+  "photo": {
+   "note": "Soft window light on silk, with one real flower. These are concept images that show the light and framing to aim for.",
+   "styles": [
+    {
+     "name": "On the hanger",
+     "text": "A dress, a wall and a jar of daisies.",
+     "src": "assets/projects/beautiful-web-spring-wear/3-photo.webp"
+    },
+    {
+     "name": "Close to the silk",
+     "text": "Folds fill the frame. Tags and labels rest on top.",
+     "src": "assets/projects/beautiful-web-spring-wear/2-photo.webp"
+    },
+    {
+     "name": "Wrapped to go",
+     "text": "Bags and boxes on stone, before they leave.",
+     "src": "assets/projects/beautiful-web-spring-wear/1-photo.webp"
+    }
+   ]
+  },
+  "mood": {
+   "text": "First warm morning of the year: silk on the line, daisies in a jar, something fine catching the light in the corner.",
+   "images": [
+    "assets/projects/beautiful-web-spring-wear/3-photo.webp",
+    "assets/projects/beautiful-web-spring-wear/2-photo.webp",
+    "assets/projects/beautiful-web-spring-wear/pattern-hilo.webp",
+    "assets/projects/beautiful-web-spring-wear/1-photo.webp",
+    "assets/projects/beautiful-web-spring-wear/4-photo.webp"
+   ]
+  },
+  "mockups": [
+   {
+    "src": "assets/projects/beautiful-web-spring-wear/bag.webp",
+    "label": "Shopping bag",
+    "text": "One-color print on petal paper, satin handles."
+   },
+   {
+    "src": "assets/projects/beautiful-web-spring-wear/tag.webp",
+    "label": "Dress tag",
+    "text": "The web starts at the bottom edge and climbs."
+   },
+   {
+    "src": "assets/projects/beautiful-web-spring-wear/cards.webp",
+    "label": "Cards",
+    "text": "Lace on the front, air on the back."
+   },
+   {
+    "src": "assets/projects/beautiful-web-spring-wear/social.webp",
+    "label": "Social posts",
+    "text": "Fabric, logo, wrapping. In that rhythm.",
+    "wide": true
+   },
+   {
+    "src": "assets/projects/beautiful-web-spring-wear/web.webp",
+    "label": "Online shop",
+    "text": "One dress, one line, one button.",
+    "wide": true
    }
   ],
   "rules": [
    "The thread always crosses the capitals. Never pull the two apart.",
-   "One daisy per piece, set at a corner.",
-   "Show the clothes in purple rooms, so the brand is there before the logo is."
+   "Keep two thirds of every layout pale.",
+   "The spiders are never shown. You see their work."
   ],
   "pairs": [
    [
-    "#ecc2e7",
-    "#120a14"
+    "#fbf6fb",
+    "#6f3578"
    ],
    [
     "#6f3578",
     "#ffffff"
    ],
    [
-    "#fbf2f9",
-    "#6f3578"
+    "#ecc2e7",
+    "#2a1230"
    ],
    [
-    "#3a1b40",
+    "#2a1230",
     "#ecc2e7"
    ]
   ],
-  "ui": {
-   "img": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/8491b4177227881.64e8ded180b2e.png",
-   "h": "New this spring",
-   "p": "Dresses light as thread.",
-   "b": "Shop the silks"
-  },
-  "use": [
+  "use": [],
+  "before": [
+   "assets/projects/behance/spring-wear.webp",
    "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a94298177227881.64e8ded183f6a.png",
    "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ea03cb177227881.64e8ded181aec.png",
    "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/28c198177227881.64e8ded184e2f.png",
@@ -715,7 +881,7 @@
    "bg": "#fff6e4",
    "ink": "#5a2a14",
    "accent": "#b5420f",
-   "soft": "#ffe2b2",
+   "soft": "#ffe48b",
    "button": "#b5420f",
    "buttonInk": "#ffffff"
   },
@@ -729,89 +895,172 @@
   "logoNote": "The lollipop is also a flower, with a butterfly in the swirl. Orange on light paper, yellow on anything dark or bright.",
   "logos": [
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/max_632_webp/831dd7177227683.64de5aca250a3.png",
-    "box": [
-     0,
-     0,
-     100,
-     100
-    ],
-    "label": "Orange on cream",
-    "bg": "#fff6e4"
+    "src": "assets/projects/butterfly-garden-candy-shop/naranja-logo.webp",
+    "label": "Main logo",
+    "bg": "#FFF6E4"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/max_632_webp/8ff771177227683.64de5aca25c7c.png",
-    "box": [
-     0,
-     0,
-     100,
-     100
-    ],
-    "label": "Yellow on cocoa",
-    "bg": "#5a2a14"
+    "src": "assets/projects/butterfly-garden-candy-shop/cacao-logo.webp",
+    "label": "Cocoa",
+    "bg": "#E9B6CC"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/max_632_webp/831dd7177227683.64de5aca250a3.png",
-    "box": [
-     0,
-     0,
-     20,
-     100
-    ],
-    "label": "Flower alone",
-    "bg": "#ffe2b2"
+    "src": "assets/projects/butterfly-garden-candy-shop/linea-logo.webp",
+    "label": "Line version",
+    "bg": "#FFF6E4"
+   },
+   {
+    "src": "assets/projects/butterfly-garden-candy-shop/amarillo-logo.webp",
+    "label": "With butter yellow",
+    "bg": "#5A2A14"
+   },
+   {
+    "src": "assets/projects/butterfly-garden-candy-shop/flor-logo.webp",
+    "label": "Lollipop flower",
+    "bg": "#FFF6E4"
    }
   ],
+  "logoCols": "repeat(6, minmax(0, 1fr))",
   "colors": [
+   {
+    "n": "Cream",
+    "hex": "#fff6e4",
+    "pct": 40,
+    "use": "Labels, pages, the shop front."
+   },
    {
     "n": "Butter",
     "hex": "#ffe48b",
-    "pct": 35,
-    "use": "Backgrounds, shirts, the flower"
+    "pct": 22,
+    "use": "Posts, boxes, sections."
    },
    {
     "n": "Tangerine",
     "hex": "#f67843",
-    "pct": 28,
-    "use": "The name and headlines"
+    "pct": 14,
+    "use": "The logo, stripes, swirls."
    },
    {
-    "n": "Taffy pink",
+    "n": "Taffy",
     "hex": "#e9b6cc",
-    "pct": 20,
-    "use": "Bags and tissue paper"
+    "pct": 12,
+    "use": "Bags and pink candy."
+   },
+   {
+    "n": "Cocoa",
+    "hex": "#5a2a14",
+    "pct": 6,
+    "use": "All reading text."
+   },
+   {
+    "n": "Burnt orange",
+    "hex": "#b5420f",
+    "pct": 4,
+    "use": "Titles and buttons, where Tangerine is too light."
    },
    {
     "n": "Leaf",
     "hex": "#8cc776",
-    "pct": 9,
-    "use": "Stems and small accents"
+    "pct": 1,
+    "use": "Mint flavor, stems."
    },
    {
     "n": "Strawberry",
     "hex": "#971b12",
-    "pct": 8,
-    "use": "Fruit, wrappers, stickers"
+    "pct": 1,
+    "use": "Red swirls and berries."
    }
   ],
+  "colorNote": "Tangerine is for shapes. Burnt orange is for words, so they can be read.",
   "type": [
-   {
-    "f": "Yellowtail",
-    "w": 400,
-    "role": "Headlines",
-    "sample": "Sweet as nectar"
-   },
    {
     "f": "Baloo 2",
     "w": 700,
-    "role": "Labels",
-    "sample": "STRAWBERRY SWIRL"
+    "role": "Headlines and labels",
+    "sample": "Picked, then pulled."
    },
    {
     "f": "Nunito",
     "w": 400,
     "role": "Text",
-    "sample": "Made with fruit from pesticide-free farms."
+    "sample": "Flower lollipops and fruit gummies, made with real fruit."
+   }
+  ],
+  "typeNote": "The handwriting stays in the logo. Baloo 2 now does the talking everywhere else.",
+  "patterns": [
+   {
+    "src": "assets/projects/butterfly-garden-candy-shop/pattern-raya.webp",
+    "label": "Awning",
+    "text": "The stripe from the shop front. Bags, ribbons, borders."
+   },
+   {
+    "src": "assets/projects/butterfly-garden-candy-shop/pattern-remolino.webp",
+    "label": "Swirl",
+    "text": "Lollipops in rows. Tissue paper, tins, posts."
+   }
+  ],
+  "photo": {
+   "note": "Garden sun on glass and sugar, with the fruit in the same frame. These are concept images that show the light and framing to aim for.",
+   "styles": [
+    {
+     "name": "In the garden",
+     "text": "A jar or a bag on white wood, roses behind.",
+     "src": "assets/projects/butterfly-garden-candy-shop/1-photo.webp"
+    },
+    {
+     "name": "Spread out",
+     "text": "Candy, fruit and flowers from above.",
+     "src": "assets/projects/butterfly-garden-candy-shop/3-photo.webp"
+    },
+    {
+     "name": "The shop",
+     "text": "Stripes, flower pots and a full window.",
+     "src": "assets/projects/butterfly-garden-candy-shop/4-photo.webp"
+    }
+   ]
+  },
+  "mood": {
+   "text": "Ten in the morning, the awning just rolled out, sugar in the air and bees in the pots by the door.",
+   "images": [
+    "assets/projects/butterfly-garden-candy-shop/3-photo.webp",
+    "assets/projects/butterfly-garden-candy-shop/1-photo.webp",
+    "assets/projects/butterfly-garden-candy-shop/pattern-raya.webp",
+    "assets/projects/butterfly-garden-candy-shop/4-photo.webp",
+    "assets/projects/butterfly-garden-candy-shop/2-photo.webp"
+   ]
+  },
+  "mockups": [
+   {
+    "src": "assets/projects/butterfly-garden-candy-shop/shop.webp",
+    "label": "Shop front",
+    "text": "The sign stays quiet. The awning does the shouting."
+   },
+   {
+    "src": "assets/projects/butterfly-garden-candy-shop/jar.webp",
+    "label": "Candy jar",
+    "text": "A plain cream label lets the candy be the color."
+   },
+   {
+    "src": "assets/projects/butterfly-garden-candy-shop/bag.webp",
+    "label": "Paper bag",
+    "text": "One-color cocoa print on taffy paper."
+   },
+   {
+    "src": "assets/projects/butterfly-garden-candy-shop/labels.webp",
+    "label": "Flavor labels",
+    "text": "Same layout, one color per flavor."
+   },
+   {
+    "src": "assets/projects/butterfly-garden-candy-shop/social.webp",
+    "label": "Social posts",
+    "text": "Fruit, stripes, swirls.",
+    "wide": true
+   },
+   {
+    "src": "assets/projects/butterfly-garden-candy-shop/web.webp",
+    "label": "Website",
+    "text": "The awning runs along the top of every page.",
+    "wide": true
    }
   ],
   "rules": [
@@ -821,38 +1070,36 @@
   ],
   "pairs": [
    [
-    "#ffe48b",
-    "#5a2a14"
-   ],
-   [
     "#fff6e4",
     "#b5420f"
    ],
    [
-    "#e9b6cc",
+    "#ffe48b",
     "#5a2a14"
    ],
    [
-    "#5a2a14",
-    "#ffe48b"
+    "#b5420f",
+    "#ffffff"
+   ],
+   [
+    "#e9b6cc",
+    "#5a2a14"
    ]
   ],
-  "ui": {
-   "img": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/849951177227683.64e8f4c9083ef.png",
-   "h": "Wear the garden",
-   "p": "Shop shirts in taffy and butter.",
-   "b": "See the shirts"
-  },
-  "use": []
+  "use": [],
+  "before": [
+   "assets/projects/behance/butterfly-garden.webp",
+   "assets/projects/butterfly-garden-candy-shop/first-version-2.webp"
+  ]
  },
  "couture-queens": {
   "theme": {
-   "bg": "#fdf4fb",
+   "bg": "#fdf6fb",
    "ink": "#3b2136",
    "accent": "#773e73",
    "soft": "#f6def2",
    "button": "#773e73",
-   "buttonInk": "#ffffff"
+   "buttonInk": "#f5e8b8"
   },
   "idea": "The crown belongs to the people who sew. Thread, buttons and measuring tape do the decorating.",
   "words": [
@@ -864,158 +1111,198 @@
   "logoNote": "The Q is a needle’s loop wearing a crown. Color on white, dark on the yellow of a measuring tape.",
   "logos": [
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/6b35b7177223501.64d286f51674e.png",
-    "box": [
-     16,
-     13,
-     26,
-     56
-    ],
-    "label": "Main logo"
+    "src": "assets/projects/couture-queens/color-logo.webp",
+    "label": "Main logo",
+    "bg": "#FFFFFF"
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/2692a7177223501.64d286f51ec83.png",
-    "box": [
-     34.6,
-     38.5,
-     14.4,
-     17.5
-    ],
-    "label": "On tape yellow",
-    "fill": "#f8f1c4"
+    "src": "assets/projects/couture-queens/ciruela-logo.webp",
+    "label": "Plum",
+    "bg": "#F5E8B8"
+   },
+   {
+    "src": "assets/projects/couture-queens/blanco-logo.webp",
+    "label": "White",
+    "bg": "#773E73"
+   },
+   {
+    "src": "assets/projects/couture-queens/q-logo.webp",
+    "label": "The Q",
+    "bg": "#FDF6FB"
+   },
+   {
+    "src": "assets/projects/couture-queens/q-blanco-logo.webp",
+    "label": "White Q",
+    "bg": "#3B2136"
+   },
+   {
+    "src": "assets/projects/couture-queens/q-ciruela-logo.webp",
+    "label": "Plum Q",
+    "bg": "#CA7FB8"
    }
   ],
+  "logoCols": "repeat(3, minmax(0, 1fr))",
   "colors": [
    {
     "n": "Blush",
-    "hex": "#f6def2",
-    "pct": 34,
-    "use": "Backgrounds"
+    "hex": "#fdf6fb",
+    "pct": 36,
+    "use": "Programs, app screens, signs."
    },
    {
-    "n": "Orchid",
-    "hex": "#ca7fb8",
-    "pct": 24,
-    "use": "Shapes, the Q, spools"
+    "n": "Deep plum",
+    "hex": "#3b2136",
+    "pct": 18,
+    "use": "All reading text and stage screens."
    },
    {
     "n": "Plum",
     "hex": "#773e73",
-    "pct": 18,
-    "use": "Headers, photos, buttons"
+    "pct": 16,
+    "use": "Banners, headers, tickets."
+   },
+   {
+    "n": "Orchid",
+    "hex": "#ca7fb8",
+    "pct": 14,
+    "use": "Runway pieces and backgrounds."
    },
    {
     "n": "Tape",
     "hex": "#f5e8b8",
-    "pct": 14,
-    "use": "Signs and tickets"
+    "pct": 10,
+    "use": "The tape itself and headlines on plum."
    },
    {
     "n": "Gold",
     "hex": "#a39243",
-    "pct": 10,
-    "use": "The crown, prices, lines"
+    "pct": 6,
+    "use": "Crown, thin lines, workshop pieces."
    }
   ],
+  "colorNote": "Yellow belongs to the tape. When people see it, they know where the edge is.",
   "type": [
    {
     "f": "Antonio",
     "w": 600,
     "role": "Headlines",
-    "sample": "Crowned designers"
+    "sample": "THREE DAYS, ONE RUNWAY"
    },
    {
     "f": "Abril Fatface",
     "w": 400,
-    "role": "Names and dates",
+    "role": "Dates and names",
     "sample": "April 14th to 16th"
    },
    {
     "f": "Overpass",
     "w": 400,
-    "role": "Schedules and text",
-    "sample": "Doors open at nine. Bring your ticket and a sketchbook."
+    "role": "Text",
+    "sample": "Doors open at nine. Pattern cutting starts at eleven."
    }
   ],
-  "artNote": "Sewing-box shapes sit big and cropped behind everything, from the billboard to the app.",
-  "art": [
+  "patterns": [
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/2f041d177223501.64d286f5195bf.png",
-    "box": [
-     58.5,
-     4,
-     19,
-     20
-    ],
-    "label": "Spool"
+    "src": "assets/projects/couture-queens/pattern-cinta.webp",
+    "label": "Measuring tape",
+    "text": "Strips on plum. Stage edges, wristbands, wrapping."
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/0b0993177223501.64d286f520269.png",
-    "box": [
-     82.7,
-     34,
-     17.3,
-     40
-    ],
-    "label": "Button"
+    "src": "assets/projects/couture-queens/pattern-corona.webp",
+    "label": "Crowned Q",
+    "text": "The mark in rows. Linings, step-and-repeat walls, tissue."
+   }
+  ],
+  "photo": {
+   "note": "The work table, lit like a stage. These are concept images that show the light and framing to aim for.",
+   "styles": [
+    {
+     "name": "The work table",
+     "text": "Everything within reach, seen from above.",
+     "src": "assets/projects/couture-queens/3-photo.webp"
+    },
+    {
+     "name": "In the hall",
+     "text": "Signs and banners where people walk.",
+     "src": "assets/projects/couture-queens/1-photo.webp"
+    },
+    {
+     "name": "Ready to wear",
+     "text": "Badges, bags and small things on fabric.",
+     "src": "assets/projects/couture-queens/2-photo.webp"
+    }
+   ]
+  },
+  "mood": {
+   "text": "Backstage at noon: steam, purple thread, a tape measure around somebody’s neck and ten minutes left.",
+   "images": [
+    "assets/projects/couture-queens/3-photo.webp",
+    "assets/projects/couture-queens/pattern-cinta.webp",
+    "assets/projects/couture-queens/2-photo.webp",
+    "assets/projects/couture-queens/4-photo.webp",
+    "assets/projects/couture-queens/1-photo.webp"
+   ]
+  },
+  "mockups": [
+   {
+    "src": "assets/projects/couture-queens/banner.webp",
+    "label": "Hall banner",
+    "text": "Tape on top, logo in the air, one line at eye level."
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/2692a7177223501.64d286f51ec83.png",
-    "box": [
-     66,
-     75,
-     33,
-     25
-    ],
-    "label": "Torn crown"
+    "src": "assets/projects/couture-queens/badge.webp",
+    "label": "Festival pass",
+    "text": "Your role is the biggest word on it."
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/source/c46ec3177223501.64d286f51c2ba.gif",
-    "box": [
-     0,
-     0,
-     60,
-     100
-    ],
-    "label": "Measuring tape"
+    "src": "assets/projects/couture-queens/tote.webp",
+    "label": "Tote",
+    "text": "Plum on blush cotton. Holds a sewing kit."
+   },
+   {
+    "src": "assets/projects/couture-queens/tickets.webp",
+    "label": "Tickets",
+    "text": "One color per kind of ticket."
+   },
+   {
+    "src": "assets/projects/couture-queens/social.webp",
+    "label": "Social posts",
+    "text": "A maker, the mark, the day’s plan.",
+    "wide": true
+   },
+   {
+    "src": "assets/projects/couture-queens/web.webp",
+    "label": "Website and pass",
+    "text": "Buy on the page, scan from the phone.",
+    "wide": true
    }
   ],
   "rules": [
    "The measuring tape is the edge between photo and color.",
-   "Photos lean purple, so every sponsor and speaker belongs to the same show.",
-   "On signs, the arrow comes before the logo. People are walking."
+   "One plum block and one tape per piece.",
+   "On signs, the biggest word is what people need while walking."
   ],
   "pairs": [
    [
-    "#f6def2",
-    "#3b2136"
-   ],
-   [
     "#773e73",
-    "#ffffff"
+    "#f5e8b8"
    ],
    [
     "#f5e8b8",
     "#3b2136"
    ],
    [
-    "#3b2136",
-    "#f5e8b8"
+    "#fdf6fb",
+    "#773e73"
+   ],
+   [
+    "#ca7fb8",
+    "#3b2136"
    ]
   ],
-  "ui": {
-   "img": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/6b35b7177223501.64d286f51674e.png",
-   "box": [
-    49.8,
-    17,
-    37.3,
-    64
-   ],
-   "h": "Your seat is ready",
-   "p": "Three days, one runway.",
-   "b": "Get your tickets"
-  },
-  "use": [
+  "use": [],
+  "before": [
+   "assets/projects/behance/couture-queens.webp",
    {
     "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/2692a7177223501.64d286f51ec83.png",
     "box": [
@@ -1049,10 +1336,10 @@
  },
  "dance-perfumes": {
   "theme": {
-   "bg": "#fff3f0",
+   "bg": "#fbe4df",
    "ink": "#2a0f10",
    "accent": "#8a1c14",
-   "soft": "#fbd0c8",
+   "soft": "#ffb7cb",
    "button": "#8a1c14",
    "buttonInk": "#ffffff"
   },
@@ -1063,93 +1350,163 @@
    "Closeness",
    "Drama"
   ],
+  "logoNote": "The new names are set in type and are a proposal. The first lettering is further down, unchanged.",
+  "logos": [
+   {
+    "src": "assets/projects/dance-perfumes/flamenco-oro-logo.webp",
+    "label": "Flamenco, proposed",
+    "bg": "#130000"
+   },
+   {
+    "src": "assets/projects/dance-perfumes/bolero-granate-logo.webp",
+    "label": "Bolero, proposed",
+    "bg": "#FFB7CB"
+   },
+   {
+    "src": "assets/projects/dance-perfumes/casa-granate-logo.webp",
+    "label": "House name, proposed",
+    "bg": "#FBE4DF"
+   },
+   {
+    "src": "assets/projects/dance-perfumes/casa-oro-logo.webp",
+    "label": "House name, gold",
+    "bg": "#130000"
+   }
+  ],
+  "logoCols": "repeat(2, minmax(0, 1fr))",
   "colors": [
    {
-    "n": "Skirt red",
-    "hex": "#bb2a1e",
+    "n": "Blush",
+    "hex": "#fbe4df",
     "pct": 30,
-    "use": "Flamenco’s glass and silk"
+    "use": "Website, cards, Bolero’s world."
    },
    {
     "n": "Stage black",
     "hex": "#130000",
-    "pct": 25,
-    "use": "Boxes, caps, text"
+    "pct": 30,
+    "use": "Flamenco’s box, headers, night pages."
+   },
+   {
+    "n": "Skirt red",
+    "hex": "#bb2a1e",
+    "pct": 18,
+    "use": "Silk, bottle, buttons."
    },
    {
     "n": "Bolero pink",
     "hex": "#ffb7cb",
-    "pct": 25,
-    "use": "Bolero’s glass and room"
+    "pct": 12,
+    "use": "Box, posts, ribbons’ background."
    },
    {
-    "n": "Blush",
-    "hex": "#fac5bc",
-    "pct": 12,
-    "use": "Backgrounds"
+    "n": "Garnet",
+    "hex": "#8a1c14",
+    "pct": 4,
+    "use": "Names and small text on Blush and pink."
    },
    {
     "n": "Ribbon blue",
     "hex": "#3f8fc9",
-    "pct": 8,
-    "use": "The second dancer, only beside red"
+    "pct": 3,
+    "use": "Only beside the red ribbon."
+   },
+   {
+    "n": "Gold foil",
+    "hex": "#d9b06c",
+    "pct": 3,
+    "use": "Names on black."
    }
   ],
+  "colorNote": "Pick a side for each piece: the dark stage or the blush room. The two meet only when both bottles do.",
   "type": [
    {
     "f": "Italiana",
     "w": 400,
-    "role": "Names",
-    "sample": "Bolero"
+    "role": "Names and headlines",
+    "sample": "Enter burning"
    },
    {
     "f": "Cormorant Garamond",
     "w": 500,
-    "role": "Notes and text",
-    "sample": "Top notes for quick feet, a deep heart, a warm finish."
+    "role": "Text",
+    "sample": "Tender on top, a slow heart, a finish that lingers."
    }
   ],
-  "artNote": "Each dance has one gesture. A falling silk skirt for Flamenco, two ribbons tying a heart for Bolero.",
-  "art": [
+  "patterns": [
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/7a8ffa177222763.64d28430190f6.png",
-    "box": [
-     25,
-     57,
-     45,
-     37
-    ],
-    "label": "Petals after the dance"
+    "src": "assets/projects/dance-perfumes/pattern-cintas.webp",
+    "label": "Two ribbons",
+    "text": "Red and blue, crossing and parting. Bolero’s tissue and box lining."
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/7a8ffa177222763.64d28430190f6.png",
-    "box": [
-     26,
-     12,
-     30,
-     50
-    ],
-    "label": "The skirt"
+    "src": "assets/projects/dance-perfumes/pattern-falda.webp",
+    "label": "Skirt",
+    "text": "Fine red and gold lines, falling. Flamenco’s box lining and cards."
+   }
+  ],
+  "photo": {
+   "note": "One light from the side, like a stage, and fabric that has just moved. These are concept images that show the light and framing to aim for.",
+   "styles": [
+    {
+     "name": "The skirt",
+     "text": "Red silk against black, caught mid-turn.",
+     "src": "assets/projects/dance-perfumes/3-photo.webp"
+    },
+    {
+     "name": "The ribbons",
+     "text": "Red and blue on blush, crossing under the bottle.",
+     "src": "assets/projects/dance-perfumes/2-photo.webp"
+    },
+    {
+     "name": "The pair",
+     "text": "Both boxes, side by side, after the show.",
+     "src": "assets/projects/dance-perfumes/4-photo.webp"
+    }
+   ]
+  },
+  "mood": {
+   "text": "A small theater after the last song: one lamp, a red skirt over a chair, two ribbons nobody untied.",
+   "images": [
+    "assets/projects/dance-perfumes/3-photo.webp",
+    "assets/projects/dance-perfumes/2-photo.webp",
+    "assets/projects/dance-perfumes/pattern-falda.webp",
+    "assets/projects/dance-perfumes/1-photo.webp",
+    "assets/projects/dance-perfumes/4-photo.webp"
+   ]
+  },
+  "mockups": [
+   {
+    "src": "assets/projects/dance-perfumes/flamenco.webp",
+    "label": "Flamenco",
+    "text": "Gold on dark red glass."
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a5972c177222763.64d284301816f.png",
-    "box": [
-     8,
-     5,
-     80,
-     38
-    ],
-    "label": "Two dancers"
+    "src": "assets/projects/dance-perfumes/bolero.webp",
+    "label": "Bolero",
+    "text": "Garnet on clear pink, with both ribbons behind."
    },
    {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a5972c177222763.64d284301816f.png",
-    "box": [
-     40,
-     68,
-     21,
-     22
-    ],
-    "label": "The step"
+    "src": "assets/projects/dance-perfumes/boxes.webp",
+    "label": "The boxes",
+    "text": "Same size, same place for the name, opposite tempers."
+   },
+   {
+    "src": "assets/projects/dance-perfumes/posters.webp",
+    "label": "Theater posters",
+    "text": "Notes listed like acts."
+   },
+   {
+    "src": "assets/projects/dance-perfumes/social.webp",
+    "label": "Social posts",
+    "text": "A skirt, two ribbons, a bottle.",
+    "wide": true
+   },
+   {
+    "src": "assets/projects/dance-perfumes/web.webp",
+    "label": "Website",
+    "text": "The page opens on the dark stage.",
+    "wide": true
    }
   ],
   "rules": [
@@ -1160,28 +1517,26 @@
   "pairs": [
    [
     "#130000",
-    "#ffb7cb"
+    "#d9b06c"
    ],
    [
-    "#fac5bc",
+    "#fbe4df",
+    "#8a1c14"
+   ],
+   [
+    "#ffb7cb",
     "#2a0f10"
    ],
    [
-    "#8a1c14",
+    "#bb2a1e",
     "#ffffff"
-   ],
-   [
-    "#fff3f0",
-    "#8a1c14"
    ]
   ],
-  "ui": {
-   "img": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a5972c177222763.64d284301816f.png",
-   "h": "Stay for one more song",
-   "p": "Bolero, 100 ml.",
-   "b": "Find your dance"
-  },
-  "use": []
+  "use": [],
+  "before": [
+   "assets/projects/behance/dance-perfumes.webp",
+   "assets/projects/dance-perfumes/first-version-2.webp"
+  ]
  },
  "jessica-jung-author-website": {
   "theme": {

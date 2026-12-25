@@ -152,7 +152,7 @@ html.ws-new body{overflow:hidden}html.ws-new .wrap,html.ws-new .opening-msg{disp
 </div>
 <input type="file" id="bgf" accept="image/svg+xml,image/png,image/jpeg,image/webp" hidden />
 <input type="file" id="cdf" accept=".html,.htm,.zip,text/html,application/zip" hidden />
-<script src="../js/cb-brushes.js?v=2"></script><script src="../js/cb-brushlab.js"></script><script src="../js/cb-pattern.js"></script><script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js?v=4"></script><script src="../calendar/templates.js"></script><script src="../js/cb-assets.js?v=3"></script><script src="../js/cb-motion-kits.js"></script>
+<script src="/js/cb-portfolio.js?v=1"></script><script src="../js/cb-brushes.js?v=2"></script><script src="../js/cb-brushlab.js"></script><script src="../js/cb-pattern.js"></script><script src="../js/cb-grad.js"></script><script src="../js/cb-bgremove.js?v=4"></script><script src="../calendar/templates.js"></script><script src="../js/cb-assets.js?v=3"></script><script src="../js/cb-motion-kits.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -168,9 +168,9 @@ async function load() {
   const { docs } = await api("docs?since=0&col=clients,brand,tmpl,cinfo,vproj,posts,settings");
   for (const d of docs) { if (!d.data) continue; const [col, id] = d.path.split("/");
     if (col === "clients") clients[id] = d.data; if (col === "brand") brands[id] = d.data; if (col === "tmpl") tmpls[id] = d.data; if (col === "cinfo") cinfos[id] = d.data; if (col === "vproj") vprojs[id] = d.data; if (col === "posts") posts[id] = { ...d.data, id }; if (d.path === "settings/brushes") BLIB = (d.data.list || []); if (d.path === "settings/patterns") PLIB = (d.data.list || []); }
-  const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
+  cbPortfolio.add(clients, docs); const ids = cbPortfolio.ids(clients);
   cid = new URLSearchParams(location.search).get("client") || ids[0] || "";
-  $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
+  $("#cl").innerHTML = cbPortfolio.options(clients, cid);
   $("#cl").onchange = async (e) => { if (dirty && !(await cbConfirm("Leave without saving?"))) { e.target.value = cid; return; } cid = e.target.value; T = null; dirty = false; history.replaceState(null, "", "?client=" + encodeURIComponent(cid)); openClient(); };
   openClient();
 }
@@ -1358,8 +1358,8 @@ $("#pkgf").onchange = async (ev) => {
       done.push(`${esc(c.name)} — brand guide${added ? ` and ${added} templates` : ""}`);
     }
     el.innerHTML = `<h2>Client package imported</h2><ul class="note" style="padding-left:18px">${done.map((x) => `<li>${x}</li>`).join("")}</ul><p class="note">Everything now lives in your Cloudflare database, behind your sign-in. You can delete the package file from your device.</p>`;
-    const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
-    $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
+    const ids = cbPortfolio.ids(clients);
+    $("#cl").innerHTML = cbPortfolio.options(clients, cid);
     T = null; openClient();
   } catch (x) { say("Import stopped: " + esc(x.message) + ". Nothing already imported is lost — you can run it again."); }
 };
