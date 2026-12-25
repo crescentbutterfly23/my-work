@@ -96,7 +96,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
 html.cb-wide #cb-side .cb-ti a{padding-left:22px}html.cb-wide #cb-side .cb-ti a svg{width:18px;height:18px}#cb-side .cb-tools{padding:2px 0}#cb-side .grp.cb-tools+.grp.cb-tools{border-top:0}
 #cb-side .cb-fly{padding:2px 0}#cb-side .grp.cb-fly+.grp.cb-fly{border-top:0}
 #cb-side .cb-fb{all:unset;box-sizing:border-box;position:relative;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:10px;color:rgba(244,236,226,.78)}
-#cb-side .cb-fb:hover,#cb-side .cb-fb:focus-visible,#cb-side .cb-fb[aria-expanded=true]{background:rgba(244,236,226,.1);color:#fff}#cb-side .cb-fb.on{background:#f9c4d6;color:#14100f}
+#cb-side .cb-fb:hover,#cb-side .cb-fb:focus-visible,#cb-side .cb-fb[aria-expanded=true]{background:rgba(244,236,226,.1);color:#fff}#cb-side .cb-fb.on{background:#f9c4d6;color:#14100f}#cb-side .cb-fb.on:focus-visible{outline:3px solid #fff;outline-offset:-5px;box-shadow:0 0 0 2px #14100f inset}
 #cb-side .cb-fb .tri{position:absolute;right:5px;bottom:5px;width:0;height:0;border-left:6px solid transparent;border-bottom:6px solid currentColor;opacity:.75}
 /* open sidebar: a ">" arrow, centered on the right, instead of the corner triangle */
 html.cb-wide #cb-side .cb-fb .tri{right:14px;bottom:auto;top:50%;width:7px;height:7px;border:0;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:translateY(-50%) rotate(45deg);opacity:.6;transition:opacity .15s}html.cb-wide #cb-side .cb-fb:hover .tri,html.cb-wide #cb-side .cb-fb[aria-expanded=true] .tri{opacity:1}
@@ -362,6 +362,6 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const start = () => { new MutationObserver(go).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "open"] }); addEventListener("resize", go); go(); };
   document.body ? start() : addEventListener("DOMContentLoaded", start);
 })();
-(() => { if (window.__cbCres) return; const s = document.createElement("script"); s.src = "/js/cb-cres.js?v=8"; s.defer = true; document.head.append(s); })(); // Cres, the caterpillar assistant
+(() => { if (window.__cbCres) return; const s = document.createElement("script"); s.src = "/js/cb-cres.js?v=9"; s.defer = true; document.head.append(s); })(); // Cres, the caterpillar assistant
 dispatchEvent(new Event("cb-bar")); // the menu is ready: the caterpillar moves its button in
 (() => { if (window.__cbMascot || location.pathname.startsWith("/calendar")) return; const s = document.createElement("script"); s.src = "/js/cb-mascot.js?v=6"; s.defer = true; document.head.append(s); })(); // the walking caterpillar on every Studio page (not client dashboards)
