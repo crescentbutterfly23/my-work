@@ -260,7 +260,7 @@ html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{bac
   <p class="note">The whole page as one HTML file: styles, brand fonts and phone layout included. Paste it into an HTML embed (Wix, Squarespace, WordPress) or upload it as its own page.</p>
   <textarea id="expT" readonly spellcheck="false"></textarea>
   <div class="acts"><button class="wbtn" value="cancel">Close</button><button class="wbtn" id="expDl" type="button">Download .html</button><button class="wbtn hot" id="expCp" type="button">Copy code</button></div></form></dialog>
-<script src="/js/cb-retry.js"></script><script src="/js/cb-portfolio.js?v=1"></script><script src="../calendar/shrink.js"></script><script src="/js/cb-wp.js?v=1"></script><script src="/js/cb-product.js?v=1"></script><script src="/js/cb-pagecheck.js?v=3"></script>
+<script src="/js/cb-retry.js"></script><script src="/js/cb-portfolio.js?v=2"></script><script src="../calendar/shrink.js"></script><script src="/js/cb-wp.js?v=1"></script><script src="/js/cb-product.js?v=1"></script><script src="/js/cb-pagecheck.js?v=3"></script>
 <script src="qrcode.js"></script><script src="../js/cb-grad.js"></script>
 <script>
 {
@@ -1174,7 +1174,7 @@ const exportHtml0 = (s) => { const used = new Set(Object.entries({ ...(s.styles 
   return h; };
 /* ---------- the Workshop: edit a page there, bring it back here ---------- */
 // The page list (sorting, naming, which pages a site has) stays here; the Workshop's web editor does the deeper editing.
-$("#toWs").onclick = async () => { const pg = site; if (!pg) return; if (isPd(pg)) { cbAlert("This page follows the product template. Open the template to edit it in the Workshop, so every product stays in step."); return; } const b = $("#toWs"); b.disabled = true;
+$("#toWs").onclick = async () => { const pg = site; if (!pg) return; if (isPd(pg)) { cbAlert("This page follows the product template. Open the template to edit it in the Workshop, so every product stays in step."); return; } if (!(await cbPortfolio.inWorkshop(norm(pg.clientId) || ""))) { cbAlert("Portfolio brands aren’t in the Workshop yet. Keep editing this page here."); return; } const b = $("#toWs"); b.disabled = true;
   const tab = window.open("about:blank", "_blank"); // opened on the click itself, or the browser blocks it; filled in below
   if (tab) tab.document.write("<p style=\"font:16px system-ui;padding:40px\">Opening in the Workshop…</p>");
   const brand = norm(pg.clientId) || studioId(), H = { "x-workshop-brand": brand, "content-type": "application/json" };

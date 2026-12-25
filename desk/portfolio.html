@@ -18,6 +18,7 @@
 .kit .tag{color:var(--ink-2);font-size:14px;min-height:20px}
 .sw{display:flex;gap:4px}.sw i{flex:1;height:22px;border:1px solid rgba(0,0,0,.15)}
 .kit .row{display:flex;gap:8px;flex-wrap:wrap}
+.kit .bd{align-content:start}.kit [hidden]{display:none}
 </style>
 </head>
 <body>
@@ -25,7 +26,7 @@
   <div class="top"><div><h1>Portfolio brands</h1><p>Your own concept brands from the Work page. Each has its own brand guide, asset library and place in the design tools. They are kept apart from clients: they never show in client lists, invoices, messages or the calendar.</p></div><a class="btn" href="/work.html" target="_blank" rel="noopener">See the Work page</a></div>
   <div class="kits" id="kits"><p class="note">Loading…</p></div>
 </div>
-<script src="/js/cb-portfolio.js?v=1"></script>
+<script src="/js/cb-portfolio.js?v=2"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const U = (u) => !u ? "" : /^(https?:|\/|data:)/.test(u) ? u : "../calendar/" + u;
@@ -38,7 +39,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
       return `<article class="kit"><div class="lg" style="background:${esc(lg.bg || "#f6f6f5")}">${lg.url ? `<img src="${esc(U(lg.url))}" alt="${esc(p.name)} logo">` : ""}</div>
         <div class="bd"><h2>${esc(p.name)}</h2><p class="tag">${esc(g.tagline || "")}</p>
         <div class="sw">${(b.colors || []).map((k) => `<i style="background:${esc(k.hex)}" title="${esc(k.name)} ${esc(k.hex)}"></i>`).join("")}</div>
-        <div class="row"><a class="btn sm hot" href="../calendar/brand.html?client=${q}" target="_blank" rel="noopener">Brand guide</a><a class="btn sm" href="assets.html?c=${q}">Asset library${n ? ` (${n})` : ""}</a><a class="btn sm" href="templates.html?client=${q}">Templates</a><a class="btn sm" href="/workshop/_brand?id=${q}">Workshop</a>${p.project ? `<a class="btn sm" href="/project.html?id=${encodeURIComponent(p.project)}" target="_blank" rel="noopener">Public page</a>` : ""}</div></div></article>`; }).join("") || '<p class="note">No portfolio brands yet.</p>';
+        <div class="row"><a class="btn sm hot" href="../calendar/brand.html?client=${q}" target="_blank" rel="noopener">Brand guide</a><a class="btn sm" href="assets.html?c=${q}">Asset library${n ? ` (${n})` : ""}</a><a class="btn sm" href="templates.html?client=${q}">Templates</a><a class="btn sm" href="canvas.html?client=${q}">Brand canvas</a><a class="btn sm" data-ws="${esc(p.id)}" href="/workshop/_brand?id=${q}" hidden>Workshop</a>${p.project ? `<a class="btn sm" href="/project.html?id=${encodeURIComponent(p.project)}" target="_blank" rel="noopener">Public page</a>` : ""}</div></div></article>`; }).join("") || '<p class="note">No portfolio brands yet.</p>';
+    for (const a of document.querySelectorAll("[data-ws]")) cbPortfolio.inWorkshop(a.dataset.ws).then((ok) => { a.hidden = !ok; }); // only once the Workshop has this brand
   } catch (e) { $("#kits").innerHTML = `<p class="note">${esc(e.message)}</p>`; }
 })();
 </script>

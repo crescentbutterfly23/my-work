@@ -15,7 +15,7 @@
     const l = el("link"); l.rel = "stylesheet"; l.href = `https://fonts.googleapis.com/css2?${q}&display=swap`; document.head.append(l); };
   const face = (e, t) => { e.style.fontFamily = `"${t.f}", Inter, sans-serif`; e.style.fontWeight = t.w; if (t.it) e.style.fontStyle = "italic"; };
 
-  window.cbSystem = { async load(id) { try { const r = await fetch("/data/systems.json?v=2"); return r.ok ? (await r.json())[id] || null : null; } catch (e) { return null; } },
+  window.cbSystem = { async load(id) { try { const r = await fetch("/data/systems.json?v=3"); return r.ok ? (await r.json())[id] || null : null; } catch (e) { return null; } },
     dress(s) { const t = s.theme, b = document.body; b.classList.add("sy"); for (const [k, v] of Object.entries({ bg: t.bg, ink: t.ink, accent: t.accent, soft: t.soft, button: t.button, "button-ink": t.buttonInk })) b.style.setProperty("--sy-" + k, v); fonts(s.type); },
     draw(s, title) { const box = el("div", "sy-all");
       const top = el("section", "sy-idea reveal"); top.append(el("h2", "", s.systemTitle || "The brand system")); top.append(el("p", "sy-big", s.idea)); const ul = el("ul", "sy-words"); s.words.forEach((w) => ul.append(el("li", "", w))); top.append(ul); box.append(top);
