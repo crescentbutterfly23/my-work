@@ -179,9 +179,32 @@ async function report(env, H) { const [F, names, rd, h, ck] = [await filesOf(env
     unused: unused.sort(big).slice(0, 300), unusedCount: unused.length, move: move.sort(big).slice(0, 300), moveCount: move.length, moveBytes: move.reduce((a, f) => a + f.size, 0), same: dup.slice(0, 60).map((L) => L.slice(0, 10).map(brief)), versions: oldVersions(versions, R).slice(0, 300) }; }
 export const verOk = (v) => { const [a, b] = String(v || '0').split('.').map(Number); return a > 1 || (a === 1 && b >= 6); };
 
+/* A big video is kept on the studio server in pieces (each upload can only carry so much). This plays them as one file:
+   /api/storage/joined/<piece>-<piece>-….mp4, each piece named by its 32 hex characters, so every piece counts as used.
+   Only the pieces a player asks for are fetched, one at a time, and nothing is copied to Cloudflare. */
+const VID = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
+export function rangeOf(h, total) { const m = /^bytes=(\d*)-(\d*)$/.exec(String(h || '').trim()); if (!m || (!m[1] && !m[2])) return null;
+  const a = m[1] ? +m[1] : Math.max(0, total - +m[2]), b = m[1] && m[2] ? Math.min(+m[2], total - 1) : total - 1; return a > b || a >= total ? { bad: true } : { a, b }; }
+async function joined(req, env, name, H) {
+  const m = /^([0-9a-f]{32}(?:-[0-9a-f]{32}){0,79})\.(mp4|m4v|mov|webm)$/.exec(name); if (!m) return H.err(404, 'Not found');
+  const ids = m[1].split('-'), rows = (await env.DB.batch(ids.map((k) => env.DB.prepare('SELECT key, size FROM nas_only WHERE key >= ?1 AND key < ?2 LIMIT 1').bind(k, k + '~')))).map((r) => r.results[0]);
+  if (rows.some((r) => !r || !r.size)) return H.err(404, 'Part of this video is missing');
+  const total = rows.reduce((n, r) => n + r.size, 0), r = rangeOf(req.headers.get('range'), total), head = { 'content-type': VID[m[2]], 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' };
+  if (r && r.bad) return new Response(null, { status: 416, headers: { ...head, 'content-range': 'bytes */' + total } });
+  const from = r ? r.a : 0, to = r ? r.b : total - 1; if (r) head['content-range'] = `bytes ${from}-${to}/${total}`; head['content-length'] = String(to - from + 1);
+  const want = []; let at = 0; for (const p of rows) { const lo = Math.max(from, at) - at, hi = Math.min(to, at + p.size - 1) - at; if (lo <= hi) want.push({ key: p.key, lo, hi }); at += p.size; }
+  const open = async (p) => { const x = await H.nas(env, '/media/' + encodeURIComponent(p.key)); if (!x.ok || !x.body) throw new Error('server ' + x.status); return x.body.getReader(); };
+  let i = 0, rd, pos = 0; try { rd = await open(want[0]); } catch (e) { return H.err(503, 'The TerraMaster can’t be reached right now. Try again when it’s back on.'); }
+  const body = new ReadableStream({ async pull(c) { for (;;) { const p = want[i], { done, value } = await rd.read();
+    if (done) { if (pos <= p.hi) throw new Error('A piece arrived short'); }
+    else { const s = pos, e = pos + value.length; pos = e; const cut = e > p.lo && s <= p.hi ? value.subarray(Math.max(0, p.lo - s), Math.min(value.length, p.hi + 1 - s)) : null; if (cut) c.enqueue(cut); if (pos <= p.hi) { if (cut) return; continue; } await rd.cancel().catch(() => {}); }
+    if (++i >= want.length) return c.close(); rd = await open(want[i]); pos = 0; if (!done) return; } }, cancel() { return rd.cancel().catch(() => {}); } });
+  return new Response(body, { status: r ? 206 : 200, headers: head }); }
+
 export async function storageRoute(req, env, me, path, H) {
   if (!me.owner) return H.err(403, 'Only the studio owner can do this'); await tables(env);
   if (path === '/api/storage/report' && req.method === 'GET') return H.json(await report(env, H));
+  if (path.startsWith('/api/storage/joined/') && req.method === 'GET') return joined(req, env, path.slice(20), H);
   if (req.method !== 'POST') return H.err(405, 'Not allowed'); const b = await req.json().catch(() => ({})), rd = await H.getDoc(env, 'settings/storage'), R = cleanRules(rd && rd.data);
   if (path === '/api/storage/rules') { const r = cleanRules(b); await H.putDoc(env, 'settings/storage', r); return H.json({ rules: r }); } // saving a rule only changes what the page suggests
   const keys = [...new Set((Array.isArray(b.keys) ? b.keys : []).map(String).filter((k) => /^[\w.-]{6,200}$/.test(k)))].slice(0, 3); // a few per request: 50 database queries is the free plan's limit
