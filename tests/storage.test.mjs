@@ -134,3 +134,9 @@ test('big videos: pieces play as one file, by range, for the owner only', async 
   await seed([doc('brand/bv', { files: [{ url: J.replace(W, '/calendar') }] }, 'bv')]);
   const rep = await api('report'); assert.ok(!(rep.unused || []).some((f) => K.includes(f.key)));
 });
+
+test('storage page: a file reached only through an odd kind of link is never deleted', async () => {
+  const wrap = { plain: (k) => url(k), signed: (k) => `/p/${b64('m/' + k)}.${'a'.repeat(40)}.jpg`, upper: (k) => `x?u=/p%2F${b64('m/' + k)}.${'a'.repeat(40)}`, lower: (k) => `x?u=/p%2f${b64('m/' + k)}.${'a'.repeat(40)}`, slash: (k) => `/p\\u002f${b64('m/' + k)}.${'a'.repeat(40)}`, run: (k) => 'abc' + k.slice(0, 32) + 'def' };
+  for (const [w, f] of Object.entries(wrap)) { const k = await file('odd link ' + w), free = await file('free ' + w); await seed([doc('sites/odd-' + w, { html: f(k) })]);
+    const r = await api('delete', { keys: [k, free], confirm: true }); assert.ok(!r.files[0].gone, w); await there(k, w); assert.ok(r.files[1].gone, w + ' free'); await gone(free, w); }
+});

@@ -25,7 +25,7 @@ export async function driveNote(env, id, key, cid) { if (!id || !key) return; aw
 // Upload names are 32 hex characters plus an ending. Any 32 hex characters count, wherever they are, so an odd way of
 // writing a link makes a file look used rather than unused. Signed public links (/p/<base64>.<signature>) are opened up too.
 export function hexesIn(text) { const out = new Set(); let t = String(text || '');
-  for (const m of t.matchAll(/\/p(?:\/|%2f|\\u002f)([\w-]{8,400})\.[0-9a-f]{40}/gi)) { try { t += '\n' + atob(m[1].replace(/-/g, '+').replace(/_/g, '/')); } catch (e) {} }
+  for (const m of t.matchAll(/\/p(?:\/|%2f|\\+u002f)([\w-]{8,400})\.[0-9a-f]{40}/gi)) { try { t += '\n' + atob(m[1].replace(/-/g, '+').replace(/_/g, '/')); } catch (e) {} }
   t = t.replace(/%2f|\\u002f/gi, '/');
   for (const m of t.matchAll(/[0-9a-f]{32,}/g)) { const s = m[0]; for (let i = 0; i + 32 <= s.length && i < 4096; i++) out.add(s.slice(i, i + 32)); }
   return out; }
@@ -33,8 +33,10 @@ const stem = (key) => (HEX.test(key) ? key.slice(0, 32) : null);
 const driveIds = (text) => [...String(text || '').matchAll(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?[^"\s]*id=)([\w-]{20,80})/g)].map((m) => m[1]);
 
 /* every live record, and every other table's text, handed to fn one at a time. Throws if any part can't be read. */
-async function eachText(env, fn) {
-  for (let last = ''; ;) { const { results } = await env.DB.prepare('SELECT path, col, client_id, data FROM docs WHERE deleted=0 AND path > ? ORDER BY path LIMIT 500').bind(last).all();
+// only: names to look for. The database then skips records that hold none of them and no signed link (those have to be opened up here)
+async function eachText(env, fn, only) {
+  const pick = only ? ` AND (${only.map((_, i) => `instr(data, ?${i + 2}) > 0`).concat("data LIKE '%/p/%'", "data LIKE '%/p\\%2f%' ESCAPE '\\'", "data LIKE '%/p\\\\%u002f%' ESCAPE '\\'").join(' OR ')})` : '';
+  for (let last = ''; ;) { const { results } = await env.DB.prepare(`SELECT path, col, client_id, data FROM docs WHERE deleted=0 AND path > ?1${pick} ORDER BY path LIMIT 500`).bind(last, ...(only || [])).all();
     for (const r of results) fn(r); if (results.length < 500) break; last = results[results.length - 1].path; }
   const SKIP = /^(docs|media|media_sum|erase_files|drive_files|nas_\w+|sqlite_.*|_cf_.*|d1_.*)$/, cols = {}; // file bookkeeping, not uses
   for (const r of (await env.DB.prepare("SELECT m.name t, p.name c, p.type ty FROM sqlite_master m, pragma_table_info(m.name) p WHERE m.type='table' AND m.name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND m.name NOT LIKE 'sqlite\\_%' ESCAPE '\\'").all()).results)
@@ -51,14 +53,15 @@ export function ownerOf(r, clients) { if (r.table) return null; const id = Strin
   if (clients.has(id)) return id; const p = id.split('--')[0]; return ID_PRE.test(r.col) && p ? p : null; }
 
 /* files = keys to look for. Answers Map key -> [{ path, col, owner }] for the ones something still uses */
-async function usesOf(env, keys, clients) {
+async function usesOf(env, keys, clients, few) {
   const by = new Map(), odd = [], out = new Map();
   for (const k of keys) { const s = stem(k); if (s) by.set(s, (by.get(s) || []).concat(k)); else odd.push([k, k.replace(/^drive:/, '')]); }
+  const only = few ? [...by.keys(), ...odd.map((o) => o[1])] : null;
   const stats = { docs: 0, docBytes: 0 }, versions = [];
   await eachText(env, (r) => { if (!r.table) { stats.docs++; stats.docBytes += r.data.length; if (r.col === 'wver') versions.push(r); }
     const hit = new Set(); for (const h of hexesIn(r.data)) for (const k of by.get(h) || []) hit.add(k); for (const [k, n] of odd) if (r.data.includes(n)) hit.add(k);
     if (!hit.size) return; const owner = ownerOf(r, clients); let draft = /^(tmpl|vproj|wver|mjobs)$/.test(r.col); if (r.col === 'posts') { try { draft = /^(Idea|Write|Design|Draft)$/.test(JSON.parse(r.data).status || 'Idea'); } catch (e) {} }
-    for (const k of hit) { if (!out.has(k)) out.set(k, []); out.get(k).push({ path: r.table ? '' : r.path, col: r.col, owner, draft }); } });
+    for (const k of hit) { if (!out.has(k)) out.set(k, []); out.get(k).push({ path: r.table ? '' : r.path, col: r.col, owner, draft }); } }, only);
   return { uses: out, stats, versions };
 }
 async function clientNames(env) { const m = new Map(); for (const r of (await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all()).results) { let n = ''; try { n = JSON.parse(r.data).client; } catch (e) {} m.set(r.path.slice(8), n || r.path.slice(8)); } return m; }
@@ -213,7 +216,7 @@ export async function storageRoute(req, env, me, path, H) {
       const d = await cloudBytes(env, k), s = d ? { sha256: await digest('SHA-256', d) } : await serverSum(env, H, k); if (s.sha256) { out[k] = s.sha256; await env.DB.prepare('INSERT OR REPLACE INTO media_sum (key, sha) VALUES (?,?)').bind(k, s.sha256).run(); } }
     return H.json({ sums: out }); }
   if (b.confirm !== true) return H.err(400, 'Confirm first');
-  if (path === '/api/storage/delete') { const F = await filesOf(env), { uses } = await usesOf(env, keys, await clientNames(env)), out = []; // checked again here, whatever the page says
+  if (path === '/api/storage/delete') { const F = await filesOf(env), { uses } = await usesOf(env, keys, await clientNames(env), true), out = []; // checked again here, whatever the page says
     for (const k of keys) { const f = F.get(k); if (!f || !unusedNow(f, uses.get(k), R)) { out.push({ key: k, kept: 'in use or too new' }); continue; } const r = await removeFile(env, H, k); out.push(r.gone ? { key: k, gone: true } : { key: k, kept: r.used ? 'in use' : r.why }); }
     return H.json({ files: out }); }
   if (path === '/api/storage/move') { const F = await filesOf(env), out = []; // Cloudflare's copy goes only once the server's copy has the same fingerprint
