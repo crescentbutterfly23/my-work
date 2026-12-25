@@ -69,6 +69,7 @@
 </div></main>
 
 <footer class="site">
+  <span class="soc">Come say hi: <a href="https://www.instagram.com/crescentbutterfly.design/" target="_blank" rel="noopener">Instagram</a> <a href="https://www.tiktok.com/@crescentbutterfly.design" target="_blank" rel="noopener">TikTok</a> <a href="https://www.threads.com/@crescentbutterfly.design" target="_blank" rel="noopener">Threads</a></span>
   © <span id="yr"></span> Crescent Butterfly Graphic Design · Natalie Cruz Serrat ·
   <a href="mailto:crescentbutterfly23@gmail.com">crescentbutterfly23@gmail.com</a>
   <br><small>Crescent Butterfly LLC · Florida, USA · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="refunds.html">Refunds</a> · <a href="accessibility.html">Accessibility</a></small>
@@ -88,7 +89,7 @@
 document.getElementById("quiz").addEventListener("cbform:sent", (e) => {
   e.preventDefault(); // our own thank-you card, with the bloom; the words come from the form
   const card = document.createElement("div"); card.className = "done-card reveal in";
-  card.innerHTML = '<span class="icon done-icon"><svg class="ic"><use href="#ic-bloom" /></svg></span><h2 tabindex="-1"></h2><p></p><p style="margin-top:1.4rem"><a class="btn ghost" href="work.html">Browse the work meanwhile</a></p>';
+  card.innerHTML = '<span class="icon done-icon"><svg class="ic"><use href="#ic-bloom" /></svg></span><h2 tabindex="-1"></h2><p></p><p style="margin-top:1.4rem"><a class="btn ghost" href="work.html">Browse the work meanwhile</a></p><p class="follow-on">Curious what I’m working on? <a href="https://www.instagram.com/crescentbutterfly.design/" target="_blank" rel="noopener">Follow along on Instagram</a></p>';
   card.querySelector("h2").textContent = e.detail.title; card.querySelector("p").textContent = e.detail.text;
   document.getElementById("quiz").replaceWith(card); card.querySelector("h2").focus();
 });
