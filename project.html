@@ -51,6 +51,7 @@
 </footer>
 
 <script src="shared.js"></script>
+<script src="js/cb-system.js?v=1"></script>
 <script>
 /* A private project: ask for the passcode, then fetch it from the studio server. */
 async function privateUnlock(id) {
@@ -90,6 +91,8 @@ async function privateUnlock(id) {
   }
   if (p.page && !params.has("preview")) { location.replace(p.page); return; } // designed in the web builder
   document.title = `${p.title} · Crescent Butterfly`;
+
+  const sys = p.system ? await cbSystem.load(p.id) : null; if (sys) cbSystem.dress(sys);
 
   // per-project design system: the story dresses in the project's brand
   if (p.theme) {
@@ -220,6 +223,8 @@ async function privateUnlock(id) {
     const el = renderBlock(b);
     if (el) body.appendChild(el);
   });
+
+  if (sys) body.appendChild(cbSystem.draw(sys, p.title));
 
   // the full case study still lives on Behance — offer it, don't force it
   if (p.behance) {
