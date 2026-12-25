@@ -57,3 +57,7 @@ test('a board the client changed still takes orders', () => {
   assert.deepEqual(b.rows[0], { id: 'o-' + KEY, group: 'g9', name: 'Pedido ABCDE', cells: { items: '1 × Té', cx: 'q' } }); assert.ok(addRow({}, { key: KEY, ref: 'A', items: [], total: null, name: '', note: '' }, 'en').rows.length);
 });
 test('settings are cleaned', () => { const o = cleanOrder({ on: 'yes', whatsapp: '<b>+1 (305) 555-0100', theme: 'x', hide: ['a', 'a', '../b'], lang: 'fr' }); assert.deepEqual([o.on, o.whatsapp, o.theme, o.hide, o.lang, o.take], [false, '+1 (305) 555-0100', 'light', ['a', 'b'], 'es', true]); assert.equal(waNumber('123'), ''); assert.equal(waNumber('0053 5 123 4567'), '5351234567'); });
+test('a link page can hand over to a web builder page or the studio’s own /links, nothing else', () => {
+  for (const u of ['/work/spring', '/links?l=1']) assert.equal(cleanLinks({ handle: 'tea-shop', custom: u }, 'tea').custom, u);
+  for (const u of ['//evil.example', '/links?l=1&x=//evil', 'https://evil.example', '/linksx', '/calendar/']) assert.equal(cleanLinks({ handle: 'tea-shop', custom: u }, 'tea').custom, '');
+});
