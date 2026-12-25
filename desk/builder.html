@@ -1269,7 +1269,7 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
   const want = new URLSearchParams(location.search).get("client");
   let last = ""; try { last = localStorage.getItem("cb-wb-last") || ""; } catch (e) {}
   const wantRv = reviews[new URLSearchParams(location.search).get("review") || ""];
-  const wantPg = sites[new URLSearchParams(location.search).get("site") || ""]; // a page opened from the recent list
+  const wantFile = new URLSearchParams(location.search).get("file"), wantPg = sites[new URLSearchParams(location.search).get("site") || ""] || (wantFile && Object.values(sites).find((p) => p.source && p.source.type === "github" && p.source.path === wantFile)); // a page opened from the recent list
   const pick = wantRv && sites[wantRv.siteId] ? sites[wantRv.siteId] : wantPg ? wantPg : want ? Object.values(sites).find((s) => s.clientId === want) : sites[last] || Object.values(sites)[0];
   if (pick) open(pick.id); else { if (want) $("#br").value = want; paintPages(); if (want) { $("#br").value = want; } if (!new URLSearchParams(location.search).get("make") && new URLSearchParams(location.search).get("fromWorkshop") !== "new") newPage(); }
   $("#st").textContent = "Saved";
