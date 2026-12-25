@@ -1,0 +1,1645 @@
+{
+ "castillo-sampaguita": {
+  "theme": {
+   "bg": "#fbf3e4",
+   "ink": "#1f4034",
+   "accent": "#690c13",
+   "soft": "#f5dfb8",
+   "button": "#d56827",
+   "buttonInk": "#1f1005"
+  },
+  "idea": "Two homes, one table. The flower stands for the Philippines, the castle towers in the lettering stand for Valencia.",
+  "words": [
+   "Family",
+   "Island spice",
+   "Handmade",
+   "Sunny"
+  ],
+  "logoNote": "The flower sits beside the name on signs and menus, and on top of it wherever the space is tall. Use full color on white, green on cream, and white on orange.",
+  "logos": [
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/54cf11177227305.64e4edfd1de98.png",
+    "box": [
+     0,
+     3,
+     33.2,
+     26
+    ],
+    "label": "Full color on white"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/54cf11177227305.64e4edfd1de98.png",
+    "box": [
+     33.4,
+     3,
+     33.1,
+     26
+    ],
+    "label": "Green on cream"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/54cf11177227305.64e4edfd1de98.png",
+    "box": [
+     66.8,
+     3,
+     33.1,
+     26
+    ],
+    "label": "White on orange"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/54cf11177227305.64e4edfd1de98.png",
+    "box": [
+     0,
+     31,
+     33.2,
+     28
+    ],
+    "label": "Stacked, full color"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/54cf11177227305.64e4edfd1de98.png",
+    "box": [
+     33.4,
+     31,
+     33.1,
+     28
+    ],
+    "label": "Stacked, green"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/54cf11177227305.64e4edfd1de98.png",
+    "box": [
+     66.8,
+     31,
+     33.1,
+     28
+    ],
+    "label": "Stacked, white"
+   }
+  ],
+  "colors": [
+   {
+    "n": "Mantel orange",
+    "hex": "#d56827",
+    "pct": 35,
+    "use": "Tablecloths, packaging, big surfaces"
+   },
+   {
+    "n": "Palm",
+    "hex": "#579542",
+    "pct": 25,
+    "use": "Leaves, the flower, headings on cream"
+   },
+   {
+    "n": "Deep leaf",
+    "hex": "#1f4034",
+    "pct": 20,
+    "use": "Text and dark backgrounds"
+   },
+   {
+    "n": "Achuete red",
+    "hex": "#690c13",
+    "pct": 12,
+    "use": "The name, prices, small accents"
+   },
+   {
+    "n": "Mango",
+    "hex": "#fdde42",
+    "pct": 8,
+    "use": "The flower’s light, a highlight at a time"
+   }
+  ],
+  "type": [
+   {
+    "f": "Merienda",
+    "w": 700,
+    "role": "Headlines",
+    "sample": "Sabor de dos islas"
+   },
+   {
+    "f": "Alegreya Sans",
+    "w": 400,
+    "role": "Menus and text",
+    "sample": "Adobo, pancit and arroz al horno, made to share."
+   }
+  ],
+  "rules": [
+   "Keep one empty flower’s width around the logo.",
+   "Palm leaves grow in from the edges, never behind text.",
+   "Menus follow the dashed path: the eye travels from dish to dish like a map."
+  ],
+  "pairs": [
+   [
+    "#fbf3e4",
+    "#690c13"
+   ],
+   [
+    "#f5dfb8",
+    "#1f4034"
+   ],
+   [
+    "#1f4034",
+    "#fdde42"
+   ],
+   [
+    "#690c13",
+    "#ffffff"
+   ]
+  ],
+  "ui": {
+   "img": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/23f32e177227305.64e8edfe882eb.png",
+   "h": "A table for everyone",
+   "p": "Sunday lunch, the long way.",
+   "b": "See the menu"
+  },
+  "use": [
+   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/397687177227305.64e8cf6c918e2.png",
+   "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200_webp/9d2220177227305.64e8edfe8575c.png",
+   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/5259c7177227305.64e8edfe874b1.png"
+  ]
+ },
+ "house-ghosts": {
+  "theme": {
+   "bg": "#eef3fc",
+   "ink": "#1c3e5d",
+   "accent": "#3a335a",
+   "soft": "#cfdff7",
+   "button": "#fced8f",
+   "buttonInk": "#3a335a"
+  },
+  "idea": "Bedtime, but friendly. Night colors with one warm light on, like a lamp left in the hallway.",
+  "words": [
+   "Curious",
+   "Protective",
+   "Sleepy",
+   "Playful"
+  ],
+  "logoNote": "A ghost stands in for the “o” and Amelia naps on the “u”. The stacked version is for covers, the long one for spines and banners.",
+  "logos": [
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ae4466177227493.64e505c59f412.png",
+    "box": [
+     0,
+     0,
+     33.2,
+     28.6
+    ],
+    "label": "Stacked, on dusk"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ae4466177227493.64e505c59f412.png",
+    "box": [
+     33.4,
+     0,
+     66.6,
+     28.6
+    ],
+    "label": "One line, on night"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ae4466177227493.64e505c59f412.png",
+    "box": [
+     0,
+     28.9,
+     33.2,
+     28.5
+    ],
+    "label": "Stacked, on lamp light"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ae4466177227493.64e505c59f412.png",
+    "box": [
+     33.4,
+     28.9,
+     66.6,
+     28.5
+    ],
+    "label": "One line, on deep sea"
+   }
+  ],
+  "colors": [
+   {
+    "n": "Night",
+    "hex": "#3a335a",
+    "pct": 30,
+    "use": "Covers and backgrounds"
+   },
+   {
+    "n": "Deep sea",
+    "hex": "#1c3e5d",
+    "pct": 25,
+    "use": "Skies and body text"
+   },
+   {
+    "n": "Dusk",
+    "hex": "#4e5ea0",
+    "pct": 20,
+    "use": "Hills, shadows, the backpack"
+   },
+   {
+    "n": "Moonlight",
+    "hex": "#6c8ec5",
+    "pct": 15,
+    "use": "Ghost shading, soft panels"
+   },
+   {
+    "n": "Lamp",
+    "hex": "#fced8f",
+    "pct": 10,
+    "use": "Eyes, stars and windows only"
+   }
+  ],
+  "type": [
+   {
+    "f": "Fredoka",
+    "w": 600,
+    "role": "Titles",
+    "sample": "Who’s in the hallway?"
+   },
+   {
+    "f": "Nunito",
+    "w": 400,
+    "role": "Story text",
+    "sample": "When the family sleeps, the house wakes up."
+   }
+  ],
+  "rules": [
+   "Yellow is always a light source: eyes, stars, a window.",
+   "Ghosts smile. Nothing in this house is there to scare anyone.",
+   "Rounded corners everywhere, even on signs and price cards."
+  ],
+  "pairs": [
+   [
+    "#3a335a",
+    "#fced8f"
+   ],
+   [
+    "#1c3e5d",
+    "#ffffff"
+   ],
+   [
+    "#fced8f",
+    "#3a335a"
+   ],
+   [
+    "#cfdff7",
+    "#1c3e5d"
+   ]
+  ],
+  "ui": {
+   "img": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/d78dea177227493.64d293d37fa08.png",
+   "h": "While the family sleeps",
+   "p": "We protect the house.",
+   "b": "Meet the ghosts"
+  },
+  "use": [
+   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/f99092177227493.64d293d382601.png",
+   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/77b4da177227493.64d293d381747.png"
+  ],
+  "logoCols": "1fr 2fr"
+ },
+ "social-cereal": {
+  "theme": {
+   "bg": "#fdeef5",
+   "ink": "#482165",
+   "accent": "#841743",
+   "soft": "#fad5e6",
+   "button": "#482165",
+   "buttonInk": "#ffffff"
+  },
+  "idea": "Take a creature people run from and make it someone you’d have breakfast with.",
+  "words": [
+   "Cute",
+   "A little dark",
+   "Sugary",
+   "Mischievous"
+  ],
+  "logoNote": "One parent logo, and a hand-drawn name for each cereal. Every name carries its character: a spider hanging from the “b”, a bat, a cat’s tail.",
+  "logos": [
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/51efc3177222527.64e4f2dacccb2.png",
+    "box": [
+     12,
+     18,
+     76,
+     50
+    ],
+    "label": "Parent brand",
+    "fill": "#d8b9da"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/5e3b3a177222527.64e4f2dacdb90.png",
+    "box": [
+     28,
+     13,
+     44,
+     55
+    ],
+    "label": "Annette Sugar Webs",
+    "fill": "#d8b9da"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/9f3519177222527.64e4f2dac93f4.png",
+    "box": [
+     49,
+     20,
+     34,
+     42
+    ],
+    "label": "Sinnamon Blood Drops",
+    "fill": "#fad5e6"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/4157aa177222527.64e4f2dac3b27.png",
+    "box": [
+     50,
+     20,
+     42,
+     42
+    ],
+    "label": "Katastrophe New Moons",
+    "fill": "#d8b9da"
+   }
+  ],
+  "colors": [
+   {
+    "n": "Bubblegum",
+    "hex": "#f06b9b",
+    "pct": 24,
+    "use": "Annette, candy and bows"
+   },
+   {
+    "n": "Grape",
+    "hex": "#844b9e",
+    "pct": 18,
+    "use": "Lettering and shapes"
+   },
+   {
+    "n": "Midnight",
+    "hex": "#482165",
+    "pct": 18,
+    "use": "Text, Sinnamon’s box"
+   },
+   {
+    "n": "Cotton",
+    "hex": "#fad5e6",
+    "pct": 16,
+    "use": "Backgrounds"
+   },
+   {
+    "n": "Lilac",
+    "hex": "#b992c1",
+    "pct": 10,
+    "use": "Pattern on pattern"
+   },
+   {
+    "n": "Blood drop",
+    "hex": "#841743",
+    "pct": 8,
+    "use": "Bats and accents"
+   },
+   {
+    "n": "Slime",
+    "hex": "#6cbd45",
+    "pct": 6,
+    "use": "Katastrophe’s box"
+   }
+  ],
+  "type": [
+   {
+    "f": "Overpass",
+    "w": 900,
+    "role": "Headlines, set in Interstate Black",
+    "sample": "So sweet, it kills"
+   },
+   {
+    "f": "Overpass",
+    "w": 400,
+    "role": "Small text, set in Interstate Compressed",
+    "sample": "Come find treats that will suck your blood."
+   }
+  ],
+  "typeNote": "The boxes use Interstate, Chaloops and Rumba. On this page the lines are shown in Overpass, a close open relative.",
+  "artNote": "The patterns hide the cast: bats, spiders, bows and ice cream, tone on tone, so a box reads as candy first.",
+  "art": [
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/80804d177222527.64e4f2daca189.png",
+    "box": [
+     11.3,
+     24.2,
+     8.4,
+     10.8
+    ],
+    "label": "Camouflage"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/80804d177222527.64e4f2daca189.png",
+    "box": [
+     23.1,
+     24.2,
+     8.4,
+     10.8
+    ],
+    "label": "Cotton"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/80804d177222527.64e4f2daca189.png",
+    "box": [
+     34.9,
+     24.2,
+     8.4,
+     10.8
+    ],
+    "label": "Candy"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/80804d177222527.64e4f2daca189.png",
+    "box": [
+     46.7,
+     24.2,
+     8.4,
+     10.8
+    ],
+    "label": "Lilac"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/80804d177222527.64e4f2daca189.png",
+    "box": [
+     58.5,
+     24.2,
+     8.4,
+     10.8
+    ],
+    "label": "Midnight"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/80804d177222527.64e4f2daca189.png",
+    "box": [
+     70.3,
+     24.2,
+     8.4,
+     10.8
+    ],
+    "label": "Slime"
+   }
+  ],
+  "rules": [
+   "Every scary detail needs a sweet one beside it.",
+   "Each cereal owns one color. The pattern stays the same.",
+   "Characters look at you. They never chase."
+  ],
+  "pairs": [
+   [
+    "#482165",
+    "#fad5e6"
+   ],
+   [
+    "#fad5e6",
+    "#841743"
+   ],
+   [
+    "#2e5a2b",
+    "#bcdaab"
+   ],
+   [
+    "#841743",
+    "#ffffff"
+   ]
+  ],
+  "ui": {
+   "img": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/7ee9d7177222527.64e4f2dac1cc3.png",
+   "h": "Meet Annette",
+   "p": "She only wants to make friends.",
+   "b": "Open the box",
+   "box": [
+    18,
+    22,
+    64,
+    66
+   ]
+  },
+  "use": [
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a664e7177222527.64e4f2dabfecb.png",
+    "box": [
+     4,
+     12,
+     96,
+     87
+    ]
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/62b467177222527.64e4f2dac845b.png",
+    "box": [
+     18,
+     22,
+     64,
+     66
+    ]
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/eea4ba177222527.64e4f2dac0e8c.png",
+    "box": [
+     18,
+     22,
+     64,
+     66
+    ]
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/4e037f177222527.64e4f2dac75e6.png",
+    "box": [
+     7,
+     13,
+     86,
+     83
+    ]
+   }
+  ]
+ },
+ "beautiful-web-spring-wear": {
+  "theme": {
+   "bg": "#fbf2f9",
+   "ink": "#3a1b40",
+   "accent": "#6f3578",
+   "soft": "#ecc2e7",
+   "button": "#6f3578",
+   "buttonInk": "#ffffff"
+  },
+  "idea": "A field of flowers inside a forest, run by the best weavers there are.",
+  "words": [
+   "Silk",
+   "Spring",
+   "Woven",
+   "Quietly odd"
+  ],
+  "logoNote": "“Web” is written in one thread that passes over and under “Beautiful”. The thread changes color, the capitals stay black or white.",
+  "logos": [
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a8ebe5177227881.64e8cd6fcf7e9.png",
+    "box": [
+     0,
+     0,
+     48.8,
+     49
+    ],
+    "label": "White on orchid",
+    "fill": "#95509e"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a8ebe5177227881.64e8cd6fcf7e9.png",
+    "box": [
+     49.2,
+     0,
+     50.8,
+     49
+    ],
+    "label": "Black on petal",
+    "fill": "#ecc2e7"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a8ebe5177227881.64e8cd6fcf7e9.png",
+    "box": [
+     0,
+     51,
+     48.8,
+     49
+    ],
+    "label": "Petal thread on orchid",
+    "fill": "#95509e"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a8ebe5177227881.64e8cd6fcf7e9.png",
+    "box": [
+     49.2,
+     51,
+     50.8,
+     49
+    ],
+    "label": "Orchid thread on petal",
+    "fill": "#ecc2e7"
+   }
+  ],
+  "colors": [
+   {
+    "n": "Orchid",
+    "hex": "#95509e",
+    "pct": 45,
+    "use": "Bags, boxes, walls"
+   },
+   {
+    "n": "Petal",
+    "hex": "#ecc2e7",
+    "pct": 30,
+    "use": "Clothes, tags, paper"
+   },
+   {
+    "n": "Ink",
+    "hex": "#120a14",
+    "pct": 12,
+    "use": "Lettering"
+   },
+   {
+    "n": "White",
+    "hex": "#ffffff",
+    "pct": 8,
+    "use": "Thread and daisies"
+   },
+   {
+    "n": "Stem",
+    "hex": "#4f7a4a",
+    "pct": 5,
+    "use": "Leaves and stems"
+   }
+  ],
+  "type": [
+   {
+    "f": "Krona One",
+    "w": 400,
+    "role": "Headlines",
+    "sample": "Spring is woven"
+   },
+   {
+    "f": "Allura",
+    "w": 400,
+    "role": "One word at a time",
+    "sample": "silk, petals, thread",
+    "z": 1.5
+   },
+   {
+    "f": "Montserrat",
+    "w": 400,
+    "role": "Tags and text",
+    "sample": "Soft silk, dyed by hand, cut to move."
+   }
+  ],
+  "rules": [
+   "The thread always crosses the capitals. Never pull the two apart.",
+   "One daisy per piece, set at a corner.",
+   "Show the clothes in purple rooms, so the brand is there before the logo is."
+  ],
+  "pairs": [
+   [
+    "#ecc2e7",
+    "#120a14"
+   ],
+   [
+    "#6f3578",
+    "#ffffff"
+   ],
+   [
+    "#fbf2f9",
+    "#6f3578"
+   ],
+   [
+    "#3a1b40",
+    "#ecc2e7"
+   ]
+  ],
+  "ui": {
+   "img": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/8491b4177227881.64e8ded180b2e.png",
+   "h": "New this spring",
+   "p": "Dresses light as thread.",
+   "b": "Shop the silks"
+  },
+  "use": [
+   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a94298177227881.64e8ded183f6a.png",
+   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ea03cb177227881.64e8ded181aec.png",
+   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/28c198177227881.64e8ded184e2f.png",
+   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/12eeda177227881.64e8ded182722.png"
+  ]
+ },
+ "butterfly-garden-candy-shop": {
+  "theme": {
+   "bg": "#fff6e4",
+   "ink": "#5a2a14",
+   "accent": "#b5420f",
+   "soft": "#ffe2b2",
+   "button": "#b5420f",
+   "buttonInk": "#ffffff"
+  },
+  "idea": "A candy shop butterflies would open: everything sweet is shaped like a flower.",
+  "words": [
+   "Sunny",
+   "Sweet",
+   "Natural",
+   "Nostalgic"
+  ],
+  "logoNote": "The lollipop is also a flower, with a butterfly in the swirl. Orange on light paper, yellow on anything dark or bright.",
+  "logos": [
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/max_632_webp/831dd7177227683.64de5aca250a3.png",
+    "box": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "label": "Orange on cream",
+    "bg": "#fff6e4"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/max_632_webp/8ff771177227683.64de5aca25c7c.png",
+    "box": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "label": "Yellow on cocoa",
+    "bg": "#5a2a14"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/max_632_webp/831dd7177227683.64de5aca250a3.png",
+    "box": [
+     0,
+     0,
+     20,
+     100
+    ],
+    "label": "Flower alone",
+    "bg": "#ffe2b2"
+   }
+  ],
+  "colors": [
+   {
+    "n": "Butter",
+    "hex": "#ffe48b",
+    "pct": 35,
+    "use": "Backgrounds, shirts, the flower"
+   },
+   {
+    "n": "Tangerine",
+    "hex": "#f67843",
+    "pct": 28,
+    "use": "The name and headlines"
+   },
+   {
+    "n": "Taffy pink",
+    "hex": "#e9b6cc",
+    "pct": 20,
+    "use": "Bags and tissue paper"
+   },
+   {
+    "n": "Leaf",
+    "hex": "#8cc776",
+    "pct": 9,
+    "use": "Stems and small accents"
+   },
+   {
+    "n": "Strawberry",
+    "hex": "#971b12",
+    "pct": 8,
+    "use": "Fruit, wrappers, stickers"
+   }
+  ],
+  "type": [
+   {
+    "f": "Yellowtail",
+    "w": 400,
+    "role": "Headlines",
+    "sample": "Sweet as nectar"
+   },
+   {
+    "f": "Baloo 2",
+    "w": 700,
+    "role": "Labels",
+    "sample": "STRAWBERRY SWIRL"
+   },
+   {
+    "f": "Nunito",
+    "w": 400,
+    "role": "Text",
+    "sample": "Made with fruit from pesticide-free farms."
+   }
+  ],
+  "rules": [
+   "Stripes and swirls come from the lollipop. No other pattern is needed.",
+   "Keep the script above the block letters, always touching.",
+   "Put candy next to real fruit, so people see what it’s made of."
+  ],
+  "pairs": [
+   [
+    "#ffe48b",
+    "#5a2a14"
+   ],
+   [
+    "#fff6e4",
+    "#b5420f"
+   ],
+   [
+    "#e9b6cc",
+    "#5a2a14"
+   ],
+   [
+    "#5a2a14",
+    "#ffe48b"
+   ]
+  ],
+  "ui": {
+   "img": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/849951177227683.64e8f4c9083ef.png",
+   "h": "Wear the garden",
+   "p": "Shop shirts in taffy and butter.",
+   "b": "See the shirts"
+  },
+  "use": []
+ },
+ "couture-queens": {
+  "theme": {
+   "bg": "#fdf4fb",
+   "ink": "#3b2136",
+   "accent": "#773e73",
+   "soft": "#f6def2",
+   "button": "#773e73",
+   "buttonInk": "#ffffff"
+  },
+  "idea": "The crown belongs to the people who sew. Thread, buttons and measuring tape do the decorating.",
+  "words": [
+   "Glamorous",
+   "Hands-on",
+   "Bold",
+   "Organized"
+  ],
+  "logoNote": "The Q is a needle’s loop wearing a crown. Color on white, dark on the yellow of a measuring tape.",
+  "logos": [
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/6b35b7177223501.64d286f51674e.png",
+    "box": [
+     16,
+     13,
+     26,
+     56
+    ],
+    "label": "Main logo"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/2692a7177223501.64d286f51ec83.png",
+    "box": [
+     34.6,
+     38.5,
+     14.4,
+     17.5
+    ],
+    "label": "On tape yellow",
+    "fill": "#f8f1c4"
+   }
+  ],
+  "colors": [
+   {
+    "n": "Blush",
+    "hex": "#f6def2",
+    "pct": 34,
+    "use": "Backgrounds"
+   },
+   {
+    "n": "Orchid",
+    "hex": "#ca7fb8",
+    "pct": 24,
+    "use": "Shapes, the Q, spools"
+   },
+   {
+    "n": "Plum",
+    "hex": "#773e73",
+    "pct": 18,
+    "use": "Headers, photos, buttons"
+   },
+   {
+    "n": "Tape",
+    "hex": "#f5e8b8",
+    "pct": 14,
+    "use": "Signs and tickets"
+   },
+   {
+    "n": "Gold",
+    "hex": "#a39243",
+    "pct": 10,
+    "use": "The crown, prices, lines"
+   }
+  ],
+  "type": [
+   {
+    "f": "Antonio",
+    "w": 600,
+    "role": "Headlines",
+    "sample": "Crowned designers"
+   },
+   {
+    "f": "Abril Fatface",
+    "w": 400,
+    "role": "Names and dates",
+    "sample": "April 14th to 16th"
+   },
+   {
+    "f": "Overpass",
+    "w": 400,
+    "role": "Schedules and text",
+    "sample": "Doors open at nine. Bring your ticket and a sketchbook."
+   }
+  ],
+  "artNote": "Sewing-box shapes sit big and cropped behind everything, from the billboard to the app.",
+  "art": [
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/2f041d177223501.64d286f5195bf.png",
+    "box": [
+     58.5,
+     4,
+     19,
+     20
+    ],
+    "label": "Spool"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/0b0993177223501.64d286f520269.png",
+    "box": [
+     81,
+     34,
+     19,
+     40
+    ],
+    "label": "Button"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/2692a7177223501.64d286f51ec83.png",
+    "box": [
+     66,
+     75,
+     33,
+     25
+    ],
+    "label": "Torn crown"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/source/c46ec3177223501.64d286f51c2ba.gif",
+    "box": [
+     0,
+     0,
+     60,
+     100
+    ],
+    "label": "Measuring tape"
+   }
+  ],
+  "rules": [
+   "The measuring tape is the edge between photo and color.",
+   "Photos lean purple, so every sponsor and speaker belongs to the same show.",
+   "On signs, the arrow comes before the logo. People are walking."
+  ],
+  "pairs": [
+   [
+    "#f6def2",
+    "#3b2136"
+   ],
+   [
+    "#773e73",
+    "#ffffff"
+   ],
+   [
+    "#f5e8b8",
+    "#3b2136"
+   ],
+   [
+    "#3b2136",
+    "#f5e8b8"
+   ]
+  ],
+  "ui": {
+   "img": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/6b35b7177223501.64d286f51674e.png",
+   "box": [
+    49.8,
+    17,
+    37.3,
+    64
+   ],
+   "h": "Your seat is ready",
+   "p": "Three days, one runway.",
+   "b": "Get your tickets"
+  },
+  "use": [
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/2692a7177223501.64d286f51ec83.png",
+    "box": [
+     51.2,
+     28,
+     47.2,
+     46
+    ]
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/77bc9b177223501.64d286f51870d.png",
+    "box": [
+     36.4,
+     21,
+     60,
+     73
+    ]
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/6c116d177223501.64d286f5176f2.png",
+    "box": [
+     16.2,
+     19,
+     42.6,
+     76
+    ]
+   },
+   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ba4993177223501.64d286f51b60a.png",
+   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/d50bfd177223501.64d286f51a525.png"
+  ]
+ },
+ "dance-perfumes": {
+  "theme": {
+   "bg": "#fff3f0",
+   "ink": "#2a0f10",
+   "accent": "#8a1c14",
+   "soft": "#fbd0c8",
+   "button": "#8a1c14",
+   "buttonInk": "#ffffff"
+  },
+  "idea": "One family, two temperaments. Flamenco burns, Bolero leans in close.",
+  "words": [
+   "Passion",
+   "Movement",
+   "Closeness",
+   "Drama"
+  ],
+  "colors": [
+   {
+    "n": "Skirt red",
+    "hex": "#bb2a1e",
+    "pct": 30,
+    "use": "Flamenco’s glass and silk"
+   },
+   {
+    "n": "Stage black",
+    "hex": "#130000",
+    "pct": 25,
+    "use": "Boxes, caps, text"
+   },
+   {
+    "n": "Bolero pink",
+    "hex": "#ffb7cb",
+    "pct": 25,
+    "use": "Bolero’s glass and room"
+   },
+   {
+    "n": "Blush",
+    "hex": "#fac5bc",
+    "pct": 12,
+    "use": "Backgrounds"
+   },
+   {
+    "n": "Ribbon blue",
+    "hex": "#3f8fc9",
+    "pct": 8,
+    "use": "The second dancer, only beside red"
+   }
+  ],
+  "type": [
+   {
+    "f": "Italiana",
+    "w": 400,
+    "role": "Names",
+    "sample": "Bolero"
+   },
+   {
+    "f": "Cormorant Garamond",
+    "w": 500,
+    "role": "Notes and text",
+    "sample": "Top notes for quick feet, a deep heart, a warm finish."
+   }
+  ],
+  "artNote": "Each dance has one gesture. A falling silk skirt for Flamenco, two ribbons tying a heart for Bolero.",
+  "art": [
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/7a8ffa177222763.64d28430190f6.png",
+    "box": [
+     25,
+     57,
+     45,
+     37
+    ],
+    "label": "Petals after the dance"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/7a8ffa177222763.64d28430190f6.png",
+    "box": [
+     26,
+     12,
+     30,
+     50
+    ],
+    "label": "The skirt"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a5972c177222763.64d284301816f.png",
+    "box": [
+     8,
+     5,
+     80,
+     38
+    ],
+    "label": "Two dancers"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a5972c177222763.64d284301816f.png",
+    "box": [
+     40,
+     68,
+     21,
+     22
+    ],
+    "label": "The step"
+   }
+  ],
+  "rules": [
+   "The two bottles share a cap and a mood of light, so they stand together on a shelf.",
+   "Red and blue ribbons always touch. One alone is not Bolero.",
+   "Light comes from the side, like a stage."
+  ],
+  "pairs": [
+   [
+    "#130000",
+    "#ffb7cb"
+   ],
+   [
+    "#fac5bc",
+    "#2a0f10"
+   ],
+   [
+    "#8a1c14",
+    "#ffffff"
+   ],
+   [
+    "#fff3f0",
+    "#8a1c14"
+   ]
+  ],
+  "ui": {
+   "img": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a5972c177222763.64d284301816f.png",
+   "h": "Stay for one more song",
+   "p": "Bolero, 100 ml.",
+   "b": "Find your dance"
+  },
+  "use": []
+ },
+ "jessica-jung-author-website": {
+  "theme": {
+   "bg": "#fff7f9",
+   "ink": "#332c45",
+   "accent": "#a03f5a",
+   "soft": "#fbdfe6",
+   "button": "#332c45",
+   "buttonInk": "#ffffff"
+  },
+  "idea": "A daydream of Paris at sunset, with the books in front.",
+  "words": [
+   "Dreamy",
+   "Warm",
+   "Musical",
+   "Easy to read"
+  ],
+  "colors": [
+   {
+    "n": "Cloud",
+    "hex": "#fdeef3",
+    "pct": 40,
+    "use": "Page backgrounds"
+   },
+   {
+    "n": "Sunset",
+    "hex": "#f07c96",
+    "pct": 22,
+    "use": "Music and book sections"
+   },
+   {
+    "n": "Rooftop",
+    "hex": "#cd888d",
+    "pct": 16,
+    "use": "The skyline"
+   },
+   {
+    "n": "Evening",
+    "hex": "#332c45",
+    "pct": 14,
+    "use": "Newsletter, text"
+   },
+   {
+    "n": "Slate",
+    "hex": "#505050",
+    "pct": 8,
+    "use": "Footer"
+   }
+  ],
+  "type": [
+   {
+    "f": "Montserrat",
+    "w": 800,
+    "role": "Headlines",
+    "sample": "Latest book"
+   },
+   {
+    "f": "Montserrat",
+    "w": 400,
+    "role": "Text and buttons",
+    "sample": "Excerpts, news and music, one tap apart."
+   }
+  ],
+  "artNote": "The skyline works as a divider: it closes one section and reflects into the next.",
+  "art": [
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/04f9e0177226105.64d29225d7583.png",
+    "box": [
+     0,
+     65,
+     56,
+     35
+    ],
+    "label": "Skyline"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/d75795177226105.64d29225da583.png",
+    "box": [
+     83,
+     3,
+     14,
+     20
+    ],
+    "label": "Notes"
+   }
+  ],
+  "rules": [
+   "One book per section, with room around the cover.",
+   "Buttons are small outlines. The covers are what people should press.",
+   "The phone version keeps the same order as the desktop one."
+  ],
+  "pairs": [
+   [
+    "#fdeef3",
+    "#332c45"
+   ],
+   [
+    "#332c45",
+    "#fbdfe6"
+   ],
+   [
+    "#fbdfe6",
+    "#a03f5a"
+   ],
+   [
+    "#505050",
+    "#ffffff"
+   ]
+  ],
+  "use": [
+   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/d75795177226105.64d29225da583.png",
+   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/8620b3177226105.64d29225d154f.png",
+   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/04f9e0177226105.64d29225d7583.png"
+  ]
+ },
+ "lunafit-fresh": {
+  "theme": {
+   "bg": "#f4faf4",
+   "ink": "#0b1f10",
+   "accent": "#14702a",
+   "soft": "#d8efdb",
+   "button": "#14702a",
+   "buttonInk": "#ffffff"
+  },
+  "systemTitle": "The campaign system",
+  "idea": "Ask the question everyone has at noon. “Hungry?” does the talking, the food answers.",
+  "words": [
+   "Fresh",
+   "Fast",
+   "Friendly",
+   "A bit out of this world"
+  ],
+  "colors": [
+   {
+    "n": "Fresh green",
+    "hex": "#1f9930",
+    "pct": 45,
+    "use": "Panels, headlines, contact bar"
+   },
+   {
+    "n": "White",
+    "hex": "#ffffff",
+    "pct": 30,
+    "use": "Room around the food"
+   },
+   {
+    "n": "Black",
+    "hex": "#0b0f0c",
+    "pct": 13,
+    "use": "Trays and small text"
+   },
+   {
+    "n": "Orange",
+    "hex": "#f5821f",
+    "pct": 12,
+    "use": "One word or badge per piece"
+   }
+  ],
+  "type": [
+   {
+    "f": "Montserrat",
+    "w": 900,
+    "it": 1,
+    "role": "Headlines",
+    "sample": "HUNGRY?"
+   },
+   {
+    "f": "Montserrat",
+    "w": 500,
+    "role": "Details",
+    "sample": "Healthy eating, made easy."
+   }
+  ],
+  "artNote": "A small crew of astronauts gives the brand something to say on stickers and stories.",
+  "art": [
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/hd_webp/d0297b235288183.68d402188a566.png",
+    "box": [
+     59,
+     18,
+     15,
+     20
+    ],
+    "label": "Gains"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/hd_webp/d0297b235288183.68d402188a566.png",
+    "box": [
+     57,
+     42,
+     16,
+     20
+    ],
+    "label": "Bye"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/hd_webp/d0297b235288183.68d402188a566.png",
+    "box": [
+     45,
+     59,
+     16,
+     18
+    ],
+    "label": "Liftoff"
+   },
+   {
+    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/hd_webp/d0297b235288183.68d402188a566.png",
+    "box": [
+     71,
+     24,
+     14,
+     21
+    ],
+    "label": "Feeling the burn"
+   }
+  ],
+  "rules": [
+   "Food is photographed from above and runs off the edge.",
+   "The headline can turn sideways. The phone number can’t.",
+   "Orange appears once, where the eye should land."
+  ],
+  "pairs": [
+   [
+    "#14702a",
+    "#ffffff"
+   ],
+   [
+    "#ffffff",
+    "#14702a"
+   ],
+   [
+    "#0b0f0c",
+    "#ffffff"
+   ],
+   [
+    "#d8efdb",
+    "#0b1f10"
+   ]
+  ],
+  "use": [
+   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/864580235288183.68d402188bcd1.png",
+   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/9319c1235288183.68d402188b53e.png",
+   "https://mir-s3-cdn-cf.behance.net/project_modules/hd_webp/d0297b235288183.68d402188a566.png"
+  ]
+ },
+ "analopez": {
+  "theme": {
+   "bg": "#f5f0ea",
+   "ink": "#1c2417",
+   "accent": "#1c2417",
+   "soft": "#ede5da",
+   "button": "#1c2417",
+   "buttonInk": "#f5f0ea"
+  },
+  "idea": "A scent keeps a place alive. Everything here is quiet, so the memory can speak.",
+  "words": [
+   "Memory",
+   "Heritage",
+   "Cuba",
+   "Science"
+  ],
+  "logoNote": "The full name for the house, the initials for small places, and the seal for lids and labels.",
+  "logos": [
+   {
+    "src": "assets/projects/analopez/board.webp?v=2",
+    "box": [
+     6.5,
+     10,
+     42.5,
+     10.5
+    ],
+    "label": "The house name",
+    "fill": "#efeae1"
+   },
+   {
+    "src": "assets/projects/analopez/board.webp?v=2",
+    "box": [
+     29.2,
+     33.95,
+     11.4,
+     8.4
+    ],
+    "label": "Initials on sand",
+    "fill": "#d6bd9a"
+   },
+   {
+    "src": "assets/projects/analopez/board.webp?v=2",
+    "box": [
+     41.75,
+     33.95,
+     11.4,
+     8.4
+    ],
+    "label": "Seal on deep green",
+    "fill": "#1c2417"
+   }
+  ],
+  "colors": [
+   {
+    "n": "Lime white",
+    "hex": "#f5f0ea",
+    "pct": 38,
+    "use": "Paper and walls"
+   },
+   {
+    "n": "Jasmine",
+    "hex": "#ede5da",
+    "pct": 20,
+    "use": "Panels and labels"
+   },
+   {
+    "n": "Deep green",
+    "hex": "#1c2417",
+    "pct": 18,
+    "use": "Boxes and text"
+   },
+   {
+    "n": "Sand",
+    "hex": "#d6bd9a",
+    "pct": 10,
+    "use": "Kraft, ribbons"
+   },
+   {
+    "n": "Olive",
+    "hex": "#585c41",
+    "pct": 6,
+    "use": "Small text"
+   },
+   {
+    "n": "Cacao",
+    "hex": "#492b17",
+    "pct": 4,
+    "use": "The jasmine lines"
+   },
+   {
+    "n": "Amber",
+    "hex": "#b8762a",
+    "pct": 4,
+    "use": "The perfume itself"
+   }
+  ],
+  "type": [
+   {
+    "f": "Italiana",
+    "w": 400,
+    "role": "The logo only",
+    "sample": "AnaLopez"
+   },
+   {
+    "f": "Bodoni Moda",
+    "w": 400,
+    "it": 1,
+    "role": "Headlines",
+    "sample": "Cada mañana olía a jazmín"
+   },
+   {
+    "f": "Poppins",
+    "w": 400,
+    "role": "Text and labels",
+    "sample": "Casa de perfumería, La Habana."
+   }
+  ],
+  "artNote": "Six jasmine drawings, from one flower to a full branch, in a single thin line.",
+  "art": [
+   {
+    "src": "assets/projects/analopez/board.webp?v=2",
+    "box": [
+     3.5,
+     50.55,
+     8.9,
+     7.35
+    ],
+    "label": "Flower"
+   },
+   {
+    "src": "assets/projects/analopez/board.webp?v=2",
+    "box": [
+     13.2,
+     50.55,
+     8.9,
+     7.35
+    ],
+    "label": "Wide branch"
+   },
+   {
+    "src": "assets/projects/analopez/board.webp?v=2",
+    "box": [
+     22.9,
+     50.55,
+     8.9,
+     7.35
+    ],
+    "label": "Diagonal branch"
+   },
+   {
+    "src": "assets/projects/analopez/board.webp?v=2",
+    "box": [
+     32.6,
+     50.55,
+     8.9,
+     7.35
+    ],
+    "label": "Single flower"
+   },
+   {
+    "src": "assets/projects/analopez/board.webp?v=2",
+    "box": [
+     42.3,
+     50.55,
+     8.9,
+     7.35
+    ],
+    "label": "Small bunch"
+   },
+   {
+    "src": "assets/projects/analopez/board.webp?v=2",
+    "box": [
+     52,
+     50.55,
+     8.9,
+     7.35
+    ],
+    "label": "Stem"
+   }
+  ],
+  "rules": [
+   "Leave more empty space than feels necessary.",
+   "Jasmine is drawn in one line weight, and never filled in.",
+   "Photographs use morning light and leaf shadows on a plain wall."
+  ],
+  "pairs": [
+   [
+    "#f5f0ea",
+    "#1c2417"
+   ],
+   [
+    "#1c2417",
+    "#ede5da"
+   ],
+   [
+    "#d6bd9a",
+    "#1c2417"
+   ],
+   [
+    "#ede5da",
+    "#492b17"
+   ]
+  ],
+  "ui": {
+   "img": "assets/projects/analopez/perfume.webp",
+   "h": "Every morning smelled of jasmine",
+   "p": "Eau de parfum",
+   "b": "Discover the house"
+  },
+  "use": [
+   "assets/projects/analopez/bags.webp",
+   "assets/projects/analopez/soap.webp",
+   "assets/projects/analopez/jasmine.webp"
+  ]
+ }
+}

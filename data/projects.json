@@ -19,11 +19,6 @@
         "text": "In Havana, beside the room where the founder slept as a child, there was a jasmine plant. It belonged to his grandmother, Ana. The plant is gone, but the scent stayed, and it became the perfume house that carries her name."
       },
       {
-        "type": "image",
-        "width": "full",
-        "image": "assets/projects/analopez/jasmine.webp"
-      },
-      {
         "type": "text",
         "style": "heading",
         "text": "Drawn like the plant"
@@ -32,26 +27,9 @@
         "type": "text",
         "style": "body",
         "text": "The logo is tall and fine, with a last letter that curls like a stem. Around it grows a set of jasmine line drawings, from a single flower to a full branch, that can wrap a box, a bag or a bar of soap. Deep green and warm sand keep it close to the garden."
-      },
-      {
-        "type": "grid",
-        "images": [
-          "assets/projects/analopez/bags.webp",
-          "assets/projects/analopez/soap.webp"
-        ]
-      },
-      {
-        "type": "text",
-        "style": "heading",
-        "text": "The whole system on one page"
-      },
-      {
-        "type": "image",
-        "width": "full",
-        "image": "assets/projects/analopez/board.webp?v=2",
-        "caption": "Brand board: logo versions, colors, type, drawings, textures and packaging mockups"
       }
-    ]
+    ],
+    "system": true
   },
   {
     "id": "casa-croqueta",
@@ -103,7 +81,7 @@
       {
         "type": "text",
         "style": "body",
-        "text": "Each frame was built around a single artist mid-process — the tools of their craft left in frame, the pose unposed. Rather than chase a polished finish, the series leans into the in-between: chalk-dusted hands, a held breath, the beat before the next brushstroke. Lighting stays low and directional throughout, letting shadow do as much storytelling as the subject."
+        "text": "Each picture was built around one artist in the middle of their work, with the tools left in the frame. Nothing was cleaned up first."
       }
     ]
   },
@@ -123,24 +101,12 @@
         "text": "Brand and campaign design for LunaFit Fresh, carried from the logo system through print and in-store display."
       },
       {
-        "type": "image",
-        "width": "full",
-        "image": "https://mir-s3-cdn-cf.behance.net/project_modules/hd_webp/46feda235288183.68d402188ae20.png"
-      },
-      {
-        "type": "grid",
-        "images": [
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/864580235288183.68d402188bcd1.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/9319c1235288183.68d402188b53e.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/hd_webp/d0297b235288183.68d402188a566.png"
-        ]
-      },
-      {
         "type": "text",
         "style": "body",
-        "text": "The brief called for something that could live comfortably on a shelf and on a phone screen — a fresh, juice-bar energy that still reads as considered rather than loud. The palette and mark were built to scale down to a bottle cap and up to a full window display without losing character, and the campaign system carries that same logic across packaging, signage, and social."
+        "text": "The brief asked for something that works on a counter and on a phone: fresh and quick, never noisy. These are the banners, flyers and stickers that came out of it."
       }
-    ]
+    ],
+    "system": true
   },
   {
     "id": "sticker-portraits",
@@ -217,30 +183,12 @@
         "text": "Beautiful Webs is a women's boutique specializing in spring dresses made from soft, vibrant silks. The concept frames the shopping experience as discovering a field of flowers inside a forest. Brand identity, logo, and visual system built in Adobe Illustrator and Adobe Dimension."
       },
       {
-        "type": "image",
-        "width": "full",
-        "image": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/0d7fe4177227881.64e8ded183327.png"
-      },
-      {
-        "type": "grid",
-        "images": [
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a8ebe5177227881.64e8cd6fcf7e9.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ea03cb177227881.64e8ded181aec.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200_webp/5ac640177227881.64e8ded17fbb0.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a94298177227881.64e8ded183f6a.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/8491b4177227881.64e8ded180b2e.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200_webp/f49563177227881.64d29530a4475.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/28c198177227881.64e8ded184e2f.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/c32a87177227881.64e8ded17ed20.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/12eeda177227881.64e8ded182722.png"
-        ]
-      },
-      {
         "type": "text",
         "style": "body",
-        "text": "The web motif runs through every touchpoint without tipping into costume — a delicate lattice pattern on hangtags, a spun-silk texture in the logo mark, packaging that catches light the way a web does at dawn. It's a brand built to feel a little magical without losing the softness that spring wear is supposed to have."
+        "text": "The web shows up in small ways: a lattice on the tags, a thread in the logo, boxes that catch the light the way a web does in the morning."
       }
-    ]
+    ],
+    "system": true
   },
   {
     "id": "butterfly-garden-candy-shop",
@@ -263,24 +211,12 @@
         "text": "The treats are shaped like flowers — butterflies love floral nectar — and the confections use natural ingredients from pesticide-free farms, safe for butterflies and customers alike. The logo balances elegance with play: \"Butterfly\" in an elegant script, \"garden\" and \"candy shop\" grounded in a legible, approachable font."
       },
       {
-        "type": "image",
-        "width": "full",
-        "image": "https://mir-s3-cdn-cf.behance.net/project_modules/max_632_webp/831dd7177227683.64de5aca250a3.png"
-      },
-      {
-        "type": "grid",
-        "images": [
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/499e93177227683.64e8f4c90928a.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/849951177227683.64e8f4c9083ef.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/max_632_webp/8ff771177227683.64de5aca25c7c.png"
-        ]
-      },
-      {
         "type": "text",
         "style": "body",
-        "text": "Packaging leans into soft pastels and rounded forms so the shop feels inviting to kids and nostalgic to adults, while the butterfly mascot recurs across signage, bags, and the candy wrappers themselves — always mid-flight, always a little curious. The goal was a brand that could sell sincerity and whimsy in the same breath."
+        "text": "Soft colors and rounded shapes make the shop feel welcoming to children and familiar to their parents."
       }
-    ]
+    ],
+    "system": true
   },
   {
     "id": "castillo-sampaguita",
@@ -303,26 +239,12 @@
         "text": "The identity draws on bringing Philippine nature to Valencia — capturing the flora and fauna, and the connection between Pampanga, Philippines and Valencia, Spain. Authentic island spices, a child-friendly menu with visual aids, Philippine staff, and artisanal décor all work to make diners feel at home on the islands."
       },
       {
-        "type": "image",
-        "width": "full",
-        "image": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/397687177227305.64e8cf6c918e2.png"
-      },
-      {
-        "type": "grid",
-        "images": [
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/54cf11177227305.64e4edfd1de98.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/75712d177227305.64e8edfe867f3.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200_webp/9d2220177227305.64e8edfe8575c.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/23f32e177227305.64e8edfe882eb.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/5259c7177227305.64e8edfe874b1.png"
-        ]
-      },
-      {
         "type": "text",
         "style": "body",
-        "text": "The mark takes its name from the sampaguita, the Philippine national flower, and carries its shape through the menu, signage, and interior details — a quiet through-line tying the space back to home even for guests who've never set foot on the islands. Warm woods, hand-lettered specials, and a muted tropical palette round out a space designed to feel lived-in rather than themed."
+        "text": "The mark is a sampaguita, the national flower of the Philippines, and its shape carries through the menu, the signs and the table. A menu drawn as a trail keeps children busy while the food arrives."
       }
-    ]
+    ],
+    "system": true
   },
   {
     "id": "social-cereal",
@@ -345,36 +267,12 @@
         "text": "So I bring you Annette Sugar Webs and Sinnamon Blood Drops: two mascots and two boxes that hold whimsy and dread in the same spoonful."
       },
       {
-        "type": "image",
-        "width": "full",
-        "image": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/c3c3e3177222527.64e4f2dacbf3b.png"
-      },
-      {
-        "type": "grid",
-        "images": [
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/d4e072177222527.64e4f2dacaf9e.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/80804d177222527.64e4f2daca189.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/8d4212177222527.64e4f2dac6755.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/51efc3177222527.64e4f2dacccb2.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/5e3b3a177222527.64e4f2dacdb90.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/9f3519177222527.64e4f2dac93f4.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/4157aa177222527.64e4f2dac3b27.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/9c16c7177222527.64e4f2dac59da.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/7ee9d7177222527.64e4f2dac1cc3.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/715fc5177222527.64e4f2dac2d12.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/62b467177222527.64e4f2dac845b.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/78fd73177222527.64e4f2dac4a78.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/eea4ba177222527.64e4f2dac0e8c.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/4e037f177222527.64e4f2dac75e6.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a664e7177222527.64e4f2dabfecb.png"
-        ]
-      },
-      {
         "type": "text",
         "style": "body",
-        "text": "Every box, mascot, and social post walks the same tightrope — cute enough to shelve next to a kids' cereal, unsettling enough to reward a second look. Annette's cobwebbed pigtails and Sinnamon's drip-red frosting are played completely straight, letting the horror-cute tension do the work instead of a wink to camera."
+        "text": "Each box, character and post has to be cute enough to sit beside a children’s cereal and strange enough to look at twice."
       }
-    ]
+    ],
+    "system": true
   },
   {
     "id": "house-ghosts",
@@ -397,25 +295,12 @@
         "text": "When her family is away or asleep, the house ghosts keep the home safe from intruders. Amelia sets out to unravel her family's history, travelling through time with the spirited ancestors — facing challenges, solving puzzles, and confronting a dark force that threatens the house's legacy. A heartwarming adventure about family, heritage, and the enduring power of love and protection."
       },
       {
-        "type": "image",
-        "width": "full",
-        "image": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/e82666177227493.64d293d3809b3.png"
-      },
-      {
-        "type": "grid",
-        "images": [
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ae4466177227493.64e505c59f412.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/f99092177227493.64d293d382601.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/d78dea177227493.64d293d37fa08.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/77b4da177227493.64d293d381747.png"
-        ]
-      },
-      {
         "type": "text",
         "style": "body",
-        "text": "Illustrations were built to feel like storybook pages rather than static spreads — warm, textured linework and a palette that shifts with the mood of each scene, brightening for the ghosts at play and dimming for the moments of real danger. The character designs for Amelia and her ancestral guardians carry that same balance of comfort and mystery throughout."
+        "text": "The scenes are meant to feel like storybook pages: warm lines, and colors that brighten when the ghosts play and dim when the house gets quiet."
       }
-    ]
+    ],
+    "system": true
   },
   {
     "id": "dance-perfumes",
@@ -438,23 +323,12 @@
         "text": "Flamenco Dancing Gypsy captures the passion and elegance of Flamenco — vibrant top notes for swift footwork, deep heart notes for the emotional storytelling, fiery base notes for the finale. Bolero Sensuous Step, inspired by the intimate Bolero duet, choreographs tender top notes, emotional heart notes, and lingering base notes into an enduring romantic bond."
       },
       {
-        "type": "image",
-        "width": "full",
-        "image": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/7a8ffa177222763.64d28430190f6.png",
-        "caption": "Flamenco Dancing Gypsy"
-      },
-      {
-        "type": "image",
-        "width": "full",
-        "image": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a5972c177222763.64d284301816f.png",
-        "caption": "Bolero Sensuous Step"
-      },
-      {
         "type": "text",
         "style": "body",
-        "text": "Both bottles were designed as a matched pair rather than standalone objects — same silhouette, opposite temperaments, so they read as a set on a vanity or in a gift box. Flamenco's bottle takes on warm reds and gold accents to match its fire; Bolero settles into deeper plums and soft metallics built for its slower, more intimate register."
+        "text": "The bottles were designed as a pair. They share one mood of light, with opposite personalities, so they look right together on a shelf or in a gift box."
       }
-    ]
+    ],
+    "system": true
   },
   {
     "id": "jessica-jung-author-website",
@@ -472,25 +346,12 @@
         "text": "A website design for author Jessica Jung — a home for her books, her voice, and her readers."
       },
       {
-        "type": "image",
-        "width": "full",
-        "image": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/99518b177226105.64d29225d8d94.png"
-      },
-      {
-        "type": "grid",
-        "images": [
-          "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200_webp/fadc7c177226105.64d29225d0393.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/d75795177226105.64d29225da583.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/8620b3177226105.64d29225d154f.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/04f9e0177226105.64d29225d7583.png"
-        ]
-      },
-      {
         "type": "text",
         "style": "body",
-        "text": "The layout was built around the books themselves — cover art given room to breathe, a clean editorial rhythm for excerpts and reviews, and a simple path from any page back to where readers can buy or borrow. Typography stays quiet and legible throughout, letting Jessica's writing carry the site rather than competing with it."
+        "text": "The layout starts from the books: space for the covers, easy reading for excerpts, and a short path from any page to where the books are sold."
       }
-    ]
+    ],
+    "system": true
   },
   {
     "id": "couture-queens",
@@ -508,28 +369,11 @@
         "text": "Branding, website, and app design for the Couture Queens L.A. Fashion Festival — one identity carried from logo to landing page to app."
       },
       {
-        "type": "image",
-        "width": "full",
-        "image": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/6b35b7177223501.64d286f51674e.png"
-      },
-      {
-        "type": "grid",
-        "images": [
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/2692a7177223501.64d286f51ec83.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/0b0993177223501.64d286f520269.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/77bc9b177223501.64d286f51870d.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ba4993177223501.64d286f51b60a.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/2f041d177223501.64d286f5195bf.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/source/c46ec3177223501.64d286f51c2ba.gif",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/d50bfd177223501.64d286f51a525.png",
-          "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/6c116d177223501.64d286f5176f2.png"
-        ]
-      },
-      {
         "type": "text",
         "style": "body",
-        "text": "The festival needed a brand that could hold its own next to the fashion it was celebrating — bold, editorial, a little glamorous — while still functioning as a practical tool for attendees. The website and companion app share one visual language for schedules, designer showcases, and ticketing, so the glamour of the branding never gets in the way of actually finding your seat."
+        "text": "The festival needed to look as good as the clothes and still work as a tool. The website and the app carry the schedule, tickets and speakers in the same language as the billboards."
       }
-    ]
+    ],
+    "system": true
   }
 ]
