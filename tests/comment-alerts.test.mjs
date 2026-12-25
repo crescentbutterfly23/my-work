@@ -31,3 +31,7 @@ test('a refused message is told once, tried again every two hours, and not once 
 test('without a way to send, it waits for the other job', async () => {
   const { env, H } = setup(), sent = []; H.data = media(c('1')); await commentTick(env, H, null, now); await commentTick(env, H, null, now);
   const S = { alert: async (s) => void sent.push(s) }; assert.equal(await sendWaiting(env, S), 1); assert.equal(await sendWaiting(env, S), 0); assert.deepEqual(sent, ['New comment for Ana']); });
+test('both jobs in the same minute: nothing is sent twice', async () => {
+  const { env, H } = setup(), sent = [], S = { alert: async (s) => void sent.push(s) }; H.data = media(c('1')); await commentTick(env, H, null, now);
+  const g = H.graph; H.graph = async (...a) => { await sendWaiting(env, S); return g(...a); }; // sent while the other job is halfway
+  await commentTick(env, H, null, now + 9e5); await sendWaiting(env, S); assert.deepEqual(sent, ['New comment for Ana']); });
