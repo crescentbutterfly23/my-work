@@ -7,5 +7,5 @@
   each("[data-xonly]", function (e) { e.hidden = !on; }); each("[data-xnot]", function (e) { e.hidden = on; });
   if (!on) return;
   each("[data-xmas]", function (e) { e.textContent = e.getAttribute("data-xmas"); });
-  each("[data-xfirst]", function (e) { var s = e.getAttribute("data-xfirst"), b = s ? document.querySelector(s) : e.parentNode.firstElementChild; if (b && b !== e) b.parentNode.insertBefore(e, b); });
+  each("[data-xfirst]", function (e) { var s = e.getAttribute("data-xfirst"), b = s ? document.querySelector(s) : e.parentNode.firstElementChild; if (b && b !== e) b.parentNode.insertBefore(e, b); if (e.matches(".btn")) [].forEach.call(e.parentNode.children, function (x) { x.classList.toggle("hot", x === e); }); });
 })();
