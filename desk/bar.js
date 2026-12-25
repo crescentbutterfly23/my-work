@@ -14,6 +14,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
 (function () {
   if (window.__cbBar || window.top !== window) return; window.__cbBar = true;
   const P = location.pathname, TOOL = /^\/desk\/tool/.test(P) ? new URLSearchParams(location.search).get("t") : ""; // one Workshop tool on its own (desk/tool.html)
+  const SOC = /^\/desk\/social/.test(P) ? new URLSearchParams(location.search).get("t") || "captions" : ""; // one social tool on its own (desk/social.html)
   const I = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const IC = {
     today: I('<path d="M4 11l8-6.5L20 11"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'),
@@ -27,6 +28,11 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     brand: I('<path d="M12 3.2c-5 0-9 3.5-9 8.1 0 4.3 3.3 7.6 7.6 7.6 1.3 0 2-.8 2-1.7 0-1.3-1.2-1.7-1.2-2.9 0-1 .8-1.7 1.8-1.7h2.4c2.5 0 4.4-1.6 4.4-4C20 5.7 16.4 3.2 12 3.2z"/><circle cx="7.4" cy="11.3" r="1.25" fill="currentColor" stroke="none"/><circle cx="9" cy="7.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="12.8" cy="6.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="16.3" cy="8.2" r="1.25" fill="currentColor" stroke="none"/>'),
     calendar: I('<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
     academy: I('<path d="M3 9l9-4.5L21 9l-9 4.5z"/><path d="M7 11.2V16c1.4 1.3 3 2 5 2s3.6-.7 5-2v-4.8M21 9v5"/>'),
+    captions: I('<path d="M4 6h16M4 11h16M4 16h9"/><path d="M17 15v5M14.5 17.5h5"/>'),
+    stories: I('<rect x="7" y="3.500" width="10" height="17" rx="2"/><path d="M3.500 7v10M20.500 7v10"/>'),
+    results: I('<path d="M4 20h16"/><path d="M6.500 20v-6M12 20V9M17.500 20V4.500"/>'),
+    pages: I('<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/>'),
+    byhand: I('<path d="M12 15V4M8 7.500l4-4 4 4"/><path d="M6 11H5v9h14v-9h-1"/>'),
     canvas: I('<rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/><rect x="3" y="15" width="8" height="6" rx="1"/>'),
     catalog: I('<path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8M8 17h5"/>'),
     templates: I('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M9.5 9.5V20"/>'),
@@ -52,9 +58,11 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     brand: (p) => p.startsWith("/desk/brands") || /brand-kit|\/Website\/brand|\/calendar\/brand/.test(p),
     calendar: (p) => p === "/calendar/" || p === "/calendar/index.html",
     academy: (p) => p.startsWith("/desk/academy"),
+    captions: () => SOC === "captions", stories: () => SOC === "stories", results: () => SOC === "results",
+    pages: (p) => SOC === "pages" || /^\/calendar\/(links|rewards|strategy)/.test(p), byhand: (p) => p.startsWith("/calendar/post-it"),
     canvas: (p) => p.startsWith("/desk/canvas") || TOOL === "design",
     catalog: (p) => p.startsWith("/desk/catalog") || p.startsWith("/calendar/catalog") || TOOL === "layout",
-    templates: (p) => p.startsWith("/desk/templates") || p.startsWith("/calendar/video") || p.startsWith("/desk/video"), // video projects open from Templates → Videos
+    templates: (p) => p.startsWith("/desk/templates"),
     web: (p) => /^\/desk\/builder/.test(p) || TOOL === "web",
     team: (p) => p.startsWith("/desk/team"),
     circle: (p) => p.startsWith("/desk/circle"),
@@ -67,7 +75,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
   // Grouped like the work; the longer groups fold into dropdowns (open by themselves on their own pages).
   const GROUPS = [
     [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["tasks", "Task board", "/desk/tasks.html"], ["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"]],
-    { k: "social", n: "Social", ic: "calendar", items: [["calendar", "Content calendar", "/calendar/"], ["academy", "Video academy", "/desk/academy.html"]] },
+    { k: "social", n: "Social", ic: "calendar", items: [["calendar", "Content calendar", "/calendar/"], ["captions", "Captions", "/desk/social.html?t=captions"], ["stories", "Stories and highlights", "/desk/social.html?t=stories"], ["results", "Best posts and reports", "/desk/social.html?t=results"], ["pages", "Link pages and rewards", "/desk/social.html?t=pages"], ["byhand", "Post by hand", "/calendar/post-it.html"], ["video", "Videos", "/calendar/video.html"], ["academy", "Video academy", "/desk/academy.html"]] },
     { k: "make", n: "Create", ic: "canvas", items: [["templates", "Workshop", "/desk/templates.html"], ["canvas", "Design", "/desk/tool.html?t=design"], ["catalog", "Layout", "/desk/tool.html?t=layout"], ["mockups", "Mockups", "/desk/tool.html?t=mockup"], ["type", "Typography", "/desk/tool.html?t=type"], ["mold", "Mold Box", "/desk/tool.html?t=mold"]] },
     { k: "web", n: "Websites", ic: "web", items: [["web", "Web pages", "/desk/tool.html?t=web"], ["portfolio", "Portfolio", "/admin.html"], ["forms", "Forms", "/desk/forms.html"]] },
     { k: "tools", n: "Business", ic: "tools", items: [["invoices", "Documents", "/desk/invoices.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"], ["cres", "Cres", "/desk/cres.html"]] },
@@ -270,7 +278,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   // Server B: the owner picks which collections are saved on the TerraMaster first (D1 stays the backup). Off by default.
   const SRV = [
     ["Clients and brands", { clients: "Clients", cinfo: "Client details", company: "Business information", brand: "Brand kits", restrict: "Client page limits" }],
-    ["Posts and planning", { posts: "Posts", pnotes: "Post notes", htag: "Saved hashtags", insights: "Post results", strategy: "Strategies", cplan: "Content plans", dpins: "Comments on strategies", dmauto: "Automatic Instagram messages", autos: "Automations" }],
+    ["Posts and planning", { posts: "Posts", pnotes: "Post notes", htag: "Saved captions, story plans and results", insights: "Post results", strategy: "Strategies", cplan: "Content plans", dpins: "Comments on strategies", dmauto: "Automatic Instagram messages", autos: "Automations" }],
     ["Designs and websites", { tmpl: "Templates", vproj: "Video projects", catalog: "Catalogs", sites: "Web pages", wblocks: "Saved web blocks", wlogic: "Web page logic", webds: "Web styles", wver: "Web page versions", pubpages: "Published pages", sreview: "Website reviews" }],
     ["Messages", { msgs: "Messages", mtopics: "Tickets", mread: "Read marks", mreact: "Reactions", tnotes: "Team notes", chats: "Website chats" }],
     ["Files and documents", { inbox: "Files from clients", contracts: "Agreements", invoices: "Invoices", dfiles: "Document files", hfiles: "Client drive", hboards: "Boards" }],

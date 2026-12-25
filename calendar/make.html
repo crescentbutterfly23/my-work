@@ -111,6 +111,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('.acc'))e.preven
 document.addEventListener('click',e=>{const b=e.target.closest('.acc');if(!b)return;e.preventDefault();const f=document.getElementById('f-'+b.dataset.acc);if(!f)return;let a=f.selectionStart,z=f.selectionEnd,v=f.value;
   if(a===z){const m=/\*[^*]*\*/.exec(v);if(m){f.value=v.replace(/\*/g,'')}else{f.value='*'+v+'*'}}else f.value=v.slice(0,a)+'*'+v.slice(a,z).replace(/\*/g,'')+'*'+v.slice(z);
   f.dispatchEvent(new Event('input',{bubbles:true}));f.focus()});
+document.addEventListener('focusin',e=>{if(e.target.id==='cap'&&me&&me.designer)import('/js/cb-capbook.js?v=1').then(M=>M.capbook(e.target,cid)).catch(()=>{})}); // the studio's saved captions, once the caption is in use
 async function reopen(p){const tp=p.template||{};F={...(tp.fields||{})};
   document.querySelectorAll('[data-f]').forEach(i=>{if(F[i.dataset.f]!=null){i.value=F[i.dataset.f];const c=$('#c-'+i.dataset.f);if(c)c.textContent=i.value.length+' / '+i.maxLength}});
   if($('#cap')){$('#cap').value=p.caption||'';$('#c-cap').textContent=(p.caption||'').length+' / 2200'}if($('#when')&&p.date)$('#when').value=String(p.date).slice(0,16);

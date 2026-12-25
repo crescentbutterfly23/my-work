@@ -1134,6 +1134,7 @@ function editor(p,fmt0){
   mod.querySelectorAll('[data-fmt]').forEach(b=>b.onclick=()=>{grab();p.fmt=b.dataset.fmt;if(p.fmt==='story'){p.platforms=(p.platforms||[]).filter(k=>SP.includes(k));if(!p.platforms.length)p.platforms=['instagram']}draw()});
   const kt=$('#k-t');if(kt)kt.onchange=()=>{grab();draw()};
   mod.querySelectorAll('.sbuild input,.sbuild select:not(#k-t)').forEach(i=>i.oninput=()=>{grab();$('#k-prev').innerHTML=storyHtml(p,(p.platforms||[])[0]||'instagram')});
+  if(des()&&window.CB_CLOUD&&!isStory(p))import('/js/cb-capbook.js?v=1').then(M=>M.capbook($('#e-c'),p.clientId||cur)).catch(()=>{});
   $('#e-c').oninput=()=>{const n=$('#e-c').value.length;$('#cnt').textContent=n+' / '+lim;$('#cnt').classList.toggle('over',n>lim)};
   mod.querySelectorAll('.pick input').forEach(i=>i.onchange=()=>{grab();draw()});
   mod.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{grab();p.media.splice(+b.dataset.rm,1);draw()});
