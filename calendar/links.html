@@ -88,22 +88,27 @@ input[type=tel]{width:100%;font:inherit;padding:9px 11px;border:1.5px solid var(
         <p class="hint">Lowercase letters, numbers and dashes. Changing it later breaks links you already shared.</p>
         <label class="ck"><input type="checkbox" id="published"> Published: anyone with the link can see it</label>
       </fieldset>
-      <fieldset><legend>Profile</legend>
+      <fieldset id="custBox" hidden><legend>Custom page</legend>
+        <p class="hint" id="custOn" hidden>Your link opens its own designed page, the one in the preview. Its words, pictures and links are changed in the web builder.</p>
+        <a class="b sm" id="custEdit" hidden style="display:inline-block;text-decoration:none">Edit in the web builder</a>
+        <div id="custSet" hidden><label for="custom">Use a web builder page instead <span class="hint">studio only, e.g. /work/your-page</span></label><input type="text" id="custom" placeholder="/work/…"></div>
+      </fieldset>
+      <fieldset data-tpl><legend>Profile</legend>
         <div style="display:flex;gap:12px;align-items:center"><img class="av" id="avImg" alt="" onerror="this.hidden=true"><div><button type="button" class="b sm" id="avUp">Upload a photo</button> <button type="button" class="b sm" id="avClr">Use my logo</button><input type="file" id="avFile" accept="image/*" hidden></div></div>
         <label for="name">Name</label><input type="text" id="name" maxlength="80">
         <label for="bio">Short bio <span class="hint">up to 300 characters</span></label><textarea id="bio" maxlength="300"></textarea>
       </fieldset>
-      <fieldset><legend>Links</legend>
+      <fieldset data-tpl><legend>Links</legend>
         <div id="btns"></div><button type="button" class="b sm" id="addBtn">Add a link</button>
       </fieldset>
-      <fieldset><legend>Contact and social</legend>
+      <fieldset data-tpl><legend>Contact and social</legend>
         <p class="hint" id="coHint"></p>
         <label class="ck"><input type="checkbox" id="cWa"> WhatsApp <span class="hint" id="vWa"></span></label>
         <label class="ck"><input type="checkbox" id="cEm"> Email <span class="hint" id="vEm"></span></label>
         <label class="ck"><input type="checkbox" id="cPh"> Call <span class="hint" id="vPh"></span></label>
         <div class="three"><div><label for="sIg">Instagram</label><input type="text" id="sIg" placeholder="@name"></div><div><label for="sFb">Facebook</label><input type="text" id="sFb" placeholder="page name"></div><div><label for="sTt">TikTok</label><input type="text" id="sTt" placeholder="@name"></div></div>
       </fieldset>
-      <fieldset><legend>Featured</legend>
+      <fieldset data-tpl><legend>Featured</legend>
         <label class="ck"><input type="checkbox" id="fEv"> Next events</label>
         <label class="ck"><input type="checkbox" id="fPr"> Products and services</label>
         <label class="ck"><input type="checkbox" id="fPo"> Latest posts</label>
@@ -111,7 +116,7 @@ input[type=tel]{width:100%;font:inherit;padding:9px 11px;border:1.5px solid var(
         <div id="cats"></div>
         <p class="hint">Only what you’ve published shows: active products, upcoming events, published posts.</p>
       </fieldset>
-      <fieldset><legend>Look</legend>
+      <fieldset data-tpl><legend>Look</legend>
         <div class="three">
           <div><label for="layout">Layout</label><select id="layout"><option value="stack">Buttons</option><option value="cards">Cards</option><option value="grid">Grid</option></select></div>
           <div><label for="theme">Colours</label><select id="theme"><option value="brand">Brand colour</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
@@ -123,7 +128,6 @@ input[type=tel]{width:100%;font:inherit;padding:9px 11px;border:1.5px solid var(
         <div class="two"><div><label for="align">Text</label><select id="align"><option value="center">Centred</option><option value="left">Left</option></select></div>
           <div><label>Background photo</label><button type="button" class="b sm" id="bgUp">Upload</button> <button type="button" class="b sm" id="bgClr">None</button><input type="file" id="bgFile" accept="image/*" hidden></div></div>
         <p class="hint" id="custHint">Want something fully your own? Your designer can build your link page in the web builder.</p>
-        <div id="custBox" hidden><label for="custom">Use a web builder page instead <span class="hint">studio only, e.g. /work/your-page</span></label><input type="text" id="custom" placeholder="/work/…"></div>
       </fieldset>
      </div>
       <div class="bar"><button class="b p" id="save">Save</button><span class="msg" id="msg" role="status"></span></div>
@@ -146,7 +150,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
   for (const [id, h] of [['nHome', 'home.html'], ['nMake', 'make.html'], ['nBrand', 'brand.html'], ['nLinks', 'links.html'], ['nProd', 'products.html'], ['nEv', 'events.html'], ['nDoc', 'documents.html'], ['nMsg', 'messages.html']]) { const a = document.getElementById(id); if (a) a.href = h + q; }
   $('#nCal').href = './#' + encodeURIComponent(cid || '');
   if (!cid) { $('main').innerHTML = '<p>No client picked.</p>'; return; }
-  if (me.designer) { $('#pv').hidden = false; $('#custBox').hidden = false; $('#custHint').hidden = true; }
+  if (me.designer) { $('#pv').hidden = false; $('#custSet').hidden = false; $('#custHint').hidden = true; }
   const d = await api('api/docs?since=0&col=links,clients,brand,company,catalog,products,restrict,hboards'), D = {}; for (const r of d.docs) D[r.path] = r.data;
   const c = D['clients/' + cid] || {}, b = D['brand/' + cid] || {}, co = D['company/' + cid] || {}, h = c.handles || {};
   if (typeof cbApplyHub === 'function') cbApplyHub(b, c);
@@ -206,7 +210,13 @@ const uid = () => Math.random().toString(36).slice(2, 10);
       ...(me.designer ? { custom: $('#custom').value.trim() } : {}) };
     return L;
   };
-  let pt = 0; const preview = () => { clearTimeout(pt); pt = setTimeout(async () => { try { const o = tab === 'order', html = await api('api/links/preview' + q, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...read(), ...(o ? { view: 'order' } : {}) }) }); if (o !== (tab === 'order')) return; const fr = $('#frame'); fr.setAttribute('sandbox', o ? 'allow-same-origin allow-scripts' : 'allow-same-origin'); fr.srcdoc = html; oState(); } catch (e) { $('#msg').textContent = e.message; } }, 350); };
+  // a page of its own (made in the web builder, or the studio's /links): the preview is that page, and the settings it doesn't use step aside
+  const custom = () => { const v = me.designer ? $('#custom').value.trim() : L.custom || ''; return /^\/(work\/[\w-]{1,80}\/?|links\?l=1)$/.test(v) ? v : ''; };
+  const custState = () => { const v = custom(); $('#custBox').hidden = !v && !me.designer; $('#custOn').hidden = !v; document.querySelectorAll('[data-tpl]').forEach((x) => { x.hidden = !!v; });
+    const a = $('#custEdit'); a.hidden = !v || !me.designer; a.href = '/desk/builder.html?client=' + encodeURIComponent(cid) + (v === '/links?l=1' ? '&file=links.html' : ''); return v; };
+  let pt = 0; const preview = () => { clearTimeout(pt); pt = setTimeout(async () => { try { const own = custState(), o = tab === 'order', fr0 = $('#frame');
+    if (own && !o) { read(); if (fr0.getAttribute('src') !== own) { fr0.setAttribute('sandbox', own.startsWith('/work/') ? 'allow-same-origin allow-scripts' : 'allow-same-origin'); fr0.removeAttribute('srcdoc'); fr0.src = own; } return; } // /links runs without its script here, so looking at it isn't counted as a visit
+    fr0.removeAttribute('src'); const html = await api('api/links/preview' + q, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...read(), ...(o ? { view: 'order' } : {}) }) }); if (o !== (tab === 'order') || (!o && custom())) return; const fr = $('#frame'); fr.setAttribute('sandbox', o ? 'allow-same-origin allow-scripts' : 'allow-same-origin'); fr.srcdoc = html; oState(); } catch (e) { $('#msg').textContent = e.message; } }, 350); };
   const url = () => location.origin + '/l/' + (L.handle || '') + (tab === 'order' ? (O.lang === 'en' ? '/order' : '/pedido') : '');
   const qr = () => { const u = url(); $('#open').href = u; $('#oAddr').textContent = location.host + '/l/' + (L.handle || '') + (O.lang === 'en' ? '/order' : '/pedido'); const g = qrcode(0, 'M'); g.addData(u); g.make(); $('#qr').innerHTML = g.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); };
   const dl = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
@@ -241,7 +251,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
     const views = T.view || 0; delete T.view; const rows = Object.entries(T).sort((a, b) => b[1] - a[1]), clicks = rows.reduce((s, r) => s + r[1], 0);
     $('#stats').innerHTML = `<table><thead><tr><th>Link</th><th class="n">Clicks</th></tr></thead><tbody><tr><td><b>Page views</b></td><td class="n"><b>${views}</b></td></tr>${rows.map(([k, n]) => `<tr><td>${esc(label(k))}</td><td class="n">${n}</td></tr>`).join('')}<tr><td><b>All clicks</b></td><td class="n"><b>${clicks}</b></td></tr></tbody></table>${!views && !clicks ? '<p class="hint">No visits yet in this period.</p>' : ''}`; };
   $('#span').onchange = stats;
-  showTab(tab); fill(); read(); qr(); preview(); stats();
+  showTab(tab); fill(); custState(); read(); qr(); preview(); stats();
 })();
 </script>
 </body>
