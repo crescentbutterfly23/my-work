@@ -43,13 +43,13 @@
   const brand = () => brands[cid] || (brands[cid] = { colors: [], fonts: [] });
   const comps = () => brand().components || [];
   async function load() {
-    const { docs } = await api("docs?since=0&col=clients,brand,tmpl,posts,vproj");
+    const { docs } = await api("docs?since=0&col=clients,brand,tmpl,posts,vproj,settings");
     for (const d of docs) { if (!d.data) continue; const [col, id] = d.path.split("/");
       if (col === "clients") clients[id] = d.data; else if (col === "brand") brands[id] = d.data; else if (col === "tmpl") tmpls[id] = d.data; else if (col === "posts") posts[id] = { ...d.data, id }; else if (col === "vproj") vprojs[id] = d.data; }
-    const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client));
+    cbPortfolio.add(clients, docs); const ids = cbPortfolio.ids(clients);
     const q = new URLSearchParams(location.search).get("client");
     cid = q && clients[q] ? q : clients[STUDIO] ? STUDIO : ids[0] || "";
-    $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client || id)}</option>`).join("");
+    $("#cl").innerHTML = cbPortfolio.options(clients, cid);
     $("#cl").onchange = async (e) => { await flush(); cid = e.target.value; history.replaceState(null, "", "?client=" + encodeURIComponent(cid)); openClient(); };
     await openClient();
   }

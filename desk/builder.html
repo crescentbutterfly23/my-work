@@ -260,7 +260,7 @@ html.bws .tb{background:#14100f;border-top-color:#ba132f}html.bws .tb button{bac
   <p class="note">The whole page as one HTML file: styles, brand fonts and phone layout included. Paste it into an HTML embed (Wix, Squarespace, WordPress) or upload it as its own page.</p>
   <textarea id="expT" readonly spellcheck="false"></textarea>
   <div class="acts"><button class="wbtn" value="cancel">Close</button><button class="wbtn" id="expDl" type="button">Download .html</button><button class="wbtn hot" id="expCp" type="button">Copy code</button></div></form></dialog>
-<script src="/js/cb-retry.js"></script><script src="../calendar/shrink.js"></script><script src="/js/cb-wp.js?v=1"></script><script src="/js/cb-product.js?v=1"></script><script src="/js/cb-pagecheck.js?v=3"></script>
+<script src="/js/cb-retry.js"></script><script src="/js/cb-portfolio.js?v=1"></script><script src="../calendar/shrink.js"></script><script src="/js/cb-wp.js?v=1"></script><script src="/js/cb-product.js?v=1"></script><script src="/js/cb-pagecheck.js?v=3"></script>
 <script src="qrcode.js"></script><script src="../js/cb-grad.js"></script>
 <script>
 {
@@ -466,6 +466,7 @@ document.addEventListener("click", async (e) => { const t = e.target.closest && 
   catch (x) { t.disabled = false; t.textContent = "Couldn’t send — try again"; } });
 /* ---------- publish a studio page as a portfolio project page (/work/<project>) ---------- */
 const isStudio = () => !site || !site.clientId || site.clientId === studioId();
+const noClient = () => isStudio() || cbPortfolio.isId(site.clientId); // your own site and portfolio brands: nobody to ask for approval
 function pubShow() { const b = $("#pub"); if (b) { b.hidden = !isStudio() || !!(site && (site.raw || site.role)); b.textContent = site && site.portfolio ? "Portfolio: " + site.portfolio : "Publish to portfolio"; } }
 function siteChrome(h) { // the public site's header and footer, unless the page has its own
   const blocks = (site.blocks || []).map((b) => b.html).join("");
@@ -1025,7 +1026,7 @@ function paintPages() {
   const cur = norm(site ? site.clientId || "" : $("#br").value || "");
   const ids = Object.keys(sites).filter((id) => norm(sites[id].clientId) === cur && !sites[id].role).sort((a, b) => String(sites[b].updated || "").localeCompare(String(sites[a].updated || "")));
   $("#pg").innerHTML = ids.map((id) => `<option value="${esc(id)}"${site && site.id === id ? " selected" : ""}>${esc(sites[id].name || "Untitled page")}</option>`).join("") + '<option value="__new">+ New page</option>';
-  $("#br").innerHTML = `<option value="">Crescent Butterfly (your site)</option>` + Object.keys(clients).filter((id) => id !== studioId()).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)).map((id) => `<option value="${esc(id)}"${site && site.clientId === id ? " selected" : ""}>${esc(clients[id].client || id)}</option>`).join("");
+  $("#br").innerHTML = `<option value="">Crescent Butterfly (your site)</option>` + cbPortfolio.options(clients, site ? site.clientId : "", studioId());
   if (site) { $("#nm").value = site.name || ""; $("#nm").readOnly = isPd(site); $("#nm").title = isPd(site) ? "The product’s name. Change it in Products." : ""; $("#br").value = norm(site.clientId) === studioId() ? "" : site.clientId; if (site.role) $("#pg").insertAdjacentHTML("afterbegin", `<option selected>${esc(site.name)}</option>`); }
 }
 function open(id) {
@@ -1252,9 +1253,10 @@ $$("[data-sheet]").forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
 /* ---------- load ---------- */
 (async () => {
   $("#st").textContent = "Loading…";
-  const d = await api("docs?since=0&col=sites,brand,clients,cinfo,products,wblocks,company,webds,sreview");
+  const d = await api("docs?since=0&col=sites,brand,clients,cinfo,products,wblocks,company,webds,sreview,settings");
   for (const r of d.docs) { if (!r.data) continue; const [c, id] = r.path.split("/");
     if (c === "sites") sites[id] = r.data; else if (c === "brand") brands[id] = r.data; else if (c === "clients") clients[id] = r.data; else if (c === "cinfo") infos[id] = r.data; else if (c === "products") products[id] = r.data; else if (c === "wblocks") mine[id] = r.data; else if (c === "company") company[id] = r.data; else if (c === "webds") wds[id] = r.data; else if (c === "sreview") reviews[id] = r.data; }
+  cbPortfolio.add(clients, d.docs);
   revSince = d.now || 0;
   if (new URLSearchParams(location.search).get("pictures") && parent !== window) { parent.postMessage({ cbPages: "ready" }, location.origin); return; } // out of sight, only to draw the page previews in the recent list (desk/tool.html): opens and saves nothing
   setTimeout(() => document.dispatchEvent(new Event("cb-builder-loaded")), 0); // the Workshop waits for this before sending a page back
@@ -1728,7 +1730,7 @@ window.__wb = { fromWorkshop, get wds() { return wds; }, get sites() { return si
     if (tpl) for (const [pid, d] of Object.entries(products)) { if (norm(d.clientId) !== norm(cid) || d.status === "archived" || d.pageTemplate === false) continue;
       const html = productHtml(pid), hsh = fnv(html); if (hsh !== (d.pagePubHash || "")) files.push({ path: dir + "products/" + slug(d.name) + ".html", html, product: pid, hsh }); }
     if (!files.length && !port.length) { cbAlert("Nothing has changed since the last publish."); return; }
-    const unok = files.filter((f) => f.page && !isStudio() && !approvedNow(f.page)).map((f) => f.page.name || f.path);
+    const unok = files.filter((f) => f.page && !noClient() && !approvedNow(f.page)).map((f) => f.page.name || f.path);
     if (unok.length && !(await cbConfirm(`Your client hasn’t approved the latest version of:\n\n${unok.map((n) => "• " + n).join("\n")}\n\nSend it with “Send to client for approval” first, or publish anyway?`, { ok: "Publish anyway" }))) return;
     $("#st").textContent = "Checking pages…"; const fine = await checkFirst([...files.filter((f) => f.page).map((f) => ({ name: f.page.name || f.path, html: f.html })), ...port.map((f) => ({ name: f.page.name, html: f.html }))]); $("#st").textContent = ""; if (!fine) return;
     if (!(await cbConfirm(`Publish ${files.length + port.length} page${files.length + port.length > 1 ? "s" : ""}?\n\n${files.map((f) => "• " + f.path + " (GitHub)").concat(port.map((f) => "• /work/" + f.page.portfolio + " (portfolio)")).join("\n")}\n\nThe changes go live.`, { ok: "Publish" }))) return;
@@ -1772,7 +1774,7 @@ const revItems = (r) => [...(r.comments || []).map((c, i) => ({ t: "c", i, ...c 
 const revOpenN = (r) => r.status === "changes" ? revItems(r).filter((x) => !x.applied && !x.done).length : 0;
 function revShow() {
   const s = $("#revSend"), o = $("#revOpen"); if (!s || !o) return;
-  const on = !!site && !isStudio() && !site.role; s.hidden = !on; const rs = on ? revOf(site.id) : [];
+  const on = !!site && !noClient() && !site.role; s.hidden = !on; const rs = on ? revOf(site.id) : [];
   o.hidden = !rs.length; const n = rs.reduce((a, r) => a + revOpenN(r), 0), last = rs[0];
   o.textContent = n ? `Client changes · ${n}` : last && last.status === "approved" ? "Approved by client" : last && last.status === "sent" ? "Waiting on client" : "Client feedback";
   o.classList.toggle("hot", !!n);
@@ -1802,7 +1804,7 @@ const revSave = (r) => { const { id, ...d } = r; reviews[id] = d; return api("do
 function revFinish(r) { if (r.status === "changes" && !revItems(r).some((x) => !x.applied && !x.done)) { r.status = "applied"; r.appliedHash = pageHash(site); r.appliedAt = new Date().toISOString(); } }
 
 $("#revSend").onclick = async () => {
-  if (!site || isStudio()) return; const cid = site.clientId, who = (clients[cid] && clients[cid].client) || "your client", pg = site.name || "Page";
+  if (!site || noClient()) return; const cid = site.clientId, who = (clients[cid] && clients[cid].client) || "your client", pg = site.name || "Page";
   const wait = revOf(site.id).find((r) => r.status === "sent");
   if (!(await cbConfirm(`Send “${pg}” to ${who} for approval?\n\nThey get a link in Messages. They can comment anywhere on the page, swap photos and text, and move sections, then request changes or approve it. Nothing changes on this page or their live site until you apply it.${wait ? "\n\nThe copy you sent earlier is replaced by this one." : ""}`, { ok: "Send for approval" }))) return;
   $("#st").textContent = "Sending…";

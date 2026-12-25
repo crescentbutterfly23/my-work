@@ -88,7 +88,7 @@ main:has(.kwrap){max-width:none;padding:0}
   <nav aria-label="Main"><a href="home.html" id="nHome">Dashboard</a><a href="make.html" id="nMake">Make a post</a><a href="./" id="nCal">Content calendar</a><a href="brand.html" id="nBrand" aria-current="page">Brand guide</a><a href="assets.html" id="nAssets">Assets</a><a href="products.html" id="nProd">Products</a><a href="events.html" id="nEv">Events</a><a href="documents.html" id="nDoc">Documents</a><a href="messages.html" id="nMsg">Messages</a><a href="/signout">Sign out</a></nav>
 </header>
 <main id="main"><p class="note">Loading…</p></main>
-<script src="kit.js?v=1"></script><script src="deck.js?v=2"></script><script src="templates.js"></script><script src="hub.js?v=396"></script>
+<script src="/js/cb-portfolio.js?v=1"></script><script src="kit.js?v=1"></script><script src="deck.js?v=2"></script><script src="templates.js"></script><script src="hub.js?v=396"></script>
 <script>
 document.head.append(Object.assign(document.createElement('style'),{textContent:cbKit.css}));document.head.append(document.getElementById('pg')); // kit.js first, this page's frame after it
 const $=s=>document.querySelector(s);
@@ -101,7 +101,8 @@ function toast(t){const e=document.createElement('div');e.className='toast';e.te
 (async()=>{
   const me=await api('api/me'),cid=me.designer?new URLSearchParams(location.search).get('client'):me.clientId;
   if(!me.designer){const q=me.designer?'?client='+encodeURIComponent(cid):'';$('#nHome').href='home.html'+q;$('#nMake').href='make.html'+q;$('#nMsg').href='messages.html'+q;if($('#nProd'))$('#nProd').href='products.html'+q;if($('#nDoc'))$('#nDoc').href='documents.html'+q;if($('#nEv'))$('#nEv').href='events.html'+q;$('#nCal').href='./#'+encodeURIComponent(cid||'');}
-  const d=await api('api/docs?since=0&col=brand,clients');let b,c;for(const r of d.docs){if(r.path==='brand/'+cid)b=r.data;if(r.path==='clients/'+cid)c=r.data}
+  const d=await api('api/docs?since=0&col=brand,clients'+(me.designer&&cbPortfolio.isId(cid)?',settings':''));let b,c;for(const r of d.docs){if(r.path==='brand/'+cid)b=r.data;if(r.path==='clients/'+cid)c=r.data}
+  if(!c&&me.designer)c=cbPortfolio.add({},d.docs)[cid]; // one of the studio's own portfolio brands
   if(!c){$('#main').innerHTML='<p>No client picked.</p>';return}
   b=b||{colors:[],fonts:[],files:[]};const nm=b.name||c.client;document.title='Brand guide';cbApplyHub(b,c);
   await Promise.race([cbLoadBrandFonts(b,((b.guide||{}).type||[]).map(t=>t.name)).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]); // never let slow fonts keep the page on Loading…

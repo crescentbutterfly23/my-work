@@ -41,7 +41,7 @@
   <section id="sent" class="sent" hidden></section>
   <div class="lay"><div class="cats" id="cats"></div><div><div id="sorts"></div><div class="grid" id="grid"><p class="note">Loading…</p></div></div></div>
 </div>
-<script src="../js/cb-assets.js?v=3"></script><script src="/js/cb-assetsort.js?v=2"></script><script src="/js/cb-aiimport.js"></script>
+<script src="/js/cb-portfolio.js?v=1"></script><script src="../js/cb-assets.js?v=3"></script><script src="/js/cb-assetsort.js?v=2"></script><script src="/js/cb-aiimport.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const U = (u) => !u ? "" : /^(https?:|\/|data:)/.test(u) ? u : "../calendar/" + u;
@@ -135,10 +135,10 @@ $("#q").oninput = (e) => { q = e.target.value; paint(); };
 const dz = $("#drag"); dz.ondragover = (e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); dz.classList.add("on"); } }; dz.ondragleave = () => dz.classList.remove("on");
 dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("on"); if (e.dataTransfer.files.length) upload([...e.dataTransfer.files], SO.S.cat, SO.S.theme); };
 SO = cbAssetSort({ b: B, save: saveB, paint, side: $("#cats"), tools: $("#sorts"), grid: $("#grid"), search: () => q, assets: () => A, upload });
-(async () => { try { const r = await fetch("../calendar/api/docs?since=0&col=clients,brand,products,inbox"); if (!r.ok) throw new Error("Sign in again.");
+(async () => { try { const r = await fetch("../calendar/api/docs?since=0&col=clients,brand,products,inbox,settings"); if (!r.ok) throw new Error("Sign in again.");
     const { docs } = await r.json(); for (const d of docs) { if (!d.data) continue; const [c, id] = d.path.split("/"); if (c === "clients") clients[id] = d.data; if (c === "brand") brands[id] = d.data; if (c === "products") products[id] = d.data; if (c === "inbox") inbox.push({ ...d.data, _id: id }); }
-    const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)); if (!clients[cid]) cid = ids[0] || "";
-    $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
+    cbPortfolio.add(clients, docs); const ids = cbPortfolio.ids(clients); if (!clients[cid]) cid = ids[0] || "";
+    $("#cl").innerHTML = cbPortfolio.options(clients, cid);
     $("#cl").onchange = (e) => { cid = e.target.value; SO.reset(); history.replaceState(null, "", "?c=" + encodeURIComponent(cid)); paint(); }; paint();
   } catch (x) { $("#grid").innerHTML = `<p class="note">${esc(x.message)}</p>`; } })();
 </script>
