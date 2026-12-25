@@ -1112,7 +1112,7 @@ function importRaw(html, base, source, quiet) {
   const tail = [...doc.body.querySelectorAll("script")].map((s) => { const o = s.outerHTML; s.remove(); return o; }).join("\n");
   const cid = $("#br").value || "", id = uid("s"), raw = { head: doc.head.innerHTML, tail, htmlAttrs: at(doc.documentElement), bodyAttrs: at(doc.body) };
   const pg = { id, name: (doc.title || source.path || "Page").replace(/\s*[·|–-]\s*[^·|–-]*$/, "").slice(0, 80) || "Page", path: source.path || (source.url ? new URL(source.url).pathname.replace(/^\//, "") || "index.html" : ""), clientId: cid, blocks: [], styles: {}, base: base || "", source, raw, updated: new Date().toISOString() };
-  const tops = [...doc.body.children]; let hdr = false;
+  const tops = [...doc.body.children]; let hdr = !!source.ownHeader; // a page in a subfolder keeps its own header: its links start one folder down
   for (const n of tops) {
     if (!hdr && (n.tagName === "HEADER" || n.getAttribute("role") === "banner")) { hdr = true; // the site header becomes the shared Header page
       if (!headerOf(cid)) { const hid = uid("s"), hb = mkBlock(n.outerHTML, "Header"); sites[hid] = { id: hid, name: "Header", role: "header", clientId: cid, blocks: hb ? [hb] : [], styles: {}, base: base || "", raw: { ...raw, tail: "" }, updated: new Date().toISOString() }; savePage(sites[hid]).catch(() => {}); }
@@ -1485,7 +1485,7 @@ window.__wb = { fromWorkshop, get wds() { return wds; }, get sites() { return si
     const hidden = pages.filter((p) => !inNav.has(hrefKey(pathOf(p))) && !p.productId && !p.portfolio), fnames = [...new Set([...folderList(cid), ...pages.map((p) => p.folder).filter(Boolean)])].sort((a, b) => a.localeCompare(b));
     const prods = Object.entries(products).map(([id, d]) => ({ id, ...d })).filter((d) => norm(d.clientId) === norm(cid) && d.status !== "archived").sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
     const missing = nav.filter((x) => liveUrl(x.href, h) && !pages.some((q) => hrefKey(pathOf(q)) === hrefKey(x.href)));
-    box.innerHTML = `
+    box.innerHTML = `${liveRow(cid)}
       <h2>Shared</h2>
       <div class="sp-row${site && h && site.id === h.id ? " on" : ""}">${h ? `<button class="sp-open" data-open="${H(h.id)}">Header<small>Shown on every page</small></button>` : `<button class="sp-open" data-mkhdr>+ Make a shared header<small>From the header on this page, or a blank one</small></button>`}</div>
       <div class="sp-row${site && tpl && site.id === tpl.id ? " on" : ""}">${tpl ? `<button class="sp-open" data-open="${H(tpl.id)}">Product page template<small>Edit it once, every product follows</small></button>` : `<button class="sp-open" data-mktpl>+ Make a product page template<small>Build it once for all products</small></button>`}</div>
@@ -1503,6 +1503,7 @@ window.__wb = { fromWorkshop, get wds() { return wds; }, get sites() { return si
       ${norm(cid) === studioId() ? grp("portfolio", "Portfolio", `${PROJ ? PROJ.filter((x) => !x.passcodeHash).map((x) => { const pp = Object.values(sites).find((s) => s.portfolio === x.id && norm(s.clientId) === norm(cid));
         return `<div class="sp-row${pp && site && site.id === pp.id ? " on" : ""}"><button class="sp-open" ${pp ? `data-open="${H(pp.id)}"` : `data-mkproj="${H(x.id)}"`}>${H(x.title || x.id)}<small>${pp ? "Designed in the builder · /work/" + H(x.id) : "Automatic project page" + (x.unlisted ? " · unlisted" : "")}</small></button><span class="sp-acts">${pp ? `<button data-open="${H(pp.id)}">Edit</button>` : `<button data-mkproj="${H(x.id)}">Design page</button>`}</span></div>`; }).join("") + `<p class="note">Projects with a passcode keep their protected page. Add or edit projects in the portfolio editor.</p>` : `<p class="note">Loading projects…</p>`}`, PROJ ? PROJ.filter((x) => !x.passcodeHash).length : null) : ""}
       <div class="sp-foot"><button class="wbtn" data-newpage>+ New page</button></div>`;
+    { const b = box.querySelector("[data-livego]"); if (b) b.onclick = () => bringLive(cid); } if (!LIVE[norm(cid)]) checkLive(cid);
     if (norm(cid) === studioId() && !PROJ) fetch("/data/projects.json").then((r) => r.json()).then((j) => { PROJ = Array.isArray(j) ? j : []; paintSitePanel(); }).catch(() => { PROJ = []; });
     box.querySelectorAll("details.sp-g").forEach((d) => d.ontoggle = () => gSet(cid, d.dataset.g, d.open));
     box.querySelectorAll("[data-pmenu]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); pageMenu(cid, sites[b.dataset.pmenu], b, b.dataset.ni != null ? +b.dataset.ni : null, nav); });
@@ -1534,6 +1535,38 @@ window.__wb = { fromWorkshop, get wds() { return wds; }, get sites() { return si
     box.querySelectorAll("[data-pdmenu]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); productMenu(cid, b.dataset.pdmenu, b); });
   }
   window.paintSitePanel = paintSitePanel;
+  /* ---------- keeping step with the live site ----------
+     A site kept on GitHub also changes outside the builder. Once per visit its pages are compared with the copies here:
+     copies nobody changed are brought up to date by themselves; the rest, and pages that aren't here yet, wait for a click.
+     The copy that was here is kept in the page's Versions first. */
+  const LIVE = {}, away = /^(desk|calendar|work|circle|mockups|assets|admin|project-edit)\b/, srcOf = (p) => (p.source && p.source.type === "github" && p.source.path) || "", untouched = (p) => !!(p.source && p.source.pulled) && p.source.pulled === p.updated;
+  function liveRow(cid) { const L = LIVE[norm(cid)]; if (!L || L.off) return ""; const n = L.old.length, m = L.add.length, s = (k) => (k > 1 ? "s" : "");
+    if (L.busy) return `<p class="note sp-live" role="status">${H(L.busy)}</p>`; if (!n && !m) return `<p class="note sp-live">Every page matches the live site.</p>`;
+    return `<div class="sp-live"><p class="note">${[n && `${n} page${s(n)} changed on the live site`, m && `${m} live page${s(m)} not here yet`].filter(Boolean).join(", ")}.</p><button class="wbtn hot" data-livego>Bring them in</button></div>`; }
+  async function checkLive(cid) { const k = norm(cid), L = LIVE[k] = { off: true, old: [], add: [], got: new Map() }; if (!k) return;
+    try { const c = await api("site/conn?cid=" + encodeURIComponent(k)); if (!c.repo) return; L.off = false; L.busy = "Comparing with the live site…"; paintSitePanel();
+      const list = (await post({ cid: k, op: "list" })).files.filter((f) => !away.test(f)), seen = new Set(list);
+      const one = async (f) => { try { const g = await post({ cid: k, op: "get", path: f }); if (/<meta[^>]+http-equiv=["']?refresh/i.test(g.html)) return; L.got.set(f, g);
+        for (const m of g.html.matchAll(/href="([^"#?]+\.html)/g)) { let q; try { q = new URL(m[1], "https://x/" + f); } catch (e) { continue; } const t = q.pathname.slice(1); if (q.host === "x" && /^[\w-]+\/[\w-]+\.html$/.test(t) && !away.test(t) && !seen.has(t)) { seen.add(t); list.push(t); } } } catch (e) {} };
+      let i = 0; const run = async () => { while (i < list.length) await one(list[i++]); }; while (i < list.length) await Promise.all([run(), run(), run(), run()]);
+      const here = pagesOf(cid), auto = []; for (const [f, g] of L.got) { const p = here.find((x) => srcOf(x) === f); if (!p) L.add.push(f); else if (p.source.live !== fnv(g.html)) (untouched(p) ? auto : L.old).push(f); }
+      L.old.sort(); L.add.sort(); if (auto.length) await pull(cid, auto); } catch (e) { L.off = true; }
+    L.busy = ""; paintSitePanel(); }
+  async function pull(cid, files) { const k = norm(cid), L = LIVE[k], done = [], was = $("#br").value, at = site && site.id;
+    const say = (t) => { L.busy = t; const e = $("#pagev .sp-live"); if (e) e.outerHTML = liveRow(cid); };
+    // the shared header first, as every page is written with it
+    const h = headerOf(cid), home = L.got.get("index.html"); if (home && files.includes("index.html")) { const n = new DOMParser().parseFromString(home.html, "text/html").querySelector("body > header"); if (h && n && h.source && h.source.live !== fnv(n.outerHTML) || h && n && !h.source) { await saveV(h); const b = mkBlock(n.outerHTML, "Header"); if (b) { h.blocks = [b]; h.styles = {}; h.base = home.base || h.base; h.updated = new Date().toISOString(); h.source = { type: "header", live: fnv(n.outerHTML), pulled: h.updated }; await savePage(h); } } }
+    for (const f of files) { const g = L.got.get(f), old = pagesOf(cid).find((x) => srcOf(x) === f); say(`Bringing in ${f}…`); let pg = null;
+      try { if (old) await saveV(old); $("#br").value = old ? old.clientId || "" : (headerOf(cid) || {}).clientId || cid || "";
+        pg = importRaw(g.html, g.base || "", { type: "github", path: f, sha: g.sha, live: fnv(g.html), ownHeader: f.includes("/") }, "hold");
+        if (old) { delete sites[pg.id]; for (const x of ["id", "name", "folder", "clientId", "ws"]) if (old[x] !== undefined) pg[x] = old[x]; else if (x !== "id") { if (x !== "name") delete pg[x]; } if (pg.ws) pg.ws = { ...pg.ws, at: "" }; sites[pg.id] = pg; }
+        else if (f.includes("/")) pg.folder = { services: "Services", "photo-dump": "Photo dump" }[f.split("/")[0]] || f.split("/")[0];
+        pg.pubHash = fnv(exportHtml(pg)); pg.source.pulled = pg.updated; await savePage(pg); done.push(f); } catch (e) { if (pg && !old) delete sites[pg.id]; else if (old) { if (pg && pg.id !== old.id) delete sites[pg.id]; sites[old.id] = old; } } }
+    $("#br").value = was; if (at && sites[at] && sites[at] !== site) open(at); L.busy = ""; L.old = L.old.filter((f) => !done.includes(f)); L.add = L.add.filter((f) => !done.includes(f)); paintPages(); paintSitePanel(); return done; }
+  const saveV = (p) => cbSaveVersion(p, "Before the live site’s version, " + new Date().toLocaleString(), true);
+  async function bringLive(cid) { const L = LIVE[norm(cid)], mine = pagesOf(cid).filter((p) => L.old.includes(srcOf(p))), files = [...L.old, ...L.add];
+    if (mine.length && !(await cbConfirm(`Bring in the live site’s version of ${files.length} page${files.length > 1 ? "s" : ""}?\n\nThe copies here of ${mine.map((p) => "“" + p.name + "”").join(", ")} are replaced. How they look now is kept in each page’s Versions.`, { ok: "Bring them in" }))) return;
+    const n = (await pull(cid, files)).length; $("#st").textContent = `${n} page${n === 1 ? "" : "s"} brought in`; if (n < files.length) cbAlert(`${files.length - n} page${files.length - n > 1 ? "s" : ""} couldn’t be brought in. Try again in a minute.`); }
   function nvF(sel, f) { const b = $("#pagev").querySelector(sel); if (b) b.onclick = f; }
   /* folders: a page's folder lives on the page; empty folders are remembered here until a page goes in */
   const LSK = (cid, k) => "cb-wb-" + k + "-" + norm(cid);
