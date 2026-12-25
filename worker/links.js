@@ -23,7 +23,7 @@ export function cleanLinks(body, id) {
     name: s(b.name, 80), bio: s(b.bio, 300), photo: media(b.photo),
     layout: LAYOUTS.includes(b.layout) ? b.layout : 'stack', theme: THEMES.includes(b.theme) ? b.theme : 'brand',
     buttons: (Array.isArray(b.buttons) ? b.buttons : []).slice(0, 30).map((x) => ({ id: s(x && x.id, 20).replace(/[^\w-]/g, ''), label: s(x && x.label, 60), url: okUrl(x && x.url), on: !(x && x.on === false) })).filter((x) => x.id && x.label && x.url),
-    custom: /^\/work\/[\w-]{1,80}\/?$/.test(String(b.custom || '')) ? String(b.custom) : '', // fully custom: a page made in the web builder, set by the studio
+    custom: /^\/(work\/[\w-]{1,80}\/?|links\?l=1)$/.test(String(b.custom || '')) ? String(b.custom) : '', // fully custom: a page made in the web builder, or the studio's own /links, set by the studio
     style: (() => { const t = b.style || {}, hx = (v) => /^#[0-9a-f]{6}$/i.test(v || '') ? v.toLowerCase() : '';
       return { bg: hx(t.bg), ink: hx(t.ink), btn: hx(t.btn), btnInk: hx(t.btnInk), head: s(t.head, 60).replace(/[^\w \-]/g, ''), body: s(t.body, 60).replace(/[^\w \-]/g, ''),
         shape: ['pill', 'rounded', 'square'].includes(t.shape) ? t.shape : 'pill', bgImage: media(t.bgImage), align: t.align === 'left' ? 'left' : 'center' }; })(),
