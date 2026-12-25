@@ -198,10 +198,7 @@
   ],
   "use": [],
   "before": [
-   "assets/projects/behance/castillo-sampaguita.webp",
-   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/397687177227305.64e8cf6c918e2.png",
-   "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200_webp/9d2220177227305.64e8edfe8575c.png",
-   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/5259c7177227305.64e8edfe874b1.png"
+   "assets/projects/castillo-sampaguita/sign.webp"
   ]
  },
  "house-ghosts": {
@@ -403,9 +400,7 @@
   ],
   "use": [],
   "before": [
-   "assets/projects/behance/house-ghosts.webp",
-   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/f99092177227493.64d293d382601.png",
-   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/77b4da177227493.64d293d381747.png"
+   "assets/projects/house-ghosts/book.webp"
   ]
  },
  "social-cereal": {
@@ -629,43 +624,7 @@
   ],
   "use": [],
   "before": [
-   "assets/projects/behance/social-cereal.webp",
-   {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a664e7177222527.64e4f2dabfecb.png",
-    "box": [
-     4,
-     12,
-     96,
-     87
-    ]
-   },
-   {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/62b467177222527.64e4f2dac845b.png",
-    "box": [
-     18,
-     22,
-     64,
-     66
-    ]
-   },
-   {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/eea4ba177222527.64e4f2dac0e8c.png",
-    "box": [
-     18,
-     22,
-     64,
-     66
-    ]
-   },
-   {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/4e037f177222527.64e4f2dac75e6.png",
-    "box": [
-     7,
-     13,
-     86,
-     83
-    ]
-   }
+   "assets/projects/social-cereal/shelf.webp"
   ]
  },
  "beautiful-web-spring-wear": {
@@ -869,11 +828,7 @@
   ],
   "use": [],
   "before": [
-   "assets/projects/behance/spring-wear.webp",
-   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/a94298177227881.64e8ded183f6a.png",
-   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ea03cb177227881.64e8ded181aec.png",
-   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/28c198177227881.64e8ded184e2f.png",
-   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/12eeda177227881.64e8ded182722.png"
+   "assets/projects/beautiful-web-spring-wear/bag.webp"
   ]
  },
  "butterfly-garden-candy-shop": {
@@ -1088,7 +1043,7 @@
   ],
   "use": [],
   "before": [
-   "assets/projects/behance/butterfly-garden.webp",
+   "assets/projects/butterfly-garden-candy-shop/shop.webp",
    "assets/projects/butterfly-garden-candy-shop/first-version-2.webp"
   ]
  },
@@ -1302,36 +1257,7 @@
   ],
   "use": [],
   "before": [
-   "assets/projects/behance/couture-queens.webp",
-   {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/2692a7177223501.64d286f51ec83.png",
-    "box": [
-     51.2,
-     28,
-     47.2,
-     46
-    ]
-   },
-   {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/77bc9b177223501.64d286f51870d.png",
-    "box": [
-     36.4,
-     21,
-     60,
-     73
-    ]
-   },
-   {
-    "src": "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/6c116d177223501.64d286f5176f2.png",
-    "box": [
-     16.2,
-     19,
-     42.6,
-     76
-    ]
-   },
-   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/ba4993177223501.64d286f51b60a.png",
-   "https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/d50bfd177223501.64d286f51a525.png"
+   "assets/projects/couture-queens/banner.webp"
   ]
  },
  "dance-perfumes": {
@@ -1353,16 +1279,6 @@
   "logoNote": "The new names are set in type and are a proposal. The first lettering is further down, unchanged.",
   "logos": [
    {
-    "src": "assets/projects/dance-perfumes/flamenco-oro-logo.webp",
-    "label": "Flamenco, proposed",
-    "bg": "#130000"
-   },
-   {
-    "src": "assets/projects/dance-perfumes/bolero-granate-logo.webp",
-    "label": "Bolero, proposed",
-    "bg": "#FFB7CB"
-   },
-   {
     "src": "assets/projects/dance-perfumes/casa-granate-logo.webp",
     "label": "House name, proposed",
     "bg": "#FBE4DF"
@@ -1371,6 +1287,16 @@
     "src": "assets/projects/dance-perfumes/casa-oro-logo.webp",
     "label": "House name, gold",
     "bg": "#130000"
+   },
+   {
+    "src": "assets/projects/dance-perfumes/flamenco-oro-logo.webp",
+    "label": "Flamenco, proposed",
+    "bg": "#130000"
+   },
+   {
+    "src": "assets/projects/dance-perfumes/bolero-granate-logo.webp",
+    "label": "Bolero, proposed",
+    "bg": "#FFB7CB"
    }
   ],
   "logoCols": "repeat(2, minmax(0, 1fr))",
@@ -1534,7 +1460,7 @@
   ],
   "use": [],
   "before": [
-   "assets/projects/behance/dance-perfumes.webp",
+   "assets/projects/dance-perfumes/flamenco.webp",
    "assets/projects/dance-perfumes/first-version-2.webp"
   ]
  },

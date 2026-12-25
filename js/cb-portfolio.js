@@ -15,6 +15,10 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const options = (clients, on, skip) => { const L = ids(clients).filter((i) => i !== skip), o = (i) => `<option value="${esc(i)}"${i === on ? " selected" : ""}>${esc(clients[i].client || i)}</option>`, mine = L.filter((i) => clients[i].portfolio);
     return L.filter((i) => !clients[i].portfolio).map(o).join("") + (mine.length ? `<optgroup label="Portfolio">${mine.map(o).join("")}</optgroup>` : ""); };
-  const api = { isId, list, add, ids, options };
+  /* Does the Workshop know this brand? It opens Crescent Butterfly for an id it doesn't know, so a portfolio brand must never be
+     sent there (its files would land in the studio's own library) until the server lists it. */
+  let known = null;
+  const inWorkshop = async (id) => { if (!isId(id)) return true; known = known || fetch("/workshop/_brands", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : {})).then((d) => new Set((d.brands || []).map((b) => b.id))).catch(() => new Set()); return (await known).has(id); };
+  const api = { isId, list, add, ids, options, inWorkshop };
   root.cbPortfolio = api; if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window === "object" ? window : globalThis);
