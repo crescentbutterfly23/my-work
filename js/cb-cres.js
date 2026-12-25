@@ -68,7 +68,9 @@
     const log = box.querySelector(".log"), ta = box.querySelector("textarea"), go = box.querySelector("form button");
     const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(chat.slice(-30))); } catch (e) {} };
     // the AI writes **bold** and "* " lists: show them as bold words and bullets
-    const rich = (d, t) => String(t || "").replace(/^[*-] +/gm, "• ").split(/\*\*([^*\n]+)\*\*/).forEach((p, i) => { if (i % 2) { const b = document.createElement("b"); b.textContent = p; d.append(b); } else if (p) d.append(p); });
+    // the studio's rule is no emojis, and the AI sometimes adds one anyway: they come out, unless someone asked him for emojis in this chat
+    const plain = (t) => (chat.some((m) => m.role === "user" && /emoji/i.test(m.content)) ? t : t.replace(/[ \t]?(?:\p{Emoji_Presentation}|\p{Emoji}\uFE0F)(?:[\u{1F3FB}-\u{1F3FF}\uFE0F]|\u200D\p{Emoji})*/gu, ""));
+    const rich = (d, t) => plain(String(t || "")).replace(/^[*-] +/gm, "• ").split(/\*\*([^*\n]+)\*\*/).forEach((p, i) => { if (i % 2) { const b = document.createElement("b"); b.textContent = p; d.append(b); } else if (p) d.append(p); });
     const add = (role, text, extra) => { const d = document.createElement("div"); d.className = "m " + role; if (role === "a") { rich(d, text); text = d.textContent; } else d.textContent = text; extra = extra || {};
       if (extra.link && /^\/[\w\/.-]*$/.test(extra.link)) { const a = document.createElement("a"); a.className = "go"; a.href = extra.link; a.textContent = es ? "Ir allí →" : "Go there →"; d.append(document.createElement("br"), a); }
       if (role === "a" && text !== T.hi && !extra.action && !extra.found && !extra.tip && !extra.points) { const c = document.createElement("button"); c.type = "button"; c.className = "cp"; c.textContent = T.copy; c.onclick = () => { navigator.clipboard.writeText(text).then(() => { c.textContent = T.copied; setTimeout(() => c.textContent = T.copy, 1500); }); }; d.append(c); }
