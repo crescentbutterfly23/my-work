@@ -133,13 +133,25 @@ html.tws.pc-r .wsslides{max-width:calc(100vw - 420px)!important}
 html.ws-new body{overflow:hidden}html.ws-new .wrap,html.ws-new .opening-msg{display:none!important}
 #ws-new{display:none;position:relative;height:100vh;height:100dvh}html.ws-new #ws-new{display:block}
 #ws-new iframe{width:100%;height:100%;border:0;display:block;background:var(--paper)}
-#ws-classic{position:absolute;right:92px;bottom:46px;z-index:2} /* left of the Cres button, above “Hide caterpillar” */
+/* Nothing floats over the Workshop's own tools: Templates view and Cres are in the side menu (More, on a phone). */
+html.ws-new :is(#cres-btn,#cres-tip,#cb-mascot,#cb-mascot-bubble,#cb-mascot-z,#cb-mascot-toggle){display:none!important}
+#cb-sheet button.ws-go{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:18px;width:100%;padding:15px 16px;border-radius:12px;font-size:17px;font-weight:500;color:#14100f}#cb-sheet button.ws-go:focus-visible{outline:2px solid #ba132f}
+#cb-side .foot button.ws-go{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:10px;color:rgba(244,236,226,.78)}
+#cb-side .foot button.ws-go:hover,#cb-side .foot button.ws-go:focus-visible{background:rgba(244,236,226,.12);color:#fff}html.cb-nav:not(.cb-wide) #cb-side .foot .ws-go{justify-content:center}html.cb-nav:not(.cb-wide) #cb-side .foot .ws-go span{display:none}
 #ws-back{margin-left:auto}
-@media (max-width:899px){#ws-new{height:calc(100dvh - 84px - env(safe-area-inset-bottom))}#ws-classic{right:76px;bottom:18px}html.ws-new #cb-mascot-toggle{right:48px} /* clear of the Workshop's help button */}
-@media (max-width:760px){#ws-classic{bottom:72px}html.ws-new #cres-btn{bottom:calc(152px + env(safe-area-inset-bottom,0px))} /* above the Workshop's own bar */}
+@media (max-width:899px){#ws-new{height:calc(100dvh - 84px - env(safe-area-inset-bottom))}}
 </style>
 <script>(() => { const q = new URLSearchParams(location.search); if (!["t", "split", "claude", "client", "classic"].some((k) => q.has(k))) document.documentElement.classList.add("ws-new"); })();</script>
-<div id="ws-new"><iframe title="Workshop" src="/workshop/" allow="clipboard-read; clipboard-write; fullscreen"></iframe><a class="btn sm" id="ws-classic" href="?classic=1">Templates view</a></div>
+<div id="ws-new"><iframe title="Workshop" src="/workshop/" allow="clipboard-read; clipboard-write; fullscreen"></iframe></div>
+<script>(() => { if (!document.documentElement.classList.contains("ws-new")) return;
+  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, GRID = svg('<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5a1.5 1.5 0 0 0-1.5-1.5H5.5A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>'), ASK = svg('<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.4A7.5 7.5 0 1 1 20 11.5z"/><path d="M9 11.5h.01M12.5 11.5h.01M16 11.5h.01"/>');
+  const seat = () => { const foot = document.querySelector("#cb-side .foot"), hr = document.querySelector("#cb-sheet > hr"); if (!foot || !hr || foot.querySelector(".ws-go")) return;
+    const row = () => { const a = document.createElement("a"), b = document.createElement("button"); a.className = b.className = "ws-go"; a.href = "?classic=1"; a.innerHTML = GRID + "<span>Templates view</span>"; b.type = "button"; b.innerHTML = ASK + "<span>Ask Cres</span>";
+      a.dataset.tip = "Templates view"; b.dataset.tip = "Ask Cres"; a.setAttribute("aria-label", "Templates view"); b.setAttribute("aria-label", "Ask Cres"); a.title = "Templates view"; b.title = "Ask Cres";
+      b.onclick = () => { document.querySelector("#cb-scrim.open")?.click(); document.getElementById("cres-btn")?.click(); }; return [a, b]; };
+    const [a, b] = row(), [c, d] = row(); foot.querySelector('a[href="/"]').before(a, b); hr.before(c, d);
+    const on = () => { b.hidden = d.hidden = !document.getElementById("cres-btn"); b.style.display = d.style.display = b.hidden ? "none" : ""; }; on(); new MutationObserver(on).observe(document.body, { childList: true }); };
+  addEventListener("cb-bar", seat); addEventListener("DOMContentLoaded", seat); })();</script>
 <script>if(new URLSearchParams(location.search).get("t")){document.documentElement.classList.add("opening");setTimeout(()=>document.documentElement.classList.remove("opening"),8000)}</script>
 <div class="opening-msg">Opening the design…</div>
 <div class="wrap">
