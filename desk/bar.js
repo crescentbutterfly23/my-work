@@ -6,6 +6,7 @@
 if (!document.querySelector('script[src*="cb-missing"]')) { const s = document.createElement('script'); s.src = '/js/cb-missing.js?v=1'; document.head.append(s); }
 if (!document.querySelector('script[src*="cb-keepscroll"]')) { const s = document.createElement('script'); s.src = '/js/cb-keepscroll.js?v=1'; document.head.append(s); } // arrow keys in number boxes never scroll the panel
 if (!document.querySelector('script[src*="cb-keeptyping"]')) { const s = document.createElement('script'); s.src = '/js/cb-keeptyping.js?v=1'; (document.head || document.documentElement).append(s); } // windows ask before throwing away typing
+if (!document.querySelector('script[src*="cb-feel"]')) { const s = document.createElement('script'); s.src = '/js/cb-feel.js?v=1'; (document.head || document.documentElement).append(s); } // phone and email boxes, recent searches, loading shapes, upload progress
 if (!document.querySelector('script[src*="cb-tips"]')) { const s = document.createElement('script'); s.src = '/js/cb-tips.js?v=2'; (document.head || document.documentElement).append(s); } // setting help behind (i) buttons
 /* in-app dialogs (prompt / confirm / alert replacements) */
 if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { const s = document.createElement('script'); s.src = '/js/cb-dialog.js?v=2'; document.head.append(s); }

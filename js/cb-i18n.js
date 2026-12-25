@@ -12,6 +12,7 @@
 if (!document.querySelector('script[src*="cb-missing"]')) { const s = document.createElement('script'); s.src = '/js/cb-missing.js?v=1'; (document.head || document.documentElement).append(s); } // files that do not load say why
 if (!document.querySelector('script[src*="cb-keepscroll"]')) { const s = document.createElement('script'); s.src = '/js/cb-keepscroll.js?v=1'; (document.head || document.documentElement).append(s); } // arrow keys in number boxes never scroll the panel
 if (!document.querySelector('script[src*="cb-keeptyping"]')) { const s = document.createElement('script'); s.src = '/js/cb-keeptyping.js?v=1'; (document.head || document.documentElement).append(s); } // windows ask before throwing away typing
+if (!document.querySelector('script[src*="cb-feel"]')) { const s = document.createElement('script'); s.src = '/js/cb-feel.js?v=1'; (document.head || document.documentElement).append(s); } // phone and email boxes, recent searches, loading shapes, upload progress
 if (!document.querySelector('script[src*="cb-tips"]')) { const s = document.createElement('script'); s.src = '/js/cb-tips.js?v=2'; (document.head || document.documentElement).append(s); } // setting help behind (i) buttons
 (function () {
   if (window.cbI18n) return;
@@ -87,7 +88,7 @@ if (!document.querySelector('script[src*="cb-tips"]')) { const s = document.crea
     else sessionStorage.removeItem('cb-lang-rl');
   }).catch(() => {});
   // the Spanish words live in their own file, fetched only when needed
-  if (lang === 'es') document.write('<script src="/js/cb-i18n-es.js?v=20"><\/script>');
+  if (lang === 'es') document.write('<script src="/js/cb-i18n-es.js?v=21"><\/script>');
 })();
 
 /* "View as client" belongs to the tab that turned it on. The setting is shared by the whole browser for an hour,

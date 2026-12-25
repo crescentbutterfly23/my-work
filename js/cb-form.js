@@ -142,7 +142,7 @@ textarea{min-height:140px;resize:vertical;display:block}::placeholder{color:inhe
       let c, more = null;
       if (f.type === "dropdown") { c = el("select", { id, name: f.id, required: !!f.required, "aria-describedby": n.help || null }, el("option", { value: "", text: L("pick") }), ...(f.options || []).map((x) => el("option", { value: x, text: x }))); c.addEventListener("change", () => set(f, c.value)); n.ctl.push(c); }
       else if (f.type === "long") { c = inp({ rows: "5" }); if (f.max) { more = el("small", { class: "cnt" }); const paint = () => { more.textContent = L("left", { n: maxOf(f) - c.value.length }); }; c.addEventListener("input", paint); paint(); } }
-      else { const nm = /name|nombre/i.test(f.id + " " + f.label); c = inp({ type: { email: "email", phone: "tel", date: "date" }[f.type] || "text", autocomplete: { email: "email", phone: "tel" }[f.type] || (nm && f.type === "short" ? "name" : null) }); }
+      else { const nm = /name|nombre/i.test(f.id + " " + f.label); c = inp({ type: { email: "email", phone: "tel", date: "date" }[f.type] || "text", autocomplete: { email: "email", phone: "tel" }[f.type] || (nm && f.type === "short" ? "name" : null) }); if (f.type === "email" || f.type === "phone") c.addEventListener("blur", () => { if (c.value.trim()) setErr(f.id, check(f, norm(f, c.value), def.lang)); }); }
       n.box = el("div", { class: "q" }, el("label", { class: "l", for: id, text: f.label }, mark), help, c, more, n.err); return n.box;
     }
     function drawFile(f, n, id, help, mark) {
