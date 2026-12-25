@@ -4,6 +4,7 @@
    worker/index.js only calls academyRoute() for /calendar/api/academy/* and academyTick() from the cron. */
 import '../calendar/academy-core.js';
 import { COURSES } from './academy-lessons.js';
+import { commentTick } from './comment-alerts.js';
 const Core = globalThis.AcademyCore;
 
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -100,6 +101,7 @@ async function syncClient(env, H, cid) {
 /* Cron, every 15 minutes: either one client's reel numbers (the one waiting longest, each about once a day) or the copies for the
    studio server, never both, because all the jobs of a run share the free plan's 50 database queries. When both are waiting they take turns. */
 export async function academyTick(env, H) {
+  await commentTick(env, H, H.alert && ((s, l) => H.alert(s, l))).catch((e) => console.warn('comment alerts', e)); // shares this timer
   if (new Date().getUTCHours() === 9) return; // the daily Instagram snapshot and clean-up run in this hour
   await init(env);
   const r = await one(env, `SELECT (SELECT note FROM ac_sync WHERE client_id='_turn') AS last, (SELECT c.client_id FROM connections c LEFT JOIN ac_sync s ON s.client_id=c.client_id

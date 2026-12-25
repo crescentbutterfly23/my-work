@@ -16,7 +16,8 @@ test('names what is wrong', () => {
   assert.deepEqual(run([post('1')], { connected: [] }), ['Instagram isn’t connected, so 1 post won’t go out']);
   assert.deepEqual(run([post('1'), post('2')], { clients: [{ ...A, autopost: false }] }), ['Automatic posting is off for 2 posts']);
   assert.deepEqual(run([post('1', { media: [], status: 'Draft' })]), ['1 post without a picture or video', '1 post not approved yet']);
-  assert.deepEqual(run([], { replies: [{ clientId: 'a', on: true, lastErr: 'Object with ID 1 does not exist' }, { clientId: 'a', on: true, lastErr: '' }] }), ['1 automatic reply for a post that’s gone']); });
+  assert.deepEqual(run([], { replies: [{ clientId: 'a', on: true, lastErr: 'Object with ID 1 does not exist' }, { clientId: 'a', on: true, lastErr: '' }] }), ['1 automatic reply for a post that’s gone']);
+  assert.deepEqual(run([], { replies: [{ clientId: 'a', on: true, lastErr: 'Instagram didn’t allow the DM.' }] }), ['Instagram refused 1 automatic reply. Reconnect Instagram']); });
 test('another network is reported after it refuses a post, until one goes out there', () => {
   const bad = post('old', { dueAt: at(-9), autoErrors: { threads: { at: at(-9), msg: 'Connect this account (Accounts) or pick a Buffer channel for it' } } }), next = post('1', { platforms: ['instagram', 'threads'] });
   assert.deepEqual(run([bad, next]), ['Threads isn’t connected (1 post)']);
