@@ -1,0 +1,6 @@
+/* color themes with their names on, and neutral lines for the New Year pages */
+:root{--ln:#b3c4c4}#cv{box-shadow:0 18px 50px rgba(10,40,45,.24)}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
+#tones .chip{width:auto;height:auto;min-height:74px;padding:5px 5px 7px;display:grid;gap:5px;align-content:start;background:none;font-weight:600;font-size:14px;line-height:1.2;text-align:left}.chip i{display:block;height:34px;border-radius:2px}
+.own{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px 0 0}.own small{display:block;font-size:14px;font-weight:500}.own input{flex:0 0 84px;height:46px;padding:0;border:2px solid var(--ln);background:none;border-radius:4px;cursor:pointer}
+.fine{margin-top:4px}.fine summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px;list-style:none}.fine summary::-webkit-details-marker{display:none}.fine .cols{margin-top:4px}

@@ -27,13 +27,17 @@ function paint(cv, sl, H, live) {
   const c = { g, W, H, p, story: H > 1500,
     bg(col) { g.fillStyle = p[col] || col; g.fillRect(0, 0, W, H); },
     box(x, y, w, h, col, r = 0) { g.fillStyle = p[col] || col; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); },
+    /* torn paper, where the page loads paper.js: a whole page, a sheet (gone when its words are), a strip of tape */
+    page(col) { g.drawImage(Paper.page(W, H, p[col] || col), 0, 0); },
+    sheet(x, y, w, h, col, seed, o = {}) { const k = o.words && key(sl, o.words); if (k && S.text[k] != null && !S.text[k].trim()) return; g.save(); if (o.rot) { g.translate(x + w / 2, y + h / 2); g.rotate(o.rot * Math.PI / 180); g.translate(-x - w / 2, -y - h / 2); } Paper.draw(g, x, y, w, h, { seed, amp: o.amp || 10, color: p[col] || col }); g.restore(); },
+    tape(x, y, w, rot, col, seed) { Paper.tape(g, x, y, w, 56, rot, p[col] || col, seed); },
     line(x, y, w, col, t = 3) { g.fillStyle = p[col] || col; g.fillRect(x, y, w, t); },
-    /* a photo in any shape: {r, heart, rot, border:[color,size,bottom], sample} */
+    /* a photo in any shape: {r, heart, torn: seed, rot, border:[color,size,bottom], sample} */
     photo(id, x, y, w, h, o = {}) {
       const k = key(sl, id), im = imgs[k] || samples[o.sample], q = S.pos[k] || {}; if (live) { hits.push({ k, x, y, w, h }); slots.push({ k, o }); }
       g.save(); if (o.rot) { g.translate(x + w / 2, y + h / 2); g.rotate(o.rot * Math.PI / 180); g.translate(-x - w / 2, -y - h / 2); }
       if (o.border) { const [col, s, b = s] = o.border; g.save(); g.shadowColor = "rgba(30,10,14,.28)"; g.shadowBlur = 34; g.shadowOffsetY = 14; g.fillStyle = p[col] || col; g.fillRect(x - s, y - s, w + 2 * s, h + s + b); g.restore(); }
-      if (o.heart) heart(g, x, y, w, h); else { g.beginPath(); g.roundRect(x, y, w, h, o.r || 0); } g.clip(); g.fillStyle = p.soft; g.fillRect(x, y, w, h);
+      if (o.torn) { Paper.draw(g, x, y, w, h, { seed: o.torn }); Paper.face(g, x, y, w, h, { seed: o.torn }); x -= 12; y -= 12; w += 24; h += 24; } else { if (o.heart) heart(g, x, y, w, h); else { g.beginPath(); g.roundRect(x, y, w, h, o.r || 0); } g.clip(); } g.fillStyle = p.soft; g.fillRect(x, y, w, h);
       if (im) { const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, z = Math.max(w / iw, h / ih) * (q.z || (imgs[k] ? 1 : o.z || 1)), dw = iw * z, dh = ih * z, fx = q.x ?? (imgs[k] ? .5 : o.fx ?? .5), fy = q.y ?? (imgs[k] ? .5 : o.fy ?? .5); g.drawImage(im, x - (dw - w) * fx, y - (dh - h) * fy, dw, dh); }
       if (o.shade) { const s = g.createLinearGradient(0, o.shade === "top" ? y + h * .5 : y + h * .42, 0, o.shade === "top" ? y : y + h); s.addColorStop(0, "rgba(28,6,10,0)"); s.addColorStop(1, "rgba(28,6,10,.72)"); g.fillStyle = s; g.fillRect(x, y, w, h); }
       if (live && sel === k) { g.lineWidth = 14; g.strokeStyle = "#1684ff"; if (o.heart) heart(g, x, y, w, h); else { g.beginPath(); g.rect(x, y, w, h); } g.stroke(); }
@@ -44,7 +48,7 @@ function paint(cv, sl, H, live) {
       const k = key(sl, id); let t = o.brand ? (S.brand || "Your Brand") : S.text[k] ?? def; if (live && !o.brand && !o.fixed) fields.push({ k, def, label: o.label || "Words", long: def.length > 34 || def.includes("\n") }); if (o.fixed) t = def;
       let s = o.size || 60; const lh = o.lh || 1.06, max = o.h || 1e4, fam = o.sub ? f.sub : o.hand ? D.hand || f.sub : f.head, lines = () => { g.font = fam.replace("$", s + "px"); const out = []; for (const par of String(t).split("\n")) { let l = ""; for (const wd of par.split(" ")) { const n = l ? l + " " + wd : wd; if (g.measureText(n).width > w && l) { out.push(l); l = wd; } else l = n; } out.push(l); } return out; };
       let ls = lines(); while (s > 20 && (ls.length * s * lh > max || (o.max && ls.length > o.max) || ls.some((l) => g.measureText(l).width > w))) { s -= 2; ls = lines(); }
-      g.save(); g.fillStyle = p[o.color || "deep"] || o.color; g.textAlign = o.align || "left"; g.textBaseline = "alphabetic"; g.letterSpacing = "0px"; const ax = o.align === "center" ? x + w / 2 : o.align === "right" ? x + w : x; let yy = y + s * .8; if (o.bottom) yy = y - (ls.length - 1) * s * lh - s * .16; if (o.rot) { g.translate(ax, yy); g.rotate(o.rot * Math.PI / 180); g.translate(-ax, -yy); }
+      g.save(); g.fillStyle = p[o.color || "deep"] || o.color; g.textAlign = o.align || "left"; g.textBaseline = "alphabetic"; g.letterSpacing = "0px"; const ax = o.align === "center" ? x + w / 2 : o.align === "right" ? x + w : x; let yy = y + s * .8; if (o.mid) yy = y + (o.h - ls.length * s * lh) / 2 + s * (lh / 2 + .345); if (o.bottom) yy = y - (ls.length - 1) * s * lh - s * .16; if (o.rot) { const cx = o.mid ? x + w / 2 : ax, cy = o.mid ? y + o.h / 2 : yy; g.translate(cx, cy); g.rotate(o.rot * Math.PI / 180); g.translate(-cx, -cy); }
       if (o.shadow) { g.shadowColor = "rgba(28,6,10,.55)"; g.shadowBlur = 22; } ls.forEach((l, i) => g.fillText(l, ax, yy + i * s * lh)); g.restore(); return o.bottom ? y : y + ls.length * s * lh;
     } };
   sl.draw(c);
@@ -68,8 +72,8 @@ function build() {
   const s = set(); if (S.i >= s.slides.length) S.i = 0;
   $("sets").replaceChildren(...D.sets.map((x) => { const b = el("button", { type: "button", textContent: x.name }); b.setAttribute("aria-pressed", x.id === s.id); b.addEventListener("click", () => { S.set = x.id; S.i = 0; S.tone = 0; S.colors = null; if (x.font != null) S.font = x.font; sel = null; keep(); build(); }); return b; })); $("sets").hidden = D.sets.length < 2;
   thumbs = []; $("strip").replaceChildren(...s.slides.map((sl, i) => { const c = el("canvas"), b = el("button", { type: "button" }, c, el("span", { textContent: sl.name })); thumbs.push(c); b.setAttribute("aria-current", i === S.i); b.addEventListener("click", () => { S.i = i; sel = null; keep(); mk(); panel(); }); return b; }));
-  $("tones").replaceChildren(...s.tones.map((t, i) => { const b = el("button", { type: "button", title: t.name }); b.setAttribute("aria-label", t.name); b.setAttribute("aria-pressed", !S.colors && i === S.tone); b.style.background = `linear-gradient(90deg,${t.deep} 0 34%,${t.soft} 34% 67%,${t.paper} 67%)`; b.addEventListener("click", () => { mark(); S.tone = i; S.colors = null; keep(); build(); }); return b; }));
-  for (const k of ["deep", "soft", "paper"]) $("c-" + k).value = pal()[k];
+  $("tones").replaceChildren(...s.tones.map((t, i) => { const b = el("button", { type: "button", title: t.name }); b.setAttribute("aria-label", t.name); b.setAttribute("aria-pressed", !S.colors && i === S.tone); if (D.named) Themes.chip(b, t); else b.style.background = `linear-gradient(90deg,${t.deep} 0 34%,${t.soft} 34% 67%,${t.paper} 67%)`; b.addEventListener("click", () => { mark(); S.tone = i; S.colors = null; keep(); build(); }); return b; }));
+  for (const k of ["deep", "soft", "paper"]) $("c-" + k).value = pal()[k]; if ($("c-own")) $("c-own").value = pal().soft;
   $("fonts").replaceChildren(...D.fonts.map((f, i) => { const b = el("button", { type: "button", textContent: f.name }); b.style.font = f.head.replace("$", "19px"); b.setAttribute("aria-pressed", i === S.font); b.addEventListener("click", () => { mark(); S.font = i; keep(); build(); }); return b; }));
   $("size").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", (b.value === "story") === S.story)); $("brand").value = S.brand; $("cap").value = s.caption; panel(); strip();
 }
@@ -98,6 +102,8 @@ $("prev").addEventListener("click", () => step(-1)); $("next").addEventListener(
 $("undo").addEventListener("click", () => { const p = past.pop(); if (!p) return; S = JSON.parse(p); keep(); build(); $("undo").disabled = !past.length; });
 let bf = true; $("brand").addEventListener("input", () => { if (bf) { mark(); bf = false; } S.brand = $("brand").value; keep(); draw(); strip(); }); $("brand").addEventListener("blur", () => { bf = true; });
 for (const k of ["deep", "soft", "paper"]) $("c-" + k).addEventListener("input", (e) => { S.colors = { ...pal(), name: "Yours", [k]: e.target.value }; keep(); $("tones").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", false)); draw(); strip(); });
+if (D.named) for (const k of ["deep", "soft", "paper"]) $("c-" + k).addEventListener("change", () => say(Themes.close(pal())));
+$("c-own")?.addEventListener("pointerdown", mark); $("c-own")?.addEventListener("input", (e) => { S.colors = Themes.from(e.target.value); keep(); for (const k of ["deep", "soft", "paper"]) $("c-" + k).value = S.colors[k]; $("tones").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", false)); draw(); strip(); });
 $("size").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { S.story = b.value === "story"; keep(); build(); } });
 $("copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("cap").value); say("Caption copied."); } catch { $("cap").select(); say("Select the caption and copy it."); } });
 
