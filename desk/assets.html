@@ -35,13 +35,13 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><div><h1>Asset library</h1><p>Every logo, icon, graphic and photo for each brand, in categories. Everything here can be placed in the template and video editors. SVGs can be recoloured there.</p></div></div>
-  <div class="bar"><select id="cl" aria-label="Brand"></select><input type="search" id="q" placeholder="Search this brand’s assets" aria-label="Search"><button type="button" class="btn hot" id="mk">✦ Design an asset</button><label class="btn">Upload<input type="file" id="up" accept="image/*,video/*,.svg,.ai,.ait,.eps,.indd,.idml,.psd,.pdf,.otf,.ttf,.woff,.woff2" multiple hidden></label><button type="button" class="btn" id="nasBack" title="Add back this brand’s files kept on the TerraMaster">Bring back from TerraMaster</button><span class="note" id="st"></span></div>
+  <div class="top"><div><h1>Asset library</h1><p>Every logo, icon, graphic and photo for each brand, by category and theme. Everything here can be placed in the template and video editors. SVGs can be recoloured there.</p></div></div>
+  <div class="bar"><select id="cl" aria-label="Brand"></select><input type="search" id="q" placeholder="Search by name, category or theme" aria-label="Search"><button type="button" class="btn hot" id="mk">✦ Design an asset</button><label class="btn">Upload<input type="file" id="up" accept="image/*,video/*,.svg,.ai,.ait,.eps,.indd,.idml,.psd,.pdf,.otf,.ttf,.woff,.woff2" multiple hidden></label><button type="button" class="btn" id="nasBack" title="Add back this brand’s files kept on the TerraMaster">Bring back from TerraMaster</button><span class="note" id="st"></span></div>
   <div class="drag" id="drag">Drop files here to add them to <b id="dcat">Other</b></div>
   <section id="sent" class="sent" hidden></section>
-  <div class="lay"><div class="cats" id="cats"></div><div class="grid" id="grid"><p class="note">Loading…</p></div></div>
+  <div class="lay"><div class="cats" id="cats"></div><div><div id="sorts"></div><div class="grid" id="grid"><p class="note">Loading…</p></div></div></div>
 </div>
-<script src="../js/cb-assets.js"></script><script src="/js/cb-aiimport.js"></script>
+<script src="../js/cb-assets.js?v=3"></script><script src="/js/cb-assetsort.js"></script><script src="/js/cb-aiimport.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const U = (u) => !u ? "" : /^(https?:|\/|data:)/.test(u) ? u : "../calendar/" + u;
@@ -51,7 +51,8 @@ const dlName = (a) => { // keep the file's own name (and its extension) when it'
   return /\.[a-z0-9]{2,5}$/i.test(n) ? n : n + ext; };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const api = async (p, o) => { const r = await fetch("../calendar/api/" + p, o); if (!r.ok) throw new Error((await r.text().then((t) => { try { return JSON.parse(t).error || t; } catch (e) { return t; } })) || "Couldn’t save (" + r.status + ")"); return r.json(); };
-let clients = {}, brands = {}, products = {}, cid = new URLSearchParams(location.search).get("c") || "", cat = "All", q = "";
+let clients = {}, brands = {}, products = {}, cid = new URLSearchParams(location.search).get("c") || "", q = "";
+let SO; // categories and themes: js/cb-assetsort.js
 const B = () => brands[cid] = brands[cid] || { colors: [], fonts: [] };
 const saveB = async () => { $("#st").textContent = "Saving…"; try { await api("docs/brand/" + cid, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(B()) }); $("#st").textContent = "Saved"; } catch (x) { $("#st").textContent = x.message; } };
 // design files and fonts: checked, then the original is kept as it is (big ones on the studio server)
@@ -59,10 +60,11 @@ const DOC = /\.(ai|ait|eps|indd|idml|psd|pdf|otf|ttf|woff2?)$/i;
 async function keepDoc(f) { const { cbCheckFile } = await import("/js/cb-filetype.mjs"), bytes = new Uint8Array(await f.arrayBuffer()), k = cbCheckFile({ bytes, name: f.name, type: f.type }); if (!k.ok) throw new Error(k.error);
   let noPdf = false; if (k.kind === "ai") { const a = await (await import("/js/cb-airead.mjs")).cbAiOpen(bytes); noPdf = a.noPdf; a.close(); }
   const o = await cbKeepOriginal(f); return { name: f.name, ...o, url: o.url || o.parts[0], type: k.type, size: f.size, cat: k.kind === "font" ? "Fonts" : "Design files", ...(noPdf ? { noPdf } : {}) }; }
-async function upload(fs, into) { const b = B(); $("#st").textContent = "Uploading " + fs.length + "…";
-  try { for (const f of fs) { if (DOC.test(f.name)) { b.files = (b.files || []).concat(await keepDoc(f)); continue; }
+async function upload(fs, into, theme) { const b = B(), was = (b.files || []).length; if (into === "Product photos") into = "All"; $("#st").textContent = "Uploading " + fs.length + "…";
+  try { for (const f of fs) { if (DOC.test(f.name)) { const d = await keepDoc(f); if (into && !CB_ASSET_CATS.includes(into) && into !== "All") d.cat = into; b.files = (b.files || []).concat(d); continue; }
       const type = f.type || (/\.svg$/i.test(f.name) ? "image/svg+xml" : "application/octet-stream"), up = await api("upload?client=" + encodeURIComponent(cid) + "&name=" + encodeURIComponent(f.name), { method: "POST", headers: { "content-type": type }, body: f });
       b.files = (b.files || []).concat({ name: f.name.replace(/\.[a-z0-9]+$/i, ""), url: up.url, type: up.contentType || type, cat: into && into !== "All" ? into : cbAssets({ files: [{ name: f.name, type }] })[0]?.cat || "Other" }); }
+    if (theme) b.files.slice(was).forEach((f) => cbAssetSort.addTheme(f, theme));
     await saveB(); paint(); } catch (x) { $("#st").textContent = x.message; } }
 // files the client sent from their dashboard (inbox): see them here and add the ones you want to the library
 let inbox = [];
@@ -79,22 +81,21 @@ function paintSent() { const el = $("#sent"), have = new Set((B().files || []).m
 // brand-guide pictures (logos, sample photos, section images) join the library as normal files, so every asset has the same options
 function adoptGuide() { const b = B(); if (!b || !cid) return false; const have = new Set((b.files || []).map((f) => f.url)), add = cbAssets(b).filter((a) => a.from === "guide" && a.url && !have.has(a.url) && !(b.hidden || []).includes(a.url));
   if (!add.length) return false; b.files = (b.files || []).concat(add.map((a) => ({ name: a.name, url: a.url, type: a.svg ? "image/svg+xml" : "image/png", cat: a.cat, from: "guide" }))); return true; }
-function paint() { if (adoptGuide()) saveB(); paintSent(); const PH = []; Object.values(products).filter((pr) => pr.clientId === cid && !pr.archived && pr.status !== "archived").forEach((pr) => (pr.photos || []).forEach((ph, i) => { const nm = (pr.name || "Product") + (i ? " " + (i + 1) : "");
+function allAssets() { const PH = []; Object.values(products).filter((pr) => pr.clientId === cid && !pr.archived && pr.status !== "archived").forEach((pr) => (pr.photos || []).forEach((ph, i) => { const nm = (pr.name || "Product") + (i ? " " + (i + 1) : "");
     PH.push({ url: ph.withBg || ph.url, name: nm, cat: "Product photos", from: "product" }); if (ph.noBg) PH.push({ url: ph.noBg, name: nm + " (no bg)", cat: "Product photos", from: "product" }); }));
-  const have = new Set(cbAssets(B()).map((a) => a.url)), A = cbAssets(B(), { docs: true }).concat(PH.filter((a) => a.url && !have.has(a.url) && have.add(a.url))), n = (c) => A.filter((a) => a.cat === c).length;
-  $("#dcat").textContent = cat === "All" ? "a category picked from the file name" : cat;
-  $("#cats").innerHTML = ["All", ...CB_ASSET_CATS, ...(n("Product photos") ? ["Product photos"] : [])].map((c) => `<button type="button" data-c="${c}" aria-pressed="${c === cat}"><span>${c}</span><span>${c === "All" ? A.length : n(c)}</span></button>`).join("");
-  $("#cats").querySelectorAll("[data-c]").forEach((b) => { b.onclick = () => { cat = b.dataset.c; paint(); };
-    b.ondragover = (e) => { if (b.dataset.c === "All" || b.dataset.c === "Product photos") return; e.preventDefault(); b.classList.add("drop"); }; b.ondragleave = () => b.classList.remove("drop");
-    b.ondrop = (e) => { e.preventDefault(); b.classList.remove("drop"); const i = e.dataTransfer.getData("text/cb-asset"); if (i !== "") { B().files[+i].cat = b.dataset.c; saveB(); paint(); } else if (e.dataTransfer.files.length) upload([...e.dataTransfer.files], b.dataset.c); }; });
-  const L = A.filter((a) => (cat === "All" || a.cat === cat) && (!q || (a.name || "").toLowerCase().includes(q)));
-  $("#grid").innerHTML = L.length ? L.map((a) => `<article class="card"${a.from === "file" ? ` draggable="true" data-i="${a.i}"` : ""}>${a.video ? `<figure class="im"><video src="${esc(U(a.url))}" muted playsinline preload="metadata" controls></video><b>VIDEO</b></figure>` : a.doc ? `<figure class="im doc"><svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14 2.5V7.5h5"/>${a.noPdf ? '<path d="M12.5 11v5M12.5 18.3v.4" stroke-width="2.2"/>' : ""}</svg><b>${esc(a.doc)}</b></figure>` : `<figure class="im" style="background-image:url('${esc(U(a.url))}')">${a.svg ? "<b>SVG</b>" : ""}</figure>`}<div class="bd">
-    ${a.from === "file" ? `<input type="text" data-n="${a.i}" value="${esc(a.name || "")}" aria-label="Name"><select data-k="${a.i}" aria-label="Category">${CB_ASSET_CATS.map((c) => `<option${c === a.cat ? " selected" : ""}>${c}</option>`).join("")}</select>
+  const have = new Set(cbAssets(B()).map((a) => a.url)), A = cbAssets(B(), { docs: true }).concat(PH.filter((a) => a.url && !have.has(a.url) && have.add(a.url)));
+  return A; }
+let A = [];
+function paint() { if (adoptGuide()) saveB(); paintSent(); A = allAssets(); const { cat, theme } = SO.S;
+  $("#dcat").textContent = [cat === "All" ? (theme ? "" : "a category picked from the file name") : cat, theme].filter(Boolean).join(", ");
+  SO.side(); SO.tools(); const L = SO.shown();
+  $("#grid").innerHTML = L.length ? L.map((a) => `<article class="card${SO.S.picked.has(a.url) ? " sel" : ""}"${a.from === "file" ? ` draggable="true" data-i="${a.i}"` : ""}>${a.video ? `<figure class="im"><video src="${esc(U(a.url))}" muted playsinline preload="metadata" controls></video><b>VIDEO</b></figure>` : a.doc ? `<figure class="im doc"><svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14 2.5V7.5h5"/>${a.noPdf ? '<path d="M12.5 11v5M12.5 18.3v.4" stroke-width="2.2"/>' : ""}</svg><b>${esc(a.doc)}</b></figure>` : `<figure class="im" style="background-image:url('${esc(U(a.url))}')">${a.svg ? "<b>SVG</b>" : ""}</figure>`.replace("</figure>", () => (a.from === "file" ? SO.tick(a) : "") + "</figure>")}<div class="bd">
+    ${a.from === "file" ? `<input type="text" data-n="${a.i}" value="${esc(a.name || "")}" aria-label="Name">${SO.fields(a)}
       <div class="row">${a.cat === "Logos" && !a.video ? (B().logo === a.url ? `<span class="ro">Brand logo ✓</span>` : `<button type="button" class="btn sm" data-main="${esc(a.url)}">Make brand logo</button>`) : ""}${a.doc && (a.doc !== "AI" || a.noPdf) ? "" : `<button type="button" class="btn sm" data-ed="${a.i}">Edit</button>`}${a.parts ? `<button type="button" class="btn sm" data-dl="${a.i}">Download</button>` : `<a class="btn sm" href="${esc(U(a.url))}" download="${esc(dlName(a))}">Download</a>`}<button type="button" class="btn sm" data-rm="${a.i}">Remove</button></div>${a.noPdf ? `<span class="ro">Can’t be edited here: it was saved without its PDF copy. In Illustrator, choose Save As and tick “Create PDF Compatible File”, then upload it again.</span>` : /^(EPS|INDD|IDML)$/.test(a.doc || "") ? `<span class="ro">Kept for download. To edit it here, ${a.doc === "EPS" ? "save it as .ai from Illustrator" : "export a PDF from InDesign"}.</span>` : ""}`
     : `<b>${esc(a.name || "")}</b><span class="ro">${a.from === "product" ? "Product photo · edit it in Products" : "From the brand guide · " + esc(a.cat)}</span><div class="row">${a.cat === "Logos" && !a.video ? (B().logo === a.url ? `<span class="ro">Brand logo ✓</span>` : `<button type="button" class="btn sm" data-main="${esc(a.url)}">Make brand logo</button>`) : ""}<a class="btn sm" href="${esc(U(a.url))}" download="${esc(dlName(a))}">Download</a></div>`}</div></article>`).join("")
-    : `<p class="note">${A.length ? "Nothing in " + esc(cat) + " yet. Upload, or drag cards onto a category." : "No assets for this brand yet. Upload logos, icons, graphics and photos."}</p>`;
+    : `<p class="note">${A.length ? q ? "Nothing matches your search." : "Nothing here yet. Upload, or drag cards onto a category or theme." : "No assets for this brand yet. Upload logos, icons, graphics and photos."}</p>`;
   $("#grid").querySelectorAll("[data-n]").forEach((x) => x.onchange = () => { B().files[+x.dataset.n].name = x.value.trim(); saveB(); });
-  $("#grid").querySelectorAll("[data-k]").forEach((x) => x.onchange = () => { B().files[+x.dataset.k].cat = x.value; saveB(); paint(); });
+  SO.wire();
   // the brand's main logo: used by templates, posts, documents and the client page; also first in the brand guide's logos
   $("#grid").querySelectorAll("[data-main]").forEach((x) => x.onclick = async () => { const b = B(), u = x.dataset.main, a = cbAssets(b).find((q) => q.url === u) || {}; b.logo = u; b.guide = b.guide || {};
     const L = (b.guide.logos || []).filter((l) => l.url !== u), old = (b.guide.logos || []).find((l) => l.url === u); b.guide.logos = [old || { name: a.name || "Logo", url: u, bg: "#F3EBE3" }, ...L]; await saveB(); paint(); });
@@ -104,7 +105,7 @@ function paint() { if (adoptGuide()) saveB(); paintSent(); const PH = []; Object
     if (b.logo === u) delete b.logo; b.hidden = [...new Set([...(b.hidden || []), u])]; saveB(); paint(); });
   $("#grid").querySelectorAll("[draggable]").forEach((x) => x.ondragstart = (e) => e.dataTransfer.setData("text/cb-asset", x.dataset.i)); }
 // design icons, patterns and graphics in the builder; they save back here as editable SVGs
-async function design(i) { const f = i == null ? null : B().files[i], c = f ? f.cat : cat !== "All" ? cat : "Icons";
+async function design(i) { const f = i == null ? null : B().files[i], c = f ? f.cat : SO.S.cat !== "All" && SO.S.cat !== "Product photos" ? SO.S.cat : "Icons";
   // videos open in the video builder: a project with this clip (re-uses the one made last time)
   if (f && (/^video\//.test(f.type || "") || /\.(mp4|mov|m4v|webm)$/i.test(f.name || f.url || ""))) {
     if (f.vproj) { location.href = "../calendar/video.html?client=" + encodeURIComponent(cid) + "&id=" + encodeURIComponent(f.vproj); return; }
@@ -126,18 +127,19 @@ $("#nasBack").onclick = async () => { const st = $("#st"); st.textContent = "Loo
   try { const r = await fetch("../calendar/api/brand/restore-nas?client=" + encodeURIComponent(cid), { method: "POST" }), j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "Couldn’t reach the TerraMaster (" + r.status + ")");
     const d = await (await fetch("../calendar/api/docs?since=0&col=brand")).json(); for (const x of d.docs) if (x.path === "brand/" + cid && x.data) brands[cid] = x.data;
-    st.textContent = j.added ? j.added + " file" + (j.added > 1 ? "s" : "") + " brought back ✓" : "Nothing missing: every file on the TerraMaster is already here"; cat = "All"; paint();
+    st.textContent = j.added ? j.added + " file" + (j.added > 1 ? "s" : "") + " brought back ✓" : "Nothing missing: every file on the TerraMaster is already here"; SO.reset(); paint();
   } catch (x) { st.textContent = x.message; } };
 $("#grid").addEventListener("click", async (e) => { const dl = e.target.closest("[data-dl]"); if (dl) { const f = B().files[+dl.dataset.dl]; $("#st").textContent = "Getting the file…"; try { cbSaveFile(await cbOriginalFile(f), f.name); $("#st").textContent = "Downloaded"; } catch (x) { $("#st").textContent = x.message; } return; } const b = e.target.closest("[data-ed]"); if (b) design(+b.dataset.ed); });
-$("#up").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) upload(fs, cat); };
-$("#q").oninput = (e) => { q = e.target.value.toLowerCase(); paint(); };
+$("#up").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) upload(fs, SO.S.cat, SO.S.theme); };
+$("#q").oninput = (e) => { q = e.target.value; paint(); };
 const dz = $("#drag"); dz.ondragover = (e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); dz.classList.add("on"); } }; dz.ondragleave = () => dz.classList.remove("on");
-dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("on"); if (e.dataTransfer.files.length) upload([...e.dataTransfer.files], cat); };
+dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("on"); if (e.dataTransfer.files.length) upload([...e.dataTransfer.files], SO.S.cat, SO.S.theme); };
+SO = cbAssetSort({ b: B, save: saveB, paint, side: $("#cats"), tools: $("#sorts"), grid: $("#grid"), search: () => q, assets: () => A, upload });
 (async () => { try { const r = await fetch("../calendar/api/docs?since=0&col=clients,brand,products,inbox"); if (!r.ok) throw new Error("Sign in again.");
     const { docs } = await r.json(); for (const d of docs) { if (!d.data) continue; const [c, id] = d.path.split("/"); if (c === "clients") clients[id] = d.data; if (c === "brand") brands[id] = d.data; if (c === "products") products[id] = d.data; if (c === "inbox") inbox.push({ ...d.data, _id: id }); }
     const ids = Object.keys(clients).sort((a, b) => String(clients[a].client).localeCompare(clients[b].client)); if (!clients[cid]) cid = ids[0] || "";
     $("#cl").innerHTML = ids.map((id) => `<option value="${esc(id)}"${id === cid ? " selected" : ""}>${esc(clients[id].client)}</option>`).join("");
-    $("#cl").onchange = (e) => { cid = e.target.value; cat = "All"; history.replaceState(null, "", "?c=" + encodeURIComponent(cid)); paint(); }; paint();
+    $("#cl").onchange = (e) => { cid = e.target.value; SO.reset(); history.replaceState(null, "", "?c=" + encodeURIComponent(cid)); paint(); }; paint();
   } catch (x) { $("#grid").innerHTML = `<p class="note">${esc(x.message)}</p>`; } })();
 </script>
 <script src="bar.js"></script>

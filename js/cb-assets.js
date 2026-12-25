@@ -12,13 +12,20 @@
   function cbAssets(b, o) {
     b = b || {}; const g = b.guide || {}, out = [], seen = new Set();
     const hid = new Set(b.hidden || []), add = (a) => { if (!a.url || seen.has(a.url) || (a.from === "guide" && hid.has(a.url))) return; seen.add(a.url); a.svg = isSvg(a); out.push(a); };
-    (b.files || []).forEach((f, i) => { if (isVid(f)) add({ url: f.url, name: f.name, type: f.type, cat: "Videos", video: true, from: "file", i }); else if (isImg(f)) add({ url: f.url, name: f.name, type: f.type, cat: CATS.includes(f.cat) ? f.cat : guess(f), from: "file", i }); else if (o && o.docs && docOf(f)) { const x = docOf(f).toUpperCase(), font = /^(OTF|TTF|WOFF2?)$/.test(x); add({ url: f.url, name: f.name, type: f.type, doc: x, noPdf: !!f.noPdf, parts: f.parts, cat: CATS.includes(f.cat) ? f.cat : font ? "Fonts" : "Design files", from: "file", i }); } });
+    (b.files || []).forEach((f, i) => { if (isVid(f)) add({ url: f.url, name: f.name, type: f.type, cat: f.cat && !CATS.includes(f.cat) ? f.cat : "Videos", themes: f.themes, video: true, from: "file", i }); else if (isImg(f)) add({ url: f.url, name: f.name, type: f.type, cat: f.cat || guess(f), themes: f.themes, from: "file", i }); else if (o && o.docs && docOf(f)) { const x = docOf(f).toUpperCase(), font = /^(OTF|TTF|WOFF2?)$/.test(x); add({ url: f.url, name: f.name, type: f.type, doc: x, noPdf: !!f.noPdf, parts: f.parts, cat: f.cat || (font ? "Fonts" : "Design files"), themes: f.themes, from: "file", i }); } });
     (g.logos || []).forEach((l) => add({ url: l.url, name: l.name || "Logo", cat: "Logos", from: "guide" }));
     add({ url: b.logo, name: "Logo", cat: "Logos", from: "guide" });
     ((g.photo || {}).samples || []).forEach((u, i) => add({ url: u, name: "Photo " + (i + 1), cat: "Photos", from: "guide" }));
     (g.sections || []).forEach((s) => (s.images || []).forEach((u) => add({ url: u, name: s.title || "Image", cat: "Photos", from: "guide" })));
     return out;
   }
+  // a brand's own categories come after the usual ones; themes are a second label, several per file
+  const uniq = (l) => [...new Set(l.filter(Boolean))];
+  const cbAssetCats = (b) => uniq([...CATS, ...((b || {}).assetCats || []), ...((b || {}).files || []).map((f) => f.cat)]);
+  const cbAssetThemes = (b) => uniq([...((b || {}).assetThemes || []), ...((b || {}).files || []).flatMap((f) => f.themes || [])]);
+  // search reads the name, the category and the themes: "christmas photos" finds photos in the Christmas theme
+  const plain = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const cbAssetMatch = (a, q) => { const w = plain(q).split(/\s+/).filter(Boolean); if (!w.length) return true; const h = plain([a.name, a.cat, ...(a.themes || [])].join(" ")); return w.every((x) => h.includes(x) || (x.length > 3 && /s$/.test(x) && h.includes(x.slice(0, -1)))); };
   /* SVG colours: the hex colours an SVG uses, and a copy with some swapped */
   const txt = {};
   async function svgText(url) { if (!txt[url]) txt[url] = fetch(url).then((r) => r.ok ? r.text() : "").catch(() => ""); return txt[url]; }
@@ -34,13 +41,15 @@
   /* a picker: category chips, search, grid. opts: { assets, onPick(a), onUpload(files, cat), U(url) } */
   function cbAssetPicker(el, opts) {
     const U = opts.U || ((u) => u), esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-    let cat = el.dataset.cat || "All", q = "";
-    const draw = () => { const A = opts.assets(), n = (c) => A.filter((a) => a.cat === c).length, L = A.filter((a) => (cat === "All" || a.cat === cat) && (!q || (a.name || "").toLowerCase().includes(q)));
-      el.innerHTML = `<div class="cba-chips">${["All", ...CATS].filter((c) => c === "All" || n(c) || c === cat).map((c) => `<button type="button" data-c="${c}" aria-pressed="${c === cat}">${c}<i>${c === "All" ? A.length : n(c)}</i></button>`).join("")}</div>
-        <div class="cba-bar"><input type="search" placeholder="Search assets" value="${esc(q)}" aria-label="Search assets">${opts.onUpload ? `<label class="btn sm">Upload${cat !== "All" ? " to " + cat : ""}<input type="file" accept="image/*,.svg" multiple hidden></label>` : ""}</div>
+    let cat = el.dataset.cat || "All", theme = el.dataset.theme || "", q = "";
+    const draw = () => { const A = opts.assets(), n = (c) => A.filter((a) => a.cat === c).length, T = uniq(A.flatMap((a) => a.themes || [])), cats = uniq([...CATS, ...A.map((a) => a.cat)]); if (theme && !T.includes(theme)) theme = el.dataset.theme = "";
+      const L = A.filter((a) => (cat === "All" || a.cat === cat) && (!theme || (a.themes || []).includes(theme)) && cbAssetMatch(a, q));
+      el.innerHTML = `<div class="cba-chips">${["All", ...cats].filter((c) => c === "All" || n(c) || c === cat).map((c) => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}<i>${c === "All" ? A.length : n(c)}</i></button>`).join("")}</div>
+        <div class="cba-bar"><input type="search" placeholder="Search assets" value="${esc(q)}" aria-label="Search assets">${T.length ? `<select aria-label="Theme"><option value="">Any theme</option>${T.map((t) => `<option value="${esc(t)}"${t === theme ? " selected" : ""} data-noi18n>${esc(t)}</option>`).join("")}</select>` : ""}${opts.onUpload ? `<label class="btn sm">Upload${cat !== "All" ? " to " + esc(cat) : ""}<input type="file" accept="image/*,.svg" multiple hidden></label>` : ""}</div>
         <div class="cba-grid">${L.length ? L.map((a) => `<button type="button" data-u="${esc(a.url)}" title="${esc(a.name || "")}" aria-label="Place ${esc(a.name || "asset")}"><span style="background-image:url('${esc(U(a.url))}')"></span><em>${esc(a.name || "")}</em>${a.svg ? "<b>SVG</b>" : ""}</button>`).join("") : `<p class="note">${A.length ? "Nothing here yet." : "No assets yet. Upload logos, icons and photos."}</p>`}</div>`;
       el.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => { cat = el.dataset.cat = b.dataset.c; draw(); });
-      const s = el.querySelector("input[type=search]"); s.oninput = () => { q = s.value.toLowerCase(); const p = s.selectionStart; draw(); const s2 = el.querySelector("input[type=search]"); s2.focus(); s2.setSelectionRange(p, p); };
+      const ts = el.querySelector(".cba-bar select"); if (ts) ts.onchange = () => { theme = el.dataset.theme = ts.value; draw(); };
+      const s = el.querySelector("input[type=search]"); s.oninput = () => { q = s.value; const p = s.selectionStart; draw(); const s2 = el.querySelector("input[type=search]"); s2.focus(); s2.setSelectionRange(p, p); };
       const f = el.querySelector("input[type=file]"); if (f) f.onchange = async () => { const fs = [...f.files]; f.value = ""; if (fs.length) { await opts.onUpload(fs, cat === "All" ? null : cat); draw(); } };
       el.querySelectorAll("[data-u]").forEach((b) => { const pick = (a, at) => Promise.resolve(opts.onPick(a, at)).catch((e) => (window.cbToast || alert)("Couldn’t add it: " + e.message));
         b.onclick = () => { if (b._dragged) { b._dragged = false; return; } const a = opts.assets().find((x) => x.url === b.dataset.u); if (a) pick(a); };
@@ -68,6 +77,7 @@
 .cba-chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}.cba-chips button{font:700 11px 'Space Mono',monospace;text-transform:uppercase;border:2px solid var(--ink,#14100f);background:#fff;color:#14100f;padding:3px 7px;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
 .cba-chips button i{font-style:normal;opacity:.55}.cba-chips button[aria-pressed=true]{background:var(--ink,#14100f);color:#fff}
 .cba-bar{display:flex;gap:6px;margin-bottom:6px}.cba-bar input{flex:1;min-width:0;border:2px solid var(--ink,#14100f);padding:6px 8px;font:14px Inter,system-ui,sans-serif}
+.cba-bar select{min-width:0;max-width:40%;border:2px solid var(--ink,#14100f);background:#fff;color:#14100f;padding:6px;font:13px Inter,system-ui,sans-serif}@media (max-width:600px){.cba-bar select{font-size:16px}}
 .cba-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;max-height:300px;overflow:auto}
 .cba-grid button{position:relative;border:2px solid var(--ink,#14100f);background:#fff;padding:0;cursor:copy;display:grid;grid-template-rows:64px auto;text-align:left}
 .cba-grid button span{background:#f4f2ef center/contain no-repeat;margin:3px}.cba-grid em{font:500 10px Inter,system-ui,sans-serif;font-style:normal;color:#14100f;padding:0 4px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -82,5 +92,5 @@
 .cba-bar{gap:8px!important;align-items:stretch}.cba-bar input{height:40px!important;min-height:0!important;font-size:16px!important;padding:0 10px!important}.cba-bar .btn{width:auto!important;min-height:40px!important;padding:0 12px!important;font-size:12px!important;display:inline-flex;align-items:center;white-space:nowrap}
 .cba-grid{grid-template-columns:repeat(3,1fr)!important;gap:8px!important;max-height:none!important;overflow:visible!important}
 .cba-grid button{grid-template-rows:1fr auto!important;aspect-ratio:1;min-height:0!important;width:auto!important;padding:0!important}.cba-grid em{font-size:11px!important;padding:2px 6px 4px!important}}`; document.head.append(st); }
-  Object.assign(window, { CB_ASSET_CATS: CATS, cbAssets, cbAssetPicker, cbSvgColors, cbSvgRecolor, cbSvgColorUI, cbIsSvg: isSvg });
+  Object.assign(window, { CB_ASSET_CATS: CATS, cbAssets, cbAssetCats, cbAssetThemes, cbAssetMatch, cbAssetPicker, cbSvgColors, cbSvgRecolor, cbSvgColorUI, cbIsSvg: isSvg });
 })();
