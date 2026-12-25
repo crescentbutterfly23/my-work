@@ -85,7 +85,7 @@ async function start() {
 let tick;
 async function list(docs) {
   const of = (c) => docs.filter((d) => d.data && d.path.startsWith(c + "/")).map((d) => ({ ...d.data, id: d.path.slice(c.length + 1) })), posts = of("posts"), clients = of("clients"), P = Object.fromEntries(posts.map((p) => [p.id, p]));
-  const H = await import("/js/cb-byhand.js?v=1"), L = H.byHand({ posts, clients, connected: await H.connectedIds(clients.map((c) => c.id)) }), one = clients.length === 1 ? clients[0].id : "";
+  const H = await import("/js/cb-byhand.js?v=2"), L = H.byHand({ posts, clients, connected: await H.connectedIds(clients.map((c) => c.id)) }), one = clients.length === 1 ? clients[0].id : "";
   document.title = "Next to post";
   const pic = (p) => { const x = (p.media || [])[0] || {}, u = safe(x.poster) || (isVid(x) ? "" : safe(x.url)); return u ? `<img class="th" src="${esc(u)}" alt="" loading="lazy">` : '<i class="th"></i>'; };
   m.innerHTML = `<a class="back" href="${esc(calendar(one))}">${IC.back}<span>Calendar</span></a><h1>Next to post</h1>` + (L.length ? `<p class="sub">These won’t go out by themselves. Open one to save the files and copy the caption.</p>
