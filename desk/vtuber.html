@@ -55,7 +55,7 @@ body{margin:0;min-height:100vh;background:#2a1118;color:#ffeef2;font:16px/1.45 F
     try {
       const me = await fetch("/calendar/api/me").then((r) => r.json()).catch(() => ({}));
       if (!me.owner) { $("wp").hidden = true; $("wt").textContent = "Only the studio owner can open this page."; return; }
-      const doc = await fetch("/calendar/api/docs/settings/vtuber").then((r) => (r.ok ? r.json() : null)); where = doc && (doc.main ? doc : doc.data); if (!where || !where.main) throw new Error("Her files are not in the studio yet.");
+      const set = await fetch("/calendar/api/docs?since=0&col=settings").then((r) => (r.ok ? r.json() : { docs: [] })); where = (set.docs.find((x) => x.path === "settings/vtuber") || {}).data; if (!where || !where.main) throw new Error("Her files are not in the studio yet.");
       await vtNeed("main", (v) => { $("wp").value = v; });
       const h = new DOMParser().parseFromString(await files["index.html"].text(), "text/html"), main = document.importNode(h.querySelector("main"), true), st = document.createElement("style");
       main.querySelectorAll("img[src]").forEach((i) => { i.src = vtPath(i.getAttribute("src")); }); st.textContent = h.querySelector("style").textContent; document.documentElement.dataset.theme = "dark"; document.head.append(st); $("wait").remove(); document.body.prepend(main);
