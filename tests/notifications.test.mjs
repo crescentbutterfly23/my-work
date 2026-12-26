@@ -87,3 +87,8 @@ test("the posting page: Spanish for everything it says, no emojis, reachable fro
   for (const s of ["Save or share", "Download"]) for (const w of ["video", "picture"]) { assert.ok(`${s} the ${w}` in D); assert.ok(`${s} only this ${w}` in D); }
   assert.match(read("calendar/index.html"), /data-mm="postit"/); assert.match(read("calendar/save.js"), /post-it\.html\?post=/);
 });
+
+test("the Workshop going down and coming back are told apart from the server", async () => {
+  const p = phone({ nas: { setup: true, health: { ok: true, workshop: { ok: false, down: true, downSince: 7 } } } }); await p.push(); assert.deepEqual(p.screen.map((n) => n.title), ["The Workshop is down"]); p.screen[0].close();
+  p.state.nas.health.workshop = { ok: true, down: false, lastOutage: { from: 7, to: Date.now() - 6e4 } }; await p.push(); assert.equal(p.screen.at(-1).title, "The Workshop is back");
+});

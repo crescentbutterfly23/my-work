@@ -5,6 +5,7 @@
    the Storage page and the studio gets one alert. Nothing is ever deleted, on either side. */
 import { morningCheck } from './posting-check.js';
 import { sendWaiting } from './comment-alerts.js';
+import { watch } from './watch.js';
 const DOCS = 15, FILES = 20, FRESH = 30 * 60000; // changed in the last 30 minutes: the normal copy may not have run yet
 
 /* where nasSync's bookmark goes after a batch. Never past a minute ago: a record dated ahead (typed straight into the database),
@@ -16,6 +17,7 @@ const sameData = (raw, theirs) => { const t = JSON.stringify(theirs); return raw
 export async function nasCheck(env, H, now = Date.now()) {
   await morningCheck(env, H, now).catch((e) => console.warn('posting check', e)); // shares this timer; it doesn't need the server
   await sendWaiting(env, H).catch((e) => console.warn('comment alerts', e));
+  await watch(env, H, now).catch((e) => console.warn('watchdog', e));
   if (!env.SERVER || !env.SERVER_KEY) return null;
   const row = await env.DB.prepare("SELECT v FROM nas_state WHERE k='check'").first(), s = row ? JSON.parse(row.v) : {};
   const run = s.run || { phase: 'docs', after: '', from: now, docs: 0, files: 0, fixed: [], lost: [] };
