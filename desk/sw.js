@@ -41,7 +41,11 @@ function reminders(docs, clients, email, now) {
       link: '/calendar/post-it.html?post=' + encodeURIComponent(hit[1]) + (ks.length ? '&p=' + ks.join(',') : '') }); }
   return out;
 }
-function server(n) { const h = n && n.setup && n.health; if (!h) return []; const link = '/desk/storage.html';
+function server(n) { const h = n && n.setup && n.health; return h ? [...machine(h), ...shop(h.workshop)] : []; }
+function shop(w) { const to = w && w.lastOutage && w.lastOutage.to;
+  if (w && w.down) return [{ id: 'ws-down-' + w.downSince, title: 'The Workshop is down', body: 'The TerraMaster is on, but the Workshop isn’t answering. Restart it in Container Manager.', link: '/desk/storage.html' }];
+  return to && Date.now() - new Date(to) < RECENT ? [{ id: 'ws-up-' + to, title: 'The Workshop is back', body: 'It answers again. Reload any Workshop tab that was open.', link: '/desk/templates.html' }] : []; }
+function machine(h) { const link = '/desk/storage.html';
   if (h.down && h.downSince) return [{ id: 'nas-down-' + h.downSince, title: 'The studio server is down', body: 'The app keeps working. Files kept only on the server won’t open until it’s back.', link }];
   const to = h.lastOutage && h.lastOutage.to; return to && Date.now() - new Date(to) < RECENT ? [{ id: 'nas-up-' + to, title: 'The studio server is back', body: 'Files on the server open again.', link }] : []; }
 

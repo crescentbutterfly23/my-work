@@ -269,6 +269,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
     const state = !h.ok || h.down ? "down" : age > 2.5 * n.every ? "slow" : "live", label = { live: "Live", slow: "Not checked lately", down: "Down" }[state];
     const used = h.totalBytes ? h.totalBytes - h.freeBytes : 0, pct = h.totalBytes ? used / h.totalBytes * 100 : 0;
     const line = state === "down" ? `Down · last seen ${ago(h.lastOk)}` : state === "slow" ? `Last checked ${ago(h.checked)}` : n.mediaLeft ? `Live · copying, ${n.mediaLeft} upload${n.mediaLeft === 1 ? "" : "s"} to go` : `Live · checked ${ago(h.checked)}`;
+    const wsDown = state === "live" && h.workshop && h.workshop.down;
     const tip = `TerraMaster: ${label}` + (h.totalBytes ? ` · ${sz(h.freeBytes)} free of ${sz(h.totalBytes)}` : "") + ` · last check ${ago(h.checked)}` + (n.sync && n.sync.at ? ` · last copy ${ago(n.sync.at)}` : "");
     const tip2 = (h.uptime7 != null && h.checks7 > 4 ? ` · ${h.uptime7}% up over the last ${h.checks7 >= 600 ? "7 days" : Math.max(1, Math.round(h.checks7 / 96)) + " day" + (Math.round(h.checks7 / 96) > 1 ? "s" : "")}` : "") + (h.lastOutage && h.lastOutage.to ? ` · last outage ended ${ago(h.lastOutage.to)}` : "");
     // Server C: down for two checks in a row → a banner on every Studio page until it's back (it can be hidden for the session)
@@ -277,7 +278,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
       bn.innerHTML = `<span>The studio server (TerraMaster) is down since ${ago(h.downSince || h.lastOk)}. The app keeps working from Cloudflare; files kept only on the server won’t open until it’s back.</span><button type="button" aria-label="Hide" style="all:unset;cursor:pointer;font-size:18px;padding:0 4px">×</button>`;
       bn.querySelector("button").onclick = () => { sessionStorage.setItem("cb-nasdown-hide", "1"); bn.remove(); }; document.body.append(bn); }
     document.querySelectorAll(".cb-nas").forEach((el) => { el.hidden = false; el.classList.add(state); el.title = tip + tip2; el.setAttribute("aria-label", tip + tip2); el.dataset.tip = "TerraMaster: " + label;
-      el.querySelector(".v").textContent = h.totalBytes ? `${sz(h.freeBytes)} free` : label; el.querySelector(".s").textContent = line;
+      el.querySelector(".v").textContent = h.totalBytes ? `${sz(h.freeBytes)} free` : label; el.querySelector(".s").textContent = wsDown ? `Workshop down · last seen ${ago(h.workshop.lastOk)}` : line; if (wsDown) { el.classList.remove("live"); el.classList.add("slow"); }
       el.querySelector(".cb-sb i").style.width = Math.max(2, pct).toFixed(1) + "%";
       if (n.owner && !el.dataset.pick) { el.dataset.pick = "1"; el.style.cursor = "pointer"; el.addEventListener("click", (e) => { e.preventDefault(); pickServerCols(n); }); } });
   }).catch(() => {});
