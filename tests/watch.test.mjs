@@ -23,3 +23,9 @@ test('the Workshop: told once when it stops, once when it’s back', async () =>
 test('a short Workshop restart is quiet', async () => { good(); await watch(env, H); shop = [502, 502, true]; await watch(env, H); assert.equal(get('workshop').fails, 0); assert.deepEqual(told, []); });
 test('a Workshop never seen working gives no alert', async () => { good(); shop = [403]; for (let i = 0; i < 4; i++) await watch(env, H); assert.deepEqual(told, []); });
 test('nothing set up: nothing asked, nothing written', async () => { assert.equal(await watch({ DB: env.DB }, H), null); assert.equal(db.prepare('SELECT COUNT(*) n FROM nas_state').get().n, 0); });
+
+test('live timing: the watchdog looks 10 minutes after the check, and still takes a miss back', async () => { missed(Date.now() - 10 * 6e4); const r = await watch(env, H); assert.equal(r.healed, true); assert.equal(waits, 0);
+  assert.equal(get('health').ok, true); assert.equal(get('watch').fails, 0); assert.equal(get('watch').hist[1][1], 0, 'it was away at that moment: the record keeps it'); });
+test('the usual check rewrites the health record: the Workshop’s part stays', async () => { good(); await watch(env, H); good(); assert.equal(get('health').workshop.ok, true);
+  db.prepare("INSERT INTO nas_state VALUES ('health','{\"ok\":true}') ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(); assert.equal(get('health').workshop.ok, true);
+  shop = [false]; await watch(env, H); await watch(env, H); good(); assert.equal(get('health').workshop.down, true); assert.equal(get('health').ok, true); });

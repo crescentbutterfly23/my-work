@@ -38,11 +38,11 @@ type Feed = {
 
 async function load(): Promise<Feed | string> {
   const token = TOKEN.trim() || Storage.get<string>("studioDeskToken")
-  if (!token) return "Add your token to TOKEN at the top of widget.tsx."
+  if (!token) return "Tap Add to Scripting on your studio's iPhone widgets page."
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
     const r = await fetch(`${FEED}?t=${encodeURIComponent(token)}&tz=${encodeURIComponent(tz)}`)
-    if (!r.ok) return r.status === 401 ? "That token doesn't work anymore. Paste the new one." : "Couldn't reach the studio (" + r.status + ")."
+    if (!r.ok) return r.status === 401 ? "This token was switched off. Tap Add to Scripting again on your studio's widgets page." : "Couldn't reach the studio (" + r.status + ")."
     const d = await r.json() as Feed
     d.week = d.week || []; d.growth = d.growth || []; d.pipeline = d.pipeline || { idea: 0, draft: 0, review: 0, changes: 0, ready: 0, published: 0 }
     Storage.set("studioDeskCache", d)

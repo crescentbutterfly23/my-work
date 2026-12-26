@@ -8,6 +8,7 @@
    Plus: only allowed websites, and a daily ceiling per form so nobody can fill the free database. */
 import rules from '../js/cb-form.js';
 import { palette, fonts } from './links.js';
+import { widgetCopy } from './widget-copy.js';
 import { rewardsApi, rewardsPublic } from './rewards.js';
 
 const ID = /^[a-z0-9][a-z0-9-]{1,59}$/;
@@ -92,6 +93,7 @@ export const connection = async (req, env) => hex(await crypto.subtle.digest('SH
 /* ---------- public: /f/<id> (page), .json (for websites), POST (send), /file (upload) ---------- */
 export async function formRoute(req, env, url, ctx, H) {
   if (/^\/f\/(card|coupon)\//.test(url.pathname)) return rewardsPublic(req, env, url, H); // reward cards and coupons (rewards.js)
+  if (/^\/f\/widget(\/|$)/.test(url.pathname)) return widgetCopy(req, env, url, take); // the iPhone widget with its token filled in (widget-copy.js)
   const m = url.pathname.match(/^\/f\/([a-z0-9][a-z0-9-]{1,59})(\.json|\/file)?\/?$/), origin = req.headers.get('origin') || '';
   const cors = { 'access-control-allow-origin': origin || '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' };
   const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors } });

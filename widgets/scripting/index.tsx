@@ -3,9 +3,17 @@
 import { Script } from "scripting"
 // Dialog, Storage and Safari are globals in Scripting (no import needed)
 
+// Filled in only in the copy made for you when you tap Add to Scripting. Never write a token here.
+const TOKEN = ""
 const SITE = "https://my-work.crescentbutterfly23.workers.dev"
 
 async function askToken() {
+  if (TOKEN.trim()) {
+    Storage.set("studioDeskToken", TOKEN.trim())
+    Storage.remove("studioDeskCache")
+    await Dialog.alert({ title: "You're connected", message: "Add a Scripting widget, pick Studio Desk and type post as the parameter. If you make a new token, tap Add to Scripting again on your studio's widgets page." })
+    return
+  }
   const cur = Storage.get<string>("studioDeskToken")
   const token = await Dialog.prompt({
     title: "Studio Desk widget token",
