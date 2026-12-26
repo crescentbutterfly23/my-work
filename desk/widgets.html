@@ -10,7 +10,8 @@
 <style>
 :root{--paper:#f4ece2;--ink:#14100f;--ink-2:#6b5f57;--crimson:#ba132f}
 *{box-sizing:border-box;margin:0}
-body{font:16px/1.5 Inter,system-ui,sans-serif;background:var(--paper);color:var(--ink);padding:calc(24px + env(safe-area-inset-top)) clamp(16px,4vw,40px) 80px;max-width:760px;margin:0 auto}
+body{font:16px/1.5 Inter,system-ui,sans-serif;background:var(--paper);color:var(--ink);}
+main{padding:calc(24px + env(safe-area-inset-top)) clamp(16px,4vw,40px) 80px;max-width:760px;margin:0 auto}
 h1{font:400 clamp(34px,8vw,56px)/.95 "Archivo Black",Impact,sans-serif;text-transform:uppercase;letter-spacing:-.03em;margin:8px 0 10px}
 h2{font:700 18px Inter,sans-serif;margin:28px 0 8px}
 p,li{color:var(--ink-2)}ol{padding-left:20px;display:grid;gap:6px}
@@ -24,6 +25,7 @@ button,.btn{font:700 13px "Space Mono",monospace;text-transform:uppercase;paddin
 </style>
 </head>
 <body>
+<main>
 <a class="back" href="./">‹ Today</a>
 <h1>iPhone widgets</h1>
 <p>What to post by hand next with a countdown, things to review, unread messages and today at a glance, on your Home Screen and Lock Screen, through the Scripting app.</p>
@@ -52,6 +54,7 @@ button,.btn{font:700 13px "Space Mono",monospace;text-transform:uppercase;paddin
 </ol>
 <div class="box"><div class="url" id="wa"></div><div class="row"><button id="cpa">Copy address</button></div>
   <p class="note">The app opens on Today, with the posts to put up by hand first. Without the shortcut, a tap opens the post itself in Safari.</p></div>
+</main>
 <script>
 document.getElementById("add").href = "scripting://import_scripts?urls=" + encodeURIComponent(JSON.stringify([location.origin + "/widgets/Studio-Desk.scripting"]));
 document.getElementById("wa").textContent = "webapp://" + location.host + "/";
