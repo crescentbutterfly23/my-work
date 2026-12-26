@@ -18,6 +18,7 @@ const FILES = {
   'c-analopez5m2': { mark: '4d47a179a830431c8391512f25b76381.png', seal: '932b505719356a223e66acec469afc48.png', sealOn: 'deep', photo: '0efb9002e24d2f88f3e338dfc8553d77.jpg' },
   'c-velum7k2q': { mark: '3015068dc17e676821be528000fe1f0f.png', seal: '3015068dc17e676821be528000fe1f0f.png', sealOn: 'deep', photo: '5dec553be6c099afa20106c9b7cd157c.jpg' },
   'c-cbstudio8r': { mark: 'b56d6b0b8b0369ccd3f4445063fb22ab.png', seal: 'b56d6b0b8b0369ccd3f4445063fb22ab.png', photo: 'f1cc3b3b4763490a738c6ecdec8c63f3.jpg' } };
+export const REWARD_FILES = [...new Set(Object.values(FILES).flatMap((f) => [f.mark, f.seal, f.photo]).filter(Boolean))];
 const M = '/calendar/m/';
 /* the photos a client can choose from: everything in their brand guide first, then the photos in their files */
 export function brandPhotos(b) { b = b || {}; const g = b.guide || {}, out = [], add = (u) => { u = typeof u === 'string' ? u : (u && u.url) || ''; if (/^\/calendar\/m\/[\w-]+\.(jpe?g|webp)$/i.test(u) && !out.includes(u)) out.push(u); }; for (const s of Array.isArray(g.photoStyles) ? g.photoStyles : []) for (const i of (s && s.images) || []) add(i); add(g.cover); for (const i of Array.isArray(b.files) ? b.files : []) add(i); return out.slice(0, 30); }

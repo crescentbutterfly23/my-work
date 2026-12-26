@@ -29,6 +29,7 @@ async function file(text, { ext = '.jpg', type = 'image/jpeg', only = false, at 
   await seed([only ? ['INSERT INTO nas_only (key,type,size,at) VALUES (?,?,?,?)', k, type, b.length, at] : ['INSERT INTO media (key,part,type,size,data) VALUES (?,0,?,?,unhex(?))', k, type, b.length, b.toString('hex')], ['INSERT OR REPLACE INTO nas_media (key,at) VALUES (?,?)', k, at]]); return k; }
 const inCloud = async (k) => (await sql('SELECT 1 x FROM media WHERE key=? UNION SELECT 1 FROM nas_only WHERE key=?', k, k)).length > 0, onServer = async (k) => { const r = await store('/media/' + k); await r.arrayBuffer(); return r.status === 200; };
 const there = async (k, m) => { assert.ok(await inCloud(k), m + ': gone from the app'); assert.ok(await onServer(k), m + ': gone from the server'); };
+const trashed = async (k) => (await (await store('/trash')).json()).files.some((f) => f.key === k);
 const gone = async (k, m) => { assert.ok(!(await inCloud(k)), m + ': still in the app'); assert.ok(!(await onServer(k)), m + ': still on the server'); };
 const url = (k) => '/calendar/m/' + k, b64 = (s) => Buffer.from(s).toString('base64url');
 const confirmErase = (cid) => post('/confirm', { cid }), step = (cid) => post('/step', { cid });
@@ -58,7 +59,7 @@ export default { async fetch(req, env) { const p = new URL(req.url).pathname, b 
 const { Miniflare, convertV4MiniflareOptions } = createRequire(${JSON.stringify(path.join(w, 'node_modules/wrangler/package.json'))})('miniflare');
 const o = await build({ entryPoints: ['entry.js'], bundle: true, format: 'esm', write: false });
 const opts = { modules: true, script: o.outputFiles[0].text, compatibilityDate: '2026-10-01', host: '127.0.0.1', port: ${WP}, d1Databases: ['DB'], bindings: { SERVER_KEY: '${KEY}', GOOGLE_CLIENT_ID: 'g', GOOGLE_CLIENT_SECRET: 'g' },
-  serviceBindings: { SERVER: async (r) => { const u = new URL(r.url); return fetch('http://127.0.0.1:${SP}' + u.pathname + u.search, { method: r.method, headers: { 'x-server-key': r.headers.get('x-server-key') } }); } } };
+  serviceBindings: { SERVER: async (r) => { const u = new URL(r.url); return fetch('http://127.0.0.1:${SP}' + u.pathname + u.search, { method: r.method, headers: { 'x-server-key': r.headers.get('x-server-key') }, body: r.method === 'POST' ? await r.text() : undefined }); } } };
 new Miniflare(convertV4MiniflareOptions ? convertV4MiniflareOptions(opts) : opts);`);
   await startStore(); workerProc = run([path.join(tmp, 'mf.mjs')], {}); await until(async () => (await fetch(W + '/')).status === 200, workerProc);
   await seed(['docs (path TEXT PRIMARY KEY, col TEXT NOT NULL, client_id TEXT, data TEXT NOT NULL, updated INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)', 'media (key TEXT NOT NULL, part INTEGER NOT NULL, type TEXT, size INTEGER, data BLOB NOT NULL, PRIMARY KEY (key, part))', 'nas_media (key TEXT PRIMARY KEY, at INTEGER NOT NULL)', 'nas_only (key TEXT PRIMARY KEY, type TEXT, size INTEGER, at INTEGER NOT NULL)', 'nas_move (key TEXT PRIMARY KEY, at INTEGER NOT NULL)', 'nas_state (k TEXT PRIMARY KEY, v TEXT NOT NULL)', 'circle_posts (id TEXT PRIMARY KEY, title TEXT, body TEXT)', 't1 (a TEXT)', 't2 (a TEXT)', 't3 (a TEXT)', 't4 (a TEXT)', 't5 (a TEXT)', 't6 (a TEXT)'].map((t) => ['CREATE TABLE ' + t])); await api('report'); });
@@ -140,3 +141,37 @@ test('storage page: a file reached only through an odd kind of link is never del
   for (const [w, f] of Object.entries(wrap)) { const k = await file('odd link ' + w), free = await file('free ' + w); await seed([doc('sites/odd-' + w, { html: f(k) })]);
     const r = await api('delete', { keys: [k, free], confirm: true }); assert.ok(!r.files[0].gone, w); await there(k, w); assert.ok(r.files[1].gone, w + ' free'); await gone(free, w); }
 });
+
+test('trash: a deleted file waits on the server and comes back; erased clients’ files never go there', async () => {
+  const k = await file('bring me back'); assert.ok((await api('delete', { keys: [k], confirm: true })).files[0].gone); await gone(k, 'deleted'); assert.ok(await trashed(k));
+  const T = await api('trash'); assert.ok(T.files.some((f) => f.key === k && f.dir === 'One/Posts')); assert.equal(await (await fetch(W + '/api/storage/trash/' + k)).text(), 'bring me back');
+  assert.equal((await fetch(W + '/api/storage/trash', { headers: { 'x-not-owner': '1' } })).status, 403);
+  assert.equal((await api('restore', { keys: [k] })).status, 400); assert.ok((await api('restore', { keys: [k], confirm: true })).files[0].gone); await there(k, 'restored'); assert.equal(await (await store('/media/' + k)).text(), 'bring me back'); assert.ok(!(await trashed(k)));
+  assert.equal((await sql('SELECT COUNT(*) n FROM media WHERE key=?', k))[0].n, 0, 'back on the server only');
+  await store('/media/' + k, { method: 'DELETE' }); assert.ok((await api('forever', { keys: [k], confirm: true })).files[0].gone); assert.ok(!(await trashed(k)));
+  const e = await file('erase me'), left = await file('left behind'); await store('/media/' + left, { method: 'DELETE' }); await sql('DELETE FROM media WHERE key=?', left);
+  await seed([doc('clients/five', { client: 'One' }, 'five'), doc('posts/e5', { clientId: 'five', media: [{ url: url(e) }] }, 'five')]); await sql("DELETE FROM docs WHERE path='clients/one'");
+  await confirmErase('five'); assert.ok((await finish('five')).done); await gone(e, 'erased'); assert.ok(!(await trashed(e))); assert.ok(!(await trashed(left)), 'their old trash goes too'); });
+
+test('trash: deleted work comes back, never over something newer, never for an erased client', async () => {
+  const put = (docs) => store('/docs/batch', { method: 'POST', body: JSON.stringify({ docs }) }), D = (p, data, updated, deleted = 0, client_id = 'six') => ({ path: p, col: p.split('/')[0], client_id, data, updated, deleted }), list = async () => (await (await store('/trash')).json()).docs.map((d) => d.path);
+  await put([D('posts/w1', { title: 'Hello' }, 10), D('posts/w2', { title: 'Two' }, 10), D('msgs/w3', { text: 'private' }, 10), D('posts/z1', { clientId: 'gone' }, 10, 0, null)]);
+  await seed([doc('clients/six', { client: 'Six' }, 'six'), doc('posts/w2', { title: 'Newer' }, 'six')]); await sql("INSERT INTO docs (path,col,client_id,data,updated,deleted) VALUES ('posts/w1','posts',null,'{}',20,1)");
+  await store('/forget', { method: 'POST', body: JSON.stringify({ cid: 'gone' }) });
+  await put(['posts/w1', 'posts/w2', 'msgs/w3', 'posts/z1'].map((p) => D(p, {}, 20, 1))); assert.deepEqual((await list()).sort(), ['posts/w1', 'posts/w2']);
+  assert.ok((await api('trash')).docs.some((d) => d.path === 'posts/w1' && d.name === 'Hello' && d.client === 'Six'));
+  const r = await api('restore', { docs: ['posts/w1', 'posts/w2'], confirm: true }); assert.ok(r.files[0].gone, JSON.stringify(r)); assert.match(r.files[1].kept, /in its place/);
+  const [x] = await sql("SELECT data, client_id, deleted FROM docs WHERE path='posts/w1'"); assert.deepEqual([JSON.parse(x.data).title, x.client_id, x.deleted], ['Hello', 'six', 0]); assert.ok(!(await list()).includes('posts/w1'));
+  assert.equal(JSON.parse((await sql("SELECT data FROM docs WHERE path='posts/w2'"))[0].data).title, 'Newer');
+  await store('/forget', { method: 'POST', body: JSON.stringify({ cid: 'six' }) }); assert.deepEqual(await list(), []); });
+
+test('duplicates: a newer spare copy can go, but one always stays', async () => {
+  const at = Date.now() - 5 * 864e5, u = await file('twin twin', { at }), a = await file('twin twin', { at }), b = await file('twin twin', { at }), today = await file('twin twin', { at: Date.now() }), p = await file('pair', { at }), q = await file('pair', { at });
+  await seed([doc('tmpl/tw', { s: url(u) })]); await api('sums', { keys: [u, a, b] }); await api('sums', { keys: [today, p, q] });
+  const d = async (keys, copies) => (await api('delete', { keys, confirm: true, copies })).files.map((f) => !!f.gone);
+  assert.deepEqual(await d([a]), [false]); assert.deepEqual(await d([a, u, today], true), [true, false, false]); assert.deepEqual(await d([p, q], true), [false, false]); assert.deepEqual(await d([p], true), [true]); assert.deepEqual(await d([q], true), [false]); await there(q, 'the last copy'); await there(u, 'in use'); });
+
+test('rules: only what is needed online stays on Cloudflare', async () => {
+  await api('rules', { cloud: 'needed' }); const at = Date.now() - 3 * 864e5, K = {}; for (const n of ['tmpl', 'posted', 'approved', 'site', 'logo', 'both', 'free']) K[n] = await file('need ' + n, { at });
+  await seed([doc('tmpl/n', { a: url(K.tmpl), b: url(K.both) }), doc('posts/n1', { status: 'Published', m: url(K.posted) }), doc('posts/n2', { status: 'Approved', m: url(K.approved) }), doc('sites/n', { a: url(K.site), b: url(K.both) }), doc('brand/n', { a: url(K.logo) })]);
+  const m = new Set((await api('report')).move.map((f) => f.key)); for (const [n, w] of Object.entries({ tmpl: 1, posted: 1, free: 1, approved: 0, site: 0, logo: 0, both: 0 })) { assert.equal(m.has(K[n]), !!w, n); assert.equal(!!(await api('move', { keys: [K[n]], confirm: true })).files[0].gone, !!w, 'move ' + n); } });
