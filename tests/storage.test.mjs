@@ -20,7 +20,8 @@ const startStore = async () => { await fs.mkdir(path.join(tmp, 'nas'), { recursi
 const store = (p, i = {}) => fetch(`http://127.0.0.1:${SP}${p}`, { ...i, headers: { 'x-server-key': KEY, ...(i.headers || {}) } });
 const post = async (p, body) => { const r = await fetch(W + p, { method: 'POST', body: JSON.stringify(body) }), t = await r.text(); let d; try { d = JSON.parse(t); } catch (e) { throw new Error(p + ' ' + r.status + ': ' + t.slice(0, 400)); } assert.notEqual(r.status, 500, t); return Array.isArray(d) ? d : { status: r.status, ...d }; };
 const seed = (ops) => post('/sql', ops), sql = async (q, ...b) => (await seed([[q, ...b]]))[0];
-const api = async (p, body) => (body ? post('/api/storage/' + p, body) : (async () => { const r = await fetch(W + '/api/storage/' + p); return { status: r.status, ...(await r.json()) }; })());
+const api = async (p, body) => { for (;;) { const r = await api1(p, body); if (!r.more) return r; } };
+const api1 = async (p, body) => (body ? post('/api/storage/' + p, body) : (async () => { const r = await fetch(W + '/api/storage/' + p); return { status: r.status, ...(await r.json()) }; })());
 const doc = (p, d, cid = null) => ['INSERT OR REPLACE INTO docs (path,col,client_id,data,updated,deleted) VALUES (?,?,?,?,?,0)', p, p.split('/')[0], cid, JSON.stringify(d), Date.now()];
 const OLD = Date.now() - 90 * 864e5, name = (ext) => crypto.createHash('md5').update('file' + ++n).digest('hex') + ext, md5 = (t) => crypto.createHash('md5').update(t).digest('hex');
 // a file on Cloudflare and the server (or, with only, just the server)
@@ -175,3 +176,9 @@ test('rules: only what is needed online stays on Cloudflare', async () => {
   await api('rules', { cloud: 'needed' }); const at = Date.now() - 3 * 864e5, K = {}; for (const n of ['tmpl', 'posted', 'approved', 'site', 'logo', 'both', 'free']) K[n] = await file('need ' + n, { at });
   await seed([doc('tmpl/n', { a: url(K.tmpl), b: url(K.both) }), doc('posts/n1', { status: 'Published', m: url(K.posted) }), doc('posts/n2', { status: 'Approved', m: url(K.approved) }), doc('sites/n', { a: url(K.site), b: url(K.both) }), doc('brand/n', { a: url(K.logo) })]);
   const m = new Set((await api('report')).move.map((f) => f.key)); for (const [n, w] of Object.entries({ tmpl: 1, posted: 1, free: 1, approved: 0, site: 0, logo: 0, both: 0 })) { assert.equal(m.has(K[n]), !!w, n); assert.equal(!!(await api('move', { keys: [K[n]], confirm: true })).files[0].gone, !!w, 'move ' + n); } });
+
+test('storage page: records are read once, in steps, and again after a change', async () => {
+  const a = await file('step a'), b = await file('step b'), pad = 'x'.repeat(9e5); await seed([1, 2, 3, 4].map((i) => doc('tmpl/big' + i, { pad, u: i === 4 ? url(a) : '' })));
+  let n = 0, r; while ((r = await api1('report')).more) { assert.ok(r.read > 0); if (++n > 20) break; } assert.ok(n >= 2, 'in steps'); let U = r.unused.map((x) => x.key); assert.ok(!U.includes(a) && U.includes(b));
+  assert.ok(!(await api1('report')).more); await seed([['UPDATE docs SET data=?, updated=updated+1 WHERE path=?', JSON.stringify({ u: url(b) }), 'tmpl/big4']]); U = (await api('report')).unused.map((x) => x.key); assert.ok(U.includes(a) && !U.includes(b), 'after a change');
+  await sql("UPDATE docs SET deleted=1 WHERE path='tmpl/big4'"); assert.ok((await api('report')).unused.some((x) => x.key === b), 'after deleting'); });

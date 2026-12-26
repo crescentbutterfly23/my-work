@@ -18,6 +18,7 @@ async function tables(env) { if (made) return;
   await env.DB.batch([
     env.DB.prepare("CREATE TABLE IF NOT EXISTS erase_files (cid TEXT NOT NULL, key TEXT NOT NULL, state TEXT NOT NULL, why TEXT, md5 TEXT, at INTEGER NOT NULL, PRIMARY KEY (cid, key))"),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS drive_files (id TEXT PRIMARY KEY, key TEXT NOT NULL, client_id TEXT, at INTEGER NOT NULL)'), // which Drive copy belongs to which upload
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS doc_files (path TEXT PRIMARY KEY, updated INTEGER NOT NULL, len INTEGER NOT NULL, col TEXT NOT NULL, info TEXT NOT NULL)'), // what the Storage page read in each record last time
     env.DB.prepare('CREATE TABLE IF NOT EXISTS media_sum (key TEXT PRIMARY KEY, sha TEXT NOT NULL)'),
   ]); made = true; }
 export async function driveNote(env, id, key, cid) { if (!id || !key) return; await tables(env); await env.DB.prepare('INSERT OR REPLACE INTO drive_files (id, key, client_id, at) VALUES (?,?,?,?)').bind(id, key, cid || null, now()).run(); }
@@ -25,21 +26,22 @@ export async function driveNote(env, id, key, cid) { if (!id || !key) return; aw
 /* ---------- which files does a text point to ---------- */
 // Upload names are 32 hex characters plus an ending. Any 32 hex characters count, wherever they are, so an odd way of
 // writing a link makes a file look used rather than unused. Signed public links (/p/<base64>.<signature>) are opened up too.
-export function hexesIn(text) { const out = new Set(); let t = String(text || '');
+const runsIn = (text) => { let t = String(text || '');
   for (const m of t.matchAll(/\/p(?:\/|%2f|\\+u002f)([\w-]{8,400})\.[0-9a-f]{40}/gi)) { try { t += '\n' + atob(m[1].replace(/-/g, '+').replace(/_/g, '/')); } catch (e) {} }
-  t = t.replace(/%2f|\\u002f/gi, '/');
-  for (const m of t.matchAll(/[0-9a-f]{32,}/g)) { const s = m[0]; for (let i = 0; i + 32 <= s.length && i < 4096; i++) out.add(s.slice(i, i + 32)); }
+  return new Set((t.replace(/%2f|\\u002f/gi, '/').match(/[0-9a-f]{32,}/g) || [])); };
+export function hexesIn(text, runs) { const out = new Set();
+  for (const s of runs || runsIn(text)) { for (let i = 0; i + 32 <= s.length && i < 4096; i++) out.add(s.slice(i, i + 32)); }
   return out; }
 const stem = (key) => (HEX.test(key) ? key.slice(0, 32) : null);
 const driveIds = (text) => [...String(text || '').matchAll(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?[^"\s]*id=)([\w-]{20,80})/g)].map((m) => m[1]);
 
 /* every live record, and every other table's text, handed to fn one at a time. Throws if any part can't be read. */
 // only: names to look for. The database then skips records that hold none of them and no signed link (those have to be opened up here)
-async function eachText(env, fn, only) {
+async function eachText(env, fn, only, tablesOnly) {
   const pick = only ? ` AND (${only.map((_, i) => `instr(data, ?${i + 2}) > 0`).concat("data LIKE '%/p/%'", "data LIKE '%/p\\%2f%' ESCAPE '\\'", "data LIKE '%/p\\\\%u002f%' ESCAPE '\\'").join(' OR ')})` : '';
-  for (let last = ''; ;) { const { results } = await env.DB.prepare(`SELECT path, col, client_id, data FROM docs WHERE deleted=0 AND path > ?1${pick} ORDER BY path LIMIT 500`).bind(last, ...(only || [])).all();
+  if (!tablesOnly) for (let last = ''; ;) { const { results } = await env.DB.prepare(`SELECT path, col, client_id, data FROM docs WHERE deleted=0 AND path > ?1${pick} ORDER BY path LIMIT 500`).bind(last, ...(only || [])).all();
     for (const r of results) fn(r); if (results.length < 500) break; last = results[results.length - 1].path; }
-  const SKIP = /^(docs|media|media_sum|erase_files|drive_files|nas_\w+|sqlite_.*|_cf_.*|d1_.*)$/, cols = {}; // file bookkeeping, not uses
+  const SKIP = /^(docs|doc_files|media|media_sum|erase_files|drive_files|nas_\w+|sqlite_.*|_cf_.*|d1_.*)$/, cols = {}; // file bookkeeping, not uses
   for (const r of (await env.DB.prepare("SELECT m.name t, p.name c, p.type ty FROM sqlite_master m, pragma_table_info(m.name) p WHERE m.type='table' AND m.name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND m.name NOT LIKE 'sqlite\\_%' ESCAPE '\\'").all()).results)
     if (!SKIP.test(r.t) && !/BLOB|INT|REAL/i.test(r.ty || '')) (cols[r.t] = cols[r.t] || []).push(r.c);
   const q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
@@ -53,6 +55,7 @@ export function ownerOf(r, clients) { if (r.table) return null; const id = Strin
   for (const x of [r.client_id, d.clientId, d.cid]) if (x) return String(x);
   if (clients.has(id)) return id; const p = id.split('--')[0]; return ID_PRE.test(r.col) && p ? p : null; }
 
+const flags = (r) => { let draft = /^(tmpl|vproj|wver|mjobs)$/.test(r.col), posted = false; if (r.col === 'posts') { try { const st = JSON.parse(r.data).status || 'Idea'; draft = /^(Idea|Write|Design|Draft)$/.test(st); posted = /^(Posted|Published)$/.test(st); } catch (e) {} } return { draft, posted }; };
 /* files = keys to look for. Answers Map key -> [{ path, col, owner }] for the ones something still uses */
 async function usesOf(env, keys, clients, few) {
   const by = new Map(), odd = [], out = new Map();
@@ -61,10 +64,29 @@ async function usesOf(env, keys, clients, few) {
   const stats = { docs: 0, docBytes: 0 }, versions = [];
   await eachText(env, (r) => { if (!r.table) { stats.docs++; stats.docBytes += r.data.length; if (r.col === 'wver') versions.push(r); }
     const hit = new Set(); for (const h of hexesIn(r.data)) for (const k of by.get(h) || []) hit.add(k); for (const [k, n] of odd) if (r.data.includes(n)) hit.add(k);
-    if (!hit.size) return; const owner = ownerOf(r, clients); let draft = /^(tmpl|vproj|wver|mjobs)$/.test(r.col), posted = false; if (r.col === 'posts') { try { const st = JSON.parse(r.data).status || 'Idea'; draft = /^(Idea|Write|Design|Draft)$/.test(st); posted = /^(Posted|Published)$/.test(st); } catch (e) {} }
+    if (!hit.size) return; const owner = ownerOf(r, clients), { draft, posted } = flags(r);
     for (const k of hit) { if (!out.has(k)) out.set(k, []); out.get(k).push({ path: r.table ? '' : r.path, col: r.col, owner, draft, posted }); } }, only);
   return { uses: out, stats, versions };
 }
+// Who uses which file, for the Storage page. Reading every record at once is more than the free plan allows, so each one is read
+// once, a few at a time, and again only after it changes. Answers { more } until all are read. Only suggestions come from this:
+// deleting and moving look the file up again in the records themselves.
+const STEP = 7e5;
+async function usesRead(env, keys, clients) { await tables(env);
+  const { results: stale } = await env.DB.prepare('SELECT d.path, LENGTH(d.data) len FROM docs d LEFT JOIN doc_files c ON c.path=d.path AND c.updated=d.updated AND c.len=LENGTH(d.data) WHERE d.deleted=0 AND c.path IS NULL ORDER BY d.path').all();
+  if (stale.length) { const take = []; let n = 0; for (const s of stale) { if (take.length && (n + s.len > STEP || take.length >= 150)) break; take.push(s.path); n += s.len; }
+    const { results } = await env.DB.prepare('SELECT path, col, client_id, data, updated, LENGTH(data) len FROM docs WHERE deleted=0 AND path IN (SELECT value FROM json_each(?))').bind(JSON.stringify(take)).all();
+    const rows = results.map((r) => { const f = flags(r); return [r.path, r.updated, r.len, r.col, JSON.stringify({ o: ownerOf(r, clients), d: f.draft, p: f.posted, r: [...runsIn(r.data)] })]; });
+    await env.DB.prepare("INSERT OR REPLACE INTO doc_files (path, updated, len, col, info) SELECT value->>0, value->>1, value->>2, value->>3, value->>4 FROM json_each(?)").bind(JSON.stringify(rows)).run();
+    if (stale.length > take.length) return { more: stale.length - take.length, read: take.length }; }
+  await env.DB.prepare('DELETE FROM doc_files WHERE path NOT IN (SELECT path FROM docs WHERE deleted=0)').run();
+  const by = new Map(), odd = [], out = new Map(), stats = { docs: 0, docBytes: 0 }, put = (k, u) => { if (!out.has(k)) out.set(k, []); out.get(k).push(u); };
+  for (const k of keys) { const s = stem(k); if (s) by.set(s, (by.get(s) || []).concat(k)); else odd.push([k, k.replace(/^drive:/, '')]); }
+  const seen = (runs, u) => { const hit = new Set(); for (const h of hexesIn('', runs)) for (const k of by.get(h) || []) hit.add(k); for (const k of hit) put(k, u); };
+  for (const r of (await env.DB.prepare('SELECT path, len, col, info FROM doc_files').all()).results) { const i = JSON.parse(r.info); stats.docs++; stats.docBytes += r.len; seen(i.r, { path: r.path, col: r.col, owner: i.o, draft: i.d, posted: i.p }); }
+  if (odd.length) for (const r of (await env.DB.prepare('SELECT d.path, d.col, k.value name FROM docs d, json_each(?) k WHERE d.deleted=0 AND instr(d.data, k.value) > 0').bind(JSON.stringify(odd.map((o) => o[1]))).all()).results) for (const [k, n] of odd) if (n === r.name) put(k, { path: r.path, col: r.col, owner: null, draft: false, posted: false });
+  await eachText(env, (r) => { seen(runsIn(r.data), { path: '', col: r.col, owner: null, draft: false, posted: false }); for (const [k, n] of odd) if (r.data.includes(n)) put(k, { path: '', col: r.col, owner: null }); }, null, true);
+  return { uses: out, stats, versions: (await env.DB.prepare("SELECT path, col, data FROM docs WHERE col='wver' AND deleted=0").all()).results }; }
 async function clientNames(env) { const m = new Map(); for (const r of (await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all()).results) { let n = ''; try { n = JSON.parse(r.data).client; } catch (e) {} m.set(r.path.slice(8), n || r.path.slice(8)); } return m; }
 
 /* one last look at a single file, straight from the database, just before it goes */
@@ -177,7 +199,8 @@ const oldVersions = (V, R) => { const by = {}; for (const r of V) { let d; try {
 
 const checkOf = (row, F) => { const l = row && JSON.parse(row.v).last; return l ? { at: l.at, docs: l.docs, files: l.files, fixed: l.fixed.length, lost: l.lost.filter((k) => F.has(k)) } : null; }; // the last full backup check (nas-check.js)
 async function report(env, H) { const [F, names, rd, h, ck] = [await filesOf(env), await clientNames(env), await H.getDoc(env, 'settings/storage'), await env.DB.prepare("SELECT v FROM nas_state WHERE k='health'").first(), await env.DB.prepare("SELECT v FROM nas_state WHERE k='check'").first()];
-  const R = cleanRules(rd && rd.data), { uses, stats, versions } = await usesOf(env, F.keys(), names), rows = {}, unused = [], move = [], same = {};
+  const R = cleanRules(rd && rd.data), read = await usesRead(env, F.keys(), names); if (read.more) return read;
+  const { uses, stats, versions } = read, rows = {}, unused = [], move = [], same = {};
   const brief = (f) => { const u = uses.get(f.key) || []; return { key: f.key, type: f.type, size: f.size, at: f.at, cloud: f.cloud, server: f.server, where: u.length ? whereOf(u, names) : PINNED.has(f.key) ? 'the studio’s website' : '', canDelete: unusedNow(f, uses.get(f.key), R) }; };
   for (const f of F.values()) { const u = uses.get(f.key) || [], own = [...new Set(u.map((x) => x.owner || ''))], id = !u.length ? '_unused' : own.length > 1 ? '_shared' : own[0] || '_studio';
     const r = rows[id] = rows[id] || { id, name: { _unused: 'Not used anywhere', _shared: 'Shared by more than one', _studio: 'Studio' }[id] || names.get(id) || id, files: 0, server: 0, cloud: 0, kinds: {} }, k = kindOf(f.type, u);
