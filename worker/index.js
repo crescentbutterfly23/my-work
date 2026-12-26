@@ -1299,9 +1299,10 @@ async function wsSyncBrand(env, brand) {
   await wsCall(env, brand, 'brand', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ colors: [...colors, ...own(cur.colors)], fonts: [...fonts, ...own(cur.fonts)], logos: [...new Set([...logos, ...(cur.logos || [])])] }) });
 }
 
+const WS_ICONS = '<link rel="icon" href="/assets/workshop/favicon.ico" sizes="32x32"><link rel="icon" href="/assets/workshop/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/workshop/icon-180.png">';
 async function workshopRoute(req, env, url, ctx) {
   if (url.pathname === '/workshop') return Response.redirect(url.origin + '/workshop/' + url.search, 301);
-  const page = (t, s) => new Response(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workshop</title><link rel="stylesheet" href="/desk/studio.css"></head><body style="display:grid;place-items:center;min-height:100vh;padding:24px;text-align:center"><p style="max-width:420px">${t}</p></body></html>`, { status: s, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  const page = (t, s) => new Response(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workshop</title>${WS_ICONS}<link rel="stylesheet" href="/desk/studio.css"></head><body style="display:grid;place-items:center;min-height:100vh;padding:24px;text-align:center"><p style="max-width:420px">${t}</p></body></html>`, { status: s, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   await init(env);
   const me = await whoami(req, env);
   if (!me) return req.method === 'GET' && !url.pathname.startsWith('/workshop/api/') ? Response.redirect(url.origin + '/signin?to=' + encodeURIComponent(url.pathname + url.search), 302) : new Response('', { status: 401 });
@@ -1332,7 +1333,8 @@ async function workshopRoute(req, env, url, ctx) {
   const cache = caches.default, ck = new Request(url.origin + url.pathname);
   if (asset) { const hit = await cache.match(ck); if (hit) return hit; }
   const h = new Headers();
-  for (const k of ['content-type', 'content-length', 'accept', 'accept-encoding', 'range', 'if-none-match']) { const v = req.headers.get(k); if (v) h.set(k, v); }
+  const home = req.method === 'GET' && url.pathname === '/workshop/'; // never a 304 for the page itself: a browser's old copy would keep the old icon
+  for (const k of ['content-type', 'content-length', 'accept', 'accept-encoding', 'range', 'if-none-match']) { const v = req.headers.get(k); if (v && !(home && k === 'if-none-match')) h.set(k, v); }
   h.set('x-server-key', env.WORKSHOP_KEY); h.set('x-workshop-library', lib);
   // the brand shown at the top of the Workshop: the studio, or the client who has it open
   let brandName = 'Crescent Butterfly';
@@ -1351,6 +1353,10 @@ async function workshopRoute(req, env, url, ctx) {
   catch (e) { return page('The Workshop can’t be reached right now. Check that the TerraMaster is on.', 502); }
   const out = new Response(r.body, r); out.headers.set('x-content-type-options', 'nosniff');
   if (asset && r.status === 200) ctx.waitUntil(cache.put(ck, out.clone()));
+  if (home && r.status === 200 && /^text\/html/i.test(out.headers.get('content-type') || '')) { // the Workshop's own icon (assets/workshop/), whatever the app on the NAS ships with
+    out.headers.delete('etag'); out.headers.delete('last-modified');
+    return new HTMLRewriter().on('link[rel~="icon"], link[rel="apple-touch-icon"]', { element(e) { e.remove(); } })
+      .on('head', { element(e) { e.append(WS_ICONS, { html: true }); } }).transform(out); }
   return out;
 }
 
