@@ -37,7 +37,7 @@ button,.btn{font:700 13px "Space Mono",monospace;text-transform:uppercase;paddin
 
 <h2>2. Add it to Scripting</h2>
 <div class="box"><div class="row" style="margin-top:0"><a class="btn hot" id="add" href="#">Add to Scripting</a></div>
-  <p class="note">Tap it on the iPhone that has the Scripting app. If Studio Desk is already there, replace it. Then run Studio Desk once and paste the token.</p></div>
+  <p class="note">Tap it on the iPhone that has the Scripting app. If Studio Desk is already there, replace it. Your token is already inside, so there’s nothing to paste. The link is made when you tap and works for two minutes.</p><p class="note" id="adds" role="status"></p></div>
 <details style="margin-top:12px"><summary>Add it by hand instead</summary><ol style="margin-top:8px"><li>In Scripting, create a script called <b>Studio Desk</b>.</li><li>Paste <a href="../widgets/scripting/widget.tsx" target="_blank">widget.tsx</a> and <a href="../widgets/scripting/index.tsx" target="_blank">index.tsx</a> into the files with the same names.</li><li>Run it once and paste the token.</li></ol></details>
 
 <h2>3. Put it on your phone</h2>
@@ -56,13 +56,18 @@ button,.btn{font:700 13px "Space Mono",monospace;text-transform:uppercase;paddin
   <p class="note">The app opens on Today, with the posts to put up by hand first. Without the shortcut, a tap opens the post itself in Safari.</p></div>
 </main>
 <script>
-document.getElementById("add").href = "scripting://import_scripts?urls=" + encodeURIComponent(JSON.stringify([location.origin + "/widgets/Studio-Desk.scripting"]));
+// The copy with your token inside is made when you tap. If it can't be made, the plain script opens and asks for the token.
+const imp = (u) => "scripting://import_scripts?urls=" + encodeURIComponent(JSON.stringify([u])), add = document.getElementById("add"); add.href = imp(location.origin + "/widgets/Studio-Desk.scripting");
+let making = false; add.onclick = async (e) => { if (!window.TOK) return; e.preventDefault(); if (making) return; making = true; const say = document.getElementById("adds"); say.textContent = "Making your copy…";
+  try { const r = await fetch("/f/widget", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: window.TOK }) }); if (!r.ok) throw 0; const d = await r.json(); say.textContent = "Opening Scripting…"; location.href = imp(d.url); }
+  catch (x) { say.innerHTML = "Couldn’t make your copy. Try again, or <a href=\"" + add.href + "\">add it without the token</a> and paste the token when it asks."; }
+  making = false; };
 document.getElementById("wa").textContent = "webapp://" + location.host + "/";
 document.getElementById("cpa").onclick = async (e) => { try { await navigator.clipboard.writeText(document.getElementById("wa").textContent); e.target.textContent = "Copied"; } catch (x) {} };
 const show = (d) => { document.getElementById("u").textContent = d.token; window.TOK = d.token; };
 fetch("../calendar/api/widget/token", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : r.json().then((e) => Promise.reject(new Error(e.error)))).then(show).catch((e) => document.getElementById("u").textContent = "Couldn't load: " + e.message);
 document.getElementById("cp").onclick = async () => { try { await navigator.clipboard.writeText(window.TOK); document.getElementById("cp").textContent = "Copied"; } catch (e) {} };
-document.getElementById("rot").onclick = async () => { if (!(await (window.cbConfirm ? cbConfirm : confirm)("Make a new token? Widgets using the old one stop updating until you paste the new one.", { ok: "Make a new token" }))) return;
+document.getElementById("rot").onclick = async () => { if (!(await (window.cbConfirm ? cbConfirm : confirm)("Make a new token? Widgets using the old one stop updating until you tap Add to Scripting again.", { ok: "Make a new token" }))) return;
   const r = await fetch("../calendar/api/widget/token", { method: "POST", credentials: "same-origin" }); if (r.ok) show(await r.json()); };
 </script>
 </body>
