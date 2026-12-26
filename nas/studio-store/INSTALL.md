@@ -64,6 +64,11 @@ Then do Part 1 of the Server 3 card (create the VPC Service) and comment the Ser
 - Don't paste SERVER_KEY or the tunnel token into chat or Trello. Hide them in screenshots.
 - Don't add a `ports:` line. The tunnel reaches studio-store privately; a port would open it to your home network.
 
+## Updating to 1.7 (the trash)
+Same steps as 1.2 below; the logs should then say `studio-store 1.7.0`.
+Deleted files, and deleted posts, templates, pages and other work, go to `trash/` in the **studio** shared folder until someone empties it on the Storage page.
+"Delete my data" never uses the trash: those files and records go for good.
+
 ## Updating to 1.6 (deleting and comparing files)
 Same steps as 1.2 below; the logs should then say `studio-store 1.6.0`.
 Until this is done, "Delete my data" and the Storage page can't remove files: they wait and say the server needs this update.

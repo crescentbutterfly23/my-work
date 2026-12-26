@@ -3,14 +3,15 @@
 // That is looked up again right before each deletion, and if the lookup can't finish, nothing is deleted.
 // index.js passes its own helpers in as H (nas, getDoc, putDoc, delDoc, getConn, driveToken, dbSize, limits).
 import { STUDIO_PDFS } from './studio-pdfs.js';
+import { REWARD_FILES } from './reward-look.js';
 
 const DAY = 864e5, now = () => Date.now();
-const PINNED = new Set(STUDIO_PDFS.values()); // files the site's own code opens by name: never unused, never deleted
+const PINNED = new Set([...STUDIO_PDFS.values(), ...REWARD_FILES]); // files the site's own code opens by name: never unused, never deleted
 const HEX = /^[0-9a-f]{32}/;
 export const LIMITS = { r2: 10e9, kv: 1e9, warnAt: 0.8 }; // free plan; the database limit comes from index.js
 export const RULES = { cloud: 'all', recentDays: 30, videosToServer: false, videoMB: 4, unusedDays: 30, versionDays: 90 };
 export const cleanRules = (b) => { b = b && typeof b === 'object' ? b : {}; const n = (v, d, lo, hi) => Math.min(hi, Math.max(lo, Math.round(+v) || d));
-  return { cloud: b.cloud === 'recent' ? 'recent' : 'all', recentDays: n(b.recentDays, 30, 7, 3650), videosToServer: b.videosToServer === true, videoMB: n(b.videoMB, 4, 1, 50), unusedDays: n(b.unusedDays, 30, 7, 3650), versionDays: n(b.versionDays, 90, 7, 3650) }; };
+  return { cloud: ['recent', 'needed'].includes(b.cloud) ? b.cloud : 'all', recentDays: n(b.recentDays, 30, 7, 3650), videosToServer: b.videosToServer === true, videoMB: n(b.videoMB, 4, 1, 50), unusedDays: n(b.unusedDays, 30, 7, 3650), versionDays: n(b.versionDays, 90, 7, 3650) }; };
 
 let made = false;
 async function tables(env) { if (made) return;
@@ -60,8 +61,8 @@ async function usesOf(env, keys, clients, few) {
   const stats = { docs: 0, docBytes: 0 }, versions = [];
   await eachText(env, (r) => { if (!r.table) { stats.docs++; stats.docBytes += r.data.length; if (r.col === 'wver') versions.push(r); }
     const hit = new Set(); for (const h of hexesIn(r.data)) for (const k of by.get(h) || []) hit.add(k); for (const [k, n] of odd) if (r.data.includes(n)) hit.add(k);
-    if (!hit.size) return; const owner = ownerOf(r, clients); let draft = /^(tmpl|vproj|wver|mjobs)$/.test(r.col); if (r.col === 'posts') { try { draft = /^(Idea|Write|Design|Draft)$/.test(JSON.parse(r.data).status || 'Idea'); } catch (e) {} }
-    for (const k of hit) { if (!out.has(k)) out.set(k, []); out.get(k).push({ path: r.table ? '' : r.path, col: r.col, owner, draft }); } }, only);
+    if (!hit.size) return; const owner = ownerOf(r, clients); let draft = /^(tmpl|vproj|wver|mjobs)$/.test(r.col), posted = false; if (r.col === 'posts') { try { const st = JSON.parse(r.data).status || 'Idea'; draft = /^(Idea|Write|Design|Draft)$/.test(st); posted = /^(Posted|Published)$/.test(st); } catch (e) {} }
+    for (const k of hit) { if (!out.has(k)) out.set(k, []); out.get(k).push({ path: r.table ? '' : r.path, col: r.col, owner, draft, posted }); } }, only);
   return { uses: out, stats, versions };
 }
 async function clientNames(env) { const m = new Map(); for (const r of (await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all()).results) { let n = ''; try { n = JSON.parse(r.data).client; } catch (e) {} m.set(r.path.slice(8), n || r.path.slice(8)); } return m; }
@@ -78,10 +79,10 @@ async function serverSum(env, H, key) { if (!hasServer(env)) return { off: true 
   if (r.ok) return r.json(); const j = await r.json().catch(() => ({})); return r.status === 404 && j.code === 'no-file' ? { none: true } : { old: r.status === 404, off: r.status !== 404 }; }
 
 /* delete one file everywhere the app keeps it: the studio server first, then Cloudflare. Answers { gone } or { wait, why } */
-async function removeFile(env, H, key) {
+async function removeFile(env, H, key, forever) { // to the server's trash, unless forever (Delete my data)
   if (await stillUsed(env, key)) return { used: true };
   let md5 = ''; const row = await env.DB.prepare('SELECT size FROM media WHERE key=? AND part=0').bind(key).first();
-  if (hasServer(env)) { let r; try { r = await H.nas(env, '/media/' + encodeURIComponent(key), { method: 'DELETE' }); } catch (e) { return { wait: true, why: 'server-off' }; }
+  if (hasServer(env)) { let r; try { r = await H.nas(env, '/media/' + encodeURIComponent(key) + (forever ? '?forever=1' : ''), { method: 'DELETE' }); } catch (e) { return { wait: true, why: 'server-off' }; }
     if (!r.ok) return { wait: true, why: r.status === 404 ? 'server-old' : 'server-off' }; // 1.6 answers 200 even when it has no such file; a 404 is a version without deleting
     md5 = (await r.json().catch(() => ({}))).md5 || ''; }
   else if (await env.DB.prepare('SELECT 1 x FROM nas_media WHERE key=?1 UNION SELECT 1 FROM nas_only WHERE key=?1').bind(key).first()) return { wait: true, why: 'server-off' };
@@ -119,12 +120,14 @@ export async function eraseStep(env, H, cid, max = 3) { await tables(env);
       if (PINNED.has(key)) { await set(key, 'kept', 'the studio’s website'); continue; }
       if (u) { await set(key, 'kept', whereOf(u, names, cid), await keptMd5(env, H, key)); continue; }
       if (key.startsWith('drive:')) { const r = await driveDelete(env, H, key.slice(6)); await set(key, r === true ? 'gone' : r === 'wait' ? 'wait' : 'left', r === true ? '' : r === 'wait' ? 'drive-off' : 'in Google Drive'); continue; }
-      const r = await removeFile(env, H, key); await set(key, r.gone ? 'gone' : r.used ? 'kept' : 'wait', r.used ? 'a record saved just now' : r.why, r.used ? await keptMd5(env, H, key) : r.md5); } }
+      const r = await removeFile(env, H, key, true); await set(key, r.gone ? 'gone' : r.used ? 'kept' : 'wait', r.used ? 'a record saved just now' : r.why, r.used ? await keptMd5(env, H, key) : r.md5); } }
+  // the server's trash: nothing of theirs goes in from now on, and what's there goes
+  let trash = !hasServer(env) || (c.data.erased.files || {}).trash === true; if (!trash) { const nm = String(c.data.client || '').replace(/[\/\\]/g, '-'), twin = [...names].some(([id, x]) => id !== cid && String(x) === String(c.data.client)); try { const r = await H.nas(env, '/forget', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cid, name: twin ? '' : nm }) }); trash = r.ok || r.status === 404; } catch (e) {} } // 404: a version without a trash
   const n = {}; for (const r of (await env.DB.prepare('SELECT state, COUNT(*) n FROM erase_files WHERE cid=? GROUP BY state').bind(cid).all()).results) n[r.state] = r.n;
   let drive = (c.data.erased.files || {}).drive || null; if (!n.todo && !n.wait && (!drive || drive.waiting)) drive = await eraseDrive(env, H, cid, c.data.client || cid, names, drive);
   const kept = (await env.DB.prepare("SELECT key, why FROM erase_files WHERE cid=? AND state='kept' LIMIT 200").bind(cid).all()).results, why = (await env.DB.prepare("SELECT why FROM erase_files WHERE cid=? AND state='wait' LIMIT 1").bind(cid).first() || {}).why || '';
   if (drive && n.left && !drive.links) drive = { ...drive, left: (drive.left || 0) + n.left, links: n.left };
-  const files = { removed: n.gone || 0, left: (n.todo || 0) + (n.wait || 0), waiting: !n.todo && n.wait ? why : '', kept, keptCount: n.kept || 0, drive, done: !n.todo && !n.wait && !(drive && drive.waiting), at: new Date().toISOString() };
+  const files = { removed: n.gone || 0, left: (n.todo || 0) + (n.wait || 0), trash, waiting: !n.todo && n.wait ? why : !n.todo && !trash ? 'server-off' : '', kept, keptCount: n.kept || 0, drive, done: !n.todo && !n.wait && trash && !(drive && drive.waiting), at: new Date().toISOString() };
   const cur = await H.getDoc(env, 'clients/' + cid); await H.putDoc(env, 'clients/' + cid, { ...cur.data, erased: { ...cur.data.erased, files } });
   if (files.done) await env.DB.prepare("DELETE FROM erase_files WHERE cid=? AND state='gone'").bind(cid).run();
   return files; }
@@ -163,7 +166,11 @@ async function filesOf(env) { const F = new Map();
   for (const r of (await env.DB.prepare('SELECT m.key, m.type, m.size, n.at FROM media m LEFT JOIN nas_media n ON n.key=m.key WHERE m.part=0').all()).results) F.set(r.key, { key: r.key, type: r.type || '', size: r.size || 0, cloud: true, server: r.at != null, at: r.at || 0 });
   for (const r of (await env.DB.prepare('SELECT key, type, size, at FROM nas_only').all()).results) { const f = F.get(r.key); if (f) f.server = true; else F.set(r.key, { key: r.key, type: r.type || '', size: r.size || 0, cloud: false, server: true, at: r.at || 0 }); }
   return F; }
-const offloads = (f, R) => f.cloud && f.server && f.at > 0 && ((R.cloud === 'recent' && f.at < now() - R.recentDays * DAY) || (R.videosToServer && /^video\//.test(f.type) && f.size >= R.videoMB * 1e6));
+// Work only the studio opens: it can wait for the server. Posts still to go out, pages, products, orders, messages and the like stay online too.
+// Small brand files stay as well: logos are on order pages, reward cards and emails.
+const INHOUSE = /^(tmpl|vproj|wver|mjobs|mockups|strategy|dfiles|cinfo|cplan|brand)$/;
+const inHouse = (f, u) => !PINNED.has(f.key) && u.every((x) => x.posted || (INHOUSE.test(x.col) && !(x.col === 'brand' && f.size < 5e5)));
+const offloads = (f, R, u = []) => f.cloud && f.server && f.at > 0 && ((R.cloud === 'needed' && f.at < now() - DAY && inHouse(f, u)) ||(R.cloud === 'recent' && f.at < now() - R.recentDays * DAY) || (R.videosToServer && /^video\//.test(f.type) && f.size >= R.videoMB * 1e6));
 const unusedNow = (f, u, R) => !u && !PINNED.has(f.key) && f.at > 0 && f.at < now() - R.unusedDays * DAY; // no upload date known: not listed
 const oldVersions = (V, R) => { const by = {}; for (const r of V) { let d; try { d = JSON.parse(r.data); } catch (e) { continue; } if (d.siteId && d.at) (by[d.siteId] = by[d.siteId] || []).push({ id: r.path.slice(5), name: d.name || '', at: d.at, size: r.data.length }); }
   return Object.values(by).flatMap((L) => L.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(3)).filter((v) => Date.parse(v.at) < now() - R.versionDays * DAY); }; // the newest 3 of each page always stay
@@ -175,12 +182,12 @@ async function report(env, H) { const [F, names, rd, h, ck] = [await filesOf(env
   for (const f of F.values()) { const u = uses.get(f.key) || [], own = [...new Set(u.map((x) => x.owner || ''))], id = !u.length ? '_unused' : own.length > 1 ? '_shared' : own[0] || '_studio';
     const r = rows[id] = rows[id] || { id, name: { _unused: 'Not used anywhere', _shared: 'Shared by more than one', _studio: 'Studio' }[id] || names.get(id) || id, files: 0, server: 0, cloud: 0, kinds: {} }, k = kindOf(f.type, u);
     r.files++; if (f.cloud) r.cloud += f.size; if (f.server) { r.server += f.size; r.kinds[k] = (r.kinds[k] || 0) + f.size; }
-    if (unusedNow(f, uses.get(f.key), R)) unused.push(brief(f)); if (offloads(f, R)) move.push(brief(f)); if (f.size) (same[f.size + '|' + f.type] = same[f.size + '|' + f.type] || []).push(f); }
+    if (unusedNow(f, uses.get(f.key), R)) unused.push(brief(f)); if (offloads(f, R, u)) move.push(brief(f)); if (f.size) (same[f.size + '|' + f.type] = same[f.size + '|' + f.type] || []).push(f); }
   const health = h ? JSON.parse(h.v) : null, big = (a, b) => b.size - a.size, dup = Object.values(same).filter((L) => L.length > 1).sort((a, b) => b[0].size * (b.length - 1) - a[0].size * (a.length - 1));
   return { rules: R, warnAt: LIMITS.warnAt, db: { used: await H.dbSize(env), limit: H.dbLimit(), docs: stats.docs, docBytes: stats.docBytes }, r2: { used: 0, limit: LIMITS.r2 }, kv: { used: 0, limit: LIMITS.kv },
-    server: health && { ok: !!health.ok, free: health.freeBytes, total: health.totalBytes, version: health.version || '', canDelete: verOk(health.version) }, check: checkOf(ck, F), clients: Object.values(rows).sort((a, b) => b.server + b.cloud - a.server - a.cloud),
+    server: health && { ok: !!health.ok, free: health.freeBytes, total: health.totalBytes, version: health.version || '', canDelete: verOk(health.version), trash: verOk(health.version, 7) }, check: checkOf(ck, F), clients: Object.values(rows).sort((a, b) => b.server + b.cloud - a.server - a.cloud),
     unused: unused.sort(big).slice(0, 300), unusedCount: unused.length, move: move.sort(big).slice(0, 300), moveCount: move.length, moveBytes: move.reduce((a, f) => a + f.size, 0), same: dup.slice(0, 60).map((L) => L.slice(0, 10).map(brief)), versions: oldVersions(versions, R).slice(0, 300) }; }
-export const verOk = (v) => { const [a, b] = String(v || '0').split('.').map(Number); return a > 1 || (a === 1 && b >= 6); };
+export const verOk = (v, min = 6) => { const [a, b] = String(v || '0').split('.').map(Number); return a > 1 || (a === 1 && b >= min); };
 
 /* A big video is kept on the studio server in pieces (each upload can only carry so much). This plays them as one file:
    /api/storage/joined/<piece>-<piece>-….mp4, each piece named by its 32 hex characters, so every piece counts as used.
@@ -207,6 +214,10 @@ async function joined(req, env, name, H) {
 export async function storageRoute(req, env, me, path, H) {
   if (!me.owner) return H.err(403, 'Only the studio owner can do this'); await tables(env);
   if (path === '/api/storage/report' && req.method === 'GET') return H.json(await report(env, H));
+  if (path === '/api/storage/trash' && req.method === 'GET') { let r; try { r = await H.nas(env, '/trash'); } catch (e) { return H.json({ off: true, files: [], docs: [] }); } if (!r.ok) return H.json({ old: r.status === 404, off: r.status !== 404, files: [], docs: [] });
+    const t = await r.json(), names = await clientNames(env), late = (a, b) => b.trashed - a.trashed; return H.json({ files: t.files.sort(late).slice(0, 300), docs: t.docs.sort(late).slice(0, 300).map((d) => ({ ...d, what: WHAT[d.col] || d.col, client: d.client_id ? names.get(d.client_id) || '' : 'Studio' })), count: t.files.length + t.docs.length, bytes: t.files.reduce((a, f) => a + f.size, 0) }); }
+  if (path.startsWith('/api/storage/trash/') && req.method === 'GET') { const k = path.slice(19); if (!/^[\w.-]{6,200}$/.test(k)) return H.err(404, 'Not found'); const r = await H.nas(env, '/trash/files/' + encodeURIComponent(k)).catch(() => null); if (!r || !r.ok) return H.err(404, 'Not found');
+    return new Response(r.body, { headers: { 'content-type': r.headers.get('content-type') || 'application/octet-stream', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': 'sandbox' } }); }
   if (path.startsWith('/api/storage/joined/') && req.method === 'GET') return joined(req, env, path.slice(20), H);
   if (req.method !== 'POST') return H.err(405, 'Not allowed'); const b = await req.json().catch(() => ({})), rd = await H.getDoc(env, 'settings/storage'), R = cleanRules(rd && rd.data);
   if (path === '/api/storage/rules') { const r = cleanRules(b); await H.putDoc(env, 'settings/storage', r); return H.json({ rules: r }); } // saving a rule only changes what the page suggests
@@ -217,12 +228,24 @@ export async function storageRoute(req, env, me, path, H) {
     return H.json({ sums: out }); }
   if (b.confirm !== true) return H.err(400, 'Confirm first');
   if (path === '/api/storage/delete') { const F = await filesOf(env), { uses } = await usesOf(env, keys, await clientNames(env), true), out = []; // checked again here, whatever the page says
-    for (const k of keys) { const f = F.get(k); if (!f || !unusedNow(f, uses.get(k), R)) { out.push({ key: k, kept: 'in use or too new' }); continue; } const r = await removeFile(env, H, k); out.push(r.gone ? { key: k, gone: true } : { key: k, kept: r.used ? 'in use' : r.why }); }
+    const twinOf = async (k, f) => { // an unused copy can go after a day when the same file stays: one that's used, or one not picked here
+      if (!f || f.at <= 0 || f.at > now() - DAY || uses.get(k) || PINNED.has(k)) return false; const s = await env.DB.prepare('SELECT sha FROM media_sum WHERE key=?').bind(k).first(); if (!s) return false;
+      return (await env.DB.prepare('SELECT key FROM media_sum WHERE sha=?1 AND key != ?2').bind(s.sha, k).all()).results.some((t) => F.has(t.key) && !keys.includes(t.key)); };
+    for (const k of keys) { const f = F.get(k); if (!f || !(unusedNow(f, uses.get(k), R) || (b.copies === true && await twinOf(k, f)))) { out.push({ key: k, kept: 'in use or too new' }); continue; } const r = await removeFile(env, H, k); out.push(r.gone ? { key: k, gone: true } : { key: k, kept: r.used ? 'in use' : r.why }); }
     return H.json({ files: out }); }
-  if (path === '/api/storage/move') { const F = await filesOf(env), out = []; // Cloudflare's copy goes only once the server's copy has the same fingerprint
-    for (const k of keys) { const f = F.get(k); if (!f || !offloads(f, R)) { out.push({ key: k, kept: 'not in your rules' }); continue; }
+  if (path === '/api/storage/move') { const F = await filesOf(env), { uses } = await usesOf(env, keys, await clientNames(env), true), out = []; // Cloudflare's copy goes only once the server's copy has the same fingerprint
+    for (const k of keys) { const f = F.get(k); if (!f || !offloads(f, R, uses.get(k) || [])) { out.push({ key: k, kept: 'not in your rules' }); continue; }
       const s = await serverSum(env, H, k), d = s.sha256 ? await cloudBytes(env, k) : null; if (!d || (await digest('SHA-256', d)) !== s.sha256) { out.push({ key: k, kept: s.old ? 'server-old' : s.off ? 'server-off' : 'the server’s copy doesn’t match' }); continue; }
       await env.DB.batch([env.DB.prepare('INSERT OR REPLACE INTO nas_only (key, type, size, at) VALUES (?,?,?,?)').bind(k, f.type, f.size, f.at), env.DB.prepare('DELETE FROM media WHERE key=?').bind(k)]); out.push({ key: k, gone: true }); }
+    return H.json({ files: out }); }
+  if (path === '/api/storage/restore' || path === '/api/storage/forever') { const out = [], back = path.endsWith('restore'), docs = (Array.isArray(b.docs) ? b.docs : []).map(String).filter((p) => /^[\w-]{1,40}\/[\w.-]{1,200}$/.test(p)).slice(0, 3);
+    const ask = async (p, i) => { try { const r = await H.nas(env, '/trash/' + p, i); return { ok: r.ok, none: r.status === 404, d: await r.json().catch(() => ({})) }; } catch (e) { return { off: true, d: {} }; } }, why = (r) => r.none ? 'not in the trash any more' : 'server-off';
+    for (const k of keys) { const r = await ask('files/' + encodeURIComponent(k) + (back ? '/restore' : ''), { method: back ? 'POST' : 'DELETE' });
+      if (r.ok && back) await env.DB.prepare('INSERT OR REPLACE INTO nas_only (key, type, size, at) VALUES (?,?,?,?)').bind(k, r.d.type || '', r.d.size || 0, Date.parse(r.d.at) || now()).run(); out.push(r.ok ? { key: k, gone: true } : { key: k, kept: why(r) }); }
+    for (const p of docs) { const at = 'docs/' + p.split('/').map(encodeURIComponent).join('/'); if (!back) { const r = await ask(at, { method: 'DELETE' }); out.push(r.ok ? { key: p, gone: true } : { key: p, kept: why(r) }); continue; }
+      const r = await ask(at); if (!r.ok || r.d.path !== p) { out.push({ key: p, kept: why(r) }); continue; } // only over a deleted record: one made again since then is never replaced
+      const w = await env.DB.prepare('INSERT INTO docs (path,col,client_id,data,updated,deleted) VALUES (?1,?2,?3,?4,?5,0) ON CONFLICT(path) DO UPDATE SET data=?4, client_id=?3, updated=?5, deleted=0 WHERE docs.deleted=1 RETURNING path').bind(p, p.split('/')[0], r.d.client_id ?? null, typeof r.d.data === 'string' ? r.d.data : JSON.stringify(r.d.data), now()).all();
+      if (w.results.length) { await ask(at, { method: 'DELETE' }); out.push({ key: p, gone: true }); } else out.push({ key: p, kept: 'there’s already one in its place' }); }
     return H.json({ files: out }); }
   if (path === '/api/storage/versions') { const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='wver' AND deleted=0").all(), ok = new Set(oldVersions(results, R).map((v) => v.id)); let n = 0;
     for (const id of (Array.isArray(b.ids) ? b.ids : []).map(String).slice(0, 10)) if (ok.has(id)) { await H.delDoc(env, 'wver/' + id); n++; } return H.json({ removed: n }); }
