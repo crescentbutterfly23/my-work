@@ -1299,7 +1299,7 @@ async function wsSyncBrand(env, brand) {
   await wsCall(env, brand, 'brand', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ colors: [...colors, ...own(cur.colors)], fonts: [...fonts, ...own(cur.fonts)], logos: [...new Set([...logos, ...(cur.logos || [])])] }) });
 }
 
-const WS_ICONS = '<link rel="icon" href="/assets/workshop/favicon.ico" sizes="32x32"><link rel="icon" href="/assets/workshop/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/workshop/icon-180.png">';
+const WS_ICONS = '<link rel="icon" href="/assets/workshop/favicon.ico?v=2" sizes="32x32"><link rel="icon" href="/assets/workshop/icon.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/workshop/icon-180.png?v=2">'; // raise v when the icons change: browsers hold on to old ones
 async function workshopRoute(req, env, url, ctx) {
   if (url.pathname === '/workshop') return Response.redirect(url.origin + '/workshop/' + url.search, 301);
   const page = (t, s) => new Response(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workshop</title>${WS_ICONS}<link rel="stylesheet" href="/desk/studio.css"></head><body style="display:grid;place-items:center;min-height:100vh;padding:24px;text-align:center"><p style="max-width:420px">${t}</p></body></html>`, { status: s, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
