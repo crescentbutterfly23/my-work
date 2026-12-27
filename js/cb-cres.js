@@ -11,9 +11,9 @@
     : { ask: "Ask Cres", ph: "Type here…", send: "Send", fresh: "New chat", hide: "Hide Cres", hi: "Hi! I'm Cres, the studio's little caterpillar. I can help you word things, dream up marketing ideas, or find your way around. What are we working on today?", think: "Cres is thinking, nibbling a leaf…", slow: "Still writing. New answers can take about half a minute…", copy: "Copy", copied: "Copied", note: "Cres can make mistakes. Check before you post." };
   T = texts();
   const css = `
-#cres-btn{position:fixed;right:18px;bottom:40px;z-index:2147482500;width:58px;height:58px;border-radius:50%;border:2px solid #14100f;background:#fdf6e8;overflow:hidden;box-shadow:3px 3px 0 #14100f;cursor:pointer;display:grid;place-items:center;padding:0}
+#cres-btn{position:fixed;right:18px;bottom:40px;z-index:2147482500;width:58px;height:58px;border-radius:50%;border:2px solid #14100f;background:#fdf6e8 url(/assets/cres/cres-256.jpg) center/cover;overflow:hidden;box-shadow:3px 3px 0 #14100f;cursor:pointer;display:grid;place-items:center;padding:0}
 #cres-btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #14100f}#cres-btn cres-avatar{width:100%;height:100%;display:block}
-#cres header cres-avatar{width:36px;height:36px;border-radius:50%;border:1.5px solid #14100f}
+#cres header cres-avatar{display:block;flex:none;background:url(/assets/cres/cres-256.jpg) center/cover;width:36px;height:36px;border-radius:50%;border:1.5px solid #14100f}
 #cres .m .go{display:inline-block;margin-top:8px;font:700 12px system-ui;color:#fff;background:#4f7a2a;border:1.5px solid #14100f;border-radius:99px;padding:4px 11px;text-decoration:none}
 #cres .m .tag{display:block;margin-top:6px;font:600 10px system-ui;color:#8a7f73;text-transform:uppercase;letter-spacing:.04em}
 #cres{position:fixed;right:18px;bottom:40px;z-index:2147482500;width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 60px));background:#fffaf3;border:2px solid #14100f;border-radius:18px;box-shadow:5px 5px 0 #14100f;display:none;flex-direction:column;overflow:hidden;font:15px/1.45 system-ui,sans-serif;color:#14100f}
@@ -47,7 +47,9 @@
 @media (max-width:899px){#cres-tip{display:none}#cres-btn{bottom:calc(96px + env(safe-area-inset-bottom,0px));right:12px;width:48px;height:48px}#cres{bottom:calc(96px + env(safe-area-inset-bottom,0px));height:min(540px,calc(100dvh - 130px))}}
 @media print{#cres-btn,#cres,#cres-tip{display:none!important}}`;
   const face = `<cres-avatar state="idle"></cres-avatar>`; // animated Cres (js/cres-avatar.js); his mood follows the chat
-  if (!customElements.get("cres-avatar") && !document.querySelector('script[src^="/js/cres-avatar.js"]')) { const s = document.createElement("script"); s.src = "/js/cres-avatar.js?v=10"; document.head.append(s); }
+  // if it doesn't load (a phone waking up with no connection yet), his still picture shows and it's asked for again
+  const draw = (n = 0) => { if (customElements.get("cres-avatar")) return; const s = document.createElement("script"); s.src = "/js/cres-avatar.js?v=11" + (n ? "&r=" + n : ""); s.onerror = () => { s.remove(); if (n < 5) setTimeout(draw, 1500 * 2 ** n, n + 1); else addEventListener("online", () => draw(1), { once: true }); }; document.head.append(s); };
+  if (!document.querySelector('script[src^="/js/cres-avatar.js"]')) draw();
 
   const CLIENT = location.pathname.startsWith("/calendar") && !document.documentElement.classList.contains("cb-studio");
   async function start() {
