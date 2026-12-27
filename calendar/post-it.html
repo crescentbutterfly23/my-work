@@ -44,6 +44,8 @@
   .nxt .th{width:64px;height:80px;border-radius:12px;object-fit:cover;background:var(--soft);flex:none}.nxt .t{flex:1;min-width:0;display:grid;gap:1px}.nxt strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nxt small{color:var(--mute);font-size:14px}
   .nxt .cd{font-variant-numeric:tabular-nums;font-size:18px}.nxt.late .cd{color:var(--red)}
   .bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.bgs button{display:grid;gap:6px;padding:0 0 4px;background:none;border-radius:12px;font-size:14px;font-weight:500;align-content:start;min-width:0}.bgs canvas,.bgs img{display:block;width:100%;height:auto;border-radius:12px}
+  #hold{border:0;border-radius:18px;padding:16px;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:#fff;color:inherit;overflow:auto}#hold::backdrop{background:rgba(0,0,0,.6)}
+  #hold h2{font-size:18px;margin:0 0 4px}#hold p{margin:0 0 12px}#hold img{display:block;margin:0 auto 12px;max-width:100%;max-height:58vh;max-height:58svh;border-radius:12px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}#hold button{width:100%}
   .empty{padding:36px 0;display:grid;gap:14px;justify-items:start}.empty h1,.empty p{margin:0}
 </style>
 </head>
@@ -66,6 +68,14 @@ const safe = (u) => typeof u === "string" && /^(media\/|\/calendar\/m\/|https:\/
 const when = (t) => new Date(t).toLocaleString(undefined, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 const calendar = (cid) => "./" + (cid ? "#" + encodeURIComponent(cid) : "");
 const none = (h, p, extra = "") => { document.title = h; m.innerHTML = `<div class="empty"><h1>${esc(h)}</h1><p>${esc(p)}</p>${extra}<a class="btn dark" href="${calendar()}">Open the calendar</a></div>`; };
+
+/* when a phone won't open its share sheet: the picture itself, big enough to press and hold */
+function hold(f) {
+  const r = new FileReader(); // as data, not a blob address: a phone's "Save to Photos" takes it either way
+  r.onload = () => { const d = document.createElement("dialog"); d.id = "hold"; d.setAttribute("aria-labelledby", "hh"); d.innerHTML = '<h2 id="hh">Save it from here</h2><p>Press and hold the picture, then tap Save to Photos.</p><img alt="The picture to save"><button class="dark" autofocus>Close</button>';
+    d.querySelector("img").src = r.result; d.querySelector("button").onclick = () => d.close(); d.onclick = (e) => { if (e.target === d) d.close(); }; d.onclose = () => d.remove(); document.body.append(d); d.showModal(); };
+  r.readAsDataURL(f);
+}
 
 async function start() {
   let docs;
@@ -158,8 +168,8 @@ function draw(p, c, b, dr) {
   /* story backgrounds: the pictures, or a video's cover */
   import("/js/cb-repost.js?v=2").then(async (R) => { const pics = media.map((x) => safe(x.poster) || (isVid(x) ? "" : safe(x.url))).filter(Boolean), L = pics.length ? await R.backgrounds(pics, (p.title || "") + " " + (p.caption || "")) : []; if (!L.length) return $("#story").remove();
     $("#bgs").innerHTML = ""; for (const b of L) { const e = document.createElement("button"), t = document.createElement("canvas"), s = document.createElement("span"); t.width = 270; t.height = 480; t.getContext("2d").drawImage(b.canvas, 0, 0, 270, 480); s.textContent = b.name; e.append(t, s); $("#bgs").append(e);
-      let f; b.canvas.toBlob((o) => { f = new File([o], window.cbSaveKit.slug(p.title || "post") + "-" + b.id + ".png", { type: "image/png" }); b.canvas.width = 0; }, "image/png");
-      e.onclick = async () => { if (!f) return; try { if (window.cbSaveKit.phone() && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }); else { window.cbSaveKit.download(f, f.name); $("#bm").textContent = "Downloaded."; } } catch (x) { if (x.name !== "AbortError") $("#bm").textContent = "Couldn’t save it. Try again."; } }; } }).catch(() => $("#story") && $("#story").remove());
+      let f, busy = false; b.canvas.toBlob((o) => { if (o) f = new File([o], window.cbSaveKit.slug(p.title || "post") + "-" + b.id + ".jpg", { type: "image/jpeg" }); b.canvas.width = 0; }, "image/jpeg", 0.94); // a photo file: far lighter than a PNG, so the share sheet opens straight away
+      e.onclick = async () => { if (busy) return; if (!f) { $("#bm").textContent = "Still getting it ready. Tap it again in a moment."; return; } busy = true; $("#bm").textContent = ""; try { if (window.cbSaveKit.phone()) { if (!navigator.canShare({ files: [f] })) throw 0; await navigator.share({ files: [f] }); } else { window.cbSaveKit.download(f, f.name); $("#bm").textContent = "Downloaded."; } } catch (x) { if (!x || x.name !== "AbortError") hold(f); } busy = false; }; } }).catch(() => $("#story") && $("#story").remove());
 
   /* slides */
   const st = $("#st"); let at = 0;
@@ -174,7 +184,7 @@ function draw(p, c, b, dr) {
   covers.forEach((x, i) => { const b = m.querySelector(`[data-cover="${i}"]`), cm = $("#cm"); let f = null; const get = () => K.one({ title: x.name }, [x], 0).then((o) => (f = o)); if (phone) get().catch(() => {});
     b.onclick = async () => { try { if (!f) { b.disabled = true; cm.textContent = "Getting the cover ready…"; await get(); b.disabled = false; cm.textContent = ""; }
       if (phone && navigator.canShare({ files: [f] })) { if (!(navigator.userActivation ? navigator.userActivation.isActive : true)) { cm.textContent = "Ready. Tap the button again."; return; } await navigator.share({ files: [f] }); cm.textContent = ""; } else { K.download(f, f.name); cm.textContent = "Downloaded."; } }
-      catch (e) { b.disabled = false; cm.textContent = e && e.name === "AbortError" ? "" : e && e.name === "NotAllowedError" ? "Ready. Tap the button again." : "Couldn’t get the cover. Try again."; } }; });
+      catch (e) { b.disabled = false; cm.textContent = e && e.name === "AbortError" ? "" : f ? (hold(f), "") : "Couldn’t get the cover. Try again."; } }; });
   const label = () => { const ic = phone ? IC.share : IC.save, v = phone ? "Save or share" : "Download"; $("#all").innerHTML = `${ic}<span>${n > 1 ? `${v} all ${n}` : `${v} the ${what(media[0])}`}</span>`; if (n > 1) $("#one").innerHTML = `${ic}<span>${v} only this ${what(media[at])}</span>`; };
   label();
   const send = async (btn, idx) => {
