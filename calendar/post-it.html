@@ -43,7 +43,7 @@
   .nxt{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:10px;color:inherit;text-decoration:none}
   .nxt .th{width:64px;height:80px;border-radius:12px;object-fit:cover;background:var(--soft);flex:none}.nxt .t{flex:1;min-width:0;display:grid;gap:1px}.nxt strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nxt small{color:var(--mute);font-size:14px}
   .nxt .cd{font-variant-numeric:tabular-nums;font-size:18px}.nxt.late .cd{color:var(--red)}
-  .bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.bgs button{display:grid;gap:6px;padding:0 0 4px;background:none;border-radius:12px;font-size:14px;font-weight:500;align-content:start;min-width:0}.bgs canvas{display:block;width:100%;height:auto;border-radius:12px}
+  .bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.bgs button{display:grid;gap:6px;padding:0 0 4px;background:none;border-radius:12px;font-size:14px;font-weight:500;align-content:start;min-width:0}.bgs canvas,.bgs img{display:block;width:100%;height:auto;border-radius:12px}
   .empty{padding:36px 0;display:grid;gap:14px;justify-items:start}.empty h1,.empty p{margin:0}
 </style>
 </head>
@@ -98,6 +98,8 @@ function draw(p, c, b, dr) {
   const asked = (q.get("p") || "").split(",").filter((k) => all.includes(k)), ks = asked.length ? asked : all, left = () => ks.filter((k) => !pub[k]);
   const media = (p.media || []).filter((x) => x && safe(x.url)), k = p.stk || {}, n = media.length;
   const kind = p.fmt === "story" ? "Story" : p.fmt === "reel" || media.some(isVid) ? "Reel" : n > 1 ? "Carousel" : "Post";
+  // a video's own cover, to add in the app when posting (stories don't have one)
+  const covers = p.fmt === "story" ? [] : media.filter((x) => isVid(x) && safe(x.poster)).map((x, i, all) => ({ url: x.poster, name: (p.title || "reel") + " cover" + (all.length > 1 ? " " + (i + 1) : "") }));
   const stk = !!(k.type && k.type !== "none") || (p.fmt === "story" && /sticker|reshare/i.test([p.caption, p.graphicText, p.script].join(" ")));
   const song = String(p.music || (p.plan && p.plan.music) || "").trim(), needSong = song && !/\bor none\b|\bno (music|audio|sound)\b/i.test(song);
   const rows = [["Sticker text", k.text], ["Link", k.url], ["Option 1", k.a], ["Option 2", k.b]].filter(([, v]) => v);
@@ -116,6 +118,7 @@ function draw(p, c, b, dr) {
     <div id="nt">${note ? `<div class="note" role="status"><b>${esc(note[0])}</b><span>${esc(note[1])}</span>${note[2] ? `<span>${esc(note[2])}</span>` : ""}</div>` : ""}</div>
     ${n ? `<div class="pv"><div class="strip" id="st" tabindex="0" role="group" aria-label="The files to post">${media.map((x, i) => `<figure>${isVid(x) ? `<video src="${esc(x.url)}${safe(x.poster) || /^data:/.test(x.url) ? "" : "#t=0.001"}"${safe(x.poster) ? ` poster="${esc(x.poster)}"` : ""} controls playsinline preload="metadata"></video>` : `<img src="${esc(x.url)}" alt="${n > 1 ? `Slide ${i + 1}` : "The picture to post"}"${i > 1 ? ' loading="lazy"' : ""}>`}</figure>`).join("")}</div>${n > 1 ? `<span class="ct" id="ct" data-noi18n>1 / ${n}</span><button class="nx l" id="pr" aria-label="Previous slide" hidden>${IC.back}</button><button class="nx r" id="ne" aria-label="Next slide">${IC.next}</button>` : ""}</div>
     <div class="stack"><button class="pri" id="all"></button>${n > 1 ? `<button id="one"></button>` : ""}</div><p class="msg" id="sm" role="status"></p>` : `<div class="note"><b>No files on this post yet</b><span>Add the picture or video in the calendar first.</span></div>`}
+    ${covers.length ? `<div class="card" id="cover"><h2>Cover</h2><p>${kind === "Reel" ? "Save it, then on the last screen before you share, tap Edit cover and add it from your photos." : "The picture that shows before the video plays."}</p><div class="bgs">${covers.map((x, i) => `<button data-cover="${i}" aria-label="Save cover${covers.length > 1 ? " " + (i + 1) : ""}"><img src="${esc(x.url)}" alt="" loading="lazy"><span>${covers.length > 1 ? `Save cover ${i + 1}` : "Save the cover"}</span></button>`).join("")}</div><p class="msg" id="cm" role="status"></p></div>` : ""}
     ${p.caption ? `<div class="card"><h2>Caption</h2><p class="cap" id="cap" data-noi18n>${esc(p.caption)}</p><button class="dark" data-copy="cap" style="width:100%">${IC.copy}<span>Copy caption</span></button></div>` : ""}
     ${stk ? `<div class="card"><h2>Sticker (Instagram)</h2><p>Instagram only lets you add it in its own app.</p><ol><li>Choose Story in the Instagram app.</li><li><span>Tap the sticker icon at the top and pick:</span> <b>${esc(NAME[k.type] || "the sticker")}</b></li><li>${rows.length ? "Paste what’s below and place it where the design leaves room." : "The sticker is described in the caption or the post’s notes. Place it where the design leaves room."}</li></ol>
       ${rows.map(([l, v], i) => `<div class="row"><div class="val"><small>${esc(l)}</small><span data-noi18n>${esc(v)}</span></div><button data-copy="${i}"><span>Copy</span></button></div>`).join("")}</div>` : ""}
@@ -168,6 +171,10 @@ function draw(p, c, b, dr) {
   /* save or share. The files are fetched ahead of time: a phone only opens the share sheet straight after a tap. */
   const K = window.cbSaveKit, phone = K.phone(), got = [], sm = $("#sm"), what = (x) => (isVid(x) ? "video" : "picture");
   const file = (i) => got[i] || (got[i] = K.one(p, media, i).then((f) => (got[i].f = f), (e) => { got[i] = null; throw e; }));
+  covers.forEach((x, i) => { const b = m.querySelector(`[data-cover="${i}"]`), cm = $("#cm"); let f = null; const get = () => K.one({ title: x.name }, [x], 0).then((o) => (f = o)); if (phone) get().catch(() => {});
+    b.onclick = async () => { try { if (!f) { b.disabled = true; cm.textContent = "Getting the cover ready…"; await get(); b.disabled = false; cm.textContent = ""; }
+      if (phone && navigator.canShare({ files: [f] })) { if (!(navigator.userActivation ? navigator.userActivation.isActive : true)) { cm.textContent = "Ready. Tap the button again."; return; } await navigator.share({ files: [f] }); cm.textContent = ""; } else { K.download(f, f.name); cm.textContent = "Downloaded."; } }
+      catch (e) { b.disabled = false; cm.textContent = e && e.name === "AbortError" ? "" : e && e.name === "NotAllowedError" ? "Ready. Tap the button again." : "Couldn’t get the cover. Try again."; } }; });
   const label = () => { const ic = phone ? IC.share : IC.save, v = phone ? "Save or share" : "Download"; $("#all").innerHTML = `${ic}<span>${n > 1 ? `${v} all ${n}` : `${v} the ${what(media[0])}`}</span>`; if (n > 1) $("#one").innerHTML = `${ic}<span>${v} only this ${what(media[at])}</span>`; };
   label();
   const send = async (btn, idx) => {
