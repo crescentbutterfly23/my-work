@@ -265,18 +265,20 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   // TerraMaster: Live / Slow / Down from the app's 15-minute check, and how much space is left
   // Asked again when you come back to the page and every few minutes, so an old "Down" never stays on the screen.
   let nasAt = 0; const nasLook = () => { if (document.hidden || Date.now() - nasAt < 20000) return; nasAt = Date.now();
-  fetch("/calendar/api/nas", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).then((n) => { if (!n || !n.setup || !n.health) return;
+  fetch("/calendar/api/nas", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).then(async (n) => { if (!n || !n.setup || !n.health) return;
+    // offline on purpose (Storage page, "Planned maintenance"): no alarm, just when it should be back
+    const plan = n.health.ok && !n.health.down ? null : await fetch("/workshop/_pause", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).then((p) => p && p.on ? p : null).catch(() => null);
     const h = n.health, age = Date.now() - (h.checked || 0), sz = (b) => b >= 1e12 ? (b / 1e12).toFixed(2) + " TB" : b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB";
     const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
-    const state = !h.ok || h.down ? "down" : age > 2.5 * n.every ? "slow" : "live", label = { live: "Live", slow: "Not checked lately", down: "Down" }[state];
+    const state = !h.ok || h.down ? "down" : age > 2.5 * n.every ? "slow" : "live", label = { live: "Live", slow: "Not checked lately", down: plan ? "Planned maintenance" : "Down" }[state];
     const used = h.totalBytes ? h.totalBytes - h.freeBytes : 0, pct = h.totalBytes ? used / h.totalBytes * 100 : 0;
-    const line = state === "down" ? `Down · last seen ${ago(h.lastOk)}` : state === "slow" ? `Last checked ${ago(h.checked)}` : n.mediaLeft ? `Live · copying, ${n.mediaLeft} upload${n.mediaLeft === 1 ? "" : "s"} to go` : `Live · checked ${ago(h.checked)}`;
+    const line = plan ? `Planned maintenance · back about ${new Date(plan.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : state === "down" ? `Down · last seen ${ago(h.lastOk)}` : state === "slow" ? `Last checked ${ago(h.checked)}` : n.mediaLeft ? `Live · copying, ${n.mediaLeft} upload${n.mediaLeft === 1 ? "" : "s"} to go` : `Live · checked ${ago(h.checked)}`;
     const wsDown = state === "live" && h.workshop && h.workshop.down;
     const tip = `TerraMaster: ${label}` + (h.totalBytes ? ` · ${sz(h.freeBytes)} free of ${sz(h.totalBytes)}` : "") + ` · last check ${ago(h.checked)}` + (n.sync && n.sync.at ? ` · last copy ${ago(n.sync.at)}` : "");
     const tip2 = (h.uptime7 != null && h.checks7 > 4 ? ` · ${h.uptime7}% up over the last ${h.checks7 >= 600 ? "7 days" : Math.max(1, Math.round(h.checks7 / 96)) + " day" + (Math.round(h.checks7 / 96) > 1 ? "s" : "")}` : "") + (h.lastOutage && h.lastOutage.to ? ` · last outage ended ${ago(h.lastOutage.to)}` : "");
     // Server C: down for two checks in a row → a banner on every Studio page until it's back (it can be hidden for the session)
-    if (!h.down) document.getElementById("cbNasDown")?.remove();
-    if (h.down && !sessionStorage.getItem("cb-nasdown-hide") && !document.getElementById("cbNasDown")) { const bn = document.createElement("div"); bn.id = "cbNasDown"; bn.setAttribute("role", "alert");
+    if (!h.down || plan) document.getElementById("cbNasDown")?.remove();
+    if (h.down && !plan && !sessionStorage.getItem("cb-nasdown-hide") && !document.getElementById("cbNasDown")) { const bn = document.createElement("div"); bn.id = "cbNasDown"; bn.setAttribute("role", "alert");
       bn.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483000;max-width:min(640px,calc(100vw - 24px));background:#ba132f;color:#fff;font:600 14px/1.4 Inter,system-ui,sans-serif;padding:10px 14px;border-radius:12px;box-shadow:0 10px 30px #0004;display:flex;gap:12px;align-items:center";
       bn.innerHTML = `<span>The studio server (TerraMaster) is down since ${ago(h.downSince || h.lastOk)}. The app keeps working from Cloudflare; files kept only on the server won’t open until it’s back.</span><button type="button" aria-label="Hide" style="all:unset;cursor:pointer;font-size:18px;padding:0 4px">×</button>`;
       bn.querySelector("button").onclick = () => { sessionStorage.setItem("cb-nasdown-hide", "1"); bn.remove(); }; document.body.append(bn); }
