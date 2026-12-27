@@ -5,12 +5,28 @@
     "tag: new, tip or next (next = what a bigger plan adds). number: an optional big number; use only true ones.",
     "opens: true means the page may start on this item (it changes each day). until: an optional last day to show it, like 2027-03-31.",
     "photos: a brand photo for that client's own sign-in link (the last part of the link: file, which part of it to keep in view, and a wide crop for emails). 'studio' is the studio's own sign-in page. Only photos that are already public, at least 900 pixels tall. Without one, the panel is their brand colour.",
+    "studio: the ads on the studio's own sign-in page, one per service. Each needs a photo (at least 1100 pixels wide, no client work), at (which part to keep in view), the words, and link (a page of this site). go: optional words for the button.",
     "The emails that carry a sign-in code use this file too: one new or tip item, and an invitation (a next item with plan: hub) only for the person in charge at a client who doesn't have Business Hub."
   ],
   "photos": {
     "velum": { "src": "assets/projects/Velum/07_Photography/References/velum-foto-07-properties-esquina-hormigon.jpg", "at": "50% 0%", "email": "assets/signin/velum-email.jpg" }
   },
+  "studio": [
+    {"tag": "new", "opens": true, "photo": "assets/services/rewards.webp", "at": "72% 60%", "link": "/services/rewards", "en": {"title": "Scratch cards people come back for", "text": "A small surprise in your brand, sent in the messages you already write. Every order brings them closer to a free one."}, "es": {"title": "Tarjetas para raspar que los hacen volver", "text": "Una pequeña sorpresa con tu marca, en los mensajes que ya envías. Cada pedido los acerca a uno gratis."}},
+    {"tag": "new", "opens": true, "photo": "assets/signin/links.webp", "at": "26% 62%", "link": "/links", "en": {"title": "One link for everything, and a QR code to match", "text": "Your services, events and social accounts on one page. Print the code once and change where it goes any time.", "go": "See ours"}, "es": {"title": "Un solo enlace para todo, con su código QR", "text": "Tus servicios, eventos y redes en una página. Imprime el código una vez y cambia a dónde lleva cuando quieras.", "go": "Ver el nuestro"}},
+    {"opens": true, "photo": "assets/services/web.webp", "at": "50% 60%", "link": "/services/web-design", "en": {"title": "A website that looks like you", "text": "Designed in your colors, with your words and photos, and just as good on a phone."}, "es": {"title": "Una página web que se parece a ti", "text": "Diseñada con tus colores, tus palabras y tus fotos, e igual de buena en el teléfono."}},
+    {"opens": true, "photo": "assets/services/monthly.webp", "at": "55% 60%", "link": "/services/monthly-plan", "en": {"title": "A whole month of posts, planned with you", "text": "We plan, design and schedule them. You approve each one and get back to work."}, "es": {"title": "Un mes entero de publicaciones, planeado contigo", "text": "Las planeamos, diseñamos y programamos. Tú apruebas cada una y vuelves a lo tuyo."}},
+    {"photo": "assets/services/packaging.webp", "at": "50% 62%", "link": "/services/packaging", "en": {"title": "Packaging people want to keep", "text": "Boxes, bags, bottles and labels designed on your printer’s real template, ready for press."}, "es": {"title": "Empaques que la gente quiere guardar", "text": "Cajas, bolsas, botellas y etiquetas diseñadas sobre la plantilla real de tu imprenta, listas para imprimir."}},
+    {"tag": "next", "photo": "assets/services/hub.webp", "at": "50% 55%", "link": "/services/business-hub", "en": {"title": "Your orders, papers and sales in one place", "text": "Business Hub adds documents, boards, sales and financials right beside your posts."}, "es": {"title": "Tus pedidos, papeles y ventas en un solo lugar", "text": "Business Hub suma documentos, tableros, ventas y finanzas junto a tus publicaciones."}},
+    {"photo": "assets/services/tools.webp", "at": "50% 65%", "link": "/services/custom-web-tools", "en": {"title": "A little tool made for how you work", "text": "Quotes, orders or bookings on one simple screen, built around your day."}, "es": {"title": "Una herramienta hecha a tu manera de trabajar", "text": "Cotizaciones, pedidos o reservas en una pantalla sencilla, pensada para tu día."}},
+    {"photo": "assets/services/brand.webp", "at": "50% 50%", "link": "/services/brand-identity", "en": {"title": "A brand people know before they see the logo", "text": "Your mark, colors, lettering and photos, all saying the same thing."}, "es": {"title": "Una marca que reconocen antes de ver el logo", "text": "Tu símbolo, colores, letras y fotos, todos diciendo lo mismo."}}
+  ],
   "items": [
+    {
+      "tag": "new", "opens": true,
+      "en": { "title": "Scratch cards for your customers", "text": "A small surprise in your brand, sent in the messages you already write. Every order brings them closer to a free one. Ask your designer in Messages." },
+      "es": { "title": "Tarjetas para raspar para tus clientes", "text": "Una pequeña sorpresa con tu marca, en los mensajes que ya envías. Cada pedido los acerca a uno gratis. Pregúntale a tu diseñadora en Mensajes." }
+    },
     {
       "tag": "new", "opens": true,
       "en": { "title": "Printed QR codes you can still change", "text": "Put one on your menu, cards or packaging. Change where it goes without printing again, and see how often it’s scanned." },
