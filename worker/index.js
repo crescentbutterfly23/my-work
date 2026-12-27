@@ -2,6 +2,7 @@ import { STUDIO_PDFS, studioPdf } from './studio-pdfs.js';
 import { dressCode } from './code-email.js';
 import { cbCheckFile } from '../js/cb-filetype.mjs';
 import { nasCheck, nextCursor } from './nas-check.js';
+import { downAnswer, pauseRoute, planned, unreachable, upRoute } from './downtime.js';
 import puppeteer from '@cloudflare/puppeteer';
 import { connect } from 'cloudflare:sockets';
 import { circleRoute, circleAdmin, studioMail, mailReady, useMailer } from './circle.js';
@@ -1309,6 +1310,9 @@ async function workshopRoute(req, env, url, ctx) {
   if (!me.designer && !(me.clientId && me.workshop)) return page('The Workshop is an add-on. Ask your designer about adding it to your plan.', 403);
   if (!env.WORKSHOP || !env.WORKSHOP_KEY) return page('The Workshop isn’t connected yet.', 503);
   if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.get('origin') !== url.origin) return new Response('', { status: 403 }); // only the Workshop's own page may change files
+  if (url.pathname === '/workshop/_up') return upRoute(env);
+  if (url.pathname === '/workshop/_pause') return me.designer && !me.scope ? pauseRoute(req, env) : new Response('', { status: 403 });
+  const down = () => downAnswer(req, env, url, { designer: me.designer && !me.scope, icons: WS_ICONS }); // the "back soon" page (downtime.js)
   const libOf = (id) => String(id).toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 64);
   // The designer can open any of their brands' libraries (a dropdown at the top of the hub); the choice is kept in a cookie.
   // A client only ever opens their own.
@@ -1350,7 +1354,8 @@ async function workshopRoute(req, env, url, ctx) {
   } catch (e) {} }
   let r;
   try { r = await env.WORKSHOP.fetch('http://workshop' + url.pathname + url.search, { method: req.method, headers: h, body: req.method === 'GET' || req.method === 'HEAD' ? undefined : req.body, redirect: 'manual' }); }
-  catch (e) { return page('The Workshop can’t be reached right now. Check that the TerraMaster is on.', 502); }
+  catch (e) { return down(); }
+  if (unreachable(r)) { await r.body?.cancel(); return down(); }
   const out = new Response(r.body, r); out.headers.set('x-content-type-options', 'nosniff');
   if (asset && r.status === 200) ctx.waitUntil(cache.put(ck, out.clone()));
   if (home && r.status === 200 && /^text\/html/i.test(out.headers.get('content-type') || '')) { // the Workshop's own icon (assets/workshop/), whatever the app on the NAS ships with
@@ -1938,7 +1943,7 @@ async function nasWatch(env) {
   w.fails = h.ok ? 0 : (w.fails || 0) + 1;
   w.hist = (w.hist || []).concat([[Math.round(t / 1000), h.ok ? 1 : 0]]).filter((x) => x[0] * 1000 > Date.now() - 7 * 864e5).slice(-800);
   const alert = (subject, lines) => teamAlert(env, subject, lines);
-  if (!w.down && w.fails >= 2) { w.down = true; w.downSince = h.lastOk || t; w.alerted = Date.now();
+  if (!w.down && w.fails >= 2 && !(await planned(env))) { w.down = true; w.downSince = h.lastOk || t; w.alerted = Date.now();
     await alert('The studio server (TerraMaster) is down', ['The TerraMaster hasn’t answered the last two checks (about 30 minutes).', 'The app keeps working from Cloudflare’s copy, and changes wait until the server is back. Files kept only on the server won’t open until then.', 'Check that it’s on and connected to the internet.']); }
   else if (w.down && h.ok) { const mins = Math.round((Date.now() - (w.downSince || t)) / 60000); w.down = false; w.lastOutage = { from: w.downSince, to: t }; delete w.downSince;
     await alert('The studio server (TerraMaster) is back', [`It’s answering again after about ${mins < 90 ? mins + ' minutes' : Math.round(mins / 60) + ' hours'}.`, 'Changes saved while it was down are syncing now.']); }

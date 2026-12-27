@@ -6,6 +6,7 @@
    The Workshop's state is kept in nas_state 'workshop' and copied into the health record, which the sidebar, the Storage page and
    the phone notification already read. The usual check writes that record afresh each time, so a small database rule (KEEP) puts
    the Workshop's part back whenever it does. Nothing here can stop the other checks: a failure is only logged. */
+import { cameBack, planned, wentAway } from './downtime.js';
 const TRIES = 3, WAIT = 4000, LIMIT = 8000, SOON = 5 * 60000, ROUND = 13 * 60000; // ROUND: the latest check, never the one before it
 const KEEP = ['INSERT', 'UPDATE'].map((on) => `CREATE TRIGGER IF NOT EXISTS nas_keep_workshop_${on.toLowerCase()} AFTER ${on} ON nas_state WHEN NEW.k='health' AND json_extract(NEW.v,'$.workshop') IS NULL AND EXISTS (SELECT 1 FROM nas_state WHERE k='workshop')
   BEGIN UPDATE nas_state SET v=json_set(v,'$.workshop',json((SELECT v FROM nas_state WHERE k='workshop'))) WHERE k='health'; END`);
@@ -39,6 +40,8 @@ async function workshop(env, H, serverUp, now) {
   // the whole machine is off: that has its own alert, so the Workshop isn't counted against
   if (!serverUp) { await keep(env, w); return w; }
   const ok = await again(H, () => env.WORKSHOP.fetch('http://workshop/health', { headers: { 'x-server-key': env.WORKSHOP_KEY } })), t = Date.now();
+  if (ok) await cameBack(env).catch(() => {});
+  else if (await planned(env)) { await wentAway(env).catch(() => {}); w.ok = false; w.checked = t; await keep(env, w); return w; } // offline on purpose: nothing to tell
   let tell = null; w.ok = ok; w.checked = t;
   if (ok) { if (w.down) { w.lastOutage = { from: w.downSince, to: t }; tell = ['The Workshop is back', ['It answers again. Reload any Workshop tab that was open.']]; }
     w.fails = 0; w.down = false; w.downSince = null; w.lastOk = t; }

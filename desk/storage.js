@@ -22,6 +22,7 @@
       ${D.workshop && D.workshop.checked ? limit("Workshop", 0, 0, `${D.workshop.down || !D.workshop.ok ? "Not answering" : "Running"} · checked ${new Date(D.workshop.checked).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`) : ""}
       ${D.check ? `<p class="${D.check.lost.length ? "limwarn" : "note"}" style="margin-top:12px"${D.check.lost.length ? ' role="alert"' : ""}>${D.check.lost.length ? `Backup check: ${many(D.check.lost.length, "file")} missing or damaged on the studio server, with no copy on Cloudflare: ${D.check.lost.slice(0, 20).map(esc).join(", ")}.` : `Backup check on ${new Date(D.check.at).toLocaleDateString()}: ${many(D.check.docs, "record")} and ${many(D.check.files, "file")} match the studio server’s copies${D.check.fixed ? `. ${D.check.fixed} had to be sent again` : ""}.`}</p>` : '<p class="note" style="margin-top:12px">The first full backup check is still running. It takes about a day.</p>'}
       ${s && !s.canDelete ? `<p class="note" style="margin-top:12px">Deleting and moving files needs studio-store 1.6 on the TerraMaster${s.version ? ` (it has ${esc(s.version)})` : ""}. Steps are in nas/studio-store/INSTALL.md.</p>` : ""}</section>
+    <section class="box" id="pause"><h2>Planned maintenance</h2><div id="pauseRes"><p class="note">Loading…</p></div></section>
     <section class="box"><h2>Space per client</h2><p class="note">Size of uploaded files on the studio server, by kind. Drafts are files used only in drafts and templates.</p>
       <div class="tw"><table><thead><tr><th scope="col">Client</th><th scope="col">Files</th>${KINDS.map((k) => `<th scope="col">${k[1]}</th>`).join("")}<th scope="col">Server</th><th scope="col">Cloudflare</th></tr></thead><tbody>${D.clients.map((c) => `<tr><td>${esc(c.name)}</td><td>${c.files}</td>${KINDS.map((k) => `<td>${size(c.kinds[k[0]])}</td>`).join("")}<td><b>${size(c.server)}</b></td><td>${size(c.cloud)}</td></tr>`).join("") || '<tr><td colspan="9">No files yet</td></tr>'}</tbody></table></div></section>
     <section class="box"><h2>Rules</h2><p class="note">Rules decide what this page suggests. Files only move or go when you press the button and confirm.</p>
@@ -37,7 +38,17 @@
       ${D.versions.length ? `<div class="grp"><h3>${many(D.versions.length, "old website version")} · ${size(D.versions.reduce((a, v) => a + v.size, 0))}</h3>${D.versions.map((v) => `<div class="row"><label class="pick"><input type="checkbox" data-g="versions" data-k="${esc(v.id)}"><span>${esc(v.name || "Saved version")} · ${esc(new Date(v.at).toLocaleDateString())}</span></label><span>${size(v.size)}</span></div>`).join("")}${actions("versions", "Delete selected versions")}</div>` : ""}</section>
     <section class="box"><h2>Duplicate files</h2><p class="note">Compares the contents of files with the same size. Spare copies can go. A copy that’s in use stays, and one of each always stays.</p><div class="act"><button class="btn sm hot" id="dup">Find duplicates</button></div><div id="dupRes"></div></section>
     <section class="box" id="trash"><h2>Trash</h2><div id="trashRes"><p class="note">Looking on the TerraMaster…</p></div></section>`;
-    wire(box); trash(); }
+    wire(box); trash(); pause(); }
+
+  // Taking the TerraMaster offline on purpose: the Workshop's "back soon" page says when, and the alerts stay quiet (worker/downtime.js).
+  async function pause(body) { const el = box.querySelector("#pauseRes"); if (!el) return; let p;
+    try { const r = await fetch("/workshop/_pause", body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}); p = await r.json().catch(() => ({})); if (!r.ok) throw new Error(p.error || "Only the studio’s owner can change this."); }
+    catch (e) { el.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+    const name = (m) => m < 60 ? `${m} minutes` : m === 60 ? "1 hour" : `${m / 60} hours`;
+    el.innerHTML = `<p class="note">Start this before you switch the TerraMaster or the Workshop off. Anyone who opens the Workshop while it’s off sees when it should be back, and the “it’s down” alerts stay quiet. It ends by itself once the Workshop answers again.</p>
+      ${p.on ? `<p class="ok" role="status" style="margin-top:10px"><b>On.</b> The Workshop should be back around ${esc(new Date(p.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))}.</p>` : ""}
+      <div class="act rules"><label>${p.on ? "From now, it needs" : "It will be off for"} <select>${p.lengths.map((m) => `<option value="${m}"${m === 45 ? " selected" : ""}>${name(m)}</option>`).join("")}</select></label><button class="btn sm hot" data-start>${p.on ? "Change time" : "Start"}</button>${p.on ? '<button class="btn sm" data-end>End now</button>' : ""}</div>`;
+    el.querySelector("[data-start]").onclick = () => pause({ minutes: +el.querySelector("select").value }); const end = el.querySelector("[data-end]"); if (end) end.onclick = () => pause({ end: true }); }
 
   // The trash is on the TerraMaster, so it takes no Cloudflare space. Files, and deleted posts, templates, pages and other work.
   async function trash() { const el = box.querySelector("#trashRes"); let T; try { T = await call("trash"); } catch (e) { el.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
