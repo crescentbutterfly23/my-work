@@ -179,4 +179,4 @@ function renderCards(grid, projects) {
   const s = document.createElement("script"); s.src = "/js/cb-mascot.js?v=6"; s.defer = true; s.dataset.mode = "scroll"; document.head.append(s); })();
 
 // how boxes, buttons and loading behave, the same as in the Studio
-(() => { if (document.querySelector('script[src*="cb-feel"]')) return; const s = document.createElement("script"); s.src = "js/cb-feel.js?v=1"; document.head.append(s); })();
+(() => { if (document.querySelector('script[src*="cb-feel"]')) return; const s = document.createElement("script"); s.src = "/js/cb-feel.js?v=1"; document.head.append(s); })();
