@@ -4,7 +4,7 @@
 (() => {
   if (window.cbSigninNews) return; window.cbSigninNews = true;
   const here = document.currentScript && document.currentScript.src;
-  if (![...document.styleSheets].some((s) => /signin-news\.css/.test(s.href || "")) && here) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = here.replace(/signin-news\.js.*$/, "signin-news.css?v=1"); document.head.append(l); }
+  if (![...document.styleSheets].some((s) => /signin-news\.css/.test(s.href || "")) && here) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = here.replace(/signin-news\.js.*$/, "signin-news.css?v=2"); document.head.append(l); }
 
   // the studio's butterfly, one flat colour, for the panel on the studio's own page
   const WING = '<path d="M13 11C150-10 298 90 298 245 298 350 230 450 142 470 158 440 156 410 162 384 176 335 210 303 255 296 150 304 68 230 63 135 58 95 40 50 13 11Z"/>';
@@ -20,7 +20,8 @@
     const acc = rgb(getComputedStyle(bt).backgroundColor);
     if (acc.length === 3) { root.style.setProperty("--sn-accent", `rgb(${acc.join(",")})`); root.style.setProperty("--sn-on", 1.05 / (lum(acc) + .05) >= 4.5 ? "#fff" : "#14110f"); }
     if (document.activeElement === document.body && matchMedia("(hover:hover) and (pointer:fine)").matches) em.focus({ preventScroll: true });
-    fetch(new URL("../data/signin-news.json", here || location.origin + "/js/"), { credentials: "omit" }).then((r) => r.ok ? r.json() : null).then((d) => { if (d) panel(d.items, ES, main, (d.photos || {})[decodeURIComponent(location.pathname.split("/")[2] || "studio").toLowerCase()]); }).catch(() => {});
+    fetch(new URL("../data/signin-news.json", here || location.origin + "/js/"), { credentials: "omit" }).then((r) => r.ok ? r.json() : null).then((d) => { if (!d) return; const slug = decodeURIComponent(location.pathname.split("/")[2] || "studio").toLowerCase();
+      if (slug === "studio" && Array.isArray(d.studio) && d.studio.length) panel(d.studio, ES, main, null, true); else panel(d.items, ES, main, (d.photos || {})[slug]); }).catch(() => {});
   };
 
   const TAGS = { new: ["New", "Nuevo"], tip: ["Good to know", "Para saber"], next: ["Your next step up", "Tu próximo paso"] };
@@ -50,22 +51,27 @@
       return top && top.n >= 12 ? top.s.map((v) => Math.round(v / top.n)) : null; } catch (e) { return null; }
   }
 
-  function panel(items, es, main, photo) {
+  function panel(items, es, main, photo, ads) {
     const L = es ? "es" : "en", today = new Date().toLocaleDateString("en-CA");
     items = (Array.isArray(items) ? items : []).filter((x) => x && x[L] && x[L].title && x[L].text && !(x.until && today > x.until));
     if (!items.length || document.querySelector(".sn")) return;
     const p = el("aside", "sn"); p.setAttribute("aria-label", es ? "Novedades para tu negocio" : "News for your business");
-    const body = el("div", "sn-body"); p.append(body); art(p, photo, main.querySelector("img.lg"));
+    const body = el("div", "sn-body"); p.append(body); if (!ads) art(p, photo, main.querySelector("img.lg"));
     const face = getComputedStyle(main.querySelector("h1") || main).fontFamily, ul = el("ul", "sn-list");
     const lis = items.map((x) => { const li = el("li"), h = el("h2"); if (TAGS[x.tag]) li.append(el("span", "sn-tag", TAGS[x.tag][es ? 1 : 0]));
-      if (x.number != null) { const n = el("span", "sn-num", x.number); h.append(n, " "); } h.append(x[L].title); h.style.fontFamily = face; li.append(h, el("p", "", x[L].text)); ul.append(li); return li; });
+      if (x.number != null) { const n = el("span", "sn-num", x.number); h.append(n, " "); } h.append(x[L].title); h.style.fontFamily = face; li.append(h, el("p", "", x[L].text));
+      if (ads && /^\/[a-z]/.test(x.link || "")) { const a = el("a", "sn-more", x[L].go || (es ? "Ver cómo funciona" : "See how it works")); a.href = x.link; li.append(a); } ul.append(li); return li; });
+    // the studio's ads: one photo per service above the torn paper. Only the one on show and the next are fetched.
+    const base = here || location.origin + "/js/", pics = ads ? items.map((x) => { const i = new Image(); i.alt = ""; i.decoding = "async"; if (x.at) i.style.objectPosition = x.at; return i; }) : [];
+    const load = (k) => { const i = pics[k % pics.length]; if (i && !i.src) i.src = new URL("../" + items[k % pics.length].photo, base); };
+    if (ads) { p.classList.add("ads"); const w = el("div", "sn-pics"); w.append(...pics); p.prepend(w); }
     body.append(ul);
     const openers = items.map((x, i) => x.opens ? i : -1).filter((i) => i >= 0), day = Math.floor(Date.now() / 864e5);
     let at = openers.length ? openers[day % openers.length] : 0;
     const calm = matchMedia("(prefers-reduced-motion:reduce)"); let still = calm.matches, held = false, timer = 0;
     const nav = el("div", "sn-nav"), btn = (k, label, fn) => { const b = el("button"); b.type = "button"; b.innerHTML = svg(k); b.setAttribute("aria-label", label); b.onclick = fn; nav.append(b); return b; };
     const count = el("span");
-    const show = (i) => { at = (i + lis.length) % lis.length; lis.forEach((li, k) => li.classList.toggle("on", k === at)); count.textContent = `${at + 1} / ${lis.length}`; };
+    const show = (i) => { at = (i + lis.length) % lis.length; lis.forEach((li, k) => li.classList.toggle("on", k === at)); if (ads) { load(at); load(at + 1); pics.forEach((i, k) => i.classList.toggle("on", k === at)); } count.textContent = `${at + 1} / ${lis.length}`; };
     const run = () => { clearTimeout(timer); if (!still && !held && !document.hidden && lis.length > 1) timer = setTimeout(() => { show(at + 1); run(); }, 8000); };
     const W = es ? ["Anterior", "Pausar", "Continuar", "Siguiente"] : ["Previous", "Pause", "Play", "Next"];
     let pp; const label = () => { p.classList.toggle("still", still); pp.innerHTML = svg(still ? "play" : "pause"); pp.setAttribute("aria-label", still ? W[2] : W[1]); };
