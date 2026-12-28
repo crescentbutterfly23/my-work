@@ -1,8 +1,8 @@
 /* The print shop: things the studio prints often, at a set price, so a client can order without waiting for a quote.
    The studio keeps the list in settings/printshop (desk/printshop.html). A client's order becomes a ticket with the price on it and its job status at Received.
    Prices always come from the studio's list, never from the browser. Nothing is paid here.
-   Two switches: `open` is for clients who are signed in (on unless the studio turns it off); `public` puts the list on the public site, and starts hidden.
-   NOT CONNECTED YET: the site has to call printShop() for /calendar/api/print-shop with the signed-in person, and publicShop() for /print-shop. */
+   Two switches: `open` is for clients who are signed in; `public` puts the list on the public site. Both start off.
+   shopdoor.js connects both to the site. */
 import { readBody } from './forms.js';
 
 const line = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
@@ -11,7 +11,7 @@ const money = (v) => { const n = v === '' || v == null ? NaN : +v; return n > 0 
 /* What the client gets: only products that are on, and only choices with a price. */
 export function shopFront(s) {
   s = s && typeof s === 'object' ? s : {}; const seen = new Set();
-  return { open: s.open !== false, public: s.public === true, currency: /^[A-Z]{3}$/.test(s.currency) ? s.currency : 'USD', items: (Array.isArray(s.items) ? s.items : []).slice(0, 200).map((i) => i && typeof i === 'object' && i.on !== false && ref(i.id) && !seen.has(i.id) && line(i.name, 80) ? (seen.add(i.id), {
+  return { open: s.open === true, public: s.public === true, currency: /^[A-Z]{3}$/.test(s.currency) ? s.currency : 'USD', items: (Array.isArray(s.items) ? s.items : []).slice(0, 200).map((i) => i && typeof i === 'object' && i.on !== false && ref(i.id) && !seen.has(i.id) && line(i.name, 80) ? (seen.add(i.id), {
     id: i.id, name: line(i.name, 80), about: line(i.about, 240), art: ref(i.art), photo: /^(https:\/\/|\/)[^\s"'<>]+$/.test(i.photo || '') && !/^\/\//.test(i.photo) ? i.photo : '',
     opts: (Array.isArray(i.opts) ? i.opts : []).slice(0, 40).map((o) => o && { id: ref(o.id), label: line(o.label, 80), pieces: Math.min(1e6, Math.max(1, Math.floor(+o.pieces) || 1)), price: money(o.price) }).filter((o) => o && o.id && o.price) }) : null).filter((i) => i && i.opts.length) }; }
 /* [[item, choice, how many], …] -> the lines of the order. null when something isn't sold any more, so nobody orders at an old price without knowing. */
@@ -40,8 +40,8 @@ export async function printShop(req, env, me, H) {
   const m = { clientId: cid, from: 'client', text: words, files: [], at, channel: 'web', topic: tp, by: me.email || undefined, byName: me.name || undefined };
   /* The number is worked out inside the same statement, so two orders at once can't share it. A repeat of the same order adds nothing. */
   const r = await env.DB.prepare("INSERT INTO docs (path, col, client_id, data, updated, deleted) SELECT ?1, 'mtopics', ?2, json_set(?3, '$.no', COALESCE((SELECT MAX(CAST(json_extract(data, '$.no') AS INTEGER)) FROM docs WHERE col='mtopics'), 0) + 1), ?4, 0 WHERE true ON CONFLICT(path) DO NOTHING").bind(path, cid, JSON.stringify(t), now).run();
+  if (r.meta && r.meta.changes && H.send) await Promise.resolve(H.send('m' + b.key, m)).catch(() => {}); // if that fails, the line below still keeps the message
   await env.DB.prepare("INSERT INTO docs (path, col, client_id, data, updated, deleted) VALUES (?1, 'msgs', ?2, ?3, ?4, 0) ON CONFLICT(path) DO NOTHING").bind('msgs/m' + b.key, cid, JSON.stringify(m), now).run();
-  if (r.meta && r.meta.changes && H.notify) await H.notify(env, { clientId: cid, topic: tp, text: words });
   const made = await H.getDoc(env, path); return out({ ok: true, topic: tp, no: made && made.data.no });
 }
 
