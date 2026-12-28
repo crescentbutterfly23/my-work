@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Print shop · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="studio.css" />
+<script src="/js/cb-i18n.js"></script>
+<style>
+.box{border:3px solid var(--ink);background:#fff;box-shadow:5px 5px 0 var(--ink);padding:18px 20px;margin-bottom:22px}
+.box h2{font-size:22px;margin-bottom:8px}.box.buy{background:#fdecef}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row b{font-size:16px;overflow-wrap:anywhere}
+dialog.sh{position:fixed;inset:0;margin:auto;width:min(560px,94vw);max-height:92dvh;overflow:auto;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);background:#fff;color:var(--ink);padding:20px}
+dialog.sh::backdrop{background:rgba(20,16,15,.5)}dialog.sh h2{font-size:22px;margin:0 44px 14px 0;line-height:1.05;overflow-wrap:anywhere}
+.x{position:absolute;top:12px;right:12px;width:40px;height:40px;border:2px solid var(--ink);background:#fff;font-size:20px;line-height:1;cursor:pointer}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.g .w{grid-column:1/-1}
+.g label,.one{display:block;font-size:13px;font-weight:600;min-width:0}.g input,.g select,.one input,.one select{display:block;width:100%;margin-top:4px;font:400 16px Inter,system-ui,sans-serif;padding:9px 10px;border:2px solid var(--ink);background:#fff;border-radius:0}
+.ck{display:flex!important;gap:10px;align-items:center;font-size:14px;margin-bottom:14px}.ck input{width:20px;height:20px;flex:none}
+.err{color:#9a0f27;font-weight:600;font-size:14px;margin-bottom:10px}
+#say{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 16px;z-index:60;display:flex;gap:14px;align-items:center;font-size:14px;max-width:92vw}#say button{all:unset;cursor:pointer;font-weight:700;text-decoration:underline;padding:6px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:18px}.items .box{margin:0;display:flex;flex-direction:column;gap:10px}.items h2{overflow-wrap:anywhere;margin:0}.items ul{list-style:none;margin:0;padding:0}.items li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14.5px}.items li b{white-space:nowrap}.items .acts{margin-top:auto}.pill{display:inline-block;font-weight:700;font-size:12px;border:1.5px solid currentColor;padding:1px 7px;margin-left:6px}#state .row:first-of-type{border-top:0}.off{opacity:.62}
+.pc{margin:-18px -20px 4px;aspect-ratio:2/1;overflow:hidden;border-bottom:3px solid var(--ink)}.pc>*{display:block;width:100%;height:100%;object-fit:cover}.ar{border:0;padding:0;margin:0 0 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;min-width:0}.ar legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}.ar label{cursor:pointer;border:2px solid transparent;outline:1px solid var(--line)}.ar label:has(:checked){border-color:var(--ink);outline:2px solid var(--crimson)}.ar label:has(:focus-visible){outline:3px solid #2f6fed}.ar input{position:absolute;opacity:0;width:1px;height:1px}.ar svg{display:block;width:100%}.op{display:grid;grid-template-columns:minmax(0,1fr) 84px 96px 40px;gap:8px;align-items:center;margin-bottom:8px}.op input{width:100%;min-width:0;font:16px Inter,system-ui,sans-serif;padding:8px;border:2px solid var(--ink);border-radius:0;background:#fff}.op .hd{font-size:12.5px;font-weight:600}.op button{width:40px;height:40px;border:2px solid var(--ink);background:#fff;font-size:18px;cursor:pointer}
+@media (max-width:480px){.op{grid-template-columns:minmax(0,1fr) 62px 74px 40px;gap:6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>Print shop</h1><p>Things you print often, at your set price. Clients pick one and order without waiting for a quote.</p></div><div class="acts"><button class="btn hot" id="add">Add a product</button><a class="btn" href="../calendar/print-shop.html" target="_blank">See it as a client</a><a class="btn" href="inventory.html">Inventory</a></div></div>
+  <div class="box" id="state"><p class="note">Loading…</p></div><div class="items" id="out"></div>
+</div>
+<dialog class="sh" id="dlg" aria-labelledby="dt"></dialog><div id="say" role="status" hidden></div>
+<script src="/js/cb-shop-art.js?v=1"></script><script src="bar.js"></script>
+<script>
+const API = "../calendar/api/", $ = (s, r = document) => r.querySelector(s), dlg = $("#dlg"), esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6); let D = null, live = false, cur = "USD";
+const money = (n) => { try { return new Intl.NumberFormat(document.documentElement.lang || undefined, { style: "currency", currency: D.currency }).format(n); } catch (e) { return D.currency + " " + n; } };
+const say = (t) => { const s = $("#say"); s.textContent = t; s.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { s.hidden = true; }, 3500); };
+const save = async (next) => { const r = await fetch(API + "docs/settings/printshop", { method: "PUT", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(next) }); if (!r.ok) throw new Error("Couldn’t save that. Try again."); D = next; paint(); };
+/* To begin with, only names. Prices are the studio's to set, so they start empty and nothing without a price is ever shown to a client. */
+const START = [["Business cards", [["250 cards", 250], ["500 cards", 500]]], ["Flyers, letter size", [["50 flyers", 50], ["100 flyers", 100]]], ["Trifold brochures", [["50 brochures", 50], ["100 brochures", 100]]], ["Tumbler", [["1 tumbler", 1]]]];
+const priced = (i) => i.opts.filter((o) => +o.price > 0).length;
+function paint() {
+  const ready = D.items.filter((i) => i.on !== false && priced(i)).length;
+  const row = (k, on, title, say, a, b) => `<div class="row"><div><b>${title}</b> <span class="pill">${on ? "On" : "Off"}</span><p class="note">${say}</p></div><button class="btn sm${on ? "" : " hot"}" data-sw="${k}"${live && (on || ready) ? "" : " disabled"}>${on ? a : b}</button></div>`;
+  $("#state").innerHTML = `${live ? "" : '<p style="margin-bottom:10px"><b>Not on your live site yet.</b> <span>Set your products and prices now. These switches work once this update is published.</span></p>'}${row("open", live && D.open, "Clients who sign in", "They can order from this list. It isn’t linked from your public sites.", "Turn off", "Turn on")}${row("public", live && D.public, "Public site", D.public && live ? "Anyone can see your products and prices. Ordering still needs a sign-in." : "Hidden. Nobody sees it until you publish it.", "Hide it", "Publish")}`;
+  $("#state").querySelectorAll("[data-sw]").forEach((x) => x.onclick = async () => { const k = x.dataset.sw; if (k === "public" && !D.public && !await cbConfirm("Show the print shop on your public site?")) return; x.disabled = true; try { await save({ ...D, [k]: !D[k] }); } catch (e) { say(e.message); x.disabled = false; } });
+  $("#out").innerHTML = D.items.length ? D.items.map((i) => `<section class="box${i.on === false ? " off" : ""}"><div class="pc">${i.photo ? `<img src="${esc(i.photo)}" alt="">` : cbShopArt.art(cbShopArt.kind(i))}</div><h2 data-noi18n>${esc(i.name)}</h2>${i.about ? `<p class="note" data-noi18n>${esc(i.about)}</p>` : ""}<ul>${i.opts.map((x) => `<li><span data-noi18n>${esc(x.label)}</span>${+x.price > 0 ? `<b data-noi18n>${esc(money(+x.price))}</b>` : "<b>No price yet</b>"}</li>`).join("")}</ul><div class="acts"><button class="btn sm hot" data-e="${esc(i.id)}">Edit</button><button class="btn sm" data-h="${esc(i.id)}">${i.on === false ? "Show it" : "Hide it"}</button></div></section>`).join("") : `<section class="box"><h2>Nothing here yet</h2><p style="margin-bottom:12px">Add your own, or start with a few common products and fill in your prices.</p><div class="acts"><button class="btn hot" id="start">Start with common products</button></div></section>`;
+  const st = $("#start"); if (st) st.onclick = () => save({ ...D, items: START.map(([name, L]) => ({ id: id(), name, about: "", on: true, opts: L.map(([label, pieces]) => ({ id: id(), label, pieces, price: "" })) })) }).catch((e) => say(e.message));
+}
+$("#out").onclick = async (e) => { const b = e.target.closest("[data-e],[data-h]"); if (!b) return; if (b.dataset.e) return form(D.items.find((i) => i.id === b.dataset.e)); b.disabled = true; try { await save({ ...D, items: D.items.map((i) => (i.id === b.dataset.h ? { ...i, on: i.on === false } : i)) }); } catch (x) { say(x.message); b.disabled = false; } };
+$("#add").onclick = () => D && form(null);
+function form(it) {
+  let opts = it ? it.opts.map((o) => ({ ...o })) : [{ id: id(), label: "", pieces: 1, price: "" }];
+  dlg.innerHTML = `<button class="x" type="button" aria-label="Close">×</button><h2 id="dt">${it ? "Edit product" : "New product"}</h2><form><div class="err" role="alert" hidden></div><div class="g"><label class="w">Name<input name="name" maxlength="80" required value="${esc(it ? it.name : "")}"></label><label class="w">What the client gets<input name="about" maxlength="240" value="${esc(it ? it.about : "")}"></label></div><fieldset class="ar"><legend>Picture</legend>${Object.entries(cbShopArt.KINDS).map(([k, n]) => `<label title="${n}"><input type="radio" name="art" value="${k}" aria-label="${n}"${k === (it ? cbShopArt.kind(it) : "cards") ? " checked" : ""}>${cbShopArt.art(k)}</label>`).join("")}</fieldset><div class="op"><span class="hd">Choice</span><span class="hd">Pieces</span><span class="hd">Your price</span><span></span></div><div id="ops"></div><button type="button" class="btn sm" id="more" style="margin:4px 0 16px">Add a choice</button><p class="note" id="per" style="margin-bottom:14px">Leave a price empty and clients won’t see that choice.</p><div class="acts"><button class="btn hot">Save</button>${it ? '<button type="button" class="btn del" id="rm">Remove</button>' : ""}</div></form>`;
+  const f = $("form", dlg), rows = () => { $("#ops", f).innerHTML = opts.map((o, n) => `<div class="op"><input data-n="${n}" data-f="label" maxlength="80" aria-label="Choice" value="${esc(o.label)}"><input data-n="${n}" data-f="pieces" type="number" min="1" step="1" aria-label="Pieces" value="${esc(o.pieces)}"><input data-n="${n}" data-f="price" type="number" inputmode="decimal" min="0" step="0.01" aria-label="Your price" value="${esc(o.price ?? "")}"><button type="button" data-x="${n}" aria-label="Remove choice">×</button></div>`).join(""); };
+  let own = !!it; rows(); f.oninput = (e) => { const x = e.target; if (x.name === "art") own = true; if (x.name === "name" && !own) f.elements.art.value = cbShopArt.kind({ name: x.value }); if (x.dataset.f) opts[+x.dataset.n][x.dataset.f] = x.value; }; f.onclick = (e) => { const x = e.target.closest("[data-x]"); if (x) { opts.splice(+x.dataset.x, 1); rows(); } };
+  $("#more", f).onclick = () => { opts.push({ id: id(), label: "", pieces: 1, price: "" }); rows(); $("#ops", f).lastElementChild.querySelector("input").focus(); }; $(".x", dlg).onclick = () => dlg.close();
+  const fail = (t) => { const b = $(".err", dlg); b.textContent = t; b.hidden = false; };
+  const rm = $("#rm", f); if (rm) rm.onclick = async () => { if (!await cbConfirm("Remove this product?")) return; try { await save({ ...D, items: D.items.filter((i) => i !== it && i.id !== it.id) }); dlg.close(); } catch (e) { fail(e.message); } };
+  f.onsubmit = async (e) => { e.preventDefault(); const name = f.elements.name.value.trim(), L = opts.map((o) => ({ id: o.id, label: String(o.label).trim(), pieces: Math.max(1, Math.floor(+o.pieces) || 1), price: +o.price > 0 ? Math.round(+o.price * 100) / 100 : "" })).filter((o) => o.label || o.price); if (!name) return fail("Give it a name."); if (!L.length) return fail("Add at least one choice."); if (L.length > 1 && L.some((o) => !o.label)) return fail("Give each choice a name.");
+    const n = { id: it ? it.id : id(), on: it ? it.on !== false : true, ...(it && it.photo ? { photo: it.photo } : {}), name, about: f.elements.about.value.trim(), art: f.elements.art.value, opts: L }; try { await save({ ...D, items: it ? D.items.map((i) => (i.id === it.id ? n : i)) : [...D.items, n] }); dlg.close(); say("Saved"); } catch (x) { fail(x.message); } };
+  dlg.showModal();
+}
+(async () => { const r = await fetch(API + "docs?since=0&col=settings", { credentials: "same-origin" }); if (!r.ok) throw new Error("Couldn’t load this page. Reload it."); const L = (await r.json()).docs, one = (p) => (L.find((x) => x.path === p) || {}).data, d = one("settings/printshop") || {};
+  D = { ...d, open: d.open !== false, public: d.public === true, currency: d.currency || (one("settings/invoice") || {}).currency || "USD", items: (Array.isArray(d.items) ? d.items : []).filter((i) => i && i.id && Array.isArray(i.opts)) };
+  try { const x = await fetch(API + "print-shop", { credentials: "same-origin" }), j = x.ok ? await x.json() : {}; live = Array.isArray(j.items); } catch (e) {} paint(); })().catch((e) => { $("#state").innerHTML = `<p>${esc(e.message)}</p>`; });
+</script>
+</body>
+</html>

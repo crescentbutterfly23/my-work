@@ -45,6 +45,7 @@ main.chats{max-width:1240px;padding:0;display:grid;grid-template-columns:320px 1
 .cv{display:flex;flex-direction:column;min-height:0;min-width:0}
 .cvh{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);min-height:64px}.cvh .av{grid-row:auto;width:38px;height:38px}.cvh .tt{flex:1;min-width:0;display:grid}.cvh .tt b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cvh .tt span{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ib{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}.ib:hover,.ib:focus-visible{background:var(--panel)}.ib svg{width:20px;height:20px}.back{display:none}
+#jt{flex:none;border-bottom:1px solid var(--line)}
 .mnu{position:absolute;right:12px;top:58px;z-index:20;display:grid;min-width:210px;padding:6px;border-radius:12px;background:var(--bg);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.2)}.mnu button{all:unset;cursor:pointer;padding:10px 12px;border-radius:8px;font-size:14px}.mnu button:hover,.mnu button:focus-visible{background:var(--panel)}
 .cvh{position:relative}
 #t,#wc{flex:1;display:flex;flex-direction:column;min-height:0}#wc{overflow:auto}
@@ -65,10 +66,10 @@ dialog h2{margin:0 0 12px;font-size:19px}dialog label.f{display:grid;gap:5px;fon
 <div class="preview" id="pv" hidden>This is what your client sees. Anything you send here comes from you, the designer. Internal notes are in Studio → Messages.</div>
 <main class="chats" id="mn">
   <aside class="cl" aria-label="Chats"><div class="clh"><h1>Messages</h1><button type="button" class="btn pri" id="newc">+ New chat</button></div><div class="cls" id="cls" role="list"></div><div class="clf" id="clf" hidden><button type="button" id="archl"></button></div></aside>
-  <section class="cv" aria-label="Conversation"><div class="cvh" id="cvh"></div><div id="t"></div><div id="wc" hidden></div></section>
+  <section class="cv" aria-label="Conversation"><div class="cvh" id="cvh"></div><div id="jt" hidden></div><div id="t"></div><div id="wc" hidden></div></section>
 </main>
 <dialog id="dlg"><form method="dialog" id="dform"><h2 id="dh">New chat</h2><label class="f" id="dnl">Chat name<input type="text" id="dname" maxlength="80" placeholder="e.g. Launch plan, New menu"></label><p class="pkh">Who’s in it</p><div class="pk" id="dpk"></div><p class="err" id="derr"></p><div class="dl"><button type="button" class="btn" id="dcancel">Cancel</button><button type="submit" class="btn pri" id="dok">Start chat</button></div></form></dialog>
-<script src="hub.js?v=396"></script><script src="shrink.js"></script><script src="messages.js?v=3"></script><script src="sitechat.js"></script>
+<script src="hub.js?v=396"></script><script src="shrink.js"></script><script src="/js/cb-job.js?v=1"></script><script src="messages.js?v=3"></script><script src="sitechat.js"></script>
 <script>
 const st = document.createElement('style'); st.textContent = cbThreadCSS; document.head.append(st);
 (async () => {
@@ -126,7 +127,7 @@ const st = document.createElement('style'); st.textContent = cbThreadCSS; docume
   const visibleT = () => [GEN, ...tps.filter((t) => showArch ? t.arch : !t.arch || (cur && t.tp === cur.tp)).sort((a, b) => String((last(b) || b).at || '').localeCompare(String((last(a) || a).at || ''))), ...(chats.length && !showArch ? [WEB] : [])];
   const paintList = () => {
     $('cls').innerHTML = visibleT().map((t) => { const u = cur && t.tp === cur.tp ? 0 : unread(t), l = last(t), mu = muted(t);
-      return `<button type="button" role="listitem" class="ci${u ? ' has-un' : ''}" data-tp="${E(t.tp)}" aria-current="${!!cur && cur.tp === t.tp}" aria-label="${E(t.name)}${u ? ', ' + u + ' unread' : ''}">${av(t)}<b>${E(t.name)}${t.status === 'done' ? ' <span class="st">· Done</span>' : t.status === 'progress' ? ' <span class="st">· In progress</span>' : ''}${mu ? '<span class="mut">Muted</span>' : ''}</b><time>${E(when(l && l.at))}</time><span class="pv">${E(prev(t))}</span>${u ? `<span class="un${mu ? ' mu' : ''}">${u > 99 ? '99+' : u}</span>` : ''}<span class="mb">${E(who(t))}</span></button>`; }).join('');
+      return `<button type="button" role="listitem" class="ci${u ? ' has-un' : ''}" data-tp="${E(t.tp)}" aria-current="${!!cur && cur.tp === t.tp}" aria-label="${E(t.name)}${u ? ', ' + u + ' unread' : ''}">${av(t)}<b>${E(t.name)}${t.raw && cbJob.isOn(t.raw.job) ? ' <span class="st">· <span>' + cbJob.of(t.raw.job.step)[2] + '</span></span>' : t.status === 'done' ? ' <span class="st">· Done</span>' : t.status === 'progress' ? ' <span class="st">· In progress</span>' : ''}${mu ? '<span class="mut">Muted</span>' : ''}</b><time>${E(when(l && l.at))}</time><span class="pv">${E(prev(t))}</span>${u ? `<span class="un${mu ? ' mu' : ''}">${u > 99 ? '99+' : u}</span>` : ''}<span class="mb">${E(who(t))}</span></button>`; }).join('');
     $('cls').querySelectorAll('[data-tp]').forEach((x) => x.onclick = () => open(visibleT().find((t) => t.tp === x.dataset.tp)));
     const na = tps.filter((t) => t.arch).length; $('clf').hidden = !na && !showArch; $('archl').textContent = showArch ? 'Back to chats' : 'Archived (' + na + ')'; };
   $('archl').onclick = () => { showArch = !showArch; paintList(); };
@@ -148,7 +149,12 @@ const st = document.createElement('style'); st.textContent = cbThreadCSS; docume
         if (a.a === 'arch') { const v = !t.arch, r = await put(t, { archivedClient: v }); if (!r.ok) return cbAlert('Couldn’t archive that'); t.arch = v; t.raw = { ...t.raw, archivedClient: v }; if (v) { showArch = false; return open(GEN); } }
         head(t); paintList(); }; };
   };
-  const open = (t) => { if (!t) return; cur = t; if (th) { th.stop(); th = null; } $('t').hidden = !!t.web; $('wc').hidden = !t.web; $('mn').classList.add('open'); head(t);
+  // where the job is, as the studio marks it (js/cb-job.js)
+  const track = () => { const j = cur && cur.raw && cur.raw.job, on = cbJob.isOn(j), el = $('jt'), q = cur && cur.raw && cur.raw.quote, ok = q ? cbJob.accepted(q, Object.values(M).filter((m) => (m.topic || '') === cur.tp)) : null;
+    const h = (q ? cbJob.quoteCard(q, ok, ok || me.designer ? '' : '<button type="button" class="jyes">Accept this quote</button><span>Want a change? Write it below.</span>', '', !!ok) : '') + (on ? cbJob.bar(j) : ''); if (h) cbJob.style(); el.hidden = !h; if (el._h === h) return; el._h = h; el.innerHTML = h;
+    const b = el.querySelector('.jyes'); if (b) b.onclick = async () => { const t = cur, es = (document.documentElement.lang || '').startsWith('es'); if (!await cbConfirm(es ? '¿Aceptar esta cotización por ' + cbJob.cash(cbJob.total(q), q.currency) + '?' : 'Accept this quote for ' + cbJob.cash(cbJob.total(q), q.currency) + '?')) return; b.disabled = true; const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), m = { clientId: cid, from: 'client', text: cbJob.yes(q, es), files: [], at: new Date().toISOString(), channel: 'web', topic: t.tp };
+      try { const r = await fetch('api/docs/msgs/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(m) }); if (!r.ok) throw 0; M[id] = { id, ...m }; track(); } catch (e) { b.disabled = false; cbAlert('Couldn’t send that. Try again.'); } }; };
+  const open = (t) => { if (!t) return; cur = t; track(); if (th) { th.stop(); th = null; } $('t').hidden = !!t.web; $('wc').hidden = !t.web; $('mn').classList.add('open'); head(t);
     if (t.web) { if (!wcOn) { wcOn = true; cbSiteChats({ el: $('wc'), api: 'api/', clientId: cid, side }); } history.replaceState(null, '', '#web'); }
     else { history.replaceState(null, '', t.tp ? '#c=' + encodeURIComponent(t.tp) : location.pathname + location.search);
       th = cbThread({ el: $('t'), api: 'api/', clientId: cid, topic: t.tp, side, asClient: true, avatars: true, author: me.designer ? undefined : { email: me.email || '', name: myName },
@@ -177,7 +183,7 @@ const st = document.createElement('style'); st.textContent = cbThreadCSS; docume
   $('newc').onclick = () => pick(null);
   // keep the list fresh: new messages, new chats, read markers
   setInterval(async () => { if (document.hidden) return; try { const x = await (await fetch('api/docs?since=' + since + '&col=mtopics,msgs,mread')).json(); since = x.now || since; keep(x.docs || []);
-    for (const r of x.docs || []) if (r.path.startsWith('mtopics/' + cid + '-')) { const tp = r.path.slice(('mtopics/' + cid + '-').length), i = tps.findIndex((t) => t.tp === tp); if (!r.data) { if (i >= 0 && !(cur && cur.tp === tp)) tps.splice(i, 1); } else if (i >= 0) Object.assign(tps[i], mk(r)); else tps.push(mk(r)); }
+    for (const r of x.docs || []) if (r.path.startsWith('mtopics/' + cid + '-')) { const tp = r.path.slice(('mtopics/' + cid + '-').length), i = tps.findIndex((t) => t.tp === tp); if (!r.data) { if (i >= 0 && !(cur && cur.tp === tp)) tps.splice(i, 1); } else if (i >= 0) Object.assign(tps[i], mk(r)); else tps.push(mk(r)); track(); }
     paintList(); } catch (_) {} }, 15000);
   const h = location.hash, wide = matchMedia('(min-width:761px)').matches;
   const start = h === '#web' && chats.length ? WEB : h.startsWith('#c=') ? tps.find((t) => t.tp === decodeURIComponent(h.slice(3))) : null;

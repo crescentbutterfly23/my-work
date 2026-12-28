@@ -7,7 +7,7 @@
 //   /p/                         signed image links Buffer fetches when posting
   // Those paths run through worker/index.js first; everything else is plain static files.
   "name": "my-work",
-  "main": "worker/index.js",
+  "main": "worker/site.js",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "browser": { "binding": "BROWSER" },

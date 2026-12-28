@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Page not found · Crescent Butterfly</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:32px 20px;background:#f3eae0;color:#1a1614;font:17px/1.5 Inter,system-ui,sans-serif}
+main{width:min(100%,960px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+svg.pic{width:100%;height:auto;display:block;border:4px solid #1a1614;box-shadow:10px 10px 0 #1a1614}
+h1{font:400 clamp(38px,6.4vw,68px)/1 "Archivo Black",Inter,sans-serif;margin:0 0 14px;text-wrap:balance;overflow-wrap:anywhere}p{margin:0 0 24px;max-width:36ch}
+nav{display:flex;flex-wrap:wrap;gap:12px}a{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 20px;border:3px solid #1a1614;background:#fff;color:inherit;font-weight:700;text-decoration:none}a.go{background:#ba132f;color:#fff}a:focus-visible{outline:3px solid #1a1614;outline-offset:4px}a svg{width:20px;height:20px}
+@media(max-width:720px){main{grid-template-columns:1fr}svg.pic{box-shadow:6px 6px 0 #1a1614;max-width:440px}}
+.fly{animation:f 5s ease-in-out infinite}.trail{stroke-dasharray:3 13}@keyframes f{50%{transform:translate(-6px,9px) rotate(-5deg)}}.fly{transform-box:fill-box;transform-origin:center}@media(prefers-reduced-motion:reduce){.fly{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<svg class="pic" viewBox="0 0 400 320" aria-hidden="true"><path d="M0 0h400v320H0z" fill="#f3bfd0"/><circle cx="196" cy="178" r="112" fill="#fbdce6"/><g stroke="#1a1614" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M66 118l78-26v140l-78 26zM144 92l78 26v140l-78-26zM222 118l78-26v140l-78 26z" fill="#fbf5ec"/><path d="M144 92v140M222 118v140" fill="none"/><path d="M144 146l78 26v44l-78-26z" fill="#a9c4a4"/><path d="M66 172l78-26v44l-78 26zM222 172l78-26v44l-78 26z" fill="#a9c4a4"/><path d="M84 238l18-15m0 22l-18-29" stroke="#ba132f" stroke-width="7" fill="none"/></g><path class="trail" d="M104 224c30-60 72 16 104-34s18-96 92-118" fill="none" stroke="#ba132f" stroke-width="5" stroke-linecap="round"/><g class="fly"><g transform="translate(318 66) scale(2.1)"><path d="M0 0C-7-11-21-13-20-3-19 5-8 5 0 2 8 5 19 5 20-3 21-13 7-11 0 0Z" fill="#ba132f" stroke="#1a1614" stroke-width="2"/><path d="M0 2C-6 4-13 9-9 14-5 18 0 11 0 4 0 11 5 18 9 14 13 9 6 4 0 2Z" fill="#ba132f" stroke="#1a1614" stroke-width="2"/><path d="M0-3v13M0-3l-4-7M0-3l4-7" stroke="#1a1614" stroke-width="2.400" stroke-linecap="round"/></g></g></svg>
+<div><h1 data-es="Esta página voló">This page flew away</h1><p data-es="Puede que el enlace sea viejo o que la dirección tenga un error.">The link may be old, or the address has a typo.</p>
+<nav><a class="go" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span data-es="Ir al inicio">Go to the home page</span></a><a href="/calendar/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c1-4 4-6 7.500-6s6.500 2 7.500 6"/></svg><span data-es="Tu panel">Your dashboard</span></a></nav></div>
+</main>
+<script>if (/^es\b/i.test(navigator.language || "")) { document.documentElement.lang = "es"; document.title = "Página no encontrada · Crescent Butterfly"; document.querySelectorAll("[data-es]").forEach((e) => { e.textContent = e.dataset.es; }); }</script>
+</body>
+</html>
