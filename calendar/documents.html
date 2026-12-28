@@ -86,6 +86,7 @@ const ES = window.cbI18n ? cbI18n.lang === 'es' : /^es/.test(navigator.language 
 const tx = (es, en) => ES ? es : en;
 const put = async (p, d) => { const r = await fetch("api/docs/" + p, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(d) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.statusText); return j; };
 const money = (n, cur) => { try { return new Intl.NumberFormat(ES ? "es" : "en", { style: "currency", currency: cur || "USD" }).format(n || 0); } catch (e) { return (cur || "$") + " " + (+n || 0).toFixed(2); } };
+const each = (n, cur) => { try { return new Intl.NumberFormat(ES ? "es" : "en", { style: "currency", currency: cur || "USD", maximumFractionDigits: 4 }).format(n || 0); } catch (e) { return money(n, cur); } };
 const invTotals = (v) => { const sub = (v.items || []).reduce((a, it) => a + (+it.qty || 0) * (+it.price || 0), 0), tax = sub * (+v.tax || 0) / 100; return { sub, tax, total: sub + tax }; };
 const fmtD = (s) => s ? new Date(s.length === 10 ? s + "T12:00" : s).toLocaleDateString(ES ? "es" : "en", { day: "numeric", month: "short", year: "numeric" }) : "";
 let me, cid, docs = {};
@@ -167,7 +168,7 @@ function paintInvoices(openId) {
       <div style="text-align:right;font-size:14px"><b>${esc(studio.name || "Crescent Butterfly LLC")}</b>${studio.email ? `<br>${esc(studio.email)}` : ""}${studio.phone ? `<br>${esc(studio.phone)}` : ""}</div></div>
       <p style="font-size:14px;margin:0"><b>${tx("Para", "Bill to")}:</b> ${esc(one.billTo || "")}</p>
       <table><thead><tr><th>${tx("Descripción", "Description")}</th><th class="r">${tx("Cant.", "Qty")}</th><th class="r">${tx("Precio", "Price")}</th><th class="r">Total</th></tr></thead><tbody>
-      ${(one.items || []).map((it) => `<tr><td>${esc(it.desc)}</td><td class="r">${esc(it.qty)}</td><td class="r">${money(it.price, one.currency)}</td><td class="r">${money((+it.qty || 0) * (+it.price || 0), one.currency)}</td></tr>`).join("")}
+      ${(one.items || []).map((it) => `<tr><td>${esc(it.desc)}</td><td class="r">${esc(it.qty)}</td><td class="r">${each(it.price, one.currency)}</td><td class="r">${money((+it.qty || 0) * (+it.price || 0), one.currency)}</td></tr>`).join("")}
       <tr><td colspan="3" class="r">Subtotal</td><td class="r">${money(t.sub, one.currency)}</td></tr>${+one.tax ? `<tr><td colspan="3" class="r">${tx("Impuesto", "Tax")} (${esc(one.tax)}%)</td><td class="r">${money(t.tax, one.currency)}</td></tr>` : ""}
       <tr class="tot"><td colspan="3" class="r">Total</td><td class="r">${money(t.total, one.currency)}</td></tr></tbody></table>
       ${one.notes ? `<p style="font-size:14px;white-space:pre-wrap">${esc(one.notes)}</p>` : ""}${one.status === "paid" && one.paidAt ? `<p style="font-size:14px"><b>${tx("Pagada el", "Paid on")} ${fmtD(one.paidAt)}</b></p>` : ""}</div>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="/js/cb-i18n.js?v=7"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Print shop</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="dash.css">
+<meta name="robots" content="noindex">
+<style>
+.ps-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,400px);gap:24px;align-items:center;background:#f3bfd0;color:#1a1614;border-radius:24px;padding:clamp(22px,4vw,44px);overflow:hidden}.ps-hero h1{font-size:clamp(34px,6vw,62px);line-height:1;margin:0 0 12px;letter-spacing:-.02em}.ps-hero p{margin:0;font-size:17px;max-width:34ch}.ps-hero svg{width:100%;height:auto;display:block}.ps-hero a{display:inline-flex;align-items:center;gap:10px;margin-top:20px;min-height:48px;padding:0 22px;border-radius:999px;background:#ba132f;color:#fff;font-weight:700;text-decoration:none}.ps-hero a:focus-visible{outline:3px solid #1a1614;outline-offset:3px}.ps-hero a svg{width:20px;height:20px}
+.ps-how{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.ps-how li{display:flex;gap:12px;align-items:center;font-weight:600;font-size:15px;line-height:1.25}.ps-how svg{flex:none;width:44px;height:44px;padding:10px;box-sizing:border-box;border-radius:50%;background:#ba132f;color:#fff}
+.ps{margin-top:32px;display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:24px;align-items:start}.ps-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:20px}.ps-l .card{display:flex;flex-direction:column;gap:14px;padding:0 0 18px;overflow:hidden}.ps-l .card>:not(.ps-p){margin-inline:18px}.ps-p{aspect-ratio:4/3;overflow:hidden}.ps-p svg,.ps-p img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s cubic-bezier(.2,.8,.2,1)}@media(hover:hover){.ps-l .card:hover .ps-p>*{transform:scale(1.04)}}@media(prefers-reduced-motion:reduce){.ps-p>*{transition:none!important}}
+.ps-l h2,.ps-c h2{margin:0;font-size:21px;overflow-wrap:anywhere}.ps-l p{margin:-8px 0 0;color:var(--mute);font-size:14.5px}
+.ps-o{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;min-width:0}.ps-o legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.ps-o label{position:relative;display:grid;gap:2px;align-content:start;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;font-size:14px}.ps-o input{position:absolute;opacity:0;width:1px;height:1px}.ps-o b{font-size:19px;font-variant-numeric:tabular-nums}.ps-o small{color:var(--mute);font-size:12.5px}.ps-o label:has(:checked){border-color:#ba132f;box-shadow:inset 0 0 0 1.5px #ba132f}.ps-o label:has(:checked)::after{content:"";position:absolute;top:9px;right:9px;width:18px;height:18px;border-radius:50%;background:#ba132f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/12px no-repeat}.ps-o label:has(:focus-visible){outline:2px solid var(--ink);outline-offset:2px}.ps-o span{padding-right:20px;overflow-wrap:anywhere}
+.ps .pri{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;text-align:center}.ps .pri svg{width:20px;height:20px}.ps-l .pri{margin-top:auto}.ps-l .pri.ok{background:#1f7a4a;color:#fff}
+.ps-c{position:sticky;top:16px;padding:20px}.ps-c h2{display:flex;align-items:center;gap:10px}.ps-c h2 svg{width:26px;height:26px}.ps-c ul{list-style:none;margin:14px 0;padding:0}.ps-c li{padding:12px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:4px 12px;align-items:center}.ps-c li .ps-p{grid-row:1/3;border-radius:10px;aspect-ratio:1}.ps-c li small{display:block;color:var(--mute)}.ps-q{display:flex;align-items:center;gap:4px;grid-column:2/-1}.ps-q button{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:50%;font-size:19px}.ps-q button:focus-visible{outline:2px solid var(--ink)}.ps-q output{min-width:32px;text-align:center;font-weight:700}
+.ps-t{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;border-top:2px solid var(--ink);padding-top:14px;margin-bottom:16px}.ps-t span:last-child{font-size:26px}.ps-c label{display:block;font-weight:600;font-size:14px;margin-bottom:14px}.ps-c textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:72px;font:16px Inter,system-ui,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}.ps-c .pri{width:100%;background:#ba132f;color:#fff}.ps-e{color:light-dark(#9a0f27,#ff9aa9);font-weight:600;margin:0 0 12px}.ps-n{color:var(--mute);font-size:13.5px;margin:12px 0 0}
+@media(max-width:900px){.ps{grid-template-columns:1fr}.ps-c{position:static}.ps-how{grid-template-columns:1fr 1fr}}@media(max-width:640px){.ps-hero{grid-template-columns:1fr}.ps-hero svg{max-width:330px;margin:0 auto}}
+</style>
+</head>
+<body data-view="print-shop">
+<header>
+  <img class="mk" alt="" hidden><b class="hubname"></b>
+  <nav aria-label="Main">
+    <a href="home.html" id="navHome">Dashboard</a>
+    <a href="make.html" id="navMake">Make a post</a>
+    <a href="./" id="navCal">Content calendar</a>
+    <a href="brand.html" id="navBrand">Brand guide</a>
+    <a href="products.html" id="navProd">Products</a>
+    <a href="events.html" id="navEv">Events</a><a href="catalog.html" id="navCat">Catalogs</a>
+    <a href="documents.html" id="navDoc">Documents</a>
+    <a href="messages.html" id="navMsg">Messages</a>
+    <a href="/signout">Sign out</a>
+  </nav>
+</header>
+<div class="preview" id="pv" hidden>This is what clients see. You can’t order from here.</div>
+<main id="main"><p class="empty">Loading…</p></main>
+<script src="hub.js?v=396"></script>
+<script src="/js/cb-shop-art.js?v=1"></script>
+<script src="/js/cb-shop.js?v=1"></script>
+</body>
+</html>

@@ -9,6 +9,7 @@
    Who decides: a client's own choice (Settings, saved on their sign-in), else their brand
    guide's language. Designers and the owner's "View as the client" preview stay in English
    unless they pick Español on that browser. */
+if (!document.querySelector('script[src*="cb-empty"]')) { const s = document.createElement('script'); s.src = '/js/cb-empty.js?v=1'; (document.head || document.documentElement).append(s); } // a small drawing where there is nothing to show
 if (!document.querySelector('script[src*="cb-missing"]')) { const s = document.createElement('script'); s.src = '/js/cb-missing.js?v=1'; (document.head || document.documentElement).append(s); } // files that do not load say why
 if (!document.querySelector('script[src*="cb-keepscroll"]')) { const s = document.createElement('script'); s.src = '/js/cb-keepscroll.js?v=1'; (document.head || document.documentElement).append(s); } // arrow keys in number boxes never scroll the panel
 if (!document.querySelector('script[src*="cb-keeptyping"]')) { const s = document.createElement('script'); s.src = '/js/cb-keeptyping.js?v=1'; (document.head || document.documentElement).append(s); } // windows ask before throwing away typing

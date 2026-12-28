@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Inventory · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="studio.css" />
+<script src="/js/cb-i18n.js"></script>
+<style>
+.box{border:3px solid var(--ink);background:#fff;box-shadow:5px 5px 0 var(--ink);padding:18px 20px;margin-bottom:22px}
+.box h2{font-size:22px;margin-bottom:8px}.box.buy{background:#fdecef}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row b{font-size:16px;overflow-wrap:anywhere}
+.it{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(86px,.7fr)) auto;gap:8px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.it .nm{min-width:0}.it .nm b{font-size:16px;overflow-wrap:anywhere}.it .n b{display:block;font:400 21px/1.1 "Archivo Black",sans-serif;font-variant-numeric:tabular-nums}.it .n span{font-size:12.5px;color:var(--ink-2)}
+.pill{display:inline-block;font-weight:700;font-size:12px;border:1.5px solid currentColor;padding:1px 7px}.pill.low{color:var(--crimson)}
+dialog.sh{position:fixed;inset:0;margin:auto;width:min(560px,94vw);max-height:92dvh;overflow:auto;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);background:#fff;color:var(--ink);padding:20px}
+dialog.sh::backdrop{background:rgba(20,16,15,.5)}dialog.sh h2{font-size:22px;margin:0 44px 14px 0;line-height:1.05;overflow-wrap:anywhere}
+.x{position:absolute;top:12px;right:12px;width:40px;height:40px;border:2px solid var(--ink);background:#fff;font-size:20px;line-height:1;cursor:pointer}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.g .w{grid-column:1/-1}
+.g label,.one{display:block;font-size:13px;font-weight:600;min-width:0}.g input,.g select,.one input,.one select{display:block;width:100%;margin-top:4px;font:400 16px Inter,system-ui,sans-serif;padding:9px 10px;border:2px solid var(--ink);background:#fff;border-radius:0}
+.ck{display:flex!important;gap:10px;align-items:center;font-size:14px;margin-bottom:14px}.ck input{width:20px;height:20px;flex:none}
+.big{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.big .btn{font-size:14px;padding:14px 16px}
+.cam{position:relative;background:#14100f;aspect-ratio:4/3;margin-bottom:12px;overflow:hidden}.cam video{width:100%;height:100%;object-fit:cover;display:block}.cam::after{content:"";position:absolute;left:12%;right:12%;top:50%;height:3px;margin-top:-1px;background:var(--crimson)}
+.err{color:#9a0f27;font-weight:600;font-size:14px;margin-bottom:10px}
+.pk{display:grid;grid-template-columns:minmax(0,1fr) 92px 104px;gap:8px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.pk input{width:100%;font:16px Inter,system-ui,sans-serif;padding:7px 8px;border:2px solid var(--ink);border-radius:0;background:#fff}.pk .hd{font-size:12.5px;font-weight:600}
+.st{font-size:16px;margin:18px 0 8px}.g.three{grid-template-columns:1fr 1.35fr .8fr}.g.mins{grid-template-columns:repeat(3,1fr)}.g label{align-self:end}.keep{margin-bottom:0}
+.gd{margin-top:12px;border:2px solid var(--ink);padding:10px 14px;margin-bottom:16px;background:#fbf6ee}.gd summary{font-weight:700;cursor:pointer;padding:4px 0}.gd h3{font-size:14px;margin:14px 0 4px}.gd table{width:100%;border-collapse:collapse;font-size:14px}.gd td{padding:6px 0;border-top:1px solid var(--line);vertical-align:top}.gd td+td{text-align:right;padding-left:12px;font-variant-numeric:tabular-nums}.gd .note{margin:6px 0 0}
+.tot{display:grid;grid-template-columns:1fr auto;gap:6px 16px;padding:12px 0;margin-bottom:12px;border-top:2px solid var(--ink)}.tot b{text-align:right;font-variant-numeric:tabular-nums}.tot .big1{font-size:19px;font-weight:700}
+#say{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 16px;z-index:60;display:flex;gap:14px;align-items:center;font-size:14px;max-width:92vw}#say button{all:unset;cursor:pointer;font-weight:700;text-decoration:underline;padding:6px}
+@media (max-width:480px){.g.three,.g.mins{grid-template-columns:1fr 1fr}}
+@media (max-width:900px){.it{grid-template-columns:1fr 1fr}.it .nm,.it .acts{grid-column:1/-1}.row{grid-template-columns:1fr}.btn.sm{padding:11px 13px;font-size:12px}.box{padding:16px 14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>Inventory</h1><p>Paper and supplies for printing: what’s on the shelf, how fast it goes, what to buy and where.</p></div>
+    <div class="acts"><button class="btn hot" id="scan">Scan</button><button class="btn" id="add">Add an item</button><button class="btn" id="bill">Price a job</button><a class="btn" href="printshop.html">Print shop</a></div></div>
+  <div id="out"><p class="note">Loading…</p></div>
+</div>
+<dialog class="sh" id="dlg" aria-labelledby="dt"></dialog>
+<div id="say" role="status" hidden></div>
+<script src="../js/cb-stock.js"></script><script src="/js/cb-job.js?v=1"></script>
+<script src="bar.js"></script>
+<script>
+const S = cbStock, API = "../calendar/api/", $ = (s, r = document) => r.querySelector(s), dlg = $("#dlg");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const own = (s) => `<span data-noi18n>${esc(s)}</span>`, es = () => document.documentElement.lang === "es";
+let D = S.read(null), clients = [], tickets = [], quotes = {}, cur = "USD", ready = false, busy = Promise.resolve();
+const nf = (n) => new Intl.NumberFormat(es() ? "es" : "en", { maximumFractionDigits: n < 10 ? 1 : 0 }).format(n), money = (n) => new Intl.NumberFormat(es() ? "es" : "en", { style: "currency", currency: cur }).format(n);
+const day = (t) => new Date(t).toLocaleDateString(es() ? "es" : "en", { month: "short", day: "numeric", year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+const span = (d) => d < 1 ? "under a day" : d < 14 ? (Math.round(d) === 1 ? "1 day" : Math.round(d) + " days") : d < 60 ? Math.round(d / 7) + " weeks" : d < 700 ? Math.round(d / 30.4) + " months" : "over 2 years";
+const item = (id) => D.items.find((i) => i.id === id), live = () => D.items.filter((i) => !i.archived).sort((a, b) => a.name.localeCompare(b.name));
+
+async function get() {
+  const r = await fetch(API + "docs?since=0&col=settings,clients,mtopics", { credentials: "same-origin" }); if (!r.ok) throw new Error("Couldn’t load the inventory. Check your connection and try again.");
+  const L = (await r.json()).docs, one = (p) => (L.find((x) => x.path === p) || {}).data;
+  clients = L.filter((x) => x.path.startsWith("clients/") && x.data && x.data.client).map((x) => ({ id: x.path.slice(8), name: x.data.client })).sort((a, b) => a.name.localeCompare(b.name));
+  tickets = L.filter((x) => x.path.startsWith("mtopics/") && x.data && !x.data.archived && x.data.status !== "done").map((x) => ({ id: x.path.slice(8), cid: x.data.clientId, no: x.data.no, name: x.data.name })); quotes = (one("settings/quotes") || {}).list || {};
+  cur = (one("settings/invoice") || {}).currency || "USD"; return S.read(one("settings/inventory"));
+}
+/* Every change is made on the newest saved copy, one at a time, so a phone and a computer can both be open. */
+const change = (fn) => (busy = busy.catch(() => {}).then(async () => {
+  const next = S.tidy(fn(await get()));
+  const r = await fetch(API + "docs/settings/inventory", { method: "PUT", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(next) });
+  if (!r.ok) throw new Error("Couldn’t save. Nothing was changed."); D = next; paint();
+}));
+let sayT; function say(text, undoId) { const b = $("#say"); b.innerHTML = `<span>${esc(text)}</span>${undoId ? "<button>Undo</button>" : ""}`; b.hidden = false; clearTimeout(sayT); sayT = setTimeout(() => (b.hidden = true), 7000);
+  if (undoId) $("button", b).onclick = () => change((d) => S.undo(d, undoId)).then(() => say("Undone"), (e) => say(e.message)); }
+
+/* ── the page ── */
+function paint() {
+  const L = live(), buy = S.toBuy(D), way = D.orders.filter((o) => o.status === "ordered" && item(o.item));
+  const link = (it, hot) => it.link ? `<a class="btn sm${hot ? " hot" : ""}" href="${esc(S.link(it.link))}" target="_blank" rel="noopener noreferrer">Order again</a>` : "";
+  if (!D.items.length) { $("#out").innerHTML = `<section class="box"><h2>Nothing here yet</h2><p style="margin-bottom:14px">Scan the barcode on a ream of paper, or add an item by hand. Once you’ve marked a few as used, this page works out how long each one lasts and when to buy more.</p><div class="acts"><button class="btn hot" data-do="scan">Scan</button><button class="btn" data-do="add">Add an item</button></div></section>`; return; }
+  const moves = D.moves.slice().sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 25), T = { add: "Arrived", used: "Used", waste: "Spoiled", count: "Counted" };
+  $("#out").innerHTML = (buy.length ? `<section class="box buy"><h2>Buy soon</h2>${buy.map((x) => `<div class="row"><div><b>${own(x.item.name)}</b><br><span class="note"><span>${x.have <= 0 ? "None left" : nf(x.have) + " " + x.item.unit + " left"}</span>${x.left && x.have > 0 ? ` · <span>about ${span(x.left)}</span>` : ""}${x.item.supplier ? " · " + own(x.item.supplier) : ""}${x.item.price != null ? " · " + own(money(x.item.price)) : ""}</span></div><div class="acts">${link(x.item, true)}<button class="btn sm" data-do="order" data-id="${x.item.id}">I ordered it</button></div></div>`).join("")}</section>` : "")
+    + (way.length ? `<section class="box"><h2>On the way</h2>${way.map((o) => `<div class="row"><div><b>${own(item(o.item).name)}</b><br><span class="note"><span>${nf(o.n)} ${item(o.item).unit}</span> · <span>ordered ${day(o.at)}</span>${o.due ? ` · <span>due ${day(o.due + "T12:00")}</span>` : ""}${o.supplier ? " · " + own(o.supplier) : ""}${o.total != null ? " · " + own(money(o.total)) : ""}</span></div><div class="acts"><button class="btn sm hot" data-do="arrive" data-id="${o.item}" data-o="${o.id}">It arrived</button><button class="btn sm" data-do="cancel" data-id="${o.id}">Cancel order</button></div></div>`).join("")}</section>` : "")
+    + `<section class="box"><h2>On the shelf</h2>${L.map((it) => { const x = S.look(D, it), u = x.use; return `<div class="it"><div class="nm"><b>${own(it.name)}</b> ${x.low ? `<span class="pill low">Running low</span>` : ""}<br><span class="note"><span>${S.KINDS[it.kind]}</span>${it.supplier ? " · " + own(it.supplier) : ""}</span></div>
+      <div class="n"><b>${nf(x.have)}</b><span>${it.unit}</span></div><div class="n"><b>${u.times ? nf(u.month) : "–"}</b><span>used in 30 days</span></div>
+      <div class="n"><b>${x.packLasts ? span(x.packLasts) : "–"}</b><span>a pack lasts</span></div><div class="n"><b>${x.out ? (x.left < 1 ? "now" : x.left > 700 ? "–" : day(x.out)) : "–"}</b><span>runs out</span></div>
+      <div class="acts"><button class="btn sm hot" data-do="use" data-id="${it.id}">Used some</button><button class="btn sm" data-do="more" data-id="${it.id}">Details</button></div></div>`; }).join("")}
+      ${L.some((it) => !S.use(D, it.id).perDay) ? `<p class="note" style="margin-top:12px">A dash means there isn’t enough to go on yet. It fills in after you’ve marked something as used on two different days.</p>` : ""}</section>`
+    + (moves.length ? `<section class="box"><h2>History</h2>${moves.map((m) => { const it = item(m.item); if (!it) return ""; const n = m.t === "used" || m.t === "waste" ? -m.n : m.n; return `<div class="row"><div><b>${own(it.name)}</b><br><span class="note"><span>${T[m.t]}</span> · ${own(day(m.at))}${m.note ? " · " + (/^(Before|Already on the shelf)$/.test(m.note) ? `<span>${m.note}</span>` : own(m.note)) : ""}</span></div><div class="acts"><b data-noi18n>${n > 0 ? "+" : "−"}${nf(Math.abs(n))}</b><button class="btn sm" data-do="undo" data-id="${m.id}">Undo</button></div></div>`; }).join("")}</section>` : "");
+}
+
+/* ── windows ── */
+function sheet(title, html, isOwn) { stopCam(); dlg.innerHTML = `<button class="x" type="button" aria-label="Close">×</button><h2 id="dt"${isOwn ? " data-noi18n" : ""}>${esc(title)}</h2><form><div class="err" role="alert" hidden></div>${html}</form>`; $(".x", dlg).onclick = () => dlg.close(); if (!dlg.open) dlg.showModal(); return $("form", dlg); }
+dlg.addEventListener("close", () => stopCam());
+const oops = (e) => { const b = $(".err", dlg); if (dlg.open && b) { b.textContent = e.message; b.hidden = false; b.scrollIntoView({ block: "nearest" }); } else say(e.message); };
+/* Runs a change once, however often its button is tapped, and closes the window only when it's saved. */
+async function save(f, fn, done) { if (f.dataset.busy) return; f.dataset.busy = 1; const B = [...f.querySelectorAll("button")]; B.forEach((b) => (b.disabled = true)); try { await change(fn); dlg.close(); done && done(); } catch (e) { oops(e); } finally { delete f.dataset.busy; B.forEach((b) => (b.disabled = false)); } }
+const val = (f, k) => (f.elements[k] ? f.elements[k].value.trim() : ""), opt = (o, v) => Object.entries(o).map(([k, n]) => `<option value="${k}"${k === v ? " selected" : ""}>${n}</option>`).join(""), num = (n, l, v, o = "") => `<label>${l}<input name="${n}" type="number" inputmode="decimal" min="0" step="any" value="${esc(v ?? "")}" ${o}></label>`;
+const lastMove = () => D.moves[D.moves.length - 1];
+
+function itemForm(it, code) {
+  const n = it || {}, f = sheet(it ? "Edit item" : "New item", `<div class="g"><label class="w">Name<input name="name" required maxlength="80" value="${esc(n.name || "")}" placeholder="Matte cardstock 13 × 19"></label>
+    <label>Type<select name="kind">${opt(S.KINDS, n.kind || "paper")}</select></label><label>Counted in<select name="unit">${opt(Object.fromEntries(S.UNITS.map((u) => [u, u])), n.unit || "sheets")}</select></label>
+    ${num("pack", "How many in a pack", n.pack, "required")}${it ? "" : num("start", "How many you have now", "")}
+    ${num("price", "What a pack costs you", n.price)}${num("charge", "What you charge for one", n.charge)}
+    ${num("low", "Warn me when I’m down to", n.low)}<label>Where you buy it<input name="supplier" maxlength="80" value="${esc(n.supplier || "")}"></label>
+    <label class="w">Link to order it again<input name="link" inputmode="url" maxlength="1000" value="${esc(n.link || "")}" placeholder="https://"></label>
+    <label class="w">Barcode<input name="code" maxlength="80" autocomplete="off" value="${esc(code || (n.codes || []).map((c) => c.code).join(", "))}"></label></div>
+    <p class="note" style="margin-bottom:14px">Clients never see what a pack costs you, only what you charge.</p><div class="acts"><button class="btn hot">Save</button></div>`);
+  f.onsubmit = (e) => { e.preventDefault(); const pack = val(f, "pack"), b = { id: n.id, codes: val(f, "code").split(/[,\s]+/).filter(Boolean).map((c) => ({ code: c, n: ((n.codes || []).find((x) => S.same(x.code, c)) || {}).n || pack })) }; for (const k of ["name", "kind", "unit", "pack", "start", "price", "charge", "low", "supplier", "link"]) b[k] = val(f, k); save(f, (d) => S.saveItem(d, b).d, () => say("Saved")); };
+}
+function useForm(it) {
+  const have = S.onHand(D, it.id), f = sheet(it.name, `<p style="margin-bottom:12px"><span>${nf(have)} ${it.unit} on the shelf. How many did you use?</span></p>
+    <div class="big">${[...new Set([1, 5, 10, 25])].filter((n) => n <= have && n !== it.pack).map((n) => `<button type="button" class="btn" data-n="${n}">${n}</button>`).join("")}${it.pack && it.pack <= have ? `<button type="button" class="btn hot" data-n="${it.pack}"><span>A whole pack (${nf(it.pack)})</span></button>` : ""}</div>
+    <div class="g">${num("n", "Another amount", "")}<label>What for<input name="note" maxlength="120"></label></div><label class="ck"><input type="checkbox" name="waste"><span>These were spoiled or misprinted</span></label><div class="acts"><button class="btn">Save</button></div>`, true);
+  const go = (n) => save(f, (d) => S.take(d, it.id, n, f.elements.waste.checked ? "waste" : "used", val(f, "note")), () => say("Written down", lastMove().id));
+  f.querySelectorAll("[data-n]").forEach((b) => (b.onclick = () => go(b.dataset.n))); f.onsubmit = (e) => { e.preventDefault(); go(val(f, "n")); };
+}
+function arriveForm(it, o, code, each) {
+  const open = D.orders.filter((x) => x.item === it.id && x.status === "ordered"); o = o || open[open.length - 1];
+  const f = sheet(it.name, `<p style="margin-bottom:12px">Add what arrived to the shelf.</p><div class="g">${num("packs", "Packs", o ? o.packs : 1, "required")}${num("each", "In each pack", each || (o ? o.n / o.packs : it.pack), "required")}${num("total", "What you paid in total", o ? o.total : "")}${open.length ? `<label>For the order from<select name="order">${open.map((x) => `<option value="${x.id}"${x === o ? " selected" : ""}>${esc(day(x.at))} · ${nf(x.n)}</option>`).join("")}<option value="">Not one of these</option></select></label>` : ""}</div><div class="acts"><button class="btn hot">Add to the shelf</button>${code ? `<button type="button" class="btn" id="ins">I’m using one instead</button>` : ""}</div>`, true);
+  if (code) $("#ins", f).onclick = () => useForm(it);
+  f.onsubmit = (e) => { e.preventDefault(); save(f, (d) => S.arrive(d, it.id, { packs: val(f, "packs"), each: val(f, "each"), total: val(f, "total"), order: val(f, "order"), code }), () => say("Added to the shelf")); };
+}
+function orderForm(it) {
+  const f = sheet(it.name, `<p style="margin-bottom:12px">Write down an order you’ve placed. This doesn’t buy anything.</p><div class="g">${num("packs", "Packs", 1, "required")}${num("each", "In each pack", it.pack, "required")}${num("total", "Total cost", it.price)}<label>Expected on<input name="due" type="date"></label></div><div class="acts"><button class="btn hot">Save</button></div>`, true);
+  if (it.price != null) f.elements.packs.oninput = () => { f.elements.total.value = Math.round(it.price * (+val(f, "packs") || 0) * 100) / 100; };
+  f.onsubmit = (e) => { e.preventDefault(); save(f, (d) => S.order(d, it.id, { packs: val(f, "packs"), each: val(f, "each"), total: val(f, "total"), due: val(f, "due") }), () => say("Saved under On the way")); };
+}
+function details(it) {
+  const x = S.look(D, it), u = x.use, P = [["On the shelf", `${nf(x.have)} ${it.unit}`], ["Used", u.times ? (u.every ? (Math.round(u.every) <= 1 ? "every day" : `about every ${span(u.every)}`) : "once so far") : "not yet"], ["Last used", u.last ? own(day(u.last)) : "–"], ["A pack lasts", x.packLasts ? span(x.packLasts) : "–"], ["What’s left lasts", x.left !== null ? span(x.left) : "–"], ["Costs you, each", x.each != null ? own(money(x.each)) : "–"], ["You charge, each", own(money(S.charge(it)))]];
+  const past = D.orders.filter((o) => o.item === it.id && o.status === "received").slice(0, 5);
+  sheet(it.name, `${P.map(([k, v]) => `<div class="row" style="grid-template-columns:1fr auto;padding:8px 0"><span>${k}</span><b style="font-size:15px">${v.startsWith("<") ? v : `<span>${v}</span>`}</b></div>`).join("")}
+    ${past.length ? `<div class="row" style="padding:8px 0"><span>Past orders</span></div>${past.map((o) => `<p class="note" data-noi18n>${esc(day(o.at))} · ${nf(o.n)}${o.total != null ? " · " + esc(money(o.total)) : ""}${o.supplier ? " · " + esc(o.supplier) : ""}</p>`).join("")}` : ""}
+    <div class="acts" style="margin-top:16px">${it.link ? `<a class="btn sm hot" href="${esc(S.link(it.link))}" target="_blank" rel="noopener noreferrer">Order again</a>` : ""}${[["order", "I ordered it"], ["arrive", "It arrived"], ["count", "Fix the count"], ["edit", "Edit"]].map(([k, n]) => `<button type="button" class="btn sm" data-do="${k}" data-id="${it.id}">${n}</button>`).join("")}<button type="button" class="btn sm del" data-do="remove" data-id="${it.id}">Remove</button></div>`, true);
+}
+/* Real prices found on December 27, 2026. Each says who published it, because a shop's price, a worker's pay and a college's price aren't the same thing. */
+const GUIDE = [["What an Orlando print shop charges", "Ranger Printing, Orlando area", "https://rangerprinting.com/services/", [["Cutting", "$1.25 per 250 letter-size sheets"], ["Folding by hand", "$0.10 each, $0.05 after the first 1,000"], ["Folding by machine", "$0.03 each, $15 minimum"], ["Creasing before a fold", "$0.03 each, $15 minimum"], ["Stapling a booklet", "$0.10 per copy"], ["Rounded corners", "$0.03 per corner"], ["Spiral binding", "from $3.49 per book"]]],
+  ["What an hour of labor is charged", "California Lutheran University’s print shop. I found no Orlando shop that publishes an hourly price.", "https://www.callutheran.edu/offices/printing-services/prices.html", [["General labor", "$50 per hour"], ["Fold and staple a booklet", "$0.25 each"], ["Laminate a business card", "$0.50 each"]]],
+  ["What print workers earn in Orlando", "U.S. Bureau of Labor Statistics, May 2023", "https://www.bls.gov/oes/2023/may/oes_36740.htm", [["Cutting, folding and binding", "$17.79 per hour, the middle wage"], ["Running the press", "$19.23 per hour, on average"]]]];
+const guide = () => `<details class="gd"><summary>Orlando price guide</summary><p class="note">Use these to check your own price. Pay is what a worker takes home before taxes. Your price also has to cover your tools, your space and the time between jobs, so it should be higher.</p>${GUIDE.map(([t, who, url, L]) => `<h3>${t}</h3><table>${L.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table><p class="note"><span>${who}</span> · <a href="${url}" target="_blank" rel="noopener noreferrer">See the page</a></p>`).join("")}<p class="note">I found no published price for gluing by hand, so go by your time.</p><p class="note">Looked up on December 27, 2026.</p></details>`;
+const KINDS_TO_START = ["Flyers", "Business cards", "Folded brochures", "Stapled magazines", "Glued books"];
+function billForm(start) {
+  const L = live().filter((i) => i.kind !== "ink" && S.onHand(D, i.id) > 0), w = S.work(D), es = (document.documentElement.lang || "").startsWith("es"), mine = w.kinds.map((k) => k.name.toLowerCase());
+  const f = sheet("Price a job", `<div class="g"><label>Client<select name="client"><option value="">Choose later</option>${clients.map((c) => `<option data-noi18n value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></label><label>Ticket<select name="ticket"></select></label></div><div id="cart"></div><div class="g"><label>What you’re printing<input name="name" maxlength="120" autocomplete="off"></label>${num("pieces", "How many pieces", "")}</div>
+    <h3 class="st">Paper and supplies</h3>${L.length ? `<div class="pk"><span class="hd">What the job used</span><span class="hd">How many</span><span class="hd">Your price</span></div>${L.map((i) => `<div class="pk"><div><b data-noi18n>${esc(i.name)}</b><br><span class="note"><span>${nf(S.onHand(D, i.id))} ${i.unit} on the shelf</span></span></div><input type="number" inputmode="decimal" min="0" step="any" data-i="${i.id}" data-noi18n aria-label="${esc(i.name)}"><input type="number" inputmode="decimal" min="0" step="any" data-p="${i.id}" data-noi18n aria-label="${esc(i.name)} $" value="${S.charge(i)}"></div>`).join("")}` : `<p class="note" style="margin-bottom:14px">Nothing is on the shelf yet, so only ink and labor are counted.</p>`}
+    <h3 class="st">Ink</h3><div class="g three"><label>Printed on<select name="sides"><option value="1">One side</option><option value="2">Both sides</option></select></label><label>How much ink<select name="cover"><option value="light">Mostly text</option><option value="some" selected>Text and pictures</option><option value="full">Full photos</option></select></label>${num("ink", "Ink cost", "")}</div><p class="note" id="inkn" style="margin-bottom:14px"></p>
+    <h3 class="st">Labor</h3><div class="g"><label>Kind of job<select name="kind"><option value="">Choose one</option>${w.kinds.length ? `<optgroup label="Your saved times">${w.kinds.map((k) => `<option data-noi18n value="${k.id}">${esc(k.name)}</option>`).join("")}</optgroup>` : ""}<optgroup label="Not saved yet">${KINDS_TO_START.filter((k) => !mine.includes(k.toLowerCase())).map((k) => `<option value="+${k}">${k}</option>`).join("")}<option value="+">Something else</option></optgroup></select></label></div>
+    <p class="note" style="margin-bottom:8px">Minutes of work on each step, for the whole job</p><div class="g mins">${Object.entries(S.STEPS).map(([k, n]) => num("m_" + k, n, "")).join("")}</div>
+    <div class="g">${num("rate", "Your price per hour", w.rate)}${num("labor", "Labor cost", "")}</div>
+    <div class="g keep"><label class="ck w"><input type="checkbox" name="keep"><span>Remember these minutes for next time</span></label><label class="w" id="kn" hidden>Name this kind of job<input name="kindName" maxlength="60"></label></div>${guide()}
+    <div class="g">${num("ship", "Shipping, for the whole order", "")}<p class="note" style="align-self:end;padding-bottom:10px">Leave it empty for pickup. Type the estimate you get from UPS or FedEx.</p></div>
+    <div class="tot"><span>Supplies</span><b id="t1" data-noi18n></b><span>Ink</span><b id="t2" data-noi18n></b><span>Labor</span><b id="t3" data-noi18n></b><span class="big1">Total</span><b class="big1" id="sum" data-noi18n></b><span>Each piece</span><b id="ea" data-noi18n></b></div>
+    ${L.length ? `<label class="ck"><input type="checkbox" name="take" checked><span>With an invoice, take these off the shelf now</span></label>` : ""}<p class="note" style="margin-bottom:14px">The client sees each item with its price per piece and the total, never your costs. Nothing goes to them yet. A quote waits on the ticket until you send it. An invoice opens in Documents for you to check.</p><div class="acts"><button class="btn" name="go" value="more">Add another item</button><button class="btn hot" name="go" value="quote">Make a quote</button><button class="btn" name="go" value="invoice">Start the invoice</button></div>`);
+  const tk = () => { const c = f.elements.client.value, L = tickets.filter((t) => t.cid === c); f.elements.ticket.innerHTML = `<option value="">${c ? "No ticket" : "Choose a client first"}</option>` + L.map((t) => `<option data-noi18n value="${esc(t.id)}">${t.no ? "#" + String(t.no).padStart(4, "0") + " · " : ""}${esc(t.name)}</option>`).join(""); };
+  if (start && clients.some((c) => c.id === start.client)) f.elements.client.value = start.client; tk(); if (start && tickets.some((t) => t.id === start.client + "-" + start.ticket)) f.elements.ticket.value = start.client + "-" + start.ticket;
+  /* the items already priced: from this form, or from the quote waiting on the ticket */
+  let cart = (start && start.cart) || [], from = (start && start.from) || ""; const shown = () => { $("#cart", f).innerHTML = cart.length ? `<h3 class="st">Already priced</h3>${cart.map((c, n) => `<div class="row" style="padding:8px 0"><span><b style="font-size:15px" data-noi18n>${esc(c.line.desc)}</b><br><span class="note"><span data-noi18n>${nf(c.line.qty)}</span> <span>at</span> <span data-noi18n>${esc(cbJob.each(c.line.price, cur))}</span> <span>each</span></span></span><span class="acts"><b data-noi18n>${esc(money(c.line.qty * c.line.price))}</b><button type="button" class="btn sm" data-out="${n}">Remove</button></span></div>`).join("")}<h3 class="st">Next item</h3>` : ""; };
+  const waiting = () => { const id = val(f, "ticket"), q = quotes[id]; if (from === id) return; if (from) cart = cart.filter((c) => !c.was); from = id; if (q && !q.sent) { const s = q.items.find((x) => x.ship); f.elements.ship.value = s ? s.price : ""; cart = [...q.items.filter((x) => !x.ship).map((line, n) => ({ line, costs: (q.costs || [])[n] || [], picks: [], was: true })), ...cart]; } shown(); }; waiting(); shown(); if (start && start.ship) f.elements.ship.value = start.ship;
+  $("#cart", f).onclick = (e) => { const b = e.target.closest("[data-out]"); if (b) { cart.splice(+b.dataset.out, 1); shown(); } };
+  const E = f.elements, own2 = { ink: false, labor: false }; let auto = ""; const picks = () => L.map((i) => ({ item: i.id, n: $(`[data-i="${i.id}"]`, f).value, price: $(`[data-p="${i.id}"]`, f).value })).filter((p) => +p.n > 0);
+  const mins = () => Object.fromEntries(Object.keys(S.STEPS).map((k) => [k, E["m_" + k].value])), saved = () => w.kinds.find((k) => k.id === E.kind.value), fill = (k) => { const m = S.minutesFor(k, E.pieces.value); for (const s of Object.keys(S.STEPS)) E["m_" + s].value = m[s] ?? ""; };
+  const sum = () => { const P = picks(), area = S.areaOf(D, P), paper = P.some((p) => { const i = item(p.item); return i.kind === "paper" && !S.sizeOf(i.name); });
+    if (!own2.ink) E.ink.value = area ? S.inkCost(area, E.sides.value, E.cover.value, w.photo) : ""; if (!own2.labor) E.labor.value = S.laborCost(mins(), E.rate.value) || "";
+    $("#inkn", f).textContent = paper ? "Put the size in the paper’s name, like 13 × 19, and its ink is counted too." : "An estimate from the paper’s size and Epson’s figure of about 4 cents for a 4 × 6 photo. Change it if you know better.";
+    const a = P.reduce((s, p) => s + p.n * (+p.price || 0), 0), b = +E.ink.value || 0, c = +E.labor.value || 0; $("#t1", f).textContent = money(a); $("#t2", f).textContent = money(b); $("#t3", f).textContent = money(c); $("#sum", f).textContent = money(a + b + c); $("#ea", f).textContent = +E.pieces.value >= 1 ? cbJob.each((a + b + c) / Math.floor(+E.pieces.value), cur) : "–"; $("#kn", f).hidden = !(E.keep.checked && !saved()); };
+  f.oninput = (e) => { const n = e.target.name; if (n === "client") tk(); if (n === "client" || n === "ticket") waiting(); if (n === "name") auto = ""; if (n === "ink" || n === "labor") own2[n] = e.target.value !== ""; if (n === "kind") { const k = saved(), t = E.kind.value && E.kind.value !== "+" ? E.kind.selectedOptions[0].textContent : ""; if (t && (!E.name.value || E.name.value === auto)) E.name.value = auto = t; if (k) { if (k.pieces) E.pieces.value = k.pieces; fill(k); own2.labor = false; } else E.kindName.value = E.kind.selectedOptions[0].value.length > 1 ? E.kind.selectedOptions[0].textContent : ""; } if (n === "pieces" && saved()) fill(saved()); sum(); }; sum();
+  f.onsubmit = (e) => { e.preventDefault(); const go = (e.submitter && e.submitter.value) || "more", T = tickets.find((t) => t.id === val(f, "ticket")), p = picks(), c = val(f, "client"), who = (clients.find((x) => x.id === c) || {}).name || "";
+    const blank = !val(f, "name") && !p.length && !+E.ink.value && !+E.labor.value; let all = cart;
+    if (go !== "more" && blank && !cart.length) return oops(new Error("Say what you’re printing.")); if (go === "quote" && !T) return oops(new Error("Choose the client’s ticket this quote is for."));
+    if (!blank || go === "more") try { const costs = S.jobLines(D, { picks: p, ink: E.ink.value, labor: E.labor.value, words: es ? { ink: "Tinta", labor: "Mano de obra" } : { ink: "Ink", labor: "Labor" } }); all = [...cart, { line: S.clientLine(costs, val(f, "name"), E.pieces.value), costs, picks: p }]; } catch (x) { return oops(x); }
+    const shipping = +E.ship.value > 0 ? [{ line: { desc: es ? "Envío" : "Shipping", qty: 1, price: Math.round(+E.ship.value * 100) / 100, ship: true }, costs: [], picks: [] }] : [];
+    const used = [...all.flatMap((x) => x.picks).reduce((m, x) => { const k = m.get(x.item); return m.set(x.item, { ...x, n: (k ? k.n : 0) + +x.n }); }, new Map()).values()], take = go === "invoice" && E.take && E.take.checked && used.length;
+    save(f, (d) => { d = S.saveRate(d, E.rate.value); if (E.keep.checked) d = S.saveKind(d, { name: saved() ? saved().name : E.kindName.value, pieces: E.pieces.value, min: mins() }); return take ? S.takeAll(d, used, who) : d; }, async () => {
+      if (go === "more") { billForm({ client: c, ticket: T ? T.id.slice(c.length + 1) : "", cart: all, from, ship: E.ship.value }); dlg.scrollTop = 0; return; }
+      all = [...all, ...shipping]; if (go === "quote") { try { const r = await fetch(API + "docs/settings/quotes", { method: "PUT", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ list: { ...quotes, [T.id]: { id: cbJob.quoteId(), at: new Date().toISOString(), items: all.map((x) => x.line), costs: all.map((x) => x.costs), currency: cur } } }) }); if (!r.ok) throw 0; location.href = "messages.html#" + encodeURIComponent(JSON.stringify({ k: "thread", cid: c, tp: T.id.slice(c.length + 1) })); } catch (x) { say("Couldn’t save the quote. Try again."); } return; }
+      sessionStorage.setItem("cb-stock-lines", JSON.stringify(all.map((x) => x.line))); location.href = "invoices.html?new=1&stock=1" + (c ? "&client=" + encodeURIComponent(c) : "") + (T && T.no ? "&ticket=" + T.no : ""); }); };
+}
+
+/* ── scanning: the camera, a handheld scanner (it types, then presses Enter) or by hand ── */
+let cam = null; function stopCam() { if (cam) { cam.off = true; clearTimeout(cam.t); cam.s && cam.s.getTracks().forEach((t) => t.stop()); cam = null; } }
+function scanForm() {
+  const f = sheet("Scan a barcode", `<div class="cam" hidden><video playsinline muted></video></div><p class="note" id="cs" style="margin-bottom:12px">Starting the camera…</p><label class="one" style="margin-bottom:14px">Or type the number under the bars<input name="code" autocomplete="off" inputmode="numeric" maxlength="80"></label><div class="acts"><button class="btn hot">Next</button></div>`);
+  f.elements.code.focus({ preventScroll: true }); f.onsubmit = (e) => { e.preventDefault(); const c = S.clean(val(f, "code")); if (c) found(c); };
+  camera(f);
+}
+async function camera(f) {
+  const me = (cam = { off: false }), v = $("video", f), tell = (t) => { const c = $("#cs", f); if (c) c.textContent = t; };
+  if (!navigator.mediaDevices) return tell("This browser can’t use the camera here. Type the number, or use a handheld scanner.");
+  try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } } }); if (me.off) return s.getTracks().forEach((t) => t.stop()); me.s = s; v.srcObject = s; await v.play(); }
+  catch (e) { if (me.off) return; return tell(e.name === "NotAllowedError" ? "The camera is blocked. Allow it in your browser’s settings for this site, or type the number." : "No camera found. Type the number, or use a handheld scanner."); }
+  if (me.off) return; $(".cam", f).hidden = false; tell("Hold the barcode flat across the red line.");
+  let det = null; try { if (window.BarcodeDetector) { const T = await BarcodeDetector.getSupportedFormats(), want = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf"].filter((x) => T.includes(x)); if (want.length) det = new BarcodeDetector({ formats: want }); } } catch (e) {}
+  const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true }); let last = "";
+  const look = async () => { if (me.off) return; let c = null;
+    try { if (det) c = ((await det.detect(v))[0] || {}).rawValue || null; else if (v.videoWidth) { const w = (cv.width = Math.min(1280, v.videoWidth)), h = Math.round((v.videoHeight * w) / v.videoWidth); cv.height = 1; for (let k = -3; k <= 3 && !c; k++) { cx.drawImage(v, 0, -Math.round(h / 2 + k * h * 0.05), w, h); const p = cx.getImageData(0, 0, w, 1).data, r = new Array(w); for (let i = 0; i < w; i++) r[i] = p[i * 4] * 0.3 + p[i * 4 + 1] * 0.59 + p[i * 4 + 2] * 0.11; c = S.scan(r); } } } catch (e) { det = null; }
+    if (me.off) return; if (c && c === last) { navigator.vibrate && navigator.vibrate(60); return found(S.clean(c)); } if (c) last = c; me.t = setTimeout(look, 120); }; // the same number twice in a row, so a misread never counts
+  look();
+}
+function found(code) {
+  const hit = S.byCode(D, code); if (hit) return arriveForm(hit.item, null, code, hit.n);
+  const L = live(); if (!L.length) return itemForm(null, code);
+  const f = sheet("New barcode", `<p style="margin-bottom:12px">You haven’t scanned this one before. Is it something you already track?</p><label class="one" style="margin-bottom:14px">Item<select name="it"><option value="">No, it’s new</option>${L.map((i) => `<option data-noi18n value="${i.id}">${esc(i.name)}</option>`).join("")}</select></label><div class="acts"><button class="btn hot">Next</button></div>`);
+  f.onsubmit = (e) => { e.preventDefault(); const i = item(val(f, "it")); i ? arriveForm(i, null, code) : itemForm(null, code); };
+}
+
+document.addEventListener("click", async (e) => { const b = e.target.closest("[data-do]"); if (!b || !ready) return; const k = b.dataset.do, it = item(b.dataset.id);
+  if (k === "scan") return scanForm(); if (k === "add") return itemForm(); if (k === "use") return useForm(it); if (k === "more") return details(it); if (k === "order") return orderForm(it); if (k === "edit") return itemForm(it);
+  if (k === "arrive") return arriveForm(it, D.orders.find((o) => o.id === b.dataset.o));
+  if (k === "count") { const f = sheet(it.name, `<div class="g">${num("n", "How many are really there", S.onHand(D, it.id), "required")}</div><div class="acts"><button class="btn hot">Save</button></div>`, true); f.onsubmit = (x) => { x.preventDefault(); save(f, (d) => S.count(d, it.id, val(f, "n")), () => say("Saved")); }; return; }
+  if (k === "remove") { dlg.close(); if (await cbConfirm("Remove this item from the inventory?", { ok: "Remove", danger: true })) change((d) => S.remove(d, it.id)).then(() => say("Removed"), (x) => say(x.message)); return; }
+  if (k === "cancel") { if (await cbConfirm("Take this order off the list? This doesn’t cancel it with the shop.", { ok: "Take it off", cancel: "Keep it", danger: true })) change((d) => S.cancel(d, b.dataset.id)).then(() => say("Removed"), (x) => say(x.message)); return; }
+  if (k === "undo") { b.disabled = true; change((d) => S.undo(d, b.dataset.id)).then(() => say("Undone"), (x) => { b.disabled = false; say(x.message); }); } });
+$("#scan").onclick = () => ready && scanForm(); $("#add").onclick = () => ready && itemForm(); $("#bill").onclick = () => ready && billForm();
+const load = () => get().then((d) => { D = d; ready = true; paint(); });
+load().then(() => { const q = new URLSearchParams(location.search); if (q.get("price")) { history.replaceState(null, "", location.pathname); billForm({ client: q.get("client") || "", ticket: q.get("ticket") || "" }); } }).catch((e) => { $("#out").innerHTML = `<section class="box"><p>${esc(e.message)}</p></section>`; });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && ready && !dlg.open) busy.catch(() => {}).then(load).catch(() => {}); });
+</script>
+</body>
+</html>
