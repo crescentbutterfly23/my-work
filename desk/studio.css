@@ -7,6 +7,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 a{color:inherit}
 .wrap{max-width:1320px;margin:0 auto;padding:26px clamp(14px,3vw,36px) 80px}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+/* pages that belong together (Price a job, Print shop, Inventory): the same tabs on each */
+.kin{display:flex;margin-bottom:22px;border:3px solid var(--ink);background:#fff;width:fit-content;max-width:100%}.kin a{flex:1 1 auto;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:8px 20px;font-weight:600;font-size:15px;line-height:1.2;color:var(--ink);text-decoration:none}.kin a+a{border-left:2px solid var(--ink)}.kin a:hover{background:#fbf0f3}.kin a[aria-current=page]{background:#f9c4d6}.kin a:focus-visible{outline:3px solid var(--crimson);outline-offset:-3px}
+@media (max-width:600px){.kin{width:100%}.kin a{flex:1 1 0;padding:8px 6px;font-size:14px}}
 .top h1{font-size:clamp(38px,5.5vw,64px)}.top p{color:var(--ink-2);margin-top:8px;max-width:640px}
 .btn{display:inline-flex;align-items:center;gap:8px;font-family:"Space Mono",monospace;font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;text-decoration:none;padding:10px 14px;background:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);cursor:pointer;color:var(--ink)}
 .btn:hover{transform:translate(-1px,-1px)}.btn.hot{background:var(--crimson);color:#fff}.btn.sm{padding:6px 9px;font-size:11px;box-shadow:2px 2px 0 var(--ink);border-width:2px}

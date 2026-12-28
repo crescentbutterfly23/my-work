@@ -19,6 +19,7 @@
 .it .nm{min-width:0}.it .nm b{font-size:16px;overflow-wrap:anywhere}.it .n b{display:block;font:400 21px/1.1 "Archivo Black",sans-serif;font-variant-numeric:tabular-nums}.it .n span{font-size:12.5px;color:var(--ink-2)}
 .pill{display:inline-block;font-weight:700;font-size:12px;border:1.5px solid currentColor;padding:1px 7px}.pill.low{color:var(--crimson)}
 dialog.sh{position:fixed;inset:0;margin:auto;width:min(560px,94vw);max-height:92dvh;overflow:auto;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);background:#fff;color:var(--ink);padding:20px}
+dialog.sh .kin{width:auto;margin:0 44px 16px 0}dialog.sh .kin a{flex:1 1 0;padding:8px 6px;font-size:14px}
 dialog.sh::backdrop{background:rgba(20,16,15,.5)}dialog.sh h2{font-size:22px;margin:0 44px 14px 0;line-height:1.05;overflow-wrap:anywhere}
 .x{position:absolute;top:12px;right:12px;width:40px;height:40px;border:2px solid var(--ink);background:#fff;font-size:20px;line-height:1;cursor:pointer}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.g .w{grid-column:1/-1}
@@ -38,8 +39,9 @@ dialog.sh::backdrop{background:rgba(20,16,15,.5)}dialog.sh h2{font-size:22px;mar
 </head>
 <body>
 <div class="wrap">
+  <nav class="kin" aria-label="Print pages"><a href="inventory.html?price=1" data-kin="pricejob">Price a job</a><a href="printshop.html" data-kin="printshop">Print shop</a><a href="inventory.html" data-kin="inventory" aria-current="page">Inventory</a></nav>
   <div class="top"><div><h1>Inventory</h1><p>Paper and supplies for printing: what’s on the shelf, how fast it goes, what to buy and where.</p></div>
-    <div class="acts"><button class="btn hot" id="scan">Scan</button><button class="btn" id="add">Add an item</button><button class="btn" id="bill">Price a job</button><a class="btn" href="printshop.html">Print shop</a></div></div>
+    <div class="acts"><button class="btn hot" id="scan">Scan</button><button class="btn" id="add">Add an item</button></div></div>
   <div id="out"><p class="note">Loading…</p></div>
 </div>
 <dialog class="sh" id="dlg" aria-labelledby="dt"></dialog>
@@ -151,6 +153,9 @@ function billForm(start) {
     <div class="g">${num("ship", "Shipping, for the whole order", "")}<p class="note" style="align-self:end;padding-bottom:10px">Leave it empty for pickup. Type the estimate you get from UPS or FedEx.</p></div>
     <div class="tot"><span>Supplies</span><b id="t1" data-noi18n></b><span>Ink</span><b id="t2" data-noi18n></b><span>Labor</span><b id="t3" data-noi18n></b><span class="big1">Total</span><b class="big1" id="sum" data-noi18n></b><span>Each piece</span><b id="ea" data-noi18n></b></div>
     ${L.length ? `<label class="ck"><input type="checkbox" name="take" checked><span>With an invoice, take these off the shelf now</span></label>` : ""}<p class="note" style="margin-bottom:14px">The client sees each item with its price per piece and the total, never your costs. Nothing goes to them yet. A quote waits on the ticket until you send it. An invoice opens in Documents for you to check.</p><div class="acts"><button class="btn" name="go" value="more">Add another item</button><button class="btn hot" name="go" value="quote">Make a quote</button><button class="btn" name="go" value="invoice">Start the invoice</button></div>`);
+  /* the same tabs as the page behind it; a job half priced isn't dropped without asking */
+  const tabs = $(".wrap .kin").cloneNode(true); let begun = !!(start && start.cart && start.cart.length); f.addEventListener("input", () => { begun = true; }); $("#dt", dlg).before(tabs);
+  tabs.querySelectorAll("a").forEach((a) => { const k = a.dataset.kin; a.toggleAttribute("aria-current", false); if (k === "pricejob") a.setAttribute("aria-current", "page"); a.onclick = async (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (k === "pricejob" || (begun && !await cbConfirm("Leave without saving this price?", { ok: "Leave" }))) return; if (k === "inventory") dlg.close(); else location.href = a.href; }; });
   const tk = () => { const c = f.elements.client.value, L = tickets.filter((t) => t.cid === c); f.elements.ticket.innerHTML = `<option value="">${c ? "No ticket" : "Choose a client first"}</option>` + L.map((t) => `<option data-noi18n value="${esc(t.id)}">${t.no ? "#" + String(t.no).padStart(4, "0") + " · " : ""}${esc(t.name)}</option>`).join(""); };
   if (start && clients.some((c) => c.id === start.client)) f.elements.client.value = start.client; tk(); if (start && tickets.some((t) => t.id === start.client + "-" + start.ticket)) f.elements.ticket.value = start.client + "-" + start.ticket;
   /* the items already priced: from this form, or from the quote waiting on the ticket */
@@ -210,7 +215,7 @@ document.addEventListener("click", async (e) => { const b = e.target.closest("[d
   if (k === "remove") { dlg.close(); if (await cbConfirm("Remove this item from the inventory?", { ok: "Remove", danger: true })) change((d) => S.remove(d, it.id)).then(() => say("Removed"), (x) => say(x.message)); return; }
   if (k === "cancel") { if (await cbConfirm("Take this order off the list? This doesn’t cancel it with the shop.", { ok: "Take it off", cancel: "Keep it", danger: true })) change((d) => S.cancel(d, b.dataset.id)).then(() => say("Removed"), (x) => say(x.message)); return; }
   if (k === "undo") { b.disabled = true; change((d) => S.undo(d, b.dataset.id)).then(() => say("Undone"), (x) => { b.disabled = false; say(x.message); }); } });
-$("#scan").onclick = () => ready && scanForm(); $("#add").onclick = () => ready && itemForm(); $("#bill").onclick = () => ready && billForm();
+$("#scan").onclick = () => ready && scanForm(); $("#add").onclick = () => ready && itemForm(); $("[data-kin=pricejob]").onclick = (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (ready) billForm(); };
 const load = () => get().then((d) => { D = d; ready = true; paint(); });
 load().then(() => { const q = new URLSearchParams(location.search); if (q.get("price")) { history.replaceState(null, "", location.pathname); billForm({ client: q.get("client") || "", ticket: q.get("ticket") || "" }); } }).catch((e) => { $("#out").innerHTML = `<section class="box"><p>${esc(e.message)}</p></section>`; });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && ready && !dlg.open) busy.catch(() => {}).then(load).catch(() => {}); });

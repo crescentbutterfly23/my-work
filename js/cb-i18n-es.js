@@ -808,7 +808,7 @@ cbI18n.add({
   'Give this kind of job a name.': 'Ponle nombre a este tipo de trabajo.',
   'Write the minutes for at least one step.': 'Escribe los minutos de al menos un paso.',
   'Say what the job used or what your work costs.': 'Di qué usó el trabajo o cuánto cuesta tu mano de obra.',
-  'Price a job': 'Poner precio a un trabajo',
+  'Price a job': 'Poner precio a un trabajo', 'Print pages': 'Páginas de impresión', 'Leave without saving this price?': '¿Salir sin guardar este precio?', 'Leave': 'Salir',
   'Ticket': 'Solicitud',
   'No ticket': 'Sin solicitud',
   'Choose a client first': 'Elige primero un cliente',
