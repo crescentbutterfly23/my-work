@@ -158,7 +158,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
   const CHEV = '<svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const file = (a) => { const h = a.getAttribute('href') || ''; if (/logout/.test(h)) return 'logout'; const f = h.split('?')[0].split('#')[0].replace(/^.*\//, ''); return f === '' || f === '.' ? 'index' : f.replace('.html', ''); };
   const here = (location.pathname.replace(/^.*\//, '').replace('.html', '') || 'index').replace(/^catalogs$/, 'catalog');
-  const PAGE_AREA = { drive: 'files', sheets: 'files', boards: 'boards', sales: 'sales', finance: 'finance', index: 'posts', make: 'posts', files: 'posts', insights: 'posts', video: 'posts', review: 'posts', 'post-it': 'posts', strategy: 'posts', learn: 'posts', brand: 'brand', assets: 'brand', links: 'brand', qr: 'brand', rewards: 'products', products: 'products', events: 'events', catalog: 'catalog', documents: 'documents', messages: 'messages' };
+  const PAGE_AREA = { drive: 'files', sheets: 'files', boards: 'boards', sales: 'sales', finance: 'finance', index: 'posts', make: 'posts', files: 'posts', insights: 'posts', video: 'posts', review: 'posts', 'post-it': 'posts', strategy: 'posts', learn: 'posts', brand: 'brand', assets: 'brand', links: 'brand', qr: 'brand', rewards: 'products', products: 'products', events: 'events', catalog: 'catalog', documents: 'documents', messages: 'messages', 'print-shop': 'messages' };
   let AR = null, HUB = null; window.cbMeP = window.cbMeP || fetch('/calendar/api/me').then((r) => r.ok ? r.json() : {}).catch(() => ({}));
   const hubOf = async (m) => { if (!m.designer) return !!m.hub; const c = new URLSearchParams(location.search).get('client'); if (!c) return false; try { const d = await (await fetch('/calendar/api/docs?since=0&col=clients')).json(); const r = (d.docs || []).find((x) => x.path === 'clients/' + c); return !!(r && r.data && r.data.hub); } catch (e) { return false; } };
   window.cbMeP.then(async (m) => { HUB = await hubOf(m); if (HUB) document.documentElement.classList.add('cb-hub'); if (HUB && m.hubTrial && !m.designer) { const left = Math.round((Date.parse(m.hubTrial) - Date.parse(new Date().toISOString().slice(0, 10))) / 864e5) + 1; // the trial note: days left, today included
@@ -174,6 +174,12 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
       const d = await (await fetch('/calendar/api/docs?since=0&col=msgs' + (c ? '&client=' + encodeURIComponent(c) : ''))).json(), last = {};
       for (const x of d.docs || []) { const m = x.data; if (!m || x.deleted || (c && m.clientId !== c)) continue; const t = m.topic || ''; if (!last[t] || String(m.at) > String(last[t].at)) last[t] = m; }
       const n = Object.values(last).filter((m) => m.from === 'designer').length; if (n) { b.textContent = n; b.hidden = false; b.title = n + ' unanswered'; b.setAttribute('aria-label', n + ' unanswered messages'); } } catch (e) {} }
+  /* Print shop: in the menu only while the studio has it on and something is for sale. Orders go to Messages, so it goes with that area. */
+  let SHOP = null; const shopOn = () => SHOP = SHOP || fetch('/calendar/api/print-shop').then((r) => r.ok ? r.json() : {}).then((s) => s.open === true && Array.isArray(s.items) && s.items.length > 0).catch(() => false);
+  async function shopLink(nav, tools, before, q) { if (!(await shopOn()) || !nav.isConnected || nav.querySelector('#navShop')) return;
+    const mk = () => { const a = document.createElement('a'); a.href = 'print-shop.html' + q; a.textContent = 'Print shop'; if (here === 'print-shop') a.setAttribute('aria-current', 'page'); return a; }, a = mk(), sub = document.querySelector('.cbn-sub'); a.id = 'navShop';
+    if (tools.isConnected) { a.setAttribute('role', 'menuitem'); tools.querySelector('.cbn-m').append(a); if (here === 'print-shop') tools.classList.add('cur'); } else nav.insertBefore(a, before.isConnected ? before : null);
+    if (sub) sub.append(mk()); hideAreas(); }
   function build() {
     const nav0 = document.querySelector('header nav'); if (!nav0 || nav0.classList.contains('cbn')) return !!nav0; const nav = nav0, orig = nav0.cloneNode(true);
     const fb = nav.querySelector('.cbfb-n'); const A = {}; nav.querySelectorAll(':scope > a').forEach(a => { A[file(a)] = a; a.removeAttribute('aria-current'); });
@@ -196,7 +202,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
     nav.innerHTML = ''; nav.classList.add('cbn'); nav.dataset.hub = String(!!HUB); nav._orig = orig;
     nav.append(A.home); if (here === 'home') A.home.setAttribute('aria-current', 'page');
     const docs = HUB ? A.drive : A.files; if (docs) { docs.textContent = 'Documents'; if (here === (HUB ? 'drive' : 'files')) docs.setAttribute('aria-current', 'page'); nav.append(docs); }
-    nav.append(dd('Tools', (HUB ? ['sales', 'finance'] : []).concat(['products', 'events', 'catalog', 'rewards'], HUB ? ['sheets', 'boards'] : [])));
+    const tools = dd('Tools', (HUB ? ['sales', 'finance'] : []).concat(['products', 'events', 'catalog', 'rewards'], HUB ? ['sheets', 'boards'] : [])); nav.append(tools);
     if (here === 'video') A.make && A.make.setAttribute('aria-current', 'page'); delete A.video;
     nav.append(dd('Marketing', ['index', 'insights', 'make', 'brand', 'links', 'qr', 'learn', 'request'].concat(HUB ? ['files'] : [])));
     A.messages.innerHTML = '<span>Messages</span><span class="cbn-badge" hidden></span>'; nav.append(A.messages); if (here === 'messages') A.messages.setAttribute('aria-current', 'page');
@@ -216,6 +222,7 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
         t.addEventListener('click', e => { e.preventDefault(); location.href = A[k].href; }); sub.append(t); });
       const pv = document.querySelector('.preview'), mainEl = document.querySelector('main'); (mainEl || pv).before(sub); { const c = sub.querySelector('[aria-current]'); if (c) sub.scrollLeft = c.offsetLeft - sub.offsetLeft - 60; } // phones: one row that scrolls, with this page in view
     }
+    shopLink(nav, tools, A.messages, cq());
     return true;
   }
   const tick = () => { if (!build()) setTimeout(tick, 60); }; let tries = 0; const go = () => { if (build() || ++tries > 50) return; setTimeout(go, 60); };
