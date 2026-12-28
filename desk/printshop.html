@@ -30,7 +30,8 @@ dialog.sh::backdrop{background:rgba(20,16,15,.5)}dialog.sh h2{font-size:22px;mar
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><div><h1>Print shop</h1><p>Things you print often, at your set price. Clients pick one and order without waiting for a quote.</p></div><div class="acts"><button class="btn hot" id="add">Add a product</button><a class="btn" href="../calendar/print-shop.html" target="_blank">See it as a client</a><a class="btn" href="inventory.html">Inventory</a></div></div>
+  <nav class="kin" aria-label="Print pages"><a href="inventory.html?price=1" data-kin="pricejob">Price a job</a><a href="printshop.html" data-kin="printshop" aria-current="page">Print shop</a><a href="inventory.html" data-kin="inventory">Inventory</a></nav>
+  <div class="top"><div><h1>Print shop</h1><p>Things you print often, at your set price. Clients pick one and order without waiting for a quote.</p></div><div class="acts"><button class="btn hot" id="add">Add a product</button><a class="btn" href="../calendar/print-shop.html" target="_blank">See it as a client</a></div></div>
   <div class="box" id="state"><p class="note">Loading…</p></div><div class="items" id="out"></div>
 </div>
 <dialog class="sh" id="dlg" aria-labelledby="dt"></dialog><div id="say" role="status" hidden></div>
