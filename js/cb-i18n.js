@@ -101,3 +101,4 @@ if (!document.querySelector('script[src*="cb-tips"]')) { const s = document.crea
     fetch('/calendar/api/test-as', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: '{}' }).then(() => location.reload());
   }).catch(() => {});
 })();
+(() => { if (location.protocol === 'file:') return; const s = document.createElement("script"); s.src = "/js/cb-phone-save.js?v=1"; document.head.append(s); })(); // on a phone, downloads open the share menu
