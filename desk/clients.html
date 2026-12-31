@@ -153,7 +153,7 @@ a.crow:hover{background:var(--paper)}.crow .tx{flex:1;min-width:0;display:grid;g
 </div>
 
 <script src="../calendar/templates.js"></script><script src="../js/cb-assets.js?v=3"></script><script src="../js/cb-sketch.js"></script><script src="../js/cb-shootlist.js"></script>
-<script src="plan.js?v=1"></script><script src="../calendar/shrink.js"></script><script src="../calendar/contract-default.js"></script><script src="../calendar/products.js?v=12"></script><script src="../calendar/sitechat.js"></script><script src="../calendar/events.js"></script>
+<script src="/js/cb-brandfacts.js?v=1"></script><script src="plan.js?v=1"></script><script src="../calendar/shrink.js"></script><script src="../calendar/contract-default.js"></script><script src="../calendar/products.js?v=12"></script><script src="../calendar/sitechat.js"></script><script src="../calendar/events.js"></script>
 <script>{ const s = document.createElement("style"); s.textContent = cbProductsCSS; document.head.append(s); }</script>
 <script>
 const $ = (s, r = document) => r.querySelector(s);
@@ -190,7 +190,7 @@ async function load() {
   if (!clients[cur]) cur = Object.keys(clients).sort((a, b) => name(a).localeCompare(name(b)))[0] || "";
   renderList(); renderDetail();
 }
-var inbox = {};
+var inbox = {}, fresh = ""; // fresh: a client being added right now
 const name = (id) => (clients[id] && clients[id].client) || "Untitled client";
 var brandDocs = {}, editing = false;
 /* Contact card: logo as the photo, quick actions, then everything about the client. */
@@ -249,6 +249,7 @@ function contactView(c, i) {
     ${(() => { const co = company[id]; if (!co || !(co.phone || co.email)) return `<div class="cgrp"><div class="crow"><span class="tx"><b>Business phone and email not given yet</b><small>They fill these in under Documents in their hub. Used on their website and materials.</small></span></div></div>`;
       return `<div class="cgrp"><div class="kith"><b>Business details</b><span class="note">from their hub</span></div>${co.phone ? row("business phone", co.phone, "tel:" + co.phone.replace(/[^\d+]/g, ""), "call") : ""}${co.email ? row("business email", co.email, "mailto:" + co.email, "mail") : ""}${co.whatsapp ? row("WhatsApp", co.whatsapp, "https://wa.me/" + co.whatsapp.replace(/[^\d]/g, ""), "go", 1) : ""}${co.address ? row("address", co.address) : ""}${co.hours ? row("hours", co.hours) : ""}</div>`; })()}
     ${handles.length ? `<div class="cgrp">${handles.map(([k, v]) => row(SOC[k][0].toLowerCase(), "@" + String(v).replace(/^@/, ""), SOC[k][1] + String(v).replace(/^@/, ""), "go", 1)).join("")}</div>` : ""}
+    <div class="cgrp" id="onb"><div class="kith"><b>Onboarding</b><span class="note" id="onn"></span></div><div id="onbox" class="agbox"><p class="note" style="margin:0">Loading…</p></div></div>
     <div class="cgrp kitc"><div class="kith"><b>Brand kit</b><a class="btn sm hot" href="../calendar/brand.html?client=${encodeURIComponent(id)}" target="_blank" rel="noopener">Open</a></div>
       ${(i.colors || []).length ? `<div class="sw">${i.colors.map((k) => `<i style="background:${esc(k.hex)}" title="${esc(k.name)} ${esc(k.hex)}"></i>`).join("")}</div>` : '<p class="note">No colors yet.</p>'}
       ${(i.fonts || []).length ? `<p class="note">${i.fonts.map((f) => esc(f.name) + (f.use ? " · " + esc(f.use) : "")).join(" &nbsp;/&nbsp; ")}</p>` : ""}${g.tagline ? `<p class="tagl">${esc(g.tagline)}</p>` : ""}</div>
@@ -444,6 +445,8 @@ function renderDetail() {
     catch (x) { $("#st").textContent = "Couldn’t delete: " + x.message; $("#st").className = "status err"; }
   };
 
+  // onboarding: what the client answered and dropped in, sorted; and what's still missing
+  if ($("#onbox") && !editing) paintOnboarding(cur);
   // content plans: Claude plans the next month of posts (days, times, text, captions, community and client-getting steps)
   // and checks in every 15 days to see what worked and replan. cplan/<client> = the request + settings; cplan/<client>--<date> = each report.
   const cpb = $("#cpbox");
@@ -648,6 +651,23 @@ async function paintDrive() {
   const b = $("#dDisc"); if (b) b.onclick = async () => { if ((await cbConfirm("Stop backing up to Google Drive? Files already there stay."))) { await api("drive", { method: "DELETE" }); paintDrive(); } };
 }
 { const m = new URLSearchParams(location.search).get("drive"); if (m) { setTimeout(() => (cbAlert(m === "connected" ? "Google Drive connected. Client uploads will be backed up there." : m === "cancelled" ? "Google Drive wasn’t connected." : "Google Drive: " + m.replace(/^error:/, ""))), 300); history.replaceState(null, "", location.pathname + location.hash); } }
+const oget = (p) => api(p), osend = (p, method, body) => api(p, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+async function paintOnboarding(forId) {
+  const say = (n, h) => { if (cur !== forId || !$("#onbox")) return false; $("#onn").textContent = n; $("#onbox").innerHTML = h; return true; }, link = location.origin + "/calendar/welcome.html";
+  try {
+    const f = await cbBrandFacts.find(oget, forId), B = cbBrandFacts;
+    if (!f) { if (!say("Not started", `<p class="note" style="margin:0">One page where they answer the basics and drop in their logo, photos and documents. New clients get it by themselves.</p><div class="acts"><button class="btn sm hot" id="onStart">Start onboarding</button></div><p class="note" id="onm" role="status" style="margin:0"></p>`)) return;
+      $("#onStart").onclick = async (e) => { e.target.disabled = true; try { await B.start(oget, osend, forId, name(forId)); await paintOnboarding(forId); } catch (x) { e.target.disabled = false; $("#onm").textContent = x.message; } }; return; }
+    const all = f.n ? await B.answers(oget, f.id) : [], F = B.facts(f, all), sent = (inbox[forId] || []).filter((x) => x.kind === "file" && B.groupOf(x)), by = B.GROUPS.map((g) => [g[1], sent.filter((x) => B.groupOf(x) === g[0])]).filter((g) => g[1].length);
+    if (!say(f.n ? F.known.length + " of " + F.total + " answered" : sent.length ? "Files in, no answers yet" : "Waiting for them", `${f.n ? "" : `<p class="note" style="margin:0">It’s the first thing they see when they sign in. You can also send them the link.</p>`}
+      ${f.n && F.missing.length ? `<div><b style="font-size:14px">Still to ask, don’t guess</b><ul style="margin:4px 0 0;padding-left:20px">${F.missing.map((m) => `<li>${esc(m.q)}</li>`).join("")}</ul></div>` : ""}
+      ${by.map(([g, L]) => `<details><summary style="cursor:pointer;font-weight:600">${esc(g)} (${L.length})</summary>${L.map((x) => `<div class="note" style="overflow-wrap:anywhere;padding:4px 0">${x.url ? `<a href="${esc(url(x.url))}" target="_blank" rel="noopener">${esc(x.name)}</a>` : x.driveLink ? `<a href="${esc(x.driveLink)}" target="_blank" rel="noopener">${esc(x.name)}</a> (Google Drive)` : esc(x.name)}</div>`).join("")}</details>`).join("")}
+      ${f.open === false ? `<p class="note" style="margin:0">The form is closed, so they can’t send answers. Open it in Forms.</p>` : ""}
+      <div class="acts">${f.n ? `<button class="btn sm hot" id="onFacts">Copy brand facts</button>` : ""}<button class="btn sm" id="onLink">Copy their link</button><a class="btn sm" href="../calendar/welcome.html?client=${encodeURIComponent(forId)}" target="_blank" rel="noopener">See their page</a><a class="btn sm" href="forms.html#${encodeURIComponent(f.id)}">Edit the questions</a></div><p class="note" id="onm" role="status" style="margin:0"></p>`)) return;
+    const copy = async (t, ok) => { try { await navigator.clipboard.writeText(t); $("#onm").textContent = ok; } catch (e) { $("#onm").textContent = "Your browser didn’t allow copying."; } };
+    $("#onLink").onclick = () => copy(link, "Link copied. They sign in with their own email."); if ($("#onFacts")) $("#onFacts").onclick = () => copy(B.sheet(f, all), "Copied. Paste it into a brief.");
+  } catch (x) { say("", `<p class="note" style="margin:0">Couldn’t load the onboarding. ${esc(x.message)}</p>`); }
+}
 async function save() {
   grab();
   const st = $("#st"); st.textContent = "Saving…"; st.className = "status";
@@ -661,7 +681,8 @@ async function save() {
       for (const k of ["colors", "fonts", "templates"]) if (!(nb[k] || []).length && (old[k] || []).length) nb[k] = old[k];
       if (!nb.website && old.website) nb.website = old.website;
       await api("docs/brand/" + cur, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...old, ...nb }) }); }
-    dirty = false; st.textContent = "Saved ✓"; renderList(); editing = false; renderDetail();
+    let late = ""; if (fresh === cur) { fresh = ""; try { await cbBrandFacts.start(oget, osend, cur, name(cur)); } catch (e) { late = e.message; } } // a new client's onboarding starts by itself
+    dirty = false; st.textContent = "Saved ✓"; renderList(); editing = false; renderDetail(); if (late) cbAlert("The client is saved, but their onboarding didn’t start (" + late + "). Tap Start onboarding on their page.");
   } catch (x) { st.textContent = "Couldn’t save: " + x.message; st.className = "status err"; }
 }
 $("#list").addEventListener("click", async (e) => {
@@ -672,7 +693,7 @@ $("#list").addEventListener("click", async (e) => {
 $("#q").oninput = (e) => { q = e.target.value.toLowerCase(); renderList(); };
 $("#new").onclick = async () => {
   if (dirty && !(await cbConfirm("You have unsaved changes. Leave without saving?", { ok: "Discard changes", cancel: "Keep editing" }))) return;
-  cur = uid(); clients[cur] = { client: "", handles: {}, pillars: [], profiles: {} }; info[cur] = blank(); dirty = true; editing = true;
+  cur = uid(); fresh = cur; clients[cur] = { client: "", handles: {}, pillars: [], profiles: {} }; info[cur] = blank(); dirty = true; editing = true;
   renderList(); renderDetail(); showClient(true); $("#f-name").focus(); $("#st").textContent = "New client — add a name and tap Save.";
 };
 
@@ -692,7 +713,7 @@ addEventListener("popstate", () => { if (!location.hash) { dirty = false; editin
 if (location.hash.length > 1 || new URLSearchParams(location.search).get("c")) showClient(false);
 addEventListener("keydown", (e) => { if (e.key !== "Escape" || !editing || document.querySelector("dialog[open]")) return; const d = $("#done"); if (d) { e.preventDefault(); d.click(); } });
 addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
-load().catch((x) => { $("#detail").innerHTML = `<div class="empty">Couldn’t load clients: ${esc(x.message)}. Open the calendar to sign in again, then come back.</div>`; });
+load().then(() => cbBrandFacts.sync(oget, osend)).then((ch) => { if (ch && ch.length && !dirty && !editing) return load(); }, (x) => { if (Object.keys(clients).length) console.warn("Onboarding wasn’t filed: " + x.message); else throw x; }).catch((x) => { $("#detail").innerHTML = `<div class="empty">Couldn’t load clients: ${esc(x.message)}. Open the calendar to sign in again, then come back.</div>`; });
 </script>
 </body>
 </html>

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="/js/cb-i18n.js?v=7"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Set up your brand</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body>
+<header>
+  <img class="mk" alt="" hidden><b class="hubname"></b>
+  <nav aria-label="Main">
+    <a href="home.html" id="navHome">Dashboard</a>
+    <a href="make.html" id="navMake">Make a post</a>
+    <a href="./" id="navCal">Content calendar</a>
+    <a href="brand.html" id="navBrand">Brand guide</a>
+    <a href="products.html" id="navProd">Products</a>
+    <a href="events.html" id="navEv">Events</a><a href="catalog.html" id="navCat">Catalogs</a>
+    <a href="documents.html" id="navDoc">Documents</a>
+    <a href="messages.html" id="navMsg">Messages</a>
+    <a href="/signout">Sign out</a>
+  </nav>
+</header>
+<div class="preview" id="pv" hidden>
+  <span>You're previewing a client's dashboard. This is exactly what they see.</span>
+  <label>Client <select id="pvSel"></select></label>
+  <a href="../desk/clients.html" onclick="if(window.opener){window.close();return false}" style="margin-left:auto;font-weight:600">Close preview</a>
+</div>
+<main id="main"><p class="empty">Loading…</p></main>
+<style>
+#main{max-width:760px}
+.part{margin-top:34px}.part>h2{margin:0 0 4px;font-size:22px}.part>p{margin:0 0 14px;color:var(--mute);max-width:60ch}
+.f{display:grid;gap:5px;margin-top:18px}.f>span,.f legend{font-weight:600;font-size:16px;padding:0}.f small{color:var(--mute);font-size:14px}
+.f input:not([type=checkbox],[type=radio]),.f textarea,.f select,.srt select{font:16px/1.45 Inter,system-ui,sans-serif;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:inherit}
+.f textarea{min-height:96px;resize:vertical;field-sizing:content}.f :is(input,textarea,select):focus-visible,.srt select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+fieldset.f{border:0;padding:0;margin-inline:0}.ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.ch label{display:flex;gap:8px;align-items:center;min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:999px;cursor:pointer}.ch label:has(:checked){border-color:var(--ink);background:var(--rose2);font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0 16px}
+.drop2.over{border-color:var(--ink);background:var(--rose2)}.drop2 b{font-size:18px}.drop2:has(+input:focus-visible){outline:2px solid var(--ink);outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.srt{margin-top:16px;display:grid;gap:16px}.srt h3{margin:0 0 6px;font-size:16px}.srt .row1{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,210px) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.srt .nm{overflow-wrap:anywhere}.srt .nm small{display:block;color:var(--mute)}.srt .bad{color:light-dark(#b3261e,#ff9d95)}
+.srt select{padding:8px 10px;min-height:44px}
+.end{margin-top:34px;padding-top:22px;border-top:1px solid var(--line);display:grid;gap:14px;justify-items:start}.end .rose{min-height:50px;padding:12px 26px;font-size:16px}
+.tick{display:flex;gap:12px;align-items:flex-start;cursor:pointer}.tick input{width:22px;height:22px;flex:none;margin:1px 0 0}
+#msg{margin:0;font-weight:600}#msg.bad{color:light-dark(#b3261e,#ff9d95)}#msg:empty{display:none}
+.res{margin:0 0 8px}.res ul{margin:6px 0 0;padding-left:20px}
+@media(max-width:560px){.srt .row1{grid-template-columns:minmax(0,1fr) auto}.srt .row1 .nm{grid-column:1/-1}}
+</style>
+<script src="save.js"></script><script src="hub.js?v=397"></script>
+<script src="/js/cb-brandfacts.js?v=1"></script>
+<script>
+/* The client's onboarding page: contact details, the brand questions, and a drop zone that sorts their files.
+   Answers go to their onboarding form, contact details to Business info, "never say" to Content limits, files to the studio
+   (tagged with what they are; the studio files them into the brand's library, see sync in js/cb-brandfacts.js).
+   Until they press Send, what they type is kept on this device. */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],B=cbBrandFacts;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ES=()=>!!(window.cbI18n&&cbI18n.lang==='es'),tx=(es,en)=>ES()?es:en;
+const api=async(p,o)=>{const r=await fetch('api/'+p,{credentials:'same-origin',cache:'no-store',...(o||{})}),j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||tx('Algo falló. Inténtalo de nuevo.','Something went wrong. Try again.')),{status:r.status});return j};
+const put=(p,d)=>api('docs/'+p,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d)});
+let me,cid,form,docs={},prev={},files=[],sentFiles=[],vals={},contact={},t0=Date.now(),busy=false,n=0,done=null;
+const CO=[['phone','tel','Teléfono del negocio','Business phone','tel'],['email','email','Correo del negocio','Business email','email'],['whatsapp','tel','WhatsApp, si es otro número','WhatsApp, if it’s a different number','tel'],['hours','text','Horario','Opening hours','off'],['address','text','Dirección','Address','street-address']];
+const KEY=()=>'cb-onb-'+cid,keep=()=>{if(me.designer)return;try{localStorage.setItem(KEY(),JSON.stringify({vals,contact}))}catch(e){}},draft=()=>{try{return JSON.parse(localStorage.getItem(KEY())||'null')}catch(e){return null}};
+const mayDocs=()=>me.designer||!Array.isArray(me.areas)||me.areas.includes('documents');
+const size=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1)+' MB';
+
+/* the form keeps one language; the page shows the client's own, unless the studio reworded a question */
+function words(f){const D=B.fields(form.lang==='es').find(x=>x.id===f.id),M=B.fields(ES()).find(x=>x.id===f.id);if(!D||!M)return{label:f.label,help:f.help||'',opts:f.options||[]};
+  return{label:f.label===D.label?M.label:f.label,help:(f.help||'')===(D.help||'')?(M.help||''):f.help||'',opts:(f.options||[]).map(o=>{const i=(D.options||[]).indexOf(o);return i<0?o:M.options[i]})}}
+function ask(f){const w=words(f),v=vals[f.id],id='q-'+f.id,help=w.help?`<small id="${id}h">${esc(w.help)}</small>`:'',d=help?` aria-describedby="${id}h"`:'';
+  if(f.type==='multi'||f.type==='choice')return `<fieldset class="f"><legend>${esc(w.label)}</legend>${help}<div class="ch">${(f.options||[]).map((o,i)=>`<label><input type="${f.type==='multi'?'checkbox':'radio'}" name="${esc(id)}" data-q="${esc(f.id)}" value="${esc(o)}"${(f.type==='multi'?(v||[]).includes(o):v===o)?' checked':''}>${esc(w.opts[i])}</label>`).join('')}</div></fieldset>`;
+  const max=f.max?` maxlength="${+f.max}"`:'';
+  const box=f.type==='long'?`<textarea id="${esc(id)}" data-q="${esc(f.id)}" rows="3"${max}${d}>${esc(v||'')}</textarea>`:f.type==='dropdown'||f.type==='rating'?`<select id="${esc(id)}" data-q="${esc(f.id)}"${d}><option value="">${tx('Elige…','Choose…')}</option>${(f.type==='rating'?Array.from({length:f.scale||5},(_,i)=>String(i+1)):f.options||[]).map((o,i)=>`<option value="${esc(o)}"${String(v)===o?' selected':''}>${esc(f.type==='rating'?o:w.opts[i])}</option>`).join('')}</select>`
+    :`<input id="${esc(id)}" data-q="${esc(f.id)}" type="${({email:'email',phone:'tel',date:'date'})[f.type]||'text'}"${max}${d} value="${esc(v||'')}">`;
+  return `<label class="f" for="${esc(id)}"><span>${esc(w.label)}${f.required?' *':''}</span>${help}${box}</label>`}
+function parts(){const out=[];for(const f of form.fields||[]){if(f.type==='heading')out.push({h:f,q:[]});else if(f.type!=='consent'&&f.type!=='file'){if(!out.length)out.push({h:null,q:[]});out[out.length-1].q.push(f)}}return out.filter(p=>p.q.length)}
+
+function paint(){
+  const P=parts(),consent=(form.fields||[]).filter(f=>f.type==='consent'),first=!Object.keys(prev).length;
+  $('#main').innerHTML=`<div data-noi18n><h1>${tx('Prepara tu marca','Set up your brand')}</h1>
+  <p class="sub" style="font-size:17px;max-width:60ch;margin-top:8px">${first?tx('Responde lo que sepas y suelta aquí lo que tengas. Nosotros lo organizamos.','Answer what you know and drop in what you have. We organize the rest.'):tx('Ya recibimos lo que enviaste. Puedes añadir o cambiar lo que quieras.','We have what you sent. Add or change anything you like.')}</p>
+  <div id="res"></div>
+  <section class="part"><h2>${tx('Tus archivos','Your files')}</h2><p>${tx('Logo, fotos, videos, menú, lista de precios, tipografías, documentos. Suéltalos todos juntos y los ordenamos.','Logo, photos, videos, menu, price list, fonts, documents. Drop them all together and we sort them.')}</p>
+    <label class="drop2" for="fi"><b>${tx('Suelta tus archivos aquí','Drop your files here')}</b><span class="sub">${tx('o toca para elegirlos','or tap to choose them')}</span></label><input class="vh" type="file" id="fi" multiple><div class="srt" id="srt" aria-live="polite"></div></section>
+  ${mayDocs()?`<section class="part"><h2>${tx('Cómo te contactan','How people reach you')}</h2><p>${tx('Lo que se puede mostrar en tu página y tus publicaciones.','What we can show on your website and posts.')}</p><div class="two">${CO.map(([k,t,es,en,ac])=>`<label class="f" for="c-${k}"><span>${tx(es,en)}</span><input id="c-${k}" data-c="${k}" type="${t}" autocomplete="${ac}" maxlength="200" value="${esc(contact[k]||'')}"></label>`).join('')}</div></section>`:''}
+  ${P.map(p=>{const w=p.h?words(p.h):{label:'',help:''};return `<section class="part">${w.label?`<h2>${esc(w.label)}</h2>`:''}${w.help?`<p>${esc(w.help)}</p>`:''}${p.q.map(ask).join('')}</section>`}).join('')}
+  <div class="end">${consent.map(f=>`<label class="tick"><input type="checkbox" data-ok="${esc(f.id)}"${vals[f.id]===true?' checked':''}><span>${esc(words(f).label)}</span></label>`).join('')}
+    <button class="rose" id="go"${me.designer?' disabled':''}>${tx('Enviar a mi diseñadora','Send to my designer')}</button><p id="msg" role="status">${me.designer?tx('Vista previa: solo el cliente puede enviar.','Preview: only the client can send this.'):''}</p>
+    <p class="sub" style="margin:0">${tx('No hace falta terminar hoy. Lo que escribes se guarda en este dispositivo hasta que lo envíes, y puedes volver a añadir más.','You don’t have to finish today. What you type is kept on this device until you send it, and you can come back and add more.')}</p></div></div>`;
+  wire();showFiles();showRes();
+}
+function showRes(){const el=$('#res');if(!el||!done)return;el.innerHTML=`<section class="card res" style="margin-top:20px" tabindex="-1" id="ok"><h2 style="margin:0 0 4px">${tx('Recibido, gracias','Got it, thank you')}</h2><p style="margin:0">${done.missing.length?tx('Cuando sepas esto, vuelve y añádelo. No nos inventamos nada.','When you know these, come back and add them. We won’t make anything up.'):tx('Tenemos todo lo que necesitamos para empezar.','We have everything we need to start.')}</p>${done.missing.length?`<ul>${done.missing.map(m=>`<li>${esc(words(form.fields.find(f=>f.id===m.id)).label)}</li>`).join('')}</ul>`:''}<p style="margin:14px 0 0"><a class="btn" href="home.html">${tx('Ir a mi panel','Go to my dashboard')}</a></p></section>`}
+function wire(){
+  $$('[data-q]').forEach(x=>x.oninput=()=>{const f=form.fields.find(y=>y.id===x.dataset.q);vals[f.id]=f.type==='multi'?$$('[data-q]:checked').filter(y=>y.dataset.q===f.id).map(y=>y.value):x.value;keep()});
+  $$('[data-c]').forEach(x=>x.oninput=()=>{contact[x.dataset.c]=x.value;keep()});$$('[data-ok]').forEach(x=>x.onchange=()=>{vals[x.dataset.ok]=x.checked});
+  const fi=$('#fi'),dz=$('.drop2');fi.onchange=()=>{add([...fi.files]);fi.value=''};
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');add([...e.dataTransfer.files])};
+  $('#go').onclick=send;
+}
+function add(L){if(busy)return;for(const f of L){if(files.some(x=>x.f.name===f.name&&x.f.size===f.size))continue;files.push({id:++n,f,g:B.sortFile(f),err:''})}showFiles()}
+function showFiles(){const el=$('#srt');if(!el)return;const gn=g=>tx(g[2],g[1]);
+  el.innerHTML=B.GROUPS.map(g=>{const a=files.filter(x=>x.g===g[0]),s=sentFiles.filter(x=>B.groupOf(x)===g[0]);if(!a.length&&!s.length)return '';
+    return `<div><h3>${esc(gn(g))}</h3>${a.map(x=>`<div class="row1"><div class="nm">${esc(x.f.name)}<small class="${x.err?'bad':''}">${x.err?esc(x.err):size(x.f.size)+' · '+tx('listo para enviar','ready to send')}</small></div><select data-g="${x.id}" aria-label="${esc(tx('Qué es ','What is ')+x.f.name)}">${B.GROUPS.map(k=>`<option value="${k[0]}"${k[0]===x.g?' selected':''}>${esc(gn(k))}</option>`).join('')}</select><button type="button" data-rm="${x.id}" aria-label="${esc(tx('Quitar ','Remove ')+x.f.name)}">${tx('Quitar','Remove')}</button></div>`).join('')}${s.map(x=>`<div class="row1"><div class="nm">${esc(x.name)}</div><span class="pill ok">${tx('Recibido','Received')}</span></div>`).join('')}</div>`}).join('');
+  $$('[data-g]').forEach(x=>x.onchange=()=>{files.find(f=>f.id===+x.dataset.g).g=x.value;showFiles()});$$('[data-rm]').forEach(x=>x.onclick=()=>{files=files.filter(f=>f.id!==+x.dataset.rm);showFiles()})}
+const say=(t,bad)=>{const m=$('#msg');m.textContent=t;m.classList.toggle('bad',!!bad)};
+
+/* big files go straight to the studio's Drive when it's connected; the rest through the studio, like Send files */
+async function sendFile(x){const f=x.f,rec=async d=>{const id='in'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),r={kind:'file',name:f.name,type:f.type,size:f.size,text:B.tag(x.g),clientId:cid,...d};await put('inbox/'+id,r);sentFiles.push({...r,at:new Date().toISOString()})};
+  if(f.size<=25*1048576){const r=await fetch('api/upload?kind=upload&name='+encodeURIComponent(f.name),{method:'POST',headers:{'content-type':f.type||'application/octet-stream'},body:f}),j=await r.json().catch(()=>({}));if(r.ok&&j.url)return rec({url:j.url});if(r.status!==413&&r.status!==415&&r.status!==400&&r.status<500)throw new Error(j.error||tx('No se pudo enviar.','It didn’t send.'));x.why=j.error}
+  let s=null;try{s=await api('drive/session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:f.name,type:f.type,size:f.size})})}catch(e){}
+  if(!s||!s.upload)throw new Error(x.why||(f.size>25*1048576?tx('Pasa de 25 MB. Envíanos un enlace por Mensajes.','It’s over 25 MB. Send us a link in Messages.'):tx('No se pudo enviar. Inténtalo de nuevo.','It didn’t send. Try again.')));
+  const r=await fetch(s.upload,{method:'PUT',headers:{'content-type':f.type||'application/octet-stream'},body:f});if(!r.ok)throw new Error(tx('No se pudo enviar. Inténtalo de nuevo.','It didn’t send. Try again.'));const d=await r.json().catch(()=>({}));
+  await rec({drive:'yes',driveId:d.id||'',driveLink:d.id?'https://drive.google.com/file/d/'+d.id+'/view':''})}
+async function send(){if(busy||me.designer)return;
+  const need=(form.fields||[]).find(f=>f.required&&f.type!=='file'&&(f.type==='consent'?vals[f.id]!==true:!(Array.isArray(vals[f.id])?vals[f.id].length:String(vals[f.id]??'').trim())));
+  if(need){say(need.type==='consent'?tx('Marca la casilla de arriba para enviarlo.','Tick the box above to send it.'):tx('Falta: ','Still needed: ')+words(need).label,true);const x=need.type==='consent'?$(`[data-ok="${CSS.escape(need.id)}"]`):$('#q-'+CSS.escape(need.id));if(x)x.focus();return}
+  const em=contact.email||'';if(em.trim()&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.trim())){say(tx('Revisa el correo del negocio.','Check the business email.'),true);$('#c-email').focus();return}
+  busy=true;const go=$('#go');go.disabled=true;const notes=[];
+  try{
+    const q=files.length;let i=0,bad=0;for(const x of [...files]){say(tx(`Enviando archivo ${++i} de ${q}…`,`Sending file ${i} of ${q}…`));try{await sendFile(x);files=files.filter(y=>y!==x)}catch(e){x.err=e.message;bad++}showFiles()}
+    if(bad)notes.push(tx(`${bad} de tus archivos no se enviaron. Están marcados arriba.`,`${bad} of your files didn’t send. They’re marked above.`));
+    say(tx('Enviando tus respuestas…','Sending your answers…'));
+    const co=docs['company/'+cid]||{},cc=Object.fromEntries(CO.map(([k])=>[k,String(contact[k]??co[k]??'').trim()]));
+    if(mayDocs()&&CO.some(([k])=>cc[k]!==String(co[k]||'')))try{const d={...co,...cc,clientId:cid};await put('company/'+cid,d);docs['company/'+cid]=d}catch(e){notes.push(tx('Tus datos de contacto no se guardaron: ','Your contact details weren’t saved: ')+e.message)}
+    const wait=4000-(Date.now()-t0);if(wait>0)await new Promise(r=>setTimeout(r,wait)); // instant sends are taken for spam
+    const answers={};for(const f of form.fields)if(f.type!=='heading'&&f.type!=='file'&&vals[f.id]!=null)answers[f.id]=vals[f.id];
+    const r=await fetch('/f/'+encodeURIComponent(form.id),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({answers,page:location.origin+location.pathname,ms:Date.now()-t0})}),j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(r.status===429?tx('Acabas de enviarlo. Espera un minuto y vuelve a intentarlo. No se pierde nada.','You just sent it. Wait a minute and try again. Nothing is lost.'):j.error||tx('Tus respuestas no se enviaron. Inténtalo de nuevo.','Your answers didn’t send. Try again.'));
+    const nv=String(vals.bf_never||'').trim(),old=String(prev.bf_never||'').trim();
+    if(nv&&nv!==old)try{const L=docs['restrict/'+cid]||{},had=String(L.notes||''),notes2=old&&had.includes(old)?had.replace(old,()=>nv):had.includes(nv)?had:[had.trim(),nv].filter(Boolean).join('\n'),d={...L,clientId:cid,items:L.items||[],notes:notes2};await put('restrict/'+cid,d);docs['restrict/'+cid]=d}catch(e){notes.push(tx('Lo que no debemos decir llegó, pero no se guardó en Límites de contenido.','What we should never say arrived, but it wasn’t saved in Content limits.'))}
+    prev={...prev,...answers};try{localStorage.removeItem(KEY())}catch(e){}
+    done=B.facts(form,[{at:new Date().toISOString(),answers:Object.entries(prev).map(([id,a])=>({id,a}))}]);
+    paint();say(notes.join(' '),notes.length>0);const ok=$('#ok');if(ok){ok.scrollIntoView({block:'center'});ok.focus({preventScroll:true})}
+  }catch(e){say([e.message,...notes].join(' '),true)}
+  busy=false;const g=$('#go');if(g)g.disabled=false;t0=Date.now();
+}
+addEventListener('beforeunload',e=>{if(files.length||busy){e.preventDefault();e.returnValue=''}});
+(async()=>{
+  try{me=await api('me')}catch(e){$('#main').innerHTML=`<p class="empty">${esc(e.message)} <a href="signin?to=/calendar/welcome.html">${tx('Inicia sesión','Sign in')}</a></p>`;return}
+  try{const d=await api('docs?since=0&col=clients,brand,company,restrict,inbox');for(const r of d.docs)if(r.data)docs[r.path]=r.data;
+    const C=Object.entries(docs).filter(([p])=>p.startsWith('clients/')).map(([p,c])=>[p.slice(8),c]).sort((a,b)=>String(a[1].client).localeCompare(b[1].client));
+    cid=me.designer?new URLSearchParams(location.search).get('client')||(C[0]||[])[0]:me.clientId;const c=docs['clients/'+cid];if(!c)throw new Error(tx('No encontramos tu cuenta.','We couldn’t find your account.'));
+    if(me.designer){$('#pv').hidden=false;$('#pvSel').innerHTML=C.map(([id,x])=>`<option value="${esc(id)}"${id===cid?' selected':''}>${esc(x.client)}</option>`).join('');$('#pvSel').onchange=e=>{location.search='?client='+encodeURIComponent(e.target.value)}}
+    if(window.cbApplyHub)cbApplyHub(docs['brand/'+cid],c);
+    form=await B.find(p=>api(p),cid);
+    if(!form||form.open===false){$('#main').innerHTML=`<div data-noi18n><h1>${tx('Prepara tu marca','Set up your brand')}</h1><p class="sub">${tx('Tu diseñadora todavía no ha abierto esta página. Escríbele en Mensajes si lo esperabas.','Your designer hasn’t opened this page yet. Write to them in Messages if you were expecting it.')}</p><p><a class="btn" href="messages.html${me.designer?'?client='+encodeURIComponent(cid):''}">${tx('Abrir Mensajes','Open Messages')}</a></p></div>`;return}
+    if(form.n){const all=(await B.answers(p=>api(p),form.id)).sort((a,b)=>new Date(b.at)-new Date(a.at));for(const f of form.fields)for(const r of all){const a=(r.answers||[]).find(x=>x.id===f.id);if(f.type!=='consent'&&a&&(Array.isArray(a.a)?a.a.length:a.a)){prev[f.id]=a.a;break}}}
+    sentFiles=Object.entries(docs).filter(([p,x])=>p.startsWith('inbox/')&&x.clientId===cid&&x.kind==='file'&&B.groupOf(x)).map(([,x])=>x);
+    const co=docs['company/'+cid]||{},D=me.designer?null:draft();contact=Object.fromEntries(CO.map(([k])=>[k,co[k]||'']));vals={bf_name:c.client||'',...prev};
+    if(D){Object.assign(vals,D.vals||{});Object.assign(contact,D.contact||{})}for(const f of form.fields)if(f.type==='consent')delete vals[f.id];
+    t0=Date.now();paint();
+  }catch(e){$('#main').innerHTML=`<p class="empty">${esc(e.message)}</p>`}
+})();
+</script>
+</body>
+</html>

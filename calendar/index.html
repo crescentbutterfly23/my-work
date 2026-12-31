@@ -889,7 +889,17 @@ async function refreshInsights(btn){
 }
 /* Strategy brief: one Markdown file with everything a strategy needs (goals, brand, audience, real numbers, plan).
    Hand it to Claude with the social-media-strategy skill to get a custom strategy document. */
+/* The client's own answers from the brand onboarding form (js/cb-brandfacts.js). A gap is written down as a gap, never left out quietly. */
+async function brandFacts(id){
+ try{
+  if(!window.cbBrandFacts)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='/js/cb-brandfacts.js?v=1';s.onload=ok;s.onerror=()=>no(new Error('script'));document.head.append(s)});
+  const get=async u=>{const r=await fetch('api/'+u,{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
+  const f=await cbBrandFacts.find(get,id);if(f&&f.n)return cbBrandFacts.sheet(f,await cbBrandFacts.answers(get,f.id));
+  return cbBrandFacts.none();
+ }catch(e){return '## Brand facts\n_Couldn’t load the brand onboarding answers. Open the client’s page, Onboarding, and copy them from there. Don’t invent facts about the business._'}
+}
 async function strategyBrief(){
+ const id0=cur,facts=await brandFacts(cur);if(cur!==id0)return;
  const d=insData(cur),rows=insRows(),t=d&&d.totals,ch=(d&&d.channels)||{},n=v=>v==null||v===''?'—':Number(v).toLocaleString();
  const posts=[...rows].sort((a,b)=>new Date(b.date)-new Date(a.date));
  const up=allPosts.filter(p=>p.clientId===cur&&p.status!=='Published').sort((a,b)=>new Date(a.date)-new Date(b.date));
@@ -905,6 +915,8 @@ ${S.goals||'_Not set yet — add them in calendar Settings → Social media goal
 - Content pillars: ${(S.pillars||[]).join(', ')||'—'}
 - Visual style: ${S.imgStyle||'—'}
 - Handles: ${Object.entries(S.handles||{}).filter(([,v])=>v).map(([k,v])=>(PL[k]?PL[k].n:k)+' @'+v).join(', ')||'—'}
+
+${facts}
 
 ## Account numbers${d?` (${d.source==='instagram'?'live from Instagram':'saved'}, ${fmt(d.updated)})`:''}
 - Followers: ${Object.entries(ch).map(([k,c])=>(PL[k]?PL[k].n:k)+' '+n(c.followers)).join(', ')||'—'}
@@ -949,9 +961,17 @@ function renderWho(){
   $('#cliSel').onchange=e=>{const v=e.target.value;if(v==='__add'){e.target.value=cur;addClient()}else pick(v)}}
  else{const bs=isDes?[]:myBrands();if(bs.length>1){w.innerHTML=`<select id="cliSel" aria-label="Brand">${bs.map(c=>`<option value="${esc(c.id)}"${c.id===cur?' selected':''}>${esc(c.client||'Brand')}</option>`).join('')}</select><span class="mode">Client view</span>`;$('#cliSel').onchange=e=>pick(e.target.value)}else w.innerHTML=(S.client?'Client: '+esc(S.client):'')+'<span class="mode">Client view</span>'}
 }
+/* A new client's onboarding starts by itself: their Home shows it the first time they sign in */
+async function startOnboarding(id,n){
+ try{
+  if(!window.cbBrandFacts)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='/js/cb-brandfacts.js?v=1';s.onload=ok;s.onerror=()=>no(new Error('no connection'));document.head.append(s)});
+  const go=async(u,m,b)=>{const r=await fetch('api/'+u,{method:m||'GET',credentials:'same-origin',cache:'no-store',...(b?{headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{})}),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Error '+r.status);return j};
+  await cbBrandFacts.start(go,go,id,n);
+ }catch(e){flash('The client was added, but their onboarding didn’t start ('+(e&&e.message||e)+'). Start it from Clients, on their page.')}
+}
 function addClient(){
  open(`<h2>New client</h2><label for="nc">Client / brand name</label><input id="nc" placeholder="Brand name"><div class="foot"><button data-x>Cancel</button><button class="pri" id="ncs">Add client</button></div>`);
- const go=()=>{const n=$('#nc').value.trim();if(!n){$('#nc').focus();return}const id='c-'+uid();const c={...blankS(),client:n};clients.push({...c,id});write('clients/'+id,c);close();pick(id)};
+ const go=()=>{const n=$('#nc').value.trim();if(!n){$('#nc').focus();return}const id='c-'+uid();const c={...blankS(),client:n};clients.push({...c,id});const saved=write('clients/'+id,c);close();pick(id);if(window.CB_CLOUD)saved.then(()=>startOnboarding(id,n))};
  $('#ncs').onclick=go;$('#nc').onkeydown=e=>{if(e.key==='Enter')go()};
 }
 /* Insights re-draws when new numbers arrive; keep your place instead of jumping to the top,
