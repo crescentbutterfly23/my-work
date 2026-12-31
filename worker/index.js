@@ -1,5 +1,6 @@
 import { STUDIO_PDFS, studioPdf } from './studio-pdfs.js';
 import { dressCode } from './code-email.js';
+import { withCollab } from './collab.js';
 import { cbCheckFile } from '../js/cb-filetype.mjs';
 import { nasCheck, nextCursor } from './nas-check.js';
 import { downAnswer, pauseRoute, planned, unreachable, upRoute } from './downtime.js';
@@ -837,13 +838,13 @@ async function postInstagram(env, origin, t, p) {
     return ids.join(',');
   }
   if (one || story) {
-    const c = await graph('/' + t.igId + '/media', { ...item(media[0]), ...(story ? {} : { caption: cap }), ...(media[0].kind === 'video' && !story ? { share_to_feed: true } : {}), ...(media[0].kind === 'video' && !story && p.audio && p.audio.id && B === GRAPH ? { audio_configuration: { audio_id: String(p.audio.id), audio_volume: Math.min(100, Math.max(1, Math.round(p.audio.audioVol || 80))), video_volume: Math.min(100, Math.max(1, Math.round(p.audio.videoVol || 40))) } } : {}), access_token: tok }, 'POST', B);
+    const c = await withCollab(p, (who) => graph('/' + t.igId + '/media', { ...item(media[0]), ...who, ...(story ? {} : { caption: cap }), ...(media[0].kind === 'video' && !story ? { share_to_feed: true } : {}), ...(media[0].kind === 'video' && !story && p.audio && p.audio.id && B === GRAPH ? { audio_configuration: { audio_id: String(p.audio.id), audio_volume: Math.min(100, Math.max(1, Math.round(p.audio.audioVol || 80))), video_volume: Math.min(100, Math.max(1, Math.round(p.audio.videoVol || 40))) } } : {}), access_token: tok }, 'POST', B));
     await igReady(c.id, tok, B); id = c.id;
   } else {
     const kids = [];
     for (const m of media.slice(0, 10)) { const c = await graph('/' + t.igId + '/media', { ...item(m, true), is_carousel_item: true, access_token: tok }, 'POST', B); kids.push(c.id); }
     for (const k of kids) await igReady(k, tok, B); // every slide must be ready before the carousel is made
-    const c = await graph('/' + t.igId + '/media', { media_type: 'CAROUSEL', children: kids.join(','), caption: cap, access_token: tok }, 'POST', B); id = c.id;
+    const c = await withCollab(p, (who) => graph('/' + t.igId + '/media', { media_type: 'CAROUSEL', children: kids.join(','), caption: cap, ...who, access_token: tok }, 'POST', B)); id = c.id;
     await igReady(id, tok, B);
   }
   let r; for (let i = 0; ; i++) { try { r = await graph('/' + t.igId + '/media_publish', { creation_id: id, access_token: tok }, 'POST', B); break; } catch (e) { if (i < 4 && /not ready|9007|2207027/i.test(String(e.message || e))) { await sleep(3000); continue; } throw e; } } // "not ready" right after processing: wait and try again
