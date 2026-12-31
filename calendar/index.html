@@ -889,7 +889,20 @@ async function refreshInsights(btn){
 }
 /* Strategy brief: one Markdown file with everything a strategy needs (goals, brand, audience, real numbers, plan).
    Hand it to Claude with the social-media-strategy skill to get a custom strategy document. */
+/* The client's own answers from the brand onboarding form (js/cb-brandfacts.js). A gap is written down as a gap, never left out quietly. */
+async function brandFacts(id){
+ try{
+  if(!window.cbBrandFacts)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='/js/cb-brandfacts.js?v=1';s.onload=ok;s.onerror=()=>no(new Error('script'));document.head.append(s)});
+  const get=async u=>{const r=await fetch('api/'+u,{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
+  const mine=(await get('forms')).forms.filter(f=>f.clientId===id&&f.n).sort((a,b)=>new Date(b.last||0)-new Date(a.last||0));
+  for(const m of mine){const f=await get('forms/'+m.id);if(!cbBrandFacts.isBrand(f))continue;
+   const all=[];let r,b='';do{r=await get('forms/'+m.id+'/responses?before='+encodeURIComponent(b));all.push(...r.responses);b=r.responses.length?r.responses[r.responses.length-1].id:''}while(r.more&&b&&all.length<500);
+   return cbBrandFacts.sheet(f,all)}
+  return cbBrandFacts.none();
+ }catch(e){return '## Brand facts\n_Couldn’t load the brand onboarding answers. Open Forms and copy them from there. Don’t invent facts about the business._'}
+}
 async function strategyBrief(){
+ const id0=cur,facts=await brandFacts(cur);if(cur!==id0)return;
  const d=insData(cur),rows=insRows(),t=d&&d.totals,ch=(d&&d.channels)||{},n=v=>v==null||v===''?'—':Number(v).toLocaleString();
  const posts=[...rows].sort((a,b)=>new Date(b.date)-new Date(a.date));
  const up=allPosts.filter(p=>p.clientId===cur&&p.status!=='Published').sort((a,b)=>new Date(a.date)-new Date(b.date));
@@ -905,6 +918,8 @@ ${S.goals||'_Not set yet — add them in calendar Settings → Social media goal
 - Content pillars: ${(S.pillars||[]).join(', ')||'—'}
 - Visual style: ${S.imgStyle||'—'}
 - Handles: ${Object.entries(S.handles||{}).filter(([,v])=>v).map(([k,v])=>(PL[k]?PL[k].n:k)+' @'+v).join(', ')||'—'}
+
+${facts}
 
 ## Account numbers${d?` (${d.source==='instagram'?'live from Instagram':'saved'}, ${fmt(d.updated)})`:''}
 - Followers: ${Object.entries(ch).map(([k,c])=>(PL[k]?PL[k].n:k)+' '+n(c.followers)).join(', ')||'—'}

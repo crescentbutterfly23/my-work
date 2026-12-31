@@ -38,11 +38,12 @@ select,input[type=text],input[type=email],input[type=number],textarea{background
 <dialog class="dlg" id="dNew" aria-labelledby="dNewH"><form method="dialog"><h2 id="dNewH">New form</h2>
   <label class="fl">Name<input type="text" id="nName" maxlength="100" required placeholder="Event sign-up"></label>
   <label class="fl">For<select id="nClient"></select></label>
-  <label class="fl">Start with<select id="nTpl"><option value="contact">Contact form</option><option value="event">Event sign-up</option><option value="feedback">Feedback</option><option value="blank">Nothing, I’ll add the questions</option></select></label>
+  <label class="fl">Start with<select id="nTpl"><option value="contact">Contact form</option><option value="onboard">Brand onboarding (for a new client)</option><option value="event">Event sign-up</option><option value="feedback">Feedback</option><option value="blank">Nothing, I’ll add the questions</option></select></label>
   <label class="fl">Language<select id="nLang"><option value="en">English</option><option value="es">Español</option></select></label>
   <div class="bar" style="margin:0"><button class="btn hot" type="submit" value="ok">Make it</button><button class="btn" type="submit" value="" formnovalidate>Cancel</button></div></form></dialog>
 <script src="/js/cb-dialog.js"></script>
 <script src="/js/cb-form.js?v=1"></script>
+<script src="/js/cb-brandfacts.js?v=1"></script>
 <script>
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -53,6 +54,7 @@ const I = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`, UP = 
 const when = (d) => d ? new Date(d).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 const TPL = {
   blank: () => [],
+  onboard: (es) => cbBrandFacts.fields(es),
   contact: (es) => es ? [{ id: "name", type: "short", label: "Tu nombre", required: true }, { id: "email", type: "email", label: "Correo", required: true }, { id: "phone", type: "phone", label: "Teléfono" }, { id: "message", type: "long", label: "¿En qué te ayudamos?", required: true }] : [{ id: "name", type: "short", label: "Your name", required: true }, { id: "email", type: "email", label: "Email", required: true }, { id: "phone", type: "phone", label: "Phone" }, { id: "message", type: "long", label: "How can we help?", required: true }],
   event: (es) => es ? [{ id: "name", type: "short", label: "Tu nombre", required: true }, { id: "email", type: "email", label: "Correo", required: true }, { id: "come", type: "choice", label: "¿Vienes?", required: true, options: ["Sí", "No"], jumps: [{ op: "is", v: "No", to: "end" }] }, { id: "guests", type: "dropdown", label: "¿Cuántas personas?", options: ["1", "2", "3", "4", "5 o más"] }, { id: "notes", type: "long", label: "¿Algo que debamos saber?", help: "Alergias, accesibilidad o preguntas." }] : [{ id: "name", type: "short", label: "Your name", required: true }, { id: "email", type: "email", label: "Email", required: true }, { id: "come", type: "choice", label: "Are you coming?", required: true, options: ["Yes", "No"], jumps: [{ op: "is", v: "No", to: "end" }] }, { id: "guests", type: "dropdown", label: "How many people?", options: ["1", "2", "3", "4", "5 or more"] }, { id: "notes", type: "long", label: "Anything we should know?", help: "Allergies, accessibility or questions." }],
   feedback: (es) => es ? [{ id: "score", type: "rating", label: "¿Cómo fue tu experiencia?", required: true, scale: 5, low: "Mala", high: "Excelente" }, { id: "liked", type: "long", label: "¿Qué te gustó?" }, { id: "better", type: "long", label: "¿Qué podemos mejorar?" }] : [{ id: "score", type: "rating", label: "How was your experience?", required: true, scale: 5, low: "Poor", high: "Excellent" }, { id: "liked", type: "long", label: "What did you like?" }, { id: "better", type: "long", label: "What could be better?" }] };
@@ -78,7 +80,7 @@ async function showList() {
   $("#new").onclick = () => { $("#nClient").innerHTML = (me.scope ? "" : '<option value="">The studio</option>') + Object.keys(clients).sort((a, b) => cname(a).localeCompare(cname(b))).map((c) => `<option value="${esc(c)}"${c === only ? " selected" : ""}>${esc(cname(c))}</option>`).join(""); $("#nName").value = ""; $("#dNew").returnValue = ""; $("#dNew").showModal(); };
 }
 $("#dNew").addEventListener("close", async () => { if ($("#dNew").returnValue !== "ok") return; const es = $("#nLang").value === "es", name = $("#nName").value.trim() || "New form";
-  try { const f = await api("forms", { method: "POST", body: { name, title: name, clientId: $("#nClient").value, lang: es ? "es" : "en", fields: TPL[$("#nTpl").value](es) } }); location.hash = f.id; } catch (e) { cbAlert(e.message); } });
+  try { const f = await api("forms", { method: "POST", body: { name, title: name, clientId: $("#nClient").value, lang: es ? "es" : "en", fields: TPL[$("#nTpl").value](es), ...($("#nTpl").value === "onboard" ? cbBrandFacts.words(es) : {}) } }); location.hash = f.id; } catch (e) { cbAlert(e.message); } });
 
 /* ---------- one form ---------- */
 async function showForm(id) {
@@ -184,10 +186,20 @@ async function responses(before = "", keep = "") {
   let r; try { r = await api(`forms/${id}/responses?before=${encodeURIComponent(before)}`); } catch (e) { box.innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; } if (!form || form.id !== id || route().tab !== "responses") return;
   if (!before && !r.responses.length) { box.innerHTML = '<p class="empty">No responses yet. They show up here as people send the form.</p>'; return; }
   const html = r.responses.map((x) => `<article class="rs" data-id="${esc(x.id)}"><header><span>${esc(when(x.at))}${x.seen ? "" : ' <span class="pill new">New</span>'}</span>${ed ? '<button class="btn sm del" data-del>Delete</button>' : ""}</header><dl>${x.answers.map((a) => `<dt>${esc(a.q)}</dt><dd>${ans(a)}</dd>`).join("")}</dl>${x.page ? `<p class="note" style="margin-top:8px">Sent from ${esc(x.page)}</p>` : ""}</article>`).join("");
-  if (!before) box.innerHTML = `<div class="bar"><a class="btn sm" href="${API}forms/${esc(id)}/csv" download>Download CSV</a>${id === "start" ? '<span class="note">These are the project briefs. Archive or reply to them in Messages.</span>' : ""}</div><div id="rl"></div><button class="btn sm" id="moreR" hidden>Show older ones</button>`;
+  if (!before) box.innerHTML = `<div class="bar"><a class="btn sm" href="${API}forms/${esc(id)}/csv" download>Download CSV</a>${id === "start" ? '<span class="note">These are the project briefs. Archive or reply to them in Messages.</span>' : ""}</div><div id="bf"></div><div id="rl"></div><button class="btn sm" id="moreR" hidden>Show older ones</button>`;
+  if (!before && cbBrandFacts.isBrand(form)) brandCheck(id, r).catch((e) => { const b = $("#bf"); if (b) b.innerHTML = `<p class="note">Couldn’t make the brand checklist. ${esc(e.message)}</p>`; });
   $("#rl").insertAdjacentHTML("beforeend", html); const m = $("#moreR"); m.hidden = !r.more; m.onclick = () => responses(r.responses[r.responses.length - 1].id);
   $$("[data-del]", box).forEach((b) => b.onclick = async () => { const a = b.closest("article"); if (!(await cbConfirm("Delete this response? This can’t be undone.", { ok: "Delete", danger: true }))) return; try { await api(`forms/${id}/responses/${a.dataset.id}`, { method: "DELETE" }); a.remove(); } catch (e) { cbAlert(e.message); } });
   const fresh = r.responses.filter((x) => !x.seen).map((x) => x.id); if (fresh.length && id !== "start") api(`forms/${id}/seen`, { method: "POST", body: { ids: fresh } }).catch(() => {}); // a brief stays "new" until it's marked read on Today or opened in Messages
+}
+
+/* Brand onboarding: what the client has told us, what's still missing, and one button to copy it all for a brief */
+async function brandCheck(id, r) {
+  const all = [...r.responses]; for (let n = 0; r.more && n < 10; n++) { r = await api(`forms/${id}/responses?before=${encodeURIComponent(r.responses[r.responses.length - 1].id)}`); all.push(...r.responses); }
+  const box = $("#bf"); if (!box || !form || form.id !== id) return; const F = cbBrandFacts.facts(form, all);
+  box.innerHTML = `<section class="rs"><header><span>Brand checklist: ${F.known.length} of ${F.total} answered</span><button class="btn sm" id="bfCopy">Copy brand facts</button></header>
+    ${F.missing.length ? `<p>Still to ask, don’t guess:</p><ul style="margin:6px 0 0;padding-left:20px">${F.missing.map((m) => `<li>${esc(m.q)}</li>`).join("")}</ul>` : "<p>Every question is answered.</p>"}<p class="note" id="bfMsg" role="status" style="margin-top:8px">The newest answer to each question counts, so they can send the form again later to fill the gaps.</p></section>`;
+  $("#bfCopy").onclick = async () => { try { await navigator.clipboard.writeText(cbBrandFacts.sheet(form, all)); $("#bfMsg").textContent = "Copied. Paste it into a brief."; } catch (e) { $("#bfMsg").textContent = "Your browser didn’t allow copying. Try again."; } };
 }
 
 /* ---------- moving around ---------- */
