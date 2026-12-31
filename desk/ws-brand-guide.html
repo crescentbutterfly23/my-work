@@ -14,11 +14,12 @@ table{width:100%;border-collapse:collapse;margin-top:18px}td{padding:10px 6px;bo
 <body>
 <div class="wrap">
   <h1>Brand guide templates</h1>
-  <p>Puts a ready-to-fill <b>Brand guide</b> design file in each brand’s Workshop library (folder “Brand”): cover, logo, colours, typography, voice, and do’s &amp; don’ts. It starts from whatever the brand already has (name, logo, colours, fonts) and leaves clear placeholders for the rest, so you can finish it yourself in the Workshop. Brands that already have one are left alone.</p>
+  <p>Puts a ready-to-fill <b>Brand guide</b> design file in each brand’s Workshop library (folder “Brand”): cover, logo, colours, typography, voice, and do’s &amp; don’ts. It starts from whatever the brand already has (name, logo, colours, fonts, and their onboarding answers) and leaves clear placeholders for the rest, so you can finish it yourself in the Workshop. Brands that already have one are left alone.</p>
   <button class="btn hot" id="all" disabled>Looking…</button>
   <table id="list"></table>
   <div id="log"></div>
 </div>
+<script src="/js/cb-brandfacts.js?v=1"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -66,11 +67,11 @@ function boards(k, logoId) {
       text("Body font name", body, PAD + 940, 300, 740, 60, { font: body, style: "SemiBold", size: 30, color: "#555555" }),
       text("Body sample", "The quick brown fox jumps over the lazy dog. Use this for paragraphs, captions and details.", PAD + 940, 370, 740, 300, { font: body, size: 44 }),
       text("Body use", "Body text, captions and buttons.", PAD + 940, 610, 740, 60, { font: body, size: 28 })]],
-    ["Voice & tone", paper, [H("Voice & tone"), P("Three words", "Three words that describe the brand: word · word · word", 320, 90, { size: 48, font: head }),
-      P("How we sound", "How the brand sounds: who it talks to, how formal it is, and words it always or never uses.", 470, 260),
-      P("Example line", "Example line in the brand’s voice goes here.", 760, 120, { size: 44, color: main === ink ? "#555555" : main })]],
+    ["Voice & tone", paper, [H("Voice & tone"), P("Three words", k.voice || (k.asked ? "Ask the client: three words for how the brand sounds" : "Three words that describe the brand: word · word · word"), 320, 90, { size: 48, font: head }),
+      P("How we sound", k.who ? "Who it talks to: " + k.who : k.asked ? "Ask the client: who buys from them, and who they want to reach" : "How the brand sounds: who it talks to, how formal it is, and words it always or never uses.", 470, 260),
+      P("Example line", k.words ? "Words they always use: " + k.words : k.asked ? "Ask the client: words or phrases they always use" : "Example line in the brand’s voice goes here.", 760, 120, { size: 44, color: main === ink ? "#555555" : main })]],
     ["Do & don’t", paper, [H("Do & don’t"), rect("Do panel", PAD, 300, 790, 640, "#eef7ef", 24), text("Do list", "Do\n\n• Use the brand colours\n• Keep plenty of space around the logo\n• Stick to the two brand fonts", PAD + 50, 340, 690, 560, { font: body, size: 36 }),
-      rect("Don’t panel", PAD + 890, 300, 790, 640, "#fbeeee", 24), text("Don’t list", "Don’t\n\n• Stretch or recolour the logo\n• Add extra fonts\n• Put text on busy photos", PAD + 940, 340, 690, 560, { font: body, size: 36 })]],
+      rect("Don’t panel", PAD + 890, 300, 790, 640, "#fbeeee", 24), text("Don’t list", "Don’t\n\n• Stretch or recolour the logo\n• Add extra fonts\n• Put text on busy photos" + (k.never ? "\n\nFrom the client:\n" + k.never : ""), PAD + 940, 340, 690, 560, { font: body, size: 36 })]],
   ];
   return list.map(([name, fill, kids], i) => frame(name, fill, kids, i));
 }
@@ -81,6 +82,11 @@ async function makeGuide(cid) {
   const fam = (f) => f && (f.family || f.name || (typeof f === "string" ? f : ""));
   const logoUrl = ((g.logos || [])[0] || {}).url || b.logo || ((b.files || []).find((f) => /logo/i.test((f.cat || "") + " " + (f.name || ""))) || {}).url || "";
   const k = { name: c.client || "Brand", tagline: g.tagline || "", colors: (b.colors || []).filter((x) => x && x.hex), head: fam(fonts[0]), body: fam(fonts[1]) };
+  // the client's own words, shortened to fit the boards. What they didn't answer says "Ask the client", never a guess
+  { const get = async (p) => { const r = await fetch("../calendar/api/" + p, { cache: "no-store" }); if (!r.ok) throw new Error("Error " + r.status); return r.json(); }, cut = (t, n) => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + "…" : t; };
+    try { const f = await cbBrandFacts.find(get, cid); if (f && f.n) { const F = cbBrandFacts.facts(f, await cbBrandFacts.answers(get, f.id)), a = (id) => (F.known.find((x) => x.id === id) || {}).a || "";
+      Object.assign(k, { asked: true, voice: a("bf_voice").split(", ").slice(0, 3).join(" · "), who: cut(a("bf_who"), 330), words: cut(a("bf_words"), 90), never: cut(a("bf_never"), 150) }); if (a("bf_name")) k.name = a("bf_name"); } }
+    catch (e) { log(k.name + ": onboarding answers not added (" + e.message + ")"); } }
   let logoId = "";
   if (logoUrl) try { const r = await fetch(/^(https?:|data:|\/)/.test(logoUrl) ? logoUrl : "/calendar/" + logoUrl); const bl = await r.blob(); const ext = (bl.type.split("/")[1] || "png").replace("svg+xml", "svg").replace("jpeg", "jpg");
     logoId = (await W("POST", "assets", cid, bl, { "x-file-name": encodeURIComponent("Logo." + ext) })).id; } catch (e) { log(k.name + ": logo not added (" + e.message + "), there's an empty logo box to fill"); }

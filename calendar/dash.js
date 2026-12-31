@@ -26,7 +26,11 @@ async function boot(){
   if(msg){const m={connected:'Connected! Your posts can now go straight to Instagram and Facebook.',cancelled:'No changes — the connection was cancelled.','no-pages':'Facebook didn’t share any Pages. Try again and tick your business Page (and its Instagram account) when Facebook asks.'}[msg]||('Something went wrong: '+msg.replace(/^error:/,''));toast(m);
     const u=new URL(location);u.searchParams.delete('accounts');history.replaceState(0,'',u)}
   render();
+  if(VIEW==='home')loadOnb().then(()=>{if(ONB)render()},()=>{}); // home still works if this doesn't load
 }
+/* Onboarding (welcome.html): on Home until they've sent it */
+let ONB=null;
+async function loadOnb(){if(!cid)return;if(window.cbI18n&&cbI18n.add)cbI18n.add({'Let’s set up your brand':'Vamos a preparar tu marca','Answer the basics and drop in what you have. We organize it all.':'Responde lo básico y suelta aquí lo que tengas. Nosotros lo organizamos.','Set up your brand':'Prepara tu marca','Answer the basics and drop in your logo, photos and documents. We sort them for you.':'Responde lo básico y suelta tu logo, fotos y documentos. Nosotros los ordenamos.','Start':'Empezar'});if(!window.cbBrandFacts)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='/js/cb-brandfacts.js?v=1';s.onload=ok;s.onerror=no;document.head.append(s)});const f=await cbBrandFacts.find(p=>api('api/'+p),cid);ONB=f&&f.open!==false?f:null}
 
 const TAR=[["posts", "Posts & calendar"], ["brand", "Brand guide"], ["products", "Products"], ["events", "Events"], ["catalog", "Catalogs"], ["documents", "Documents"], ["messages", "Messages"], ["files", "Files (Business Hub)"], ["boards", "Boards (Business Hub)"], ["sales", "Sales (Business Hub)"], ["finance", "Financials (Business Hub), with studio invoices"]],tTxt=a=>Array.isArray(a)?(a.length?a.map(k=>(TAR.find(x=>x[0]===k)||[k,k])[1]).join(', '):'Nothing yet'):'Everything except Financials';
 /* Business info: the business's own phone, email, WhatsApp, address and hours (saved as company/<client>, same fields as before; moved here from Documents) */
@@ -156,6 +160,7 @@ async function render(){
   const reviewedAny=mine.some(p=>['Approved','Scheduled','Published','Changes requested'].includes(p.status));
   const steps=[
     {done:true,t:'Sign in',s:'You’re in. This dashboard is private to you and your designer.'},
+    ...(ONB?[{done:!!ONB.n,t:'Set up your brand',s:'Answer the basics and drop in your logo, photos and documents. We sort them for you.',btn:ONB.n?'':`<a class="btn rose" href="welcome.html${me.designer?'?client='+encodeURIComponent(cid):''}">Start</a>`}]:[]),
     ...(()=>{const D=window.__cbDocs||{},co=D['company/'+cid]||{},k=D['contracts/'+cid],dq=me.designer?'?client='+encodeURIComponent(cid):'',out=[];
       out.push({done:!!(co.phone&&co.email),t:'Add your business phone and email',s:'We use them on your website, posts and materials.',btn:co.phone&&co.email?'':`<a class="btn rose" href="settings.html${dq}#biz">Add them</a>`});
       if(k&&(k.status==='sent'||k.status==='signed'))out.push({done:k.status==='signed',t:'Sign your service agreement',s:k.status==='signed'?'Signed — you can find it any time in Documents.':'Read it in Documents and sign when you’re ready.',btn:k.status==='signed'?'':`<a class="btn rose" href="documents.html${dq}#ag">Review and sign</a>`});
@@ -223,6 +228,7 @@ async function render(){
   else $('#main').innerHTML=`
   <section class="hello">${c.avatar?`<img src="${esc(img(c.avatar))}" alt="">`:''}<div><h1>Hi, ${esc(c.client)}</h1><p class="sub"><span>Here’s your business at a glance.</span> <span>${review.length?`${review.length} post${review.length>1?'s are':' is'} waiting for your OK.`:'You’re all caught up.'}</span>${upcoming[0]?` <span>${new Date(due(upcoming[0]))<=Date.now()?'Next post is going out now':`Next post goes out ${esc(left(due(upcoming[0])))}`}.</span>`:''}</p></div></section>
   <div class="grid">
+    ${ONB&&!ONB.n?`<section class="card s12" id="onbCard" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between"><div style="flex:1 1 320px"><h2 style="margin:0 0 4px">Let’s set up your brand</h2><p style="margin:0">Answer the basics and drop in what you have. We organize it all.</p></div><a class="btn rose" href="welcome.html${me.designer?'?client='+encodeURIComponent(cid):''}">Start</a></section>`:''}
     <nav class="card s12 sc" aria-label="Shortcuts">${SC.map(([h,t,ic])=>`<a href="${esc(h)}"${h==='/workshop/'?' target="_blank" rel="noopener"':''}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg>${esc(t)}</a>`).join('')}</nav>
     ${(G=growthBand(c,m,mine,posted,review,upcoming,Q)).top}
     ${todayCard(mine,review,due,item)}
