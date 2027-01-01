@@ -388,7 +388,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const start = () => { new MutationObserver(go).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "open"] }); addEventListener("resize", go); go(); };
   document.body ? start() : addEventListener("DOMContentLoaded", start);
 })();
-(() => { if (window.__cbCres) return; const s = document.createElement("script"); s.src = "/js/cb-cres.js?v=10"; s.defer = true; document.head.append(s); })(); // Cres, the caterpillar assistant
+(() => { if (window.__cbCres) return; const s = document.createElement("script"); s.src = "/js/cb-cres.js?v=11"; s.defer = true; document.head.append(s); })(); // Cres, the caterpillar assistant
 dispatchEvent(new Event("cb-bar")); // the menu is ready: the caterpillar moves its button in
 (() => { if (window.__cbMascot || location.pathname.startsWith("/calendar")) return; const s = document.createElement("script"); s.src = "/js/cb-mascot.js?v=6"; s.defer = true; document.head.append(s); })(); // the walking caterpillar on every Studio page (not client dashboards)
 (() => { const s = document.createElement("script"); s.src = "/js/cb-phone-save.js?v=1"; document.head.append(s); })(); // on a phone, downloads open the share menu
