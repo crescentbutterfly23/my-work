@@ -2,10 +2,11 @@
 //   npm run test:storage
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { compare } from '../nas/studio-store/copy-compare.mjs';
@@ -15,7 +16,7 @@ const ROOT = path.resolve(import.meta.dirname, '..'), KEY = 'k'.repeat(40), SP =
 let tmp, storeProc, workerProc, n = 0;
 const run = (args, env) => { const p = spawn(process.execPath, args, { cwd: tmp, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'], detached: true }); p.log = ''; for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { p.log += d; }); return p; };
 const until = async (fn, p) => { for (let i = 0; i < 240; i++) { try { if (await fn()) return; } catch (e) {} await new Promise((r) => setTimeout(r, 250)); } throw new Error('did not start: ' + p.log.slice(-1500)); };
-const stop = async (p) => { if (!p) return; try { process.kill(-p.pid, 'SIGTERM'); } catch (e) {} await new Promise((r) => setTimeout(r, 400)); };
+const stop = async (p) => { if (!p) return; try { if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(p.pid), '/T', '/F']); else process.kill(-p.pid, 'SIGTERM'); } catch (e) {} await new Promise((r) => setTimeout(r, 400)); };
 const startStore = async () => { await fs.mkdir(path.join(tmp, 'nas'), { recursive: true }); storeProc = run([path.join(ROOT, 'nas/studio-store/server.mjs')], { SERVER_KEY: KEY, PORT: String(SP), DATA_DIR: path.join(tmp, 'nas') }); await until(async () => (await store('/health')).ok, storeProc); };
 const store = (p, i = {}) => fetch(`http://127.0.0.1:${SP}${p}`, { ...i, headers: { 'x-server-key': KEY, ...(i.headers || {}) } });
 const post = async (p, body) => { const r = await fetch(W + p, { method: 'POST', body: JSON.stringify(body) }), t = await r.text(); let d; try { d = JSON.parse(t); } catch (e) { throw new Error(p + ' ' + r.status + ': ' + t.slice(0, 400)); } assert.notEqual(r.status, 500, t); return Array.isArray(d) ? d : { status: r.status, ...d }; };
@@ -56,7 +57,7 @@ export default { async fetch(req, env) { const p = new URL(req.url).pathname, b 
     if (p === '/step') return json(await S.eraseStep(env, H, b.cid)); if (p === '/continue') return json(await S.eraseContinue(env, H));
     if (p.startsWith('/api/storage/')) return S.storageRoute(req, env, { owner: req.headers.get('x-not-owner') !== '1' }, p, H); return json({ ok: true }); } catch (e) { return json({ error: e.stack }, 500); } } };`);
   // the store is reached through a service binding, as in production
-  await fs.writeFile(path.join(tmp, 'mf.mjs'), `import { createRequire } from 'node:module'; import { build } from ${JSON.stringify(path.join(w, 'node_modules/esbuild/lib/main.js'))};
+  await fs.writeFile(path.join(tmp, 'mf.mjs'), `import { createRequire } from 'node:module'; import { build } from ${JSON.stringify(pathToFileURL(path.join(w, 'node_modules/esbuild/lib/main.js')).href)};
 const { Miniflare, convertV4MiniflareOptions } = createRequire(${JSON.stringify(path.join(w, 'node_modules/wrangler/package.json'))})('miniflare');
 const o = await build({ entryPoints: ['entry.js'], bundle: true, format: 'esm', write: false });
 const opts = { modules: true, script: o.outputFiles[0].text, compatibilityDate: '2026-10-01', host: '127.0.0.1', port: ${WP}, d1Databases: ['DB'], bindings: { SERVER_KEY: '${KEY}', GOOGLE_CLIENT_ID: 'g', GOOGLE_CLIENT_SECRET: 'g' },
