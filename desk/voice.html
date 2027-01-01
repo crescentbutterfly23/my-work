@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="studio.css" />
 <script src="/js/cb-i18n.js"></script>
-<!-- Edit a voice recording. The sound is opened, changed and saved on this computer: nothing on this page sends it anywhere. The sums are in js/cb-voice.mjs. -->
+<!-- Get a script out of Script Lab, and edit a voice recording. The sound is opened, changed and saved on this computer: nothing on this page sends it anywhere. Scripts are only read. The sums are in js/cb-voice.mjs. -->
 <style>
 .drop{border:3px dashed var(--ink);background:#fff;padding:clamp(28px,7vw,72px) 20px;text-align:center}.drop.on{background:var(--blush)}.drop h2{font-size:26px;margin-bottom:10px}.drop p{margin-bottom:18px;color:var(--ink-2)}
 .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}.bar .sp{flex:1}.time{font:700 15px "Space Mono",monospace;font-variant-numeric:tabular-nums}
@@ -19,13 +19,19 @@
 .pick{position:absolute;top:0;bottom:0;background:rgba(20,16,15,.18);border-inline:2px solid var(--ink);pointer-events:none}.head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--crimson);pointer-events:none}
 .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:24px;align-items:start}.pane h2{font-size:18px;margin-bottom:8px}.pane p{font-size:14px;color:var(--ink-2);margin-bottom:12px}.pane .r{display:flex;flex-wrap:wrap;gap:10px}
 .pane label{display:block;font-weight:600;font-size:14px;margin-bottom:12px}.pane input[type=range]{display:block;width:100%;margin-top:10px;accent-color:var(--crimson);height:28px}.pane input[type=text]{display:block;width:100%;margin-top:6px;min-height:44px;padding:8px 10px;border:2px solid var(--ink);background:#fff;font-size:16px}
+.script{border:3px solid var(--ink);background:#fff;margin-bottom:22px}.script summary{cursor:pointer;padding:14px;font:400 18px/1.1 "Archivo Black",Impact,sans-serif;text-transform:uppercase;letter-spacing:-.02em}.script .in{padding:0 14px 16px}.script .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}.script label{font-weight:600;font-size:14px}.script select,.script textarea{display:block;width:100%;margin-top:6px;min-height:44px;padding:9px 10px;border:2px solid var(--ink);border-radius:0;background:#fff;font:400 16px/1.5 Inter,system-ui,sans-serif;resize:vertical}.script .r{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}.script p{font-size:14px;color:var(--ink-2)}.script p.bad{color:var(--crimson);font-weight:600}
 #say{min-height:24px;margin-top:16px;font-weight:600}#say.bad{color:var(--crimson)}
 @media (max-width:600px){.wave{height:170px}.bar .btn{flex:1 1 auto;justify-content:center}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><div><h1>Voice</h1><p>Cut, fix the pauses and even out a voice recording. Your recording stays on this computer.</p></div></div>
+  <div class="top"><div><h1>Voice</h1><p>Copy a script for your voice tool, then fix the recording it makes. Your recording stays on this computer.</p></div></div>
+  <details class="script" id="script" open><summary>Script</summary><div class="in">
+    <div class="f"><label for="sWho">Client<select id="sWho" data-noi18n disabled><option value="">Loading…</option></select></label><label for="sPick">Script<select id="sPick" data-noi18n disabled><option value="">Choose a client first</option></select></label><label for="sVer" id="sVerBox" hidden>Version<select id="sVer"></select></label></div>
+    <div id="sBox" hidden><label for="sText">Words to say<textarea id="sText" rows="8" data-noi18n></textarea></label><div class="r"><button class="btn hot" id="sCopy" type="button">Copy script</button><span class="time" id="sTime"></span></div></div>
+    <p id="sSay" role="status" style="margin-top:12px"></p>
+  </div></details>
   <div class="drop" id="drop"><h2>Drop a recording here</h2><p>WAV, MP3 or M4A. Your original file is never changed.</p><button class="btn hot" id="open" type="button">Choose a recording</button></div>
   <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a" hidden />
   <div id="ed" hidden>
@@ -47,7 +53,7 @@
 </div>
 <script src="bar.js"></script>
 <script type="module">
-import { pauses, splice, setPause, setPauses, trimEnds, evenOut, joinOn, wav } from "/js/cb-voice.mjs";
+import { pauses, splice, setPause, setPauses, trimEnds, evenOut, joinOn, wav, scriptWords, wordCount, sayTime } from "/js/cb-voice.mjs";
 const $ = (s) => document.querySelector(s), R = 48000, MOST = 400e6; // undo keeps up to 400 MB of steps
 let x = null, past = [], next = [], P = [], gap = -1, sel = null, at = 0, zoom = 1, ac = null, src = null, t0 = 0, from = 0, to = 0, adding = false, saved = true;
 const secs = (n) => (n / R).toFixed(1), clock = (n) => { const s = n / R; return `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`; };
@@ -58,7 +64,7 @@ async function read(f) { const b = await new OfflineAudioContext(1, 1, R).decode
 async function take(files) { const L = [...files]; if (!L.length) return; const joining = adding; adding = false; if (!joining && !leave()) return; stop(); say("Opening…"); $("#open").disabled = true;
   try { let y = joining ? x : null; for (const f of L) { const s = await read(f); if (!s.length) throw new Error("empty"); y = y ? joinOn(y, s, R) : s; }
     if (joining) { step(y, L.length > 1 ? `Added ${L.length} recordings` : `Added ${L[0].name}`); return; }
-    x = y; past = []; next = []; zoom = 1; at = 0; sel = null; gap = -1; saved = L.length === 1; $("#name").value = L[0].name.replace(/\.\w+$/, "") + "-edited"; $("#drop").hidden = true; $("#ed").hidden = false; draw(); say(`Opened ${L[0].name}.`); $("#play").focus(); }
+    x = y; past = []; next = []; zoom = 1; at = 0; sel = null; gap = -1; saved = L.length === 1; $("#name").value = L[0].name.replace(/\.\w+$/, "") + "-edited"; $("#drop").hidden = true; $("#script").open = false; $("#ed").hidden = false; draw(); say(`Opened ${L[0].name}.`); $("#play").focus(); }
   catch (e) { const m = "That file couldn’t be opened. Try a WAV, MP3 or M4A recording."; if (x) say(m, true); else $("#drop p").textContent = m; } finally { $("#open").disabled = false; $("#file").value = ""; } }
 const leave = () => saved || !x || confirm("You have changes that aren’t saved. Open another recording anyway?");
 
@@ -94,8 +100,22 @@ $("#play").onclick = play; $("#undo").onclick = () => back(past, next, "Undone")
 $("#cut").onclick = () => { const s = sel; if (s) { at = s[0]; step(splice(x, R, s[0], s[1]), "Cut out"); } }; $("#keep").onclick = () => { const s = sel; if (s) { at = 0; step(x.slice(s[0], s[1]), "Kept that part"); } }; $("#ends").onclick = () => { const y = trimEnds(x, R); step(y.length >= x.length - R / 50 ? x : y, "Ends trimmed"); };
 $("#shorter").onclick = () => step(setPauses(x, R, (s) => Math.min(s, Math.max(0.15, s * 0.8))), "All pauses are shorter"); $("#longer").onclick = () => step(setPauses(x, R, (s) => s * 1.25), "All pauses are longer"); $("#even").onclick = () => step(evenOut(x, R), "Volume evened out");
 $("#len").oninput = (e) => { $("#lenSay").textContent = (+e.target.value).toFixed(2) + " seconds"; }; $("#len").onchange = (e) => { const p = P[gap], k = gap, want = +e.target.value; if (!p) return; step(setPause(x, R, p, want), want ? "Pause changed" : "Pause taken out"); if (want >= 0.15 && P[k]) { gap = k; marks(); $("#len").focus(); } };
+/* the script: read from Script Lab, changed here only for copying */
+{ const who = $("#sWho"), pick = $("#sPick"), ver = $("#sVer"), box = $("#sText"), lab = (c) => "/desk/academy.html" + (c ? "?client=" + encodeURIComponent(c) : "") + "#lab"; let list = [], words = [], turn = 0;
+  const tell = (t, bad, link) => { const p = $("#sSay"); p.textContent = t; p.classList.toggle("bad", !!bad); if (link) { const a = document.createElement("a"); a.href = link; a.textContent = "Open Script Lab"; p.append(" ", a); } };
+  const fill = (s, L, first) => { s.replaceChildren(...(first ? [new Option(first, "")] : []), ...L.map(([v, n]) => new Option(n, v))); s.disabled = !L.length; };
+  const count = () => { const n = wordCount(box.value); $("#sTime").textContent = n ? `${n} words, about ${sayTime(box.value)} seconds` : ""; $("#sCopy").disabled = !n; };
+  const show = () => { const s = list.find((x) => x.id === pick.value); words = s ? scriptWords(s) : []; $("#sVerBox").hidden = words.length < 2; fill(ver, words.map(([n], i) => [i, n])); $("#sBox").hidden = !words.length; box.value = words.length ? words[0][1] : ""; count(); if (s) tell(words.length ? "Changes you make here are only for copying. Script Lab keeps its own version." : "That script has no words yet.", false, words.length ? "" : lab(who.value)); };
+  async function load(c) { const me = ++turn; pick.disabled = true; list = []; show(); tell("Loading your scripts…"); try { const r = await fetch("/calendar/api/academy/state" + (c ? "?client=" + encodeURIComponent(c) : ""), { credentials: "same-origin" }), d = await r.json(); if (!r.ok) throw new Error(d.error); if (me !== turn) return;
+      if (!c) { fill(who, d.clients.map((x) => [x.id, x.name]), "Choose a client"); let last = ""; try { last = localStorage.getItem("cb-voice-client") || ""; } catch (e) {} if (d.clients.some((x) => x.id === last)) { who.value = last; return load(last); } fill(pick, [], "Choose a client first"); tell(d.clients.length ? "Choose a client to see their scripts." : "No clients yet."); return; }
+      list = d.scripts || []; fill(pick, list.map((s) => [s.id, s.title || "Untitled script"]), list.length ? "Choose a script" : "No scripts yet"); tell(list.length ? "" : "No scripts for this client yet.", false, list.length ? "" : lab(c)); }
+    catch (e) { if (me === turn) { fill(pick, [], "Couldn’t load"); tell("Your scripts couldn’t be loaded. Check that you’re signed in, then refresh the page.", true); } } }
+  who.onchange = () => { try { localStorage.setItem("cb-voice-client", who.value); } catch (e) {} if (who.value) load(who.value); else { turn++; list = []; fill(pick, [], "Choose a client first"); show(); tell("Choose a client to see their scripts."); } };
+  pick.onchange = show; ver.onchange = () => { box.value = words[+ver.value][1]; count(); }; box.oninput = count;
+  $("#sCopy").onclick = async () => { try { await navigator.clipboard.writeText(box.value.trim()); } catch (e) { box.focus(); box.select(); if (!document.execCommand("copy")) { tell("It couldn’t be copied. The words are selected, so press Ctrl+C.", true); return; } } tell("Copied. Now paste it into My voice tool on your PC."); };
+  count(); load(""); }
 $("#save").onclick = () => { const n = ($("#name").value.replace(/\.wav$/i, "").replace(/[\\/:*?"<>|]+/g, "").trim() || "voice") + ".wav", a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([wav(x, R)], { type: "audio/wav" })); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); saved = true; say(`Saved ${n} to your Downloads.`); };
-addEventListener("keydown", (e) => { if (!x || e.target.closest("input[type=text]")) return; const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey; if (c && k === "z") { e.preventDefault(); (e.shiftKey ? $("#redo") : $("#undo")).click(); } else if (c && k === "y") { e.preventDefault(); $("#redo").click(); } else if (k === " " && !e.target.closest("button,input")) { e.preventDefault(); play(); } else if ((k === "delete" || k === "backspace") && sel) { e.preventDefault(); $("#cut").click(); } else if (k === "escape") { sel = null; gap = -1; marks(); } });
+addEventListener("keydown", (e) => { if (!x || e.target.closest("input[type=text],textarea,select")) return; const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey; if (c && k === "z") { e.preventDefault(); (e.shiftKey ? $("#redo") : $("#undo")).click(); } else if (c && k === "y") { e.preventDefault(); $("#redo").click(); } else if (k === " " && !e.target.closest("button,input,summary,a")) { e.preventDefault(); play(); } else if ((k === "delete" || k === "backspace") && sel) { e.preventDefault(); $("#cut").click(); } else if (k === "escape") { sel = null; gap = -1; marks(); } });
 for (const t of ["dragover", "dragleave", "drop"]) addEventListener(t, (e) => { e.preventDefault(); $("#drop").classList.toggle("on", t === "dragover"); if (t === "drop") { adding = false; take(e.dataTransfer.files); } });
 addEventListener("beforeunload", (e) => { if (x && !saved) e.preventDefault(); }); let rs; addEventListener("resize", () => { clearTimeout(rs); rs = setTimeout(() => x && draw(), 150); });
 </script>

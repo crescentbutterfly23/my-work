@@ -1,6 +1,6 @@
 // The voice editor's sums (js/cb-voice.mjs), on made-up sound: a tone stands in for talking, near-silence for the pauses.
 import test from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
-import { pauses, splice, setPause, setPauses, trimEnds, evenOut, joinOn, wav } from "../js/cb-voice.mjs";
+import { pauses, splice, setPause, setPauses, trimEnds, evenOut, joinOn, wav, scriptWords, sayTime } from "../js/cb-voice.mjs";
 const r = 48000, make = (...parts) => { const o = []; for (const [s, a] of parts) for (let i = 0, n = Math.round(s * r); i < n; i++) o.push(a ? a * Math.sin(i * 0.03) : 0.0002 * Math.sin(i * 1.7)); return Float32Array.from(o); };
 const near = (a, b, e = 0.02) => assert.ok(Math.abs(a - b) <= e, `${a} is not near ${b}`), sec = (x) => x.length / r, gaps = (x) => pauses(x, r).filter((p) => !p.edge).map((p) => (p.b - p.a) / r);
 const jump = (x) => { let m = 0; for (let i = 1; i < x.length; i++) m = Math.max(m, Math.abs(x[i] - x[i - 1])); return m; }, rms = (x, a, b) => Math.sqrt(x.subarray(a * r, b * r).reduce((s, v) => s + v * v, 0) / ((b - a) * r));
@@ -15,3 +15,7 @@ test("joining two recordings leaves one pause between them", () => { const o = j
 test("nothing is changed in place", () => { const c = talk.slice(); setPauses(talk, r, () => 0.3); trimEnds(talk, r); evenOut(talk, r); joinOn(talk, talk, r); assert.deepEqual(talk, c); });
 test("the WAV is 48 kHz, one channel, 24 bit, and reads back the same", () => { const b = wav(talk, r), d = new DataView(b); assert.equal(d.getUint32(24, true), 48000); assert.equal(d.getUint16(22, true), 1); assert.equal(d.getUint16(34, true), 24); assert.equal(d.getUint32(40, true), talk.length * 3); assert.equal(b.byteLength, d.getUint32(4, true) + 8);
   for (const i of [50000, 60001, 70002]) { const o = 44 + i * 3; let v = d.getUint8(o) | d.getUint8(o + 1) << 8 | d.getInt8(o + 2) << 16; near(v / 8388607, talk[i], 1e-6); } });
+test("a Script Lab script: one version when beats and full script agree, both when they don't", () => {
+  assert.deepEqual(scriptWords({ script: "One.  Two.", beats: [{ text: "One." }, { text: " Two. " }] }), [["Full script", "One.  Two."]]);
+  assert.deepEqual(scriptWords({ script: "One. Two.", beats: [{ text: "One." }, { text: "Two, better." }] }), [["Beats", "One.\n\nTwo, better."], ["Full script", "One. Two."]]);
+  assert.deepEqual(scriptWords({ script: "", beats: [{ text: "Hi." }, { text: "" }] }), [["Beats", "Hi."]]); assert.deepEqual(scriptWords({ script: " ", beats: [] }), []); assert.equal(sayTime("It’s a clue, not the final logo. Thank them. Yes."), 4); });

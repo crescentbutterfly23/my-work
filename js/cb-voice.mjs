@@ -41,6 +41,10 @@ export function evenOut(x, r, speech = -18) {
 
 export function joinOn(x, y, r, gap = 0.4) { if (!x.length) return y.slice(); const p = trimEnds(x, r, 1e9, 0.05), q = trimEnds(y, r, 0.05, 1e9), o = new Float32Array(p.length + Math.round(gap * r) + q.length); o.set(p); o.set(q, o.length - q.length); return o; }
 
+/* A Script Lab script as words to say. Its beats and its full script are edited apart, so when they differ both come back to choose from. */
+export function scriptWords(s) { const beats = (s.beats || []).map((b) => String(b.text || "").trim()).filter(Boolean).join("\n\n"), full = String(s.script || "").trim(), flat = (t) => t.replace(/\s+/g, " "); return !beats || flat(beats) === flat(full) ? (full ? [["Full script", full]] : []) : full ? [["Beats", beats], ["Full script", full]] : [["Beats", beats]]; }
+export const wordCount = (t) => (String(t).match(/[\p{L}\p{N}’'-]+/gu) || []).length, sayTime = (t) => Math.round(wordCount(t) / 2.5); // the studio's own pace, as in Script Lab
+
 /* a WAV file: one channel, 24 bit */
 export function wav(x, r) { const d = new DataView(new ArrayBuffer(44 + x.length * 3 + (x.length & 1))), t = (o, s) => [...s].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0)));
   t(0, "RIFF"); d.setUint32(4, d.byteLength - 8, true); t(8, "WAVEfmt "); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, r, true); d.setUint32(28, r * 3, true); d.setUint16(32, 3, true); d.setUint16(34, 24, true); t(36, "data"); d.setUint32(40, x.length * 3, true);
