@@ -50,7 +50,7 @@ dialog{border:0;border-radius:16px;padding:24px;width:min(420px,calc(100vw - 24p
   };
   const U = new URL(location.href), key = TOOLS[U.searchParams.get("t")] ? U.searchParams.get("t") : "design", T = TOOLS[key], API = "/calendar/api/", { ws, thumb } = window.cbWs;
   // the making tools are one place: switch between them here
-  $("#tt").innerHTML = ["design", "layout", "web", "mockup", "type", "mold", "vtuber"].map((k) => `<a href="/desk/tool.html?t=${k}"${k === key ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${TOOLS[k].ic}</svg><span>${esc(TOOLS[k].n)}</span></a>`).join("");
+  $("#tt").innerHTML = ["design", "layout", "web", "mockup", "type", "mold", "vtuber"].map((k) => `<a href="${k === "vtuber" ? "/desk/vtuber.html" : `/desk/tool.html?t=${k}`}"${k === key ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${TOOLS[k].ic}</svg><span>${esc(TOOLS[k].n)}</span></a>`).join("");
   { const c = $("#tt [aria-current]"); if (c) $("#tt").scrollLeft = c.offsetLeft - 60; }
   document.title = T.n + " · Studio"; $("#ti").textContent = T.n; $("#su").textContent = T.say; $("#new").textContent = "New " + T.one; $("#back").innerHTML = `‹ ${esc(T.n)}`; if (T.old) $("#old").innerHTML = `${esc(T.old[0])} <a href="${T.old[2]}">${esc(T.old[1])}</a>`;
   let brands = [], items = [], bad = [], shown = 24, waiting = 0, cur = null, SHOP = null; const icon = `<svg viewBox="0 0 24 24" aria-hidden="true">${T.ic}</svg>`;
