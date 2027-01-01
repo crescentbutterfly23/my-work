@@ -84,7 +84,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["messages", "Messages", "/desk/messages.html"], ["tasks", "Task board", "/desk/tasks.html"]],
     { k: "brands", n: "Brands", ic: "brand", items: [["brand", "Brand kits", "/desk/brands.html"], ["assets", "Asset library", "/desk/assets.html"], ["pbrands", "Portfolio brands", "/desk/portfolio.html"]] },
     { k: "social", n: "Social", ic: "calendar", items: [["calendar", "Content calendar", "/calendar/"], ["captions", "Captions", "/desk/social.html?t=captions"], ["stories", "Stories and highlights", "/desk/social.html?t=stories"], ["results", "Best posts and reports", "/desk/social.html?t=results"], ["pages", "Link pages and rewards", "/desk/social.html?t=pages"], ["byhand", "Post by hand", "/calendar/post-it.html"], ["video", "Videos", "/calendar/video.html"], ["academy", "Video academy", "/desk/academy.html"]] },
-    { k: "make", n: "Create", ic: "canvas", items: [["templates", "Workshop", "/desk/templates.html"], ["canvas", "Design", "/desk/tool.html?t=design"], ["catalog", "Layout", "/desk/tool.html?t=layout"], ["mockups", "Mockups", "/desk/tool.html?t=mockup"], ["type", "Typography", "/desk/tool.html?t=type"], ["mold", "Mold Box", "/desk/tool.html?t=mold"], ["stand", "Brand stands", "/desk/stand.html"], ["vtuber", "VTuber", "/desk/tool.html?t=vtuber"]] },
+    { k: "make", n: "Create", ic: "canvas", items: [["templates", "Workshop", "/desk/templates.html"], ["canvas", "Design", "/desk/tool.html?t=design"], ["catalog", "Layout", "/desk/tool.html?t=layout"], ["mockups", "Mockups", "/desk/tool.html?t=mockup"], ["type", "Typography", "/desk/tool.html?t=type"], ["mold", "Mold Box", "/desk/tool.html?t=mold"], ["stand", "Brand stands", "/desk/stand.html"], ["vtuber", "VTuber", "/desk/vtuber.html"]] },
     { k: "web", n: "Websites", ic: "web", items: [["web", "Web pages", "/desk/tool.html?t=web"], ["portfolio", "Portfolio", "/admin.html"], ["forms", "Forms", "/desk/forms.html"]] },
     { k: "tools", n: "Business", ic: "tools", items: [["invoices", "Documents", "/desk/invoices.html"], ["pricejob", "Price a job", "/desk/inventory.html?price=1"], ["printshop", "Print shop", "/desk/printshop.html"], ["inventory", "Inventory", "/desk/inventory.html"], ["team", "Team", "/desk/team.html"], ["circle", "Butterfly Circle", "/desk/circle.html"], ["cres", "Cres", "/desk/cres.html"], ["widgets", "iPhone widgets", "/desk/widgets.html"]] },
   ];
@@ -97,7 +97,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
   let kept = null; try { kept = JSON.parse(localStorage.getItem("cb-menu") || "null"); } catch (e) {} let menu = tidy(kept);
   const TABS = [["today", "Today", "/desk/"], ["clients", "Clients", "/desk/clients.html"], ["calendar", "Social", "/calendar/"], ["messages", "Messages", "/desk/messages.html"]];
   const moreGroups = () => FLY.map((g) => [g.n, menu.groups[g.k].filter((k) => k !== "calendar").map((k) => ITEM.get(k))]).filter(([, L]) => L.length);
-  const socialOn = (p) => on.calendar(p) || on.templates(p) || on.canvas(p) || on.video(p);
+  const socialOn = (p) => on.calendar(p) || on.video(p) || ["captions", "stories", "results", "pages", "byhand"].some((k) => on[k] && on[k](p));
   const link = ([k, n, h], cls = "") => `<a class="${cls}" href="${h}" data-k="${k}" data-tip="${n}" aria-label="${n}"${on[k](P) ? ' aria-current="page"' : ""}>${IC[k]}<span>${n}</span></a>`;
 
   const css = `
@@ -389,7 +389,7 @@ html.cb-nav:not(.cb-wide) #cb-side .tog span{display:none}html.cb-wide #cb-side 
   const start = () => { new MutationObserver(go).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "open"] }); addEventListener("resize", go); go(); };
   document.body ? start() : addEventListener("DOMContentLoaded", start);
 })();
-(() => { if (window.__cbCres) return; const s = document.createElement("script"); s.src = "/js/cb-cres.js?v=10"; s.defer = true; document.head.append(s); })(); // Cres, the caterpillar assistant
+(() => { if (window.__cbCres) return; const s = document.createElement("script"); s.src = "/js/cb-cres.js?v=11"; s.defer = true; document.head.append(s); })(); // Cres, the caterpillar assistant
 dispatchEvent(new Event("cb-bar")); // the menu is ready: the caterpillar moves its button in
 (() => { if (window.__cbMascot || location.pathname.startsWith("/calendar")) return; const s = document.createElement("script"); s.src = "/js/cb-mascot.js?v=6"; s.defer = true; document.head.append(s); })(); // the walking caterpillar on every Studio page (not client dashboards)
 (() => { const s = document.createElement("script"); s.src = "/js/cb-phone-save.js?v=1"; document.head.append(s); })(); // on a phone, downloads open the share menu

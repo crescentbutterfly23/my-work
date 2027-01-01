@@ -45,6 +45,7 @@
 #cres-tip button:focus-visible{outline:2px solid #14100f;outline-offset:2px;border-radius:4px}
 @keyframes crestip{from{opacity:0;transform:translateY(6px)}}@media (prefers-reduced-motion:reduce){#cres-tip{animation:none}}
 @media (max-width:899px){#cres-tip{display:none}#cres-btn{bottom:calc(96px + env(safe-area-inset-bottom,0px));right:12px;width:48px;height:48px}#cres{bottom:calc(96px + env(safe-area-inset-bottom,0px));height:min(540px,calc(100dvh - 130px))}}
+#cres-btn,.cbfb-b{transition:transform .2s}#cres-btn.cb-aside{transform:translateX(62%)}.cbfb-b.cb-aside{transform:translateX(-80%)}
 @media print{#cres-btn,#cres,#cres-tip{display:none!important}}`;
   const face = `<cres-avatar state="idle"></cres-avatar>`; // animated Cres (js/cres-avatar.js); his mood follows the chat
   // if it doesn't load (a phone waking up with no connection yet), his still picture shows and it's asked for again
@@ -64,6 +65,11 @@
       <nav class="qk"><button type="button" data-q="find">${es ? "Buscar archivo" : "Find a file"}</button>${CLIENT ? `<button type="button" data-q="req">${es ? "Nueva solicitud" : "New request"}</button>` : ""}<button type="button" data-q="month" hidden>${es ? "¿Qué funcionó este mes?" : "What worked this month?"}</button><button type="button" data-q="tip" hidden>${es ? "Consejos" : "Page tips"}</button></nav>
       <div class="log" aria-live="polite"></div><small>${T.note}</small><form><textarea placeholder="${T.ph}" aria-label="${T.ph}"></textarea><button>${T.send}</button></form>`;
     document.body.append(btn, box);
+    // on a phone the round button (and the client's Feedback one) steps to the edge while something you can press or type in is under it
+    { let t = 0; const under = (b) => { const r = b.getBoundingClientRect(); if (!r.width) return false; const w = r.width, h = r.height, tx = b.classList.contains("cb-aside") ? (b === btn ? -w * .62 : w * .8) : 0;
+        return [[.1, .1], [.9, .1], [.5, .5], [.1, .9], [.9, .9]].some(([x, y]) => document.elementsFromPoint(r.left + tx + w * x, r.top + h * y).some((e) => { if (e === b || b.contains(e) || e.closest("#cb-tabs,#cres")) return false; const c = e.closest("button,a[href],input,select,textarea,label,[role=button]"); return !!c && c !== btn && !c.matches(".cbfb-b"); })); };
+      const look = () => { t = 0; const phone = matchMedia("(max-width:899px)").matches; for (const b of document.querySelectorAll("#cres-btn,.cbfb-b")) b.classList.toggle("cb-aside", phone && under(b)); };
+      const go2 = () => { if (!t) t = setTimeout(look, 120); }; addEventListener("scroll", go2, { passive: true, capture: true }); addEventListener("resize", go2); new MutationObserver(go2).observe(document.body, { childList: true, subtree: true }); go2(); }
     const mini = btn.querySelector("cres-avatar"), head = box.querySelector("header cres-avatar");
     let tm = 0; const mood = (s) => { clearTimeout(tm); clearTimeout(head._r); head._rest = null; head.state = s; }, // a new mood ends any reaction still playing
       oops = () => { mood("confused"); react("error", 1200); tm = setTimeout(() => mood("idle"), 6000); }, react = (s, ms) => { if (head.react) head.react(s, ms); else head.state = s; };

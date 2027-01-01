@@ -1,5 +1,5 @@
 /* Photoshop layer effects and adjustment layers for the Mockup Builder.
-   The math works on plain arrays (checked by node --test tst/mockups.test.mjs); paint() at the end draws effects on a canvas.
+   The math works on plain arrays (checked by node --test tests/mockups.test.mjs); paint() at the end draws effects on a canvas.
    Pixels are RGBA 0..255. In CMYK files, adjustInk works on upside-down ink planes from js/cb-psdcolor.js. */
 (function (root) {
   const c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, c255 = (v) => v < 0 ? 0 : v > 255 ? 255 : v, mod = (a, n) => (a % n + n) % n;

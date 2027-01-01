@@ -2,10 +2,47 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex" />
 <title>VTuber · Studio</title>
-<!-- The characters live in the Workshop now, so every rigged one shows up by itself. This address stays for old links. -->
-<meta http-equiv="refresh" content="0;url=/desk/tool.html?t=vtuber" />
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet" />
+<style>
+body{margin:0;min-height:100vh;background:#2a1118;color:#ffeef2;font:16px/1.45 Figtree,system-ui,sans-serif}
+#wait{max-width:420px;margin:0 auto;padding:30vh 24px 0;text-align:center}#wait p{margin:0 0 14px;font-weight:600}#wait progress{width:220px;height:8px;accent-color:#e8557a}#wait button{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:#e8557a;color:#24090f;cursor:pointer}[hidden]{display:none!important}
+#fr{position:fixed;z-index:20;top:0;left:var(--cb-side,0px);width:calc(100% - var(--cb-side,0px));height:calc(100% - var(--tabs,0px));border:0;background:#2a1118}
+body>:is(#cb-mascot,#cb-mascot-bubble,#cb-mascot-z,#cb-mascot-toggle,#cres-btn,#cres){display:none!important}/* nobody else walks over her stage */
+</style>
 </head>
-<body><a href="/desk/tool.html?t=vtuber">Open VTuber</a></body>
+<body>
+<div id="wait" role="status"><p id="wt">Getting her ready</p><progress id="wp"></progress><button id="wr" hidden>Try again</button></div>
+<iframe id="fr" title="VTuber" hidden allow="camera; microphone; fullscreen; autoplay; web-share; clipboard-write"></iframe>
+<script src="bar.js"></script>
+<script>
+/* The character and everything she wears live in the Workshop, in the studio's private storage. This page checks that
+   the studio owner is signed in, then shows the Workshop's performer's page (#/perform) under the Studio's own menu. */
+(() => {
+  const $ = (i) => document.getElementById(i), fr = $("fr");
+  const say = (t, again) => { fr.hidden = true; $("wait").hidden = false; $("wt").textContent = t; $("wp").hidden = !!again || again === null; $("wr").hidden = !again; };
+  /* on a phone the menu sits along the bottom, and her page ends where it starts */
+  const fit = () => { const t = document.getElementById("cb-tabs"); document.documentElement.style.setProperty("--tabs", (t && getComputedStyle(t).display !== "none" ? t.offsetHeight : 0) + "px"); };
+  addEventListener("resize", fit); new MutationObserver(fit).observe(document.body, { childList: true });
+  async function start() {
+    say("Getting her ready");
+    try {
+      const me = await fetch("/calendar/api/me").then((r) => r.json()).catch(() => ({}));
+      if (!me.owner) { say("Only the studio owner can open this page.", null); return; }
+      const r = await fetch("/workshop/_brands", { credentials: "same-origin" }).catch(() => null);
+      if (!r || !r.ok) throw new Error(r && (r.status === 401 || r.status === 403) ? "Sign in to the studio again to open her." : "The Workshop isn’t answering right now. Try again in a minute.");
+      const all = (await r.json()).brands || [], home = all.find((b) => /^crescent\s*butterfly$/i.test((b.name || "").trim())) || all.find((b) => /crescent\s*butterfly/i.test(b.name || ""));
+      if (!home) throw new Error("Crescent Butterfly is not in the Workshop, so she could not be found.");
+      await fetch("/workshop/_brand?id=" + encodeURIComponent(home.id), { credentials: "same-origin", redirect: "manual" });
+      fr.src = "/workshop/#/perform"; fr.onload = () => { fit(); $("wait").hidden = true; fr.hidden = false; fr.focus(); };
+    } catch (e) { say(/^[A-Z].*\.$/.test(e.message) ? e.message : "She could not be opened right now. Try again in a minute.", true); }
+  }
+  $("wr").onclick = start; start();
+})();
+</script>
+</body>
 </html>

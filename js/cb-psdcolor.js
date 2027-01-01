@@ -2,7 +2,7 @@
    and turns ink (CMYK) into screen colour and back, the way Photoshop does by default: relative colorimetric with black point
    compensation. No profile is shipped with the site. Without one, an open approximation of U.S. Web Coated (SWOP) v2 is used.
    Ink runs 0 (none) to 1 (full). PSDs store ink upside down (255 = none); the "planes" functions use that form.
-   Pure math, no page needed: node --test tst/mockups.test.mjs checks it. */
+   Pure math, no page needed: node --test tests/mockups.test.mjs checks it. */
 (function (root) {
   const D50 = [0.9642, 1, 0.8249], c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
   const lin = (v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, gam = (v) => v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055;

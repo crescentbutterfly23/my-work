@@ -14,6 +14,9 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     const sat = h => { const m = h.replace('#', ''), n = parseInt(m.length === 3 ? m.replace(/./g, '$&$&') : m, 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return Math.max(r, g, b) - Math.min(r, g, b); };
     return cs.filter(h => con(h, '#ffffff') >= 3).sort((a, b) => sat(b) - sat(a))[0] || cs.sort((a, b) => lum(a) - lum(b)).find(h => con(h, '#ffffff') >= 4.5) || '#1a1a1a';
   };
+  // on a dark page a dark brand color disappears, and the main button with it: lift it until both it and its white words show
+  window.cbHubLift = a => { const m = a.replace('#', ''), n = parseInt(m.length === 3 ? m.replace(/./g, '$&$&') : m, 16), p = [(n >> 16) & 255, (n >> 8) & 255, n & 255]; let out = a;
+    for (let k = 0; k <= 1 && con(out, '#1c1c1c') < 3; k += .04) { const h = '#' + p.map(v => Math.round(v + (255 - v) * k).toString(16).padStart(2, '0')).join(''); if (con(h, '#ffffff') < 3) break; out = h; } return out; };
   window.cbApplyHub = (brand, client) => {
     // the Workshop add-on: a link in the header, before Messages
     const nv = document.querySelector('header nav');
@@ -21,7 +24,7 @@ if (!window.cbAsk && !document.querySelector('script[src*="cb-dialog"]')) { cons
     if (nv && client && client.workshop && !nv.querySelector('#navWs')) { const w = document.createElement('a'); w.href = '/workshop/'; w.target = '_blank'; w.rel = 'noopener'; w.id = 'navWs'; w.textContent = 'Workshop'; // always its own tab
       const ref = nv.querySelector(':scope > #navMsg') || nv.querySelector(':scope > a[href="/signout"]'); if (phoneM) { w.setAttribute('role', 'menuitem'); phoneM.after(w); } else nv.insertBefore(w, ref || null); } // only a direct child can be the anchor (the menu may have grouped links into dropdowns)
     const a = cbHubAccent(brand), r = document.documentElement.style;
-    r.setProperty('--accent', a); r.setProperty('--rose', a);
+    const two = `light-dark(${a}, ${cbHubLift(a)})`; r.setProperty('--accent', two); r.setProperty('--rose', two);
     r.setProperty('--rose2', `color-mix(in srgb, ${a} 11%, var(--bg))`);
     // header logo: the brand's version made for light backgrounds; otherwise its logo on its own brand colour
     const gl = ((brand && brand.guide && brand.guide.logos) || []), light = gl.find(l => l.bg && lum(l.bg) > .6), first = gl[0];
@@ -238,4 +241,4 @@ header nav.cbn>a:hover,.cbn-dd>summary:hover{background:var(--rose2,#efefef)}hea
   window.cbLogAct = (act, w) => fetch('/calendar/api/activity', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ act, what: w }) }).catch(() => {});
   fetch('/calendar/api/me').then((r) => r.ok ? r.json() : {}).then((m) => { if (!m.designer && !m.testing && m.clientId) cbLogAct('viewed', what); }).catch(() => {});
 })();
-(() => { if (window.__cbCres) return; const s = document.createElement("script"); s.src = "/js/cb-cres.js?v=10"; s.defer = true; document.head.append(s); })(); // Cres, the caterpillar assistant
+(() => { if (window.__cbCres) return; const s = document.createElement("script"); s.src = "/js/cb-cres.js?v=11"; s.defer = true; document.head.append(s); })(); // Cres, the caterpillar assistant
