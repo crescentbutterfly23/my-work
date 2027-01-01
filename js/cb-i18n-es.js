@@ -372,6 +372,7 @@ cbI18n.add({
   'The last thing on this card wasn’t an order': 'Lo último en esta tarjeta no fue un pedido',
   'Testing as a client is look only': 'Al probar como cliente solo se puede mirar',
   'That picture can’t be used': 'Esa imagen no se puede usar',
+  'Those colors are too close to scan. Pick a darker code or a lighter background.': 'Esos colores se parecen demasiado para escanearlos. Elige un código más oscuro o un fondo más claro.',
   'QR codes': 'Códigos QR', 'Give the code a name': 'Ponle un nombre al código', 'Enter a web address, like yourshop.com/menu': 'Escribe una dirección web, como tutienda.com/menu', 'A code can’t point to another code': 'Un código no puede llevar a otro código', 'That code isn’t here any more. Reload the page.': 'Ese código ya no existe. Vuelve a cargar la página.', 'Couldn’t make a code. Try again.': 'No se pudo crear el código. Inténtalo de nuevo.', 'Not yours': 'No tienes acceso a esto',
   // Page Builder: cut lines
   'Cut line': 'Línea de corte', 'For stickers, labels and boxes: where the printer cuts. Keep your background going past the line.': 'Para pegatinas, etiquetas y cajas: por dónde corta la imprenta. Deja que tu fondo pase de la línea.', 'Circle or oval': 'Círculo u óvalo', 'Rounded corners': 'Esquinas redondeadas', 'Square corners': 'Esquinas rectas', 'Your own shape (SVG)': 'Tu propia forma (SVG)', 'Choose another SVG…': 'Elegir otro SVG…',
