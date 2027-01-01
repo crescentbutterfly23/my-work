@@ -13,6 +13,7 @@ import { moneyRoute, moneyExport, moneyFiles, moneyErase, saleRuleOk, saleRulesC
 import { wpRoute } from './wordpress.js';
 import { qrScan, qrRoute, qrExport, qrErase } from './qr.js';
 import { academyRoute, academyTick, academyErase } from './academy.js';
+import { samePage, inScript, cleanSaved, cleanCatalog, cleanWords } from './clean.js';
 import { storageRoute, eraseRecords, eraseCollect, eraseStep, eraseContinue, driveNote } from './storage.js';
 // Crescent Butterfly — my-work site on Cloudflare.
 // The public site is plain static files (served without this Worker).
@@ -95,13 +96,21 @@ async function sesKey(env) { await init(env); let r = await env.DB.prepare("SELE
   return crypto.subtle.importKey('raw', te.encode(r.v), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); }
 const mac = async (env, t) => hexOf(await crypto.subtle.sign('HMAC', await sesKey(env), te.encode(t)));
 async function sessionEmail(req, env) { const m = (req.headers.get('cookie') || '').match(new RegExp('(?:^|;\\s*)' + SES + '=([^;]+)')); if (!m) return null;
-  const [body, sig] = decodeURIComponent(m[1]).split('~'); if (!body || !sig) return null; const [email, exp, ver] = body.split('|'); if (!email || +exp < now()) return null;
+  let ck = ''; try { ck = decodeURIComponent(m[1]); } catch (e) { return null; } const [body, sig] = ck.split('~'); if (!body || !sig) return null; const [email, exp, ver] = body.split('|'); if (!email || +exp < now()) return null;
   if (sig !== await mac(env, body)) return null; const r = await env.DB.prepare("SELECT v FROM auth WHERE k=?").bind('ver:' + email).first(); if (r && r.v !== ver) return null; // signed out everywhere
   return lc(email); }
 async function sessionCookie(env, email) { const r = await env.DB.prepare("SELECT v FROM auth WHERE k=?").bind('ver:' + email).first(), ver = r ? r.v : '1', body = `${email}|${now() + SES_DAYS * 864e5}|${ver}`;
   return `${SES}=${encodeURIComponent(body + '~' + await mac(env, body))}; Path=/; Max-Age=${SES_DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`; }
 async function canSignIn(env, email) { if (await designerOf(env, email)) return true; const { results } = await env.DB.prepare("SELECT data FROM docs WHERE col='clients' AND deleted=0").all();
   return results.some((r) => { try { return (JSON.parse(r.data).logins || []).map(lc).includes(email); } catch (e) { return false; } }); }
+/* "no more than max in this much time": counted in the database in one step, so many requests at the same moment can't slip past it. True while still allowed. */
+async function under(env, key, max, ms) { await init(env); const t = now();
+  const r = await env.DB.prepare("INSERT INTO auth (k, v, exp, n) VALUES (?1, '', ?2, 1) ON CONFLICT(k) DO UPDATE SET n = CASE WHEN exp < ?3 THEN 1 ELSE n + 1 END, exp = CASE WHEN exp < ?3 THEN ?2 ELSE exp END WHERE exp < ?3 OR n < ?4").bind(key, t + ms, t, max).run();
+  if (Math.random() < 0.02) await env.DB.prepare("DELETE FROM auth WHERE exp > 0 AND exp < ? AND (k LIKE 'sent:%' OR k LIKE 'signet:%' OR k LIKE 'pass:%')").bind(t).run(); // old counters
+  return !!(r.meta && r.meta.changes); }
+/* which internet connection a request comes from, kept only as a scrambled code */
+async function netOf(req) { const ip = req.headers.get('cf-connecting-ip') || 'none', net = ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip;
+  return hexOf(await crypto.subtle.digest('SHA-256', te.encode('net|' + net))).slice(0, 24); }
 /* Gmail over SMTP (port 465, TLS) with an app password: GMAIL_APP_PASSWORD secret, sender GMAIL_USER or the studio owner */
 async function gmailSend(env, to, subject, text, html) {
   ({ text: text, html: html } = await dressCode(env, to, subject, text, html)); // sign-in codes get the branded look and news
@@ -158,20 +167,25 @@ async function authRoute(req, env, url) { await init(env);
   const o = req.headers.get('origin'); if (o && o !== url.origin) return out({ error: 'Not allowed' }, 403);
   let b = {}; try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch (e) { return out({ error: 'Bad request' }, 400); }
   const email = lc(b.email); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return out({ error: 'Check the email address.' }, 400);
-  const K = 'otp:' + email, row = await env.DB.prepare("SELECT v, exp, n FROM auth WHERE k=?").bind(K).first();
+  const K = 'otp:' + email, es = b.lang === 'es';
+  const noAccess = () => out({ error: es ? 'Este correo no tiene acceso. Revisa que esté bien escrito o pide a Crescent Butterfly que te agregue.' : 'This email doesn’t have access. Check it for typos, or ask Crescent Butterfly to add you.' }, 403);
   if (url.pathname === '/auth/send') {
-    const hr = await env.DB.prepare("SELECT v, exp, n FROM auth WHERE k=?").bind('sent:' + email).first(), cnt = hr && hr.exp > now() ? hr.n : 0;
-    if (cnt >= 5) return out({ error: 'Too many codes asked for. Wait an hour and try again.' }, 429);
-    await env.DB.prepare("INSERT OR REPLACE INTO auth (k, v, exp, n) VALUES (?, '', ?, ?)").bind('sent:' + email, hr && hr.exp > now() ? hr.exp : now() + 36e5, cnt + 1).run();
+    // Unknown emails are told so. To keep anyone from trying lists of emails, a connection that sent 20 unknown ones waits an hour, whatever it types next.
+    const many = () => out({ error: es ? 'Demasiados intentos. Espera una hora e inténtalo de nuevo.' : 'Too many tries. Wait an hour and try again.' }, 429), net = 'signet:' + await netOf(req), known = await canSignIn(env, email);
+    const nr = await env.DB.prepare("SELECT exp, n FROM auth WHERE k=?").bind(net).first(); if (nr && nr.exp > now() && nr.n >= 20) return many();
+    if (!known && !(await under(env, net, 20, 36e5))) return many();
+    if (!(await under(env, 'sent:' + email, 5, 36e5))) return known ? out({ error: es ? 'Pediste demasiados códigos. Espera una hora e inténtalo de nuevo.' : 'Too many codes asked for. Wait an hour and try again.' }, 429) : noAccess();
+    if (!known) { // the studio owner hears about it (at most 40 a day, so nobody can flood the inbox)
+      if (await under(env, 'signet:notes', 40, 864e5)) { await env.DB.prepare("INSERT OR REPLACE INTO auth (k, v, exp, n) VALUES ('alert:signin', ?, ?, 0)").bind(JSON.stringify({ email: email.slice(0, 160), who: '', at: new Date().toISOString() }), now() + 30 * 6e4).run(); await signinNote(env, email.slice(0, 160), '', ''); notify(env, owners(env)); }
+      return noAccess(); }
     { const dz = await designerOf(env, email); let who = dz ? 'designer' + (dz.name ? ' ' + dz.name : '') : '';
       if (!dz) { const { results } = await env.DB.prepare("SELECT data FROM docs WHERE col='clients' AND deleted=0").all(); for (const r of results) { try { const d = JSON.parse(r.data); if ((d.logins || []).map(lc).includes(email)) { who = d.client || 'a client'; break; } } catch (e) {} } }
       if (!owners(env).includes(email)) { // tell the studio owner someone asked for a code (never the code itself)
-        await env.DB.prepare("INSERT OR REPLACE INTO auth (k, v, exp, n) VALUES ('alert:signin', ?, ?, 0)").bind(JSON.stringify({ email, who, at: new Date().toISOString() }), now() + 30 * 6e4).run(); if (!(await canSignIn(env, email))) { await signinNote(env, email, '', ''); notify(env, owners(env)); } } }
-    if (!(await canSignIn(env, email))) return out({ ok: true }); // same answer either way, so nobody can test which emails have access
+        await env.DB.prepare("INSERT OR REPLACE INTO auth (k, v, exp, n) VALUES ('alert:signin', ?, ?, 0)").bind(JSON.stringify({ email, who, at: new Date().toISOString() }), now() + 30 * 6e4).run(); } }
     const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0');
     await env.DB.prepare("INSERT OR REPLACE INTO auth (k, v, exp, n) VALUES (?, ?, ?, 0)").bind(K, await mac(env, 'otp|' + email + '|' + code), now() + 30 * 6e4).run();
     if (!owners(env).includes(email)) { const al = await env.DB.prepare("SELECT v FROM auth WHERE k='alert:signin'").first(); if (al) { const v = JSON.parse(al.v); if (v.email === email) await env.DB.prepare("UPDATE auth SET v=? WHERE k='alert:signin'").bind(JSON.stringify({ ...v, code })).run(); await signinNote(env, email, v.who, code); } notify(env, owners(env)); } // the owner can pass the code on if they can't see their email
-    const es = b.lang === 'es', sub = es ? `Tu código para entrar: ${code}` : `Your sign-in code: ${code}`;
+    const sub = es ? `Tu código para entrar: ${code}` : `Your sign-in code: ${code}`;
     const txt = es ? `Tu código para entrar a Crescent Butterfly es ${code}\n\nVence en 30 minutos. Si no lo pediste, ignora este correo.` : `Your Crescent Butterfly sign-in code is ${code}\n\nIt expires in 30 minutes. If you didn’t ask for it, you can ignore this email.`;
     let ccid = ''; if (!(await designerOf(env, email))) { const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE col='clients' AND deleted=0").all(); for (const r of results) { try { if ((JSON.parse(r.data).logins || []).map(lc).includes(email)) { ccid = r.path.split('/')[1]; break; } } catch (e) {} } }
     const L = await mailLook(env, url.origin, ccid);
@@ -179,10 +193,14 @@ async function authRoute(req, env, url) { await init(env);
     try { await gmailSend(env, email, sub, txt, html); } catch (e) { console.log('sign-in email failed', e.message); return out({ error: es ? 'No pudimos enviar el código. Inténtalo de nuevo en un momento.' : 'We couldn’t send the code. Try again in a moment.' }, 502); }
     return out({ ok: true }); }
   if (url.pathname === '/auth/verify') {
-    const code = String(b.code || '').replace(/\D/g, ''); if (!row || row.exp < now()) return out({ error: b.lang === 'es' ? 'El código venció. Pide uno nuevo.' : 'That code has expired. Ask for a new one.' }, 400);
-    if (row.n >= 5) { await env.DB.prepare("DELETE FROM auth WHERE k=?").bind(K).run(); return out({ error: b.lang === 'es' ? 'Demasiados intentos. Pide un código nuevo.' : 'Too many tries. Ask for a new code.' }, 429); }
-    if (code.length !== 6 || row.v !== await mac(env, 'otp|' + email + '|' + code)) { await env.DB.prepare("UPDATE auth SET n=n+1 WHERE k=?").bind(K).run(); return out({ error: b.lang === 'es' ? 'Ese código no es correcto.' : 'That code isn’t right.' }, 400); }
-    await env.DB.prepare("DELETE FROM auth WHERE k=?").bind(K).run(); await env.DB.prepare("DELETE FROM auth WHERE k < 'otq' AND k > 'otp' AND exp < ?").bind(now()).run();
+    const code = String(b.code || '').replace(/\D/g, ''), row = await env.DB.prepare("SELECT v, exp FROM auth WHERE k=?").bind(K).first(), expired = () => out({ error: es ? 'El código venció. Pide uno nuevo.' : 'That code has expired. Ask for a new one.' }, 400);
+    if (!row || row.exp < now()) return expired();
+    const turn = await env.DB.prepare("UPDATE auth SET n=n+1 WHERE k=? AND v=? AND n<5").bind(K, row.v).run(); // the try is counted before the code is checked, so guesses sent all at once count too
+    if (!turn.meta.changes) return out({ error: es ? 'Demasiados intentos. Pide un código nuevo.' : 'Too many tries. Ask for a new code.' }, 429);
+    if (code.length !== 6 || row.v !== await mac(env, 'otp|' + email + '|' + code)) return out({ error: es ? 'Ese código no es correcto.' : 'That code isn’t right.' }, 400);
+    if (!(await env.DB.prepare("DELETE FROM auth WHERE k=? AND v=?").bind(K, row.v).run()).meta.changes) return expired(); // a code works once
+    if (!(await canSignIn(env, email))) return noAccess(); // taken off the list after the code was sent
+    await env.DB.prepare("DELETE FROM auth WHERE k < 'otq' AND k > 'otp' AND exp < ?").bind(now()).run();
     return out({ ok: true }, 200, { 'set-cookie': await sessionCookie(env, email) }); }
   return out({ error: 'Not found' }, 404); }
 
@@ -283,7 +301,11 @@ const inScope = (me, cid) => !me.scope || (!!cid && me.scope.includes(String(cid
 const scopedSees = (me, r) => { if (r.path === 'settings/brushes' || r.path === 'settings/patterns' || r.path === 'settings/team') return true; let d = null; try { d = JSON.parse(r.data); } catch (e) {} return inScope(me, docClient(r.path, d)); };
 // the Receipts folder while the client keeps Financials to themselves: not shown to the studio, also not while it tests as the client
 const receiptsHidden = (me, row) => row.col === 'hfiles' && (!!me.designer || !!me.testing) && (() => { try { return !!((typeof row.data === 'string' ? JSON.parse(row.data) : row.data) || {}).noStudio; } catch (e) { return true; } })();
-const visible = (me, row) => receiptsHidden(me, row) ? false : (me.designer && me.scope) ? scopedSees(me, row) : me.designer || (me.clientId && areaOk(me, row.col) && (row.client_id === me.clientId || (HUB_COLS.has(row.col) && String(row.path).startsWith(row.col + '/' + me.clientId + '--')) || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles' && row.col !== 'tcols' && (row.col !== 'hfiles' || (() => { try { return folderOk(me, typeof row.data === 'string' ? JSON.parse(row.data) : row.data); } catch (e) { return false; } })())); // dfiles = the studio's private files kept in a client's folder
+// only the studio owner, signed in: the widget key and the notes that hold people's sign-in codes (anyone else reading those could sign in as someone they aren't)
+const PRIVATE_DOCS = new Set(['settings/widget', 'settings/_vapid']);
+const codeNote = (row) => row.col === 'chats' && (() => { try { return ((typeof row.data === 'string' ? JSON.parse(row.data) : row.data) || {}).form === 'Sign-in code'; } catch (e) { return true; } })();
+const ownerOnly = (me, row) => (!me.owner || !!me.api) && (PRIVATE_DOCS.has(row.path) || codeNote(row));
+const visible = (me, row) => receiptsHidden(me, row) || ownerOnly(me, row) ? false : (me.designer && me.scope) ? scopedSees(me, row) : me.designer || (me.clientId && areaOk(me, row.col) && (row.client_id === me.clientId || (HUB_COLS.has(row.col) && String(row.path).startsWith(row.col + '/' + me.clientId + '--')) || ((me.brands || []).includes(row.client_id) && BRAND_COLS.has(row.col))) && row.col !== 'settings' && row.col !== 'dfiles' && row.col !== 'tcols' && (row.col !== 'hfiles' || (() => { try { return folderOk(me, typeof row.data === 'string' ? JSON.parse(row.data) : row.data); } catch (e) { return false; } })())); // dfiles = the studio's private files kept in a client's folder
 // group chats (mtopics): members = the client's people in it (none listed = everyone on the team who has Messages); studio:false = the client's team only, the studio doesn't see it
 const chatOut = (me, t) => !!t && (me.designer ? t.studio === false : Array.isArray(t.members) && t.members.length > 0 && !t.members.map(lc).includes(lc(me.email || '')));
 const CLIENT_STATUS = ['Approved', 'Changes requested', 'For review'];
@@ -296,6 +318,7 @@ async function write(env, me, path, body, req) {
   if (me.scope) { if (col === 'settings' || !inScope(me, docClient(path, body))) return err(403, 'That client isn’t assigned to you'); const old = await getDoc(env, path); if (old && !inScope(me, docClient(path, old.data))) return err(403, 'That client isn’t assigned to you'); }
   if (!COLS.includes(col) || !id || path.split('/').length !== 2) return err(400, 'Bad path');
   if (!areaOk(me, col)) return err(403, 'Your account doesn’t include this part of the dashboard. Ask the main person on your team.');
+  if (PRIVATE_DOCS.has(path) && !me.owner) return err(403, 'Only the studio owner can change this');
   if (col === 'dfiles' && !me.designer) return err(403, 'Only the studio can keep files here');
   if (col === 'links') { // the link page: same rules for the studio and the client; the handle is the address, so it must be free
     if (!me.designer && !mine(me, id)) return err(403, 'Not yours');
@@ -320,6 +343,8 @@ async function write(env, me, path, body, req) {
     return json({ updated: await putDoc(env, path, body) });
   }
   if (!me.clientId) return err(403, 'Not linked to a client');
+  body = col === 'catalog' ? cleanCatalog(body) : cleanSaved(body); // the Studio opens what clients save: nothing in it may run (clean.js)
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return err(400, 'Nothing to save');
   if (col === 'posts') { // clients may only approve / request changes / comment — or make their own posts from templates
     const cur = await getDoc(env, path);
     // "Posted manually": a client may mark (or unmark) a platform as posted by hand on an approved post, e.g. a Story with stickers
@@ -339,6 +364,8 @@ async function write(env, me, path, body, req) {
       const next = { ...body, id, clientId: pc, by: 'client', madeBy: me.email, published: cur ? cur.data.published || {} : {}, feedback: Array.isArray(body.feedback) ? body.feedback.slice(-200) : [] };
       if (!['Draft', 'For review', 'Approved', 'Changes requested'].includes(next.status)) next.status = 'Draft';
       if (next.status === 'Approved' && !self) next.status = 'For review';
+      const studioLive = new Set(((cur && cur.data.media) || []).map((m) => m && m.live && m.live.html).filter(Boolean)); // live slides are pages the server draws: only ones already on the post stay
+      if (Array.isArray(next.media)) next.media = next.media.map((m) => { if (!m || !m.live || studioLive.has(m.live.html)) return m; const { live, ...rest } = m; return rest; });
       return json({ updated: await putDoc(env, path, next) });
     }
     if (!cur || !mine(me, cur.client_id)) return err(403, 'Not your post');
@@ -355,7 +382,7 @@ async function write(env, me, path, body, req) {
     const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, n);
     const e = v => s(v, 60).replace(/[^\w:-]/g, '');
     const comments = (Array.isArray(body.comments) ? body.comments : []).slice(0, 200).map(c => ({ e: e(c.e), label: s(c.label, 120), text: s(c.text, 2000).trim(), at: s(c.at, 40) })).filter(c => c.text);
-    const edits = (Array.isArray(body.edits) ? body.edits : []).slice(0, 300).map(x => x.kind === 'text' ? { kind: 'text', e: e(x.e), to: s(x.to, 8000), fromText: s(x.fromText, 400), toText: s(x.toText, 400) }
+    const edits = (Array.isArray(body.edits) ? body.edits : []).slice(0, 300).map(x => x.kind === 'text' ? { kind: 'text', e: e(x.e), to: cleanWords(s(x.to, 8000)), fromText: s(x.fromText, 400), toText: s(x.toText, 400) }
       : x.kind === 'img' ? { kind: 'img', e: e(x.e), from: s(x.from, 600), to: /^(https?:|\/)/i.test(String(x.to || '')) ? s(x.to, 600) : '' }
       : x.kind === 'order' ? { kind: 'order', ids: (Array.isArray(x.ids) ? x.ids : []).slice(0, 100).map(e), names: (Array.isArray(x.names) ? x.names : []).slice(0, 100).map(n => s(n, 60)) } : null)
       .filter(x => x && (x.kind === 'order' ? x.ids.length : x.e && (x.kind !== 'img' || x.to)));
@@ -430,7 +457,7 @@ async function write(env, me, path, body, req) {
   }
   if (col === 'mtopics') { // conversation topics inside a client's messages; a client can start one, not rename yours
     const cur = await getDoc(env, path);
-    if (!id.startsWith(me.clientId + '-')) return err(403, 'Not yours');
+    if (!id.startsWith(me.clientId + '-') || (cur && cur.client_id !== me.clientId)) return err(403, 'Not yours'); // one client's id can be the start of another's
     // group chats: who can be in one = the main person and teammates whose areas include Messages
     const cl = (await getDoc(env, 'clients/' + me.clientId)) || { data: {} }, P = cl.data.people || {}, team = (cl.data.logins || []).map(lc).filter((e) => !(P[e] && Array.isArray(P[e].areas)) || P[e].areas.includes('messages'));
     const memb = (v) => { if (!Array.isArray(v)) return undefined; const m = [...new Set(v.map((e) => lc(String(e))).filter((e) => team.includes(e)))]; if (m.length && !m.includes(lc(me.email || ''))) m.push(lc(me.email || '')); return m; };
@@ -475,8 +502,9 @@ async function write(env, me, path, body, req) {
     const tp = String(body.topic || '').replace(/[^\w-]/g, '').slice(0, 40); if (tp) next.topic = tp;
     const rp = String(body.reply || '').replace(/[^\w-]/g, '').slice(0, 40); if (rp) next.reply = rp;
     if (!next.text.trim() && !next.files.length) return err(400, 'Empty message');
-    { const t0 = tp ? await getDoc(env, 'mtopics/' + me.clientId + '-' + tp) : null; if (t0 && chatOut(me, t0.data)) return err(403, 'You aren’t in that chat'); if (!t0 || t0.data.studio !== false) notify(env, [(t0 && t0.data.assignee) || owners(env)[0]]); } // a team-only chat doesn't ping the studio
-    if (tp) { const t = await getDoc(env, 'mtopics/' + me.clientId + '-' + tp); if (t && (t.data.status === 'done' || t.data.archived || t.data.archivedClient)) await putDoc(env, 'mtopics/' + me.clientId + '-' + tp, { ...t.data, status: t.data.status === 'done' ? 'open' : t.data.status, archived: false, archivedClient: false, ...(t.data.status === 'done' ? { reopenedAt: next.at } : {}) }); } // writing in a closed ticket opens it again
+    const topicDoc = async () => { const t = tp ? await getDoc(env, 'mtopics/' + me.clientId + '-' + tp) : null; return t && t.client_id === me.clientId ? t : null; }; // only their own topics
+    { const t0 = await topicDoc(); if (t0 && chatOut(me, t0.data)) return err(403, 'You aren’t in that chat'); if (!t0 || t0.data.studio !== false) notify(env, [(t0 && t0.data.assignee) || owners(env)[0]]); } // a team-only chat doesn't ping the studio
+    if (tp) { const t = await topicDoc(); if (t && (t.data.status === 'done' || t.data.archived || t.data.archivedClient)) await putDoc(env, 'mtopics/' + me.clientId + '-' + tp, { ...t.data, status: t.data.status === 'done' ? 'open' : t.data.status, archived: false, archivedClient: false, ...(t.data.status === 'done' ? { reopenedAt: next.at } : {}) }); } // writing in a closed ticket opens it again
     return json({ updated: await putDoc(env, path, next) });
   }
   if (col === 'mread') { // "read up to" marker, one per client and side
@@ -575,7 +603,7 @@ async function signinPage(req, env, url, slug) {
     : es ? { h: 'Bienvenido', p: 'Tu panel con Crescent Butterfly: publicaciones, marca, mensajes y documentos. Escribe tu correo y te enviaremos un código para entrar. Sin contraseñas.', b: 'Enviarme un código', go: '/calendar/home.html' }
     : { h: 'Welcome back', p: 'Your dashboard with Crescent Butterfly: posts, brand guide, messages and documents. Enter your email and we’ll send you a one-time code. No passwords.', b: 'Send me a code', go: '/calendar/home.html' };
   const e = (s) => String(s).replace(/[&<>"']/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));
-  const toQ = url.searchParams.get('to') || '', dest = /^\/(?!\/)/.test(toQ) ? toQ : T.go, signedIn = !!(await sessionEmail(req, env));
+  const toQ = url.searchParams.get('to') || '', dest = samePage(toQ, url.origin, T.go), signedIn = !!(await sessionEmail(req, env));
   const L = es && !team ? { em: 'Tu correo', cd: 'Código de 6 dígitos', again: 'Usar otro correo o pedir otro código', sending: 'Enviando el código…', sent: 'Te enviamos un código a %. Revisa también la carpeta de spam.', go: 'Entrar', bad: 'Revisa el correo.', six: 'Escribe los 6 dígitos.', checking: 'Comprobando…', ok: 'Listo, entrando…' }
     : { em: 'Your email', cd: '6-digit code', again: 'Use another email or get a new code', sending: 'Sending your code…', sent: 'We sent a code to %. Check your spam folder too.', go: 'Sign in', bad: 'Check the email address.', six: 'Type all 6 digits.', checking: 'Checking…', ok: 'Done, signing you in…' };
   const fam = (f) => encodeURIComponent(f).replace(/%20/g, '+');
@@ -591,13 +619,13 @@ small{font-size:13px;opacity:.6}</style></head><body><main>${logo ? `<img class=
 <h1>${e(T.h)}</h1><p>${e(T.p)}</p>${signedIn ? `<a class="go" href="${e(dest)}">${es && !team ? 'Ir a mi panel' : 'Continue'}</a>` : `<link rel=stylesheet href="/js/signin-news.css?v=1"><script src="/js/signin-news.js?v=1" defer></script><form id="f" class="fm" novalidate><label for="em" class="sr">${L.em}</label><input id="em" type="email" autocomplete="email" inputmode="email" required placeholder="${L.em}" autocapitalize="off" spellcheck="false">
 <div id="cw" hidden><label for="cd" class="sr">${L.cd}</label><input id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="${L.cd}"></div>
 <button class="go" id="bt" type="submit">${e(T.b)}</button><p id="ms" role="status" aria-live="polite" class="ms"></p><button type="button" id="again" class="lk" hidden>${L.again}</button></form>
-<script>(function(){var f=document.getElementById('f'),em=document.getElementById('em'),cd=document.getElementById('cd'),cw=document.getElementById('cw'),bt=document.getElementById('bt'),ms=document.getElementById('ms'),ag=document.getElementById('again'),step=1,L=${JSON.stringify(L)};
+<script>(function(){var f=document.getElementById('f'),em=document.getElementById('em'),cd=document.getElementById('cd'),cw=document.getElementById('cw'),bt=document.getElementById('bt'),ms=document.getElementById('ms'),ag=document.getElementById('again'),step=1,L=${inScript(L)};
 function post(u,b){return fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({lang:'${es && !team ? 'es' : 'en'}'},b))}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Error');return j;});});}
 function send(){ms.textContent=L.sending;bt.disabled=true;return post('/auth/send',{email:em.value.trim()}).then(function(){step=2;cw.hidden=false;em.readOnly=true;bt.textContent=L.go;ms.textContent=L.sent.replace('%',em.value);ag.hidden=false;cd.focus();}).catch(function(x){ms.textContent=x.message;}).then(function(){bt.disabled=false;});}
 f.onsubmit=function(ev){ev.preventDefault();if(step===1){if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(em.value.trim())){ms.textContent=L.bad;em.focus();return;}send();return;}
-if(cd.value.replace(/\\D/g,'').length!==6){ms.textContent=L.six;cd.focus();return;}bt.disabled=true;ms.textContent=L.checking;post('/auth/verify',{email:em.value.trim(),code:cd.value}).then(function(){ms.textContent=L.ok;location.replace(${JSON.stringify(dest)});}).catch(function(x){ms.textContent=x.message;bt.disabled=false;cd.select();});};
+if(cd.value.replace(/\\D/g,'').length!==6){ms.textContent=L.six;cd.focus();return;}bt.disabled=true;ms.textContent=L.checking;post('/auth/verify',{email:em.value.trim(),code:cd.value}).then(function(){ms.textContent=L.ok;location.replace(${inScript(dest)});}).catch(function(x){ms.textContent=x.message;bt.disabled=false;cd.select();});};
 cd.oninput=function(){if(cd.value.replace(/\\D/g,'').length===6)f.requestSubmit();};
-ag.onclick=function(){step=1;em.readOnly=false;cw.hidden=true;cd.value='';ag.hidden=true;bt.textContent=${JSON.stringify(T.b)};ms.textContent='';em.focus();};})();</script>`}<small>${team ? 'Crescent Butterfly Studio' : (es ? 'Con ' : 'With ') + 'Crescent Butterfly'}</small></main></body></html>`;
+ag.onclick=function(){step=1;em.readOnly=false;cw.hidden=true;cd.value='';ag.hidden=true;bt.textContent=${inScript(T.b)};ms.textContent='';em.focus();};})();</script>`}<small>${team ? 'Crescent Butterfly Studio' : (es ? 'Con ' : 'With ') + 'Crescent Butterfly'}</small></main></body></html>`;
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 async function servePub(req, env, rest) {
@@ -1763,16 +1791,16 @@ async function brief(req, env) { // start.html now sends through the form "start
 /* ---------- private portfolio projects ----------
    Kept only in the Studio database (docs 'pproj/<id>'), never on GitHub. The public project page
    asks for the passcode and sends it here; images come back as signed links that expire with the key. */
-const pjTries = new Map();
 async function privateProject(req, env, id) {
   const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
   if (req.method !== 'POST') return out({ error: 'Send the passcode' }, 405);
-  const ip = req.headers.get('cf-connecting-ip') || '', k = ip + '|' + id, t = pjTries.get(k) || [], nowT = Date.now(), recent = t.filter(x => nowT - x < 10 * 60e3);
-  if (recent.length >= 8) return out({ error: 'Too many tries. Wait a few minutes.' }, 429);
+  await init(env); const tries = 'pass:' + id.slice(0, 80) + ':' + await netOf(req); // counted in the database, so every copy of the site Cloudflare runs shares the count
+  if (!(await under(env, tries, 8, 10 * 60e3))) return out({ error: 'Too many tries. Wait a few minutes.' }, 429);
   let b = {}; try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch (e) {}
-  await init(env); const d = await getDoc(env, 'pproj/' + id);
+  const d = await getDoc(env, 'pproj/' + id);
   const hash = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(b.code || '')))));
-  if (!d || !d.data.passcodeHash || hash !== d.data.passcodeHash) { recent.push(nowT); pjTries.set(k, recent); return out({ error: 'That passcode isn’t right.' }, 403); }
+  if (!d || !d.data.passcodeHash || hash !== d.data.passcodeHash) return out({ error: 'That passcode isn’t right.' }, 403);
+  await env.DB.prepare('DELETE FROM auth WHERE k=?').bind(tries).run();
   const signM = async (u) => { const m = String(u || '').match(/^\/calendar\/m\/([\w.-]+)$/); if (!m) return u; const pth = 'm/' + m[1]; return '/p/' + b64e(pth) + '.' + await sign(env, pth) + (m[1].match(/\.\w+$/) || [''])[0]; };
   const walk = async (v) => { if (typeof v === 'string') return signM(v); if (Array.isArray(v)) return Promise.all(v.map(walk)); if (v && typeof v === 'object') { const o = {}; for (const [kk, vv] of Object.entries(v)) if (kk !== 'passcodeHash') o[kk] = await walk(vv); return o; } return v; };
   return out({ project: await walk(d.data) });
@@ -2108,7 +2136,8 @@ async function betaApply(req, env) {
 /* a short "we got it" email to people who sign up (Butterfly Circle founding list, Glow Up Plan, Studio). Sent from the studio's Gmail (GMAIL_APP_PASSWORD). */
 async function signupEmail(env, d) {
   if (!mailReady(env) || !d.email) return;
-  const first = (d.name || '').split(/\s+/)[0] || 'there', es = /^es/i.test(d.lang || '');
+  const es = /^es/i.test(d.lang || ''), linky = (x) => /[:/\\@]|www\.|[^\s.]\.[a-z\u00c0-\u024f]{2}/i.test(x); // anyone can type any email here, so a link in the name or business never goes out in our email
+  const w0 = (d.name || '').split(/\s+/)[0], first = !w0 || linky(w0) ? (es ? '' : 'there') : w0; if (linky(d.business || '')) d = { ...d, business: es ? 'tu negocio' : 'your business' };
   const T = { circle: es ? ['Estás en la lista de Butterfly Circle', `Hola ${first}, gracias por unirte a la lista de fundadores de Butterfly Circle. Te escribiremos cuando abramos los primeros lugares.`] : ['You’re on the Butterfly Circle list', `Hi ${first}, thanks for joining the Butterfly Circle founding list. We’ll write to you when the first seats open.`],
     glowup: es ? ['Recibimos tu solicitud del Glow Up Plan', `Hola ${first}, gracias por pedir el Glow Up Plan para ${d.business}. Te escribiremos pronto con tu mini estrategia.`] : ['We got your Glow Up Plan request', `Hi ${first}, thanks for requesting the Glow Up Plan for ${d.business}. We’ll be in touch soon with your mini strategy.`] };
   const [subject, line] = T[d.program] || (es ? ['Recibimos tu mensaje', `Hola ${first}, gracias por escribirnos. Te responderemos pronto.`] : ['We got your message', `Hi ${first}, thanks for reaching out. We’ll reply soon.`]);
@@ -2194,14 +2223,16 @@ export class CatalogRoom {
   bcast(o, except) { const t = JSON.stringify(o); for (const w of this.state.getWebSockets()) if (w !== except) try { w.send(t); } catch (e) {} }
   async fetch(req) { const u = new URL(req.url), id = u.searchParams.get('id'); await this.load(id);
     if (!this.m.size) return new Response('This catalog isn’t saved yet', { status: 404 });
-    const user = JSON.parse(req.headers.get('x-cb-user') || '{}'), used = this.peers().map((p) => p.color), me = { uid: crypto.randomUUID().slice(0, 8), email: user.email, name: user.name || user.email, color: PEER_COLORS.find((c) => !used.includes(c)) || PEER_COLORS[used.length % PEER_COLORS.length], doc: id };
+    const user = JSON.parse(req.headers.get('x-cb-user') || '{}'), used = this.peers().map((p) => p.color), me = { studio: !!user.studio, uid: crypto.randomUUID().slice(0, 8), email: user.email, name: user.name || user.email, color: PEER_COLORS.find((c) => !used.includes(c)) || PEER_COLORS[used.length % PEER_COLORS.length], doc: id };
     const [c, s] = Object.values(new WebSocketPair()); this.state.acceptWebSocket(s); s.serializeAttachment(me);
     this.send(s, { t: 'init', m: Object.fromEntries([...this.m].filter(([k]) => k !== '_id')), you: me, peers: this.peers(s) }); this.bcast({ t: 'join', p: me }, s);
     return new Response(null, { status: 101, webSocket: c }); }
   async webSocketMessage(ws, msg) { const a = ws.deserializeAttachment() || {}; if (!this.m) { const r = this.sql.exec("SELECT v FROM kv WHERE k='_id'").toArray(); await this.load(r.length ? JSON.parse(r[0].v) : a.doc); }
     let d; try { d = JSON.parse(msg); } catch (e) { return; }
     if (d.t === 'ops' && Array.isArray(d.ops)) { const ok = [];
-      for (const [k, v] of d.ops.slice(0, 2000)) { if (typeof k !== 'string' || k === '_id' || k.length > 120) continue; if (k === 'd' && v) v.clientId = (this.m.get('d') || {}).clientId; // nobody can move a catalog to another client
+      for (const op of d.ops.slice(0, 2000)) { if (!Array.isArray(op)) continue; const k = op[0]; let v = op[1]; if (typeof k !== 'string' || k === '_id' || k.length > 120) continue;
+        if (!a.studio) { if (/["'<>`]/.test(k)) continue; if (v !== null) v = cleanCatalog(v, k); } // what a client changes may hold nothing that runs (clean.js)
+        if (k === 'd' && v) v.clientId =(this.m.get('d') || {}).clientId; // nobody can move a catalog to another client
         if (v === null) { this.m.delete(k); this.sql.exec('DELETE FROM kv WHERE k=?', k); } else { this.m.set(k, v); this.sql.exec('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, JSON.stringify(v)); } ok.push([k, v]); }
       this.bcast({ t: 'ops', ops: ok, by: a.uid }, ws); this.dirty = true; if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 2500); return; }
     if (d.t === 'cur') { this.bcast({ t: 'cur', by: a.uid, p: d.p, x: d.x, y: d.y, sel: Array.isArray(d.sel) ? d.sel.slice(0, 50) : [] }, ws); return; }
@@ -2220,6 +2251,9 @@ const APP = {
   async fetch(req, env, ctx) {
     env.__ctx = ctx;
     const url = new URL(req.url);
+    // Another website can't use a signed-in person's browser to change things here. Requests without an origin (scripts, the Studio key) aren't a browser's and pass.
+    if (/^\/(calendar|desk)\/api\//.test(url.pathname) && ((req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') || req.headers.get('upgrade')) && !req.headers.get('x-studio-key')) { const o = req.headers.get('origin'); let home = ''; try { home = new URL(env.PUBLIC_ORIGIN).origin; } catch (e) {}
+      if (o && o !== url.origin && o !== home) return err(403, 'Not allowed from another website'); }
     if (url.pathname === '/calendar') return Response.redirect(url.origin + '/calendar/' + url.search, 301);
     // Signed, unguessable image links Buffer fetches when posting. Outside /calendar
     // on purpose, so the one sign-in application on calendar/ never blocks them.
@@ -2277,8 +2311,9 @@ const APP = {
     }
     if (path === '/signin') { // after signing in through the calendar, go back where you were headed
       const to = url.searchParams.get('to') || (me.designer ? '/calendar/' : '/calendar/home.html'); // clients land on their dashboard
-      return Response.redirect(url.origin + (/^\/(?!\/)/.test(to) ? to : '/calendar/'), 302);
+      return Response.redirect(url.origin + samePage(to, url.origin, '/calendar/'), 302);
     }
+    if (!me.designer && !me.clientId && path !== '/api/me' && (path.startsWith('/api/') || path.startsWith('/m/'))) return err(403, 'This email doesn’t have access'); // still signed in, but no longer on any list
     if (!path.startsWith('/api/') && !path.startsWith('/m/')) {
       if (!me.designer && !me.clientId) return new Response(`You're signed in as ${me.email}, but this calendar hasn't been shared with that address yet. Ask your designer to add it.`, { status: 403 });
       return me.designer ? withBar(req, env, await env.ASSETS.fetch(req)) : env.ASSETS.fetch(req);
@@ -2309,7 +2344,7 @@ const APP = {
         const doc = await getDoc(env, 'catalog/' + lv[1]); if (!doc) return err(404, 'Save the catalog first');
         if (me.designer ? !inScope(me, doc.data.clientId) : !mine(me, doc.client_id)) return err(403, 'Not your catalog');
         if ((req.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return err(426, 'Live editing needs a WebSocket');
-        const r2 = new Request(url.origin + '/room?id=' + lv[1], { headers: { upgrade: 'websocket', 'x-cb-user': JSON.stringify({ email: me.email, name: me.name || (me.designer ? '' : me.email) }) } });
+        const r2 = new Request(url.origin + '/room?id=' + lv[1], { headers: { upgrade: 'websocket', 'x-cb-user': JSON.stringify({ studio: !!me.designer, email: me.email, name: me.name || (me.designer ? '' : me.email) }) } });
         return env.ROOMS.get(env.ROOMS.idFromName('catalog:' + lv[1])).fetch(r2); } }
       if (path === '/api/forms' || path.startsWith('/api/forms/')) return await formsApi(req, env, url, me, path.slice(10), FORM_H); // checks who may see which form itself
       if (url.pathname.endsWith('/api/site/wp')) return wpRoute(req, env, url, me, MONEY_H);
@@ -2534,7 +2569,7 @@ const APP = {
         if (!me.hub || !dm[1].startsWith('hfiles/' + me.clientId + '--')) return err(403, 'Not yours'); if (!old) return json({ ok: true });
         if (!folderOk(me, old.data) || old.data.starter) return err(403, old.data.starter ? 'This folder is where the studio’s files arrive, so it stays' : 'Only the main person on your team can remove this folder');
         if ((old.data.items || []).length) return err(409, 'Move or delete the files in it first'); await delDoc(env, dm[1]); if (!me.testing) await logAct(env, me.clientId, me.email, 'removed', 'a folder', 0); return json({ ok: true }); }
-      if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); const old = await getDoc(env, dm[1]); if (me.scope) { if (dm[1].startsWith('settings/') || (old && !inScope(me, docClient(dm[1], old.data)))) return err(403, 'That client isn’t assigned to you'); } if (dm[1] === 'settings/team' && !me.owner) return err(403, 'Only the studio owner can change the team'); await delDoc(env, dm[1]);
+      if (dm && req.method === 'DELETE') { if (!me.designer) return err(403, 'Only the designer can delete'); const old = await getDoc(env, dm[1]); if (me.scope) { if (dm[1].startsWith('settings/') || (old && !inScope(me, docClient(dm[1], old.data)))) return err(403, 'That client isn’t assigned to you'); } if ((dm[1] === 'settings/team' || PRIVATE_DOCS.has(dm[1])) && !me.owner) return err(403, 'Only the studio owner can change this'); await delDoc(env, dm[1]);
         if (old && ACT_COL[dm[1].split('/')[0]]) await logAct(env, docClient(dm[1], old.data), 'studio', 'removed', ACT_COL[dm[1].split('/')[0]], 0); return json({ ok: true }); }
       if (path === '/api/qr') { // QR codes that can be pointed somewhere new after printing (same people as the link page)
         const cid = String(url.searchParams.get('client') || (me.designer ? '' : me.clientId) || '');
@@ -2562,7 +2597,7 @@ const APP = {
         if (me.designer ? !inScope(me, cid) : !isMain(me)) return err(403, 'Only the main person on your team can export the account');
         const { results } = await env.DB.prepare("SELECT path, col, client_id, data, updated FROM docs WHERE deleted=0 AND (client_id=?1 OR path='clients/' || ?1 OR (col IN ('hfiles','hboards') AND substr(path, instr(path,'/')+1, length(?1)+2) = ?1 || '--'))").bind(cid).all(); // Hub folders and boards saved before they had an owner count too
         const NEVER = new Set(['cinfo', 'dfiles', 'settings', 'pushsubs', 'webconn', 'wlogic', 'wver', 'feedback']), out = {}, files = new Set();
-        for (const r of results) { if (NEVER.has(r.col) || receiptsHidden(me, r)) continue; let d; try { d = JSON.parse(r.data); } catch (e) { continue; }
+        for (const r of results) { if (NEVER.has(r.col) || receiptsHidden(me, r) || codeNote(r)) continue; let d; try { d = JSON.parse(r.data); } catch (e) { continue; }
           if (r.col === 'posts' && !clientSeesPost(d)) continue; if ((r.col === 'products' || r.col === 'events') && d) delete d.notes; if (r.col === 'contracts' && d.signed) d = { ...d, signed: { ...d.signed, ip: undefined } };
           if (r.col === 'clients') { const { cuba, scope, ...rest } = d; d = rest; } // studio-side flags stay with the studio
           for (const m of String(r.data).matchAll(/\/calendar\/m\/([A-Za-z0-9][\w.-]{5,120})/g)) files.add(url.origin + '/calendar/m/' + m[1]);
