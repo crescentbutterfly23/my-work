@@ -1,4 +1,4 @@
-/* Checks the Mockup Builder's colour, effect and font math with made-up data: node --test tst/mockups.test.mjs */
+/* Checks the Mockup Builder's colour, effect and font math with made-up data: node --test tests/mockups.test.mjs */
 import test from 'node:test'; import assert from 'node:assert/strict';
 import '../js/cb-psdcolor.js'; import '../js/cb-psdfx.js'; import '../js/cb-fontfile.js';
 const C = globalThis.cbPsdColor, X = globalThis.cbPsdFx, F = globalThis.cbFontFile;
