@@ -3,6 +3,7 @@ import { dressCode } from './code-email.js';
 import { cbCheckFile } from '../js/cb-filetype.mjs';
 import { nasCheck, nextCursor } from './nas-check.js';
 import { downAnswer, pauseRoute, planned, unreachable, upRoute } from './downtime.js';
+import { workshopPerson } from './workshop-person.js';
 import puppeteer from '@cloudflare/puppeteer';
 import { connect } from 'cloudflare:sockets';
 import { circleRoute, circleAdmin, studioMail, mailReady, useMailer } from './circle.js';
@@ -1344,6 +1345,7 @@ async function workshopRoute(req, env, url, ctx) {
   let brandName = 'Crescent Butterfly';
   if (open) { try { const c = await getDoc(env, 'clients/' + open); brandName = String((c && (c.data.client || c.data.name)) || open); } catch (e) {} }
   h.set('x-workshop-name', encodeURIComponent(brandName.slice(0, 80)));
+  for (const [k, v] of Object.entries(await workshopPerson(me, req, brandName))) h.set(k, v); // printers belong to a person, and printing needs them near it
   if (me.designer) h.set('x-workshop-skin', 'studio'); // the designer keeps the studio's look in every brand
   else if (open) { try { // a client's Workshop takes their brand's accent, picked the way their portal picks it (calendar/hub.js cbHubAccent)
     const bd = await getDoc(env, 'brand/' + open), cs = ((bd && bd.data.colors) || []).map((c) => String(c.hex || '')).filter((x) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(x)).map((x) => x.length === 4 ? '#' + x.slice(1).replace(/./g, '$&$&') : x);
