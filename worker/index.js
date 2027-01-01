@@ -23,7 +23,7 @@ import { storageRoute, eraseRecords, eraseCollect, eraseStep, eraseContinue, dri
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (s, m) => json({ error: m }, s);
 const now = () => Date.now();
-const BAR_V = '20261231a'; // bump when desk/bar.js changes so every page loads the same navigation
+const BAR_V = '20270101a'; // bump when desk/bar.js changes so every page loads the same navigation
 
 const lc = s => String(s || '').trim().toLowerCase();
 
@@ -1363,7 +1363,7 @@ async function workshopRoute(req, env, url, ctx) {
   if (home && r.status === 200 && /^text\/html/i.test(out.headers.get('content-type') || '')) { // the Workshop's own icon (assets/workshop/), whatever the app on the NAS ships with
     out.headers.delete('etag'); out.headers.delete('last-modified');
     return new HTMLRewriter().on('link[rel~="icon"], link[rel="apple-touch-icon"]', { element(e) { e.remove(); } })
-      .on('head', { element(e) { e.append(WS_ICONS + '<script src="/js/cb-phone-save.js?v=1" defer></script>', { html: true }); } }).transform(out); } // and phone downloads through the share menu
+      .on('head', { element(e) { e.append(WS_ICONS + '<script src="/js/cb-phone-save.js?v=1" defer></script>' + (me.designer ? '<script src="/js/cb-stand-link.js?v=1" defer></script>' : ''), { html: true }); } }).transform(out); } // phone downloads through the share menu, and the studio's Brand stand maker in the 3D menus
   return out;
 }
 

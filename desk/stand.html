@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Brand stands · Studio</title>
+<link rel="icon" href="../assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="studio.css" />
+<script src="/js/cb-i18n.js"></script>
+<!-- A desk stand for any brand, ready to 3D print: one flat plate per color. The shapes are made in js/cb-stand.mjs. -->
+<script type="importmap">{"imports":{"three":"/js/vendor/stand/three.module.min.js"}}</script>
+<style>
+.cols{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:24px;align-items:start}
+.view{position:sticky;top:16px}
+.stage{position:relative;border:3px solid var(--ink);background:#e9dccb;box-shadow:5px 5px 0 var(--ink);height:min(62vh,640px);min-height:340px;touch-action:none}.stage canvas{display:block;width:100%;height:100%;outline-offset:-3px}
+.stage .busy{position:absolute;left:12px;bottom:12px;background:var(--ink);color:#fff;font-size:13px;padding:6px 10px}
+.seg{display:inline-flex;border:2px solid var(--ink);background:#fff}.seg button{all:unset;box-sizing:border-box;cursor:pointer;min-height:40px;padding:8px 14px;font-weight:600;font-size:14px;text-align:center}.seg button+button{border-left:2px solid var(--ink)}.seg button[aria-pressed=true]{background:var(--blush)}.seg button:focus-visible{outline:3px solid var(--crimson);outline-offset:-3px}
+.stage .seg{position:absolute;left:12px;top:12px}
+fieldset{border:0;border-top:3px solid var(--ink);padding:16px 0 20px;min-width:0}legend{float:left;width:100%;font:400 18px/1.1 "Archivo Black",sans-serif;text-transform:uppercase;letter-spacing:-.02em;margin-bottom:12px}legend+*{clear:both}
+fieldset:first-of-type{border-top:0;padding-top:0}
+.f{display:block;font-size:13px;font-weight:600;margin-bottom:12px;min-width:0}.f input:not([type=color]):not([type=range]),.f select,.f textarea{display:block;width:100%;margin-top:4px;font:400 16px/1.35 Inter,system-ui,sans-serif;padding:9px 10px;border:2px solid var(--ink);background:#fff;border-radius:0;resize:vertical}
+.f input[type=range]{display:block;width:100%;margin-top:10px;accent-color:var(--crimson)}.f output{float:right;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.ck{display:flex;gap:10px;align-items:center;font-size:14px;min-height:36px}.ck input{width:20px;height:20px;flex:none;accent-color:var(--crimson)}
+.cl{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center;margin-bottom:10px;font-size:14px;font-weight:600}.cl small{display:block;font-weight:400;font-size:12.5px;color:var(--ink-2)}.cl input[type=color]{border-radius:0;border:2px solid var(--ink)}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:22px}
+.opt{border:3px solid var(--ink);background:#fff;padding:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.opt h2{font-size:17px;line-height:1.05}.opt p{font-size:13.5px;color:var(--ink-2);flex:1}
+.warn{border:2px solid var(--crimson);background:#fdecef;padding:10px 12px;font-size:14px;margin-top:16px}.warn p+p{margin-top:6px}
+.lst{margin-top:22px;border-top:3px solid var(--ink)}.lst h2{font-size:18px;margin:16px 0 6px}.lst div{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.lst i{width:22px;height:22px;border:2px solid var(--ink)}.lst small{display:block;color:var(--ink-2);font-size:13px}
+#say{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 16px;z-index:60;font-size:14px;max-width:92vw}#say a{font-weight:700;margin-left:10px}
+@media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.view{position:static;order:-1}.stage{height:52vh}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>Brand stands</h1><p>A desk stand in any brand’s look, ready to 3D print. Each color is its own flat piece, so a one-color printer can make it too.</p></div></div>
+  <div class="cols">
+    <form id="f" onsubmit="return false">
+      <fieldset><legend>Brand</legend>
+        <label class="f">Brand<select id="brand"></select></label>
+        <label class="f">Logo<select id="logo"></select></label>
+        <label class="f">Or use another logo file<input type="file" id="file" accept=".svg,image/svg+xml,image/png,image/webp,image/jpeg" /></label>
+        <p class="note" id="logoSay"></p>
+      </fieldset>
+      <fieldset><legend>Words</legend>
+        <label class="f">Name<textarea data-k="name" rows="2"></textarea></label>
+        <label class="f">Small line under it<input data-k="sub" maxlength="40" /></label>
+        <div class="two"><label class="f">Left sign<textarea data-k="t1" rows="2"></textarea></label><label class="f">Right sign<textarea data-k="t2" rows="2"></textarea></label></div>
+        <label class="f">Left sign opens this link (QR code)<input data-k="q1" inputmode="url" placeholder="Leave empty for the logo" /></label>
+        <label class="f">Right sign opens this link (QR code)<input data-k="q2" inputmode="url" placeholder="Leave empty for the logo" /></label>
+      </fieldset>
+      <fieldset><legend>Colors</legend><div id="cols"></div></fieldset>
+      <fieldset><legend>Look</legend>
+        <label class="f">Logo<select data-k="logoMode"><option value="cut">Cut to its own shape</option><option value="card">On a card</option></select></label>
+        <label class="f">Corners<select data-k="corners"><option value="sharp">Sharp</option><option value="round">Rounded</option></select></label>
+        <label class="ck"><input type="checkbox" data-k="shadow" />Solid shadow behind each piece</label>
+        <label class="ck"><input type="checkbox" data-k="tilt" />Tilt the name a little</label>
+        <label class="ck"><input type="checkbox" data-k="dots" />Dots fading in from the corners</label>
+      </fieldset>
+      <fieldset><legend>Coins</legend>
+        <div class="two"><label class="f">How many<select data-k="coins"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+        <label class="f">On them<select data-k="coinArt"><option value="logo">The logo</option><option value="initials">Letters</option></select></label></div>
+        <label class="f" id="ini">Letters<input data-k="initials" maxlength="3" /></label>
+        <label class="ck"><input type="checkbox" data-k="nfc" />Leave room inside for a 25 mm tap sticker (NFC)</label>
+      </fieldset>
+      <fieldset><legend>Size and printer</legend>
+        <label class="f">Width <output id="wOut"></output><input type="range" data-k="width" min="150" max="250" step="5" /></label>
+        <div class="two"><label class="f">Print bed<select data-k="bed"><option value="180">180 mm</option><option value="220">220 mm</option><option value="256">256 mm</option><option value="300">300 mm</option><option value="350">350 mm</option></select></label>
+        <label class="f">How pieces fit<select data-k="fit"><option value="snug">Tight</option><option value="normal">Normal</option><option value="loose">Loose</option></select></label></div>
+        <button class="btn sm" type="button" id="reset">Start this brand over</button>
+      </fieldset>
+    </form>
+    <div class="view">
+      <div class="stage" id="stage"><div class="seg" role="group" aria-label="View"><button type="button" data-v="0" aria-pressed="true">Together</button><button type="button" data-v="1" aria-pressed="false">Pulled apart</button></div><div class="busy" id="busy" role="status">Loading…</div></div>
+      <div class="warn" id="warn" role="status" hidden></div>
+      <div class="out">
+        <div class="opt"><h2>One color at a time</h2><p>A folder for each color, plus a guide for putting it together. For any printer.</p><button class="btn hot" type="button" id="split" disabled>Download</button></div>
+        <div class="opt"><h2>Multicolor printer</h2><p>One 3MF file with every color already in place.</p><button class="btn" type="button" id="multi" disabled>Download</button></div>
+        <div class="opt"><h2>3D modeling</h2><p>Opens in the Workshop as shapes you can move, recolor and render.</p><button class="btn" type="button" id="ws" disabled>Open it there</button></div>
+      </div>
+      <div class="lst" id="lst"></div>
+    </div>
+  </div>
+</div>
+<div id="say" role="status" hidden></div>
+<script src="qrcode.js"></script>
+<script src="bar.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from '/js/vendor/stand/OrbitControls.js';
+import Manifold from '/js/vendor/stand/manifold.js';
+import * as opentype from '/js/vendor/stand/opentype.min.mjs';
+import { buildStand, stl, zip, threeMF, workshopNodes, light, colorGap } from '/js/cb-stand.mjs';
+import { fromSVG, fromImage } from '/js/cb-stand-art.mjs';
+
+const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const ROLES = [['dark', 'Backing and letters', 'The darkest color: the slab, the shadows and the words'], ['sheet', 'Top of the base', ''], ['card', 'Signs and name', 'A light color, so the words stand out'], ['accent', 'Small label', 'The color that pops']];
+const SITE = 'https://my-work.crescentbutterfly23.workers.dev';
+const W = async (method, p, brand, body) => { const r = await fetch('/workshop/api/' + p, { method, headers: { 'x-workshop-brand': brand || '', ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }); if (!r.ok) throw new Error('The Workshop isn’t answering right now. Try again in a minute.'); return r.json(); };
+const say = (html, ms = 6000) => { const e = $('#say'); e.innerHTML = html; e.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { e.hidden = true; }, ms); };
+// a fresh copy of the geometry engine for each build, so its memory never piles up
+const engine = async () => { const m = await Manifold(); m.setup(); return m; };
+
+// ── brands ──
+let brands = [], lib = null, S = null, logo = null, fonts = {}, last = null;
+const hex = (c) => '#' + ['r', 'g', 'b'].map((k) => Math.round(c[k] * 255).toString(16).padStart(2, '0')).join('');
+const isStudio = () => /^crescent butterfly$/i.test((brands.find((b) => b.id === $('#brand').value) || {}).name || '');
+function defaults(name, brand) {
+  const cs = (brand.colors || []).map((c) => ({ hex: hex(c.color), name: c.name })), pick = (n) => cs.find((c) => c.name.toLowerCase() === n), by = [...cs].sort((a, b) => light(a.hex) - light(b.hex));
+  const sat = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return Math.max(...v) - Math.min(...v); };
+  const dark = by[0] || { hex: '#1c1a19', name: 'Black' }, lights = by.filter((c) => light(c.hex) > 0.45).reverse(), card = lights[0] || { hex: '#ffffff', name: 'White' };
+  const accent = [...cs].filter((c) => c.hex !== dark.hex && c.hex !== card.hex && light(c.hex) > 0.08).sort((a, b) => sat(b.hex) - sat(a.hex))[0] || card;
+  const base = { name: name.trim().split(/\s+/).join('\n').toUpperCase(), sub: '', t1: 'OUR WORK', t2: 'SAY HELLO', q1: '', q2: '', colors: { dark, sheet: accent, card, accent }, logoMode: 'card', corners: 'round', shadow: false, tilt: false, dots: false, coins: '3', coinArt: 'logo', initials: name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase(), nfc: false, width: 200, bed: '220', fit: 'normal', logo: '' };
+  // the studio's own: cut paper, hard shadows, halftone dots, and the real mark
+  if (isStudio()) Object.assign(base, { name: 'CRESCENT\nBUTTERFLY', sub: 'GRAPHIC DESIGN', t1: 'PORTFOLIO', t2: 'LET’S WORK\nTOGETHER', q1: SITE + '/work', q2: SITE + '/start', logoMode: 'cut', corners: 'sharp', shadow: true, tilt: true, dots: true, logo: '/assets/stand/crescent-butterfly-mark.svg',
+    colors: { dark: pick('ink') || dark, sheet: pick('paper') || card, card: pick('blush') || card, accent: pick('coral') || accent } });
+  return base;
+}
+const key = () => 'cb-stand-' + $('#brand').value, keep = () => { try { localStorage.setItem(key(), JSON.stringify(S)); } catch (e) {} };
+
+async function openBrand(fresh) {
+  const id = $('#brand').value, name = (brands.find((b) => b.id === id) || {}).name || 'Brand'; busy('Opening ' + name + '…');
+  lib = await W('GET', 'library', id).catch(() => ({ assets: [], brand: { colors: [], fonts: [], logos: [] } }));
+  const d = defaults(name, lib.brand || {}); let k = null; if (!fresh) try { k = JSON.parse(localStorage.getItem(key()) || 'null'); } catch (e) {}
+  S = { ...d, ...(k || {}), colors: { ...d.colors, ...((k || {}).colors || {}) } };
+  const A = lib.assets || [], mine = (lib.brand.logos || []).map((i) => A.find((a) => a.id === i)).filter(Boolean), svgs = A.filter((a) => /svg/.test(a.mime || a.ext || '') && !mine.includes(a)).slice(0, 60);
+  const opt = (v, n) => `<option value="${esc(v)}">${esc(n)}</option>`;
+  $('#logo').innerHTML = (isStudio() ? opt('/assets/stand/crescent-butterfly-mark.svg', 'Crescent Butterfly mark') : '') + mine.map((a, i) => opt('a:' + a.id, 'Brand kit logo' + (i ? ' ' + (i + 1) : ''))).join('') + svgs.map((a, i) => opt('a:' + a.id, a.name && a.name !== 'Untitled' ? a.name : 'Drawing ' + (i + 1))).join('') + opt('none', 'No logo');
+  if (![...$('#logo').options].some((o) => o.value === S.logo)) S.logo = $('#logo').value; $('#logo').value = S.logo; $('#file').value = '';
+  await Promise.all([loadLogo(), loadFonts()]);
+  if (!k && !isStudio() && logo) { // a new brand starts with its logo's own color, in the brand kit's shade of it
+    const sat = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return Math.max(...v) - Math.min(...v); }, main = logo.regions.map((r) => r.hex).filter((h) => sat(h) > 50 && colorGap(h, S.colors.dark.hex) > 60)[0];
+    if (main) { const c = (lib.brand.colors || []).map((x) => ({ hex: hex(x.color), name: x.name })).sort((a, b) => colorGap(a.hex, main) - colorGap(b.hex, main))[0], use = c && colorGap(c.hex, main) < 45 ? c : { hex: main, name: 'Logo color' }; S.colors.accent = use; S.colors.sheet = use; } }
+  show(); rebuild();
+}
+async function loadLogo(file) {
+  logo = null; const note = $('#logoSay'); note.textContent = ''; if (!file && S.logo === 'none') return;
+  try {
+    let b = file; if (!b) { const r = await fetch(S.logo.startsWith('a:') ? '/workshop/api/assets/' + S.logo.slice(2) : S.logo, { headers: { 'x-workshop-brand': $('#brand').value } }); if (!r.ok) throw new Error('HTTP ' + r.status); b = await r.blob(); }
+    const head = await b.slice(0, 400).text(); logo = /svg/.test(b.type) || /<svg|<\?xml/i.test(head) ? await fromSVG(await engine(), await b.text()) : await fromImage(b);
+    if (!logo.regions.length) { logo = null; note.textContent = 'No solid shapes were found in that logo. Try an SVG version.'; }
+    else if (!/svg/.test(b.type)) note.textContent = 'Traced from a picture. An SVG version gives cleaner edges.';
+  } catch (e) { note.textContent = 'That logo couldn’t be opened. Try an SVG or PNG file.'; }
+}
+async function loadFonts() {
+  const mine = { headers: { 'x-workshop-brand': $('#brand').value } }; // each brand has its own fonts
+  const use = (lib.brand && lib.brand.fonts) || [], head = (use[0] || {}).family || 'Archivo Black', small = (use.find((f) => /label|small/i.test(f.role)) || use[1] || {}).family || 'Space Mono';
+  const all = await fetch('/workshop/api/fonts', mine).then((r) => r.json()).then((j) => Object.values(j).filter(Array.isArray).flat()).catch(() => []), get = async (fam, bold) => {
+    for (const f of [fam, 'Archivo Black']) { const fs = ((all.find((x) => x.family.toLowerCase() === f.toLowerCase()) || {}).faces || []).filter((x) => x.file && /\.(ttf|otf|woff)$/i.test(x.file) && !x.italic).sort((a, b) => Math.abs(a.weight - bold) - Math.abs(b.weight - bold));
+      for (const x of fs) try { const r = await fetch('/workshop/api/fonts/file/' + encodeURIComponent(x.file), mine); if (r.ok) return opentype.parse(await r.arrayBuffer()); } catch (e) {} }
+    return null; };
+  const [h, l] = await Promise.all([get(head, 700), get(small, 700)]); fonts = { head: h || l, label: l || h };
+  if (!fonts.head) say('The brand’s fonts didn’t load, so the words are missing. Try again in a minute.');
+}
+
+// ── settings ──
+function show() {
+  for (const e of document.querySelectorAll('[data-k]')) e.type === 'checkbox' ? e.checked = !!S[e.dataset.k] : e.value = S[e.dataset.k];
+  $('#cols').innerHTML = ROLES.map(([k, n, d]) => `<label class="cl"><input type="color" data-c="${k}" value="${S.colors[k].hex}" /><span>${n}<small>${d || '&nbsp;'}</small></span></label>`).join(''); side();
+}
+function side() { $('#wOut').textContent = S.width + ' mm (' + (S.width / 25.4).toFixed(1) + ' in)'; $('#ini').hidden = S.coinArt !== 'initials'; }
+$('#f').addEventListener('input', (e) => { const t = e.target; if (t.dataset.k) S[t.dataset.k] = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : t.value; else if (t.dataset.c) { const own = (lib.brand.colors || []).find((c) => hex(c.color) === t.value); S.colors[t.dataset.c] = { hex: t.value, name: own ? own.name : 'Color ' + t.value }; } else return; side(); keep(); clearTimeout(rebuild.t); rebuild.t = setTimeout(rebuild, 260); });
+$('#brand').onchange = () => openBrand(); $('#reset').onclick = () => { localStorage.removeItem(key()); openBrand(true); };
+$('#logo').onchange = async () => { S.logo = $('#logo').value; keep(); await loadLogo(); rebuild(); };
+$('#file').onchange = async () => { const f = $('#file').files[0]; if (f) { await loadLogo(f); rebuild(); } };
+
+// ── build ──
+const qr = (t) => { t = String(t || '').trim(); if (!t) return null; if (!/^[a-z][a-z0-9+.-]*:/i.test(t)) t = 'https://' + t; try { const q = qrcode(0, 'L'); q.addData(t); q.make(); const n = q.getModuleCount(); return Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => q.isDark(r, c))); } catch (e) { return null; } };
+const spec = () => ({ ...S, width: +S.width, depth: Math.max(104, Math.round(S.width * 0.68)), bed: +S.bed, coins: +S.coins, logo, fonts, tiles: [{ title: S.t1, qr: qr(S.q1) }, { title: S.t2, qr: qr(S.q2) }] });
+const busy = (t) => { $('#busy').textContent = t || ''; $('#busy').hidden = !t; };
+let run = 0;
+async function rebuild() {
+  const me = ++run; busy('Building…'); await new Promise((r) => setTimeout(r, 20));
+  try { const b = buildStand(await engine(), spec()); if (me !== run) return; last = b; draw(b); list(b); const w = $('#warn'); w.hidden = !b.warnings.length; w.innerHTML = b.warnings.map((x) => `<p>${esc(x)}</p>`).join(''); for (const i of ['split', 'multi', 'ws']) $('#' + i).disabled = false; busy(''); }
+  catch (e) { console.error(e); if (me === run) busy('That combination couldn’t be built. Change the last setting back.'); }
+}
+const byColor = (b) => { const m = new Map(); for (const g of b.groups) for (const p of g.pieces) { const k = p.color.hex; if (!m.has(k)) m.set(k, { color: p.color, list: [] }); m.get(k).list.push({ g, p }); } return [...m.values()]; };
+function list(b) { $('#lst').innerHTML = '<h2>What gets printed</h2>' + byColor(b).map((c) => { const n = c.list.reduce((a, x) => a + x.p.count, 0); return `<div><i style="background:${c.color.hex}"></i><span><b data-noi18n>${esc(c.color.name)}</b><small>${esc(c.list.map((x) => x.g.name + ': ' + low(x.p.name)).join(', '))}</small></span><span>${n} ${n === 1 ? 'piece' : 'pieces'}</span></div>`; }).join('') + `<div><i style="visibility:hidden"></i><span><b>How it stands</b><small>Hidden braces hold the back panel and signs up. About ${b.balance.grams} g in all, and it has to be tipped ${b.balance.tips}° before it falls.</small></span><span></span></div>`; }
+
+// ── preview ──
+const stage = $('#stage'), R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 10, 3000); stage.prepend(R.domElement); R.domElement.tabIndex = 0; R.domElement.setAttribute('aria-label', '3D preview. Drag to turn it.');
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.setPixelRatio(Math.min(2, devicePixelRatio)); scene.background = new THREE.Color('#e9dccb');
+scene.add(new THREE.HemisphereLight('#ffffff', '#dccbb9', 2.1)); const sun = new THREE.DirectionalLight('#ffffff', 2.1); sun.position.set(-130, 260, 330); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.normalBias = 0.4; Object.assign(sun.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, far: 900 }); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.ShadowMaterial({ opacity: 0.22 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const ctl = new OrbitControls(cam, R.domElement); ctl.maxPolarAngle = Math.PI / 2 - 0.02; ctl.enableDamping = false; ctl.addEventListener('change', () => paint()); cam.position.set(-70, 235, 500); ctl.target.set(0, 84, 0);
+let model = null, apart = 0;
+const paint = () => R.render(scene, cam), fit = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < 1.15 ? 30 * Math.min(1.8, 1.15 / (w / h)) : 30; cam.updateProjectionMatrix(); paint(); };
+ctl.update(); new ResizeObserver(fit).observe(stage);
+const solid = (m, color) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.v, 3)); g.setIndex(new THREE.BufferAttribute(m.f, 1)); const f = g.toNonIndexed(); f.computeVertexNormals(); g.dispose(); const o = new THREE.Mesh(f, new THREE.MeshStandardMaterial({ color: color.hex, roughness: 0.72 })); o.castShadow = o.receiveShadow = true; return o; };
+function draw(b) {
+  if (model) { scene.remove(model); model.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
+  model = new THREE.Group();
+  for (const g of b.groups) { const G = new THREE.Group(); G.position.set(...g.place.pos); if (g.place.flat) G.rotation.x = -Math.PI / 2; if (g.place.side) G.rotation.y = Math.PI / 2;
+    g.pieces.forEach((p, i) => { const P = new THREE.Group(); P.add(solid(p.mesh, p.color)); if (p.swap) P.add(solid(p.swap.mesh, p.swap.color)); P.position.z = apart * i * (g.place.flat && g.id !== 'base' ? 9 : 16); G.add(P); });
+    if (apart && g.id !== 'base') G.position.y += g.place.flat ? 34 : 26; if (apart && g.place.side) G.position.z -= 30; model.add(G); }
+  scene.add(model); paint();
+}
+for (const b of document.querySelectorAll('[data-v]')) b.onclick = () => { apart = +b.dataset.v; document.querySelectorAll('[data-v]').forEach((x) => x.setAttribute('aria-pressed', x === b)); if (last) draw(last); };
+
+// ── downloads ──
+const safe = (s) => String(s).replace(/[\\/:*?"<>|#]+/g, ' ').replace(/\s+/g, ' ').trim(), brandName = () => (brands.find((b) => b.id === $('#brand').value) || {}).name || 'Brand';
+const save = (bytes, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+const low = (t) => /^QR/.test(t) ? t : t[0].toLowerCase() + t.slice(1); // a piece's name inside a sentence
+const shot = (v, behind) => { // always the same size and angle, whatever the preview is showing
+  const was = apart, at = cam.position.clone(), to = ctl.target.clone(), ratio = R.getPixelRatio(); R.setPixelRatio(1); R.setSize(1400, 980, false); cam.aspect = 1400 / 980; cam.fov = 28; cam.updateProjectionMatrix(); cam.position.set(-70, v ? 260 : 235, v ? 560 : 500); if (behind) cam.position.set(330, 190, -390); cam.lookAt(0, 90, 0); const lamp = new THREE.DirectionalLight('#ffffff', 4); lamp.position.set(200, 160, -300); if (behind) scene.add(lamp);
+  apart = v; draw(last); const u = R.domElement.toDataURL('image/jpeg', 0.88); scene.remove(lamp); apart = was; R.setPixelRatio(ratio); cam.position.copy(at); ctl.target.copy(to); ctl.update(); fit(); draw(last); return u; };
+function guide(b) {
+  const cs = byColor(b), sw = b.groups.flatMap((g) => g.pieces.filter((p) => p.swap).map((p) => ({ g, p })));
+  return `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brandName())} stand, print guide</title><style>body{font:16px/1.55 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#14100f}img{width:100%;border:2px solid #14100f}h1{font-size:30px}h2{margin-top:32px;font-size:21px}li{margin:6px 0}i{display:inline-block;width:14px;height:14px;border:1.5px solid #14100f;vertical-align:-2px;margin-right:8px}</style>
+<h1>${esc(brandName())} stand</h1><img alt="The finished stand" src="${shot(0)}">
+<h2>Print settings</h2><ul><li>0.4 mm nozzle, 0.2 mm layers, 3 walls, 15% infill. No supports.</li><li>Use 40% infill for the base slab. It’s the weight that keeps the stand from tipping.</li><li>Print each piece the way it opens: flat side down.</li><li>Turn on “elephant foot compensation” (about 0.15 mm) if your slicer has it. It keeps the first layer from spreading, which is the usual reason a piece won’t fit.</li><li>Print one coin first, all its colors. If it’s too tight or too loose, change “How pieces fit” and download again.</li></ul>
+<h2>What to print in each color</h2><ul>${cs.map((c) => `<li><i style="background:${c.color.hex}"></i><b>${esc(c.color.name)}</b>: ${esc(c.list.map((x) => x.g.name + ' (' + low(x.p.name) + ')').join(', '))}</li>`).join('')}</ul>
+${sw.length ? `<h2>The QR codes</h2><p>These are the only pieces with two colors, because the squares are too small to fit by hand. Print them in ${esc(sw[0].p.color.name)}. In your slicer, add a color change at a height of <b>${(sw[0].p.swap.at + 0.2).toFixed(1)} mm</b> and switch to ${esc(sw[0].p.swap.color.name)} there. No color change? Print it in one color and go over the raised squares with a paint marker. Test the code with your phone before gluing it in.</p>` : ''}
+<h2>Putting it together</h2><img alt="The pieces pulled apart, in order" src="${shot(1)}"><ol><li>Work on each part face up, starting with its backing.</li><li>Lay the next color on top. The raised shapes come up through its holes, so it only fits one way.</li><li>When everything sits flat, lift each layer and glue it with a few small dots of super glue, away from the edges.</li>${S.nfc ? '<li>Put the tap sticker in the round pocket of each coin before you close it.</li>' : ''}<li>Push the braces (the triangles) into the slots in the base first, tall side to the front.</li><li>Slide the back panel and the signs down into their slots. The groove in the back of each one drops over its brace.</li><li>Check that everything stands straight, then run a thin line of glue where each brace meets the base and the piece in front of it. This is what stops the wobble.</li><li>Stick a small rubber or felt foot under each corner so it doesn’t slide.</li><li>The coins just rest in their places.</li></ol><h2>From behind</h2><img alt="The back, with a brace behind each standing part" src="${shot(0, true)}"><p>Each brace sits in its own slot in the base and in the groove behind the piece it holds.</p></html>`;
+}
+$('#split').onclick = () => {
+  const b = last, n = safe(brandName()) + ' stand', files = [{ name: n + '/Print guide.html', bytes: guide(b) }];
+  byColor(b).forEach((c, i) => c.list.forEach(({ g, p }) => files.push({ name: `${n}/${i + 1} ${safe(c.color.name)}/${safe(g.name + ', ' + p.name)}${p.swap ? ' (color change at ' + (p.swap.at + 0.2).toFixed(1) + ' mm)' : ''}.stl`, bytes: stl(p.whole || p.mesh, g.name) })));
+  save(zip(files), n + ', one color at a time.zip', 'application/zip');
+};
+const whole = async () => buildStand(await engine(), spec(), { multi: true });
+$('#multi').onclick = async () => { const n = safe(brandName()) + ' stand'; busy('Making the file…'); save(threeMF(await whole(), n), n + ', multicolor.3mf', 'model/3mf'); busy(''); };
+$('#ws').onclick = async () => {
+  const id = $('#brand').value, b = $('#ws'); b.disabled = true; busy('Sending it to the Workshop…');
+  try {
+    const node = workshopNodes(await whole()), fo = (await W('POST', 'folders', id, { name: 'Brand stands', reuse: true })).folder.id, m = await W('POST', 'files', id, { kind: 'model3d', name: brandName() + ' stand', folderId: fo }), doc = await W('GET', 'files/' + m.id, id);
+    doc.model.nodes = [...doc.model.nodes.filter((n) => n.type === 'light'), node]; /* without the box a new file starts with */ doc.model.background = S.colors.sheet.hex; await W('PUT', 'files/' + m.id, id, doc);
+    (window.top === window ? location : window.top.location).href = '/workshop/_brand?id=' + encodeURIComponent(id) + '&file=' + encodeURIComponent(m.id);
+  } catch (e) { say(esc(e.message)); } b.disabled = false; busy('');
+};
+
+// ── start ──
+const r = await fetch('/workshop/_brands').then((x) => x.ok ? x.json() : null).catch(() => null);
+brands = r ? r.brands : [{ id: '', name: 'Crescent Butterfly' }]; $('#brand').innerHTML = brands.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+const want = new URLSearchParams(location.search).get('brand') ?? (r && r.current); if (brands.some((b) => b.id === want)) $('#brand').value = want;
+await openBrand();
+window.cbStand = { get built() { return last; }, whole, spec, THREE, cam, ctl, paint, guide: () => guide(last) };
+</script>
+</body>
+</html>
