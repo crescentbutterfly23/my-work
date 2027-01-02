@@ -1,6 +1,7 @@
-/* Drawers that open in the Workshop's 3D tour (Event design).
+/* Drawers, doors and lidded boxes that open in the Workshop's 3D tour (Event design).
    A piece of a venue model whose extras say `open: [x, y, z]` slides that far, in metres, when it's clicked or tapped, and back on
-   the next one. `label` names it. The Workshop's own program isn't touched: three.js announces each scene it makes to
+   the next one. `path: [x, y, z, x, y, z, ...]` takes it there by way of those stops instead, and a piece of it that says
+   `swing: [x, y, z]` (radians) is its lid, which opens once it has arrived. `label` names it. The Workshop's own program isn't touched: three.js announces each scene it makes to
    __THREE_DEVTOOLS__, and that is how this finds the room. It has to load before the Workshop does, so no `defer`. */
 (() => {
   if (window.cbTourOpen) return;
@@ -41,13 +42,23 @@
   /* the Workshop draws only when something changes; the pointer moving is one of those times */
   const wake = (canvas, x, y) => canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse' }));
   const runs = new WeakMap();
+  /* a box k of the way from put away (0) to open (1): each stop on its path takes an equal share, and the lid takes the last one */
+  function pose(part, k) {
+    const { home, path } = part.userData, legs = path.length / 3, s = k * (legs + 1), ease = (t) => t * t * (3 - 2 * t), i = Math.min(legs - 1, Math.floor(s));
+    const stop = (n) => { const p = home.clone(); if (n) { p.x += path[n * 3 - 3]; p.y += path[n * 3 - 2]; p.z += path[n * 3 - 1]; } return p; };
+    part.position.lerpVectors(stop(i), stop(i + 1), ease(Math.min(1, s - i))); const lid = ease(Math.max(0, s - legs));
+    part.traverseVisible((o) => { const w = o.userData.swing; if (!w) return; const r = (o.userData.shut = o.userData.shut || [o.rotation.x, o.rotation.y, o.rotation.z]); o.rotation.x = r[0] + w[0] * lid; o.rotation.y = r[1] + w[1] * lid; o.rotation.z = r[2] + w[2] * lid; });
+  }
   function toggle(part, canvas, gl, x, y) {
     const u = part.userData, home = (u.home = u.home || part.position.clone()), from = part.position.clone(), to = home.clone(); u.isOpen = !u.isOpen;
     if (u.isOpen) { to.x += u.open[0]; to.y += u.open[1]; to.z += u.open[2]; }
-    const t0 = performance.now(), me = {}; runs.set(part, me);
+    const t0 = performance.now(), me = {}, k0 = u.k || 0, way = u.isOpen ? 1 : -1, all = u.path && (u.path.length / 3 + 1) * MS * 0.75; runs.set(part, me);
     (function step() {
       if (runs.get(part) !== me) return; // clicked again on the way
-      const t = calm.matches ? 1 : Math.min(1, (performance.now() - t0) / MS); part.position.lerpVectors(from, to, 1 - (1 - t) ** 3); part.updateMatrixWorld(true);
+      let t = calm.matches ? 1 : Math.min(1, (performance.now() - t0) / MS);
+      if (u.path) { u.k = calm.matches ? +u.isOpen : Math.max(0, Math.min(1, k0 + way * (performance.now() - t0) / all)); pose(part, u.k); t = u.k === +u.isOpen ? 1 : 0; } // turned back halfway, it retraces its steps
+      else part.position.lerpVectors(from, to, 1 - (1 - t) ** 3);
+      part.updateMatrixWorld(true);
       if (t === 1) gl.shadowMap.needsUpdate = true;
       wake(canvas, x, y); if (t < 1) requestAnimationFrame(step);
     })();
