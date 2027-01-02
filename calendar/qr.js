@@ -22,12 +22,19 @@ async function dl(c, kind) { let logo = null; try { logo = await ready(c.look &&
 const inLib = (c) => (brand.files || []).find((f) => f.qr === c.code);
 async function brandFiles(change) { const d = await api('docs?since=0&col=brand'), cur = (d.docs.find((x) => x.path === 'brand/' + cid) || {}).data || { colors: [], fonts: [] }; // the newest copy, so nothing saved in another tab is lost
   const next = { ...cur, files: change(cur.files || []) }; await api('docs/brand/' + cid, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(next) }); brand = next; }
+const shopCall = (p, o = {}) => fetch('/workshop/api/' + p, { ...o, headers: { ...o.headers, 'x-workshop-brand': cid }, signal: AbortSignal.timeout(20000) }).then((r) => r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null, () => null); // null: it didn't answer (a sign-in page isn't an answer)
+const bare = (n) => String(n || '').replace(/\.[a-z0-9]{2,5}$/i, '').trim().toLowerCase();
+const samePic = async (url, pic) => { try { const r = await fetch(url); if (!r.ok) return false; const [a, b] = (await Promise.all([r.arrayBuffer(), pic.arrayBuffer()])).map((x) => new Uint8Array(x)); return a.length === b.length && a.every((v, i) => v === b[i]); } catch (e) { return false; } };
 async function toLib(c) { let logo = null; try { logo = await ready(c.look && c.look.logo); } catch (e) { return noLogo(); }
-  const had = inLib(c), v = had ? (had.v || 1) + 1 : 1, name = c.name + ' QR' + (v > 1 ? ' ' + v : '') + '.png'; // numbered, as the Workshop keeps the earlier ones too
-  const pic = await new Promise((r) => cbQr.canvas(link(c), c.look, logo, 2000).toBlob(r, 'image/png')), up = await api('upload?client=' + encodeURIComponent(cid) + '&name=' + encodeURIComponent(name), { method: 'POST', headers: { 'content-type': 'image/png' }, body: pic });
-  await brandFiles((l) => l.filter((f) => f.qr !== c.code).concat({ name, url: up.url, type: 'image/png', cat: 'QR codes', qr: c.code, v })); paint();
-  const shop = await fetch('/workshop/api/assets', { method: 'POST', headers: { 'content-type': 'image/png', 'x-workshop-brand': cid, 'x-file-name': encodeURIComponent(name) }, body: pic, signal: AbortSignal.timeout(20000) }).then((r) => r.ok && /json/.test(r.headers.get('content-type') || ''), () => false); // a sign-in page isn't a yes
-  toast(shop ? tx(`“${name}” está en la biblioteca y en el Taller. Ya puedes usarlo en tus diseños.`, `“${name}” is in the asset library and the Workshop, ready for your designs.`) : tx(`“${name}” está en la biblioteca, pero el Taller no respondió. Descarga el PNG para usarlo ahí.`, `“${name}” is in the asset library, but the Workshop didn’t answer. Download the PNG to use it there.`)); }
+  const had = inLib(c), sig = JSON.stringify(c.look || null), pic = await new Promise((r) => cbQr.canvas(link(c), c.look, logo, 2000).toBlob(r, 'image/png'));
+  const same = !!had && had.name.startsWith(c.name + ' QR') && (had.sig ? had.sig === sig : await samePic(had.url, pic)); // pressed again with nothing changed: no new copy. Pictures added before sig was kept are compared themselves
+  const v = !had ? 1 : same ? had.v || 1 : (had.v || 1) + 1, name = same ? had.name : c.name + ' QR' + (v > 1 ? ' ' + v : '') + '.png'; // numbered, as the Workshop keeps the earlier ones too
+  if (!same) { const up = await api('upload?client=' + encodeURIComponent(cid) + '&name=' + encodeURIComponent(name), { method: 'POST', headers: { 'content-type': 'image/png' }, body: pic });
+    await brandFiles((l) => l.filter((f) => f.qr !== c.code).concat({ name, url: up.url, type: 'image/png', cat: 'QR codes', qr: c.code, v, sig })); }
+  const lib = same ? await shopCall('library', { cache: 'no-store' }) : null, there = !!lib && (lib.assets || []).some((x) => !x.missing && bare(x.name) === bare(name));
+  if (there) return toast(tx(`“${name}” ya está en la biblioteca y en el Taller, y no ha cambiado. No se guardó otra copia.`, `“${name}” is already in the asset library and the Workshop, and hasn’t changed. No copy was saved.`));
+  const shop = (!same || lib) && await shopCall('assets', { method: 'POST', headers: { 'content-type': 'image/png', 'x-file-name': encodeURIComponent(name) }, body: pic }); // if it can't say what it has, don't risk a second copy
+  toast(shop ? tx(`“${name}” está en la biblioteca y en el Taller. Ya puedes usarlo en tus diseños.`, `“${name}” is in the asset library and the Workshop, ready for your designs.`) : tx(`“${name}” está en la biblioteca, pero el Taller no respondió. Inténtalo otra vez más tarde, o descarga el PNG para usarlo ahí.`, `“${name}” is in the asset library, but the Workshop didn’t answer. Try again later, or download the PNG to use it there.`)); }
 
 const NAMES = { '': tx('Clásico', 'Classic'), dots: tx('Puntos', 'Soft dots'), liquid: tx('Líquido', 'Liquid'), tag: tx('Etiqueta', 'Tag'), petal: tx('Pétalos', 'Petals'), hearts: tx('Corazones', 'Hearts'), swarm: tx('Mariposas', 'Butterflies'), garden: tx('Jardín', 'Garden'), stitch: tx('Punto de cruz', 'Cross-stitch'), reveal: tx('Logo oculto', 'Hidden logo'), seal: tx('Sello', 'Round seal'), wings: tx('Alas', 'Wings'), halftone: tx('Logo en puntos', 'Logo in dots'), night: tx('Claro en oscuro', 'Light on dark') };
 /* colours and logo, with a live picture of the code. A new code starts in the brand's look */
@@ -74,7 +81,7 @@ async function load() { D = await api(path()); await Promise.allSettled([...new 
   await load(); $('#main').addEventListener('change', (e) => { if (e.target.id === 'span') { span = +e.target.value; paint(); $('#span').focus(); } });
   $('#main').addEventListener('click', async (e) => { const t = e.target.closest('button'); if (!t) return; const s = t.dataset, c = D.codes.find((x) => x.code === (s.png || s.svg || s.lib || s.ed || s.live)); if (t.id === 'add') return form(); if (!c) return;
     if (s.png) dl(c, 'png'); else if (s.svg) dl(c, 'svg'); else if (s.ed) form(c);
-    else if (s.lib) { t.disabled = true; try { await toLib(c); } catch (x) { toast(T(x.message)); } t.disabled = false; }
+    else if (s.lib) { t.disabled = true; t.textContent = tx('Guardando…', 'Saving…'); try { await toLib(c); } catch (x) { toast(T(x.message)); } paint(); } /* busy until both places have answered, so a second press can't make a second copy */
     else { t.disabled = true; try { await post({ code: c.code, name: c.name, url: c.url, live: !c.live }); await load(); } catch (x) { t.disabled = false; toast(T(x.message)); } } });
 })().catch((x) => { $('#main').innerHTML = `<p class="empty">${esc(T(x.message))}</p>`; });
 })();
