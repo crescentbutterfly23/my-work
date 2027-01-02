@@ -1391,7 +1391,7 @@ async function workshopRoute(req, env, url, ctx) {
   if (home && r.status === 200 && /^text\/html/i.test(out.headers.get('content-type') || '')) { // the Workshop's own icon (assets/workshop/), whatever the app on the NAS ships with
     out.headers.delete('etag'); out.headers.delete('last-modified');
     return new HTMLRewriter().on('link[rel~="icon"], link[rel="apple-touch-icon"]', { element(e) { e.remove(); } })
-      .on('head', { element(e) { e.append(WS_ICONS + '<script src="/js/cb-phone-save.js?v=1" defer></script><script src="/js/cb-tour-open.js?v=2"></script>' + (me.designer ? '<script src="/js/cb-stand-link.js?v=1" defer></script>' : ''), { html: true }); } }).transform(out); } // phone downloads through the share menu, drawers that open in the 3D tour (no defer: it has to be there before the Workshop's own script), and the studio's Brand stand maker in the 3D menus
+      .on('head', { element(e) { e.append(WS_ICONS + '<script src="/js/cb-phone-save.js?v=1" defer></script><script src="/js/cb-tour-open.js?v=3"></script>' + (me.designer ? '<script src="/js/cb-stand-link.js?v=1" defer></script>' : ''), { html: true }); } }).transform(out); } // phone downloads through the share menu, drawers that open in the 3D tour (no defer: it has to be there before the Workshop's own script), and the studio's Brand stand maker in the 3D menus
   return out;
 }
 
