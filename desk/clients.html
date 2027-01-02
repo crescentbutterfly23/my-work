@@ -253,6 +253,7 @@ function contactView(c, i) {
     <div class="cgrp kitc"><div class="kith"><b>Brand kit</b><a class="btn sm hot" href="../calendar/brand.html?client=${encodeURIComponent(id)}" target="_blank" rel="noopener">Open</a></div>
       ${(i.colors || []).length ? `<div class="sw">${i.colors.map((k) => `<i style="background:${esc(k.hex)}" title="${esc(k.name)} ${esc(k.hex)}"></i>`).join("")}</div>` : '<p class="note">No colors yet.</p>'}
       ${(i.fonts || []).length ? `<p class="note">${i.fonts.map((f) => esc(f.name) + (f.use ? " · " + esc(f.use) : "")).join(" &nbsp;/&nbsp; ")}</p>` : ""}${g.tagline ? `<p class="tagl">${esc(g.tagline)}</p>` : ""}</div>
+    <div class="cgrp"><a class="crow" href="../calendar/qr.html?client=${encodeURIComponent(id)}" target="_blank" rel="noopener"><span class="tx"><b>QR codes</b><small>Make one for a menu, card or flyer, and add it to your designs</small></span><span class="ic">${CIC.go}</span></a></div>
     <div class="cgrp" id="cpg"><div class="kith"><b>Content plan &amp; check-ins</b><span class="note" id="cpn"></span></div><div id="cpbox" class="agbox"></div></div>
     <div class="cgrp"><div class="kith"><b>Agreement</b><span class="note" id="agn"></span></div><div id="agbox" class="agbox"></div></div>
     <div class="cgrp"><div class="kith"><b>Plan &amp; extras</b><span class="note" id="pln"></span></div><div id="plbox" class="agbox"></div></div>
